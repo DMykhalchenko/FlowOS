@@ -219,8 +219,9 @@ public sealed class OrphanedHandlerGuardTests
         // SubscriptionSettingsBody. Removed from this list — they have a real caller now.
 
         // #6037 built RetrySigningHandler ahead of its caller, same shape as StartSigningSessionHandler/
-        // SubmitSignedArtifactHandler above — #6038 (ISigningClient's Retry) is the named successor.
-        ["RetrySigningHandler"] = "#6038 — ISigningClient's Retry is the intended caller",
+        // SubmitSignedArtifactHandler above. #6038 wired it through SigningClient.RetrySigningFor*Async,
+        // reached from the VerificationFailed row's retry button on SubscriptionSettingsBody. Removed
+        // from this list — it has a real caller now.
 
         // #6036 built SetSignerIdentityHandler ahead of its caller, deliberately: the two outbox handlers
         // that need a signer identity on file (PeriodActSigningRequestOnSettlementHandler,

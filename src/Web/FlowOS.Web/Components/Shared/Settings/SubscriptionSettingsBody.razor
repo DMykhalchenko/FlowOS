@@ -161,6 +161,13 @@ else
                                         OnUpload="@(e => SubmitSignedArtifactAsync(request.Id, e))"
                                         OnTooLarge="@(_ => OnArtifactTooLarge(request.Id))" />
                         }
+                        else if (request.Status == SigningStatus.VerificationFailed)
+                        {
+                            <button type="button" class="sub-doc-key" disabled="@(_actingRequestId == request.Id.Value)"
+                                    @onclick="() => RetrySigningAsync(request.Id)">
+                                @(_actingRequestId == request.Id.Value ? Shared["Common.Loading"] : Shared["Subscription.Signing.Retry"])
+                            </button>
+                        }
 
                         @if (_rowErrors.TryGetValue(request.Id.Value, out var rowError))
                         {
@@ -442,6 +449,41 @@ else
         }
     }
 
+    // #6038 — VerificationFailed -> AwaitingSignature, same request, same Provider (#6037's Retry, wired
+    // here). Same re-read-not-flip rule as Start/Submit above.
+    private async Task RetrySigningAsync(DocumentSigningRequestId requestId)
+    {
+        _actingRequestId = requestId.Value;
+        _rowErrors.Remove(requestId.Value);
+        try
+        {
+            var result = Tenant is { } tenant
+                ? await SigningClient.RetrySigningForTenantAsync(tenant, requestId, CancellationToken.None)
+                : await RetrySigningForPractitionerAsync(requestId);
+
+            if (result.Success)
+                await LoadSigningRequestsAsync();
+            else
+                _rowErrors[requestId.Value] = Shared["Subscription.Signing.ActionError"];
+        }
+        catch (Exception)
+        {
+            _rowErrors[requestId.Value] = Shared["Subscription.Signing.ActionError"];
+        }
+        finally
+        {
+            _actingRequestId = null;
+        }
+    }
+
+    private async Task<SigningActionResult> RetrySigningForPractitionerAsync(DocumentSigningRequestId requestId)
+    {
+        var actorId = await GetActorIdAsync();
+        return actorId is null
+            ? SigningActionResult.Fail("platform.signing.actor_unresolved")
+            : await SigningClient.RetrySigningForPractitionerAsync(actorId.Value, requestId, CancellationToken.None);
+    }
+
     private async Task<SigningActionResult> SubmitSignedArtifactForPractitionerAsync(DocumentSigningRequestId requestId, byte[] artifact)
     {
         var actorId = await GetActorIdAsync();
@@ -478,17 +520,36 @@ else
     private string SigningStatusMeta(SigningRequestView request) => request.Status switch
     {
         SigningStatus.Pending => Shared["Subscription.Signing.Meta.Pending"],
-        SigningStatus.AwaitingSignature => Shared["Subscription.Signing.Meta.AwaitingSignature"],
+        // Spec: "after a failed attempt also «Спроба N з 5»" — AttemptCount is 0 until the first
+        // RecordVerificationFailed, so a first-time AwaitingSignature row stays plain.
+        SigningStatus.AwaitingSignature => request.AttemptCount > 0
+            ? $"{Shared["Subscription.Signing.Meta.AwaitingSignature"]} {AttemptCountText(request.AttemptCount)}"
+            : Shared["Subscription.Signing.Meta.AwaitingSignature"],
         SigningStatus.Signed => request.CertificateSubject is { } subject && request.SignedAt is { } signedAt
             ? string.Format(Shared["Subscription.Signing.Meta.Signed"].Value, subject, FormatDate(signedAt))
             : string.Empty,
         SigningStatus.VerificationFailed => request.FailureReason is { } reason
-            ? FailureReasonText(reason)
+            ? $"{FailureReasonText(reason)} {AttemptCountText(request.AttemptCount)}"
             : Shared["Subscription.Signing.Failure.Generic"],
         SigningStatus.Expired => Shared["Subscription.Signing.Meta.Expired"],
-        SigningStatus.Cancelled => Shared["Subscription.Signing.Meta.Cancelled"],
+        // A request lands in Cancelled with AttemptCount >= MaxVerificationAttempts (5) through exactly
+        // one path: DocumentSigningRequest.RecordVerificationFailed's own exhaustion branch — Cancel()
+        // never touches AttemptCount, and a request that already reached 5 cannot re-enter
+        // AwaitingSignature (already_finalized). So this count is a reliable proxy for "why", without the
+        // aggregate needing to persist a separate cancel-reason field for one caller.
+        SigningStatus.Cancelled => request.AttemptCount >= MaxSigningAttempts
+            ? Shared["Subscription.Signing.Meta.AttemptsExhausted"]
+            : Shared["Subscription.Signing.Meta.Cancelled"],
         _ => string.Empty,
     };
+
+    // Mirrors DocumentSigningRequest.MaxVerificationAttempts (Platform.Domain, private to the aggregate) —
+    // the Web layer has no access to that constant and does not need the aggregate to expose it; this is
+    // a display concern only, matching the spec's own literal "з 5".
+    private const int MaxSigningAttempts = 5;
+
+    private string AttemptCountText(int attemptCount) =>
+        string.Format(Shared["Subscription.Signing.Meta.AttemptCount"].Value, attemptCount);
 
     // Failure reasons are keys, not copy (spec, open question 2) — some carry a dynamic ":<detail>" suffix
     // (FileKeyVerifier) that can never be a resx key itself. A raw key must never render, so an unmapped
