@@ -46,25 +46,26 @@
 }
 
 /* #6100 — the field is a depth/focus signal, not a flat wash (docs/ui/components/FlowFeedItem/spec.md
-   → "The field is a depth/focus signal too"). STANDALONE path: keyed off the same --k the row's other
-   objects already scale by (no caller sets Depth today, per the note on the perspective table below —
-   this only reaches something the day a non-belt caller does). transform-origin above pins growth to
+   → "The field is a depth/focus signal too"). STANDALONE path: DERIVED from the SAME --k the row's
+   other objects already scale by (title, avatar, line — below) rather than a second, independently
+   tuned ladder on the identical .fc-depth-N/.fc-focus selectors, which would leave two places to keep
+   in sync. --k ranges .70 (fc-depth-4, deepest) → 1 (fc-card's own default, which .fc-focus does not
+   override — canon's depth table already treats "0 (focus)" as one rung, not two, so the mapping's
+   k=1 endpoint IS the focus/no-depth case). The two constants below solve that line through the belt's
+   own keyframe endpoints (opacity .16→.6, scale .35→1, the fc-nebula-belt 0%/44% marks) so a caller
+   that never sets Depth (today's only standalone caller, per the note on the perspective table below)
+   sees the exact pre-#6100 constant (.6, no scale) unchanged. transform-origin above pins growth to
    the field's own avatar-anchored mask stop (11%), so intensity reads as the field spreading FROM the
    avatar, not brightening in place. */
-.fc-card { --nebula-k: 1; }
-.fc-depth-1 { --nebula-k: .55; }
-.fc-depth-2 { --nebula-k: .38; }
-.fc-depth-3 { --nebula-k: .26; }
-.fc-depth-4 { --nebula-k: .16; }
-.fc-focus { --nebula-k: 1.35; }
 .fc-nebula {
-    opacity: calc(.6 * var(--nebula-k, 1));
-    transform: scaleX(calc(.35 + .65 * var(--nebula-k, 1)));
+    opacity: calc(.16 + (var(--k, 1) - .7) * 1.467);
+    transform: scaleX(calc(1 - (1 - var(--k, 1)) * 2.167));
 }
 
 /* BELT path — the live surface. FlowCard renders BeltManaged in the feed (no fc-depth/fc-focus of its
-   own, see the perspective note below), so --nebula-k above never reaches this row; the field used to
-   only inherit a shadow of depth through the ancestor .fd-item's own opacity compositing. Riding the
+   own, see the perspective note below), so --k above stays at its .fc-card default and the standalone
+   formula never reaches this row; the field used to only inherit a shadow of depth through the
+   ancestor .fd-item's own opacity compositing. Riding the
    SAME --fd-row named view-timeline that .fd-item's fd-depth/fd-line already use makes the field move
    in step with the row's own depth cue rather than trailing it. Named timelines are DOM-inherited
    independently of Blazor's per-component CSS scoping, so this resolves against the belt's own

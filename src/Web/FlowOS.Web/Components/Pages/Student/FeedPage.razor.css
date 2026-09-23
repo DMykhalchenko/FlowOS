@@ -350,9 +350,15 @@
     /* #6100 — the ambient field's own animation (fc-nebula-belt, FlowCard.razor.css) is driven by
        animation-timeline: view(), which this branch does not support by definition, so it already does
        not run; hold the same two endpoints statically so the field keeps the focus/recede distinction
-       fd-depth/fd-line hold here rather than freezing at whatever keyframe percentage it last computed. */
-    .fd-item ::deep .fc-nebula { animation: none; opacity: .12; transform: scaleX(.35); }
-    .fd-item[data-fd-now] ::deep .fc-nebula { opacity: .80; transform: scaleX(.98); }
+       fd-depth/fd-line hold here rather than freezing at whatever keyframe percentage it last computed.
+       `.fd:not(.fd--stream)` is load-bearing, not decoration: the compiled specificity of the
+       data-fd-now rule below and .fd--stream's own flat-field rule (further down this file) are an
+       EXACT TIE once Blazor's ::deep scoping is applied, so without this extra ancestor qualifier the
+       two rules would resolve by source order alone — fragile, and in the prefers-reduced-motion branch
+       below it resolved the WRONG way (caught in review, #6100). Scoping to :not(.fd--stream) here
+       settles it structurally instead of by which rule happens to be declared later. */
+    .fd:not(.fd--stream) .fd-item ::deep .fc-nebula { animation: none; opacity: .12; transform: scaleX(.35); }
+    .fd:not(.fd--stream) .fd-item[data-fd-now] ::deep .fc-nebula { opacity: .80; transform: scaleX(.98); }
 }
 
 /* #3334 — the client/student LIVING STREAM. A flat, even-weight list: no «зараз» foreshortening, no lit
@@ -440,11 +446,15 @@
     .fd-item[data-fd-now] { opacity: 1; }
     /* #5947 — see the @supports branch: the divider takes the rows' static mark here too. */
     .fd-day { animation: none; transform: none; opacity: .68; }
-    /* #6100 — same reasoning as the @supports-not branch: FlowCard.razor.css already drops the
-       fc-nebula-belt animation under this same media query, so hold the same static endpoints here
-       rather than leaving the field silently frozen mid-ladder. */
-    .fd-item ::deep .fc-nebula { opacity: .12; transform: scaleX(.35); }
-    .fd-item[data-fd-now] ::deep .fc-nebula { opacity: .80; transform: scaleX(.98); }
+    /* #6100 — same reasoning as the @supports-not branch above, INCLUDING the :not(.fd--stream) guard:
+       FlowCard.razor.css already drops the fc-nebula-belt animation under this same media query, so
+       hold the same static endpoints here rather than leaving the field silently frozen mid-ladder —
+       and without the guard, this data-fd-now rule ties the stream's own flat-field rule (further down
+       this file) on specificity and wins on source order alone, lighting a stream's «зараз» row with
+       the focus-peak field under reduced motion (caught in review, #6100 — the exact "fake pulse of
+       attention" the stream rule's own comment says must never happen). */
+    .fd:not(.fd--stream) .fd-item ::deep .fc-nebula { opacity: .12; transform: scaleX(.35); }
+    .fd:not(.fd--stream) .fd-item[data-fd-now] ::deep .fc-nebula { opacity: .80; transform: scaleX(.98); }
 }
 
 /* «Учні» relationship feed (#2417) — rows are standard FlowCard/.fd-item, same as every other
