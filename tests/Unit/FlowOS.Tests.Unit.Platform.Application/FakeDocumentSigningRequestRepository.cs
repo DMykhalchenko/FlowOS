@@ -31,4 +31,14 @@ internal sealed class FakeDocumentSigningRequestRepository : IDocumentSigningReq
         SubscriptionId subscriptionId, int limit, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<DocumentSigningRequest>>(
             [.. _stored.Where(r => r.SubscriptionId == subscriptionId).OrderByDescending(r => r.RequestedAt).Take(limit)]);
+
+    public Task<DocumentSigningRequest?> FindByInvoiceIdAsync(SubscriptionInvoiceId invoiceId, CancellationToken cancellationToken)
+        => Task.FromResult(_stored.FirstOrDefault(r => r.InvoiceId == invoiceId));
+
+    public Task<DocumentSigningRequest?> FindOpenLicenceContractRequestAsync(
+        SubscriptionId subscriptionId, CancellationToken cancellationToken)
+        => Task.FromResult(_stored.FirstOrDefault(r =>
+            r.SubscriptionId == subscriptionId
+            && r.Kind == DocumentKind.LicenceContract
+            && r.Status is not (SigningStatus.Signed or SigningStatus.Expired or SigningStatus.Cancelled)));
 }

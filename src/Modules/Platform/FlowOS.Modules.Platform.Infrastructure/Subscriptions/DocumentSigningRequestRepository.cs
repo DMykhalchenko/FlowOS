@@ -33,4 +33,18 @@ public sealed class DocumentSigningRequestRepository : IDocumentSigningRequestRe
             .Take(limit)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
+    public Task<DocumentSigningRequest?> FindByInvoiceIdAsync(
+        SubscriptionInvoiceId invoiceId, CancellationToken cancellationToken)
+        => _db.DocumentSigningRequests.FirstOrDefaultAsync(r => r.InvoiceId == invoiceId, cancellationToken);
+
+    public Task<DocumentSigningRequest?> FindOpenLicenceContractRequestAsync(
+        SubscriptionId subscriptionId, CancellationToken cancellationToken)
+        => _db.DocumentSigningRequests.FirstOrDefaultAsync(
+            r => r.SubscriptionId == subscriptionId
+                && r.Kind == DocumentKind.LicenceContract
+                && r.Status != SigningStatus.Signed
+                && r.Status != SigningStatus.Expired
+                && r.Status != SigningStatus.Cancelled,
+            cancellationToken);
 }

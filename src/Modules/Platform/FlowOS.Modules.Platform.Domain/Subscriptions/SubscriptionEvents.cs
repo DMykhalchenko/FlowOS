@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Monetary;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Privacy;
 
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
@@ -143,3 +145,29 @@ public sealed record SubscriptionDunningStopped(
 // — and, being unchanged from the value at StopDunning, is the evidence that this is a resume, not a reset.
 public sealed record SubscriptionDunningRestarted(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, int DunningAttempt, DateTimeOffset At);
+
+// #6036 — the current signer identity was set or corrected. TaxIdentifier is deliberately NOT carried here
+// (unlike SigningIdentity itself): this is an audit-trail event about WHO now signs, not a place to persist
+// the more sensitive value a second time outside the aggregate's own column.
+//
+// #4618 — FullName is directly identifying personal data. A Practitioner subject IS the actor it names
+// (Subject.Id is already a PlatformActorId), so it attributes to that account's own export. A Studio
+// subject names a representative who may hold no FlowOS account at all (#4507: "a ТОВ needs its director
+// or an authorised representative") — there is no export to attribute it to, so it reports UNKNOWN rather
+// than guessing at the studio's own account, which would file one person's name under another's export.
+public sealed record SubscriptionSignerIdentitySet(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, string FullName, SignerRole Role,
+    DateTimeOffset At) : ICarriesPersonalData
+{
+    public void Describe(IPersonalDataWriter writer)
+    {
+        var about = Subject.Kind == SubscriptionSubjectKind.Practitioner
+            ? PersonalDataSubject.Actor(new PlatformActorId(Subject.Id))
+            : default;
+
+        writer.About(about, "platform.subscription_signer_identity")
+              .Field("full_name", FullName)
+              .Field("role", Role.ToString())
+              .Field("set_at", At);
+    }
+}
