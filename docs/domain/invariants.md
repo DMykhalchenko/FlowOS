@@ -288,6 +288,27 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `attendance.invalid_state_transition`
 
+### INV-ACT-001
+- Context: Attendance — Act & Proof-of-Participation (DEC-057)
+- Aggregate: ActOccurrence
+- Rule: Sealing (`Seal()`) never rejects an occurrence over a participant's platform-registration status. A tenant-local surrogate subject (`TrustSubjectRef.From(TenantId, ClientId)`, minted when a CRM `Client.LinkedActorId` is null) counts toward presence-key assembly exactly like a platform-rooted one; only a still-`Pending` part blocks sealing.
+- Severity: High
+- Error Code: n/a (a structural guarantee — the counterexample would be `Seal()` throwing on a surrogate part, which it does not)
+
+### INV-ACT-002
+- Context: Attendance — Act & Proof-of-Participation (DEC-057/DEC-058)
+- Aggregate: ActOccurrence
+- Rule: `TrustEdgeEligibilityRaised` is never emitted for a part whose subject is not platform-rooted (`IsPlatformRooted = false`) — a tenant-local surrogate raises and receives no trust-edge eligibility, at seal or on any later reconciliation (`ComputeEligibleEdges` is the one computation `EmitEdgeEligibilities`, `PendingLedgerEdges`, and `ReconcileLedgerEligibilities` all share, so the three cannot drift into disagreeing about it).
+- Severity: Critical
+- Error Code: n/a (silent suppression, not a thrown rejection — the invariant is what must NOT be emitted)
+
+### INV-ACT-003
+- Context: Attendance — Act & Proof-of-Participation (DEC-057)
+- Aggregate: ActOccurrence
+- Rule: `IssueTrustSignal` refuses a subject that is not platform-rooted — there is no platform account to move trust toward.
+- Severity: High
+- Error Code: `act.subject_not_platform_registered`
+
 ---
 
 ## Memberships

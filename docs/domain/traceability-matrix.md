@@ -211,6 +211,15 @@ Primary chain:
 - Milestone: M5 - Practitioner Platform
 - Notes: catalog half of Feature #3642 (клиент не может купить абонемент онлайн), delivered by #3729. Stays in Memberships rather than Shop — Shop is physical goods (variants, inventory, studio pickup; `docs/domain/shop.md`), and a membership is an entitlement, not stock. **Named `MembershipPlan`, superseding the never-implemented `MembershipType` sketch** that `aggregates.md` / `first-vertical-slice.md` / `bounded-contexts.md` / `events.md` carried — "plan" is the word the whole #3642 decomposition and the customer-facing surfaces use, so the docs were reconciled to the code rather than the reverse. Purchase chain continues in #3733 (MembershipPurchase aggregate) → #3736/#3737 (order + payment-completed handlers) → #3731/#3740/#3741 (admin, public list, client purchase page). Handlers are deliberately NOT registered in DI here: their callers arrive with those UI issues, per the `OrphanedHandlerGuard` rule (#2559/#3096).
 
+### TRC-ACT-PRESENCE-001
+- Workflow: Act & Proof-of-Participation (ActOccurrence roster, presence, trust-edge eligibility)
+- Invariants: INV-ACT-001, INV-ACT-002, INV-ACT-003, INV-ATT-001, INV-ATT-002
+- Commands / Queries: OpenActOccurrenceCommand, RecordTeacherPresentCommand, RecordStudentPresentCommand, RecordPartNotFulfilledCommand, RemoveWalkInPartCommand, SealActOccurrenceCommand, TimeoutSealActOccurrenceCommand, IssueTrustSignalCommand, SelfAttestAfterSealCommand, JoinBySelfAttestCommand, CorroborateWalkInAfterSealCommand
+- Events: ActOccurrenceOpened, ParticipantMarkedPresent, PartNotFulfilled, WalkInPartRemoved, OccurrenceClosing, OccurrenceSealed, OccurrenceAbandoned, PresenceDisputed, TrustEdgeEligibilityRaised, TrustSignalIssued, AttendanceMarked
+- Test Focus: presence-key assembly (DEC-043, host + at least one other present); pending-part guard on seal (DEC-059); the DEC-057 surrogate path — a tenant-local `TrustSubjectRef.From(TenantId, ClientId)` walk-in still assembles presence, raises and receives no trust-edge eligibility, and is refused by `IssueTrustSignal` (`act.subject_not_platform_registered`); reflection-window self-attestation/corroboration (#3088/#3254); anti-gaming dormancy for a self-attested-only or uncorroborated-walk-in pair (#3089)
+- Milestone: M7 - Acts & Proof of Participation
+- Notes: the ADR-0012 aggregate (`ActOccurrence`/`ParticipantPart`), superseding the pre-ADR-0012 shape TRC-006 documents (`AttendanceRecord`-only marking). `docs/architecture/domain/act-and-presence-blueprint.md` already carries this Trace ID (`docs/trace-map.md`); this row is what makes that reference real. Added alongside Feature #6124 (DEC-057), which is also the first thing to populate INV-ACT-001..003 — zero invariant rows existed for `ActOccurrence`/`ParticipantPart` before it.
+
 ### TRC-INT-001
 - Workflow: Provider Adapter Boundary and Registry
 - Invariants: INV-INT-001, INV-INT-002, INV-X-001

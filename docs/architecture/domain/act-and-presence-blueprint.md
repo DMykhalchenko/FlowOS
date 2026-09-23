@@ -135,7 +135,7 @@ ActOccurrence  (aggregate root, ITenantOwned)
 ParticipantPart  (entity within the aggregate)
  ├─ ParticipantPartId : readonly record struct (Guid)
  ├─ Role              : ActRole enum            (Host | Teacher | Student)
- ├─ Subject           : TrustSubjectRef         (opaque, DEC-029 — reused from M6)
+ ├─ Subject           : TrustSubjectRef         (opaque, DEC-029; DEC-057 discriminated Kind)
  ├─ Fulfilment        : PartFulfilment enum     (Pending | Present | NotFulfilled)
  ├─ CommitKind        : CommitKind enum         (Booked | WalkIn | HostAnchor)
  └─ RecordedBy        : TrustSubjectRef         (witness anchor — who laid this part)
@@ -143,7 +143,13 @@ ParticipantPart  (entity within the aggregate)
 Value objects (readonly record struct):
  • PresenceKey        — asserts "all required roles present, held by distinct
                         subjects"; computed from _parts, never stored mutable
- • TrustSubjectRef    — REUSED from BuildingBlocks/M6 (DEC-029 identity-wrapped opaque id)
+ • TrustSubjectRef    — structurally identical to Practitioner/M6's own (DEC-029 identity-wrapped
+                        opaque id), defined locally to avoid a cross-module dependency. DEC-057
+                        widened it to a discriminated (Kind, Guid): `From(PlatformActorId)` (the
+                        original shape) or `From(TenantId, ClientId)` — a tenant-local surrogate
+                        for a CRM client with no linked platform account. `IsPlatformRooted` reads
+                        Kind off the VO; a surrogate counts for presence-key assembly but is
+                        excluded from trust-edge eligibility and `IssueTrustSignal` (§12.5).
  • ActRole            : enum { Host, Teacher, Student }
  • OccurrenceStatus   : enum { Open, Sealed }
  • PartFulfilment     : enum { Pending, Present, NotFulfilled }
@@ -367,6 +373,7 @@ Typed errors (`InvalidOperationException`, dot-namespaced, prefix `act.`):
 | `act.occurrence_not_found` | seal/timeout-seal on an occurrence id that doesn't exist for the tenant |
 | `act.signaller_not_participant` | optional signal from a non-participant signaller |
 | `act.subject_not_participant` | signal aimed at a subject who was not a present participant |
+| `act.subject_not_platform_registered` | DEC-057 — signal aimed at a tenant-local surrogate subject (`IsPlatformRooted = false`); no platform account to move trust toward |
 | `act.reflection_window_closed` | signal issued after the 24h reflection window from `SealedAt` |
 | `act.trust_signal_already_issued` | duplicate signal on an already-signalled (signaller, subject, edge) |
 
