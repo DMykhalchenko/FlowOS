@@ -6301,6 +6301,33 @@
   <data name="Users.Ctl.Err.Generic" xml:space="preserve">
     <value>The action could not be completed. Nothing was changed.</value>
   </data>
+  <data name="Users.Repair.RevokeTelegram" xml:space="preserve">
+    <value>Revoke the Telegram link</value>
+  </data>
+  <data name="Users.Repair.Title.RevokeTelegram" xml:space="preserve">
+    <value>Revoke the Telegram link</value>
+  </data>
+  <data name="Users.Repair.Lead.RevokeTelegram" xml:space="preserve">
+    <value>This account will no longer verify with this Telegram account.</value>
+  </data>
+  <data name="Users.Repair.Confirm.RevokeTelegram" xml:space="preserve">
+    <value>Revoke</value>
+  </data>
+  <data name="Users.Repair.Done.RevokeTelegram" xml:space="preserve">
+    <value>The Telegram link has been revoked.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.reason_required" xml:space="preserve">
+    <value>Give a reason (at least 10 characters).</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.binding_not_active" xml:space="preserve">
+    <value>This binding was already revoked.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.binding_is_only_active" xml:space="preserve">
+    <value>This is the only active binding for this Telegram account — it is a working sign-in, not a duplicate.</value>
+  </data>
+  <data name="Users.Repair.Err.Generic" xml:space="preserve">
+    <value>The action could not be completed. Nothing was changed.</value>
+  </data>
   <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
     <value>Export packages</value>
   </data>

@@ -109,7 +109,7 @@ public sealed class UsersPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AnAccountRow_OffersNoAction()
+    public void APhoneDuplicateRow_OffersNoAction()
     {
         _client.Duplicates = UsersResult<UserDuplicatesView>.Success(
             new UserDuplicatesView([new UserDuplicateGroup("+380 •• ••• 45 21", [View("a@example.com"), View("b@example.com")])], [], DateTimeOffset.UtcNow));
@@ -117,10 +117,79 @@ public sealed class UsersPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".us-ac").Count));
-        // Merge vs retire is an undecided product question (#5878); an empty account is information, not
-        // permission. The only buttons on the page are the search key.
+        // The merge (action A, DEC-136/DEC-137) has no control here yet — its orchestration has not shipped
+        // (#5975 stays open for it). An empty account is information, not permission.
         Assert.Empty(cut.FindAll(".us-ac button"));
         Assert.Empty(cut.FindAll(".us-ac a"));
+    }
+
+    // ===== #5975, action B — "Відкликати Telegram-привʼязку" =====
+
+    private static UserAccountView TelegramView(string email, Guid? id = null) =>
+        new(new PersonAccount(id ?? Guid.NewGuid(), AccountKeyShape.Email, email, "+380 •• ••• 45 21", true, true),
+            1, DateTimeOffset.UtcNow, EmptinessState.Unknown);
+
+    [Fact]
+    public void ATelegramDuplicateRow_OffersRevoke_APhoneDuplicateRowDoesNot()
+    {
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView(
+            [new UserDuplicateGroup("+380 •• ••• 45 21", [View("a@example.com"), View("b@example.com")])],
+            [new UserDuplicateGroup("Telegram ••••1234", [TelegramView("c@example.com"), TelegramView("d@example.com")])],
+            DateTimeOffset.UtcNow));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".us-ac").Count));
+        var revokeButtons = cut.FindAll("button").Where(b => b.TextContent.Trim() == "Revoke the Telegram link").ToList();
+        Assert.Equal(2, revokeButtons.Count);
+    }
+
+    [Fact]
+    public void ConfirmingTheTelegramRevoke_CallsTheClientWithTheTrimmedReason_ThenClosesAndReReadsDuplicates()
+    {
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView(
+            [], [new UserDuplicateGroup("Telegram ••••1234", [TelegramView("c@example.com")])], DateTimeOffset.UtcNow));
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".us-act button")));
+        cut.Find(".us-act button").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tbrs")));
+        // The primary is disabled until the reason is long enough — never a client call on an empty reason.
+        Assert.True(cut.Find(".tbrs-primary").HasAttribute("disabled"));
+
+        cut.Find(".tbrs-fld-in").Input("  duplicate binding, DEC-136 repair  ");
+        cut.WaitForAssertion(() => Assert.False(cut.Find(".tbrs-primary").HasAttribute("disabled")));
+        cut.Find(".tbrs-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".tbrs")));
+        var call = Assert.Single(_client.Controls);
+        Assert.Equal("telegram_revoke", call.Action);
+        Assert.Equal("duplicate binding, DEC-136 repair", call.Reason);
+        // Re-reads the duplicates report, same rule ConfirmControlAsync follows for the lookup.
+        Assert.Equal(2, _client.DuplicateCalls);
+        cut.WaitForAssertion(() => Assert.Contains("has been revoked", cut.Markup));
+    }
+
+    [Fact]
+    public void AFailedTelegramRevoke_ShowsTheError_AndKeepsTheSheetOpen()
+    {
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView(
+            [], [new UserDuplicateGroup("Telegram ••••1234", [TelegramView("c@example.com")])], DateTimeOffset.UtcNow));
+        _client.ControlResult = UsersResult<AccountControlResult>.Fail("identity_repair.binding_is_only_active");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".us-act button")));
+        cut.Find(".us-act button").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tbrs")));
+
+        cut.Find(".tbrs-fld-in").Input("duplicate binding, DEC-136 repair");
+        cut.WaitForAssertion(() => Assert.False(cut.Find(".tbrs-primary").HasAttribute("disabled")));
+        cut.Find(".tbrs-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        // Still open: a refusal is an answer the sheet shows, not a reason to close it.
+        Assert.NotEmpty(cut.FindAll(".tbrs"));
     }
 
     [Fact]
@@ -475,6 +544,11 @@ public sealed class UsersPageTests : FlowOSTestContext
         public Task<UsersResult<AccountControlResult>> ClearInternalAsync(
             OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
             Record("internal_clear", accountId, null, reason);
+
+        // #5975, action B.
+        public Task<UsersResult<AccountControlResult>> RevokeTelegramBindingAsync(
+            OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
+            Record("telegram_revoke", accountId, null, reason);
 
         private Task<UsersResult<AccountControlResult>> Record(string action, Guid accountId, AccountLockKind? kind, string reason)
         {

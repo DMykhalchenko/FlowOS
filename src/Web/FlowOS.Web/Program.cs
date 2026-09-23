@@ -691,6 +691,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyReques
 // Platform one, so their operator audit entry is written from the event they commit, not in their transaction.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.LegalDocumentPublishedAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PractitionerProfileSuspendedAuditHandler>();
+// #5975 — the Telegram-binding revoke (action B) lives in the Telegram module's own DbContext.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PlatformTelegramBindingRevokedAuditHandler>();
 // #4619 — the automated data-export path, choreographed over the outbox: assemble on request, hand the
 // link over, record delivery only when the transport accepted the message, and complete the privacy
 // request off that. Each hop is its own consumer because each is triggered by a different fact.

@@ -117,8 +117,8 @@
         }
         else
         {
-            @DuplicateGroups(Localizer["Users.GroupDuplicatePhones"], _duplicates.Phones)
-            @DuplicateGroups(Localizer["Users.GroupDuplicateTelegram"], _duplicates.Telegram)
+            @DuplicateGroups(Localizer["Users.GroupDuplicatePhones"], _duplicates.Phones, isTelegramGroup: false)
+            @DuplicateGroups(Localizer["Users.GroupDuplicateTelegram"], _duplicates.Telegram, isTelegramGroup: true)
         }
     }
 
@@ -127,6 +127,13 @@
         <AccountControlSheet Action="controlAction" Account="controlTarget" IsOwnAccount="@IsOwnAccount(controlTarget)"
                              Busy="_controlBusy" Error="@_controlError" RowContent="@AccountRow(controlTarget, withControls: false)"
                              OnConfirm="ConfirmControlAsync" OnCancel="CancelControl" />
+    }
+
+    @if (_telegramRevokeTarget is { } revokeTarget)
+    {
+        <TelegramBindingRevokeSheet Busy="_telegramRevokeBusy" Error="@_telegramRevokeError"
+                                     RowContent="@AccountRow(revokeTarget, withControls: false)"
+                                     OnConfirm="ConfirmTelegramRevokeAsync" OnCancel="CancelTelegramRevoke" />
     }
 </section>
 
@@ -151,6 +158,11 @@
     private bool _controlBusy;
     private string? _controlError;
     private string? _controlNotice;
+
+    // #5975, action B — independent of the merge (A, not yet implemented): revokes one door, never an account.
+    private UserAccountView? _telegramRevokeTarget;
+    private bool _telegramRevokeBusy;
+    private string? _telegramRevokeError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -313,6 +325,67 @@
         }
     }
 
+    private void OpenTelegramRevoke(UserAccountView view)
+    {
+        _telegramRevokeTarget = view;
+        _telegramRevokeError = null;
+    }
+
+    private void CancelTelegramRevoke()
+    {
+        _telegramRevokeTarget = null;
+        _telegramRevokeError = null;
+    }
+
+    private async Task ConfirmTelegramRevokeAsync(string reason)
+    {
+        if (_telegramRevokeTarget is not { } target || _telegramRevokeBusy)
+            return;
+
+        _telegramRevokeBusy = true;
+        _telegramRevokeError = null;
+        try
+        {
+            // Every data call re-asks the gate, not only the first render (same rule as ConfirmControlAsync).
+            if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+            {
+                _state = PageState.Denied;
+                return;
+            }
+
+            var state = await AuthenticationStateTask!;
+            var operatorContext = OperatorContextFactory.From(state.User);
+            var result = await UsersAdmin.RevokeTelegramBindingAsync(
+                operatorContext, target.Account.AccountId, reason, CancellationToken.None);
+
+            if (!result.Ok)
+            {
+                _telegramRevokeError = TelegramRevokeErrorText(result.Error);
+                return;
+            }
+
+            _telegramRevokeTarget = null;
+            // Re-reads the duplicates report, same as ConfirmControlAsync re-reads the lookup: the row must
+            // show its new state, not the click's intent.
+            await ReloadDuplicatesAsync();
+            _controlNotice = Localizer["Users.Repair.Done.RevokeTelegram"].Value;
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _telegramRevokeError = TelegramRevokeErrorText(ex.Message);
+        }
+        finally
+        {
+            _telegramRevokeBusy = false;
+        }
+    }
+
+    private string TelegramRevokeErrorText(string? code)
+    {
+        var localized = code is null ? default : Localizer[$"Users.Repair.Err.{code}"];
+        return localized is { ResourceNotFound: false } ? localized.Value : Localizer["Users.Repair.Err.Generic"].Value;
+    }
+
     // A code the page has no words for reads as the generic failure, never as the raw key.
     private string ControlErrorText(string? code)
     {
@@ -434,7 +507,7 @@
         }
     </div>;
 
-    private RenderFragment DuplicateGroups(string heading, IReadOnlyList<UserDuplicateGroup> groups) => @<text>
+    private RenderFragment DuplicateGroups(string heading, IReadOnlyList<UserDuplicateGroup> groups, bool isTelegramGroup) => @<text>
         @if (groups.Count > 0)
         {
             <h3 class="us-subgroup">@heading</h3>
@@ -445,7 +518,20 @@
                     <ul class="us-rows" role="list">
                         @foreach (var view in group.Accounts)
                         {
-                            <li class="us-ac us-ac-nested">@AccountRow(view)</li>
+                            <li class="us-ac us-ac-nested">
+                                @AccountRow(view)
+                                @* Action B (#5975, DEC-136/DEC-137) — reached only from a duplicate-group row, never
+                                   from a lookup result alone: the eligibility this button needs (a Telegram user held
+                                   ACTIVE by more than one actor) is exactly what put this row in this group. Action A
+                                   (the merge, for the phone group) has no control here yet — its orchestration has not
+                                   shipped. *@
+                                @if (isTelegramGroup)
+                                {
+                                    <div class="us-act">
+                                        <button type="button" class="us-key" disabled="@_telegramRevokeBusy" @onclick="() => OpenTelegramRevoke(view)">@Localizer["Users.Repair.RevokeTelegram"]</button>
+                                    </div>
+                                }
+                            </li>
                         }
                     </ul>
                 </div>

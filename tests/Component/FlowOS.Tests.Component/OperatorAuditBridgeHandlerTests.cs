@@ -9,6 +9,7 @@ using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Practitioner.Domain.Events;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Telegram.Domain.Events;
 using FlowOS.Web.Audit;
 using Xunit;
 
@@ -30,6 +31,8 @@ public sealed class OperatorAuditBridgeHandlerTests
     private LegalDocumentPublishedAuditHandler LegalHandler() => new(new OperatorAuditTrail(_repository));
 
     private PractitionerProfileSuspendedAuditHandler PractitionerHandler() => new(new OperatorAuditTrail(_repository));
+
+    private PlatformTelegramBindingRevokedAuditHandler TelegramRevokeHandler() => new(new OperatorAuditTrail(_repository));
 
     private static OutboxMessage Message(object domainEvent)
         => OutboxMessage.For(
@@ -116,10 +119,27 @@ public sealed class OperatorAuditBridgeHandlerTests
     }
 
     [Fact]
+    public async Task ATelegramBindingRevoke_ByAnOperator_IsRecordedAgainstTheAccount_WithTheReason()
+    {
+        var account = PlatformActorId.New();
+        var message = Message(new PlatformTelegramBindingRevoked(account, 552210001L, "duplicate, DEC-136 repair", Operator, Now));
+
+        await TelegramRevokeHandler().HandleAsync(message, default);
+
+        var entry = Assert.Single(_repository.Entries);
+        Assert.Equal(Operator, entry.ActorId);
+        Assert.Equal(OperatorAuditActions.UsersTelegramRevoke, entry.Action);
+        Assert.Equal(OperatorAuditSubjectKind.User, entry.SubjectKind);
+        Assert.Equal(account.Value, entry.SubjectId);
+        Assert.Equal("duplicate, DEC-136 repair", entry.Reason);
+    }
+
+    [Fact]
     public void EachHandlerReadsExactlyTheEventItIsNamedFor()
     {
         Assert.Equal(typeof(LegalDocumentPublished).FullName, LegalHandler().EventType);
         Assert.Equal(typeof(PractitionerProfileSuspended).FullName, PractitionerHandler().EventType);
+        Assert.Equal(typeof(PlatformTelegramBindingRevoked).FullName, TelegramRevokeHandler().EventType);
     }
 
     private sealed class RecordingAuditRepository : IOperatorAuditRepository
