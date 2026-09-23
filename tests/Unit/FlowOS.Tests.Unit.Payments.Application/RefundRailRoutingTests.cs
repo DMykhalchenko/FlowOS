@@ -56,6 +56,8 @@ file sealed class StuckAwarePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(Stuck.Take(take).ToList());
+    public Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.ClientId == clientId).ToList());
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     public Task<bool> TrySaveChangesAsync(Payment payment, CancellationToken ct) => Task.FromResult(true);

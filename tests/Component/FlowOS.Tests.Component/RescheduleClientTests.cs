@@ -451,6 +451,9 @@ public sealed class RescheduleClientTests
             DateTimeOffset createdBefore, IReadOnlyList<string> subjectPrefixes, int take, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<Order>>([]);
 
+        public Task<IReadOnlyList<Order>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task AddAsync(Order order, CancellationToken ct) { Store.Add(order); return Task.CompletedTask; }
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
@@ -501,6 +504,7 @@ public sealed class RescheduleClientTests
         public Task<IReadOnlyList<Payment>> GetReminderCandidatesAsync(DateTimeOffset createdBefore, DateTimeOffset expiredNotBefore, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken ct) => throw new NotSupportedException();
         // #4544 — answered from the store rather than a flat zero: a fake that always says "nothing is in

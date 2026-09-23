@@ -57,6 +57,9 @@ file sealed class FakeOrderRepository : IOrderRepository
         DateTimeOffset createdBefore, IReadOnlyList<string> subjectPrefixes, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Order>>([]);
 
+    public Task<IReadOnlyList<Order>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.ClientId == clientId).ToList());
+
     public Task AddAsync(Order order, CancellationToken ct) { _store.Add(order); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -167,6 +170,9 @@ file sealed class FakePaymentRepository : IPaymentRepository
                      && p.Provider == PaymentProvider.Monobank && p.MonobankInvoiceId is not null
                      && p.CreatedAt < createdBefore && p.CreatedAt >= createdNotBefore)
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
+
+    public Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.ClientId == clientId).ToList());
 
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
 

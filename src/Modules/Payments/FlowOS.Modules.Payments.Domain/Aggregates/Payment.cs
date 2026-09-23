@@ -633,4 +633,21 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         FailedAt = now;
         _events.Add(new PaymentRefundRejected(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, failureCode, now));
     }
+
+    // #6093, DEC-137 §4/§6 — this module's step of an operator-initiated account merge (#5975): every
+    // settlement row billed under the retired actor's PaymentClientId moves onto the survivor's.
+    // Idempotent — a pure re-delivery that finds ClientId already repointed is a no-op. Amount, status
+    // and every other settlement fact are untouched; only the payer reference moves. Deliberately
+    // unguarded by IsSettleable/Status — a settled or refunded row's attribution moves just as much as a
+    // Pending one's; this is not a settlement transition.
+    [ExemptFromMoneyTransitionCoverage("re-points the payer reference on an account merge; touches no money state")]
+    public void RepointClientOnMerge(PaymentClientId newClientId, DateTimeOffset now)
+    {
+        if (ClientId == newClientId)
+            return;
+
+        var previous = ClientId;
+        ClientId = newClientId;
+        _events.Add(new PaymentClientRepointedOnMerge(TenantId, Id, previous, newClientId, now));
+    }
 }

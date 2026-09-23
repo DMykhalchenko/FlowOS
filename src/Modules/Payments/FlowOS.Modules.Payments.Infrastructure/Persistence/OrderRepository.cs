@@ -123,6 +123,12 @@ public sealed class OrderRepository : IOrderRepository
         return counts is null ? default : new OrderBalanceCounts(counts.Outstanding, counts.OverSettled);
     }
 
+    public async Task<IReadOnlyList<Order>> GetByClientAsync(PaymentClientId clientId, CancellationToken cancellationToken)
+        => await _db.Orders
+            .Where(o => o.ClientId == clientId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(Order order, CancellationToken cancellationToken)
     {
         _db.Orders.Add(order);

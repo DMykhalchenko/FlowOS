@@ -108,6 +108,9 @@ public static class PaymentsInfrastructureExtensions
         // #3443 — resolved by RescheduleClient, which moves the order onto the new booking instead of
         // recording a second settled row against it.
         services.AddScoped<RepointOrderSubjectHandler>();
+        // #6093, DEC-137 §4/§6 — this module's own step of the orchestrated account merge (#5975):
+        // re-point every order/payment billed under the retired account's PaymentClientId.
+        services.AddScoped<RepointPaymentRecordsOnMergeHandler>();
         // #3417 — the handler and the only thing that resolves it, registered together (see the note below
         // on orphaned handlers).
         services.AddScoped<ExpireStalePaymentsHandler>();
