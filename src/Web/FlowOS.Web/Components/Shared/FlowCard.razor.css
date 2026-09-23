@@ -34,6 +34,7 @@
     pointer-events: none;
     filter: blur(8px);
     opacity: .6;
+    transform-origin: 11% 50%;
     -webkit-mask-image:
         linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%),
         linear-gradient(to right, transparent 0%, #000 11%, #000 30%, transparent 100%);
@@ -42,6 +43,62 @@
         linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%),
         linear-gradient(to right, transparent 0%, #000 11%, #000 30%, transparent 100%);
     mask-composite: intersect;
+}
+
+/* #6100 — the field is a depth/focus signal, not a flat wash (docs/ui/components/FlowFeedItem/spec.md
+   → "The field is a depth/focus signal too"). STANDALONE path: DERIVED from the SAME --k the row's
+   other objects already scale by (title, avatar, line — below) rather than a second, independently
+   tuned ladder on the identical .fc-depth-N/.fc-focus selectors, which would leave two places to keep
+   in sync. --k ranges .70 (fc-depth-4, deepest) → 1 (fc-card's own default, which .fc-focus does not
+   override — canon's depth table already treats "0 (focus)" as one rung, not two, so the mapping's
+   k=1 endpoint IS the focus/no-depth case). The two constants below solve that line through the belt's
+   own keyframe endpoints (opacity .16→.6, scale .35→1, the fc-nebula-belt 0%/44% marks) so a caller
+   that never sets Depth (today's only standalone caller, per the note on the perspective table below)
+   sees the exact pre-#6100 constant (.6, no scale) unchanged. transform-origin above pins growth to
+   the field's own avatar-anchored mask stop (11%), so intensity reads as the field spreading FROM the
+   avatar, not brightening in place. */
+.fc-nebula {
+    opacity: calc(.16 + (var(--k, 1) - .7) * 1.467);
+    transform: scaleX(calc(1 - (1 - var(--k, 1)) * 2.167));
+}
+
+/* BELT path — the live surface. FlowCard renders BeltManaged in the feed (no fc-depth/fc-focus of its
+   own, see the perspective note below), so --k above stays at its .fc-card default and the standalone
+   formula never reaches this row; the field used to only inherit a shadow of depth through the
+   ancestor .fd-item's own opacity compositing. Riding the
+   SAME --fd-row named view-timeline that .fd-item's fd-depth/fd-line already use makes the field move
+   in step with the row's own depth cue rather than trailing it. Named timelines are DOM-inherited
+   independently of Blazor's per-component CSS scoping, so this resolves against the belt's own
+   view-timeline (FeedPage.razor.css) with no ::deep needed. Unresolved outside a belt (no ancestor
+   declares --fd-row) → the animation simply does not apply and the standalone opacity/transform above
+   stand, per how animation-timeline degrades. */
+.fc-nebula {
+    animation: fc-nebula-belt linear both;
+    animation-timeline: --fd-row;
+    animation-range: cover 0% cover 100%;
+}
+
+/* Same 11 marks as fd-depth (FeedPage.razor.css) so the two channels move together; the field has no
+   text-contrast floor to respect (§6a-floor is a TEXT-composite constraint), so its range is free to
+   run wider than fd-depth's .68→1 — quieter at the rim, richer at «зараз» — and the scale term grows the
+   field outward from the avatar as it approaches focus (the "ignition" reading, spec above). */
+@keyframes fc-nebula-belt {
+    0%   { opacity: .12; transform: scaleX(.35); }
+    19%  { opacity: .16; transform: scaleX(.42); }
+    30%  { opacity: .26; transform: scaleX(.55); }
+    40%  { opacity: .42; transform: scaleX(.78); }
+    44%  { opacity: .80; transform: scaleX(.98); }
+    56%  { opacity: .80; transform: scaleX(.98); }
+    60%  { opacity: .42; transform: scaleX(.78); }
+    70%  { opacity: .26; transform: scaleX(.55); }
+    81%  { opacity: .16; transform: scaleX(.42); }
+    100% { opacity: .12; transform: scaleX(.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* Same law as .fc-card's own transition drop below: keep the static focus/recede DISTINCTION
+       (data-fd-now vs not, wired in FeedPage.razor.css), drop only the scroll-driven motion. */
+    .fc-nebula { animation: none; }
 }
 
 .fc-nebula ::deep .fa-ambient {

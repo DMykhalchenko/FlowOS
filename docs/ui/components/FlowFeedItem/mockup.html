@@ -80,6 +80,19 @@ h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;font-weight:700;letter-spacin
 .badge{position:absolute;bottom:10px;right:8px;width:18px;height:18px;border-radius:50%;background:var(--take);
   color:#fff;display:grid;place-items:center;font-size:11px;border:2px solid var(--paper)}
 .gallery .fc{--accent:56px}
+/* #6100 — the row's ambient field (.fc-nebula, #5939) as a depth/focus signal: quiet near the rim,
+   distinctly richer at «зараз», and grown OUTWARD from the avatar (transform-origin pinned to the
+   field's own 11% origin) rather than only brightened in place — the "ignition" reading the field
+   was named for. Approximated here with a CSS radial-gradient stand-in (the shipped field is the real
+   FlowAvatar Ambient cloud); intensity and reach both key off --k, same knob the row's other objects use. */
+.fc-neb{position:absolute;inset:0;pointer-events:none;filter:blur(9px);
+  -webkit-mask-image:linear-gradient(to right,#000 0%,#000 11%,transparent 55%);
+  mask-image:linear-gradient(to right,#000 0%,#000 11%,transparent 55%);
+  background:radial-gradient(ellipse 60% 150% at 11% 50%, var(--el, var(--sumi-4)) 0%, transparent 70%);
+  transform-origin:11% 50%;
+  opacity:calc(.15 + .55 * var(--k));
+  transform:scaleX(calc(.4 + .66 * var(--k)))}
+.focus .fc-neb{opacity:.92;transform:scaleX(1.06)}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 <h1>FlowFeedItem — one row, the whole feed language</h1>
@@ -87,13 +100,13 @@ h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;font-weight:700;letter-spacin
 
 <h2>Depth barrel — future above → «зараз» → past below</h2>
 <div class="phone">
-  <div class="fc d1"><div class="fc-av-slot"><div class="fc-av el water">А</div></div>
+  <div class="fc d1 water"><div class="fc-neb" aria-hidden="true"></div><div class="fc-av-slot"><div class="fc-av el water">А</div></div>
     <div class="fc-body"><div class="fc-studio">Простір Ко · бронювання</div><div class="fc-title">Анна Коваленко</div>
       <div class="fc-meta"><span class="fc-loc">нове бронювання</span></div></div>
     <div class="fc-right"><span class="fc-rtime">10:00</span><span class="fc-rwhen">завтра</span></div>
     <div class="fc-open">›</div></div>
 
-  <div class="fc focus"><div class="fc-av-slot"><div class="fc-av el wood">М</div></div>
+  <div class="fc focus wood"><div class="fc-neb" aria-hidden="true"></div><div class="fc-av-slot"><div class="fc-av el wood">М</div></div>
     <div class="fc-body"><div class="fc-studio">Простір Ко · Ранкова практика</div><div class="fc-title">Марія Лозова</div>
       <div class="fc-meta"><span class="fc-loc">зал А</span>
         <span class="fc-cap"><span class="fc-dot on"></span><span class="fc-dot on"></span><span class="fc-dot on"></span><span class="fc-dot"></span><span class="fc-dot"></span><span class="fc-dot"></span><span class="fc-cap-count">7/16</span></span></div></div>
@@ -102,31 +115,34 @@ h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;font-weight:700;letter-spacin
 
   <!-- #3342 — the low-occupancy row: one place taken of sixteen. One dot lights (never zero), and the
        ratio says the exact number the dots can only approximate. -->
-  <div class="fc"><div class="fc-av-slot"><div class="fc-av el water">Н</div></div>
+  <div class="fc water"><div class="fc-neb" aria-hidden="true"></div><div class="fc-av-slot"><div class="fc-av el water">Н</div></div>
     <div class="fc-body"><div class="fc-studio">Простір Ко · Вечірня практика</div><div class="fc-title">Ніна Кова</div>
       <div class="fc-meta"><span class="fc-loc">зал Б</span>
         <span class="fc-cap"><span class="fc-dot on"></span><span class="fc-dot"></span><span class="fc-dot"></span><span class="fc-dot"></span><span class="fc-dot"></span><span class="fc-dot"></span><span class="fc-cap-count">1/16</span></span></div></div>
     <div class="fc-right"><span class="fc-rtime">19:30</span><span class="fc-rwhen">сьогодні</span></div>
     <div class="fc-open">›</div></div>
 
-  <div class="fc d2"><div class="fc-av-slot"><div class="fc-av el fire">О</div></div>
+  <div class="fc d2 fire"><div class="fc-neb" aria-hidden="true"></div><div class="fc-av-slot"><div class="fc-av el fire">О</div></div>
     <div class="fc-body"><div class="fc-studio">Простір Ко · Power</div><div class="fc-title">Олег Кравець</div>
       <div class="fc-meta"><span class="fc-cap-full">Заповнено</span></div></div>
     <div class="fc-right"><span class="fc-rtime">19:30</span><span class="fc-rwhen">завтра</span></div>
     <div class="fc-open">›</div></div>
 
-  <div class="fc d3"><div class="fc-av-slot"><div class="fc-av el earth">І</div></div>
+  <div class="fc d3 earth"><div class="fc-neb" aria-hidden="true"></div><div class="fc-av-slot"><div class="fc-av el earth">І</div></div>
     <div class="fc-body"><div class="fc-studio">Простір Ко · Вечірня практика</div><div class="fc-title">Ігор Савчук</div>
       <div class="fc-meta"><span class="fc-cap-count">6 місць</span></div></div>
     <div class="fc-right"><span class="fc-rtime">18:00</span><span class="fc-rwhen">чт</span></div>
     <div class="fc-open">›</div></div>
 
-  <div class="fc d4"><div class="fc-av-slot"><div class="fc-av el metal">Д</div></div>
+  <div class="fc d4 metal"><div class="fc-neb" aria-hidden="true"></div><div class="fc-av-slot"><div class="fc-av el metal">Д</div></div>
     <div class="fc-body"><div class="fc-studio">Простір Ко · Ранкова практика</div><div class="fc-title">Данило Мороз</div>
       <div class="fc-meta"><span class="fc-loc">✓ зроблено · 6 присутніх</span></div></div>
     <div class="fc-right"><span class="fc-rtime">08:00</span></div>
     <div class="fc-open">›</div></div>
 </div>
+<p class="sub" style="margin-top:10px">#6100 — the ambient field (soft radial wash behind each row) now
+  reads as a depth/focus signal: quiet and tight to the avatar at d3/d4, distinctly richer and spread
+  further at the «зараз» focus row — grown outward from the avatar, not just brightened in place.</p>
 
 <h2>Element auras — colour is the only element signal (focus size)</h2>
 <div class="phone gallery">
