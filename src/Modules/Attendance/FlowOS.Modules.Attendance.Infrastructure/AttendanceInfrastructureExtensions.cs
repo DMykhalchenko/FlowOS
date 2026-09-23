@@ -27,13 +27,16 @@ public static class AttendanceInfrastructureExtensions
             options.UseNpgsql(connectionString, npgsql =>
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance")));
 
-        services.AddScoped<IAttendanceRepository, AttendanceRecordRepository>();
         services.AddScoped<IActOccurrenceRepository, ActOccurrenceRepository>();
         services.AddScoped<IPresenceProof, MutualConfirmationPresenceProof>();
         services.AddScoped<IEmptinessProbe, AttendanceOccurrenceEmptinessProbe>();
+        // #5787 — AttendanceRecordEmptinessProbe (#6064) still reads AttendanceDbContext.AttendanceRecords
+        // directly, so the entity + its DbSet mapping stay even though nothing writes to it any more (the
+        // last writer, AttendanceRecord.Create's only caller, was removed in #5767). IAttendanceRepository/
+        // AttendanceRecordRepository — the write-side abstraction — is gone: GetAttendanceByBookingQuery,
+        // its only caller, had zero production callers of its own (confirmed repo-wide) and is gone too.
         services.AddScoped<IEmptinessProbe, AttendanceRecordEmptinessProbe>();
 
-        services.AddScoped<GetAttendanceByBookingQueryHandler>();
         services.AddScoped<OpenActOccurrenceHandler>();
         services.AddScoped<OpenOccurrenceOnScheduleHandler>();
         services.AddScoped<RecordTeacherPresentHandler>();

@@ -18,8 +18,6 @@ namespace FlowOS.Web.Attendance;
 
 public interface IAttendanceAdminClient
 {
-    Task<AttendanceAdminResult> GetByBookingAsync(Guid tenantId, Guid bookingId, CancellationToken cancellationToken);
-
     // #2276 — the host-initiated ActOccurrence Open trigger (mirrors DEC-059's host-initiated Seal
     // trigger). Resolves the slot's Discipline (#2093) via Scheduling and denormalizes it onto the
     // new occurrence. Idempotent-safe: an already-open occurrence returns AlreadyOpen, not an error.
@@ -88,23 +86,6 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         _bookingClient = bookingClient;
         _crmClient = crmClient;
         _logger = logger;
-    }
-
-    public async Task<AttendanceAdminResult> GetByBookingAsync(
-        Guid tenantId,
-        Guid bookingId,
-        CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var getByBooking = scope.ServiceProvider.GetRequiredService<GetAttendanceByBookingQueryHandler>();
-
-        var record = await getByBooking.HandleAsync(
-            new GetAttendanceByBookingQuery(new TenantId(tenantId), new BookingId(bookingId)),
-            cancellationToken).ConfigureAwait(false);
-
-        return record is null
-            ? AttendanceAdminResult.NotFound()
-            : AttendanceAdminResult.Success(record);
     }
 
     public async Task<OpenOccurrenceResult> OpenOccurrenceForSlotAsync(
@@ -576,32 +557,6 @@ public enum SealOccurrenceResultKind
     AlreadySealed,
     NotOpen,
     HasPendingParts,
-    Refused
-}
-
-public sealed record AttendanceAdminResult(
-    AttendanceAdminResultKind Kind,
-    AttendanceDto? Record = null,
-    string? ErrorCode = null)
-{
-    public static AttendanceAdminResult Success(AttendanceDto record) =>
-        new(AttendanceAdminResultKind.Success, record);
-
-    public static AttendanceAdminResult NotFound() =>
-        new(AttendanceAdminResultKind.NotFound);
-
-    public static AttendanceAdminResult AlreadyMarked() =>
-        new(AttendanceAdminResultKind.AlreadyMarked);
-
-    public static AttendanceAdminResult Refused(string code) =>
-        new(AttendanceAdminResultKind.Refused, ErrorCode: code);
-}
-
-public enum AttendanceAdminResultKind
-{
-    Success,
-    NotFound,
-    AlreadyMarked,
     Refused
 }
 

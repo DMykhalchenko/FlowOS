@@ -1283,7 +1283,9 @@ app.MapBookingEndpoints();
 app.MapPublicBookingEndpoints();
 app.MapVenuelessBookingEndpoints();
 app.MapClientEndpoints();
-app.MapAttendanceEndpoints();
+// #5787 — GET /attendance/{bookingId} (AttendanceEndpoints.cs) removed: AttendanceRecord.Create lost
+// its last production caller in #5767, so the endpoint could only ever answer NotFound. Confirmed
+// unused across the whole repo — see AttendanceAdminClient.GetByBookingAsync's own removal.
 app.MapNotificationEndpoints();
 app.MapMembershipEndpoints();
 app.MapPaymentEndpoints();
