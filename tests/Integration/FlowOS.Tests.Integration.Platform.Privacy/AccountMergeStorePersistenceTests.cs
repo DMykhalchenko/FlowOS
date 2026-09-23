@@ -171,6 +171,38 @@ public sealed class AccountMergeStorePersistenceTests(SharedPostgresContainer po
         Assert.Equal(0, await verify.AccountMerges.CountAsync());
     }
 
+    // The dangerous case, against real role rows: the RETIRED side holds the privileged role. The retired
+    // account is always disabled regardless of which side holds it, so a merge that let this through would
+    // silently, irreversibly disable a PlatformAdmin (DEC-137 §2: no undo). Found in review of PR #6105 —
+    // the original query checked BOTH sides (AND) instead of EITHER (OR), and this shape is exactly what it
+    // would have missed (#6112).
+    [Fact]
+    public async Task HandleAsync_WhenOnlyTheRetiredAccountHoldsAPlatformRole_RefusesAgainstRealRoleRows()
+    {
+        var survivor = NewUser("+380501234574");
+        var retired = NewUser("+380501234575");
+
+        await using (var db = Db())
+        {
+            var role = new FlowOSRole(FlowOSRoles.PlatformAdmin) { NormalizedName = FlowOSRoles.PlatformAdmin.ToUpperInvariant() };
+            db.Roles.Add(role);
+            db.Set<FlowOSUser>().AddRange(survivor, retired);
+            db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = retired.Id, RoleId = role.Id });
+            await db.SaveChangesAsync(default);
+        }
+
+        await using var db2 = Db();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(db2).HandleAsync(
+            new MergeAccountsCommand(Operator, survivor.Id, retired.Id, "duplicate identity, retired-side role check"), default));
+
+        Assert.Equal("identity_repair.role_conflict", ex.Message);
+
+        await using var verify = Db();
+        Assert.Equal(0, await verify.AccountMerges.CountAsync());
+        var retiredRow = await verify.Set<FlowOSUser>().SingleAsync(u => u.Id == retired.Id);
+        Assert.False(retiredRow.IsRetiredByMerge);
+    }
+
     // DEC-137 §6 — re-running a completed merge must be safe (idempotent), not merely refused with data
     // loss: a second command on the same pair sees Status already Completed, not InProgress, and this is
     // the concurrency guard's own real-row behaviour, not the fake store's in-memory list.

@@ -41,14 +41,16 @@ internal sealed class AccountMergeStore : IAccountMergeStore
         if (conflictRoleIds.Count == 0)
             return false;
 
-        var survivorHolds = await _db.UserRoles
-            .AnyAsync(ur => ur.UserId == survivorAccountId && conflictRoleIds.Contains(ur.RoleId), cancellationToken)
-            .ConfigureAwait(false);
-        if (!survivorHolds)
-            return false;
-
+        // EITHER side, not both: the retired account is always disabled regardless of which side holds
+        // the role, and DEC-137 §4 marks a privileged role "conflict — never moved automatically" (dropped,
+        // not transferred). A merge that only checked "both sides hold it" would silently disable a studio's
+        // Host account (or a PlatformAdmin) the moment it landed on the RETIRED side — an unrecoverable
+        // loss of that role, since DEC-137 §2 forbids undo (found in review of #5975/PR #6105 — the
+        // interface's own doc already said "either", the query here mistakenly checked "both"; #6112).
         return await _db.UserRoles
-            .AnyAsync(ur => ur.UserId == retiredAccountId && conflictRoleIds.Contains(ur.RoleId), cancellationToken)
+            .AnyAsync(
+                ur => (ur.UserId == survivorAccountId || ur.UserId == retiredAccountId) && conflictRoleIds.Contains(ur.RoleId),
+                cancellationToken)
             .ConfigureAwait(false);
     }
 

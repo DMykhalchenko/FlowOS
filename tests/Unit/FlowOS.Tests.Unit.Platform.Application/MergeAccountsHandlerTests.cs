@@ -101,19 +101,43 @@ public sealed class MergeAccountsHandlerTests
         Assert.False(retired.IsRetiredByMerge);
     }
 
-    // Only a conflict on BOTH sides refuses — a platform-admin merging into a plain account (or vice versa)
-    // is exactly the ordinary shape DEC-137 §5 lets through; only "both hold one" is a conflict.
+    // EITHER side refuses, not only both — the retired account is always disabled regardless of which
+    // side holds the role, and DEC-137 §4 marks a privileged role "conflict — never moved automatically"
+    // (dropped, not transferred). A merge that let a solely-retired-side privileged role through would
+    // silently, irreversibly disable it (DEC-137 §2: no undo). Found in review of PR #6105 — this test
+    // originally asserted the opposite (a real bug: the store's own query checked AND, not OR; #6112).
     [Fact]
-    public async Task HandleAsync_WhenOnlyOneAccountHoldsAPrivilegedRole_Succeeds()
+    public async Task HandleAsync_WhenOnlyTheRetiredAccountHoldsAPrivilegedRole_IsRefused_AndWritesNothing()
     {
         var survivor = NewUser();
         var retired = NewUser();
-        var (handler, store, _) = Build(survivor, retired);
+        var (handler, store, audit) = Build(survivor, retired);
+        store.PrivilegedRoleHolders.Add(retired.Id);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(Merge(survivor.Id, retired.Id), CancellationToken.None));
+
+        Assert.Equal("identity_repair.role_conflict", ex.Message);
+        Assert.Equal(0, store.SaveCount);
+        Assert.Empty(audit.Entries);
+        Assert.False(retired.IsRetiredByMerge);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenOnlyTheSurvivorAccountHoldsAPrivilegedRole_IsRefused_AndWritesNothing()
+    {
+        var survivor = NewUser();
+        var retired = NewUser();
+        var (handler, store, audit) = Build(survivor, retired);
         store.PrivilegedRoleHolders.Add(survivor.Id);
 
-        await handler.HandleAsync(Merge(survivor.Id, retired.Id), CancellationToken.None);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(Merge(survivor.Id, retired.Id), CancellationToken.None));
 
-        Assert.True(retired.IsRetiredByMerge);
+        Assert.Equal("identity_repair.role_conflict", ex.Message);
+        Assert.Equal(0, store.SaveCount);
+        Assert.Empty(audit.Entries);
+        Assert.False(retired.IsRetiredByMerge);
     }
 
     [Fact]

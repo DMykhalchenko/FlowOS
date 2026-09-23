@@ -25,9 +25,11 @@ internal sealed class FakeAccountMergeStore : IAccountMergeStore
             && ((m.SurvivorAccountId == accountIdA && m.RetiredAccountId == accountIdB)
                 || (m.SurvivorAccountId == accountIdB && m.RetiredAccountId == accountIdA))));
 
+    // EITHER side, not both — the retired account is always disabled regardless of which side holds the
+    // role (found in review of #5975/PR #6105: this fake originally mirrored an AND bug in the real store; #6112).
     public Task<bool> HasPrivilegedRoleConflictAsync(
         Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken) =>
-        Task.FromResult(PrivilegedRoleHolders.Contains(survivorAccountId) && PrivilegedRoleHolders.Contains(retiredAccountId));
+        Task.FromResult(PrivilegedRoleHolders.Contains(survivorAccountId) || PrivilegedRoleHolders.Contains(retiredAccountId));
 
     public Task MoveExternalLoginsAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken)
     {
