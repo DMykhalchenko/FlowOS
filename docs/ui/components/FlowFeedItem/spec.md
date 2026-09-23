@@ -93,6 +93,21 @@ nothing was lost by retiring the recipe. **No left colour bar** (§0.2) still ho
 - **Shape law (`.pf-nebula`'s).** Two INTERSECTED falloffs — vertical away from the midline, horizontal from the avatar
   outwards. Never a border, a bar, a clip or a straight edge. Rejected on sight: a left-anchored patch with
   `overflow:hidden`; a blob centred on the avatar; a tapered vertical left edge; a static left border.
+  - **Narrow, measured exception (#6116): `overflow: hidden` on `.fc-nebula` itself, for LAYOUT containment, not
+    shape.** The nested `.fa-ambient` is deliberately wider than `.fc-nebula`'s own box (`width: 234%`,
+    `translateX(-50%)`) so its falloff can finish past the row before the mask below cuts it — but nothing bounded
+    that layout box, so the overflow (already zeroed by the mask well inside `.fc-nebula`'s own right edge)
+    still counted toward the row's, and the page's, scrollable overflow: every feed cell carried a 109px
+    horizontal scroll on `.flow-content` at rest, independent of any `scaleX`/depth state. `overflow: hidden` on
+    `.fc-nebula` (never `.fc-card`, never `.fc-avatar` — `.fc-focus .fc-av`'s glow is a sibling that still needs
+    its own bleed room) clips only that already-invisible paint. **Measured, not inferred:** a before/after
+    screenshot diff of the live feed (demo seed, 390×844, every row including the focus/`--k`-scaled one) showed
+    max per-pixel channel delta 2/255 — imperceptible — while `.flow-content.scrollWidth` dropped from 499 to
+    390 (`clientWidth`), i.e. the clip removes the scroll defect and nothing a viewer can see. This exception is
+    narrower than the rejected pattern above: that one bans using a hard edge to FAKE the field's shape (a visible
+    "left-anchored patch"); this one clips only paint the field's own mask has already zeroed, at the field's own
+    box boundary — not a new visible edge. If a future change moves the mask's fade point closer to (or past)
+    100% of `.fc-nebula`'s box, re-run the screenshot diff before assuming this still holds.
 - **Aspect.** `FlowAvatar` gets `AmbientStretch` (`preserveAspectRatio="none"`): the default `slice` was authored for
   the near-square hero and at a ~5:1 row leaves a small patch instead of a field.
 - **The avatar's own aura is not clipped.** `.fc-avatar svg { overflow: visible }` — the svg's own viewport clip read
