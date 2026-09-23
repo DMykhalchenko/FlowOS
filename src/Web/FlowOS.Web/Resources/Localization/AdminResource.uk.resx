@@ -6334,6 +6334,57 @@
   <data name="PlatformNotifications.Retry" xml:space="preserve">
     <value>Повторити</value>
   </data>
+  <data name="PlatformIntegrations.Heading" xml:space="preserve">
+    <value>Інтеграції та воркери</value>
+  </data>
+  <data name="PlatformIntegrations.Sub" xml:space="preserve">
+    <value>між студіями</value>
+  </data>
+  <data name="PlatformIntegrations.Environment" xml:space="preserve">
+    <value>Оточення: {0}</value>
+  </data>
+  <data name="PlatformIntegrations.DeniedHeading" xml:space="preserve">
+    <value>Доступ лише для платформи</value>
+  </data>
+  <data name="PlatformIntegrations.DeniedBody" xml:space="preserve">
+    <value>Цю сторінку бачить команда підтримки платформи і вище, а не студія.</value>
+  </data>
+  <data name="PlatformIntegrations.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="PlatformIntegrations.FailuresGroup" xml:space="preserve">
+    <value>Помилки інтеграцій</value>
+  </data>
+  <data name="PlatformIntegrations.FailuresEmpty" xml:space="preserve">
+    <value>Немає помилок інтеграцій за останні 30 днів.</value>
+  </data>
+  <data name="PlatformIntegrations.Window" xml:space="preserve">
+    <value>за {0} днів</value>
+  </data>
+  <data name="PlatformIntegrations.WorkersGroup" xml:space="preserve">
+    <value>Воркери</value>
+  </data>
+  <data name="PlatformIntegrations.WorkerLastSuccess" xml:space="preserve">
+    <value>останній успіх: {0}</value>
+  </data>
+  <data name="PlatformIntegrations.WorkerNeverSucceeded" xml:space="preserve">
+    <value>ще жодного успіху</value>
+  </data>
+  <data name="PlatformIntegrations.WorkerLastError" xml:space="preserve">
+    <value>помилка: {0}</value>
+  </data>
+  <data name="PlatformIntegrations.WorkerActive" xml:space="preserve">
+    <value>Активний</value>
+  </data>
+  <data name="PlatformIntegrations.WorkerStale" xml:space="preserve">
+    <value>Застарілий</value>
+  </data>
+  <data name="PlatformIntegrations.Unknown" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
+  <data name="PlatformIntegrations.Retry" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
   <data name="PlatformMetrics.Heading" xml:space="preserve">
     <value>Метрики платформи</value>
   </data>

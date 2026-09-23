@@ -149,4 +149,63 @@ public sealed class PlatformAdminIntegrationRepositoryTests(SharedPostgresContai
     [Fact]
     public async Task ListForStudio_ForAStudioWithNoIntegration_IsEmpty()
         => Assert.Empty(await ReadAsync(TenantId.New()));
+
+    private async Task<IReadOnlyList<Modules.Integrations.Application.PlatformAdmin.IntegrationFailureGroup>> ReadFailureGroupsAsync(
+        DateTimeOffset fromUtc, DateTimeOffset toUtc)
+    {
+        await using var db = Db();
+        return await new PlatformAdminIntegrationRepository(db).ListFailureGroupsAsync(fromUtc, toUtc, default);
+    }
+
+    // #5989 — the cross-tenant grouping behind /platform/integrations' failures section.
+    [Fact]
+    public async Task ListFailureGroups_GroupsByTenantProviderAndErrorCode_WithinTheWindow()
+    {
+        var tenant = TenantId.New();
+        await SaveAsync(
+            IntegrationEventLog.Create(tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, "connect", null, "oauth_state_expired", "x", Now.AddDays(-1)),
+            IntegrationEventLog.Create(tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, "connect", null, "oauth_state_expired", "x", Now.AddDays(-2)),
+            IntegrationEventLog.Create(tenant, ExternalProvider.Meta, ExternalCapability.Messaging, "connect", null, "connect_denied", "x", Now.AddDays(-3)));
+
+        var groups = await ReadFailureGroupsAsync(Now.AddDays(-30), Now);
+
+        Assert.Equal(2, groups.Count);
+        var google = Assert.Single(groups, g => g.Provider == ExternalProvider.Google);
+        Assert.Equal(2, google.Count);
+        Assert.Equal("oauth_state_expired", google.ErrorCode);
+        Assert.Equal(Now.AddDays(-1), google.LastOccurredAtUtc);
+    }
+
+    [Fact]
+    public async Task ListFailureGroups_SpansEveryTenant_WithNoTenantPredicate()
+    {
+        await SaveAsync(
+            IntegrationEventLog.Create(TenantId.New(), ExternalProvider.Google, ExternalCapability.CalendarSync, "connect", null, "x", "x", Now),
+            IntegrationEventLog.Create(TenantId.New(), ExternalProvider.Google, ExternalCapability.CalendarSync, "connect", null, "x", "x", Now));
+
+        var groups = await ReadFailureGroupsAsync(Now.AddDays(-30), Now);
+
+        Assert.Equal(2, groups.Count);
+        Assert.Equal(2, groups.Select(g => g.TenantId).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task ListFailureGroups_ExcludesASuccessfulEvent()
+    {
+        var tenant = TenantId.New();
+        await SaveAsync(
+            IntegrationEventLog.Create(tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, "connected", null, null, null, Now));
+
+        Assert.Empty(await ReadFailureGroupsAsync(Now.AddDays(-30), Now));
+    }
+
+    [Fact]
+    public async Task ListFailureGroups_ExcludesAFailureOutsideTheWindow()
+    {
+        var tenant = TenantId.New();
+        await SaveAsync(
+            IntegrationEventLog.Create(tenant, ExternalProvider.Google, ExternalCapability.CalendarSync, "connect", null, "oauth_state_expired", "x", Now.AddDays(-45)));
+
+        Assert.Empty(await ReadFailureGroupsAsync(Now.AddDays(-30), Now));
+    }
 }
