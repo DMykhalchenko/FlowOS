@@ -279,6 +279,116 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
     }
 
+    // #6063 — the scoped entry points deferred by #5985. Operator+ for issuing, Admin only for confirming
+    // (DEC-140, the one action on this page gated above Operator) — the key is ABSENT below the gating
+    // role, never disabled (same #2520 rule the five #5985 actions already follow). Two tests each, not
+    // one with two renders: bUnit forbids re-registering a service on a context that has already rendered.
+    [Fact]
+    public void IssueInvoiceKey_AbsentBelowOperator()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: false));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: []));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("sd-title", cut.Markup));
+        Assert.DoesNotContain("Issue invoice", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void IssueInvoiceKey_PresentAtOperator()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: []));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("Issue invoice", cut.Markup, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ConfirmSettlementKey_AbsentBelowAdmin_WhenAPendingInvoiceExists()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true, admin: false));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [PendingInvoiceRow()]));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("№INV-9", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain(cut.FindAll(".sd-act"), e => e.TextContent.Contains("Confirm", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ConfirmSettlementKey_PresentAtAdmin_WhenAPendingInvoiceExists()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true, admin: true));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [PendingInvoiceRow()]));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".sd-act"), e => e.TextContent.Contains("Confirm", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void ConfirmSettlementKey_AbsentWithNoPendingInvoice_EvenAtAdmin()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true, admin: true));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: []));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("No invoices have been issued.", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain(cut.FindAll(".sd-act"), e => e.TextContent.Contains("Confirm", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void IssueInvoiceScoped_Confirmed_CallsTheClientWithTheRouteSubject_ThenReloads()
+    {
+        var subjectId = Guid.NewGuid();
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: []));
+        var cut = RenderDetail("studio", subjectId);
+        cut.WaitForAssertion(() => Assert.Contains("Issue invoice", cut.Markup, StringComparison.Ordinal));
+
+        // Not .Find(".sd-act") alone: an Active subscription also carries the header's "Cancel
+        // subscription" key, which shares the same class and renders first in the DOM.
+        cut.FindAll(".sd-act").First(e => e.TextContent.Contains("Issue invoice", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("sd-form", cut.Markup));
+        // Period left at its default (Month) — only the reference is a plain <input> here; the select's
+        // own change wiring is the same @bind the ledger's identical field already exercises.
+        cut.Find("input.sd-fld-in").Input("INV-2026-09");
+        cut.Find(".sd-key-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.Issued));
+        Assert.Equal((SubscriptionSubjectKind.Studio, subjectId, BillingPeriod.Month, "INV-2026-09"), _client.Issued[0]);
+        Assert.Equal(2, _client.DetailCalls); // the initial open, plus the reload after the action lands
+    }
+
+    [Fact]
+    public void ConfirmSettlement_Confirmed_CallsTheClientWithThePendingInvoiceId_NoReasonField()
+    {
+        var subjectId = Guid.NewGuid();
+        var pending = PendingInvoiceRow();
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true, admin: true));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [pending]));
+        var cut = RenderDetail("studio", subjectId);
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".sd-act"), e => e.TextContent.Contains("Confirm", StringComparison.Ordinal)));
+
+        cut.FindAll(".sd-act").First(e => e.TextContent.Contains("Confirm", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("sas-title", cut.Markup));
+        // No reason field on this one sheet — ShowReasonField is false for ConfirmSettlement.
+        Assert.Empty(cut.FindAll("#sas-reason"));
+        cut.Find(".sas-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.Confirmed));
+        Assert.Equal((SubscriptionSubjectKind.Studio, subjectId, pending.Id, "danylo@example.com"), _client.Confirmed[0]);
+        Assert.Equal(2, _client.DetailCalls);
+    }
+
+    private static SubscriptionDetailInvoice PendingInvoiceRow() => new(
+        SubscriptionInvoiceId.New(), "INV-9", 480000, BillingPeriod.Month,
+        SubscriptionInvoiceStatus.Issued, DateTimeOffset.UtcNow.AddDays(-1), null, null);
+
     [Fact]
     public void StopDunning_Confirmed_CallsTheClient_AndARefusalRendersInsideTheStillOpenSheet()
     {
@@ -351,10 +461,10 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
     // #5985/DEC-140 — the page's read gate is Support-level (DEC-138 §6); operator-action visibility is a
     // separate Operator-level question tracked on the same stub, matching the shape MetricsPageTests'
     // StubRoles already uses.
-    private sealed class StubRoles(bool support, bool @operator = false) : IPlatformRoleGate
+    private sealed class StubRoles(bool support, bool @operator = false, bool admin = false) : IPlatformRoleGate
     {
         public Task<bool> IsAtLeastSupportAsync(ClaimsPrincipal user) => Task.FromResult(support);
         public Task<bool> IsAtLeastOperatorAsync(ClaimsPrincipal user) => Task.FromResult(@operator);
-        public Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user) => Task.FromResult(false);
+        public Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user) => Task.FromResult(admin);
     }
 }
