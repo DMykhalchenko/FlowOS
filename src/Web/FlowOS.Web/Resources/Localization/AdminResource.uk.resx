@@ -6686,7 +6686,7 @@
     <value>Закрити</value>
   </data>
   <data name="LearningPathEditor.ParentLabel" xml:space="preserve">
-    <value>Шляхи</value>
+    <value>Навчальні шляхи</value>
   </data>
   <data name="LearningPathEditor.NewTitle" xml:space="preserve">
     <value>Новий шлях</value>
