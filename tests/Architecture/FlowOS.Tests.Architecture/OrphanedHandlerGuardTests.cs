@@ -221,6 +221,13 @@ public sealed class OrphanedHandlerGuardTests
         // #6037 built RetrySigningHandler ahead of its caller, same shape as StartSigningSessionHandler/
         // SubmitSignedArtifactHandler above — #6038 (ISigningClient's Retry) is the named successor.
         ["RetrySigningHandler"] = "#6038 — ISigningClient's Retry is the intended caller",
+
+        // #6036 built SetSignerIdentityHandler ahead of its caller, deliberately: the two outbox handlers
+        // that need a signer identity on file (PeriodActSigningRequestOnSettlementHandler,
+        // LicenceContractSigningRequestOnActivationHandler) only READ Subscription.SignerIdentity and
+        // cannot themselves prompt a live user for it. #6084 is the named successor — a small form,
+        // canon-first, most naturally alongside #6038's "Documents to sign" section.
+        ["SetSignerIdentityHandler"] = "#6084 — the signer-identity collection form is the intended caller",
     };
 
     [Fact]

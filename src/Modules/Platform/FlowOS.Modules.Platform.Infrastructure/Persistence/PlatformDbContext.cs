@@ -702,6 +702,15 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 ib.Property(x => x.ConfirmedAt).HasColumnName("confirmed_at");
             });
             b.Navigation(s => s.Invoices).HasField("_invoices").UsePropertyAccessMode(PropertyAccessMode.Field);
+            // #6036 — who signs, captured once per subscription and snapshotted into each
+            // DocumentSigningRequest.Signer at request time. Nullable complex property, same shape as
+            // Discount above: absent means "not collected yet", never a blank-string row.
+            b.ComplexProperty(s => s.SignerIdentity, gb =>
+            {
+                gb.Property(x => x.FullName).HasColumnName("signer_full_name").HasMaxLength(300);
+                gb.Property(x => x.Role).HasColumnName("signer_role").HasConversion<string>().HasMaxLength(50);
+                gb.Property(x => x.TaxIdentifier).HasColumnName("signer_tax_identifier").HasMaxLength(20);
+            });
             b.Ignore(s => s.DomainEvents);
 
             // One subscription per subject (#3175) — a UNIQUE index on (subject_kind, subject_id). Created

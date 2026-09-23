@@ -816,6 +816,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionD
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionDunningRestartedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionCancellationScheduledNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionInvoiceSettlementConfirmedNotificationHandler>();
+// #6036 — opens the signing requests #6035's renderer/store exist to serve: the recurring Акт per
+// confirmed invoice settlement, and the licence contract on activation (payment follows, never gates,
+// the signature — owner ruling on #4507).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.PeriodActSigningRequestOnSettlementHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.LicenceContractSigningRequestOnActivationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
