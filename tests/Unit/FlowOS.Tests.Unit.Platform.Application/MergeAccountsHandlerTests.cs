@@ -149,6 +149,31 @@ public sealed class MergeAccountsHandlerTests
         Assert.False(retired.IsRetiredByMerge);
     }
 
+    // #6113 — HasMergeInProgressAsync only excludes InProgress, not Completed, and RetireForMerge never
+    // clears PhoneNumber, so a retired account can still surface in the duplicate-phone report and a
+    // re-submit (double-click, or a retry after an unrelated failure) must not create a SECOND
+    // AccountMerge/PlatformAccountsMerged for a pair whose Platform-local step already completed.
+    [Fact]
+    public async Task HandleAsync_WhenTheRetiredAccountIsAlreadyMerged_IsRefused_AndCreatesNoSecondMerge()
+    {
+        var survivor = NewUser();
+        var retired = NewUser();
+        var (handler, store, audit) = Build(survivor, retired);
+        await handler.HandleAsync(Merge(survivor.Id, retired.Id), CancellationToken.None);
+        Assert.True(retired.IsRetiredByMerge);
+        var firstMergeId = retired.RetiredByMergeId;
+        audit.Entries.Clear();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(Merge(survivor.Id, retired.Id), CancellationToken.None));
+
+        Assert.Equal("identity_repair.already_merged", ex.Message);
+        Assert.Equal(1, store.SaveCount); // only the first HandleAsync's save — the second wrote nothing
+        Assert.Empty(audit.Entries);
+        Assert.Single(store.Merges); // no second AccountMerge (and so no second PlatformAccountsMerged)
+        Assert.Equal(firstMergeId, retired.RetiredByMergeId); // unchanged by the refused retry
+    }
+
     [Fact]
     public async Task HandleAsync_WhenAnAccountDoesNotExist_IsRefused_AndWritesNothing()
     {

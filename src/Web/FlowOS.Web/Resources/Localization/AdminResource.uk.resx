@@ -6379,6 +6379,9 @@
   <data name="Users.Repair.Err.identity_repair.merge_in_progress" xml:space="preserve">
     <value>Об'єднання цієї пари вже виконується.</value>
   </data>
+  <data name="Users.Repair.Err.identity_repair.already_merged" xml:space="preserve">
+    <value>Цю пару вже об'єднано — оновлюємо.</value>
+  </data>
   <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
     <value>Пакети експорту</value>
   </data>

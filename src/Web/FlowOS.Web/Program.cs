@@ -767,6 +767,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.ClassCancell
 // occurrence (CreateSlotSeriesHandler now opens every occurrence silently and raises this once).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.SlotSeriesOpenedStudioAnnouncementHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.BookingCancelledStudioAnnouncementHandler>();
+// #6113 — the Telegram-side re-pointing of an account merge, behind the outbox like every other module
+// PlatformAccountsMerged reaches (#6090-6095), closing the one deviation flagged in review of PR #6105.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.PlatformAccountsMergedTelegramBindingHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).

@@ -47,6 +47,16 @@ public sealed class MergeAccountsHandler
         var survivor = await FindAsync(command.SurvivorAccountId, cancellationToken).ConfigureAwait(false);
         var retired = await FindAsync(command.RetiredAccountId, cancellationToken).ConfigureAwait(false);
 
+        // #6113 — HasMergeInProgressAsync above only excludes a pair with a running merge, not a
+        // COMPLETED one: RetireForMerge (FlowOSUser.cs) never clears PhoneNumber, so a retired account
+        // can still surface in the duplicate-phone report and a re-submit (accidental double-click, or
+        // an operator retrying after an unrelated failure) would otherwise create a SECOND AccountMerge
+        // and raise a second PlatformAccountsMerged for the same pair. retired.IsRetiredByMerge is the
+        // same idempotency flag RetireForMerge itself checks — reusing it here refuses the retry before
+        // any new state is created, rather than relying on RetireForMerge's own no-op to mask it.
+        if (retired.IsRetiredByMerge)
+            throw new InvalidOperationException("identity_repair.already_merged");
+
         var now = DateTimeOffset.UtcNow;
         var merge = AccountMerge.Start(
             command.Operator.Actor, command.SurvivorAccountId, command.RetiredAccountId, reason, now);
