@@ -83,11 +83,15 @@ public sealed class AttendanceDbContext : DbContext
             {
                 s.ToTable("occurrence_issued_signals", "attendance");
                 s.WithOwner().HasForeignKey("occurrence_id");
+                // Signaller/Subject here are always platform-rooted by construction: IssueTrustSignal
+                // (DEC-057) rejects a surrogate subject before one could ever reach this table, and a
+                // surrogate can never authenticate as a signaller (no platform account). Single-column,
+                // like RecordedBy below — only ParticipantPart.Subject needs the Kind column.
                 s.Property(x => x.Signaller)
-                 .HasConversion(sub => sub.Opaque, raw => TrustSubjectRef.FromStored(raw))
+                 .HasConversion(sub => sub.Opaque, raw => new TrustSubjectRef(TrustSubjectKind.PlatformActor, raw))
                  .HasColumnName("signaller");
                 s.Property(x => x.Subject)
-                 .HasConversion(sub => sub.Opaque, raw => TrustSubjectRef.FromStored(raw))
+                 .HasConversion(sub => sub.Opaque, raw => new TrustSubjectRef(TrustSubjectKind.PlatformActor, raw))
                  .HasColumnName("subject");
                 s.Property(x => x.EdgeKind).HasColumnName("edge_kind");
                 s.Property(x => x.Sentiment).HasColumnName("sentiment");
@@ -109,11 +113,14 @@ public sealed class AttendanceDbContext : DbContext
             {
                 c.ToTable("occurrence_composed_ledger_edges", "attendance");
                 c.WithOwner().HasForeignKey("occurrence_id");
+                // Always platform-rooted by construction — see the same note on IssuedSignals above:
+                // a composed ledger edge only ever exists because ComputeEligibleEdges (DEC-057/058)
+                // already excluded every surrogate part before an edge naming one could be raised.
                 c.Property(x => x.From)
-                 .HasConversion(sub => sub.Opaque, raw => TrustSubjectRef.FromStored(raw))
+                 .HasConversion(sub => sub.Opaque, raw => new TrustSubjectRef(TrustSubjectKind.PlatformActor, raw))
                  .HasColumnName("from_subject");
                 c.Property(x => x.To)
-                 .HasConversion(sub => sub.Opaque, raw => TrustSubjectRef.FromStored(raw))
+                 .HasConversion(sub => sub.Opaque, raw => new TrustSubjectRef(TrustSubjectKind.PlatformActor, raw))
                  .HasColumnName("to_subject");
                 c.Property(x => x.EdgeKind).HasColumnName("edge_kind");
             });
@@ -138,15 +145,25 @@ public sealed class AttendanceDbContext : DbContext
             b.Property(p => p.Role).HasColumnName("role");
             b.Property(p => p.Fulfilment).HasColumnName("fulfilment");
             b.Property(p => p.CommitKind).HasColumnName("commit_kind");
-            b.Property(p => p.Subject)
-             .HasConversion(
-                 sub => sub.HasValue ? (Guid?)sub.Value.Opaque : null,
-                 raw => raw.HasValue ? TrustSubjectRef.FromStored(raw.Value) : (TrustSubjectRef?)null)
-             .HasColumnName("subject");
+            // DEC-057 — the ONE place a surrogate (non-platform-rooted) subject can actually be
+            // persisted: an unlinked walk-in's ParticipantPart.Subject. Two columns, not one — a
+            // discriminated (Kind, Guid), same shape and same reasoning as Payments' ClientId
+            // (#4638): a platform actor and a tenant-scoped CRM client are independently-generated
+            // Guids from incompatible identity spaces, and Kind is what says which one `subject`
+            // names, so a reload can still tell a surrogate apart from a platform actor.
+            b.ComplexProperty(p => p.Subject, sb =>
+            {
+                sb.IsRequired(false);
+                sb.Property(s => s.Kind).HasColumnName("subject_kind").HasConversion<string>().HasMaxLength(32);
+                sb.Property(s => s.Opaque).HasColumnName("subject");
+            });
+            // RecordedBy is always platform-rooted by construction — only an authenticated actor
+            // (host, teacher, or the participant themselves) ever records a part; a surrogate has no
+            // account to record anything with. Single-column, unlike Subject above.
             b.Property(p => p.RecordedBy)
              .HasConversion(
                  sub => sub.Opaque,
-                 raw => TrustSubjectRef.FromStored(raw))
+                 raw => new TrustSubjectRef(TrustSubjectKind.PlatformActor, raw))
              .HasColumnName("recorded_by");
             // #3088 — nullable: most parts have never been spoken for by their own subject, and "never
             // said" is a different fact from "said no". Collapsing them would make silence look like a

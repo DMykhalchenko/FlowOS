@@ -899,6 +899,83 @@ public sealed class ActOccurrenceTests
         Assert.Single(occ.Parts, p => p.Role == ActRole.Teacher);
     }
 
+    // ── DEC-057 — tenant-local surrogate subject for a walk-in with no platform identity ─────────────
+    //
+    // A CRM client whose LinkedActorId is null cannot supply a PlatformActorId, so before this the
+    // walk-in flow simply had nothing to hand ActOccurrence for such a person (#3126: named on the
+    // roster, never laid as a part). DEC-057 gives the domain a place to put the fact: mint a
+    // tenant-local surrogate that counts for presence-key assembly but raises and receives no trust.
+
+    private static TrustSubjectRef ASurrogateSubject(TenantId tenant) => TrustSubjectRef.From(tenant, new ClientId(Guid.NewGuid()));
+
+    [Fact]
+    public void RecordStudentPresent_WithSurrogateSubject_AssemblesPresence()
+    {
+        var tenant = ATenant();
+        var host = ASubject();
+        var occ = ActOccurrence.Open(tenant, ASlot(), host, DateTimeOffset.UtcNow);
+        var surrogate = ASurrogateSubject(tenant);
+
+        occ.RecordStudentPresent(surrogate, host, CommitKind.WalkIn);
+
+        var part = Assert.Single(occ.Parts, p => p.Role == ActRole.Student);
+        Assert.Equal(surrogate, part.Subject);
+        Assert.Equal(PartFulfilment.Present, part.Fulfilment);
+        Assert.False(part.Subject!.Value.IsPlatformRooted);
+    }
+
+    // Sealing is never held hostage to platform-registration status — presence assembles over ANY
+    // present part, platform-rooted or not.
+    [Fact]
+    public void Seal_WithOnlyASurrogateStudentAndHost_StillAssembles()
+    {
+        var tenant = ATenant();
+        var host = ASubject();
+        var occ = ActOccurrence.Open(tenant, ASlot(), host, DateTimeOffset.UtcNow);
+        occ.RecordStudentPresent(ASurrogateSubject(tenant), host, CommitKind.WalkIn);
+
+        occ.Seal(Mutual);
+
+        var sealed_ = Assert.Single(occ.DomainEvents.OfType<OccurrenceSealed>());
+        Assert.True(sealed_.PresenceKeyAssembled);
+    }
+
+    [Fact]
+    public void Seal_SuppressesEligibilityForASurrogateStudent_ButNotForOthers()
+    {
+        var tenant = ATenant();
+        var host = ASubject();
+        var teacher = ASubject();
+        var surrogate = ASurrogateSubject(tenant);
+        var occ = ActOccurrence.Open(tenant, ASlot(), host, DateTimeOffset.UtcNow);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(surrogate, host, CommitKind.WalkIn);
+
+        occ.Seal(AlwaysAssembled);
+
+        var edges = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
+        // Only the teacher<->host edge — the surrogate raises and receives nothing.
+        Assert.Single(edges, e => e.From == teacher && e.To == host && e.EdgeKind == ActRole.Host);
+        Assert.DoesNotContain(edges, e => e.From == surrogate || e.To == surrogate);
+    }
+
+    [Fact]
+    public void IssueTrustSignal_TowardASurrogateSubject_Throws()
+    {
+        var tenant = ATenant();
+        var host = ASubject();
+        var surrogate = ASurrogateSubject(tenant);
+        var occ = ActOccurrence.Open(tenant, ASlot(), host, DateTimeOffset.UtcNow);
+        occ.RecordStudentPresent(surrogate, host, CommitKind.WalkIn);
+        occ.Seal(AlwaysAssembled);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            occ.IssueTrustSignal(host, surrogate, ActRole.Student, TrustSentiment.Strengthened, occ.SealedAt!.Value));
+
+        Assert.Equal("act.subject_not_platform_registered", ex.Message);
+        Assert.Empty(occ.IssuedSignals);
+    }
+
     // ── #3155 post-seal self-attestation ────────────────────────────────────
 
     // Build a sealed occurrence (Host present from Open) with one student the timeout recorded
