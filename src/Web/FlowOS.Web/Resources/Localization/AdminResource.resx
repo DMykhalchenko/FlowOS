@@ -5593,6 +5593,9 @@
   <data name="Audit.Action.platform.users.internal_clear" xml:space="preserve">
     <value>Cleared the internal mark on an account</value>
   </data>
+  <data name="Audit.Action.platform.users.telegram_revoke" xml:space="preserve">
+    <value>Revoked a Telegram binding</value>
+  </data>
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Searched for a studio</value>
   </data>
