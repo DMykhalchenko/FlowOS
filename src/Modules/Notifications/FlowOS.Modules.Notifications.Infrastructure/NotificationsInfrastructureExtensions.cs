@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.PlatformAdmin;
 using FlowOS.Modules.Notifications.Application.Queries;
@@ -52,6 +53,9 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<SetTenantDefaultQuietHoursHandler>();
         services.AddScoped<IPlatformAdminNotificationRepository, PlatformAdminNotificationRepository>();
         services.AddScoped<ListFailedNotificationsForOperatorHandler>();
+        services.AddScoped<IEmptinessProbe, PlatformDigestPreferenceEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PlatformNotificationPreferenceEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PlatformQuietHoursEmptinessProbe>();
 
         return services;
     }

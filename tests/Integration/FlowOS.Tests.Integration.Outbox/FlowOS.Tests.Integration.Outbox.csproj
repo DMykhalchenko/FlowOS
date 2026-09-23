@@ -23,6 +23,9 @@
     <!-- #4644 — ClientKindClassificationBackfillJobTests exercises the Web-layer backfill that reads
          both CrmDbContext and PaymentsDbContext together. -->
     <ProjectReference Include="..\..\..\src\Modules\Payments\FlowOS.Modules.Payments.Infrastructure\FlowOS.Modules.Payments.Infrastructure.csproj" />
+    <!-- #6078 — the Practitioner emptiness-probe tests need PractitionerDbContext migrated onto this
+         fixture's shared database, same as every other module's probe tests here. -->
+    <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Infrastructure\FlowOS.Modules.Practitioner.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web\FlowOS.Web.csproj" />
       <ProjectReference Include="..\..\FlowOS.Tests.TestKit\FlowOS.Tests.TestKit.csproj" />
 </ItemGroup>

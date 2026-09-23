@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Feeds;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Infrastructure.Feeds;
 using FlowOS.Modules.Practitioner.Application.Commands;
@@ -12,6 +13,7 @@ using FlowOS.Modules.Practitioner.Application.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Trust;
 using FlowOS.Modules.Practitioner.Infrastructure.Integrations;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Infrastructure.PlatformAdmin;
 using FlowOS.Modules.Practitioner.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -165,6 +167,16 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<CompletePractitionerCalendarSyncHandler>();
         services.AddScoped<PreparePractitionerCalendarDeleteHandler>();
         services.AddScoped<CompletePractitionerCalendarDeleteHandler>();
+
+        services.AddScoped<IEmptinessProbe, PractitionerProfileEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, StudioCollaborationEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PractitionerFeedTokenEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, HostFacetActivationEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PractitionerCalendarBusyBlockEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PractitionerIntegrationEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, DisciplineMasteryEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, MasteryOccurrenceCreditEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, TrustLedgerEmptinessProbe>();
 
         return services;
     }

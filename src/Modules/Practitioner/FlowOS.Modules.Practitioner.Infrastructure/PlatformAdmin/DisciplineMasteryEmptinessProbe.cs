@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Practitioner.Infrastructure.PlatformAdmin;
+
+/// <summary>#6078. Keyed by <c>ActorId</c> directly — any row means the person has mastery accrued in at least one discipline.</summary>
+public sealed class DisciplineMasteryEmptinessProbe : IEmptinessProbe
+{
+    private readonly PractitionerDbContext _db;
+
+    public DisciplineMasteryEmptinessProbe(PractitionerDbContext db) => _db = db;
+
+    public string SourceName => "Practitioner.DisciplineMastery";
+
+    public async Task<ProbeAnswer> ProbeAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        var any = await _db.DisciplineMasteries
+            .AnyAsync(m => m.ActorId == actorId, cancellationToken)
+            .ConfigureAwait(false);
+        return any ? ProbeAnswer.NonZero : ProbeAnswer.Zero;
+    }
+}

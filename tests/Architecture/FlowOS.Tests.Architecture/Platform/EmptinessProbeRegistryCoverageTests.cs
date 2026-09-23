@@ -72,17 +72,38 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Telegram.Domain.Entities.TelegramGroupLinkCode"] = "Telegram.TelegramGroupLinkCode",
         ["FlowOS.Modules.Telegram.Domain.Entities.TelegramIdentityBinding"] = "Telegram.TelegramIdentityBinding",
         ["FlowOS.Modules.Telegram.Domain.Entities.TelegramLinkCode"] = "Telegram.TelegramLinkCode",
+
+        // #6078 — the remaining exclusions this task closed.
+        ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformDigestPreference"] = "Notifications.PlatformDigestPreference",
+        ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformNotificationPreference"] = "Notifications.PlatformNotificationPreference",
+        ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformQuietHours"] = "Notifications.PlatformQuietHours",
+        ["FlowOS.Modules.Platform.Domain.Hiding.SubjectHiding"] = "Platform.SubjectHiding",
+        ["FlowOS.Modules.Platform.Domain.Privacy.DataExportPackage"] = "Platform.DataExportPackage",
+        ["FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest"] = "Platform.PrivacyRequest",
+        ["FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile"] = "Practitioner.PractitionerProfile",
+        ["FlowOS.Modules.Practitioner.Domain.Collaborations.StudioCollaboration"] = "Practitioner.StudioCollaboration",
+        ["FlowOS.Modules.Practitioner.Domain.Feeds.PractitionerFeedToken"] = "Practitioner.PractitionerFeedToken",
+        ["FlowOS.Modules.Practitioner.Domain.HostFacet.HostFacetActivation"] = "Practitioner.HostFacetActivation",
+        ["FlowOS.Modules.Practitioner.Domain.Integrations.PractitionerCalendarBusyBlock"] = "Practitioner.PractitionerCalendarBusyBlock",
+        ["FlowOS.Modules.Practitioner.Domain.Integrations.PractitionerIntegration"] = "Practitioner.PractitionerIntegration",
+        ["FlowOS.Modules.Practitioner.Domain.Mastery.DisciplineMastery"] = "Practitioner.DisciplineMastery",
+        ["FlowOS.Modules.Practitioner.Domain.Mastery.MasteryOccurrenceCredit"] = "Practitioner.MasteryOccurrenceCredit",
+        ["FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustLedger"] = "Practitioner.TrustLedger",
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.FollowBlock"] = "Relationships.FollowBlock",
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.FollowEdge"] = "Relationships.FollowEdge",
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.StudentProfile"] = "Relationships.StudentProfile",
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherClientAct"] = "Relationships.TeacherClientAct",
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherClientProfile"] = "Relationships.TeacherClientProfile",
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherStudentEdge"] = "Relationships.TeacherStudentEdge",
+        ["FlowOS.Modules.Scheduling.Domain.Entities.LeasedHostGrant"] = "Scheduling.LeasedHostGrant",
+        ["FlowOS.Modules.Scheduling.Domain.Entities.PractitionerAvailability"] = "Scheduling.PractitionerAvailability",
+        ["FlowOS.Modules.Scheduling.Domain.Entities.StudioInstructor"] = "Scheduling.StudioInstructor",
     };
 
-    // Tracks every remaining probe — split off into #6078 once #6064 closed the CRM resolution hop and its
-    // own batch, rather than left an unfiled intention (AGENTS.md → "file issues immediately for parallel
-    // work").
-    private const string FollowUp = "follow-up: #6078";
-
     // Every other type this scan finds, or that a module-local TrustSubjectRef wrapper hides from it, with
-    // the reason it is not probed today. Each of these — unless marked "not a person-kind carrier" — is
-    // real, un-probed coverage: tracked by FollowUp (#6078), not silently dropped. A row here is a
-    // decision, not an omission (DEC-115's own register-row pattern).
+    // the reason it is not probed today. A row here is a decision, not an omission (DEC-115's own
+    // register-row pattern) — every remaining row states a reason the type genuinely does not apply,
+    // there is no more "not yet probed; follow-up" work outstanding as of #6078.
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
         // Attendance — TrustSubjectRef-carrying rows ARE probed by AttendanceOccurrenceEmptinessProbe
@@ -97,53 +118,23 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Attendance.Domain.Entities.ComposedTrustLedgerEdge"] =
             "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
 
-        // Notifications — actor-typed preference rows.
-        ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformDigestPreference"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformNotificationPreference"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformQuietHours"] = "not yet probed; " + FollowUp,
-
         // Platform — OpenIddictToken is covered (as a non-domain source, named explicitly rather than
         // found by this scan); these Platform.Domain aggregates are not yet probed.
         ["FlowOS.Modules.Platform.Domain.Audit.OperatorAuditEntry"] =
             "the operator's OWN audit trail — probing it would make every operator who has ever looked "
           + "up a person read as HasData regardless of their own account's data; excluded on purpose, not deferred",
-        ["FlowOS.Modules.Platform.Domain.Hiding.SubjectHiding"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Platform.Domain.Privacy.DataExportPackage"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest"] = "not yet probed; " + FollowUp,
-        // ResolvedBy (#6022, DEC-142) is audit-attribution — which operator resolved this, never the
-        // aggregate's own subject — so probing it for the OWN account's data would be exactly the
-        // OperatorAuditEntry mistake above: every operator who has ever resolved a message would read as
-        // HasData regardless of their own account's data. Not yet probed for anyone ELSE's data either;
-        // that half is real, un-probed coverage, tracked the same as every other row here.
-        ["FlowOS.Modules.Platform.Domain.Conversion.ConversionLead"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmission"] = "not yet probed; " + FollowUp,
-
-        // Practitioner
-        ["FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Practitioner.Domain.Collaborations.StudioCollaboration"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Practitioner.Domain.Feeds.PractitionerFeedToken"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Practitioner.Domain.HostFacet.HostFacetActivation"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Practitioner.Domain.Integrations.PractitionerCalendarBusyBlock"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Practitioner.Domain.Integrations.PractitionerIntegration"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Practitioner.Domain.Mastery.DisciplineMastery"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Practitioner.Domain.Mastery.MasteryOccurrenceCredit"] = "not yet probed; " + FollowUp,
-        // TrustLedger carries Practitioner's OWN TrustSubjectRef wrapper (structurally identical to
-        // Attendance's, defined locally per DEC-022/DEC-029 variant A to avoid a cross-module dependency)
-        // — not probed yet either way.
-        ["FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustLedger"] = "not yet probed; " + FollowUp,
-
-        // Relationships
-        ["FlowOS.Modules.Relationships.Domain.Aggregates.FollowBlock"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Relationships.Domain.Aggregates.FollowEdge"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Relationships.Domain.Aggregates.StudentProfile"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherClientAct"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherClientProfile"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherStudentEdge"] = "not yet probed; " + FollowUp,
-
-        // Scheduling
-        ["FlowOS.Modules.Scheduling.Domain.Entities.LeasedHostGrant"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Scheduling.Domain.Entities.PractitionerAvailability"] = "not yet probed; " + FollowUp,
-        ["FlowOS.Modules.Scheduling.Domain.Entities.StudioInstructor"] = "not yet probed; " + FollowUp,
+        // #6078 — the ONLY PlatformActorId member either of these carries is ResolvedBy (#6022, DEC-142):
+        // audit-attribution, the operator who processed the submission, never the submitter's own account
+        // (the submitter is anonymous name/email, not a linked actor at all). Probing ResolvedBy would be
+        // exactly the OperatorAuditEntry mistake above — every operator who has ever resolved a lead or a
+        // feedback message would read as HasData regardless of their own account's data. Excluded on
+        // purpose, not deferred; there is no OTHER person-scoped field here left to probe.
+        ["FlowOS.Modules.Platform.Domain.Conversion.ConversionLead"] =
+            "its only PlatformActorId member (ResolvedBy) is audit-attribution, not the submitter's own "
+          + "account — probing it would misattribute like OperatorAuditEntry; not deferred",
+        ["FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmission"] =
+            "its only PlatformActorId member (ResolvedBy) is audit-attribution, not the submitter's own "
+          + "account — probing it would misattribute like OperatorAuditEntry; not deferred",
     };
 
     [Fact]
