@@ -1551,6 +1551,12 @@ Email: {Email}
   <data name="Subscription.Signing.Meta.Cancelled" xml:space="preserve">
     <value>Цей запит скасовано.</value>
   </data>
+  <data name="Subscription.Signing.Meta.AttemptsExhausted" xml:space="preserve">
+    <value>Вичерпано спроби підпису.</value>
+  </data>
+  <data name="Subscription.Signing.Meta.AttemptCount" xml:space="preserve">
+    <value>Спроба {0} з 5.</value>
+  </data>
   <data name="Subscription.Signing.Failure.Generic" xml:space="preserve">
     <value>Підпис не вдалося перевірити.</value>
   </data>
@@ -1568,6 +1574,9 @@ Email: {Email}
   </data>
   <data name="Subscription.Signing.Start" xml:space="preserve">
     <value>Підписати</value>
+  </data>
+  <data name="Subscription.Signing.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
   </data>
   <data name="Subscription.Signing.Upload" xml:space="preserve">
     <value>Завантажити підписаний файл</value>

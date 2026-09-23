@@ -37,6 +37,15 @@ public interface ISigningClient
 
     Task<SigningActionResult> SubmitSignedArtifactForTenantAsync(
         TenantId tenant, DocumentSigningRequestId requestId, byte[] artifact, CancellationToken cancellationToken);
+
+    // #6038 — VerificationFailed -> AwaitingSignature, same request, keeping Provider (#6037's
+    // RetrySigningHandler, orphaned until this client wires it). Same subject-check requirement as
+    // Start/Submit above.
+    Task<SigningActionResult> RetrySigningForPractitionerAsync(
+        PlatformActorId actor, DocumentSigningRequestId requestId, CancellationToken cancellationToken);
+
+    Task<SigningActionResult> RetrySigningForTenantAsync(
+        TenantId tenant, DocumentSigningRequestId requestId, CancellationToken cancellationToken);
 }
 
 public sealed record SigningActionResult(bool Success, string? ErrorCode)
@@ -49,6 +58,8 @@ public sealed record SigningActionResult(bool Success, string? ErrorCode)
 // Flat read projection for one row — newest first (spec: "One line-row per request, newest first").
 // PeriodAnchor is the linked invoice's issue date for a PeriodAct (there is no calendar period recorded
 // anywhere else on the request); null for a LicenceContract, which has no per-invoice anchor.
+// AttemptCount defaults to 0 so every pre-#6038 call site (fakes, existing tests) that predates this
+// field keeps compiling unchanged; only the retry/exhaustion paths need to pass a real value.
 public sealed record SigningRequestView(
     DocumentSigningRequestId Id,
     DocumentKind Kind,
@@ -56,7 +67,8 @@ public sealed record SigningRequestView(
     SigningStatus Status,
     string? CertificateSubject,
     DateTimeOffset? SignedAt,
-    string? FailureReason);
+    string? FailureReason,
+    int AttemptCount = 0);
 
 public sealed class SigningClient : ISigningClient
 {
@@ -90,6 +102,14 @@ public sealed class SigningClient : ISigningClient
         TenantId tenant, DocumentSigningRequestId requestId, byte[] artifact, CancellationToken cancellationToken)
         => SubmitSignedArtifactAsync(SubscriptionSubject.Studio(tenant), requestId, artifact, cancellationToken);
 
+    public Task<SigningActionResult> RetrySigningForPractitionerAsync(
+        PlatformActorId actor, DocumentSigningRequestId requestId, CancellationToken cancellationToken)
+        => RetrySigningAsync(SubscriptionSubject.Practitioner(actor), requestId, cancellationToken);
+
+    public Task<SigningActionResult> RetrySigningForTenantAsync(
+        TenantId tenant, DocumentSigningRequestId requestId, CancellationToken cancellationToken)
+        => RetrySigningAsync(SubscriptionSubject.Studio(tenant), requestId, cancellationToken);
+
     private async Task<IReadOnlyList<SigningRequestView>> ListAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -111,7 +131,8 @@ public sealed class SigningClient : ISigningClient
             r.Status,
             r.Proof?.CertificateSubject,
             r.Proof?.SignedAt,
-            r.FailureReason))];
+            r.FailureReason,
+            r.AttemptCount))];
     }
 
     private async Task<SigningActionResult> StartSigningSessionAsync(
@@ -129,6 +150,30 @@ public sealed class SigningClient : ISigningClient
         {
             await handler
                 .HandleAsync(new StartSigningSessionCommand(requestId, SignatureProvider.FileKey), DateTimeOffset.UtcNow, cancellationToken)
+                .ConfigureAwait(false);
+            return SigningActionResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return SigningActionResult.Fail(ex.Message);
+        }
+    }
+
+    private async Task<SigningActionResult> RetrySigningAsync(
+        SubscriptionSubject subject, DocumentSigningRequestId requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var requests = scope.ServiceProvider.GetRequiredService<IDocumentSigningRequestRepository>();
+
+        var request = await requests.FindByIdAsync(requestId, cancellationToken).ConfigureAwait(false);
+        if (request is null || request.Subject != subject)
+            return SigningActionResult.Fail("platform.signing.request_not_found");
+
+        var handler = scope.ServiceProvider.GetRequiredService<RetrySigningHandler>();
+        try
+        {
+            await handler
+                .HandleAsync(new RetrySigningCommand(requestId), DateTimeOffset.UtcNow, cancellationToken)
                 .ConfigureAwait(false);
             return SigningActionResult.Ok();
         }

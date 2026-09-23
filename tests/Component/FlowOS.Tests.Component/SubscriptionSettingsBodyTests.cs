@@ -374,6 +374,78 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #6038 — VerificationFailed offers Retry; a successful retry re-reads (same server-authoritative
+    // rule as Start/Submit), landing on the AwaitingSignature row with its carried-forward attempt count.
+    [Fact]
+    public void VerificationFailed_ShowsAttemptCount_ClickRetries_ThenReReads()
+    {
+        _client.View = ActiveView();
+        var requestId = DocumentSigningRequestId.New();
+        _signingClient.Requests =
+        [
+            new SigningRequestView(
+                requestId, DocumentKind.LicenceContract, null,
+                SigningStatus.VerificationFailed, null, null, "platform.signing.filekey_signer_identity_mismatch",
+                AttemptCount: 1)
+        ];
+        _signingClient.OnRetry = () => _signingClient.Requests =
+            [new SigningRequestView(requestId, DocumentKind.LicenceContract, null, SigningStatus.AwaitingSignature, null, null, null, AttemptCount: 1)];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Contains("Attempt 1 of 5", cut.Markup));
+
+        cut.Find(".sub-doc-key").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_signingClient.RetriedForPractitioner);
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            // The row is RE-READ after a successful retry — it never flips to AwaitingSignature locally —
+            // and the carried-forward attempt count still shows on the re-read row.
+            Assert.Contains("Upload the signed file", visible);
+            Assert.Contains("Attempt 1 of 5", visible);
+        });
+    }
+
+    // #6038 — a request cancelled by DocumentSigningRequest.RecordVerificationFailed's own exhaustion
+    // branch (AttemptCount reaches 5) says so; an ordinary Cancelled request does not.
+    [Fact]
+    public void Cancelled_WithExhaustedAttempts_ShowsExhaustedMeta()
+    {
+        _client.View = ActiveView();
+        _signingClient.Requests =
+        [
+            new SigningRequestView(
+                DocumentSigningRequestId.New(), DocumentKind.LicenceContract, null,
+                SigningStatus.Cancelled, null, null, "platform.signing.filekey_signer_identity_mismatch",
+                AttemptCount: 5)
+        ];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Contains("Signing attempts exhausted", cut.Markup));
+    }
+
+    [Fact]
+    public void Cancelled_WithoutExhaustedAttempts_ShowsGenericMeta()
+    {
+        _client.View = ActiveView();
+        _signingClient.Requests =
+        [
+            new SigningRequestView(
+                DocumentSigningRequestId.New(), DocumentKind.LicenceContract, null,
+                SigningStatus.Cancelled, null, null, null)
+        ];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("This request was cancelled", cut.Markup);
+            Assert.DoesNotContain("Signing attempts exhausted", cut.Markup);
+        });
+    }
+
     private static SubscriptionBillingView ActiveView() => new(
         SubscriptionViewState.Active, null,
         new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true);
@@ -450,8 +522,11 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         public bool StartedForTenant { get; private set; }
         public bool SubmittedForPractitioner { get; private set; }
         public bool SubmittedForTenant { get; private set; }
+        public bool RetriedForPractitioner { get; private set; }
+        public bool RetriedForTenant { get; private set; }
         public Action? OnStart { get; set; }
         public Action? OnSubmit { get; set; }
+        public Action? OnRetry { get; set; }
 
         public Task<IReadOnlyList<SigningRequestView>> ListForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
             => Task.FromResult(Requests);
@@ -488,6 +563,22 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         {
             SubmittedForTenant = true;
             OnSubmit?.Invoke();
+            return Task.FromResult(SigningActionResult.Ok());
+        }
+
+        public Task<SigningActionResult> RetrySigningForPractitionerAsync(
+            PlatformActorId actor, DocumentSigningRequestId requestId, CancellationToken cancellationToken)
+        {
+            RetriedForPractitioner = true;
+            OnRetry?.Invoke();
+            return Task.FromResult(SigningActionResult.Ok());
+        }
+
+        public Task<SigningActionResult> RetrySigningForTenantAsync(
+            TenantId tenant, DocumentSigningRequestId requestId, CancellationToken cancellationToken)
+        {
+            RetriedForTenant = true;
+            OnRetry?.Invoke();
             return Task.FromResult(SigningActionResult.Ok());
         }
     }
