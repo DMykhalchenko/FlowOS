@@ -2,8 +2,10 @@ using FlowOS.BuildingBlocks.Infrastructure.Analytics;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
+using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
+using FlowOS.Modules.Messenger.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
@@ -115,6 +117,23 @@ public sealed class OutboxFixture : IAsyncLifetime
             new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(ConnectionString).Options))
         {
             await leasing.Database.MigrateAsync();
+        }
+
+        // #6064 — the Messenger and ContentHub probe integration tests need their own tables here too.
+        // Messenger shares the public.__EFMigrationsHistory table like Booking/Scheduling/Payments/Leasing
+        // above (its own first migration id does not collide with any of theirs); ContentHubPlatformDbContext
+        // already owns a dedicated schema+table (content_hub.__ef_migrations_history_platform), so it needs
+        // no such check.
+        await using (var messenger = new MessengerDbContext(
+            new DbContextOptionsBuilder<MessengerDbContext>().UseNpgsql(ConnectionString).Options))
+        {
+            await messenger.Database.MigrateAsync();
+        }
+
+        await using (var contentHub = new ContentHubPlatformDbContext(
+            new DbContextOptionsBuilder<ContentHubPlatformDbContext>().UseNpgsql(ConnectionString).Options))
+        {
+            await contentHub.Database.MigrateAsync();
         }
 
         // Now, after every migration: no-op if a migration already owns the table, build it otherwise.

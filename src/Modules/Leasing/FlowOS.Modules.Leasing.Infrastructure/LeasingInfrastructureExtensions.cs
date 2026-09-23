@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
+using FlowOS.Modules.Leasing.Infrastructure.PlatformAdmin;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +27,7 @@ public static class LeasingInfrastructureExtensions
 
         services.AddScoped<IRentChargeRepository, RentChargeRepository>();
         services.AddScoped<IHostLeaseRepository, HostLeaseRepository>();
+        services.AddScoped<IEmptinessProbe, HostLeaseEmptinessProbe>();
         services.AddScoped<ProposeHostLeaseHandler>();
         services.AddScoped<AcceptHostLeaseHandler>();
         services.AddScoped<DeclineHostLeaseHandler>();
