@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Desktop — a ledger with one per-row action, flat divided rows; the detail is a record, same archetype as [`../studios/spec.md`](../studios/spec.md) → *Detail*. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../privacy-requests/spec.md`](../privacy-requests/spec.md), [`../conversion-leads/spec.md`](../conversion-leads/spec.md)) |
-| **Status** | spec-done — ledger (#4571/#4575/#5202) plus the invoice detail (#5983, parent #5967): invoices, payment method, dunning/in-flight-charge state, signing requests. **Operator actions on the detail (#5985, DEC-140): five of seven built** — extend trial, retry a charge, stop/restart dunning, cancel, each audited and notified via the outbox. **Two deliberately deferred**, not silently dropped: issuing an invoice and confirming settlement *scoped to the detail* (below, their own subsections) — both remain reachable exactly as before, from the ledger row, since neither's underlying command changed. Reactivate/Suspend are not built at all — DEC-140 still marks both *(proposal)* (below, *What's not here*) |
+| **Status** | spec-done — ledger (#4571/#4575/#5202) plus the invoice detail (#5983, parent #5967): invoices, payment method, dunning/in-flight-charge state, signing requests. **Operator actions on the detail (#5985/#6063, DEC-140): all seven built** — extend trial, retry a charge, stop/restart dunning, cancel (#5985), plus issuing an invoice and confirming settlement *scoped to the detail* (#6063) — each audited and notified via the outbox. Reactivate/Suspend are not built at all — DEC-140 still marks both *(proposal)* (below, *What's not here*) |
 
 ## Purpose
 
@@ -350,29 +350,28 @@ assumed built here. **Stop** copy: «Наступні спроби списан�
 each: «Стягнення платежів за вашою підпискою призупинено.» / «Стягнення платежів за вашою підпискою
 відновлено.»
 
-### Виставити рахунок — scoped (Create an invoice, from the detail) — deferred, not built
+### Виставити рахунок — scoped (Create an invoice, from the detail)
 
-Specified, not shipped: #5985 built the five actions above and left this one for a follow-up, since it is
-convenience only — the ledger's own «Виставити рахунок» (page-level, above, *Issuing an invoice*) already
-reaches every subject, this one included. When built: same form, opened from **Рахунки** on this page
-instead of the header, **with the subject already known** so the **Суб'єкт** kind/id fields are dropped;
-everything else (Період, Референс, the resolved-terms behaviour, the failure placement) is identical. The
-same `IssueSubscriptionInvoiceCommand`, not a second command — the detail route would supply the subject
-the ledger form has to ask for, which is also why the ledger's *No subject search* backlog note (below)
-would not apply here.
+Same form as the ledger's page-level «Виставити рахунок» (above, *Issuing an invoice*), opened from
+**Рахунки** on this page instead of the header — **with the subject already known**, so the
+**Суб'єкт** kind/id fields are dropped; everything else (Період, Референс, the resolved-terms behaviour, the
+failure placement) is identical. This is the same `IssueSubscriptionInvoiceCommand`, not a second command:
+the detail route supplies the subject the ledger form has to ask for, which is also why the ledger's *No
+subject search* backlog note (below) does not apply here. **Operator**-gated, same as the five #5985
+actions above it — not Admin: only confirming settlement is gated a level higher.
 
-### Підтвердити — from the detail (Confirm invoice settlement) — deferred, not built
+### Підтвердити — from the detail (Confirm invoice settlement)
 
-Specified, not shipped, for the same reason as above: the ledger row's own «Підтвердити» (above, *Inline
-confirm (per row) — «Підтвердити»*) already reaches every subject with a pending invoice. **The
-notification this action owes the subject (DEC-140 item 10) is NOT deferred** — `ConfirmSubscriptionInvoice
-SettlementHandler` already raises `SubscriptionInvoiceSettlementConfirmed`, and #5985 shipped its outbox
-consumer regardless of which surface triggers the confirm, so confirming from the ledger today already
-notifies. Only the DETAIL-PAGE entry point (a second place to trigger the same, already-notifying command)
-is what remains unbuilt. When built: **Admin only** (DEC-140, the one action on this page gated above
-Operator), reachable whenever **Рахунки** shows a pending invoice. No new reason field — the reference
-already typed at issuing time is DEC-140's "reason" for this action, exactly as the ledger row already
-implements it.
+Same confirm as the ledger row's «Підтвердити» (above, *Inline confirm (per row) — «Підтвердити»*), reachable
+here too whenever **Рахунки** shows a pending invoice — an operator working from the detail does not have
+to go back to the ledger to close out the one invoice they are already looking at. Uses the same
+confirmation-sheet shape as the other six mutations on this page, with its reason field omitted (below,
+*The confirmation sheet*): the invoice reference already typed at issuing time is DEC-140's "reason" for
+this action, exactly as the ledger row already implements it. **The notification this action owes the
+subject (DEC-140 item 10) was never deferred** — `ConfirmSubscriptionInvoiceSettlementHandler` already
+raises `SubscriptionInvoiceSettlementConfirmed`, and #5985 shipped its outbox consumer regardless of which
+surface triggers the confirm, so confirming from the ledger already notified before this entry point
+existed. **Admin only** (DEC-140): the one action on this page gated above Operator.
 
 ### What's not here — Reactivate and Suspend (DEC-140 items 6, 8)
 

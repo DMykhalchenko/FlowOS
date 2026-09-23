@@ -79,6 +79,46 @@
     else if (_detail is { } detail)
     {
         <h2 class="sd-group">@Localizer["SubscriptionDetail.SectionInvoices"]</h2>
+        @* #6063 — scoped entry points, deferred by #5985 (spec → Operator actions on the detail → Виставити
+           рахунок / Підтвердити — from the detail). Same commands the ledger already calls, unmodified;
+           only a second, detail-scoped place to reach them. *@
+        @if (_isOperator)
+        {
+            <div class="sd-acts">
+                <button type="button" class="sd-act" disabled="@_isMutating" @onclick="ToggleIssue">
+                    @Localizer["SubscriptionDetail.IssueInvoice"]
+                </button>
+            </div>
+        }
+        @if (_issuingOpen)
+        {
+            <div class="sd-form">
+                @if (!string.IsNullOrWhiteSpace(_issueMessage))
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_issueMessage</p>
+                }
+                <label class="sd-fld">
+                    <span class="sd-fld-label">@Localizer["SubscriptionDetail.PeriodLabel"]</span>
+                    <select class="sd-fld-in" @bind="_issuePeriod" disabled="@_isMutating">
+                        <option value="@BillingPeriod.Month">@Localizer["SubscriptionDetail.PeriodMonth"]</option>
+                        <option value="@BillingPeriod.SixMonth">@Localizer["SubscriptionDetail.PeriodSixMonth"]</option>
+                        <option value="@BillingPeriod.Year">@Localizer["SubscriptionDetail.PeriodYear"]</option>
+                    </select>
+                </label>
+                <label class="sd-fld">
+                    <span class="sd-fld-label">@Localizer["SubscriptionDetail.ReferenceLabel"]</span>
+                    <input class="sd-fld-in" @bind="_issueReference" @bind:event="oninput" disabled="@_isMutating" maxlength="100" />
+                </label>
+                <div class="sd-dock">
+                    <button type="button" class="sd-key" disabled="@_isMutating" @onclick="ToggleIssue">
+                        @Localizer["SubscriptionDetail.Sheet.Dismiss"]
+                    </button>
+                    <button type="button" class="sd-key sd-key-primary" disabled="@_isMutating" @onclick="IssueInvoiceAsync">
+                        @Localizer["SubscriptionDetail.IssueSubmit"]
+                    </button>
+                </div>
+            </div>
+        }
         @if (detail.Invoices.Count == 0)
         {
             <p class="sd-line">@Localizer["SubscriptionDetail.NoInvoices"]</p>
@@ -97,6 +137,14 @@
                                 <text> · @string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.ConfirmedBy"].Value, StudioTime.ToDisplay(invoice.ConfirmedAt.Value).ToString("d MMM yyyy", CultureInfo.CurrentCulture), invoice.ConfirmedBy)</text>
                             }
                         </span>
+                        @if (invoice.Status == SubscriptionInvoiceStatus.Issued && _isAdmin)
+                        {
+                            @* Admin only — the one action on this page above Operator (DEC-140). *@
+                            <button type="button" class="sd-act" disabled="@_isMutating"
+                                    @onclick="@(() => OpenAction(ActionKind.ConfirmSettlement))">
+                                @Localizer["SubscriptionDetail.ConfirmInvoice"]
+                            </button>
+                        }
                     </li>
                 }
             </ul>
@@ -203,11 +251,12 @@
 @if (_openAction is { } action && _detail is { } sheetDetail)
 {
     <SubscriptionActionSheet
-        Title="@ActionTitle(action, sheetDetail.SubjectLabel ?? Localizer["SubscriptionDetail.DeletedSubject"].Value)"
+        Title="@ActionTitle(action, sheetDetail)"
         Body="@ActionBody(action, sheetDetail)"
         ReasonLabel="@(action == ActionKind.Cancel ? Localizer["SubscriptionDetail.Sheet.ReasonLabel.Cancel"].Value : Localizer["SubscriptionDetail.Sheet.ReasonLabel"].Value)"
         PrimaryLabel="@Localizer["SubscriptionDetail.Sheet.Primary." + action]"
         ShowDaysField="@(action == ActionKind.ExtendTrial)"
+        ShowReasonField="@(action != ActionKind.ConfirmSettlement)"
         Danger="@(action == ActionKind.Cancel)"
         Busy="_actionBusy"
         Error="@_actionError"
@@ -227,19 +276,34 @@
 
     private PageState _state = PageState.Loading;
     private string _operator = string.Empty;
+    // #6063 — the display name, not the id above: ConfirmInvoiceSettlementAsync's ConfirmedBy is the
+    // subject's own record of who attested the payment, same source the ledger's ConfirmInvoiceAsync
+    // resolves it from (SubscriptionsPage.ResolveOperatorNameAsync), never the id used for OperatorContext.
+    private string _operatorDisplayName = string.Empty;
     private string? _message;
     private SubscriptionDetailView? _detail;
     private SubscriptionSubjectKind? _subjectKind;
     private bool _isOperator;
+    private bool _isAdmin;
     private OperatorContext _operatorContext = null!;
 
-    // #5985/DEC-140 — the five operator actions. Not Reactivate/Suspend: DEC-140 still marks both
+    // #5985/DEC-140 — the five operator actions plus #6063's ConfirmSettlement (the sixth the confirmation
+    // sheet's own spec section already accounts for). Not Reactivate/Suspend: DEC-140 still marks both
     // (proposal), so this surface offers no key for either (spec: Operator actions → What's not here).
-    private enum ActionKind { ExtendTrial, RetryCharge, StopDunning, RestartDunning, Cancel }
+    private enum ActionKind { ExtendTrial, RetryCharge, StopDunning, RestartDunning, Cancel, ConfirmSettlement }
 
     private ActionKind? _openAction;
     private bool _actionBusy;
     private string? _actionError;
+
+    // #6063 — «Виставити рахунок», scoped: the same page-level form the ledger already offers
+    // (SubscriptionsPage.BeginIssue), reused here with the subject already known so the Суб'єкт fields
+    // are dropped. Shares _isMutating with the confirmation sheet's actions — never both open at once.
+    private bool _issuingOpen;
+    private string? _issueMessage;
+    private BillingPeriod _issuePeriod = BillingPeriod.Month;
+    private string _issueReference = string.Empty;
+    private bool _isMutating;
 
     protected override async Task OnInitializedAsync()
     {
@@ -255,7 +319,10 @@
         {
             var user = (await AuthenticationStateTask).User;
             _operator = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+            _operatorDisplayName = user.Identity?.Name ?? string.Empty;
             _isOperator = await Roles.IsAtLeastOperatorAsync(user);
+            // #6063 — Admin only, the one action on this page above Operator (DEC-140).
+            _isAdmin = await Roles.IsAtLeastAdminAsync(user);
             _operatorContext = OperatorContextFactory.From(user);
         }
 
@@ -322,6 +389,7 @@
 
     private void OpenAction(ActionKind action)
     {
+        CancelIssue();
         _openAction = action;
         _actionError = null;
     }
@@ -332,14 +400,106 @@
         _actionError = null;
     }
 
-    private string ActionTitle(ActionKind action, string subjectLabel) =>
-        string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.Title." + action].Value, subjectLabel);
+    // #6063 — the one invoice this page can ever have to confirm: IssueInvoice refuses a second open one
+    // (same reasoning as the ledger's own PendingInvoiceId), so there is never more than one Issued row.
+    private static SubscriptionDetailInvoice? PendingInvoice(SubscriptionDetailView detail) =>
+        detail.Invoices.FirstOrDefault(i => i.Status == SubscriptionInvoiceStatus.Issued);
+
+    private string ActionTitle(ActionKind action, SubscriptionDetailView detail)
+    {
+        if (action == ActionKind.ConfirmSettlement)
+        {
+            // Names the invoice, not the subject — same copy the ledger's own row confirm uses
+            // (spec → Підтвердити — from the detail: "exactly as the ledger row already implements it").
+            var invoice = PendingInvoice(detail);
+            return string.Format(
+                CultureInfo.CurrentCulture,
+                Localizer["SubscriptionDetail.Sheet.Title.ConfirmSettlement"].Value,
+                invoice?.Reference,
+                Money.FromKopecks(invoice?.AmountKopecks ?? 0).ToDisplay());
+        }
+
+        var subjectLabel = detail.SubjectLabel ?? Localizer["SubscriptionDetail.DeletedSubject"].Value;
+        return string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.Title." + action].Value, subjectLabel);
+    }
 
     private string ActionBody(ActionKind action, SubscriptionDetailView detail) => action switch
     {
         ActionKind.Cancel when detail.CurrentPeriodEndsAt is { } end =>
             string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.Body.Cancel"].Value, StudioTime.ToDisplay(end).ToString("d MMM yyyy", CultureInfo.CurrentCulture)),
         _ => Localizer["SubscriptionDetail.Sheet.Body." + action].Value,
+    };
+
+    // #6063 — «Виставити рахунок», scoped: mutually exclusive with any open action-sheet action (single-
+    // open-surface rule this page already keeps between the status/dunning action keys).
+    private void ToggleIssue()
+    {
+        if (_issuingOpen)
+        {
+            CancelIssue();
+            return;
+        }
+
+        CloseAction();
+        _issuingOpen = true;
+        _issueMessage = null;
+        _issuePeriod = BillingPeriod.Month;
+        _issueReference = string.Empty;
+    }
+
+    private void CancelIssue()
+    {
+        _issuingOpen = false;
+        _issueMessage = null;
+    }
+
+    private async Task IssueInvoiceAsync()
+    {
+        if (_isMutating || _subjectKind is not { } kind) return;
+
+        if (string.IsNullOrWhiteSpace(_issueReference))
+        {
+            _issueMessage = Localizer["SubscriptionDetail.ErrReferenceRequired"];
+            return;
+        }
+
+        _isMutating = true;
+        _issueMessage = null;
+
+        try
+        {
+            var result = await Subscriptions.IssueInvoiceAsync(
+                kind, SubjectId, _issuePeriod, _issueReference, _operatorContext, CancellationToken.None);
+            if (result.Success)
+            {
+                CancelIssue();
+                // The invoice line appearing in Рахунки IS the feedback — same reason as every other
+                // mutation on this page's siblings.
+                await LoadAsync();
+            }
+            else
+            {
+                _issueMessage = MapIssueError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Issuing a subscription invoice from the detail page failed");
+            _issueMessage = Localizer["SubscriptionDetail.Sheet.ErrGeneric"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private string MapIssueError(string? errorCode) => errorCode switch
+    {
+        "platform.subscription.invoice_reference_required" => Localizer["SubscriptionDetail.ErrReferenceRequired"],
+        "platform.subscription.invoice_already_open" => Localizer["SubscriptionDetail.ErrInvoiceAlreadyOpen"],
+        "platform.subscription.terms_not_published" => Localizer["SubscriptionDetail.ErrTermsNotPublished"],
+        "platform.subscription.terms_changed" => Localizer["SubscriptionDetail.ErrTermsChanged"],
+        _ => Localizer["SubscriptionDetail.Sheet.ErrGeneric"],
     };
 
     private async Task ConfirmActionAsync((string Reason, int? Days) input)
@@ -358,21 +518,43 @@
         // than letting it reach the <ErrorBoundary> and take the whole circuit down (#2708/#2715).
         try
         {
-            var result = action switch
-            {
-                ActionKind.ExtendTrial => await Subscriptions.ExtendTrialAsync(kind, SubjectId, input.Days ?? 0, input.Reason, _operatorContext, CancellationToken.None),
-                ActionKind.RetryCharge => await Subscriptions.RetryChargeAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
-                ActionKind.StopDunning => await Subscriptions.StopDunningAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
-                ActionKind.RestartDunning => await Subscriptions.RestartDunningAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
-                ActionKind.Cancel => await Subscriptions.CancelAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
-                _ => throw new ArgumentOutOfRangeException(nameof(action)),
-            };
+            bool success;
+            string? errorCode;
 
-            if (!result.Success)
+            // #6063 — a different command (ConfirmInvoiceSettlementAsync, keyed by invoice id and
+            // ConfirmedBy) than the other five, so it cannot share their switch's single result type;
+            // projected into the same (Success, ErrorCode) shape below instead.
+            if (action == ActionKind.ConfirmSettlement)
+            {
+                if (_detail is null || PendingInvoice(_detail) is not { } invoice)
+                {
+                    _actionError = Localizer["SubscriptionDetail.Sheet.ErrInvoiceNotFound"];
+                    return;
+                }
+
+                var invoiceResult = await Subscriptions.ConfirmInvoiceSettlementAsync(
+                    kind, SubjectId, invoice.Id, _operatorDisplayName, _operatorContext, CancellationToken.None);
+                (success, errorCode) = (invoiceResult.Success, invoiceResult.ErrorCode);
+            }
+            else
+            {
+                var result = action switch
+                {
+                    ActionKind.ExtendTrial => await Subscriptions.ExtendTrialAsync(kind, SubjectId, input.Days ?? 0, input.Reason, _operatorContext, CancellationToken.None),
+                    ActionKind.RetryCharge => await Subscriptions.RetryChargeAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
+                    ActionKind.StopDunning => await Subscriptions.StopDunningAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
+                    ActionKind.RestartDunning => await Subscriptions.RestartDunningAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
+                    ActionKind.Cancel => await Subscriptions.CancelAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
+                    _ => throw new ArgumentOutOfRangeException(nameof(action)),
+                };
+                (success, errorCode) = (result.Success, result.ErrorCode);
+            }
+
+            if (!success)
             {
                 // The domain's dot-namespaced key, localized, inside the sheet, above its dock — same
                 // placement rule as every other mutation on this page's siblings (SubscriptionsPage.MapError).
-                _actionError = MapActionError(result.ErrorCode);
+                _actionError = MapActionError(errorCode);
                 return;
             }
 
@@ -407,6 +589,11 @@
         "platform.subscription.dunning_already_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningAlreadyHeld"],
         "platform.subscription.dunning_not_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningNotHeld"],
         "platform.subscription.cancellation_already_scheduled" => Localizer["SubscriptionDetail.Sheet.ErrCancellationAlreadyScheduled"],
+        // #6063 — ConfirmInvoiceSettlementAsync's own refusals, reachable only through ConfirmSettlement.
+        "platform.subscription.invoice_not_found" => Localizer["SubscriptionDetail.Sheet.ErrInvoiceNotFound"],
+        "platform.subscription.invoice_already_confirmed" => Localizer["SubscriptionDetail.Sheet.ErrInvoiceAlreadyConfirmed"],
+        "platform.subscription.cancelled_subscription_requires_resubscription" => Localizer["SubscriptionDetail.Sheet.ErrCancelledRequiresResubscription"],
+        "platform.subscription.invoice_confirmer_required" => Localizer["SubscriptionDetail.Sheet.ErrConfirmerRequired"],
         _ => Localizer["SubscriptionDetail.Sheet.ErrGeneric"],
     };
 

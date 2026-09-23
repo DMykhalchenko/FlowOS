@@ -4318,6 +4318,42 @@
   <data name="SubscriptionDetail.NoInvoices" xml:space="preserve">
     <value>Рахунків не виставлялося.</value>
   </data>
+  <data name="SubscriptionDetail.ConfirmInvoice" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="SubscriptionDetail.IssueInvoice" xml:space="preserve">
+    <value>Виставити рахунок</value>
+  </data>
+  <data name="SubscriptionDetail.IssueSubmit" xml:space="preserve">
+    <value>Виставити</value>
+  </data>
+  <data name="SubscriptionDetail.PeriodLabel" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="SubscriptionDetail.PeriodMonth" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="SubscriptionDetail.PeriodSixMonth" xml:space="preserve">
+    <value>Півроку</value>
+  </data>
+  <data name="SubscriptionDetail.PeriodYear" xml:space="preserve">
+    <value>Рік</value>
+  </data>
+  <data name="SubscriptionDetail.ReferenceLabel" xml:space="preserve">
+    <value>Призначення платежу</value>
+  </data>
+  <data name="SubscriptionDetail.ErrReferenceRequired" xml:space="preserve">
+    <value>Вкажіть призначення платежу — за ним видно, який рахунок цей платіж погашає.</value>
+  </data>
+  <data name="SubscriptionDetail.ErrInvoiceAlreadyOpen" xml:space="preserve">
+    <value>У цього суб’єкта вже є непідтверджений рахунок — підтвердіть його або дочекайтеся підтвердження, перш ніж виставляти новий.</value>
+  </data>
+  <data name="SubscriptionDetail.ErrTermsNotPublished" xml:space="preserve">
+    <value>Наразі не опубліковано жодної пропозиції підписки — рахунок виставити ще не можна.</value>
+  </data>
+  <data name="SubscriptionDetail.ErrTermsChanged" xml:space="preserve">
+    <value>Опублікована пропозиція змінилася, поки форма була відкрита, — відкрийте її знову й спробуйте ще раз.</value>
+  </data>
   <data name="SubscriptionDetail.ConfirmedBy" xml:space="preserve">
     <value>Підтверджено {0}, {1}</value>
   </data>
@@ -4456,6 +4492,12 @@
   <data name="SubscriptionDetail.Sheet.Body.Cancel" xml:space="preserve">
     <value>Підписка стане недоступною в кінці поточного оплаченого періоду ({0}) — не одразу.</value>
   </data>
+  <data name="SubscriptionDetail.Sheet.Title.ConfirmSettlement" xml:space="preserve">
+    <value>Підтвердити надходження оплати за рахунком №{0}, {1}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.ConfirmSettlement" xml:space="preserve">
+    <value>Підтвердження активує або продовжує підписку.</value>
+  </data>
   <data name="SubscriptionDetail.Sheet.Primary.ExtendTrial" xml:space="preserve">
     <value>Продовжити</value>
   </data>
@@ -4470,6 +4512,9 @@
   </data>
   <data name="SubscriptionDetail.Sheet.Primary.Cancel" xml:space="preserve">
     <value>Скасувати підписку</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.ConfirmSettlement" xml:space="preserve">
+    <value>Підтвердити</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ReasonLabel" xml:space="preserve">
     <value>Причина</value>
@@ -4527,6 +4572,18 @@
   </data>
   <data name="SubscriptionDetail.Sheet.ErrCancellationAlreadyScheduled" xml:space="preserve">
     <value>Для цієї підписки вже заплановано скасування.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrInvoiceNotFound" xml:space="preserve">
+    <value>Цього рахунку вже не існує.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrInvoiceAlreadyConfirmed" xml:space="preserve">
+    <value>Цей рахунок уже підтверджено — можливо, щойно хтось інший.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrCancelledRequiresResubscription" xml:space="preserve">
+    <value>Цю підписку скасовано — підтвердження цього рахунку вже не може її активувати; суб’єкту потрібно оформити підписку заново.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrConfirmerRequired" xml:space="preserve">
+    <value>Не вдалося вас ідентифікувати — увійдіть повторно й спробуйте підтвердити ще раз.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrGeneric" xml:space="preserve">
     <value>Не вдалося виконати дію.</value>
