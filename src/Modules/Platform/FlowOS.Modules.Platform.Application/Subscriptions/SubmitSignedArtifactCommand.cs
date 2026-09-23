@@ -41,7 +41,9 @@ public sealed class SubmitSignedArtifactHandler
 
         if (outcome.IsVerified)
         {
-            await _artifacts.PutAsync(outcome.ArtifactStorageRef!, command.Artifact, cancellationToken).ConfigureAwait(false);
+            await _artifacts.PutAsync(
+                outcome.ArtifactStorageRef!, command.Artifact, SigningDocumentContentTypes.Pkcs7Signature, cancellationToken)
+                .ConfigureAwait(false);
             var proof = new SignatureProof(
                 provider, outcome.CertificateSubject!, outcome.ArtifactStorageRef!, outcome.SignedAt!.Value, now);
             request.RecordSignatureVerified(proof, now);

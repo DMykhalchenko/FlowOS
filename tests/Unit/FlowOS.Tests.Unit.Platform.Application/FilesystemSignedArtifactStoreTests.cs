@@ -30,7 +30,7 @@ public sealed class FilesystemSignedArtifactStoreTests : IDisposable
             Directory.Delete(_root, recursive: true);
     }
 
-    private static string AMultiSegmentReference() => $"filekey/{Guid.NewGuid():N}/{Guid.NewGuid():N}";
+    private static string AMultiSegmentReference() => $"filekey/{Guid.NewGuid():N}/{Guid.NewGuid():N}.p7s";
 
     // The regression itself: PutAsync used to create only the root, so the first real write — always
     // multi-segment in production — threw DirectoryNotFoundException before ever reaching WriteAllBytesAsync.
@@ -40,7 +40,7 @@ public sealed class FilesystemSignedArtifactStoreTests : IDisposable
         var reference = AMultiSegmentReference();
         byte[] artifact = [0x30, 0x82, 0x01, 0x00, 0xFF];
 
-        await AStore().PutAsync(reference, artifact);
+        await AStore().PutAsync(reference, artifact, "application/pkcs7-signature");
 
         Assert.Equal(artifact, await AStore().GetAsync(reference));
     }
@@ -51,15 +51,27 @@ public sealed class FilesystemSignedArtifactStoreTests : IDisposable
     public async Task TwoArtifacts_UnderTheSameThumbprintSegment_BothPersist()
     {
         var thumbprint = Guid.NewGuid().ToString("N");
-        var referenceA = $"filekey/{thumbprint}/{Guid.NewGuid():N}";
-        var referenceB = $"filekey/{thumbprint}/{Guid.NewGuid():N}";
+        var referenceA = $"filekey/{thumbprint}/{Guid.NewGuid():N}.p7s";
+        var referenceB = $"filekey/{thumbprint}/{Guid.NewGuid():N}.p7s";
 
         var store = AStore();
-        await store.PutAsync(referenceA, [1]);
-        await store.PutAsync(referenceB, [2]);
+        await store.PutAsync(referenceA, [1], "application/pkcs7-signature");
+        await store.PutAsync(referenceB, [2], "application/pkcs7-signature");
 
         Assert.Equal([1], await store.GetAsync(referenceA));
         Assert.Equal([2], await store.GetAsync(referenceB));
+    }
+
+    // #6035 — a rendered-but-unsigned document (a different extension, the same store).
+    [Fact]
+    public async Task ARenderedDocument_ComesBackAsItWentIn_WithAPdfReference()
+    {
+        var reference = $"platform/signing/{Guid.NewGuid():N}.pdf";
+        byte[] content = [0x25, 0x50, 0x44, 0x46];
+
+        await AStore().PutAsync(reference, content, "application/pdf");
+
+        Assert.Equal(content, await AStore().GetAsync(reference));
     }
 
     [Fact]

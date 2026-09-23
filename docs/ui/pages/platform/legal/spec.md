@@ -47,7 +47,10 @@ Inspector.
 - **List header** — «Юридичні документи» + muted sub-line naming the public routes
   (`/privacy · /terms · /offer · /refund-policy`),
   because the author's mental model is *the page the reader sees*, not a database kind.
-- **Four groups**, one per `LegalDocumentKind`, each a group heading + its versions newest first.
+- **One group per `LegalDocumentKind`**, each a group heading + its versions newest first. `LicenceContract`
+  (#6035) is the one kind with no public route — it is read only through the signing flow, never at an
+  anonymous URL — so it groups under the same heading pattern, but the sub-line above still names only
+  the four public routes rather than claiming a fifth that doesn't exist.
 - **Flat divided rows**, one per version; hairline `--line` divider; no card border, no `flow-panel`.
 - **Status pill** — `dot + text`. **The DOT carries the colour; the text is always `--sumi-2`.**
   «Чернетка» (`--sumi-3` dot) · «Опубліковано» (`--take` dot) · «Замінено» (`--sumi-4` dot). Text

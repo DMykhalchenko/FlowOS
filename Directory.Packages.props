@@ -52,6 +52,10 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.15.2" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.15.1" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.15.1" />
+    <!-- #6035 — Act/licence-contract PDF rendering. MIT (empira), owner-approved 2026-09-21: the only
+         permissively-licensed .NET library that builds a full PDF object graph (see the licensing note
+         in PAdESSignatureExtractor.cs for why nothing else in this space is Apache-2.0-compatible). -->
+    <PackageVersion Include="PDFsharp" Version="6.2.4" />
     <PackageVersion Include="Radzen.Blazor" Version="10.4.7" />
     <PackageVersion Include="Roslynator.Analyzers" Version="4.15.0" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
