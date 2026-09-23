@@ -17,6 +17,12 @@ public static class RefundOwedReason
     // payment was still settled. Written only by PaymentRefundOwedOnBookingCancellationHandler.
     public const string BookingCancelled = "booking.cancelled";
 
+    // #6088 — the shop-order twin of BookingCancelled, kept as its own value rather than reused: a
+    // reader of a payment's refund reason must be able to tell WHICH obligation the client cancelled
+    // without cross-referencing the order's subject-ref prefix. Written only by
+    // PaymentRefundOwedOnShopOrderCancellationHandler.
+    public const string ShopOrderCancelled = "shop_order.cancelled";
+
     // Money settled against an order that turned out to be void — whether the void was already recorded
     // when the settlement was discovered, or the settlement was discovered against an order already
     // void, or the void itself was refused because the settlement was already there. The order is not
@@ -40,5 +46,5 @@ public static class RefundOwedReason
     public const string AmountMismatch = "payment.amount_mismatch";
 
     public static readonly IReadOnlyCollection<string> All =
-        [BookingCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch];
+        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch];
 }
