@@ -1109,7 +1109,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains("Інший", cut.Markup);
 
         cut.Find(".ftb-icon").Click();
-        cut.Find(".ftb-input").Input("Маргарита");
+        cut.WaitForElement(".ftb-input").Input("Маргарита");
 
         // A matching query narrows the list to only the matching row.
         cut.WaitForAssertion(() =>
@@ -1150,7 +1150,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains("Іван Коваль", cut.Markup);
 
         cut.Find(".ftb-icon").Click();
-        cut.Find(".ftb-input").Input("Марта");
+        cut.WaitForElement(".ftb-input").Input("Марта");
 
         cut.WaitForAssertion(() =>
         {
@@ -1190,7 +1190,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains("Studio Class", cut.Markup);
 
         cut.Find(".ftb-icon").Click();
-        cut.Find(".ftb-input").Input("Studio Class");
+        cut.WaitForElement(".ftb-input").Input("Studio Class");
 
         cut.WaitForAssertion(() =>
         {
