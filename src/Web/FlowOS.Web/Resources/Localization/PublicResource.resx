@@ -1617,6 +1617,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Enrollment.CompletedOn" xml:space="preserve">
     <value>Completed {0}</value>
   </data>
+  <data name="Enrollment.Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
   <data name="ContentPage.ActionShare" xml:space="preserve">
     <value>Share</value>
   </data>

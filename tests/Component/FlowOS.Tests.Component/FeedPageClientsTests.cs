@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web;
@@ -13,6 +14,7 @@ using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Feed;
+using FlowOS.Web.LearningPaths;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
@@ -159,6 +161,33 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         Assert.Empty(cut.FindComponents<FlowClientPicker>());
     }
 
+    // #5245 — the same class of bug #5239 already fixed once for «Написати»: OnEnrolClick was declared as
+    // a parameter on ClientDetail but never forwarded into the <CrmClientDetail> tag, so HasDelegate stayed
+    // false and the fifth quick action rendered nothing for any client — caught live (a screenshot showed
+    // four buttons, not five), not by any of EnrolSheet's own isolated tests, none of which render through
+    // ClientDetail at all. This is the regression: the button must exist and open EnrolSheet with THIS
+    // client locked in.
+    [Fact]
+    public void TappingEnrolAction_OpensEnrolSheet_WithClientPreset()
+    {
+        var client = Client("Дарія", "Коваль");
+        Services.AddSingleton<ILearningPathClient>(new NoOpLearningPathClient());
+        Services.AddSingleton<IEnrollmentClient>(new NoOpEnrollmentClient());
+        var cut = RenderFeed(client);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.cc-ak")));
+        cut.FindAll("button.cc-ak").Single(b => b.TextContent.Contains("Enrol", StringComparison.Ordinal)).Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<EnrolSheet>()));
+        var sheet = cut.FindComponent<EnrolSheet>();
+        Assert.Equal(client, sheet.Instance.PresetClient);
+        Assert.Contains($"{client.FirstName} {client.LastName}", cut.Markup, StringComparison.Ordinal);
+    }
+
     // #5614 — the reported bug: open «Записати платіж» locked to one client (ClientDetail's own «Оплата»,
     // #4797), then click a DIFFERENT client's row in the master list still showing alongside it. OpenClient
     // set _selectedClient without calling ClearSelection() first — unlike every other generic-sheet opener
@@ -176,9 +205,10 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.FindAll(".fc-open")[0].Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        // «Оплата» is the last quick-action button once Написати/Абонемент/Записати are also wired.
+        // #5245 added a fifth quick action («Записати на шлях») after «Оплата», so position no longer
+        // identifies it — select by its own label instead.
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.cc-ak")));
-        cut.FindAll("button.cc-ak").Last().Click();
+        cut.FindAll("button.cc-ak").Single(b => b.TextContent.Contains("Payment", StringComparison.Ordinal)).Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         // Whichever card the ring rendered first is the one now locked into the sheet — the rows are
@@ -325,5 +355,51 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(
             PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<StudentFeedItemDto>>([]);
+    }
+
+    // #5245 — enough to let EnrolSheet mount inside the forwarding-regression test above; it never submits.
+    private sealed class NoOpLearningPathClient : ILearningPathClient
+    {
+        public Task<PublishedLearningPathDto?> GetPublishedAsync(TenantId tenantId, string slug, CancellationToken ct)
+            => Task.FromResult<PublishedLearningPathDto?>(null);
+
+        public Task<PagedResult<LearningPathListItemDto>> GetTenantPathsAsync(
+            TenantId tenantId, FlowOS.Modules.LearningPaths.Domain.Aggregates.LearningPathStatus? statusFilter,
+            PageRequest page, CancellationToken ct)
+            => Task.FromResult(PagedResult<LearningPathListItemDto>.From([], 0, page));
+
+        public Task<IReadOnlyList<LearningPathEnrollmentView>> GetEnrollmentsForPathAsync(TenantId tenantId, Guid learningPathId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>([]);
+
+        public Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(TenantId tenantId, Guid learningPathId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<PublishedStepDto>?>([]);
+
+        public Task<LearningPathDetailDto?> GetAsync(TenantId tenantId, Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> CreateAsync(TenantId tenantId, string slug, string title, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> AddStepAsync(
+            TenantId tenantId, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+            CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> RemoveStepAsync(TenantId tenantId, Guid pathId, Guid stepId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> ReorderStepsAsync(
+            TenantId tenantId, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> PublishAsync(TenantId tenantId, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> UnpublishAsync(TenantId tenantId, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> ArchiveAsync(TenantId tenantId, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class NoOpEnrollmentClient : IEnrollmentClient
+    {
+        public Task<StudentEnrollmentView> EnrolAsync(TenantId tenantId, Guid learningPathId, Guid clientId, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<EnrollmentProgressView> WithdrawAsync(TenantId tenantId, Guid enrollmentId, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<EnrollmentProgressView> MarkStepCompleteAsync(TenantId tenantId, Guid enrollmentId, Guid stepId, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudentEnrollmentView>> GetStudentEnrollmentsAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<StudentEnrollmentView>>([]);
+        public Task<EnrollmentProgressView> GetProgressAsync(TenantId tenantId, Guid enrollmentId, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudentEnrollmentSummary>> GetEnrollmentsForActorAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<StudentEnrollmentSummary>>([]);
     }
 }

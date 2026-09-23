@@ -1,0 +1,117 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #5245 — the enrol-student create form. Its own `.es-*` prefix, in its own file — component-canon §6b's
+   correctness rule, not a naming convention (#5176): a member that writes a sibling's class name into its
+   markup inherits the NAME and none of the RULES. Shell + option rows mirror RecordPaymentSheet.razor.css
+   (the family's other create form), only the container moved. */
+.es-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.es-hero {
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.es-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.es-hero-title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.2;
+}
+
+/* Always locked (this sheet has no picker mode) — same floating-label rhythm as RecordPaymentSheet's own
+   locked-client block, so it reads as one of the form's own fields rather than a caption. */
+.es-client-locked {
+    display: flex;
+    flex-direction: column;
+    padding-top: 18px;
+}
+
+.es-client-locked-label {
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+.es-client-locked-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.es-skel {
+    height: 72px;
+    border-radius: var(--r-md);
+    background: linear-gradient(90deg, var(--paper-1) 25%, var(--paper-2) 50%, var(--paper-1) 75%);
+    background-size: 200% 100%;
+    animation: es-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes es-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .es-skel { animation: none; }
+}
+
+.es-empty {
+    font-size: 14px;
+    color: var(--sumi-3);
+    padding: var(--space-3) 4px;
+}
+
+.es-paths { display: flex; flex-direction: column; }
+
+.es-opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    position: relative;
+    width: 100%;
+}
+
+.es-opt::after {
+    content: ''; position: absolute; left: 4px; right: 4px; bottom: 0;
+    height: 1px; background: var(--line);
+}
+
+.es-opt:last-of-type::after { display: none; }
+
+.es-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 4px; }
+
+.es-opt-body { flex: 1; }
+.es-opt-label { display: block; font-size: 14px; font-weight: 600; color: var(--sumi); }
+.es-opt-sub { display: block; font-size: 11.5px; color: var(--sumi-3); margin-top: 1px; }
+
+.es-opt-rd {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.6px solid var(--sumi-4); flex-shrink: 0; position: relative;
+}
+
+.es-opt--on .es-opt-rd { border-color: var(--take); }
+.es-opt--on .es-opt-rd::after {
+    content: ''; position: absolute; inset: 3px;
+    border-radius: 50%; background: var(--take);
+    box-shadow: 0 0 5px var(--take-glow);
+}

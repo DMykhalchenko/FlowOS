@@ -449,5 +449,13 @@ public static class DomainErrorCodes
 
         // Caller-bug guard: reached only via an EnrollmentId the caller already has from a loaded row.
         public const string NotFound = "enrollment.not_found";
+
+        // #5245 — EnrolStudentHandler's own two refusals, reached from EnrolSheet's body-handoff form
+        // (CrmClientDetail's «Записати на шлях» action): the path picker only lists Published paths, so
+        // PathNotPublished is a race (unpublished between load and submit) rather than an ordinarily
+        // reachable state; AlreadyEnrolled is the real everyday case — the same client tapped twice, or
+        // already holds an open enrollment in this curriculum from another tab.
+        public const string PathNotPublished = "enrollment.path_not_published";
+        public const string AlreadyEnrolled = "enrollment.already_enrolled";
     }
 }

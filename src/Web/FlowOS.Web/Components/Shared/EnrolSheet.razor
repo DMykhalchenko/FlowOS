@@ -1,0 +1,184 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* EnrolSheet — «Записати на шлях», the create counterpart of EnrollmentDetail (#5245). Mirrors
+   RecordPaymentSheet's own shape (#2964/#4797): flat body + «Записати»/«Назад» on the always-present dock,
+   never an inline `.es-acts` row. Unlike RecordPaymentSheet this sheet has NO dual mode — it opens only as
+   a body handoff from ClientDetail's FlowPlate (docs/ui/components/DetailSheet/spec.md → *Create-form
+   members*), so PresetClient is always required and the client always renders LOCKED, never through a
+   FlowClientPicker (the DoD's own "не пікер" bar for the client, matching #4797/#4805). The one real choice
+   left is WHICH curriculum — a required option-list radiogroup over the tenant's Published paths, the same
+   option-row shape RecordPaymentSheet's method picker uses. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Modules.LearningPaths.Application.Queries
+@using FlowOS.Modules.LearningPaths.Domain.Aggregates
+@using FlowOS.Web.LearningPaths
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Profile
+@inject IEnrollmentClient Enrollments
+@inject ILearningPathClient LearningPaths
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<EnrolSheet> Logger
+@implements IDisposable
+
+<div class="es-shell">
+    <header class="es-hero">
+        <h1 class="es-hero-title">@AdminLocalizer["EnrolSheet.Title"]</h1>
+    </header>
+
+    @* Always locked — see the file header for why this sheet has no picker mode at all. *@
+    <div class="es-client-locked" aria-label="@AdminLocalizer["Payments.ClientPlaceholder"]">
+        <span class="es-client-locked-label">@AdminLocalizer["Payments.ClientPlaceholder"]</span>
+        <span class="es-client-locked-name">@PresetClient.FirstName @PresetClient.LastName</span>
+    </div>
+
+    @if (_loading)
+    {
+        <div class="es-skel" aria-busy="true"></div>
+    }
+    else if (_paths.Count == 0)
+    {
+        <p class="es-empty">@AdminLocalizer["EnrolSheet.NoPublishedPaths"]</p>
+    }
+    else
+    {
+        <div class="es-paths" role="radiogroup" aria-label="@AdminLocalizer["EnrolSheet.Title"]">
+            @foreach (var path in _paths)
+            {
+                var pathId = path.Id;
+                <button type="button" class="es-opt @(_selectedPathId == pathId ? "es-opt--on" : "")"
+                        role="radio" aria-checked="@(_selectedPathId == pathId)"
+                        @onclick="@(() => SelectPath(pathId))">
+                    <span class="es-opt-body">
+                        <span class="es-opt-label">@path.Title</span>
+                        <span class="es-opt-sub">@ProfileMetaFormatter.Plural(Localizer, "LearningPath.StepCount", path.StepCount)</span>
+                    </span>
+                    <span class="es-opt-rd" aria-hidden="true"></span>
+                </button>
+            }
+        </div>
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    private int _dockToken;
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+    [Parameter, EditorRequired] public ClientDto PresetClient { get; set; } = default!;
+
+    // Raised after a successful Enrol — the feed reloads the active group.
+    [Parameter] public EventCallback OnEnrolled { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private IReadOnlyList<LearningPathListItemDto> _paths = [];
+    private Guid? _selectedPathId;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _notice;
+    private bool _entered;
+
+    private bool CanEnrol => !_busy && !_loading && _selectedPathId is not null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Enter the dock once per mount, same as RecordPaymentSheet — a FeedPage re-render must not
+        // re-Enter or reset a half-made selection. The sheet is created fresh each time the trigger opens
+        // it (ClientId is stable for the sheet's whole lifetime; nothing here re-fetches on every tick).
+        if (_entered)
+            return;
+
+        _entered = true;
+        RefreshDock();
+        await LoadPathsAsync();
+    }
+
+    private async Task LoadPathsAsync()
+    {
+        _loading = true;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var page = await LearningPaths.GetTenantPathsAsync(
+                new TenantId(TenantId), LearningPathStatus.Published,
+                FlowOS.BuildingBlocks.Application.Pagination.PageRequest.Of(1, 500), CancellationToken.None);
+            _paths = page.Items;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading published learning paths for tenant {TenantId} failed", TenantId);
+            _paths = [];
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _loading = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // «Записати» is a dock key acting on the body's own required input, so it stays disabled until a path
+    // is chosen, rather than opening another sheet to ask. «Назад» is present in every state.
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>
+        {
+            DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
+            new(AdminLocalizer["EnrolSheet.RecordShort"].Value, "check", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: CanEnrol),
+        };
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private void SelectPath(Guid pathId)
+    {
+        _selectedPathId = pathId;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task ConfirmAsync()
+    {
+        if (!CanEnrol)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await Enrollments.EnrolAsync(new TenantId(TenantId), _selectedPathId!.Value, PresetClient.Id, CancellationToken.None);
+            _busy = false;
+            await OnEnrolled.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Enrolling client {ClientId} into path {PathId} for tenant {TenantId} failed", PresetClient.Id, _selectedPathId, TenantId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

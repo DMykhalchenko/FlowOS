@@ -10,10 +10,11 @@
    DISABLED, not merely checked: StepProgress.Complete() has no inverse in the domain (Enrollment.cs has no
    UncompleteStep). A failed tap renders its error under that ROW, not the whole sheet.
 
-   #5246 builds the sheet's own progress surface (hero, step list, MarkStepComplete). The dock's own
-   «Відкликати» (Withdraw) Danger key is #5245's scope — blocked on this component existing first — so this
-   sheet's dock carries «Назад» only until that lands (docs/ui/components/EnrollmentDetail/spec.md's Dock
-   table shows the combined end state across both issues, not what this one alone ships).
+   #5246 builds the sheet's own progress surface (hero, step list, MarkStepComplete). #5245 adds the dock's
+   own «Відкликати» (Withdraw) Danger key: offered only while Active — `Enrollment.Withdraw(now)` refuses
+   anything else (`enrollment.not_active`), the family's "ask the domain, do not invent the key" law — and
+   closes the sheet on success (docs/ui/components/EnrollmentDetail/spec.md's Dock table, the `HostLeaseDetail`
+   shape: the cell settles the row in place and clears the selection).
 
    Own `.end-*` scoped classes — component-canon §6b asks each family member for its own scoped shell. *@
 @using FlowOS.Web.LearningPaths
@@ -84,6 +85,13 @@
             </p>
         }
     }
+
+    @* #5245 — a Withdraw refusal (enrollment.not_active: already Withdrawn/Completed in another tab)
+       renders here, the same slot every §6b sibling's own sheet-level error uses. *@
+    @if (_withdrawError is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_withdrawError</p>
+    }
 </div>
 
 @code {
@@ -94,6 +102,8 @@
     private EnrollmentProgressView? _progress;
     private Guid? _completingStepId;
     private (Guid StepId, string Message)? _stepError;
+    private bool _withdrawing;
+    private string? _withdrawError;
 
     // No fetch on open for the hero — everything it needs is already on the row (§6b's own rule); the
     // feed-item wrapper carries the already-resolved learning path title and required-steps fraction
@@ -107,6 +117,12 @@
     // silently completed the WHOLE enrollment (the last required step) is reflected honestly (spec's own
     // reasoning) rather than left showing "Active" one tap after the domain moved to "Completed".
     [Parameter] public EventCallback<EnrollmentProgressView> OnStepCompleted { get; set; }
+
+    // #5245 — raised after a successful Withdraw, carrying the same read-back type OnStepCompleted already
+    // uses (IEnrollmentClient.WithdrawAsync returns EnrollmentProgressView, which already carries
+    // Status/CompletedAt — no separate EnrollmentDto exists). The cell settles the row in place and clears
+    // the selection, the HostLeaseDetail shape (docs/ui/components/EnrollmentDetail/spec.md → Dock).
+    [Parameter] public EventCallback<EnrollmentProgressView> OnResolved { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
 
@@ -144,6 +160,7 @@
 
         _loadedId = Enrollment.Summary.EnrollmentId;
         _stepError = null;
+        _withdrawError = null;
         RefreshDock();
         await LoadAsync();
     }
@@ -205,9 +222,22 @@
         StateHasChanged();
     }
 
+    // #5245 — ASK THE DOMAIN, do not invent the key: Enrollment.Withdraw(now) refuses anything but Active
+    // (enrollment.not_active), so «Відкликати» is offered only in that state — a Completed/Withdrawn
+    // (terminal) enrollment offers «Назад» only, matching the family's "a key never acts on state that no
+    // longer applies" law. It never shares a glyph with the exit key beside it — a destructive key takes
+    // its own glyph (component-canon §6b).
     private void RefreshDock()
     {
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+
+        if (CurrentStatus == "Active")
+        {
+            keys.Add(new DockKey(
+                _withdrawing ? "…" : Localizer["Enrollment.Withdraw"].Value,
+                "cancel", EventCallback.Factory.Create(this, WithdrawAsync),
+                DockKeyKind.Danger, Enabled: !_withdrawing));
+        }
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
@@ -215,6 +245,42 @@
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task WithdrawAsync()
+    {
+        if (_withdrawing || CurrentStatus != "Active")
+            return;
+
+        _withdrawing = true;
+        _withdrawError = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var tenant = new BuildingBlocks.Domain.Tenancy.TenantId(TenantId);
+            var progress = await Enrollments.WithdrawAsync(tenant, Enrollment.Summary.EnrollmentId, CancellationToken.None);
+            _withdrawing = false;
+            await OnResolved.InvokeAsync(progress);
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            // enrollment.not_active — the row's own enrollment settled under us (a concurrent Withdraw from
+            // another tab, at-least-once redelivery). Report rather than throw; the reload the caller
+            // triggers on the next open reflects the terminal state either way.
+            _withdrawError = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Withdrawing enrollment {EnrollmentId} failed", Enrollment.Summary.EnrollmentId);
+            _withdrawError = Shared["Common.UnexpectedError"];
+        }
+
+        _withdrawing = false;
+        RefreshDock();
+        StateHasChanged();
+    }
 
     // #2654 — the dock belongs to this sheet while it is open; when it goes, the dock goes with it.
     public void Dispose() => Dock.Exit(_dockToken);

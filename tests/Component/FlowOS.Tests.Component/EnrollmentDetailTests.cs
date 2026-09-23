@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.LearningPaths;
 using Microsoft.Extensions.DependencyInjection;
@@ -112,6 +113,90 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("button.end-box--pending"));
     }
 
+    [Fact]
+    public void ActiveEnrollment_OffersWithdrawAsADangerKey()
+    {
+        var progress = new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active",
+            DateTimeOffset.UtcNow, null, [new StepProgressDto(RequiredStepId, true, false, null)]);
+        RegisterClients(new FakeLearningPathClient(Steps()), new FakeEnrollmentClient(progress));
+
+        var cut = Render<EnrollmentDetail>(p => p
+            .Add(c => c.Enrollment, Item())
+            .Add(c => c.TenantId, Tenant.Value));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger));
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger);
+        Assert.Equal("Withdraw", key.Label);
+        Assert.True(key.Enabled);
+        Assert.NotEqual("back-arrow", key.IconName); // never shares a glyph with the exit key beside it
+    }
+
+    [Fact]
+    public void TerminalEnrollment_OffersNoWithdrawKey()
+    {
+        var progress = new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), "Completed",
+            DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(-1),
+            [new StepProgressDto(RequiredStepId, true, true, DateTimeOffset.UtcNow.AddDays(-1))]);
+        RegisterClients(new FakeLearningPathClient([Steps()[0]]), new FakeEnrollmentClient(progress));
+
+        var cut = Render<EnrollmentDetail>(p => p
+            .Add(c => c.Enrollment, Item("Completed"))
+            .Add(c => c.TenantId, Tenant.Value));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger);
+    }
+
+    [Fact]
+    public async Task WithdrawKey_OnSuccess_CallsWithdraw_AndRaisesOnResolved()
+    {
+        var progress = new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active",
+            DateTimeOffset.UtcNow, null, [new StepProgressDto(RequiredStepId, true, false, null)]);
+        var enrollmentClient = new FakeEnrollmentClient(progress);
+        RegisterClients(new FakeLearningPathClient(Steps()), enrollmentClient);
+
+        EnrollmentProgressView? resolved = null;
+        var cut = Render<EnrollmentDetail>(p => p
+            .Add(c => c.Enrollment, Item())
+            .Add(c => c.TenantId, Tenant.Value)
+            .Add(c => c.OnResolved, r => resolved = r));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger));
+
+        enrollmentClient.NextWithdrawResult = progress with { Status = "Withdrawn" };
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        Assert.True(enrollmentClient.WithdrawCalled);
+        Assert.Equal(EnrollmentId, enrollmentClient.LastWithdrawnEnrollmentId);
+        // The state the store reports, never one the sheet inferred from "the call did not throw".
+        Assert.Equal("Withdrawn", resolved?.Status);
+    }
+
+    [Fact]
+    public async Task WithdrawKey_OnRefusal_RendersTheSheetsOwnError()
+    {
+        var progress = new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active",
+            DateTimeOffset.UtcNow, null, [new StepProgressDto(RequiredStepId, true, false, null)]);
+        var enrollmentClient = new FakeEnrollmentClient(progress) { NextWithdrawThrows = "enrollment.not_active" };
+        RegisterClients(new FakeLearningPathClient(Steps()), enrollmentClient);
+
+        var cut = Render<EnrollmentDetail>(p => p
+            .Add(c => c.Enrollment, Item())
+            .Add(c => c.TenantId, Tenant.Value));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger));
+
+        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".flow-inline-message-error")));
+    }
+
     private void RegisterClients(FakeLearningPathClient paths, FakeEnrollmentClient enrollments)
     {
         Services.AddSingleton<ILearningPathClient>(paths);
@@ -156,11 +241,22 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         public EnrollmentProgressView? NextMarkResult { get; set; }
         public string? NextMarkThrows { get; set; }
 
+        public bool WithdrawCalled { get; private set; }
+        public Guid? LastWithdrawnEnrollmentId { get; private set; }
+        public EnrollmentProgressView? NextWithdrawResult { get; set; }
+        public string? NextWithdrawThrows { get; set; }
+
         public Task<StudentEnrollmentView> EnrolAsync(TenantId tenantId, Guid learningPathId, Guid clientId, CancellationToken ct)
             => throw new NotSupportedException();
 
         public Task<EnrollmentProgressView> WithdrawAsync(TenantId tenantId, Guid enrollmentId, CancellationToken ct)
-            => throw new NotSupportedException();
+        {
+            WithdrawCalled = true;
+            LastWithdrawnEnrollmentId = enrollmentId;
+            if (NextWithdrawThrows is { } code)
+                throw new InvalidOperationException(code);
+            return Task.FromResult(NextWithdrawResult ?? progress);
+        }
 
         public Task<EnrollmentProgressView> MarkStepCompleteAsync(TenantId tenantId, Guid enrollmentId, Guid stepId, CancellationToken ct)
         {

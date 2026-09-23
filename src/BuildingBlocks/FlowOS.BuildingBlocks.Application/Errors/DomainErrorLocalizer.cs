@@ -221,6 +221,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Enrollment.NotActive] = "Запис уже не активний.",
         [DomainErrorCodes.Enrollment.StepNotInPath] = "Цього кроку більше немає в цьому шляху.",
         [DomainErrorCodes.Enrollment.NotFound] = "Запис не знайдено.",
+        [DomainErrorCodes.Enrollment.PathNotPublished] = "Цей шлях більше не опубліковано.",
+        [DomainErrorCodes.Enrollment.AlreadyEnrolled] = "Цей клієнт уже записаний на цей шлях.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -430,6 +432,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Enrollment.NotActive] = "This enrollment is no longer active.",
         [DomainErrorCodes.Enrollment.StepNotInPath] = "That step is no longer part of this path.",
         [DomainErrorCodes.Enrollment.NotFound] = "Enrollment not found.",
+        [DomainErrorCodes.Enrollment.PathNotPublished] = "This path is no longer published.",
+        [DomainErrorCodes.Enrollment.AlreadyEnrolled] = "This client is already enrolled in this path.",
     };
 
     public static string Localize(string errorCode, string? culture = null)
