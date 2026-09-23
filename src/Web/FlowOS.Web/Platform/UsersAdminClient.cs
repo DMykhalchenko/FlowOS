@@ -340,7 +340,7 @@ public sealed class UsersAdminClient : IUsersAdminClient
             // DEC-137 §2), reported back as an undifferentiated merge failure — indistinguishable from a
             // merge that never started — and a resulting retry could create a second AccountMerge for the
             // same pair (closed above via retired.IsRetiredByMerge). The transfer now runs behind
-            // TransferPlatformTelegramBindingOnMergeOutboxHandler, consuming PlatformAccountsMerged like
+            // PlatformAccountsMergedTelegramBindingHandler, consuming PlatformAccountsMerged like
             // every other module: MergeAccountsHandler's own SaveChangesAsync is what commits and raises
             // it (AccountMerge.CompletePlatformStep → the universal DomainEventOutboxInterceptor), so by
             // the time this method returns Success the Platform-local step has already committed and the

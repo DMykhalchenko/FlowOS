@@ -6380,7 +6380,7 @@
     <value>A merge on this pair is already running.</value>
   </data>
   <data name="Users.Repair.Err.identity_repair.already_merged" xml:space="preserve">
-    <value>This pair has already been merged — reloading.</value>
+    <value>This pair has already been merged. Cancel and refresh to see the current state.</value>
   </data>
   <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
     <value>Export packages</value>
