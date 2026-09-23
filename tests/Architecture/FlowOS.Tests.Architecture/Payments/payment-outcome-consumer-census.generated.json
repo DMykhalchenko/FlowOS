@@ -25,7 +25,7 @@
       "event": "LiqPayPaymentSettledAfterFailure",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "5886"
     },
     {
       "event": "MonobankPaymentCompleted",
@@ -42,8 +42,8 @@
     {
       "event": "MonobankPaymentCompleted",
       "subject": "Shop",
-      "status": "justifiedAbsence",
-      "issue": "3911"
+      "status": "orderLevelConsumer",
+      "consumer": "MonobankPaymentCompletedOnVoidedOrderHandler"
     },
     {
       "event": "MonobankPaymentFailed",
@@ -60,7 +60,7 @@
       "event": "MonobankPaymentFailed",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "6088"
     },
     {
       "event": "MonobankPaymentSettledAfterFailure",
@@ -78,7 +78,7 @@
       "event": "MonobankPaymentSettledAfterFailure",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "5060"
     },
     {
       "event": "PaymentAbandonmentLapsed",
@@ -96,7 +96,7 @@
       "event": "PaymentAbandonmentLapsed",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "6088"
     },
     {
       "event": "PaymentAccepted",
@@ -113,8 +113,8 @@
     {
       "event": "PaymentAccepted",
       "subject": "Shop",
-      "status": "justifiedAbsence",
-      "issue": "3911"
+      "status": "orderLevelConsumer",
+      "consumer": "PaymentAcceptedOnVoidedOrderHandler"
     },
     {
       "event": "PaymentCompleted",
@@ -131,8 +131,8 @@
     {
       "event": "PaymentCompleted",
       "subject": "Shop",
-      "status": "justifiedAbsence",
-      "issue": "3911"
+      "status": "orderLevelConsumer",
+      "consumer": "PaymentCompletedOnVoidedOrderHandler"
     },
     {
       "event": "PaymentExpired",
@@ -150,7 +150,7 @@
       "event": "PaymentExpired",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "6088"
     },
     {
       "event": "PaymentFailed",
@@ -167,7 +167,7 @@
       "event": "PaymentFailed",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "6088"
     },
     {
       "event": "PaymentRefundConfirmed",
@@ -182,8 +182,7 @@
     {
       "event": "PaymentRefundConfirmed",
       "subject": "Shop",
-      "status": "justifiedAbsence",
-      "issue": "3911"
+      "status": "justifiedAbsence"
     },
     {
       "event": "PaymentRefundOwed",
@@ -201,7 +200,7 @@
       "event": "PaymentRefundOwed",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "3913"
     },
     {
       "event": "PaymentRefundRejected",
@@ -219,7 +218,7 @@
       "event": "PaymentRefundRejected",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "3913"
     },
     {
       "event": "PaymentRefunded",
@@ -237,7 +236,7 @@
       "event": "PaymentRefunded",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "3913"
     },
     {
       "event": "PaymentRefundedManually",
@@ -255,7 +254,7 @@
       "event": "PaymentRefundedManually",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "3913"
     },
     {
       "event": "PosChargeCompleted",
@@ -272,8 +271,8 @@
     {
       "event": "PosChargeCompleted",
       "subject": "Shop",
-      "status": "justifiedAbsence",
-      "issue": "3911"
+      "status": "orderLevelConsumer",
+      "consumer": "PosChargeCompletedOnVoidedOrderHandler"
     },
     {
       "event": "PosChargeFailed",
@@ -290,7 +289,7 @@
       "event": "PosChargeFailed",
       "subject": "Shop",
       "status": "justifiedAbsence",
-      "issue": "3911"
+      "issue": "6088"
     }
   ]
 }

@@ -99,7 +99,8 @@ Primary chain:
 - Events: PaymentCreated, PaymentSucceeded, PaymentFailed, PaymentRefunded
 - Test Focus: signature validation, idempotency, out-of-order callbacks, reconciliation
 - Milestone: M3 Payments
-- Notes: split client payments vs platform billing
+- Notes: split client payments vs platform billing. Pre-implementation shape — the shipped `Payment`
+  aggregate's real command/event vocabulary is `TRC-DOM-PAYMENTS-001` below (#6088).
 
 ### TRC-009
 - Workflow: Notification Lifecycle
@@ -117,7 +118,35 @@ Primary chain:
 - Events: OrderCreated, OrderPaid, OrderCancelled, OrderFulfilled
 - Test Focus: payment-order consistency, fulfillment transitions
 - Milestone: M8 Commerce / Mini Shop
-- Notes: Payments does not own order state
+- Notes: Payments does not own order state. Pre-implementation shape — the shipped `Order`/`Payment`
+  aggregates (ADR-0017) live entirely in Payments, not a separate Commerce workflow; see
+  `TRC-DOM-PAYMENTS-001` below for their real command/event vocabulary.
+
+### TRC-DOM-PAYMENTS-001
+- Workflow: Order and Settlement Ledger (ADR-0017) — the obligation/settlement model actually shipped,
+  as opposed to TRC-008/TRC-010's pre-implementation shapes above. A `Payments.Order` (what is owed) is
+  provisioned per subject via `OrderProvisioner.EnsureAsync`, keyed by an opaque subject-reference string
+  each funding module owns (`BookingPaymentOrderId`, `MembershipPurchaseOrderId`,
+  `ShopOrderPaymentOrderId`, #6088). A `Payment` is one settlement row against it; paid-state is derived
+  (`Order.OutstandingKopecks`/`IsSettled`), never stored.
+- Invariants: INV-PAY-017 (derived paid-state), the subject-ref append-only trail (ADR-0017), the
+  ordinal-enum discipline does NOT apply to `Order`/`Payment` status (persisted as strings)
+- Commands / Queries: `OrderProvisioner.EnsureAsync`/`FindAsync`, `Order.Void`, `Order.RepointSubject`,
+  `Payment.MarkCompleted`/`MarkFailed`/`MarkRefundOwed`/`MarkCompletedByMonobankAfterFailure`,
+  `GetOutstandingOrdersInWindowQuery`, `CountOutstandingAsync`
+- Events: `OrderCreated`, `OrderVoided`, `OrderSubjectRepointed`, `PaymentCompleted`, `PaymentAccepted`,
+  `PaymentFailed`, `PaymentExpired`, `PaymentAbandonmentLapsed`, `PaymentRefundOwed`, `PaymentRefunded`,
+  `PaymentRefundedManually`, `PaymentRefundConfirmed`, `PaymentRefundRejected` — the full terminal-outcome
+  set censused by `PaymentOutcomeConsumerCensusTests`
+- Test Focus: per-subject provisioning idempotency under at-least-once outbox delivery, tenant isolation,
+  the terminal-outcome consumer census (every (event, subject) cell covered or classified), voided-order
+  race handling
+- Milestone: M3 Payments, M5 Practitioner Platform (Shop subject added by #6088)
+- Notes: three subjects fund an `Order` today — Booking, Membership, Shop (#6088, closing #3911's audit
+  gap). `PaymentOutcomeConsumerCensusTests` is the machine-derived guard keeping this row honest as new
+  subjects or terminal transitions are added; its own committed artifact
+  (`payment-outcome-consumer-census.generated.json`) is the per-cell detail this summary row does not
+  restate.
 
 ### TRC-011
 - Workflow: Gift Certificate Lifecycle

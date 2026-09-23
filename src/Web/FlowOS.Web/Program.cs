@@ -617,6 +617,11 @@ builder.Services.AddScoped<IOutboxEventHandler, LiqPayPaymentSettledAfterFailure
 // #3478 — the order exists from the moment the obligation does (a confirmed booking on a priced,
 // non-membership class), not from the first attempt to pay it.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnBookingConfirmedHandler>();
+// #6088 / #5950 (owner ruling) — the shop-order twin: a placed shop order provisions a Payments order the
+// same way a confirmed booking does, and cancelling it records a refund-owed obligation if it was already
+// settled, mirroring PaymentRefundOwedOnBookingCancellationHandler above.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderPlacedProvisionsPaymentsOrderHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnShopOrderCancellationHandler>();
 // #4626 / DEC-098 — Scheduling's local projection of Leasing's live host grants, the read slot creation
 // consults instead of asking Leasing at request time.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.LeasedHostGrantOnLeaseActivatedHandler>();
