@@ -34,6 +34,7 @@
     pointer-events: none;
     filter: blur(8px);
     opacity: .6;
+    transform-origin: 11% 50%;
     -webkit-mask-image:
         linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%),
         linear-gradient(to right, transparent 0%, #000 11%, #000 30%, transparent 100%);
@@ -42,6 +43,61 @@
         linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%),
         linear-gradient(to right, transparent 0%, #000 11%, #000 30%, transparent 100%);
     mask-composite: intersect;
+}
+
+/* #6100 — the field is a depth/focus signal, not a flat wash (docs/ui/components/FlowFeedItem/spec.md
+   → "The field is a depth/focus signal too"). STANDALONE path: keyed off the same --k the row's other
+   objects already scale by (no caller sets Depth today, per the note on the perspective table below —
+   this only reaches something the day a non-belt caller does). transform-origin above pins growth to
+   the field's own avatar-anchored mask stop (11%), so intensity reads as the field spreading FROM the
+   avatar, not brightening in place. */
+.fc-card { --nebula-k: 1; }
+.fc-depth-1 { --nebula-k: .55; }
+.fc-depth-2 { --nebula-k: .38; }
+.fc-depth-3 { --nebula-k: .26; }
+.fc-depth-4 { --nebula-k: .16; }
+.fc-focus { --nebula-k: 1.35; }
+.fc-nebula {
+    opacity: calc(.6 * var(--nebula-k, 1));
+    transform: scaleX(calc(.35 + .65 * var(--nebula-k, 1)));
+}
+
+/* BELT path — the live surface. FlowCard renders BeltManaged in the feed (no fc-depth/fc-focus of its
+   own, see the perspective note below), so --nebula-k above never reaches this row; the field used to
+   only inherit a shadow of depth through the ancestor .fd-item's own opacity compositing. Riding the
+   SAME --fd-row named view-timeline that .fd-item's fd-depth/fd-line already use makes the field move
+   in step with the row's own depth cue rather than trailing it. Named timelines are DOM-inherited
+   independently of Blazor's per-component CSS scoping, so this resolves against the belt's own
+   view-timeline (FeedPage.razor.css) with no ::deep needed. Unresolved outside a belt (no ancestor
+   declares --fd-row) → the animation simply does not apply and the standalone opacity/transform above
+   stand, per how animation-timeline degrades. */
+.fc-nebula {
+    animation: fc-nebula-belt linear both;
+    animation-timeline: --fd-row;
+    animation-range: cover 0% cover 100%;
+}
+
+/* Same 11 marks as fd-depth (FeedPage.razor.css) so the two channels move together; the field has no
+   text-contrast floor to respect (§6a-floor is a TEXT-composite constraint), so its range is free to
+   run wider than fd-depth's .68→1 — quieter at the rim, richer at «зараз» — and the scale term grows the
+   field outward from the avatar as it approaches focus (the "ignition" reading, spec above). */
+@keyframes fc-nebula-belt {
+    0%   { opacity: .12; transform: scaleX(.35); }
+    19%  { opacity: .16; transform: scaleX(.42); }
+    30%  { opacity: .26; transform: scaleX(.55); }
+    40%  { opacity: .42; transform: scaleX(.78); }
+    44%  { opacity: .80; transform: scaleX(.98); }
+    56%  { opacity: .80; transform: scaleX(.98); }
+    60%  { opacity: .42; transform: scaleX(.78); }
+    70%  { opacity: .26; transform: scaleX(.55); }
+    81%  { opacity: .16; transform: scaleX(.42); }
+    100% { opacity: .12; transform: scaleX(.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* Same law as .fc-card's own transition drop below: keep the static focus/recede DISTINCTION
+       (data-fd-now vs not, wired in FeedPage.razor.css), drop only the scroll-driven motion. */
+    .fc-nebula { animation: none; }
 }
 
 .fc-nebula ::deep .fa-ambient {

@@ -103,6 +103,35 @@ nothing was lost by retiring the recipe. **No left colour bar** (§0.2) still ho
 - **One element per row.** The item carries a single `AccentElement`, so the blend is one discipline per row; a
   multi-discipline blend needs the projection to carry the person's disciplines (open question, not done here).
 
+#### The field is a depth/focus signal too, not a flat wash (#6100)
+
+Before #6100 `.fc-nebula` carried one fixed opacity (`.6`) regardless of the row's distance from the
+«зараз» focus — every other object in the row (title size, avatar `--k` scale, bottom-line width/glow)
+already reads as a depth cue (§6 `--k` ladder, above), but the field only faded as a passive side effect
+of the ancestor `.fd-item`'s own opacity compositing in the belt, which reads as **near-flat**: a
+receded row's field and the focus row's field are barely distinguishable, the same complaint §6a-floor
+records for text contrast and #5938 records for the row-level depth cue generally.
+
+**The field is now an explicit depth/focus signal, riding the same `--fd-row` view-timeline that already
+drives `fd-depth`/`fd-line` in the belt** (FeedPage.razor.css) — quiet near the rim, and distinctly
+richer at the «зараз» row, moving in step with the row's own opacity rather than merely inheriting a
+shadow of it. The standalone/non-belt card (no caller sets `Depth` today, per the note above) gets the
+same relationship keyed off `--k` via `.fc-focus`/`.fc-depth-N`, so the two paths stay consistent.
+
+**The intensity boost reads as growth from the avatar, not just brightening in place** — since the field
+already originates at the avatar (~11% of row width, above), the focus state also scales the field
+outward from that same origin (`transform-origin` pinned to the avatar point) rather than only raising
+its opacity. A row approaching focus therefore reads as the field **spreading from the person it is
+about**, not a wash turning up its dimmer — the "ignition" language the ambient field was named for.
+
+**The client/student living stream (`Stream="true"`, §6c) keeps one flat field weight, matching its own
+opacity/day-marker treatment** — a facet built to read as one even weight (no «зараз» drum) must not
+gain a fake focus pulse from a channel it did not ask to join.
+
+Static fallbacks (`@supports not (animation-timeline: view())`, `prefers-reduced-motion`) hold the same
+two endpoints — quiet / focus-rich — statically via `data-fd-now`, exactly as `fd-depth`/`fd-line`
+already degrade; the field's *animation* is dropped, not the distinction itself.
+
 ## Capacity
 
 The meta slot shows one of three, driven by `CapacityBooked` / `CapacityTotal`:
