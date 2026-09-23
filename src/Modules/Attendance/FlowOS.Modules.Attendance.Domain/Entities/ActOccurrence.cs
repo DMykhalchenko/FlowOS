@@ -576,6 +576,13 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         if (subjectPart is null)
             throw new InvalidOperationException("act.subject_not_participant");
 
+        // DEC-057 — a tenant-local surrogate subject (no platform account) cannot receive a trust
+        // signal: there is nobody registered for it to move trust toward. Presence is still recorded
+        // and Seal() already suppressed their eligibility; this restates that suppression at the
+        // signal boundary, which a participant could otherwise reach directly.
+        if (!subjectPart.Subject!.Value.IsPlatformRooted)
+            throw new InvalidOperationException("act.subject_not_platform_registered");
+
         // Hard anti-gaming invariant (DEC-042).
         if (signallerPart.Role == ActRole.Student && subjectPart.Role == ActRole.Student)
             throw new InvalidOperationException("act.student_student_edge_forbidden");
@@ -666,11 +673,18 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     // already composed into the ledger. The one computation EmitEdgeEligibilities (at seal),
     // ReconcileLedgerEligibilities and PendingLedgerEdges (deferred settlement) all share, so the three
     // never drift into disagreeing about what "eligible" means.
+    //
+    // DEC-057/058 — a Present part whose subject is NOT platform-rooted (a tenant-local surrogate,
+    // e.g. an unlinked walk-in) is excluded here, not upstream: presence assembly and the roster still
+    // see it (Seal() proceeds, AttendanceMarked still republishes), but it raises and receives no
+    // trust-edge eligibility, because there is no platform account behind it to move trust for.
     private List<PendingLedgerEdge> ComputeEligibleEdges()
     {
-        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue).ToList();
-        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
-        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
+        bool IsEligible(ParticipantPart p) => p.Fulfilment == PartFulfilment.Present && p.Subject is { IsPlatformRooted: true };
+
+        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && IsEligible(p)).ToList();
+        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && IsEligible(p));
+        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && IsEligible(p));
 
         var edges = new List<PendingLedgerEdge>();
         if (host is null)

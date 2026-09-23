@@ -770,6 +770,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.BookingCance
 // #6113 — the Telegram-side re-pointing of an account merge, behind the outbox like every other module
 // PlatformAccountsMerged reaches (#6090-6095), closing the one deviation flagged in review of PR #6105.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.PlatformAccountsMergedTelegramBindingHandler>();
+// #6090 — the Practitioner module's own step of the same merge: move the retired account's
+// PractitionerProfile onto the survivor, or refuse as a conflict if both hold one (DEC-137 §4/§5).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PlatformAccountsMergedPractitionerProfileHandler>();
 // #6091 — the CRM module's own step of the same merge: re-point every linked_actor_id row from
 // the retired account onto the survivor, per tenant (DEC-137 §4/§6).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.CRM.PlatformAccountsMergedClientLinkHandler>();
