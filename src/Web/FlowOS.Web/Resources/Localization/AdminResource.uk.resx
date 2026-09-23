@@ -5593,6 +5593,9 @@
   <data name="Audit.Action.platform.users.internal_clear" xml:space="preserve">
     <value>Знято внутрішню позначку з акаунта</value>
   </data>
+  <data name="Audit.Action.platform.users.telegram_revoke" xml:space="preserve">
+    <value>Відкликано Telegram-привʼязку</value>
+  </data>
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Пошук студії</value>
   </data>
@@ -6299,6 +6302,33 @@
     <value>Акаунт не заблоковано.</value>
   </data>
   <data name="Users.Ctl.Err.Generic" xml:space="preserve">
+    <value>Не вдалося виконати дію. Нічого не змінено.</value>
+  </data>
+  <data name="Users.Repair.RevokeTelegram" xml:space="preserve">
+    <value>Відкликати Telegram-привʼязку</value>
+  </data>
+  <data name="Users.Repair.Title.RevokeTelegram" xml:space="preserve">
+    <value>Відкликати Telegram-привʼязку</value>
+  </data>
+  <data name="Users.Repair.Lead.RevokeTelegram" xml:space="preserve">
+    <value>Цей акаунт більше не підтверджуватиме себе через цей Telegram-акаунт.</value>
+  </data>
+  <data name="Users.Repair.Confirm.RevokeTelegram" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="Users.Repair.Done.RevokeTelegram" xml:space="preserve">
+    <value>Telegram-привʼязку відкликано.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.reason_required" xml:space="preserve">
+    <value>Вкажіть причину (щонайменше 10 символів).</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.binding_not_active" xml:space="preserve">
+    <value>Цю привʼязку вже відкликано.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.binding_is_only_active" xml:space="preserve">
+    <value>Це єдина активна привʼязка для цього Telegram-акаунта — це робочий вхід, а не дублікат.</value>
+  </data>
+  <data name="Users.Repair.Err.Generic" xml:space="preserve">
     <value>Не вдалося виконати дію. Нічого не змінено.</value>
   </data>
   <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">

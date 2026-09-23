@@ -88,6 +88,12 @@ public interface IUsersAdminClient
 
     Task<UsersResult<AccountControlResult>> ClearInternalAsync(
         OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken);
+
+    // #5975, action B — independent of the merge (A): revokes one door, never an account. No person-facing
+    // notification (unlike lock/unlock), so the result carries none — AccountNotificationOutcome.NotApplicable,
+    // the same shape RevokeAllSessionsAsync/MarkInternalAsync/ClearInternalAsync already use.
+    Task<UsersResult<AccountControlResult>> RevokeTelegramBindingAsync(
+        OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken);
 }
 
 // Every step resolves what it needs from its OWN fresh DI child scope (#2453, ADR-0014): the identity
@@ -244,6 +250,31 @@ public sealed class UsersAdminClient : IUsersAdminClient
     public Task<UsersResult<AccountControlResult>> ClearInternalAsync(
         OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken) =>
         ControlAsync(h => h.ClearInternalAsync(new ClearAccountInternalCommand(@operator, accountId, reason), cancellationToken), cancellationToken);
+
+    public async Task<UsersResult<AccountControlResult>> RevokeTelegramBindingAsync(
+        OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await WithScope(async (sp, ct) =>
+            {
+                var command = new FlowOS.Modules.Telegram.Application.Commands.RevokePlatformTelegramBindingByOperatorCommand(
+                    @operator.Actor, accountId, reason);
+                await sp.GetRequiredService<FlowOS.Modules.Telegram.Application.Commands.RevokePlatformTelegramBindingByOperatorHandler>()
+                    .HandleAsync(command, ct).ConfigureAwait(false);
+                return true;
+            }, cancellationToken).ConfigureAwait(false);
+            return UsersResult<AccountControlResult>.Success(new AccountControlResult(AccountNotificationOutcome.NotApplicable));
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return UsersResult<AccountControlResult>.Fail(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return UsersResult<AccountControlResult>.Fail(ErrorControlFailed);
+        }
+    }
 
     // The handler, the account store and the audit trail share ONE scope here on purpose — the change and its
     // audit entry commit in one transaction — so this is the single place an action resolves them.

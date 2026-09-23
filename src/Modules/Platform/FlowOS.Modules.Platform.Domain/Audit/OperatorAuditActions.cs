@@ -12,6 +12,8 @@ public static class OperatorAuditActions
     public const string UsersSessionsEnd = "platform.users.sessions_end";
     public const string UsersInternalMark = "platform.users.internal_mark";
     public const string UsersInternalClear = "platform.users.internal_clear";
+    // #5975, action B — the independent Telegram-binding revoke, distinct from the merge (A).
+    public const string UsersTelegramRevoke = "platform.users.telegram_revoke";
     public const string StudiosSearch = "platform.studios.search";
     public const string StudiosOpen = "platform.studios.open";
 

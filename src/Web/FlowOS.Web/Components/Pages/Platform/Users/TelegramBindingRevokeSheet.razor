@@ -1,0 +1,56 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The confirmation sheet for action B — "Відкликати Telegram-привʼязку" (spec: docs/ui/pages/platform/users
+   → Repair actions, #5975, DEC-136/DEC-137). Independent of the merge (action A, not yet implemented): this
+   removes one door, never an account, so the sheet is simpler than AccountControlSheet — no lock-kind
+   picker, no message preview, no channel line, because nothing here notifies the person. Same shape
+   otherwise: a bottom sheet on a phone, a centred dialog ≤ 640px from tablet up; the primary is disabled
+   until the reason is long enough and is never pre-focused or the Enter default of the reason field. *@
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="tbrs-scrim" @onclick="CancelAsync"></div>
+<div class="tbrs" role="dialog" aria-modal="true" aria-labelledby="tbrs-title" tabindex="-1" @onkeydown="OnKeyDown">
+    <h2 id="tbrs-title" class="tbrs-title">@Localizer["Users.Repair.Title.RevokeTelegram"]</h2>
+    <p class="tbrs-lead">@Localizer["Users.Repair.Lead.RevokeTelegram"]</p>
+
+    <div class="tbrs-row">@RowContent</div>
+
+    <label class="tbrs-fld">
+        <span class="tbrs-fld-label">@Localizer["Users.Ctl.Reason"]</span>
+        <input class="tbrs-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy"
+               value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)"
+               aria-describedby="tbrs-reason-hint" />
+    </label>
+    <p id="tbrs-reason-hint" class="tbrs-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Users.Ctl.ReasonMin"].Value, MinReasonLength)</p>
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+
+    <div class="tbrs-keys">
+        <button type="button" class="tbrs-key" disabled="@Busy" @onclick="CancelAsync">@Localizer["Users.Ctl.Cancel"]</button>
+        @* Never autofocus, never a submit: the primary is destructive and an Enter in the reason field must not fire it. *@
+        <button type="button" class="tbrs-key tbrs-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer["Users.Repair.Confirm.RevokeTelegram"]</button>
+    </div>
+</div>
+
+@code {
+    // Kept in step with TelegramRepairRules.MinReasonLength, which is what the server actually enforces.
+    private const int MinReasonLength = FlowOS.Modules.Telegram.Application.Commands.TelegramRepairRules.MinReasonLength;
+
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public RenderFragment? RowContent { get; set; }
+    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string _reason = string.Empty;
+
+    private bool CanConfirm => !Busy && _reason.Trim().Length >= MinReasonLength;
+
+    private Task ConfirmAsync() => CanConfirm ? OnConfirm.InvokeAsync(_reason.Trim()) : Task.CompletedTask;
+
+    private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
+}

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Telegram.Domain.Events;
 
 namespace FlowOS.Modules.Telegram.Domain.Entities;
 
@@ -20,8 +22,14 @@ namespace FlowOS.Modules.Telegram.Domain.Entities;
 // web issues the deep link while the person is SIGNED IN, so the actor is known before the code exists;
 // a separate code entity would hold exactly one field the binding does not already have. Splitting it
 // would be mirroring the shape of the tenant flow rather than its reason.
-public sealed class PlatformTelegramBinding : IPlatformOwned
+public sealed class PlatformTelegramBinding : IPlatformOwned, IHasDomainEvents
 {
+    private readonly List<object> _domainEvents = [];
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
+
     public Guid Id { get; private set; }
 
     /// <summary>The person this binding is about — known at issue time, because the web mints the deep
@@ -129,4 +137,20 @@ public sealed class PlatformTelegramBinding : IPlatformOwned
     /// reason about which members of it were already revoked.
     /// </remarks>
     public void Revoke(DateTimeOffset now) => RevokedAtUtc ??= now;
+
+    /// <summary>An OPERATOR revoked this binding (#5975, action B) — distinct from <see cref="Revoke"/>,
+    /// which the automatic supersede-on-reactivation in <c>PlatformTelegramVerificationHandler</c> also
+    /// calls and which carries neither an operator nor a reason nor an event. Refuses rather than being
+    /// idempotent, because a request to revoke a binding that is already gone is a stale hint the caller
+    /// should re-read, not a no-op to silently succeed (identity_repair.binding_not_active).</summary>
+    public void RevokeByOperator(PlatformActorId operatorId, string reason, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        if (!IsActive)
+            throw new InvalidOperationException("identity_repair.binding_not_active");
+
+        RevokedAtUtc = now;
+        _domainEvents.Add(new PlatformTelegramBindingRevoked(ActorId, TelegramUserId!.Value, reason, operatorId, now));
+    }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Modules.Telegram.Domain.Events;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Telegram.Domain;
@@ -122,4 +123,62 @@ public sealed class PlatformTelegramBindingTests
     [Fact]
     public void Issue_WithoutACode_IsRefused()
         => Assert.Throws<ArgumentException>(() => PlatformTelegramBinding.Issue(Actor, "  ", Now));
+
+    // #5975, action B — distinct from Revoke: this one carries an operator and a reason, and raises the
+    // event the Web-layer audit bridge turns into an operator audit entry (ADR-0022 §1), because the
+    // Telegram module may not reference the Platform module directly.
+    [Fact]
+    public void RevokeByOperator_RevokesAndRaisesTheAuditEvent()
+    {
+        var operatorId = new PlatformActorId(Guid.NewGuid());
+        var binding = PlatformTelegramBinding.Issue(Actor, "abc123", Now);
+        binding.Activate(552210001L, 552210001L, Now);
+
+        binding.RevokeByOperator(operatorId, "duplicate binding, DEC-136 repair", Now.AddDays(1));
+
+        Assert.False(binding.IsActive);
+        var raised = Assert.Single(binding.DomainEvents);
+        var e = Assert.IsType<PlatformTelegramBindingRevoked>(raised);
+        Assert.Equal(Actor, e.ActorId);
+        Assert.Equal(552210001L, e.TelegramUserId);
+        Assert.Equal("duplicate binding, DEC-136 repair", e.Reason);
+        Assert.Equal(operatorId, e.OperatorId);
+        Assert.Equal(Now.AddDays(1), e.OccurredAtUtc);
+    }
+
+    [Fact]
+    public void RevokeByOperator_OnAnAlreadyRevokedBinding_IsRefused()
+    {
+        // Unlike Revoke (idempotent, for the system's own supersede-on-reactivation), an operator's request
+        // to revoke a binding that is already gone is a stale hint to re-read, not a no-op to succeed at.
+        var binding = PlatformTelegramBinding.Issue(Actor, "abc123", Now);
+        binding.Activate(552210001L, 552210001L, Now);
+        binding.Revoke(Now.AddDays(1));
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => binding.RevokeByOperator(new PlatformActorId(Guid.NewGuid()), "reason enough", Now.AddDays(2)));
+
+        Assert.Equal("identity_repair.binding_not_active", ex.Message);
+    }
+
+    [Fact]
+    public void RevokeByOperator_OnANeverActivatedBinding_IsRefused()
+    {
+        var binding = PlatformTelegramBinding.Issue(Actor, "abc123", Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => binding.RevokeByOperator(new PlatformActorId(Guid.NewGuid()), "reason enough", Now));
+
+        Assert.Equal("identity_repair.binding_not_active", ex.Message);
+    }
+
+    [Fact]
+    public void RevokeByOperator_WithoutAReason_IsRefused()
+    {
+        var binding = PlatformTelegramBinding.Issue(Actor, "abc123", Now);
+        binding.Activate(552210001L, 552210001L, Now);
+
+        Assert.Throws<ArgumentException>(
+            () => binding.RevokeByOperator(new PlatformActorId(Guid.NewGuid()), "  ", Now));
+    }
 }

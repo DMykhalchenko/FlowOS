@@ -302,6 +302,10 @@ public sealed class TelegramDbContext : DbContext
              .HasDatabaseName("IX_platform_telegram_bindings_actor");
 
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            // #5975 — the interceptor reads DomainEvents off the instance at runtime; this is mapping
+            // hygiene, not an opt-out (AGENTS.md → Architecture Rules).
+            b.Ignore(x => x.DomainEvents);
         });
 
         // #5136 — the sign-in door's code. Platform-global (IPlatformGlobal): no tenant, and no actor
