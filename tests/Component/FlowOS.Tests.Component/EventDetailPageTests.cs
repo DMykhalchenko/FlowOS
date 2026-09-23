@@ -1408,9 +1408,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public FlowOS.Web.Attendance.OpenOccurrenceResultKind NextResult { get; set; } = FlowOS.Web.Attendance.OpenOccurrenceResultKind.Opened;
         public int OpenCalls { get; private set; }
 
-        public Task<FlowOS.Web.Attendance.AttendanceAdminResult> GetByBookingAsync(Guid tenantId, Guid bookingId, CancellationToken ct)
-            => throw new NotSupportedException();
-
         public Task<FlowOS.Web.Attendance.OpenOccurrenceResult> OpenOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken ct)
         {
             OpenCalls++;

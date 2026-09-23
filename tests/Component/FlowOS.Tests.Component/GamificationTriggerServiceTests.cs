@@ -26,7 +26,6 @@ public sealed class GamificationTriggerServiceTests
         var trigger = new GamificationTriggerService(points, achievements, new FakeProEntitlement(false));
 
         await trigger.OnBookingCreatedAsync(Tenant, Client, Booking, CancellationToken.None);
-        await trigger.OnAttendancePresentAsync(Tenant, Client, Booking, CancellationToken.None);
 
         Assert.Equal(0, points.Awards);
         Assert.Equal(0, achievements.Unlocks);

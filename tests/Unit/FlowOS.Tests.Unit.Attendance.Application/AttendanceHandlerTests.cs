@@ -8,15 +8,6 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Attendance.Application;
 
-file sealed class FakeAttendanceRepository : IAttendanceRepository
-{
-    private readonly List<AttendanceRecord> _store = [];
-    public Task<AttendanceRecord?> FindByBookingAsync(TenantId tenantId, BookingId bookingId, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(r => r.TenantId == tenantId && r.BookingId == bookingId));
-    public Task AddAsync(AttendanceRecord record, CancellationToken ct) { _store.Add(record); return Task.CompletedTask; }
-    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
-}
-
 public sealed class AttendanceHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
@@ -55,30 +46,6 @@ public sealed class AttendanceHandlerTests
         Assert.Throws<InvalidOperationException>(() => record.MarkNoShow());
     }
 
-    [Fact]
-    public async Task GetAttendanceByBooking_ReturnsDto()
-    {
-        var repo = new FakeAttendanceRepository();
-        await repo.AddAsync(AttendanceRecord.Create(Tenant, Booking, Client), CancellationToken.None);
-
-        var dto = await new GetAttendanceByBookingQueryHandler(repo).HandleAsync(
-            new GetAttendanceByBookingQuery(Tenant, Booking), CancellationToken.None);
-
-        Assert.NotNull(dto);
-        Assert.Equal(Booking.Value, dto!.BookingId);
-    }
-
-    [Fact]
-    public async Task GetAttendanceByBooking_WrongTenant_ReturnsNull()
-    {
-        var repo = new FakeAttendanceRepository();
-        await repo.AddAsync(AttendanceRecord.Create(Tenant, Booking, Client), CancellationToken.None);
-
-        var dto = await new GetAttendanceByBookingQueryHandler(repo).HandleAsync(
-            new GetAttendanceByBookingQuery(TenantId.New(), Booking), CancellationToken.None);
-
-        Assert.Null(dto);
-    }
 }
 
 internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository

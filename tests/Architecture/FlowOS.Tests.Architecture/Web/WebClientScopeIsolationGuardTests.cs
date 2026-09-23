@@ -199,12 +199,12 @@ public sealed class WebClientScopeIsolationGuardTests : IDisposable
         // #3587 — GamificationTriggerService is registered Scoped and constructor-injects
         // IProEntitlementQuery (the same Scoped Platform dependency AchievementsFeedSource carried until
         // #3586), yet it is deliberately NOT in this allowlist and not covered by the guard above. It is
-        // resolved only as a minimal-API endpoint delegate parameter (AttendanceEndpoints,
-        // BookingEndpoints) — ASP.NET Core opens a fresh DI scope per HTTP request for that path, which is
-        // not the Blazor circuit scope ADR-0014 is about, so it never shares a DbContext with a concurrently
-        // open component. It is reasonedly outside this guard, not invisible to it: it is neither
-        // interface-backed nor named by DefaultActiveFeedStore's constructor, so
-        // CircuitScopedWebCompositionTypes() correctly does not enumerate it.
+        // resolved only as a minimal-API endpoint delegate parameter (BookingEndpoints — AttendanceEndpoints,
+        // its other caller, was removed in #5787 as write-orphaned) — ASP.NET Core opens a fresh DI scope
+        // per HTTP request for that path, which is not the Blazor circuit scope ADR-0014 is about, so it
+        // never shares a DbContext with a concurrently open component. It is reasonedly outside this guard,
+        // not invisible to it: it is neither interface-backed nor named by DefaultActiveFeedStore's
+        // constructor, so CircuitScopedWebCompositionTypes() correctly does not enumerate it.
     };
 
     [Fact]
