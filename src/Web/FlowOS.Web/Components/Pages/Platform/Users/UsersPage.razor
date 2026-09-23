@@ -329,6 +329,9 @@
     {
         _telegramRevokeTarget = view;
         _telegramRevokeError = null;
+        // A stale success banner from a prior account control (e.g. "Account locked.") must not sit behind
+        // this sheet — the same rule OpenControl follows for its own notice.
+        _controlNotice = null;
     }
 
     private void CancelTelegramRevoke()
