@@ -1637,14 +1637,7 @@
         _skeletonDelayCts?.Dispose();
         if (_module is null)
             return;
-        try
-        {
-            await _module.DisposeAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-            // The circuit is already gone (browser closed / navigated away) — nothing to dispose.
-        }
+        await JsInteropTeardown.DisposeQuietlyAsync(() => _module.DisposeAsync());
     }
 
     private async Task ActivateAsync(string id)

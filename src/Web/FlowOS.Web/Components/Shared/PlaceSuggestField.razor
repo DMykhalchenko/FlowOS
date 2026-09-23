@@ -195,7 +195,7 @@
 
     public async ValueTask DisposeAsync()
     {
-        try
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
         {
             if (_placesHandle is not null)
             {
@@ -205,10 +205,7 @@
 
             if (_placesModule is not null)
                 await _placesModule.DisposeAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-        }
+        });
 
         _selfRef?.Dispose();
     }
