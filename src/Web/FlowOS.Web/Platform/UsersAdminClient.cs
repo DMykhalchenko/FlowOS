@@ -7,7 +7,6 @@ using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.Merges;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Identity;
-using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Ports;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -105,10 +104,9 @@ public interface IUsersAdminClient
         OperatorContext @operator, Guid accountIdA, Guid accountIdB, string reason, CancellationToken cancellationToken);
 }
 
-/// <param name="TelegramBindingTransferred">Whether the retired account had an active Telegram binding to
-/// move — not every merged pair does, so false is an ordinary outcome, not a partial failure.</param>
-public sealed record MergeAccountsOutcomeView(
-    Guid MergeId, Guid SurvivorAccountId, Guid RetiredAccountId, bool TelegramBindingTransferred);
+// #6113 — no TelegramBindingTransferred field: the transfer runs asynchronously behind the outbox now
+// (see MergeAsync), so this method can no longer report whether it happened by the time it returns.
+public sealed record MergeAccountsOutcomeView(Guid MergeId, Guid SurvivorAccountId, Guid RetiredAccountId);
 
 // Every step resolves what it needs from its OWN fresh DI child scope (#2453, ADR-0014): the identity
 // reader, the Telegram reader and the audit writer live on different DbContexts, and one circuit-scoped
@@ -335,28 +333,20 @@ public sealed class UsersAdminClient : IUsersAdminClient
                     new MergeAccountsCommand(@operator, survivorAccount.AccountId, retiredAccount.AccountId, reason), ct),
                 cancellationToken);
 
-            // Behind its own outbox-style step, same as the other five sibling modules (#6090-6095) will
-            // be — but reached synchronously here because it lives in a module (Telegram) this Web-layer
-            // composition can already call directly, and DEC-137 §4's own copy ("merge completed
-            // synchronously") assumes this step ran.
-            var telegramBindings = await WithScope(
-                (sp, ct) => sp.GetRequiredService<IPlatformTelegramBindingRepository>()
-                    .ListActiveByActorAsync(PlatformActorId.From(retiredAccount.AccountId), ct),
-                cancellationToken);
-            var hadBinding = telegramBindings.Count > 0;
-            if (hadBinding)
-            {
-                await WithScope(async (sp, ct) =>
-                {
-                    await sp.GetRequiredService<TransferPlatformTelegramBindingOnMergeHandler>().HandleAsync(
-                        new TransferPlatformTelegramBindingOnMergeCommand(survivorAccount.AccountId, retiredAccount.AccountId), ct)
-                        .ConfigureAwait(false);
-                    return true;
-                }, cancellationToken).ConfigureAwait(false);
-            }
-
+            // #6113 — the Telegram binding transfer used to run synchronously here, inline, with no
+            // outbox step (the sole deviation from DEC-137 §6 among the six sibling modules #6090-6095
+            // implement the same way). That meant a transient failure in THIS call, after
+            // MergeAccountsHandler had already committed the Platform-local step (irreversible per
+            // DEC-137 §2), reported back as an undifferentiated merge failure — indistinguishable from a
+            // merge that never started — and a resulting retry could create a second AccountMerge for the
+            // same pair (closed above via retired.IsRetiredByMerge). The transfer now runs behind
+            // TransferPlatformTelegramBindingOnMergeOutboxHandler, consuming PlatformAccountsMerged like
+            // every other module: MergeAccountsHandler's own SaveChangesAsync is what commits and raises
+            // it (AccountMerge.CompletePlatformStep → the universal DomainEventOutboxInterceptor), so by
+            // the time this method returns Success the Platform-local step has already committed and the
+            // Telegram step is queued for the drain worker — never blocking, never reported as failure.
             return UsersResult<MergeAccountsOutcomeView>.Success(new MergeAccountsOutcomeView(
-                mergeResult.MergeId, survivorAccount.AccountId, retiredAccount.AccountId, hadBinding));
+                mergeResult.MergeId, survivorAccount.AccountId, retiredAccount.AccountId));
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {

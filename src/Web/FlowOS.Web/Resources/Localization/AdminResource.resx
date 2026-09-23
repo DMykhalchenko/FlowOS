@@ -6379,6 +6379,9 @@
   <data name="Users.Repair.Err.identity_repair.merge_in_progress" xml:space="preserve">
     <value>A merge on this pair is already running.</value>
   </data>
+  <data name="Users.Repair.Err.identity_repair.already_merged" xml:space="preserve">
+    <value>This pair has already been merged — reloading.</value>
+  </data>
   <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
     <value>Export packages</value>
   </data>

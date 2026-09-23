@@ -552,7 +552,7 @@ public sealed class UsersPageTests : FlowOSTestContext
 
         // #5975, action A / DEC-137.
         public UsersResult<MergeAccountsOutcomeView> MergeResult { get; set; } =
-            UsersResult<MergeAccountsOutcomeView>.Success(new MergeAccountsOutcomeView(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), false));
+            UsersResult<MergeAccountsOutcomeView>.Success(new MergeAccountsOutcomeView(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()));
         public List<(Guid AccountIdA, Guid AccountIdB, string Reason)> Merges { get; } = [];
 
         public Task<UsersResult<MergeAccountsOutcomeView>> MergeAsync(
