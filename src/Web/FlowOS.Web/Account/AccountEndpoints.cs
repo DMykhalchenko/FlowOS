@@ -146,13 +146,14 @@ public static class AccountEndpoints
         // #5015 — native POST for the same reason /account/change-password is one: the write bumps the
         // security stamp, so the auth cookie must be re-issued in the response.
         //
-        // Both of these sit behind ONE per-account allowance, deliberately (review finding, #5015): they
-        // spend the same finite resource — outbound mail to a person-supplied address, paid for in this
-        // domain's sending reputation. Capping only the resend would leave the cheaper flood open, since
-        // change-email sends to an ARBITRARY address rather than to the account's own.
+        // #5063 — its own allowance ("account-email-change"), split off resend-confirmation's below. The
+        // two used to share ONE per-account counter (review finding, #5015: both spend outbound mail to a
+        // person-supplied address); but this door ALSO runs a CurrentPassword guess on every call, and a
+        // shared counter meant a few mistyped passwords spent resend-confirmation's mail budget too. See
+        // SecurityExtensions.AddFlowOsRateLimiting's "account-email-change" policy for the full reasoning.
         app.MapPost("/account/change-email", HandleChangeEmail)
            .RequireAuthorization()
-           .RequireRateLimiting("account-email")
+           .RequireRateLimiting("account-email-change")
            .DisableAntiforgery();
 
         // #5015 — the dedicated resend the verify-email page never had. Rate-limited per ACCOUNT, not per
@@ -1445,10 +1446,21 @@ public static class AccountEndpoints
             ? ctx.Request.Form["CurrentPassword"].ToString()
             : string.Empty;
 
-        if (await userManager.HasPasswordAsync(user) &&
-            !await userManager.CheckPasswordAsync(user, currentPassword))
+        // #5063 — CheckPasswordSignInAsync rather than the plain CheckPasswordAsync this used to call:
+        // the latter never touches Identity's own lockout (PlatformInfrastructureExtensions, 5 attempts /
+        // 15 minutes), which was the "account-email" rate limiter's second, undocumented job. Wiring the
+        // guess through the SAME lockout HandleLogin already relies on means a guessing burst is braked by
+        // the product's one existing policy instead of by how tightly the mail counter happens to be sized
+        // — and does NOT sign the caller in (unlike PasswordSignInAsync); it only records/checks the
+        // attempt. It does not run when the account has no password (HasPasswordAsync guards it, same as
+        // before) — nothing to lock out on an account that never set one.
+        if (await userManager.HasPasswordAsync(user))
         {
-            return Results.Redirect($"{Back}&error=password_incorrect");
+            var passwordCheck = await signInManager.CheckPasswordSignInAsync(user, currentPassword, lockoutOnFailure: true);
+            if (passwordCheck.IsLockedOut)
+                return Results.Redirect($"{Back}&error=account_locked_out");
+            if (!passwordCheck.Succeeded)
+                return Results.Redirect($"{Back}&error=password_incorrect");
         }
 
         // #5135 — UserName does NOT move with Email. It used to, and had to, while CreatePlatformUser set

@@ -630,6 +630,10 @@
                 "email_taken"               => Localizer["SecuritySettings.Status.EmailTaken"].Value,
                 "email_unchanged"           => Localizer["SecuritySettings.Status.EmailUnchanged"].Value,
                 "password_incorrect"        => Localizer["SecuritySettings.Status.PasswordIncorrect"].Value,
+                // #5063 — Identity's own lockout (5 attempts / 15 minutes) now guards this guess, wired
+                // through SignInManager.CheckPasswordSignInAsync; a locked-out account reads distinctly
+                // from a single wrong password rather than the same "try again" copy.
+                "account_locked_out"        => Localizer["SecuritySettings.Status.AccountLockedOut"].Value,
                 "confirmation_send_failed"  => Localizer["SecuritySettings.Status.ConfirmationSendFailed"].Value,
                 _ => Info switch
                 {
