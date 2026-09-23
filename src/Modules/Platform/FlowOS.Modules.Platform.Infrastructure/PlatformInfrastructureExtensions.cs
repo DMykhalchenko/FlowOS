@@ -284,6 +284,8 @@ public static class PlatformInfrastructureExtensions
         // #4482 — the self-service cancel action; SubscriptionBillingClient resolves this per-operation
         // from a fresh scope (ADR-0014), so it is Scoped like every other handler here.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.RequestSubscriptionCancellationHandler>();
+        // #6036 — the self-service counterpart: who signs on the subject's behalf.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.SetSignerIdentityHandler>();
 
         // #3180c/#5031 — the platform-billing acquirer (signer + callback verifier + charge transport) and
         // its single merchant credential (config, not per-tenant): LiqPay unless PlatformBilling:Provider
@@ -359,6 +361,9 @@ public static class PlatformInfrastructureExtensions
         // singleton, like the verification service above.
         services.AddSingleton<FlowOS.Modules.Platform.Application.Subscriptions.ISigningDocumentRenderer,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.PdfSharpSigningDocumentRenderer>();
+        // #6036 — the "Замовник" name a rendered signing document prints.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ISubscriptionSubjectDisplayNameResolver,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.SubscriptionSubjectDisplayNameResolver>();
 
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>(
             "platform-subscription-billing",

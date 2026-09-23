@@ -1108,6 +1108,26 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                                 .HasColumnName("discount_remaining_periods");
                         });
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "SignerIdentity", "FlowOS.Modules.Platform.Domain.Subscriptions.Subscription.SignerIdentity#SigningIdentity", b1 =>
+                        {
+                            b1.Property<string>("FullName")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("signer_full_name");
+
+                            b1.Property<string>("Role")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("signer_role");
+
+                            b1.Property<string>("TaxIdentifier")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("signer_tax_identifier");
+                        });
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Subject", "FlowOS.Modules.Platform.Domain.Subscriptions.Subscription.Subject#SubscriptionSubject", b1 =>
                         {
                             b1.IsRequired();

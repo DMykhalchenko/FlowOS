@@ -95,6 +95,15 @@ public sealed class Subscription : IHasDomainEvents
     // this is Platform-only vocabulary, distinct from Booking/Payments' client-facing Discount concept.
     public SubscriptionDiscount? Discount { get; private set; }
 
+    // #6036 — who signs the licence contract and every period Акт, captured ONCE per subscription rather
+    // than per document: DocumentSigningRequest.Request's own Signer parameter is a per-request SNAPSHOT of
+    // whatever this reads at the moment a request is opened, not a live reference to it — #4507's own
+    // acceptance criterion ("who signs is not always the person paying... the flow must ask WHO is signing")
+    // is why this is a distinct field rather than derived from FlowOSUser, which carries no legal name at
+    // all (DEC-126: the account key is the phone). Null until set — the outbox handlers that open a signing
+    // request refuse to proceed without it rather than opening one with placeholder data.
+    public SigningIdentity? SignerIdentity { get; private set; }
+
     // #4890 — the offer editions the buyer accepted, and when. A purchase of a public offer IS the
     // acceptance of it, so without these three the договір exists and its evidence does not: nothing could
     // say WHICH edition a given buyer agreed to, which the offer's own "the edition in force at the time of
@@ -590,6 +599,24 @@ public sealed class Subscription : IHasDomainEvents
 
         Discount = null;
         _domainEvents.Add(new SubscriptionDiscountRemoved(Id, Subject, now));
+    }
+
+    // #6036 — sets (or corrects) who signs on this subject's behalf. Settable more than once, deliberately:
+    // an authorized representative can change, and this is the CURRENT identity a future Request() call
+    // snapshots — it is not itself evidence of what a past document was signed under (the request's own
+    // immutable Signer is). Refused on a Cancelled subscription for the same reason GrantDiscount is: there
+    // is nothing left here to sign for.
+    public void SetSignerIdentity(SigningIdentity identity, DateTimeOffset now)
+    {
+        if (Status == SubscriptionStatus.Cancelled)
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (string.IsNullOrWhiteSpace(identity.FullName))
+            throw new InvalidOperationException("platform.subscription.signer_name_required");
+        if (!Enum.IsDefined(identity.Role))
+            throw new InvalidOperationException("platform.subscription.signer_role_required");
+
+        SignerIdentity = identity;
+        _domainEvents.Add(new SubscriptionSignerIdentitySet(Id, Subject, identity.FullName, identity.Role, now));
     }
 
     // Counts down a period-limited discount every time a paid period actually advances (Activate/Renew/
