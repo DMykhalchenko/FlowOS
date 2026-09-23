@@ -137,7 +137,8 @@ public sealed class GetSubscriptionForOperatorHandlerTests
         IReadOnlyList<DocumentSigningRequest> many = [.. Enumerable.Range(0, over).Select(_ =>
             DocumentSigningRequest.Request(
                 subscription.Id, subject, DocumentKind.LicenceContract, 1,
-                new SigningIdentity("Test Signer", SignerRole.AccountHolder, null), null, Now))];
+                new SigningIdentity("Test Signer", SignerRole.AccountHolder, null), null,
+                "53a3e43502b80d90a05ebdbd77ca82e78f8b300bdfb741595bd82fc537dacd81", Now))];
 
         var signingRequests = Substitute.For<IDocumentSigningRequestRepository>();
         signingRequests

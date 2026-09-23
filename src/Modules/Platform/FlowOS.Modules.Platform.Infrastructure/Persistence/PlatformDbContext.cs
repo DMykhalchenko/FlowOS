@@ -798,6 +798,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 pb.Property(x => x.VerifiedAt).HasColumnName("proof_verified_at");
             });
             b.Property(r => r.FailureReason).HasColumnName("failure_reason").HasMaxLength(1000);
+            b.Property(r => r.AttemptCount).HasColumnName("attempt_count");
+            // Pinned at Request() time, immutable afterward (#6037) — the exact 64-char lowercase hex
+            // ISignatureVerificationService (#6034) checks the uploaded artefact's signed content against.
+            b.Property(r => r.DocumentSha256).HasColumnName("document_sha256").HasMaxLength(64).IsRequired();
             b.Property(r => r.RequestedAt).HasColumnName("requested_at");
             b.Property(r => r.ExpiresAt).HasColumnName("expires_at");
             b.Property(r => r.FinalizedAt).HasColumnName("finalized_at");
