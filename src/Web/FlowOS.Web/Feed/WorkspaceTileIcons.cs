@@ -13,6 +13,10 @@ namespace FlowOS.Web.Feed;
 // unmodified from the library source, not hand-retraced. That includes "new-students", which until
 // #5381 had no glyph of its own and literally reused the "clients" path (#4953's stopgap, both read
 // as a two-person roster) — it now gets Lucide's own user-plus.
+//
+// LearningPathsId/EnrollmentsId (#6106) were added to the ring by #5241/#5246, after #5381's icon-set
+// overhaul, and fell back to FallbackPath's plain dot until now. Same convention: verbatim Lucide
+// route/book-open path data.
 public static class WorkspaceTileIcons
 {
     private static readonly Dictionary<string, string> Paths = new()
@@ -44,6 +48,12 @@ public static class WorkspaceTileIcons
         [FeedGroupPolicy.MembershipPlansId] = "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>",
         // lucide: file-text
         [FeedGroupPolicy.ContentId] = "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>",
+        // lucide: route — Teacher/Host-facing «Шляхи», right after «Сторінки» matching FeedGroupPolicy's
+        // Teacher/HostRankOrder placement (#5243).
+        [FeedGroupPolicy.LearningPathsId] = "<circle cx=\"6\" cy=\"19\" r=\"3\"/><path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\"/><circle cx=\"18\" cy=\"5\" r=\"3\"/>",
+        // lucide: book-open — Student-facing «Навчання», right after «Шляхи» matching FeedGroupPolicy's
+        // rank placement (#5246); also the Student ring's own rank, right after «Актуальне».
+        [FeedGroupPolicy.EnrollmentsId] = "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/>",
         [FeedGroupPolicy.NotificationsId] = "<path d=\"M12 3.5c-3 0-5 2.3-5 5.4v3.4L5.2 15.6h13.6L17 12.3V8.9c0-3.1-2-5.4-5-5.4z\"/><path d=\"M9.8 18.4a2.3 2.3 0 004.4 0\"/>",
         [FeedGroupPolicy.AchievementsId] = "<circle cx=\"12\" cy=\"9\" r=\"5.2\"/><path d=\"M8.7 13.6L7 21l5-2.6L17 21l-1.7-7.4\"/>",
         // lucide: id-card
