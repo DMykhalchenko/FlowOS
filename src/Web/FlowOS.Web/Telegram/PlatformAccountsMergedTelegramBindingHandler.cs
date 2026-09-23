@@ -29,10 +29,8 @@ public sealed class PlatformAccountsMergedTelegramBindingHandler : IOutboxEventH
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
-        var payload = JsonSerializer.Deserialize<PlatformAccountsMergedPayload>(message.Payload);
-        if (payload is null)
-            throw new InvalidOperationException(
-                $"Outbox message {message.Id} carries an unreadable PlatformAccountsMerged payload.");
+        var payload = JsonSerializer.Deserialize<PlatformAccountsMergedPayload>(message.Payload)
+            ?? throw new InvalidOperationException("outbox.platform_accounts_merged_unreadable");
 
         await _handler.HandleAsync(
             new TransferPlatformTelegramBindingOnMergeCommand(payload.SurvivorAccountId, payload.RetiredAccountId),
