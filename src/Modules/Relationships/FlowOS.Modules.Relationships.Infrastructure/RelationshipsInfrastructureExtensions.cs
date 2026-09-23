@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Infrastructure.PlatformAdmin;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,6 +53,13 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<AppendTeacherClientActHandler>();
         services.AddScoped<SetTeacherClientVisibilityHandler>();
         services.AddScoped<GetClientRelationshipsForTeacherHandler>();
+
+        services.AddScoped<IEmptinessProbe, StudentProfileEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, FollowEdgeEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, FollowBlockEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, TeacherStudentEdgeEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, TeacherClientActEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, TeacherClientProfileEmptinessProbe>();
 
         return services;
     }

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
+using FlowOS.Modules.Scheduling.Infrastructure.PlatformAdmin;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -73,6 +75,10 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<SetSlotIncludeInPublicFeedHandler>();
         services.AddScoped<GetPublishedSessionsForFeedHandler>();
         services.AddScoped<UpdateAvailabilityBlocksHandler>();
+
+        services.AddScoped<IEmptinessProbe, PractitionerAvailabilityEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, LeasedHostGrantEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, StudioInstructorEmptinessProbe>();
 
         return services;
     }
