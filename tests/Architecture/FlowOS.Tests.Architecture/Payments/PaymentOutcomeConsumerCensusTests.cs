@@ -16,8 +16,8 @@ namespace FlowOS.Tests.Architecture.Payments;
 /// row set comes from parsing <c>Payment.cs</c> for every transition that lands the aggregate in one of
 /// its seven terminal statuses (Completed, Accepted, Failed, Expired, RefundOwed, Refunded, RefundFailed);
 /// the column set is the three subject-reference conventions that actually exist in the repo
-/// (<c>BookingPaymentOrderId</c>, <c>MembershipPurchaseOrderId</c>, and Shop — which has neither, and that
-/// absence IS #3911's finding). A cell is <c>Consumer</c> when a registered <c>IOutboxEventHandler</c>
+/// (<c>BookingPaymentOrderId</c>, <c>MembershipPurchaseOrderId</c>, and, since #6088,
+/// <c>ShopOrderPaymentOrderId</c>). A cell is <c>Consumer</c> when a registered <c>IOutboxEventHandler</c>
 /// whose class lives under the subject's own folder/name reacts to that exact event;
 /// <c>OrderLevelConsumer</c> when a subject-agnostic <c>*OnVoidedOrderHandler</c> reacts (the late-settlement-
 /// after-void family #3910 is building a dedicated guard for); otherwise the cell needs an entry in
@@ -27,32 +27,37 @@ namespace FlowOS.Tests.Architecture.Payments;
 /// — = justified absence, # = tracked gap with its own issue):</para>
 /// <code>
 ///                          Booking          MembershipPurchase   Shop
-/// PaymentFailed            — (grace)        ✓                    #3911
-/// MonobankPaymentFailed    — (grace)        ✓                    #3911
-/// PosChargeFailed          — (grace)        ✓                    #3911
-/// PaymentExpired           ✓                ✓                    #3911
-/// PaymentAbandonmentLapsed ✓                — (no grace needed)  #3911
-/// PaymentCompleted         ⊙ (#3910)        ✓                    #3911
-/// PaymentAccepted          ⊙ (#3910)        ✓                    #3911
-/// MonobankPaymentCompleted ⊙ (#3910)        ✓                    #3911
-/// PosChargeCompleted       ⊙ (#3910)        ✓                    #3911
-/// PaymentRefundOwed        — (read direct)  — (read direct)      #3911
-/// PaymentRefunded          — (read direct)  — (read direct)      #3911
-/// PaymentRefundedManually  — (read direct)  — (read direct)      #3911
-/// PaymentRefundConfirmed   — (not a fund)   — (not a fund)       #3911
-/// PaymentRefundRejected    — (read direct)  — (read direct)      #3911
-/// MonobankPaymentSettledAfterFailure — (read direct, #5060) — (read direct, #5060) #3911
-/// LiqPayPaymentSettledAfterFailure — (read direct, #5886) — (read direct, #5886) #3911
+/// PaymentFailed            — (grace)        ✓                    — (no reservation, #6088)
+/// MonobankPaymentFailed    — (grace)        ✓                    — (no reservation, #6088)
+/// PosChargeFailed          — (grace)        ✓                    — (no reservation, #6088)
+/// PaymentExpired           ✓                ✓                    — (no reservation, #6088)
+/// PaymentAbandonmentLapsed ✓                — (no grace needed)  — (no reservation, #6088)
+/// PaymentCompleted         ⊙ (#3910)        ✓                    ⊙ (#3910)
+/// PaymentAccepted          ⊙ (#3910)        ✓                    ⊙ (#3910)
+/// MonobankPaymentCompleted ⊙ (#3910)        ✓                    ⊙ (#3910)
+/// PosChargeCompleted       ⊙ (#3910)        ✓                    ⊙ (#3910)
+/// PaymentRefundOwed        — (read direct)  — (read direct)      — (read direct)
+/// PaymentRefunded          — (read direct)  — (read direct)      — (read direct)
+/// PaymentRefundedManually  — (read direct)  — (read direct)      — (read direct)
+/// PaymentRefundConfirmed   — (not a fund)   — (not a fund)       — (not a fund)
+/// PaymentRefundRejected    — (read direct)  — (read direct)      — (read direct)
+/// MonobankPaymentSettledAfterFailure — (read direct, #5060) — (read direct, #5060) — (read direct, #5060)
+/// LiqPayPaymentSettledAfterFailure — (read direct, #5886) — (read direct, #5886) — (read direct, #5886)
 /// </code>
 ///
-/// <para>This issue is the census only — it does not add missing consumers. #3910 (booking/order guard) and
-/// #3911 (shop audit) are still open; #3913 (refund-lifecycle audit) resolved as justified absence — all
-/// five refund events are host-/client-facing bookkeeping facts read directly off the queried <c>Payment</c>
-/// row/DTO (<c>PaymentDetail.razor</c>, <c>BookingPage.razor</c>, and the synchronous
-/// <c>SettleRefundCommand</c> return value), not events anything needs pushed to it. Full reasoning per event
-/// in <c>docs/domain/events.md</c> and <c>docs/patterns/payment-patterns.md</c> → <i>Refund lifecycle</i>.
-/// This test's job is to keep the matrix honest as <c>Payment.cs</c> and <c>Program.cs</c> evolve, not to
-/// resolve the open questions itself.</para>
+/// <para>This issue is the census only — it does not add missing consumers. #3910 (booking/order guard) is
+/// still open; #3911 (shop audit) resolved by #6088, which wires Shop into the same
+/// <c>OrderProvisioner</c>/<c>ShopOrderPaymentOrderId</c> convention Booking and Membership already use — a
+/// shop order is <c>Confirmed</c> at placement rather than held behind an online payment, so it has no
+/// reservation for a Failed/Expired/AbandonmentLapsed event to release, and #3910's generic
+/// <c>*OnVoidedOrderHandler</c> family now legitimately covers it the same as Booking, since it reacts to any
+/// voided Payments-module <c>Order</c> regardless of which subject provisioned it; #3913 (refund-lifecycle
+/// audit) resolved as justified absence — all five refund events are host-/client-facing bookkeeping facts
+/// read directly off the queried <c>Payment</c> row/DTO (<c>PaymentDetail.razor</c>, <c>BookingPage.razor</c>,
+/// and the synchronous <c>SettleRefundCommand</c> return value, all subject-agnostic already), not events
+/// anything needs pushed to it. Full reasoning per event in <c>docs/domain/events.md</c> and
+/// <c>docs/patterns/payment-patterns.md</c> → <i>Refund lifecycle</i>. This test's job is to keep the matrix
+/// honest as <c>Payment.cs</c> and <c>Program.cs</c> evolve, not to resolve the open questions itself.</para>
 ///
 /// <para><b>#4026</b> — <see cref="EveryCell_IsEitherCoveredOrClassified"/> also derives the same matrix
 /// as a committed, machine-readable <c>payment-outcome-consumer-census.generated.json</c> next to this
@@ -63,8 +68,8 @@ namespace FlowOS.Tests.Architecture.Payments;
 /// intentional change. A future CI-gate task's job is then only "regenerate, `git diff --exit-code`",
 /// rather than re-deriving the matrix itself. "Order" is deliberately not a fourth subject column: every
 /// Payments-module <c>Order</c> exists only via <c>BookingPaymentOrderId</c>/<c>MembershipPurchaseOrderId</c>/
-/// (unwired) Shop — there is no reachable code path that creates one for anything else — so the epic's
-/// "ордер" already IS the <c>OrderLevelConsumer</c> column above, not a missing one.</para>
+/// <c>ShopOrderPaymentOrderId</c> — there is no reachable code path that creates one for anything else — so
+/// the epic's "ордер" already IS the <c>OrderLevelConsumer</c> column above, not a missing one.</para>
 /// </summary>
 public sealed class PaymentOutcomeConsumerCensusTests
 {
@@ -116,23 +121,29 @@ public sealed class PaymentOutcomeConsumerCensusTests
         [("PaymentRefundConfirmed", Booking)] = "reversal of an earlier charge, not a subject-funding event",
         [("PaymentRefundConfirmed", Membership)] = "reversal of an earlier charge, not a subject-funding event",
 
-        // #3911 — Shop has no subject-reference convention at all (no ShopOrderId type exists in the repo)
-        // and no live path creates a Payments-module Order/Payment for a shop purchase; every cell in this
-        // column is the same open question, not fourteen separate ones.
-        [("PaymentFailed", Shop)] = "#3911 — Shop not wired to Payments",
-        [("MonobankPaymentFailed", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PosChargeFailed", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PaymentExpired", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PaymentAbandonmentLapsed", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PaymentCompleted", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PaymentAccepted", Shop)] = "#3911 — Shop not wired to Payments",
-        [("MonobankPaymentCompleted", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PosChargeCompleted", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PaymentRefundOwed", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PaymentRefunded", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PaymentRefundedManually", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PaymentRefundConfirmed", Shop)] = "#3911 — Shop not wired to Payments",
-        [("PaymentRefundRejected", Shop)] = "#3911 — Shop not wired to Payments",
+        // #3911 (audit, resolved) → #6088 (the wiring) — a shop order is Confirmed at placement, never
+        // held behind an online payment the way a booking's seat or a membership grant is, so there is no
+        // reservation for these five events to release. Not a grace-window shape either (Booking's grace
+        // entries above): there is nothing pending to give a grace period TO. PaymentCompleted/Accepted/
+        // MonobankPaymentCompleted/PosChargeCompleted are deliberately absent from this block — #6088 gave
+        // Shop a real Payments-module Order via the same OrderProvisioner Booking and Membership use, so
+        // #3910's generic *OnVoidedOrderHandler family now covers those four cells as OrderLevelConsumer,
+        // same as Booking's own ⊙ cells.
+        [("PaymentFailed", Shop)] = "no reservation to release — a shop order is Confirmed at placement, #6088",
+        [("MonobankPaymentFailed", Shop)] = "no reservation to release — a shop order is Confirmed at placement, #6088",
+        [("PosChargeFailed", Shop)] = "no reservation to release — a shop order is Confirmed at placement, #6088",
+        [("PaymentExpired", Shop)] = "no reservation to release — a shop order is Confirmed at placement, #6088",
+        [("PaymentAbandonmentLapsed", Shop)] = "no reservation to release — a shop order is Confirmed at placement, #6088",
+
+        // #3913's reasoning, extended to Shop by #6088: PaymentDetail.razor and the other read paths are
+        // already subject-agnostic — they read the Payment row/DTO directly and never branch on what
+        // provisioned its Order, so a shop order's refund lifecycle surfaces through the exact same read
+        // path Booking's and Membership's already do.
+        [("PaymentRefundOwed", Shop)] = "#3913 — read directly off Payment (PaymentDetail.razor)",
+        [("PaymentRefunded", Shop)] = "#3913 — read directly off Payment (PaymentDetail.razor, BookingPage.razor)",
+        [("PaymentRefundedManually", Shop)] = "#3913 — same RefundedAt read path as PaymentRefunded",
+        [("PaymentRefundConfirmed", Shop)] = "reversal of an earlier charge, not a subject-funding event",
+        [("PaymentRefundRejected", Shop)] = "#3913 — charge row stays RefundOwed, same read path re-surfaces it",
 
         // #3913 (resolved, justified absence) — a host-/client-facing bookkeeping fact read directly off
         // the queried Payment row/DTO, not something pushed to a consumer: PaymentDetail.razor reads
@@ -158,12 +169,12 @@ public sealed class PaymentOutcomeConsumerCensusTests
         // Failed callback's own consumer and is not this event's to re-take.
         [("MonobankPaymentSettledAfterFailure", Booking)] = "#5060 — read directly off Payment, same RefundOwed read path",
         [("MonobankPaymentSettledAfterFailure", Membership)] = "#5060 — read directly off Payment, same RefundOwed read path",
-        [("MonobankPaymentSettledAfterFailure", Shop)] = "#3911 — Shop not wired to Payments",
+        [("MonobankPaymentSettledAfterFailure", Shop)] = "#5060 — read directly off Payment, same RefundOwed read path",
 
         // #5886 — the LiqPay mirror of the three entries directly above (same reasoning, other rail).
         [("LiqPayPaymentSettledAfterFailure", Booking)] = "#5886 — read directly off Payment, same RefundOwed read path",
         [("LiqPayPaymentSettledAfterFailure", Membership)] = "#5886 — read directly off Payment, same RefundOwed read path",
-        [("LiqPayPaymentSettledAfterFailure", Shop)] = "#3911 — Shop not wired to Payments",
+        [("LiqPayPaymentSettledAfterFailure", Shop)] = "#5886 — read directly off Payment, same RefundOwed read path",
     };
 
     /// <summary>
@@ -191,13 +202,10 @@ public sealed class PaymentOutcomeConsumerCensusTests
             {
                 var direct = consumersByEvent[qualifiedEvent].FirstOrDefault(c => c.Subject == subject);
 
-                // OrderLevel (the *OnVoidedOrderHandler family) only ever fires for a Payments-module
-                // Order — and Shop never creates one (#3911), so it can never actually cover Shop however
-                // subject-agnostic its own code looks. Without this exclusion the wildcard silently
-                // "covered" every Shop cell an OrderLevel consumer touched, hiding #3911's whole finding.
-                var orderLevel = subject != Shop
-                    ? consumersByEvent[qualifiedEvent].FirstOrDefault(c => c.Subject == OrderLevel)
-                    : null;
+                // OrderLevel (the *OnVoidedOrderHandler family) fires for any Payments-module Order,
+                // regardless of which subject provisioned it — Shop included, since #6088 wired Shop into
+                // the same OrderProvisioner/ShopOrderPaymentOrderId convention Booking and Membership use.
+                var orderLevel = consumersByEvent[qualifiedEvent].FirstOrDefault(c => c.Subject == OrderLevel);
 
                 var covered = direct is not null || orderLevel is not null;
                 var classified = Classifications.TryGetValue((shortName, subject), out var reason);
@@ -325,13 +333,14 @@ public sealed class PaymentOutcomeConsumerCensusTests
         Assert.Contains(consumers, c => c.Subject == Membership);
         Assert.Contains(consumers, c => c.Subject == OrderLevel);
 
-        // The other half of the control: Shop must have NO subject-reference convention today, or this
-        // census's whole Shop column (and #3911's premise) is stale.
-        Assert.False(
+        // The other half of the control, since #6088: Shop DOES now have a subject-reference convention
+        // (ShopOrderPaymentOrderId) — if this ever goes missing, #3911's resolution and this census's
+        // Shop column have gone stale together and need re-auditing, not silently passing as "still absent".
+        Assert.True(
             Directory.EnumerateFiles(WebRoot, "*.cs", SearchOption.AllDirectories)
-                .Any(f => File.ReadAllText(f).Contains("ShopOrderId", StringComparison.Ordinal)),
-            "A ShopOrderId-style subject-reference convention now exists — #3911's premise and this " +
-            "census's Shop column are stale and need updating together.");
+                .Any(f => File.ReadAllText(f).Contains("ShopOrderPaymentOrderId", StringComparison.Ordinal)),
+            "The ShopOrderPaymentOrderId subject-reference convention is gone — #3911's resolution (#6088) " +
+            "and this census's Shop column need re-auditing together, not silently reading as still-unwired.");
     }
 
     /// <summary>

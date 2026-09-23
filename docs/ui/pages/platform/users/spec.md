@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Desktop — a lookup and a report, flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
-| **Status** | spec-done — read-only slice (#5879), **repair actions** (#5975, parent #5878) per DEC-136, and **account controls** (#5976) per DEC-141; see *Repair actions* and *Account controls* |
+| **Status** | spec-done — read-only slice (#5879), **repair actions** (#5975, parent #5878) per DEC-136/**DEC-137**, and **account controls** (#5976) per DEC-141; see *Repair actions* and *Account controls*. Re-specced 2026-09-23: DEC-137 (same day as DEC-136) withdrew retire-only and ratified a merge — this revision is that re-spec, DEC-137's own *Next Action* |
 
 ## Purpose
 
@@ -37,17 +37,21 @@ the Стрічка ring, the ring is built from **facets**, and `PlatformAdmin` 
 
 ## What is NOT here — and why it is a decision, not an omission
 
-The read-only slice (#5879) shipped with no action. **DEC-136** has since ratified two *repair* actions, and
-they are the whole set of repair actions (*Repair actions* below); **DEC-141** adds five *account controls*,
-which are a different thing — they change whether and how an account can be used, not which account a
-person is (*Account controls* below). Everything else stays absent: **no full merge, no delete, no edit
-of a key / number / email, no move of bookings, memberships, payments, consents or a practitioner profile,
-no "sign in as"**. Two rules still hold and bound the repair actions:
+The read-only slice (#5879) shipped with no action. **DEC-136/DEC-137** have since ratified two *repair*
+actions, and they are the whole set of repair actions (*Repair actions* below); **DEC-141** adds five
+*account controls*, which are a different thing — they change whether and how an account can be used, not
+which account a person is (*Account controls* below). Everything else stays absent: **no delete, no edit
+of a key / number / email, no "sign in as"**, and — inside the merge itself — no automatic resolution of a
+practitioner-profile or role conflict (DEC-137 §5: a conflict refuses, it is not decided for the person).
 
-- **An empty account is not a deletable account by itself.** «Порожній» is information; the action is
-  offered only where DEC-136 allows it, and is re-proved server-side when it runs.
-- **An account with data is left alone** in this slice («Має дані»). A separate DEC is written if a real
-  case of that kind turns up (DEC-136 §2).
+- **DEC-136 first ratified retire-only** ("an account with data is left alone") **and was withdrawn the
+  same day.** flowos-ops#1984 — the incident that motivates this whole page — is exactly the has-data shape
+  a retire-only rule cannot repair (the phone-keyed account was the *empty* one), so the owner ruled a
+  merge instead (DEC-137). Nothing below describes retire-only; where an earlier reader's memory says
+  "retire", DEC-137 is what changed it.
+- **An empty account is not a deletable account by itself, and neither is one with data.** «Порожній» is
+  information, not permission; the merge is offered per the eligibility rules below and is re-proved
+  server-side when it runs, whichever state the retired account is in.
 
 ## Component inventory
 
@@ -93,39 +97,72 @@ card-fills, no filter pills, no Inspector, no table, no action dock — the repa
   [`/platform/privacy-requests`](../privacy-requests/spec.md); no password hash, no token, no OAuth
   subject, no message content, no tenant-private data.
 
-## Repair actions (#5975, DEC-136)
+## Repair actions (#5975, DEC-136/DEC-137)
 
 Two actions, both reached from a **duplicate group row** (never from a lookup result alone, never from a
 single account that is not part of a reported pair). Both need a **reason** and write **one operator audit
 entry**.
 
-### A. «Прибрати порожній акаунт» — retire the empty account of a phone pair
+### A. «Об'єднати акаунти» — merge the phone pair into the phone-keyed account
 
-Offered under a «Номери в кількох акаунтах» value that has **exactly two accounts**.
+Offered under a «Номери в кількох акаунтах» value that has **exactly two accounts**. **This is a merge, not
+a retire** (DEC-137 withdrew DEC-136's retire-only rule the same day it was proposed): the retired account
+may hold data, and the merge moves it rather than refusing. This is the shape flowos-ops#1984 actually was
+— the phone-keyed account was the *empty* one, which a retire-only rule cannot repair at all.
 
-- **Survivor** = the phone-keyed account (DEC-116). **Retired** = the other one. The operator does not pick.
-- **Moves to the survivor: only the ways of signing in** — external logins, the email, the platform
-  Telegram binding (DEC-136 §3). Nothing else moves, because a provably empty account has nothing else.
+- **Survivor** = the phone-keyed account (DEC-116, unchanged). **Retired** = the other one. The operator
+  does not pick, and neither account is ever the "wrong" one to keep — the phone is the account key, full
+  stop.
+- **Cannot be undone.** No merge journal, no reverse path (DEC-137 §2). The confirmation sheet states this
+  in words, not only in this spec. On production a `pg_dump` is mandatory before any such action
+  (AGENTS.md → *Production*) — an operational precondition, not a UI state.
+- **What moves, per DEC-137 §4** (full table: `docs/domain/decision-log.md` → DEC-137 §4). Summarised for
+  the page's own copy:
+  - **Moves**: external logins, email, the platform Telegram binding (Telegram: revoke the retired
+    account's binding first, then the survivor takes it — DEC-132's guard is satisfied, not bypassed);
+    practitioner profile *if the survivor has none*; client links, bookings, attendance, memberships,
+    payments, gamification, learning paths, shop items — all re-pointed to the survivor, never copied;
+    consents and accepted legal documents, keeping each record's original timestamp/version (a duplicate
+    acceptance of the same document+version keeps the earlier one).
+  - **Survivor wins, retired is dropped**: notification preferences, password/security stamp/recovery
+    codes of the retired account.
+  - **Never moved — the retired account row itself**: kept, disabled, its keys freed, so the audit entry's
+    account ids keep resolving to something. This is the one thing the old "retire" language still
+    describes correctly.
 - **Eligibility — the action is enabled only when all hold**, and otherwise the row states which one fails
-  instead of hiding the action:
+  instead of hiding the action. **Note what changed from the withdrawn retire-only rule**: «Має дані» is no
+  longer a refusal — the merge moves it. Only these refuse:
 
 | Condition | Not met → row says |
 |---|---|
-| the survivor is phone-keyed | «Жоден з акаунтів не має ключа-телефону — прибрати нічого» |
-| the other account is **«Порожній»** | «Має дані» → «В акаунті є дані — у цьому кроці його не чіпаємо»; «Невідомо» → «Порожність не підтверджено: {причина}» |
+| the survivor is phone-keyed | «Жоден з акаунтів не має ключа-телефону — обʼєднувати нічого» |
+| the retired account's emptiness is known | «Невідомо» → «Порожність не підтверджено: {причина}. Обʼєднання без цього не пропонуємо» |
+| at most one account holds a practitioner profile | both do → «Обидва акаунти мають профіль практика — об'єднання вручну» |
+| no role / tenant-owner membership conflict | both hold a role or tenant-owner membership → «Конфлікт ролей — об'єднання вручну» |
 | the two are different accounts | (cannot occur from the report; refused server-side anyway) |
 
-  **The action is never offered on a guess** (DEC-136 §4): «Невідомо» makes it disabled with the reason,
-  not merely a warning on an enabled key. There is no "retire anyway".
-- **Server-side re-proof.** The confirm re-runs the whole emptiness check (registry, zero counts, control)
-  in the request that acts. The indicator the operator saw is a hint; it is never the authority. If the
-  state moved since the page rendered, the action is refused and the page re-reads.
-- **Order inside one transaction**: re-prove empty → revoke the retired account's Telegram binding (so
-  DEC-132's guard is satisfied, not bypassed) → move email and external logins → the survivor takes the
-  binding → retire the account → write the audit entry. Any step failing rolls back all of it; **an
-  unaudited repair does not happen**, the rule *Audit* already sets for reads.
-- **Retire** disables the account's sign-in and frees its keys; it does **not** delete the row (the audit
-  entry's account ids must keep resolving to something).
+  **The action is never offered on a guess** (DEC-136 §4, unchanged by DEC-137): «Невідомо» disables the
+  key with the reason, not merely a warning on an enabled one. There is no "merge anyway". A conflict row
+  states which conflict, never a generic "cannot merge".
+- **Server-side re-proof.** The confirm re-runs the whole eligibility check (emptiness registry/control,
+  practitioner-profile and role conflicts) in the request that acts. The indicator the operator saw is a
+  hint; it is never the authority. If the state moved since the page rendered, the action is refused and
+  the page re-reads.
+- **Orchestrated across module boundaries, idempotent, re-runnable** (DEC-137 §6): one transaction per
+  module is impossible here (no module reaches into another's `DbContext`), so each module's re-pointing is
+  its own step behind the outbox. A merge that stops half-way is marked in-progress and can only be
+  *completed*, never abandoned (§2 forbids undo) — the retired account is disabled from the first step, so
+  a half-done merge is never a live duplicate. The page shows a merge **in progress** as its own state on
+  the duplicate row (not "done", not the original pair) with no action key, because there is nothing left
+  for the operator to click until it finishes.
+- **Audit and events** (DEC-137 §7): one operator audit entry per merge — operator, time, reason, both
+  account ids, and **per-module moved-row counts and ids** (not just "which sign-in methods moved", the
+  old wording). No raw phone, email or Telegram id. Domain events `PlatformAccountsMerged` (survivor id,
+  retired id) and `PlatformTelegramBindingRevoked` (existing concept, raised with a reason) are for
+  `IOutboxEventHandler` consumers, never for this page to read directly.
+- **Not part of this slice's UI**: per-module moved-row detail is not rendered — the result line names the
+  merge, and the moved-row counts live in the audit entry (*Platform audit log*, `/platform/audit`) for
+  whoever needs the detail.
 
 ### B. «Відкликати Telegram-привʼязку» — revoke one platform binding of a Telegram pair
 
@@ -138,18 +175,23 @@ working sign-in, not a defect, and a lone-binding revoke is out of this slice.
 
 Phone: a **bottom sheet** (canon: sheets, not dialogs, on a phone); ≥ tablet: a centred dialog ≤ 640px.
 Contents, in order: the action's name · **both accounts** as the same account row with their emptiness
-indicators · a plain statement of what will move / be revoked and what will not · **Reason** (a §4a
-line-field, required, ≥ 10 characters, stored in the audit entry) · one primary key, «Прибрати» /
-«Відкликати», disabled until a reason is typed · «Скасувати». The primary is destructive: it is never
-pre-focused and never the Enter default of the reason field.
+indicators · a plain statement of what will move and what will not, and **for A, that it cannot be undone**
+(DEC-137 §2 — stated in words here, not only in this spec) · **Reason** (a §4a line-field, required, ≥ 10
+characters, stored in the audit entry) · one primary key, «Об'єднати» / «Відкликати», disabled until a
+reason is typed · «Скасувати». The primary is destructive: it is never pre-focused and never the Enter
+default of the reason field.
 
 ### After the action
 
-The sheet closes onto the page with a one-line result («Акаунт прибрано. Вхід через email тепер веде на
-акаунт з телефоном.»); the duplicates report **re-runs** and the pair is gone (DoD of #5975). If it is not
-gone, the page says so rather than showing success. The audit entry records the operator, time, action,
-both account ids, the reason, and — for A — which sign-in methods moved; **no raw phone, email or Telegram
-id** (the *Audit* rule for terms applies to anything typed or shown).
+The sheet closes onto the page with a one-line result — for A, «Акаунти об'єднано. Вхід через email тепер
+веде на акаунт з телефоном.» while the merge completed synchronously, or «Об'єднання триває.» if a step is
+still running behind the outbox (*Orchestrated…* above); for B, the binding-revoked line. The duplicates
+report **re-runs**; a completed A merge means the pair is gone, an in-progress one shows the row's own
+in-progress state (DoD of #5975 covers the completed case). If a completed merge did not actually clear the
+pair, the page says so rather than showing success. The audit entry records the operator, time, action,
+both account ids, the reason, and — for A — **per-module moved-row counts and ids** (DEC-137 §7), not only
+which sign-in methods moved; **no raw phone, email or Telegram id** (the *Audit* rule for terms applies to
+anything typed or shown).
 
 ### Refusals (typed, each has a domain test)
 
@@ -158,13 +200,17 @@ id** (the *Audit* rule for terms applies to anything typed or shown).
 | `identity_repair.not_platform_admin` | caller is not `PlatformOwner`/`PlatformAdmin` (a Host is refused, every call) |
 | `identity_repair.reason_required` | empty or too-short reason |
 | `identity_repair.no_phone_keyed_survivor` | neither account is phone-keyed |
-| `identity_repair.account_has_data` | the retired candidate is «Має дані» |
 | `identity_repair.emptiness_unknown` | «Невідомо» — a probe failed, or the control failed |
+| `identity_repair.practitioner_profile_conflict` | A: both accounts hold a practitioner profile (DEC-137 §5) |
+| `identity_repair.role_conflict` | A: both accounts hold a role or a tenant-owner membership (DEC-137 §5) |
+| `identity_repair.merge_in_progress` | A: a merge on this pair is already running — re-run, not re-started |
 | `identity_repair.not_a_pair` | the value no longer has exactly two accounts |
 | `identity_repair.binding_not_active` | B: the binding was already revoked |
 | `identity_repair.binding_is_only_active` | B: it is the sole active binding for that Telegram user |
 
-The keys are a proposal for the implementation to confirm; the **set** is what DEC-136 requires.
+`identity_repair.account_has_data` (the withdrawn retire-only refusal) is **removed** — DEC-137 makes
+«Має дані» a thing the merge moves, not a refusal. The keys are a proposal for the implementation to
+confirm; the **set** is what DEC-136/DEC-137 require.
 
 ## Account controls (#5976, DEC-141)
 
@@ -346,7 +392,7 @@ column). Until then the indicator cannot honestly say «Порожній» for a
 
 ## Behaviour
 
-- **Data** — two queries and, from #5975, two commands (`RetireEmptyDuplicateAccountCommand`, `RevokePlatformTelegramBindingByOperatorCommand`; names for the implementation to confirm). The queries: `FindPersonAccountsQuery(term)` and `ListDuplicateIdentitiesQuery`.
+- **Data** — two queries and, from #5975, two commands (`MergeDuplicateAccountsCommand`, `RevokePlatformTelegramBindingByOperatorCommand`; names for the implementation to confirm, `MergeDuplicateAccountsCommand` renamed from the withdrawn `RetireEmptyDuplicateAccountCommand`). The queries: `FindPersonAccountsQuery(term)` and `ListDuplicateIdentitiesQuery`.
   Neither query writes person data. The duplicates query runs on page load; the lookup runs on submit.
 - **Client** — `IUsersAdminClient`, a Web-layer client resolving its handlers per call from a fresh
   `IServiceScopeFactory` child scope (ADR-0014, `WebClientScopeIsolationGuardTests`), separate from any
@@ -392,18 +438,26 @@ duplicates, audit, retention and the PlatformAdmin gate land first, with **every
 asserted only when every registered probe answered. The registry, its per-module probes and the two tests
 that keep it honest are the second slice, and the page carries a one-line note saying so until then.
 
-**Recorded as DEC-136:** the repair semantics — phone-keyed survives, retire never merge, only sign-in
-methods move, retire only when provably empty.
+**Recorded as DEC-136:** the repair semantics as first proposed — phone-keyed survives, retire only when
+provably empty, only sign-in methods move. **§2–§3 (retire-only) withdrawn the same day; superseded by
+DEC-137** (below). §1 (phone-keyed survives), §4 (both accounts' emptiness shown, action never offered on a
+guess), §6 (DEC-132 guard) and §7 (unique indexes after cleanup, #5991) stand.
+
+**Recorded as DEC-137:** the repair is a **merge**, not a retire — the full per-module scope table, the
+conflict-refuses rule, the orchestration/idempotency requirement and the audit/event shape. This spec
+revision (2026-09-23) is DEC-137's own *Next Action*: "re-spec #5975 from retire to merge." See *Repair
+actions → A* above for what changed in the page's own terms.
 
 **Still open:**
 
 1. **The probe registry (slice 2 of #5879) gates action A in practice.** Until it exists every account is
-   «Невідомо», so A is refused everywhere by design. Action B does not depend on it.
-2. **The flowos-ops#1984 shape is refused by DEC-136 as written.** There the phone-keyed account is the
-   *empty* one and the email-keyed one has data; §1 makes the phone-keyed account the survivor and only the
-   other may be retired, so nothing is retirable. Whether a data-bearing email-keyed account should ever be
-   retired in favour of moving *its data* is exactly the "separate DEC" §2 defers. Flagged for the owner.
-3. **The audit write target.** Each action's entry (with its reason) goes to the operator audit trail; #5971 (the central trail) is unbuilt, so the implementation needs it — or DEC-135's interim table — before it can ship.
+   «Невідомо», so A is refused everywhere by design (emptiness-unknown, not has-data — the has-data refusal
+   no longer exists post-DEC-137). Action B does not depend on it.
+2. **The per-module re-pointing steps (DEC-137 §4/§6) are not yet decomposed into implementation tasks.**
+   Filed as new Tasks under #5964 alongside this re-spec; see those issues for the current breakdown.
+3. **The audit write target.** Each action's entry (with its reason) goes to the operator audit trail;
+   #5971 (the central trail) closed 2026-09-21 — confirm the merge's per-module counts fit its schema
+   before this ships, rather than assuming the shape DEC-135's interim table used.
 
 ## Discrepancies / backlog
 
