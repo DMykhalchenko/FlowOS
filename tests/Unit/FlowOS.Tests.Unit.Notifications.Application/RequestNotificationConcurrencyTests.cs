@@ -66,6 +66,7 @@ file sealed class GatedQuietHoursRepository(ContextGate gate) : IQuietHoursRepos
     public async Task<PlatformQuietHours?> FindAsync(PlatformActorId actorId, CancellationToken ct)
     { await gate.GuardAsync(); return null; }
     public Task AddAsync(PlatformQuietHours q, CancellationToken ct) => throw new NotSupportedException();
+    public Task RemoveAsync(PlatformQuietHours q, CancellationToken ct) => throw new NotSupportedException();
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 

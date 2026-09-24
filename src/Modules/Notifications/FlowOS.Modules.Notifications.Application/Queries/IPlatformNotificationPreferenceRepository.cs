@@ -18,5 +18,9 @@ public interface IPlatformNotificationPreferenceRepository
 
     Task AddAsync(PlatformNotificationPreference preference, CancellationToken cancellationToken);
 
+    // #6095, DEC-137 §4/§6 — the account-merge step drops every one of the retired actor's rows here;
+    // GetByActorAsync above already reads them all with no tenant to scope by.
+    Task RemoveRangeAsync(IReadOnlyList<PlatformNotificationPreference> preferences, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

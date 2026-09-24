@@ -1204,7 +1204,9 @@ public sealed class EventDetailClientTests
     {
         public Task<NotificationPreference?> FindAsync(TenantId tenantId, string recipientId, string notificationType, NotificationChannel channel, CancellationToken ct) => Task.FromResult<NotificationPreference?>(null);
         public Task<IReadOnlyList<NotificationPreference>> GetByRecipientAsync(TenantId tenantId, string recipientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<NotificationPreference>> GetByRecipientAcrossTenantsAsync(string recipientId, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(NotificationPreference preference, CancellationToken ct) => throw new NotSupportedException();
+        public Task RemoveRangeAsync(IReadOnlyList<NotificationPreference> preferences, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 }

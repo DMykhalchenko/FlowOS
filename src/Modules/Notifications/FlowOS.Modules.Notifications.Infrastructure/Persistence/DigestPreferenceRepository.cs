@@ -21,5 +21,11 @@ public sealed class DigestPreferenceRepository : IDigestPreferenceRepository
         return Task.CompletedTask;
     }
 
+    public Task RemoveAsync(PlatformDigestPreference preference, CancellationToken cancellationToken)
+    {
+        _db.DigestPreferences.Remove(preference);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 }

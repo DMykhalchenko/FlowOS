@@ -40,6 +40,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<GetUnreadNotificationCountQueryHandler>();
         services.AddScoped<MarkNotificationsReadHandler>();
         services.AddScoped<SetNotificationPreferenceHandler>();
+        services.AddScoped<DropNotificationPreferencesOnMergeHandler>();
         services.AddScoped<SetPlatformNotificationPreferenceHandler>();
         services.AddScoped<GetNotificationPreferencesQueryHandler>();
         services.AddScoped<GetNotificationsByRecipientQueryHandler>();
