@@ -4,11 +4,13 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -298,6 +300,26 @@ public sealed class FeedPageTests : FlowOSTestContext
     public void PeriodScope_IsOffered_OnATimelineAxisCell()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count));
+    }
+
+    // #6190 — the confirmed live repro: `slots` («Заняття») is a date-grouped chronological list (it
+    // gets day-divider headers, `FeedDayMarkerRule.Timeless` does not name it) and must carry the period
+    // scope like «Актуальне», not the empty plate the old 3-role allowlist gave it.
+    [Fact]
+    public void PeriodScope_IsOffered_OnANonStudentChronologicalCell()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new SlotsFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
@@ -1033,6 +1055,33 @@ public sealed class FeedPageTests : FlowOSTestContext
         private static TestEventItem Item(string title, DateTimeOffset start) =>
             new(Guid.NewGuid(), title, start, start.AddHours(1),
                 "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null);
+    }
+
+    // #6190 — the confirmed live repro: a chronological non-Student cell (Заняття), used to prove the
+    // period control is now offered there instead of the empty plate.
+    private sealed class SlotsFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+            new FeedGroup(FeedGroupPolicy.SlotsId, "Feed.GroupSlots", AllowsCreate: false, FeedRole.Slots,
+                (_, _) => Task.FromResult(Items())),
+        ]);
+
+        private static IReadOnlyList<IEventFeedItem> Items() =>
+        [
+            new SlotFeedItem(
+                new ScheduleSlotDto(Guid.NewGuid(), "Вечірня практика", DateTimeOffset.UtcNow.AddDays(1),
+                    DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 10, "Open"),
+                "Відкрито"),
+        ];
     }
 
     private sealed class WindowCapturingFeedStore : IActiveFeedStore

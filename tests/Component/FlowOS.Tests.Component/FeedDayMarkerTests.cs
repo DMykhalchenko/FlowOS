@@ -76,6 +76,23 @@ public sealed class FeedDayMarkerTests
         Assert.True(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, Now.AddDays(-365), Now, mixed, Studio));
     }
 
+    // #6190 — FlowFeedToolbar's period scope now delegates its own «зараз»-axis question to this same
+    // Timeless split (`FeedDayMarkerRule.HasTimelineAxis`) instead of keeping a second, narrower role
+    // list, so the two gates can no longer silently disagree. Enumerated over every FeedRole so a role
+    // added to the enum without a decision either way fails loudly here rather than defaulting silently.
+    [Fact]
+    public void HasTimelineAxis_IsExactlyNotTimeless_ForEveryFeedRole()
+    {
+        FeedRole[] timeless =
+        [
+            FeedRole.NewStudents, FeedRole.Discover, FeedRole.Practitioners, FeedRole.Products,
+            FeedRole.Favorites, FeedRole.MembershipPlans, FeedRole.ProUpgrade,
+        ];
+
+        foreach (var role in Enum.GetValues<FeedRole>())
+            Assert.Equal(!timeless.Contains(role), FeedDayMarkerRule.HasTimelineAxis(role));
+    }
+
     // A row with no time belongs to no day, so it can neither be grouped nor make a day dense — the same
     // guard DayLabel applies (#2512), asserted here so the density term cannot drift from it.
     [Fact]

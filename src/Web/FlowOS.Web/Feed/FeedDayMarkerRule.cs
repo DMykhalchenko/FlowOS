@@ -33,6 +33,14 @@ internal static class FeedDayMarkerRule
          // so it has no clock to divide by.
          FeedRole.ProUpgrade];
 
+    // #6190 — FlowFeedToolbar's period scope («Сьогодні · Тиждень · Усе») used a separate, narrower
+    // 3-role allowlist (`HasTimelineAxis`) for the same question this class already answers: does the
+    // cell's order come from a clock? A cell not in Timeless already gets day dividers precisely because
+    // its rows carry real occurrence timestamps — that IS a «зараз» axis. Exposing the same split here
+    // means FeedPage's period gate cannot drift from the day-divider gate again, because it is the same
+    // set rather than a second, hand-kept one.
+    internal static bool HasTimelineAxis(FeedRole role) => !Timeless.Contains(role);
+
     // Актуальне is a NAMED EXCEPTION, and naming it is more honest than dressing it up as derived. Its
     // window is a week EITHER WAY — fourteen days — so any "longer than a week" arithmetic would sweep it
     // in, which is exactly the noise the rule exists to avoid: its rows already read (yesterday/today/
