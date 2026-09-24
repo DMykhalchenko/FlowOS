@@ -1,192 +1,32 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* FlowFeedToolbar — search only (#2497).
+/* FlowFeedToolbar — the pinned plate under the ring: the period scope on a timeline cell, empty
+   elsewhere (#6172). The search and the «Показати минуле» switch it used to hold are gone, and their CSS
+   with them — a second surface that renders the same thing is exactly how divergence comes back (#2497). */
 
-   The «Створити» button and its bespoke scrim + sheet are GONE, and their CSS with them. They rendered
-   inside the feed's FlowMasterDetail master — a new stacking context — so the sheet sat UNDER the
-   nav-dock no matter what z-index it declared: the third instance of that trap in two days, and the one
-   component-canon §6b now forbids outright. Deleting the styles rather than keeping them "in case" is
-   the point: a second surface that renders the same thing is exactly how the divergence comes back. */
-
-/* Feed toolbar — tonal plate between the ring and the drum. Lines/tone, no fills; «Створити» is the
-   one lit key (take + glow). */
 .ftb {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 9px 12px;
+    justify-content: center;
+    /* A FIXED height, not a content height (#3332). The plate is pinned, the sticky offsets below it are
+       calibrated to it, and on a cell with no time axis it holds nothing — so its height must not come from
+       what it holds, or switching cells moves the whole feed. 48px is what the collapsed search row it
+       replaced measured (30px row + 2×9px padding), so the pinned stack is unchanged by #6172. */
+    height: 48px;
+    box-sizing: border-box;
+    padding: 0 12px;
     /* Full-bleed like the ring — fused to it above, an edge-to-edge band (Smith 2026-07-07).
-       No radius: the search continues the ring's band.
-       #2959 — still NO mask here, and the reason stands: the search plate is a sticky OCCLUDER
-       (FeedPage pins it over the drum), and a horizontal mask (added #2701 to echo the ring's
-       side-fade) faded its own opaque background at the edges, so scrolling rows — avatars, the
-       :hover highlight — bled THROUGH the search band at the sides.
-       #2975 — but the conclusion #2959 drew from that, «so it needs no fade at all», swapped one
-       defect for another: a flat plate ends in a hard straight edge, which is a stroke drawn in tone
-       (§0.2). The fix is neither a mask nor a flat fill but an opaque TONE gradient — every pixel
-       occludes, and the plate's tone has reached the page's by the time the plate ends. */
+       #2959 — NO mask: the plate is a sticky OCCLUDER, and a mask faded its own opaque background at the
+       edges, so scrolling rows bled THROUGH the band at the sides.
+       #2975 — but no hard edge either (a stroke drawn in tone, §0.2): an opaque TONE gradient — every
+       pixel occludes, and the plate's tone has reached the page's by the time the plate ends. */
     background: linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper));
-    /* NO margin (#3332). This plate is a pinned OCCLUDER, not a spacer: carrying its own 10px bottom
-       margin made the gap below the pinned header depend on whether the (count-gated) search happened
-       to render — 18px in a cell that has one, 8px or 0px in a cell that doesn't. The separation is
-       single-sourced by the consumer instead (FeedPage's `.fmd-master > *:first-child`), so every feed
-       cell starts at the same distance below the header. */
+    /* NO margin (#3332) — the separation below the pinned header is single-sourced by the consumer
+       (FeedPage's `.fmd-master > *:first-child`), so every feed cell starts at the same distance. */
     margin: 0;
 }
 
-/* search — full line for consumers; collapsed icon for crowded creator bars */
-.ftb-search {
-    flex: 1 1 auto;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
+/* The segments are the plate's only targets: 44px tall (the hit-area floor), inside the 48px plate. */
+.ftb ::deep .ftb-period .seg-item {
+    min-height: 44px;
+    min-width: 76px;
 }
-
-/* #1886 — the raw <input>/border-bottom pair this used to draw is gone: FlowLineField supplies its
-   own resting line + focus grow-bar, so a second border here would double it. Only the toolbar's own
-   compact fit is adjusted here — the field's line/label/focus behaviour is untouched canon
-   (component-canon §2, FlowLineField/spec.md). */
-.ftb-search ::deep .lf {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding-top: 14px;
-}
-
-.ftb-search ::deep .lf-input {
-    min-height: 30px;
-    font-size: 14px;
-    padding: 5px 2px;
-}
-
-.ftb-lupa { color: var(--sumi-3); display: inline-flex; }
-
-/* #2701 — margin-left:auto was a leftover from when this bar also held a «Створити» button
-   (removed in #2497) and needed to reserve the right side for it. The bar is search alone now
-   (see the file-top comment), so the icon sits at its natural flex-start position instead of
-   drifting to the far right with nothing else in the row to justify it. */
-/* Collapsed search — the WHOLE ROW is the target, not the glyph (#3332). It was an `inline-flex` 30×30
-   button holding an 18px icon: under the 44px minimum, and adrift in a 48px plate that then read as an
-   empty band rather than a control. Full-width flex + the placeholder line makes the plate's height its
-   hit area (48px ≥ 44) and gives the band something to say. */
-.ftb-icon {
-    appearance: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    color: var(--sumi-3);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 30px;
-    padding: 0 4px;
-    border-radius: 9px;
-    text-align: start;
-    font: inherit;
-}
-
-.ftb-icon-label {
-    font: var(--text-xs)/1 var(--sans);
-    color: var(--sumi-3);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.ftb-icon:focus-visible { color: var(--sumi); outline: none; }
-
-@media (hover: hover) {
-    .ftb-icon:hover { color: var(--sumi); outline: none; }
-}
-
-.ftb-ok,
-.ftb-x {
-    appearance: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    font-size: 15px;
-    line-height: 1;
-    padding: 4px 6px;
-    flex: 0 0 auto;
-}
-
-.ftb-ok { color: var(--take-ink); text-shadow: 0 0 7px var(--take-glow); }
-
-.ftb-x { color: var(--sumi-4); }
-
-/* «Показати минуле» switch + its visible caption (#6140/#6167, canon Switch §2/§4a) — the switch is
-   same 44px touch area / 40×22 track / 16px knob geometry as StudioSettingsBody's `.ssb-sw`
-   (component-canon §2 Switch), trailing in this plate; the caption mirrors `.ftb-icon-label`, this
-   toolbar's own established treatment for pairing a silent control with sighted-user text. Slot is
-   ALWAYS rendered (§3332) — inert via :disabled rather than removed, so the plate never changes
-   height/width across cells. */
-.ftb-sw-slot {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex: none;
-}
-
-/* #6167 — dims with the switch as one unit rather than the switch alone, so the label reads exactly
-   as inert as the control it names. */
-.ftb-sw-slot.inert { opacity: .6; }
-
-.ftb-sw-label {
-    font: var(--text-xs)/1 var(--sans);
-    color: var(--sumi-3);
-    white-space: nowrap;
-}
-
-.ftb-sw {
-    position: relative;
-    width: 44px;
-    height: 44px;
-    flex: none;
-    border: none;
-    background: transparent;
-    padding: 0;
-    cursor: pointer;
-}
-
-.ftb-sw::before {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 11px;
-    width: 40px;
-    height: 22px;
-    border-radius: 100px;
-    background: var(--paper-deep);
-    transition: background .2s ease;
-}
-
-.ftb-sw .knob {
-    position: absolute;
-    top: 14px;
-    left: 5px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--sumi-4);
-    transition: left .2s ease, background .2s ease;
-}
-
-.ftb-sw.on::before { background: var(--take-lo); }
-.ftb-sw.on .knob { left: 23px; background: var(--take); }
-.ftb-sw:disabled { cursor: default; }
-
-/* #6167 — inert must not also read as a live "on" toggle. `ShowPast` defaults true, so on most feeds
-   (no «зараз» axis) the switch was disabled yet still fully take-coloured at 60% opacity — a
-   normal-looking, working-looking control, not a legibly inert one (the reported defect). Opacity
-   alone (`.ftb-sw-slot.inert`, above) dims; this drops the "on" tone to the same neutral track/knob a
-   never-toggled switch shows, so disabled reads as OFF regardless of the ShowPast value it ignores. */
-.ftb-sw.on:disabled::before { background: var(--paper-deep); }
-.ftb-sw.on:disabled .knob { left: 5px; background: var(--sumi-4); }
-
-@media (prefers-reduced-motion: reduce) {
-    .ftb-sw::before,
-    .ftb-sw .knob { transition: none; }
-}
-

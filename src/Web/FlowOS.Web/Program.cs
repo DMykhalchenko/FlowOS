@@ -913,6 +913,8 @@ builder.Services.AddScoped<FlowOS.Web.Feed.LeasedHallsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SlotsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.BookingsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();
+// #6172 — the header search; owns a child scope per call, so it never shares the circuit's DbContexts.
+builder.Services.AddScoped<FlowOS.Web.Feed.CrossFeedSearch>();
 builder.Services.AddSingleton<FlowOS.Web.Feed.IFeedAssistProvider, FlowOS.Web.Feed.RoleBasedFeedAssistProvider>();
 builder.Services.AddScoped<FlowOS.Web.Feed.DiscoveryFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IWorkspaceUpcomingSource, FlowOS.Web.Feed.WorkspaceUpcomingSource>();

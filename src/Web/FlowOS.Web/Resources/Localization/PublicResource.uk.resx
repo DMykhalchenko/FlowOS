@@ -1872,20 +1872,11 @@
   <data name="Feed.JoinedOn" xml:space="preserve">
     <value>Приєднався</value>
   </data>
-  <data name="Feed.Search" xml:space="preserve">
-    <value>Пошук</value>
-  </data>
   <data name="Feed.ScrollByOne" xml:space="preserve">
     <value>по одному</value>
   </data>
   <data name="Feed.ScrollFree" xml:space="preserve">
     <value>вільно</value>
-  </data>
-  <data name="Feed.SearchApply" xml:space="preserve">
-    <value>Застосувати</value>
-  </data>
-  <data name="Feed.SearchReset" xml:space="preserve">
-    <value>Скинути</value>
   </data>
   <data name="Feed.CreateHintHost" xml:space="preserve">
     <value>Зал і викладач — у наступному кроці</value>
@@ -2201,12 +2192,6 @@
   </data>
   <data name="Feed.NowBehind" xml:space="preserve">
     <value>було</value>
-  </data>
-  <data name="Feed.ShowPast" xml:space="preserve">
-    <value>Показати минуле</value>
-  </data>
-  <data name="Feed.HidePastFilteredEmpty" xml:space="preserve">
-    <value>Тут лише минулі події — вони приховані.</value>
   </data>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>У календар</value>
@@ -4164,5 +4149,50 @@
   </data>
   <data name="SignIn.Error.LockedNeutral" xml:space="preserve">
     <value>Ваш акаунт тимчасово заблоковано. {0}</value>
+  </data>
+  <data name="Feed.Period" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="Feed.PeriodToday" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="Feed.PeriodWeek" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="Feed.PeriodAll" xml:space="preserve">
+    <value>Усе</value>
+  </data>
+  <data name="Feed.PeriodFilteredEmpty" xml:space="preserve">
+    <value>За цей період нічого немає.</value>
+  </data>
+  <data name="HeaderSearch.Open" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="HeaderSearch.Placeholder" xml:space="preserve">
+    <value>Пошук у всіх стрічках</value>
+  </data>
+  <data name="HeaderSearch.Close" xml:space="preserve">
+    <value>Закрити пошук</value>
+  </data>
+  <data name="HeaderSearch.Clear" xml:space="preserve">
+    <value>Очистити</value>
+  </data>
+  <data name="HeaderSearch.Cells" xml:space="preserve">
+    <value>Стрічки</value>
+  </data>
+  <data name="HeaderSearch.RunAll" xml:space="preserve">
+    <value>Шукати «{0}» у всіх стрічках</value>
+  </data>
+  <data name="HeaderSearch.SeeAll" xml:space="preserve">
+    <value>усі</value>
+  </data>
+  <data name="HeaderSearch.NoResults" xml:space="preserve">
+    <value>Нічого не знайдено за «{0}» у ваших стрічках.</value>
+  </data>
+  <data name="HeaderSearch.Searching" xml:space="preserve">
+    <value>Шукаю…</value>
+  </data>
+  <data name="HeaderSearch.Failed" xml:space="preserve">
+    <value>Пошук не вдався. Спробуйте ще раз.</value>
   </data>
 </root>

@@ -1,131 +1,39 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* FlowFeedToolbar — sits between the ring and the drum, only when the feed has items (the caller
-   decides). Search, plus — only on a cell with a «зараз» axis — the «Показати минуле» switch (#6140).
+@* FlowFeedToolbar — the pinned plate between the ring and the list (component-canon §6a). Since #6172 it
+   holds the PERIOD SCOPE «Сьогодні · Тиждень · Усе» on a cell with a «зараз» axis, and nothing at all on
+   any other cell — at the same height either way, because the plate is pinned and a plate that changes
+   height moves the whole feed when the ring switches cells (#3332).
 
-   «Створити» is gone from here (#2497). It used to live on this bar and open its OWN scrim + sheet,
-   rendered inside the feed's FlowMasterDetail master — the same stacking-context trap that buried the
-   booking and cancel sheets under the nav-dock, and the third instance of it in two days (component-canon
-   §6b: a detail sheet must not open another sheet). Worse, it was a SECOND create affordance beside the
-   law-abiding CreateMenu — and CreateMenu rendered only on an EMPTY feed, so a creator with any classes
-   at all could reach the event-type picker only through the broken one. The owner could not find how to
-   create a recurring class at all; it was not hidden, it was unreachable. One affordance now, the canon
-   one, owned by FeedPage. *@
+   It used to hold the search (moved to the top-bar, FlowHeaderSearch, #6172 — it searches every cell, so
+   it no longer belongs to one) and the «Показати минуле» switch (#6140/#6167), which the period absorbs:
+   every segment but «Усе» looks forward from «зараз», so hiding the past is not a control of its own. On a
+   cell without the axis the switch used to render inert, and an inert control reading as a working one
+   is what #6167 was filed about — the owner's answer (2026-09-24) is an empty plate instead.
+
+   «Створити» left this bar in #2497 (component-canon §6b: a detail sheet must not open another sheet). *@
+@using FlowOS.Web.Feed
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="ftb">
-    <div class="ftb-search @(SearchOpen ? "is-open" : "")">
-        @if (SearchOpen)
-        {
-            <span class="ftb-lupa" aria-hidden="true"><FlowIcon Name="search" Size="16" /></span>
-            @* FlowLineField's own Value/OnValueChange commit on @@onchange (blur), so filtering — which
-               must stay live per keystroke, unchanged from the raw <input> this replaces — goes through
-               OnLiveInput instead: it never touches CurrentValue, so it carries none of the Blazor
-               Server per-keystroke round-trip reset risk @@onchange-only binding exists to avoid (#1886). *@
-            <FlowLineField Label="@SearchText2"
-                           Name="ftb-search"
-                           Value="@_query"
-                           OnValueChange="@OnCommitSearch"
-                           OnLiveInput="@OnLiveSearch" />
-            <button type="button" class="ftb-x" @onclick="ResetSearch" aria-label="@ResetText">✕</button>
-            <button type="button" class="ftb-ok" @onclick="ConfirmSearch" aria-label="@ConfirmText">✓</button>
-        }
-        else
-        {
-            @* Collapsed: icon AND the placeholder line, and the whole row is the target (#3332). A bare
-               18px glyph alone in a 48px plate read as an empty band — the plate looked "too tall" when
-               what it actually was, was empty — and its 30px hit area sat under the 44px minimum. Saying
-               what the row is for costs nothing and fills it. *@
-            <button type="button" class="ftb-icon" @onclick="ExpandSearch" aria-label="@SearchText2">
-                <FlowIcon Name="search" Size="18" />
-                <span class="ftb-icon-label">@SearchText2</span>
-            </button>
-        }
-    </div>
-
-    @* «Показати минуле» switch (#6140, canon Switch §2/§4a) — slot ALWAYS rendered, reserved so the
-       plate's height/width stay invariant across cells (§3332); inert (aria-disabled + disabled,
-       reduced opacity) on a cell with no «зараз» axis rather than removed. #6167 — a visible caption
-       joins it (matching the search icon's .ftb-icon-label — this toolbar's own established treatment
-       for a silent control), since aria-label alone gave sighted users no explanation of what the
-       control does. The label is decorative (aria-hidden): the button's own aria-label already carries
-       the accessible name, unchanged from before. *@
-    <div class="ftb-sw-slot @(HasTimelineAxis ? "" : "inert")">
-        <span class="ftb-sw-label" aria-hidden="true">@ShowPastText</span>
-        <button type="button"
-                class="ftb-sw @(ShowPast ? "on" : "")"
-                role="switch"
-                aria-checked="@(ShowPast ? "true" : "false")"
-                aria-disabled="@(HasTimelineAxis ? null : "true")"
-                disabled="@(!HasTimelineAxis)"
-                aria-label="@ShowPastText"
-                @onclick="ToggleShowPast">
-            <span class="knob" aria-hidden="true"></span>
-        </button>
-    </div>
+    @if (HasTimelineAxis)
+    {
+        <FlowSegmented Items="_labels" ActiveIndex="@((int)Period)" ActiveIndexChanged="OnSegment"
+                       Class="ftb-period" AriaLabel="@Localizer["Feed.Period"]" />
+    }
 </div>
 
 @code {
-    [Parameter] public string? SearchText { get; set; }
-    [Parameter] public EventCallback<string> OnSearch { get; set; }
+    [Parameter] public FeedPeriod Period { get; set; } = FeedPeriod.All;
+    [Parameter] public EventCallback<FeedPeriod> OnPeriodChanged { get; set; }
 
-    // #6140 — whether past rows currently render in a timelined cell, and whether the active cell has
-    // a «зараз» axis at all (gates the switch interactive vs. inert). See FlowFeedToolbar/spec.md.
-    [Parameter] public bool ShowPast { get; set; } = true;
-    [Parameter] public EventCallback<bool> OnShowPastChanged { get; set; }
+    // Whether the active cell has a «зараз» axis at all — the same set FeedNowMarker (#5941) applies to.
     [Parameter] public bool HasTimelineAxis { get; set; }
 
-    // Optional label overrides; when null they fall back to the localized defaults (#2016 — the
-    // previous hardcoded Ukrainian defaults leaked under the EN locale).
-    [Parameter] public string? SearchPlaceholder { get; set; }
-    [Parameter] public string? ConfirmLabel { get; set; }
-    [Parameter] public string? ResetLabel { get; set; }
+    private string[] _labels = [];
 
-    private string SearchText2 => SearchPlaceholder ?? Localizer["Feed.Search"];
-    private string ConfirmText => ConfirmLabel ?? Localizer["Feed.SearchApply"];
-    private string ResetText => ResetLabel ?? Localizer["Feed.SearchReset"];
-    private string ShowPastText => Localizer["Feed.ShowPast"];
+    // Index order IS FeedPeriod's order — the enum is declared in on-screen segment order for this.
+    protected override void OnParametersSet() =>
+        _labels = [Localizer["Feed.PeriodToday"], Localizer["Feed.PeriodWeek"], Localizer["Feed.PeriodAll"]];
 
-    private string _query = string.Empty;
-    private bool _searchExpanded;
-
-    // The bar is search alone now, so it opens on demand for everyone — there is no «Створити» left to
-    // make room for, and no reason for a consumer feed and a creator feed to behave differently here.
-    private bool SearchOpen => _searchExpanded;
-
-    protected override void OnParametersSet() => _query = SearchText ?? _query;
-
-    private void ExpandSearch() => _searchExpanded = true;
-
-    // Search is live now for every feed: it used to be live only where the bar had no «Створити» to
-    // confirm against, which was an accident of the layout rather than a decision about search.
-    // #1886 — FlowLineField's own commit fires on @onchange (blur), so live-as-you-type filtering goes
-    // through OnLiveInput instead (see the markup comment above).
-    private Task OnLiveSearch(string? value)
-    {
-        _query = value ?? string.Empty;
-        return OnSearch.InvokeAsync(_query);
-    }
-
-    // Commit (blur) — keeps _query as the field's own canonical value; filtering already ran live above.
-    private Task OnCommitSearch(ChangeEventArgs e)
-    {
-        _query = e.Value?.ToString() ?? string.Empty;
-        return OnSearch.InvokeAsync(_query);
-    }
-
-    private Task ConfirmSearch() => OnSearch.InvokeAsync(_query);
-
-    private async Task ResetSearch()
-    {
-        _query = string.Empty;
-        _searchExpanded = false;
-        await OnSearch.InvokeAsync(string.Empty);
-    }
-
-    private Task ToggleShowPast()
-    {
-        if (!HasTimelineAxis) return Task.CompletedTask;
-        return OnShowPastChanged.InvokeAsync(!ShowPast);
-    }
-
+    private Task OnSegment(int index) => OnPeriodChanged.InvokeAsync((FeedPeriod)index);
 }

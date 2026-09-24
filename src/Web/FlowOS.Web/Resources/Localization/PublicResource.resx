@@ -1869,20 +1869,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.JoinedOn" xml:space="preserve">
     <value>Joined</value>
   </data>
-  <data name="Feed.Search" xml:space="preserve">
-    <value>Search</value>
-  </data>
   <data name="Feed.ScrollByOne" xml:space="preserve">
     <value>One at a time</value>
   </data>
   <data name="Feed.ScrollFree" xml:space="preserve">
     <value>Free scroll</value>
-  </data>
-  <data name="Feed.SearchApply" xml:space="preserve">
-    <value>Apply</value>
-  </data>
-  <data name="Feed.SearchReset" xml:space="preserve">
-    <value>Reset</value>
   </data>
   <data name="Feed.CreateHintHost" xml:space="preserve">
     <value>Space &amp; instructor — in the next step</value>
@@ -2198,12 +2189,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.NowBehind" xml:space="preserve">
     <value>behind</value>
-  </data>
-  <data name="Feed.ShowPast" xml:space="preserve">
-    <value>Show past</value>
-  </data>
-  <data name="Feed.HidePastFilteredEmpty" xml:space="preserve">
-    <value>Only past events here — they're hidden.</value>
   </data>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>Open calendar</value>
@@ -4161,5 +4146,50 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SignIn.Error.LockedNeutral" xml:space="preserve">
     <value>Your account is temporarily locked. {0}</value>
+  </data>
+  <data name="Feed.Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Feed.PeriodToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Feed.PeriodWeek" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Feed.PeriodAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Feed.PeriodFilteredEmpty" xml:space="preserve">
+    <value>Nothing in this period.</value>
+  </data>
+  <data name="HeaderSearch.Open" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="HeaderSearch.Placeholder" xml:space="preserve">
+    <value>Search all feeds</value>
+  </data>
+  <data name="HeaderSearch.Close" xml:space="preserve">
+    <value>Close search</value>
+  </data>
+  <data name="HeaderSearch.Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="HeaderSearch.Cells" xml:space="preserve">
+    <value>Feeds</value>
+  </data>
+  <data name="HeaderSearch.RunAll" xml:space="preserve">
+    <value>Search “{0}” in all feeds</value>
+  </data>
+  <data name="HeaderSearch.SeeAll" xml:space="preserve">
+    <value>all</value>
+  </data>
+  <data name="HeaderSearch.NoResults" xml:space="preserve">
+    <value>Nothing found for “{0}” in your feeds.</value>
+  </data>
+  <data name="HeaderSearch.Searching" xml:space="preserve">
+    <value>Searching…</value>
+  </data>
+  <data name="HeaderSearch.Failed" xml:space="preserve">
+    <value>Search failed. Try again.</value>
   </data>
 </root>
