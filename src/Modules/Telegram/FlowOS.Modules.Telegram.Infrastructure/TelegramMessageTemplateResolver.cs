@@ -13,6 +13,7 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingHostNotified] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingHostCancelled] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingHostSeatReleased] = ["Name", "ClassName"],
+        [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = ["Name", "ClassName"],
         [TelegramTemplateKeys.PaymentHostReceived] = ["Name", "Price"],
         // #5886 — the refund-owed twin of the entry directly above.
         [TelegramTemplateKeys.PaymentHostRefundOwed] = ["Name", "Price"],
@@ -134,6 +135,13 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Запис на вашому занятті не оплачено вчасно — місце знову вільне.",
             ["uk-UA"] = "Запис на вашому занятті не оплачено вчасно — місце знову вільне.",
         },
+        // #6126 — the roster analogue of the two entries above: a host added a walk-in with a phone number.
+        [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = new()
+        {
+            ["en"] = "You registered a participant for your class.",
+            ["uk"] = "Ви зареєстрували учасника на своє заняття.",
+            ["uk-UA"] = "Ви зареєстрували учасника на своє заняття.",
+        },
         // #3872 — money arrived. This is the DEGRADE fallback (kept static — see ParameterizedTemplates
         // below for the copy used when the request carries Name + Price).
         [TelegramTemplateKeys.PaymentHostReceived] = new()
@@ -234,6 +242,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "A held place in {ClassName} for {Name} was not paid for in time and is available again.",
             ["uk"] = "Запис на заняття «{ClassName}» не оплачено вчасно — місце знову вільне. Учасник: {Name}.",
             ["uk-UA"] = "Запис на заняття «{ClassName}» не оплачено вчасно — місце знову вільне. Учасник: {Name}.",
+        },
+        [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = new()
+        {
+            ["en"] = "{Name} was added to {ClassName}.",
+            ["uk"] = "{Name} додано до заняття «{ClassName}».",
+            ["uk-UA"] = "{Name} додано до заняття «{ClassName}».",
         },
         [TelegramTemplateKeys.PaymentHostReceived] = new()
         {
