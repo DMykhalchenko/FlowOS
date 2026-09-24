@@ -16,7 +16,8 @@
 A **role-aware app-launcher grid**: one squircle tile per destination the actor's active facet can
 reach, iOS-homescreen-style (4 tiles/row on mobile). Owner-requested (Danylo, 2026-09-07, iterated
 live as an Artifact preview before landing here) because the `/me/feed` ring's own scaling limit —
-Host resolves 19 cells, Teacher 17 (`FeedGroupPolicy.HostRankOrder`/`TeacherRankOrder`) — doesn't
+Host resolves 19 cells, Teacher 19 (`FeedGroupPolicy.HostRankOrder`/`TeacherRankOrder`; counts as of
+#6136, see *Content* below) — doesn't
 page well by swipe alone. The grid shows every reachable destination **at once**, zero gestures,
 instead of one-at-a-time by ratchet.
 
@@ -63,7 +64,8 @@ in five hues would read as decoration, not information — the hues mean somethi
 
 Version 3 above shipped the `--paper-1` fill **unconditionally on every tile, at rest** — #6107
 (reported on staging) found that this is exactly what reads as "selected"/"current" to an actual
-user: with 4–19 tiles all permanently in the one visual state this app uses elsewhere for an active
+user: with 4–19 tiles all
+permanently in the one visual state this app uses elsewhere for an active
 dock key (`FlowDock.razor.css` `.dk-key.is-on`) or a pressed control, a user cannot tell "a
 destination" from "the destination I'm on" — there is no such thing on a launcher page (Workspace
 unmounts the instant a tile navigates you away, so no tile is ever actually "current" while the grid
@@ -120,7 +122,7 @@ rulings:
 
 `FeedGroupPolicy.Arrange` already sections any role's cell set into `SectionMoney/People/Classes/
 Community` once the count exceeds `GroupingThreshold` (7) — the ring does this today for Host (19
-cells) and Teacher (17); Student (4 cells) never crosses the threshold and is unaffected, one flat
+cells) and Teacher (19); Student (4 cells) never crosses the threshold and is unaffected, one flat
 run exactly as before. `IActiveFeedStore.GetGroupsAsync` already returns each `FeedGroup` with its
 `SectionId` stamped (§6a-group, `ArrangeInSections`); `WorkspacePage.LoadAsync` previously dropped
 this field on the way into `Tile` — the only change needed was carrying it through and rendering a
@@ -171,9 +173,28 @@ so the grid is a second projection of the same destination set, not a competing 
 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
-| Student | Актуальне · Обране · Досліджуй (`StudentRankOrder`, 3) | **Дисципліни** (`/me/settings?active=disciplines`) | 4 | 1 |
-| Teacher | `TeacherRankOrder` (17 — includes «Учні»/`NewStudentsId`, restored by #4953 after this table was first drafted) | — | 17 | 5 |
-| Host | `HostRankOrder` (19, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
+| Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 2 |
+| Teacher | `TeacherRankOrder` (19 as of #6136 — includes «Учні»/`NewStudentsId`, restored by #4953) | — | 19 | 5 |
+| Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
+
+**#6136 — Дослиджуй/Навчання are removed from the Teacher and Host tile sets, owner ruling
+2026-09-24.** Both cells were unconditionally present on every practitioner facet because
+`FlowOSRoles.Student` is universal (#5246's "always also a student" placement) — a live tester read
+this as student-only content leaking into the Host/Teacher grid. Owner ruling: learning happens in
+the Student facet, and a Host/Teacher's own discovery needs are already served by dedicated pages
+(«Практики», studio-scoped, #2543, for a host; the teacher/studio-side search pages for the rest), so
+neither cell belongs on a Host/Teacher grid or ring. `FeedGroupPolicy.Resolve` now gates both ids on
+the pure-Student facet only — see the `#6136` comment there. This reverses #5246's placement for
+Host/Teacher without touching the Student facet, whose own «Навчання»/«Досліджуй» (`me/feed/spec.md`)
+are unaffected.
+
+**This table's prior counts (Teacher 17, Host 19) were already stale before #6136** — verified live
+against `FeedGroupPolicy.Resolve` while making this change: both facets actually resolved **21**
+cells each pre-#6136 (Teacher's rank-order array already had 21 entries; Host's count of 21 was the
+one figure this table got right, and only by coincidence — `FanOut_DropsNoCell_AndAddsNone` pinned
+it directly, while Teacher had no equivalent test to catch the drift). Removing Дослиджуй/Навчання
+(2 cells) from each brings both to 19, which is what the row above now states — not 15/17, which
+would have propagated the pre-existing error forward instead of fixing it.
 
 **The extra tile is Student-only, and deliberately not a generic per-role filler.** The first
 attempt at fixing Student's sparse 3-tile screen added 4 *universal* app tiles (Calendar/Profile/

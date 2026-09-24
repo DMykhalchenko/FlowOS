@@ -129,18 +129,42 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Student))
         {
             groups.Add(new FeedGroupDescriptor(ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student));
-            // Discover = a ring feed-group of public open slots to explore (#1986), not a standalone page.
-            // After Актуальне so the default active (index 0) stays «Актуальне» per component-canon §6a.
-            groups.Add(new FeedGroupDescriptor(DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover));
+
+            // #6136 — REVERSES #5246's "always also a student" placement. DiscoverId and EnrollmentsId are
+            // both student-only-in-substance (Discover = the viewer's own practitioner-as-consumer search
+            // by their own discipline interests; Enrollments = the viewer's own in-progress curricula), and
+            // #5246's premise — that Host/Teacher should read them too, since FlowOSRoles.Student is a
+            // universal role every practitioner also carries — read to a live tester as student-only
+            // content leaking into the Host/Teacher ring, not as a deliberate placement. Owner ruling
+            // (2026-09-24): to actually learn in the product you switch to the Student facet, and
+            // Host/Teacher's own discovery needs are already served by dedicated pages — «Практики»
+            // (studio-scoped, #2543) for a host, and the studio-side/teacher-side search pages — so neither
+            // cell belongs on a Host/Teacher ring at all. Gated on the pure-student facet only; a Host or
+            // Teacher wearing their own hat no longer sees either cell.
+            var isPureStudentFacet = !roles.Contains(FlowOSRoles.Teacher) && !roles.Contains(FlowOSRoles.Host);
+
+            if (isPureStudentFacet)
+            {
+                // Discover = a ring feed-group of public open slots to explore (#1986), not a standalone
+                // page. After Актуальне so the default active (index 0) stays «Актуальне» per
+                // component-canon §6a.
+                groups.Add(new FeedGroupDescriptor(DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover));
+            }
             // «Обране» — one lens over everything the student follows: the followed teachers' AND followed
             // studios' upcoming public slots, merged and deduped (#2412 — consolidates the former separate
             // «Мої вчителі»/«Мої студії» lenses into a single Favorites feed).
+            // Unaffected by #6136: this is a relationship lens, not learning-as-such, and the tester's
+            // objection did not name it.
             groups.Add(new FeedGroupDescriptor(FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites));
-            // «Навчання» (#5241/#5246) — the curricula this student is enrolled in, cross-tenant. No create
-            // trigger: where a student enrols FROM is a genuinely separate, not-yet-specced discovery
-            // question (docs/ui/pages/me/feed/spec.md → «Навчання», Discrepancies) — this cell only ever
-            // shows enrollments that already exist.
-            groups.Add(new FeedGroupDescriptor(EnrollmentsId, "Feed.GroupEnrollments", AllowsCreate: false, FeedRole.Enrollments));
+
+            if (isPureStudentFacet)
+            {
+                // «Навчання» (#5241/#5246, narrowed by #6136) — the curricula this student is enrolled in,
+                // cross-tenant. No create trigger: where a student enrols FROM is a genuinely separate,
+                // not-yet-specced discovery question (docs/ui/pages/me/feed/spec.md → «Навчання»,
+                // Discrepancies) — this cell only ever shows enrollments that already exist.
+                groups.Add(new FeedGroupDescriptor(EnrollmentsId, "Feed.GroupEnrollments", AllowsCreate: false, FeedRole.Enrollments));
+            }
         }
 
         if (roles.Contains(FlowOSRoles.Teacher))
@@ -357,14 +381,11 @@ public static class FeedGroupPolicy
         // document-with-status cell, page-canon §6), rather than appended at the back: a studio that
         // authors curricula reads this on the same occasion it reads its content pages.
         LearningPathsId,
-        // #5246 — right after «Шляхи», its nearest neighbour by subject: a host/teacher's OWN enrollments
-        // (they are always also a student underneath, FlowOSRoles.Student being universal — the same
-        // reason Favorites/Discover already carry into this ring) are lowest-frequency while wearing the
-        // Host/Teacher hat, but reading them on the same occasion as the curricula they author is more
-        // natural than burying them at the wrap seam.
-        EnrollmentsId,
+        // #5246 ranked «Навчання» here; #6136 reverses #5246 and Resolve no longer emits EnrollmentsId (or
+        // DiscoverId, below) for a Host facet at all, so both ids are removed from this rank list rather
+        // than left as dead entries — see FeedGroupPolicy.Resolve's #6136 comment for the rationale.
         NotificationsId, AchievementsId,
-        PractitionersId, DiscoverId, FavoritesId,
+        PractitionersId, FavoritesId,
         // #4646 — at the back edge, one place before «pro-upgrade», which stays last: a lease is
         // proposed occasionally, an upgrade nag is read never. Placed here rather than beside
         // «Практики» (its nearest neighbour by subject) so the fan-out shifts as little as possible —
@@ -393,9 +414,9 @@ public static class FeedGroupPolicy
         BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId,
         // #5243 — same insertion, same reasoning as HostRankOrder above.
         LearningPathsId,
-        // #5246 — same insertion, same reasoning as HostRankOrder above.
-        EnrollmentsId,
-        AchievementsId, DiscoverId, FavoritesId,
+        // #5246 ranked «Навчання» here too; #6136 removes EnrollmentsId/DiscoverId from this list for the
+        // same reason as HostRankOrder above — see FeedGroupPolicy.Resolve's #6136 comment.
+        AchievementsId, FavoritesId,
         // #5655 — APPENDED, not inserted, exactly as «pro-upgrade» is on the host list: an append leaves
         // every existing cell at its current position relative to «Актуальне», and a request in flight is
         // the lowest-frequency thing a practitioner reads (it is checked when they wonder, not daily).

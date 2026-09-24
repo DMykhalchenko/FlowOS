@@ -44,12 +44,14 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         var cut = Render(parameters);
 
-        // TeacherRankOrder: 21 cells (includes «Учні»/new-students restored by #4953, «Запити» appended
+        // TeacherRankOrder: 19 cells (includes «Учні»/new-students restored by #4953, «Запити» appended
         // by #5655 — the requests this practitioner sent to studios — «Оренда залів» appended by #5953,
-        // the halls studios have offered THEM — «Шляхи» inserted after «Сторінки» by #5243, and
-        // «Навчання» inserted after «Шляхи» by #5246 — a teacher is always also a student underneath).
+        // the halls studios have offered THEM — «Шляхи» inserted after «Сторінки» by #5243. #5246 had
+        // also inserted «Навчання» here — a teacher is always also a student underneath — but #6136
+        // removed it (and «Досліджуй») from the Teacher/Host tile sets, owner ruling: those two are
+        // now student-facet-only).
         var hrefs = TileHrefs(cut);
-        Assert.Equal(21, hrefs.Count);
+        Assert.Equal(19, hrefs.Count);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", hrefs);
@@ -64,11 +66,15 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         var cut = Render(parameters);
 
-        // HostRankOrder: 21 cells («Шляхи» inserted after «Сторінки» by #5243; «Навчання» inserted after
-        // «Шляхи» by #5246 — a host is always also a student underneath).
+        // HostRankOrder: 19 cells («Шляхи» inserted after «Сторінки» by #5243; #5246 had also inserted
+        // «Навчання» here — a host is always also a student underneath — but #6136 removed it (and
+        // «Досліджуй») from the Teacher/Host tile sets, owner ruling: those two are now
+        // student-facet-only).
         var hrefs = TileHrefs(cut);
-        Assert.Equal(21, hrefs.Count);
+        Assert.Equal(19, hrefs.Count);
         Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
     }
 
     [Fact]
@@ -116,7 +122,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.EndsWith($"/me/event/{slot.SlotId}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
-    // #6138 — Teacher/Host cross GroupingThreshold (7 cells; 21 each here), so the grid sections into
+    // #6138 — Teacher/Host cross GroupingThreshold (7 cells; 19 each here as of #6136), so the grid sections into
     // FeedGroupPolicy's own four (Money/People/Classes/Community), reusing the ring's own SectionId
     // rather than a page-local grouping.
     [Fact]
@@ -222,7 +228,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         // The second run resolves Teacher (isStudent = false) and — never touching
         // Upcoming.GetAsync — completes synchronously: still only the one call recorded above.
-        cut.WaitForAssertion(() => Assert.Equal(21, TileHrefs(cut).Count), Liveness);
+        cut.WaitForAssertion(() => Assert.Equal(19, TileHrefs(cut).Count), Liveness);
         Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Equal(1, gated.CallCount);
 
@@ -231,7 +237,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         await cut.InvokeAsync(() => gated.Complete([Slot("Хатха")]));
 
         Assert.Empty(cut.FindAll("section.ws-up"));
-        Assert.Equal(21, TileHrefs(cut).Count);
+        Assert.Equal(19, TileHrefs(cut).Count);
     }
 
     private static DiscoverySlotFeedItemDto Slot(string title) => new(
