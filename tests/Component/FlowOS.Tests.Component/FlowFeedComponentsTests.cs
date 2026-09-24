@@ -169,4 +169,16 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
 
         Assert.Equal([false], toggled);
     }
+
+    // #6167 — the switch used to carry only an aria-label, with no sighted-user text anywhere; it now
+    // gets a visible caption matching the toolbar's own established treatment for the search icon.
+    [Fact]
+    public void Toolbar_ShowPastSwitch_HasVisibleCaption()
+    {
+        var cut = Render<FlowFeedToolbar>();
+
+        Assert.Contains("ftb-sw-label", cut.Markup);
+        Assert.Contains("Show past", cut.Markup);
+    }
+
 }

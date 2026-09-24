@@ -44,17 +44,24 @@
 
     @* «Показати минуле» switch (#6140, canon Switch §2/§4a) — slot ALWAYS rendered, reserved so the
        plate's height/width stay invariant across cells (§3332); inert (aria-disabled + disabled,
-       reduced opacity) on a cell with no «зараз» axis rather than removed. *@
-    <button type="button"
-            class="ftb-sw @(ShowPast ? "on" : "")"
-            role="switch"
-            aria-checked="@(ShowPast ? "true" : "false")"
-            aria-disabled="@(HasTimelineAxis ? null : "true")"
-            disabled="@(!HasTimelineAxis)"
-            aria-label="@ShowPastText"
-            @onclick="ToggleShowPast">
-        <span class="knob" aria-hidden="true"></span>
-    </button>
+       reduced opacity) on a cell with no «зараз» axis rather than removed. #6167 — a visible caption
+       joins it (matching the search icon's .ftb-icon-label — this toolbar's own established treatment
+       for a silent control), since aria-label alone gave sighted users no explanation of what the
+       control does. The label is decorative (aria-hidden): the button's own aria-label already carries
+       the accessible name, unchanged from before. *@
+    <div class="ftb-sw-slot @(HasTimelineAxis ? "" : "inert")">
+        <span class="ftb-sw-label" aria-hidden="true">@ShowPastText</span>
+        <button type="button"
+                class="ftb-sw @(ShowPast ? "on" : "")"
+                role="switch"
+                aria-checked="@(ShowPast ? "true" : "false")"
+                aria-disabled="@(HasTimelineAxis ? null : "true")"
+                disabled="@(!HasTimelineAxis)"
+                aria-label="@ShowPastText"
+                @onclick="ToggleShowPast">
+            <span class="knob" aria-hidden="true"></span>
+        </button>
+    </div>
 </div>
 
 @code {
