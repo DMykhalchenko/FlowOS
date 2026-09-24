@@ -6772,4 +6772,52 @@
   <data name="LearningPathEditor.ArchivedMsg" xml:space="preserve">
     <value>Архівовано.</value>
   </data>
+  <data name="LearningPathEditor.PresetHint" xml:space="preserve">
+    <value>Шаблон лише додає кроки — кожен крок можна редагувати після.</value>
+  </data>
+  <data name="LearningPathEditor.Preset.Welcome.Title" xml:space="preserve">
+    <value>Привітальна серія</value>
+  </data>
+  <data name="LearningPathEditor.Preset.Welcome.Step1" xml:space="preserve">
+    <value>Знайомство</value>
+  </data>
+  <data name="LearningPathEditor.Preset.Welcome.Step2" xml:space="preserve">
+    <value>Перше заняття</value>
+  </data>
+  <data name="LearningPathEditor.Preset.Welcome.Step3" xml:space="preserve">
+    <value>Зворотний зв'язок</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SkillProgress.Title" xml:space="preserve">
+    <value>Прогрес навичок: 3 кроки</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SkillProgress.Step1" xml:space="preserve">
+    <value>Базовий рівень</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SkillProgress.Step2" xml:space="preserve">
+    <value>Середній рівень</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SkillProgress.Step3" xml:space="preserve">
+    <value>Просунутий рівень</value>
+  </data>
+  <data name="LearningPathEditor.Preset.OnboardingAssessment.Title" xml:space="preserve">
+    <value>Онбординг + оцінка</value>
+  </data>
+  <data name="LearningPathEditor.Preset.OnboardingAssessment.Step1" xml:space="preserve">
+    <value>Вступний матеріал</value>
+  </data>
+  <data name="LearningPathEditor.Preset.OnboardingAssessment.Step2" xml:space="preserve">
+    <value>Практика</value>
+  </data>
+  <data name="LearningPathEditor.Preset.OnboardingAssessment.Step3" xml:space="preserve">
+    <value>Підсумкова оцінка</value>
+  </data>
+  <data name="LearningPathEditor.Preset.OnboardingAssessment.Step4" xml:space="preserve">
+    <value>Додаткові матеріали</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SingleModule.Title" xml:space="preserve">
+    <value>Один модуль</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SingleModule.Step1" xml:space="preserve">
+    <value>Модуль</value>
+  </data>
 </root>

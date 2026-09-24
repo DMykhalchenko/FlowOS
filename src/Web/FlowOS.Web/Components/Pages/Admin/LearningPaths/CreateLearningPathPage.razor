@@ -90,6 +90,25 @@
                     @if (_steps.Count == 0)
                     {
                         <p class="flow-muted lpe-empty-steps">@Localizer["LearningPathEditor.NoSteps"]</p>
+
+                        @* Starter-preset picker — create mode only (a preset fires CreateLearningPathCommand,
+                           which has no meaning once _pathId already exists): component-canon.md §4a's
+                           Learning-path row, docs/ui/pages/admin/learning-paths/spec.md, #6128. *@
+                        @if (_pathId is null)
+                        {
+                            <div class="lpe-presets">
+                                @foreach (var preset in LearningPathPresets.All)
+                                {
+                                    var captured = preset;
+                                    <button type="button" class="lpe-preset"
+                                            disabled="@_isMutating"
+                                            @onclick="@(() => SelectPresetAsync(captured))">
+                                        @Localizer[captured.TitleKey]
+                                    </button>
+                                }
+                            </div>
+                            <p class="flow-muted lpe-hint">@Localizer["LearningPathEditor.PresetHint"]</p>
+                        }
                     }
                     else
                     {
@@ -271,6 +290,23 @@
 
     private void AddStepLocal() =>
         _steps.Add(new StepEditorItem { Title = string.Empty, IsRequired = false });
+
+    // Single-select-fire (component-canon.md §4a): the tap IS the action, no separate confirm. Seeds
+    // _steps from the preset's own (localized) titles/IsRequired flags, then reuses DockSaveAsync's
+    // existing create branch verbatim — same CreateLearningPathCommand + one AddStepCommand per step,
+    // same Назва/Слаг validation an ordinary manual create already requires.
+    private Task SelectPresetAsync(LearningPathPreset preset)
+    {
+        if (_isMutating || _pathId is not null) return Task.CompletedTask;
+
+        _steps = [.. preset.Steps.Select(s => new StepEditorItem
+        {
+            Title = Localizer[s.TitleKey].Value,
+            IsRequired = s.IsRequired,
+        })];
+
+        return DockSaveAsync();
+    }
 
     private void MoveStep(StepEditorItem step, int delta)
     {

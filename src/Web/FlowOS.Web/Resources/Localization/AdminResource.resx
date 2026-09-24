@@ -6772,4 +6772,52 @@
   <data name="LearningPathEditor.ArchivedMsg" xml:space="preserve">
     <value>Archived.</value>
   </data>
+  <data name="LearningPathEditor.PresetHint" xml:space="preserve">
+    <value>A template only adds steps — every step stays editable afterwards.</value>
+  </data>
+  <data name="LearningPathEditor.Preset.Welcome.Title" xml:space="preserve">
+    <value>Welcome series</value>
+  </data>
+  <data name="LearningPathEditor.Preset.Welcome.Step1" xml:space="preserve">
+    <value>Introduction</value>
+  </data>
+  <data name="LearningPathEditor.Preset.Welcome.Step2" xml:space="preserve">
+    <value>First session</value>
+  </data>
+  <data name="LearningPathEditor.Preset.Welcome.Step3" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SkillProgress.Title" xml:space="preserve">
+    <value>Skill progress: 3 steps</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SkillProgress.Step1" xml:space="preserve">
+    <value>Basic level</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SkillProgress.Step2" xml:space="preserve">
+    <value>Intermediate level</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SkillProgress.Step3" xml:space="preserve">
+    <value>Advanced level</value>
+  </data>
+  <data name="LearningPathEditor.Preset.OnboardingAssessment.Title" xml:space="preserve">
+    <value>Onboarding + assessment</value>
+  </data>
+  <data name="LearningPathEditor.Preset.OnboardingAssessment.Step1" xml:space="preserve">
+    <value>Introductory material</value>
+  </data>
+  <data name="LearningPathEditor.Preset.OnboardingAssessment.Step2" xml:space="preserve">
+    <value>Practice</value>
+  </data>
+  <data name="LearningPathEditor.Preset.OnboardingAssessment.Step3" xml:space="preserve">
+    <value>Final assessment</value>
+  </data>
+  <data name="LearningPathEditor.Preset.OnboardingAssessment.Step4" xml:space="preserve">
+    <value>Additional materials</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SingleModule.Title" xml:space="preserve">
+    <value>Single module</value>
+  </data>
+  <data name="LearningPathEditor.Preset.SingleModule.Step1" xml:space="preserve">
+    <value>Module</value>
+  </data>
 </root>

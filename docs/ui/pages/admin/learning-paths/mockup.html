@@ -42,6 +42,9 @@
   .step .rm{color:var(--danger-ink);font-size:13px}
   .empty-steps{font-size:13px;color:var(--sumi-3);padding:14px 0;border-top:1px solid var(--line)}
   .hint{font-size:12px;color:var(--sumi-3);margin-top:10px}
+  .presets{display:flex;flex-direction:column;padding:10px 0 0}
+  .preset{background:none;border:none;padding:8px 0;text-align:left;font:inherit;font-size:14px;
+    color:var(--take-ink);cursor:pointer}
   .pill{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;
     border:1px solid var(--line-1);color:var(--sumi-2)}
   .dock{margin:22px -18px 0;padding:12px 18px;border-top:1px solid var(--line-1);display:flex;gap:8px}
@@ -54,15 +57,21 @@
 <body>
 
 <div class="frame">
-  <p class="cap">1 · Чернетка, 0 кроків — «Опублікувати» ABSENT, not disabled</p>
+  <p class="cap">1 · Чернетка, 0 кроків — starter-preset picker (#6128), single-select-fire, no border/pill</p>
   <div class="page">
     <a class="back">← Шляхи</a>
     <div class="h1">Новий шлях</div>
-    <div class="f"><span class="lbl">Назва</span><span class="val ph">напр. Йога для початківців</span></div>
-    <div class="f"><span class="lbl">Слаг</span><span class="val ph">напр. yoga-dlya-pochatkivtsiv</span></div>
+    <div class="f"><span class="lbl">Назва</span><span class="val">Йога для початківців</span></div>
+    <div class="f"><span class="lbl">Слаг</span><span class="val">yoga-dlya-pochatkivtsiv</span></div>
     <div class="steps-h"><span class="lbl">Кроки</span><span class="add">+ Додати крок</span></div>
     <div class="empty-steps">Ще немає кроків</div>
-    <div class="hint">Додайте хоча б один крок, щоб опублікувати.</div>
+    <div class="presets">
+      <button class="preset">Привітальна серія</button>
+      <button class="preset">Прогрес навичок: 3 кроки</button>
+      <button class="preset">Онбординг + оцінка</button>
+      <button class="preset">Один модуль</button>
+    </div>
+    <div class="hint">Шаблон лише додає кроки — кожен крок можна редагувати після.</div>
     <div class="dock">
       <button class="key">Скасувати</button>
       <button class="key primary">Зберегти</button>

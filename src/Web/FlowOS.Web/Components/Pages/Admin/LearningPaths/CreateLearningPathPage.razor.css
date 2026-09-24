@@ -48,3 +48,27 @@
 .lpe-hint {
     margin-top: 8px;
 }
+
+/* Starter-preset picker (#6128) — single-select-fire text triggers, no border/fill/pill, the same
+   non-bordered shape the "+ Додати крок" trigger already uses (component-canon.md §4a). */
+.lpe-presets {
+    display: flex;
+    flex-direction: column;
+    padding-top: 4px;
+}
+
+.lpe-preset {
+    background: none;
+    border: none;
+    padding: 8px 0;
+    text-align: left;
+    font: inherit;
+    font-size: 14px;
+    color: var(--take-ink, #4b6132);
+    cursor: pointer;
+}
+
+.lpe-preset:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
