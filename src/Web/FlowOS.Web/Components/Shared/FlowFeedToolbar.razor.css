@@ -116,10 +116,29 @@
 
 .ftb-x { color: var(--sumi-4); }
 
-/* «Показати минуле» switch (#6140, canon Switch §2/§4a) — same 44px touch area / 40×22 track / 16px
-   knob geometry as StudioSettingsBody's `.ssb-sw` (component-canon §2 Switch), trailing in this plate.
-   Slot is ALWAYS rendered (§3332) — inert via :disabled rather than removed, so the plate never
-   changes height/width across cells. */
+/* «Показати минуле» switch + its visible caption (#6140/#6167, canon Switch §2/§4a) — the switch is
+   same 44px touch area / 40×22 track / 16px knob geometry as StudioSettingsBody's `.ssb-sw`
+   (component-canon §2 Switch), trailing in this plate; the caption mirrors `.ftb-icon-label`, this
+   toolbar's own established treatment for pairing a silent control with sighted-user text. Slot is
+   ALWAYS rendered (§3332) — inert via :disabled rather than removed, so the plate never changes
+   height/width across cells. */
+.ftb-sw-slot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+}
+
+/* #6167 — dims with the switch as one unit rather than the switch alone, so the label reads exactly
+   as inert as the control it names. */
+.ftb-sw-slot.inert { opacity: .6; }
+
+.ftb-sw-label {
+    font: var(--text-xs)/1 var(--sans);
+    color: var(--sumi-3);
+    white-space: nowrap;
+}
+
 .ftb-sw {
     position: relative;
     width: 44px;
@@ -156,7 +175,15 @@
 
 .ftb-sw.on::before { background: var(--take-lo); }
 .ftb-sw.on .knob { left: 23px; background: var(--take); }
-.ftb-sw:disabled { cursor: default; opacity: .6; }
+.ftb-sw:disabled { cursor: default; }
+
+/* #6167 — inert must not also read as a live "on" toggle. `ShowPast` defaults true, so on most feeds
+   (no «зараз» axis) the switch was disabled yet still fully take-coloured at 60% opacity — a
+   normal-looking, working-looking control, not a legibly inert one (the reported defect). Opacity
+   alone (`.ftb-sw-slot.inert`, above) dims; this drops the "on" tone to the same neutral track/knob a
+   never-toggled switch shows, so disabled reads as OFF regardless of the ShowPast value it ignores. */
+.ftb-sw.on:disabled::before { background: var(--paper-deep); }
+.ftb-sw.on:disabled .knob { left: 5px; background: var(--sumi-4); }
 
 @media (prefers-reduced-motion: reduce) {
     .ftb-sw::before,
