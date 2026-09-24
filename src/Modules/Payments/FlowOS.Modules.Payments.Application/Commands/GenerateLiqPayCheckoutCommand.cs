@@ -75,7 +75,7 @@ public sealed class GenerateLiqPayCheckoutHandler
         // construction (there is no LiqPay POS terminal), so no separate online/offline branch is needed
         // here the way ConnectAsync (#4337) needs one for PrivatBank's terminal.
         if (existingOrder is null && !await IsProAsync(payee, cancellationToken).ConfigureAwait(false))
-            throw new InvalidOperationException("platform.pro_required");
+            throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
 
         var credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))

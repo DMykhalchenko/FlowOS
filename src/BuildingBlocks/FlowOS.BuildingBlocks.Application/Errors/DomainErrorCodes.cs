@@ -458,4 +458,14 @@ public static class DomainErrorCodes
         public const string PathNotPublished = "enrollment.path_not_published";
         public const string AlreadyEnrolled = "enrollment.already_enrolled";
     }
+
+    public static class Platform
+    {
+        // #6173 — DEC-094 rule 3/7: an online checkout link may only be OPENED (not merely held) by a
+        // Pro payee. Was a raw string literal at four call sites (GenerateLiqPayCheckoutCommand,
+        // CreateMonobankInvoiceCommand, ProEntitlementEndpointFilter, PaymentProviderConnectionsClient),
+        // invisible to this file's own reflection-based localizer coverage guard — which is exactly how
+        // it shipped with no en/uk translation and showed a studio-admin the raw "Error: platform.pro_required".
+        public const string ProRequired = "platform.pro_required";
+    }
 }

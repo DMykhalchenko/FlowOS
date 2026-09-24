@@ -211,6 +211,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Legal.ConcurrentChange] = "Цей документ щойно змінив хтось інший. Оновіть сторінку й спробуйте ще раз.",
         [DomainErrorCodes.Legal.TranslationConflict] = "Текст цією мовою щойно змінив хтось інший. Оновіть сторінку й спробуйте ще раз.",
 
+        [DomainErrorCodes.Platform.ProRequired] = "Ця функція доступна лише на тарифі Pro.",
         [DomainErrorCodes.Subscription.PlanNotPurchasable] = "Цей план не можна придбати цим способом.",
         [DomainErrorCodes.Subscription.AlreadyExists] = "У вас уже є підписка — перевірте її стан у розділі «Підписка».",
         [DomainErrorCodes.Subscription.ProviderNotConfigured] = "Онлайн-оплата тимчасово недоступна. Спробуйте пізніше.",
@@ -422,6 +423,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Legal.ConcurrentChange] = "Someone else just changed this document. Reload the page and try again.",
         [DomainErrorCodes.Legal.TranslationConflict] = "Someone else just changed the text in this language. Reload the page and try again.",
 
+        [DomainErrorCodes.Platform.ProRequired] = "This feature is available on the Pro plan only.",
         [DomainErrorCodes.Subscription.PlanNotPurchasable] = "This plan can't be purchased this way.",
         [DomainErrorCodes.Subscription.AlreadyExists] = "You already have a subscription — check its state under «Subscription».",
         [DomainErrorCodes.Subscription.ProviderNotConfigured] = "Online payment is temporarily unavailable. Try again later.",

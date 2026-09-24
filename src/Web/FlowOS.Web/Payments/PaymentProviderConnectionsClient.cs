@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -183,7 +184,7 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
                 ? await trials.EnsureTrialAsync(new PlatformActorId(subject.Id), cancellationToken).ConfigureAwait(false)
                 : await trials.EnsureTrialAsync(new TenantId(subject.Id), cancellationToken).ConfigureAwait(false);
             if (!granted)
-                return PaymentsAdminResult.Fail("platform.pro_required");
+                return PaymentsAdminResult.Fail(DomainErrorCodes.Platform.ProRequired);
         }
 
         var handler = scope.ServiceProvider.GetRequiredService<ConnectPaymentProviderHandler>();
