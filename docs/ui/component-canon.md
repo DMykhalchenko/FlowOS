@@ -587,3 +587,9 @@ Owner ruling 2026-09-14, #5619.
   server-side gate above still resolves first and is unaffected — only the reveal waits.
 - **Wide viewport (`min-width: 768px`) reuses `InstallPrompt`'s #4972 placement change** — quiet corner
   card near the header instead of a page-spanning band, same content, same keys, one CSS breakpoint.
+- **Findability emphasis, not placement (#5992, owner ruling 2026-09-24).** Reported as reading like one
+  more feed row. Placement/prominence change was considered and declined — #5619's bottom-anchored/
+  unobtrusive/dismissible law stands. Emphasis only: background lifted one step to `--paper-2` (the
+  same "lifted by tone" treatment §6's calendar "today" cell uses), a faint `--take-glow` on the
+  banner's own line (§0 law 1 — already raised, so the glow marks existing depth rather than inventing
+  a state), and copy promoted from `--sumi-2` to `--sumi` (it is an offer, not row metadata).

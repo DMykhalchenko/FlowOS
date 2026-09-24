@@ -8,7 +8,7 @@
 | **Vocabulary** | *(system surface — not Feed / Form / Settings; same kind as `CookieConsent` §12 / `InstallPrompt` §13)* |
 | **Mockup** | `mockup.html` — **required** beside this spec |
 | **Status** | spec-done |
-| **Task** | #5619, parent epic #5590 |
+| **Task** | #5619, parent epic #5590; findability emphasis #5992 |
 
 ## What it is
 
@@ -136,6 +136,30 @@ below `InstallPrompt`'s `39`: the two are not expected to coincide in practice (
 **≥2 in-app navigations** before it is even eligible, while `PasskeyPrompt`'s entire premise is the
 **first** screen after sign-in — the earliest possible moment), but ordered defensively regardless,
 the same reasoning §13 gives for its own ordering under `CookieConsent`.
+
+## Findability emphasis (#5992)
+
+Owner feedback: the banner read as one more feed item and was hard to notice. Owner ruling
+2026-09-24 (#5992): **emphasis only, no placement change** — the bottom-anchored/unobtrusive/
+dismissible law from #5619 is unchanged; a real placement/prominence change was the alternative
+considered and explicitly declined.
+
+Two tone/line adjustments, both already-sanctioned techniques (component-canon §0), no new visual
+language:
+
+- **Background lifted from `--paper-1` to `--paper-2`** — the same "lifted by tone, never a border
+  or shadow" treatment the calendar's "today" cell already uses (component-canon §6), one step
+  further up the `--paper-deep → --paper → --paper-1 → --paper-2 → --sel/--take-lo` ladder than the
+  ordinary `--paper-1` system-surface tone `CookieConsent`/`InstallPrompt` still use.
+- **A faint `--take-glow` on the banner's own line** — permitted by §0 law 1 ("a line may carry
+  minimal glow by depth (raised → faint glow on the line)"): this element is already raised (fixed,
+  z-index 38 above feed content), so the glow marks depth already present rather than inventing a
+  new state.
+- **Copy promoted from `--sumi-2` (secondary) to `--sumi` (primary ink)** — the muted secondary tone
+  read the same as the feed's own row metadata; full-contrast ink is the copy's actual role (an
+  offer, not a caption).
+
+No change to gating, dismissal, accept routing, or the wide-viewport corner-card placement below.
 
 ## Wide-viewport placement (≥768px)
 
