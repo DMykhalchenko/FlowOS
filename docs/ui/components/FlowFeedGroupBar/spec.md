@@ -88,14 +88,14 @@ Per-facet rank order (rank 0 = centre anchor; the ring is then fanned out from i
 
 | Section | Label | Cells |
 |---|---|---|
-| `money` | «Гроші» | payments · orders · products · memberships · membership-plans · pro-upgrade |
+| `money` | «Фінанси» | payments · orders · products · memberships · membership-plans · pro-upgrade |
 | `people` | «Люди» | clients · waitlist · new-students · practitioners · notifications |
 | `classes` | «Графік» | studio · schedule · slots · bookings · spaces · host-leases |
 | `community` | «Спільнота» | discover · favorites · content · achievements |
 
 **A section label may not be a cell label**, and this is a rule rather than a matter of taste. «Заняття» was the ratified name for `classes` until the ring was driven live: that section holds the cell `slots`, which is *also* «Заняття», so the parent cell at the wrap seam, the section it returns to and one of its members were three different things wearing one word — a collision that is invisible on a flat ring and unavoidable on a two-level one, where both levels sit within a ratchet of each other. It passed the taxonomy review and every unit test; only a real click found it. So the fix is the guard (`FeedGroupLabelTests.NoSectionLabel_CollidesWithACellLabel`), and the rename to «Графік» is only what the guard demanded — **the first time it ran it demanded it twice**: the English label chosen to replace it, "Schedule", collided in turn with the `schedule` cell, in a locale nobody had opened. That second collision is the argument for the guard over the rename. One is a word; the other is the only thing that checks every label in every locale on every run.
 
-A **section's rank is derived** from its highest-ranked cell rather than kept in a second list, which is what makes the #2902 promise survive the level change with nothing to keep in sync: a host gets «Гроші» beside the anchor (rank of `payments` = 1), a teacher gets «Графік» there (rank of `schedule` = 1), from the same rank lists above. Resulting top rings — host: `Спільнота · Люди · [Актуальне] · Гроші · Графік`; teacher: `Спільнота · Люди · [Актуальне] · Графік · Гроші`.
+A **section's rank is derived** from its highest-ranked cell rather than kept in a second list, which is what makes the #2902 promise survive the level change with nothing to keep in sync: a host gets «Фінанси» beside the anchor (rank of `payments` = 1), a teacher gets «Графік» there (rank of `schedule` = 1), from the same rank lists above. Resulting top rings — host: `Спільнота · Люди · [Актуальне] · Фінанси · Графік`; teacher: `Спільнота · Люди · [Актуальне] · Графік · Фінанси`.
 
 *«Сторінки» and «Досягнення» sit in «Спільнота» on the strength of what they are about, not on evidence that each earns its own cell — whether they duplicate something is [#4831](https://github.com/DMykhalchenko/FlowOS/issues/4831), deliberately not #4800's question.*
 

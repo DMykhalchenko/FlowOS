@@ -471,7 +471,7 @@ public static class FeedGroupPolicy
     //
     // A section's rank is DERIVED from its highest-ranked cell rather than hand-maintained in a second
     // list. That is not a shortcut: it is what keeps the #2902 promise at the top level. A host lives in
-    // «Оплати», so «Гроші» must be «Актуальне»'s neighbour; a teacher lives in «Розклад», so the same
+    // «Оплати», so «Фінанси» must be «Актуальне»'s neighbour; a teacher lives in «Розклад», so the same
     // fan-out yields «Графік» there instead — from one rank list, with nothing to keep in sync.
     private static IReadOnlyList<FeedGroupPlacement> ArrangeInSections(
         IReadOnlyList<string> ids, Func<string, int> rank)
