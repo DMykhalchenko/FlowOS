@@ -147,6 +147,30 @@ items of `.ws-grid`, exactly like an ungrouped tile.
 Labels are the same resx keys the ring's own section chips already localize with
 (`FeedGroupPolicy.SectionLabelKey`: `Feed.SectionMoney/People/Classes/Community`) — no new copy.
 
+**A header hugs its OWN tiles; it does not use the same gap that separates it from a different
+group (#6164 follow-up).** `.ws-grid`'s `row-gap: 44px` is a single value applied uniformly between
+every pair of adjacent flex lines, so the shipped grid gave the space below a header (to its own
+tiles) and the space above it (from the *previous, unrelated* section's tiles) the identical 44px —
+measured live, both gaps were exactly 44px regardless of which section, with no distinguishing UA
+header/paragraph margin involved (`.ws-section-hdr` is a `<span>`, computed `margin: 0` on both
+edges before this fix). A header separating equally from its own content and from a stranger's reads
+as belonging to neither, which is the layout-level version of the readability complaint #6164 was
+filed over.
+
+**Reuses the Settings section-heading treatment (`SettingsShell.razor.css` `.ss-section`, #2908)
+rather than inventing a page-local header style**: a quiet hairline (`border-top: 1px solid
+--line-1`) above a small uppercase eyebrow (`font: 700 10px/1 var(--sans); letter-spacing: .06em;
+color: --sumi-3`), instead of the previous plain 13px serif text with no rule. The hairline itself
+*is* the "separates from a different group" signal, which is what lets the space below the header
+shrink further than a text-only header could read as tight without looking cramped: `margin-bottom:
+-38px` on `.ws-section-hdr` pulls its own tiles up to a **6px** hugging gap (matching `.ws-tile`'s
+own 5px icon-to-label gap) rather than the wider 12px a first pass used, while the 44px
+`row-gap` between ordinary tile rows — #5387's own measurement, confirmed not crowded — is
+untouched. The visually topmost section (`.ws-grid > .ws-section:last-child` — DOM-*last* under
+`wrap-reverse`, verified live: whichever section ends up DOM-last renders at the very top of the
+grid with nothing above it) carries no hairline and no top padding, matching `.ss-section:first-
+child`'s own rule that the first heading in a list needs no rule above it.
+
 ### Badges
 
 The same §6a-group count law the ring badges with — `IActiveFeedStore.GetRingCountsAsync`, keyed by
@@ -319,11 +343,23 @@ computed; where a figure appears it is a rendered measurement at the stated view
   above the viewport with no way to scroll back to it. Host's 19 tiles at 4 columns still do not fit a
   667px-tall phone and legitimately fall back — the longest grid loses the bottom-anchoring guarantee,
   and that is stated rather than hidden.
-- **Label**: single line, `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`, same rule
-  `AssistRow` titles use (#5169) — a wrapping label would change the tile's height, which is exactly
-  the row-law reasoning #5169 already established for a different component; reused here rather than
-  re-litigated. Label width is the **74px track**, i.e. 20px wider than the tile, which buys back
-  ellipses the tile-width label was spending.
+- **Label: up to 2 lines, ellipsis only past that.** `display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden` — the **74px track** stays exactly as-is (it is
+  load-bearing for `.ws-grid`'s column-count width formula and shared verbatim by the Student
+  upcoming widget's own width formula; widening it is not viable — `column-gap` is only 8px, leaving
+  ≈4px/side of slack, nowhere near enough to fit a two-word compound label). This corrects, rather
+  than reuses, the previous single-line `AssistRow` rule (#5169): that rule was measured (#6164) to
+  still truncate ordinary production copy — `Feed.GroupMembershipPlans` ("Види абонементів") renders
+  as "Види абоне…" at the 74px/11px combination the single-line rule claimed had "bought back" the
+  ellipsis. **#5169's row-height-stability concern does not transfer to this grid**: `AssistRow` is a
+  fixed-height list row, where a taller line breaks the row law; `.ws-grid` is a wrap flow with no
+  fixed row height (`row-gap: 44px` between wrap lines, not a row container with a set height,
+  #5387), so a tile's second label line is simply absorbed — no other tile's position is affected.
+  A natural word-break (space) is all this needs: every current label either fits one line or has a
+  space to wrap on (`Feed.GroupMembershipPlans` → "Види" / "абонементів"); no production label is a
+  single unbroken word wider than the track at this font, so the line-3 ellipsis is a documented
+  fallback, not something any label hits today. `.ws-grid` additionally sets `align-items: flex-start`
+  so a 2-line tile sharing a row with 1-line tiles does not stretch its neighbours' boxes.
 - No search, no toolbar — this is a scan-and-tap surface, not a filtered list.
 
 ## States
