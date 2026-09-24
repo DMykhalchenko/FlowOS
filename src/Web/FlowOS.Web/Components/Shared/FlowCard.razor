@@ -77,6 +77,18 @@
                 <span class="fc-rwhen">@_relativeDay</span>
             }
         }
+        @if (!string.IsNullOrEmpty(Item.StatusSuffix))
+        {
+            @* #6108 — a STATUS-axis cell's settled mark. NOT the eyebrow (#5948's HideEyebrow drops that
+               div whenever StudioName is constant across the cell — the ordinary single-studio student —
+               which would silently take a "· <label>" eyebrow suffix down with it; live-verified: it also
+               did NOT survive a long real studio name, which the eyebrow's own text-overflow:ellipsis
+               truncates from the right, cutting off exactly a trailing suffix). This right-side slot is
+               fixed-width, never truncated by an unrelated field's length, and free for this row kind:
+               EnrollmentFeedItem carries no capacity and no past-mark (canon §6c — a status EXISTS, it
+               does not occur and conclude), so nothing below already occupies it. *@
+            <span class="fc-status-label">@Item.StatusSuffix</span>
+        }
         @* #3081 / canon §6c — a class that has ENDED gets the completed mark INSTEAD of the occupancy,
            never beside it: capacity answers "can I still get in", a question a finished class does not
            have, and «Заброньовано» on it is a commitment in the wrong tense. The mark is a text label,

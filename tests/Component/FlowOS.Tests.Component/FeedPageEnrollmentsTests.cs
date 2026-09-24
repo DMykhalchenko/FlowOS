@@ -36,9 +36,12 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
     [Fact]
     public void EnrollmentsCell_PutsActiveAboveZaraz_AndSettledBelow()
     {
+        // #6108 code review — settledLabel is what EnrollmentsFeedSource always supplies for a non-Active
+        // status in production; omitting it here would leave these Completed fixtures shaped unlike a
+        // real row (StatusSuffix silently null) without any assertion below catching the mismatch.
         var staleActive = Item("Half-finished path", "Active", enrolledDaysAgo: 30);
-        var freshCompleted = Item("Finished path", "Completed", enrolledDaysAgo: 1, completedDaysAgo: 1);
-        var oldCompleted = Item("Old path", "Completed", enrolledDaysAgo: 10, completedDaysAgo: 5);
+        var freshCompleted = Item("Finished path", "Completed", enrolledDaysAgo: 1, completedDaysAgo: 1, settledLabel: "Завершено");
+        var oldCompleted = Item("Old path", "Completed", enrolledDaysAgo: 10, completedDaysAgo: 5, settledLabel: "Завершено");
 
         var cut = RenderFeed(new EnrollmentsOnlyFeedStore([freshCompleted, oldCompleted, staleActive]));
 
@@ -53,6 +56,31 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         // «зараз» is the boundary: the first non-Active row is the top of the settled half.
         Assert.Equal("true", rows[1].GetAttribute("data-fd-now"));
         Assert.Null(rows[0].GetAttribute("data-fd-now"));
+    }
+
+    // #6108 — the bug this closes: an Active, a Completed and a Withdrawn row read pixel-identical apart
+    // from where they sat. The status label is the fix; this asserts it actually renders, not only that
+    // the record carries the string. It lives in the row's RIGHT column (fc-status-label), not the
+    // eyebrow — an eyebrow suffix was tried first and truncated off-screen behind a long real studio
+    // name in live verification (docs/ui/components/FlowFeedItem/spec.md → Status-word marker).
+    [Fact]
+    public void EnrollmentsCell_SettledRowsCarryAStatusLabel_ActiveCarriesNone()
+    {
+        var active = Item("Half-finished path", "Active", enrolledDaysAgo: 3);
+        var completed = Item("Finished path", "Completed", enrolledDaysAgo: 10, completedDaysAgo: 1, settledLabel: "Завершено");
+        var withdrawn = Item("Dropped path", "Withdrawn", enrolledDaysAgo: 10, settledLabel: "Відкликано");
+
+        var cut = RenderFeed(new EnrollmentsOnlyFeedStore([active, completed, withdrawn]));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fd .fd-item").Count));
+
+        var activeRow = cut.FindAll(".fd .fd-item").Single(r => r.TextContent.Contains("Half-finished path"));
+        var completedRow = cut.FindAll(".fd .fd-item").Single(r => r.TextContent.Contains("Finished path"));
+        var withdrawnRow = cut.FindAll(".fd .fd-item").Single(r => r.TextContent.Contains("Dropped path"));
+
+        Assert.Empty(activeRow.QuerySelectorAll(".fc-status-label"));
+        Assert.Contains("Завершено", completedRow.QuerySelector(".fc-status-label")!.TextContent);
+        Assert.Contains("Відкликано", withdrawnRow.QuerySelector(".fc-status-label")!.TextContent);
     }
 
     [Fact]
@@ -124,12 +152,13 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
     }
 
     private static EnrollmentFeedItem Item(
-        string title, string status, int enrolledDaysAgo, int? completedDaysAgo = null) =>
+        string title, string status, int enrolledDaysAgo, int? completedDaysAgo = null, string? settledLabel = null) =>
         new(new StudentEnrollmentSummary(
             Guid.NewGuid(), "Flow Studio", Guid.NewGuid(), Guid.NewGuid(), title, status,
             DateTimeOffset.UtcNow.AddDays(-enrolledDaysAgo),
             completedDaysAgo is { } d ? DateTimeOffset.UtcNow.AddDays(-d) : null,
-            RequiredTotal: 5, RequiredComplete: 2));
+            RequiredTotal: 5, RequiredComplete: 2),
+            settledLabel);
 
     private sealed class EnrollmentsOnlyFeedStore(IReadOnlyList<EnrollmentFeedItem> items) : IActiveFeedStore
     {

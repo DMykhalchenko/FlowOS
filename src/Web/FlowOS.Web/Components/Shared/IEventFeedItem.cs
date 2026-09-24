@@ -79,4 +79,15 @@ public interface IEventFeedItem : IFeedItem
     // per-tenant collaboration join (DiscoveryFeedSource, shared by FollowedStudiosFeedSource) can
     // populate it; every other projection keeps its byte-identical eyebrow.
     bool IsGuestInstructor => false;
+
+    // #6108 — a settled-status word rendered in the RIGHT column (`fc-status-label`, next to the time),
+    // for a cell whose STATUS axis needs marking but whose eyebrow's main slot is already spoken for by
+    // a genuinely varying entity name (EnrollmentFeedItem: cross-tenant, so StudioName cannot be
+    // repurposed for status the way ContentPageFeedItem's is, #4046/DEC-081). Not an eyebrow suffix: the
+    // first implementation appended it there and live verification against a real long studio name
+    // ("Демо-стенд · перевірка бронювання") truncated it clean off via the eyebrow's own
+    // text-overflow:ellipsis — a left-column suffix is only as safe as the text ahead of it, and studio
+    // names are not bounded. Defaults null: every other projection keeps its byte-identical row, and a
+    // projection that owns this slot resolves the localized word upstream (its feed source), never here.
+    string? StatusSuffix => null;
 }

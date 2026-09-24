@@ -211,6 +211,15 @@
 /* A count is informative, not semantic — neutral, so --sumi per §6a-ink (#3577). */
 .fc-past-label--count { color: var(--sumi); }
 
+/* #6108 — a STATUS-axis cell's settled mark (EnrollmentFeedItem: Завершено/Відкликано). Plain neutral
+   text, matching «Оплати»/«Сторінки»'s own status word — no colour, same §6a-ink reasoning as the count
+   mark above: it names a fact, not a warning or a success. */
+.fc-status-label {
+    font: 600 var(--text-xs)/1 var(--sans);
+    color: var(--sumi);
+    white-space: nowrap;
+}
+
 /* #5622 — the payment mark. Paid mirrors fc-past-label--present's positive tone, Awaiting mirrors
    fc-past-label--missed's warning tone (same §6a-ink exemption: semantic ink stays semantic under a
    receded row). Membership/Refunded are neutral FACTS, not warnings — --sumi, same reasoning as
