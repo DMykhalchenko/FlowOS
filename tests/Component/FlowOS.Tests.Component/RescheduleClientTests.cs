@@ -399,6 +399,7 @@ public sealed class RescheduleClientTests
         }
 
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+        public Task<TResult> ExecuteUnderSlotCapacityLockAsync<TResult>(SlotId slotId, Func<CancellationToken, Task<TResult>> work, CancellationToken ct) => work(ct);
 
         public Task<IReadOnlyList<Booking>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Booking>> GetByClientAsync(TenantId tenantId, BookingClientId clientId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();

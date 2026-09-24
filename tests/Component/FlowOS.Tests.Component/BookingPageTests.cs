@@ -68,6 +68,19 @@ public sealed class BookingPageTests : FlowOSTestContext
         return entitlements;
     }
 
+    // #6178 — CreateBookingHandler runs its whole decision inside the slot capacity lock; an unconfigured
+    // substitute would skip that work and hand back a null booking instead of running it.
+    private static IBookingRepository PassThroughBookingRepository()
+    {
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.ExecuteUnderSlotCapacityLockAsync(
+                Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(),
+                Arg.Any<Func<CancellationToken, Task<BookingDto>>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(ci => ci.Arg<Func<CancellationToken, Task<BookingDto>>>()(ci.Arg<CancellationToken>()));
+        return bookings;
+    }
+
     // #3794 — the only services a component's @inject properties strictly need registered are the ones
     // resolved by DI at construction; a NotFound/AlreadyStarted/redirect render never calls any of the
     // Ready-state handlers, so NotSupportedException-throwing fakes are enough to prove they're never hit.
@@ -90,7 +103,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
         Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
 
-        Services.AddScoped(_ => new CreateBookingHandler(Substitute.For<IBookingRepository>()));
+        Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));
         Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
             Substitute.For<IPaymentRepository>(),
             new OrderProvisioner(Substitute.For<IOrderRepository>()),
@@ -482,7 +495,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
 
         // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.
-        Services.AddScoped(_ => new CreateBookingHandler(Substitute.For<IBookingRepository>()));
+        Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));
         Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
             Substitute.For<IPaymentRepository>(),
             new OrderProvisioner(Substitute.For<IOrderRepository>()),

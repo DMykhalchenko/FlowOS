@@ -76,21 +76,25 @@ public sealed class CreateBookingHandler
                 .ConfigureAwait(false);
         }
 
-        var duplicateActive = await _repository.HasActiveBookingForSlotAsync(
-            command.TenantId, command.ClientId, command.SlotId, cancellationToken).ConfigureAwait(false);
+        // #6178 — the count and the save it justifies must not be separable by another booker.
+        return await _repository.ExecuteUnderSlotCapacityLockAsync(command.SlotId, async ct =>
+        {
+            var duplicateActive = await _repository.HasActiveBookingForSlotAsync(
+                command.TenantId, command.ClientId, command.SlotId, ct).ConfigureAwait(false);
 
-        var confirmedCount = await _repository.CountConfirmedForSlotAsync(
-            command.TenantId, command.SlotId, cancellationToken).ConfigureAwait(false);
+            var confirmedCount = await _repository.CountConfirmedForSlotAsync(
+                command.TenantId, command.SlotId, ct).ConfigureAwait(false);
 
-        // #3106 — the membership travels the last step. It was validated above and then dropped; the
-        // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
-        // same one rather than resolving a second time against a later state of the data.
-        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed, command.BookerHasVerifiedPhone);
-        booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
+            // #3106 — the membership travels the last step. It was validated above and then dropped; the
+            // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
+            // same one rather than resolving a second time against a later state of the data.
+            var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed, command.BookerHasVerifiedPhone);
+            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
-        await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await _repository.AddAsync(booking, ct).ConfigureAwait(false);
+            await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
 
-        return BookingDto.From(booking);
+            return BookingDto.From(booking);
+        }, cancellationToken).ConfigureAwait(false);
     }
 }
