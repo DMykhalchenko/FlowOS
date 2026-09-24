@@ -567,6 +567,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefun
 // failure (#5262) — a throwing handler no longer denies the event to a co-subscriber — so registration
 // order here is no longer a correctness requirement, only reading order.
 builder.Services.AddScoped<IOutboxEventHandler, BookingHostCancellationNotificationHandler>();
+// #6126 — the notification half of epic #6122: a host-added walk-in (linked or DEC-057 surrogate) who
+// carries a phone number is a roster change the studio would not otherwise see until the class closed.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.AttendanceHostRegisteredParticipantNotificationHandler>();
 // #3699 — the race-independent twin of the handler above: fires after Order.Void's own commit and
 // re-reads settlements fresh, so it catches a payment that settled between the void's read and its
 // commit (and every other future path that voids an order), not only the cancellation-vs-callback race

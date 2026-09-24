@@ -895,6 +895,12 @@
   <data name="Notifications.Type.BookingHostCancelled.Templated" xml:space="preserve">
     <value>Скасовано запис: {Name} — «{ClassName}»</value>
   </data>
+  <data name="Notifications.Type.AttendanceHostRegisteredParticipant" xml:space="preserve">
+    <value>Ви зареєстрували учасника на своє заняття</value>
+  </data>
+  <data name="Notifications.Type.AttendanceHostRegisteredParticipant.Templated" xml:space="preserve">
+    <value>{Name} додано до заняття «{ClassName}»</value>
+  </data>
   <data name="Notifications.Type.BookingHostSeatReleased" xml:space="preserve">
     <value>Неоплачене бронювання на вашому занятті скасовано</value>
   </data>
@@ -1161,6 +1167,15 @@
   </data>
   <data name="Email.booking.host_cancelled.Body.Templated" xml:space="preserve">
     <value>Скасовано запис на заняття «{ClassName}»: {Name}. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.attendance.host_registered_participant.Subject" xml:space="preserve">
+    <value>Ви зареєстрували учасника на своє заняття</value>
+  </data>
+  <data name="Email.attendance.host_registered_participant.Body" xml:space="preserve">
+    <value>До списку учасників вашого заняття додано учасника. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.attendance.host_registered_participant.Body.Templated" xml:space="preserve">
+    <value>{Name} додано до заняття «{ClassName}». Деталі — у FlowOS.</value>
   </data>
   <data name="Email.payment.host_received.Subject" xml:space="preserve">
     <value>Надійшла оплата за ваше заняття</value>
