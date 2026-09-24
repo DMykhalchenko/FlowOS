@@ -2202,6 +2202,12 @@
   <data name="Feed.NowBehind" xml:space="preserve">
     <value>було</value>
   </data>
+  <data name="Feed.ShowPast" xml:space="preserve">
+    <value>Показати минуле</value>
+  </data>
+  <data name="Feed.HidePastFilteredEmpty" xml:space="preserve">
+    <value>Тут лише минулі події — вони приховані.</value>
+  </data>
   <data name="Feed.ToCalendar" xml:space="preserve">
     <value>У календар</value>
   </data>

@@ -268,6 +268,120 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Single(_feedFocus.Invocations["centreNow"].Single().Arguments);
     }
 
+    // #6140 — the «Показати минуле» switch is interactive only on a cell with a «зараз» axis
+    // (HasTimelineAxis), matching exactly the set FeedNowMarker (#5941) already covers.
+    [Fact]
+    public void ShowPastSwitch_IsInert_OnACellWithNoTimelineAxis()
+    {
+        // Favorites is a relationship feed (person-first) — no «зараз» axis (FeedPageTests.
+        // MixedFavoritesFeedStore's own comment: "It is a relationship cell, not a time axis").
+        Services.AddScoped<IActiveFeedStore>(_ => new MixedFavoritesFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb-sw")));
+        var sw = cut.Find(".ftb-sw");
+        Assert.True(sw.HasAttribute("disabled"));
+        Assert.Equal("true", sw.GetAttribute("aria-disabled"));
+    }
+
+    // #6140 — on a timeline cell the switch is a real, interactive control.
+    [Fact]
+    public void ShowPastSwitch_IsInteractive_OnATimelineAxisCell()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb-sw")));
+        var sw = cut.Find(".ftb-sw");
+        Assert.False(sw.HasAttribute("disabled"));
+        Assert.Null(sw.GetAttribute("aria-disabled"));
+    }
+
+    // #6140 — toggling ShowPast=false drops every row at/behind «зараз» (own predicate, composes with
+    // search — docs/ui/pages/me/feed/spec.md → *The «зараз» marker*) and suppresses FeedNowMarker
+    // entirely rather than relocating it to the list's new end (NowBoundaryIndex).
+    [Fact]
+    public void TogglingShowPast_RemovesPastRows_AndSuppressesTheNowMarker()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
+        feedPrefs.Setup<bool>("getShowPast").SetResult(true);
+        var setShowPast = feedPrefs.SetupVoid("setShowPast", _ => true);
+        setShowPast.SetVoidResult();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fd-item").Count));
+        Assert.Single(cut.FindAll(".fd-now"));
+
+        cut.Find(".ftb-sw").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
+        Assert.DoesNotContain("Recent Past", cut.Markup);
+        Assert.DoesNotContain("Week Ago", cut.Markup);
+        Assert.Contains(TimeAxisFeedStore.NowTitle, cut.Markup);
+        Assert.Contains("Far Future", cut.Markup);
+        // The FeedNowMarker divider is suppressed entirely — not merely relocated to the list's own end.
+        Assert.Empty(cut.FindAll(".fd-now"));
+        var setCalls = feedPrefs.Invocations["setShowPast"];
+        Assert.Single(setCalls);
+        Assert.Equal(false, setCalls[0].Arguments[0]);
+    }
+
+    // #6140 — hide-past-filtered-empty: a cell with ONLY past rows and ShowPast=false must not read as
+    // true-empty (page-canon §6a, #2500/#2724). Distinct message + an inline action that restores past
+    // rows, reusing the switch's own label.
+    [Fact]
+    public void HidePastFilteredEmpty_ShowsDistinctMessage_WithAnActionThatRestoresPastRows()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new ActualWithPastFeedStore(FeedRole.Student));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Contains("Finished Class", cut.Markup));
+
+        cut.Find(".ftb-sw").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-item")));
+        // Distinct from the true-empty assist barrel AND from the search-no-results message.
+        Assert.Equal("Only past events here — they're hidden.", cut.Find(".fd-empty-msg").TextContent.Trim());
+        var action = cut.Find(".fd-empty-action");
+
+        action.Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Finished Class", cut.Markup));
+    }
+
     // #2283 — switching the ring cell replaces the feed's content, so the drum re-centres on the new
     // feed's «зараз». A search keystroke or an in-place booking refresh must NOT re-centre (it would
     // yank the master out from under an open detail sheet) — covered by the single invocation above.
@@ -1107,7 +1221,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains("Інший", cut.Markup);
 
         cut.Find(".ftb-icon").Click();
-        cut.WaitForElement(".ftb-input").Input("Маргарита");
+        cut.WaitForElement(".lf-input").Input("Маргарита");
 
         // A matching query narrows the list to only the matching row.
         cut.WaitForAssertion(() =>
@@ -1116,7 +1230,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             Assert.DoesNotContain("Інший", cut.Markup);
         });
 
-        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+        cut.Find(".lf-input").Input("zzzznonexistentxyz");
 
         // A non-matching query drops every row, not the unfiltered list.
         cut.WaitForAssertion(() =>
@@ -1148,7 +1262,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains("Іван Коваль", cut.Markup);
 
         cut.Find(".ftb-icon").Click();
-        cut.WaitForElement(".ftb-input").Input("Марта");
+        cut.WaitForElement(".lf-input").Input("Марта");
 
         cut.WaitForAssertion(() =>
         {
@@ -1156,7 +1270,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             Assert.DoesNotContain("Іван Коваль", cut.Markup);
         });
 
-        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+        cut.Find(".lf-input").Input("zzzznonexistentxyz");
 
         // A non-matching query drops every row, not the unfiltered list — and must NOT show the
         // "AllWelcomed" empty message (nobody was welcomed here; the search just matched nothing).
@@ -1188,7 +1302,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains("Studio Class", cut.Markup);
 
         cut.Find(".ftb-icon").Click();
-        cut.WaitForElement(".ftb-input").Input("Studio Class");
+        cut.WaitForElement(".lf-input").Input("Studio Class");
 
         cut.WaitForAssertion(() =>
         {
@@ -1196,7 +1310,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             Assert.DoesNotContain("Followed Person", cut.Markup);
         });
 
-        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+        cut.Find(".lf-input").Input("zzzznonexistentxyz");
 
         cut.WaitForAssertion(() =>
         {
