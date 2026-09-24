@@ -52,7 +52,8 @@
 /* Shared style: icon-only button / link. Only the bell uses `.flow-hact` now — everything else
    moved into FlowAccountMenu's own popover (#2609) — so the label span it still wraps
    (`.flow-hact-lb`, kept in markup, always hidden) needs no layout of its own.
-   #6187 — fixed 44×44 box (icon centred via `.s-crest`, `wwwroot/css/app.css`), matching
+   #6187 — fixed 44×44 box (icon centred via the crest wrapper declared once in `wwwroot/css/app.css`,
+   CrestSingleSourceGuardTests), matching
    FlowHeaderSearch's `.flow-hact` and FlowAccountMenu's `.fam-trigger` exactly, so the three
    top-bar action controls share one footprint and `.flow-header-actions`' `gap: 0` reads as even
    spacing instead of three different box sizes sitting flush. */
