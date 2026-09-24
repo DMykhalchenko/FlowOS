@@ -2013,8 +2013,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
         cut.WaitForAssertion(() => Assert.Contains(clientName, cut.Markup));
-        var row = cut.FindAll("tr").First(r => r.TextContent.Contains(clientName));
-        row.QuerySelectorAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+        // #6184 — FlowClientPicker's results are washi list-rows (.fep-result) now, not FlowDataGrid <tr>s.
+        var row = cut.FindAll(".fep-result").First(r => r.TextContent.Contains(clientName));
+        row.QuerySelector(".fep-result-btn")!.Click();
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? type = null)

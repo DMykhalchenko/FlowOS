@@ -373,6 +373,55 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Ірина", cut.Find(".flow-client-picker").TextContent));
     }
 
+    // #6184 — AddParticipantFromClient used to leave `_model` untouched after a successful booking, so
+    // «Вільно X з N» kept showing the pre-add count until an unrelated reload happened to run. It must
+    // re-fetch (LoadAsync) the same way every other mutation in EventDetail already does.
+    [Fact]
+    public async Task AddParticipantFromClient_RefreshesCapacityCounter()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        // The base class's own event-detail-step-scroll.js setup (FlowOSTestContext) never chains
+        // .SetVoidResult(), so it hangs on any invocation a later WaitForAssertion actually surfaces —
+        // masked in every other test here because none polls again after the step opens. This test polls
+        // twice more (after the pick), so it needs its own completed handle (last registration wins).
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+
+        var before = new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null);
+        var after = before with { Booked = 5 };
+        var fakeClient = new FakeEventDetailClient(before) { AdvanceModelAfterCall = (AfterCall: 2, Model: after) };
+        Services.AddScoped<IEventDetailClient>(_ => fakeClient);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var client = new ClientDto(Guid.NewGuid(), "Ірина", "Коваль", "irina@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
+        var crmClient = new FakeCrmAdminClient();
+        crmClient.ClientsByTenant[tenantId] = [client];
+        Services.AddScoped<FlowOS.Web.CRM.ICrmAdminClient>(_ => crmClient);
+        Services.AddScoped<FlowOS.Web.Booking.IBookingAdminClient>(_ => new FakeBookingAdminClient());
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add participant"));
+        var key = dock.Current!.Keys!.Single(k => k.Label == "Add participant");
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        var picker = cut.WaitForElement(".flow-client-picker");
+        await cut.InvokeAsync(() => picker.QuerySelector("button")!.Click());
+        cut.WaitForAssertion(() => Assert.Contains("Ірина", cut.Find(".flow-client-picker").TextContent));
+
+        var pick = cut.Find(".flow-client-picker .fep-result-btn");
+        await cut.InvokeAsync(() => pick.Click());
+
+        cut.WaitForAssertion(() => Assert.True(fakeClient.GetAsyncCallCount >= 2, "AddParticipantFromClient must re-fetch the model (LoadAsync), not just notify the parent"));
+        cut.WaitForAssertion(() => Assert.Contains("3 of 8 available", cut.Markup));
+    }
+
     private sealed class FakeCrmAdminClient : FlowOS.Web.CRM.ICrmAdminClient
     {
         public Dictionary<Guid, IReadOnlyList<ClientDto>> ClientsByTenant { get; } = [];
@@ -1464,7 +1513,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // fixture keep its cancel key and hide the gate this suite is meant to exercise.
         public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
 
-        private readonly EventDetailViewModel? _model;
+        // #6184 — mutable (not readonly) so a test can simulate the server-side model changing between
+        // GetAsync calls, e.g. after a booking is created, the same way a real re-fetch would observe it.
+        private EventDetailViewModel? _model;
+        public int GetAsyncCallCount { get; private set; }
         private readonly Guid? _myBooking;
         private readonly bool _hasMembership;
         private readonly bool _trialEligible;
@@ -1507,7 +1559,18 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             _model = model; _myBooking = myBooking; _hasMembership = hasMembership; _trialEligible = trialEligible;
             _myBookingIsTrial = myBookingIsTrial; _hasCalendarConflict = hasCalendarConflict; _trialIsDiscounted = trialIsDiscounted;
         }
-        public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
+        /// <summary>Test hook (#6184): the fake advances its own capacity fields after `n` calls to
+        /// GetAsync, so a test can assert the caller re-fetched rather than trusting a stale in-memory
+        /// count.</summary>
+        public (int AfterCall, EventDetailViewModel Model)? AdvanceModelAfterCall { get; set; }
+
+        public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct)
+        {
+            GetAsyncCallCount++;
+            if (AdvanceModelAfterCall is { } advance && GetAsyncCallCount == advance.AfterCall)
+                _model = advance.Model;
+            return Task.FromResult(_model);
+        }
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
         {
             Registered = true;

@@ -1659,6 +1659,56 @@ a {
     }
 }
 
+/* FlowEntityPicker result rows (#6184) — washi list-rows for the ItemTemplate path, replacing the
+   FlowDataGrid table for callers that migrated. Lines and tone, not a table (component-canon §0 law
+   3): hairline-separated rows, no cell borders, no header. Same rhythm/tokens as FlowParticipants'
+   own .fp-row directly below this picker in EventDetail, so the two lists read as one language. */
+.fep-results {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+}
+
+.fep-result {
+    border-bottom: 1px solid var(--line-1, rgba(42, 38, 32, .18));
+}
+
+.fep-result:last-child {
+    border-bottom: none;
+}
+
+.fep-result-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 2px;
+    border: none;
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .fep-result-btn:hover {
+        background: var(--paper-2, #f3ecdd);
+    }
+}
+
+.fep-result-name {
+    font-size: var(--text-sm, 14px);
+    font-weight: 700;
+    color: var(--sumi, #2a2620);
+}
+
+.fep-result-contact {
+    font-size: 11px;
+    color: var(--sumi-3, #6a6153);
+}
+
 /* Order line items: product name grows, a narrow qty field, a quiet remove — one row per product. */
 .flow-line-items {
     display: flex;
