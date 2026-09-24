@@ -75,6 +75,18 @@ precedent for a link opened from a message hours later. `INV-PRIV-003` enforces 
 at the download endpoint — ADR-0011 §3's lesson, that an access rule checked only at the edge holds
 exactly until a second caller appears.
 
+**The link in the email routes to a landing page, not straight to the archive (#6165).** The notification
+still carries `/privacy/export/{packageId}?token=…`, but that first GET no longer touches the aggregate
+or the store — it renders a self-redirecting page and defers the actual consuming request to
+`/privacy/export/{packageId}/download`. This exists because enterprise mail gateways (Safe Links,
+Proofpoint and similar) prefetch every link an HTML email carries to scan it, as a bare GET with no
+script execution, before the recipient opens the message; against the old single-hop endpoint that
+prefetch silently spent a real one of the five uses — sometimes twice over, since the same tokenised
+link appears both as the email's CTA button and, auto-linkified, in its plain-text body — so the
+recipient's own first click could already find the link exhausted. A scanner that only fetches and
+inspects the landing page's HTML never triggers the redirect script, so it spends nothing; a real
+browser executes it immediately, so the person's own experience is unchanged.
+
 **What "delivered" means — the notification was sent, not opened.** `RecordDelivered` (raised as
 `DataExportPackageDelivered`, `INV-PRIV-002`: unreachable before `Built`) fires when the notification
 transport carrying the link is *accepted*, and that event is what completes the `PrivacyRequest`

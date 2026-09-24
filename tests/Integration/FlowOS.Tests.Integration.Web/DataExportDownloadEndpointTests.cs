@@ -13,8 +13,10 @@ using Xunit;
 namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
-/// #4619 — the security contract of <c>GET /privacy/export/{packageId}</c>: the token is the credential,
-/// the aggregate is what judges it, and every refusal is one flat 404.
+/// #4619/#6165 — the security contract of <c>GET /privacy/export/{packageId}</c> (landing) and
+/// <c>GET /privacy/export/{packageId}/download</c> (the actual handover): the token is the credential,
+/// the aggregate is what judges it, every refusal from <c>/download</c> is one flat 404, and the landing
+/// page a mail-scanner prefetches never spends a use.
 /// </summary>
 /// <remarks>
 /// <para>Driven through the real HTTP pipeline rather than against the handler, because half of what is
@@ -61,7 +63,7 @@ public sealed class DataExportDownloadEndpointTests : IDisposable
         return (package.Id, token);
     }
 
-    private async Task<HttpResponseMessage> GetAsync(DataExportPackageId id, string? token)
+    private async Task<HttpResponseMessage> GetLandingAsync(DataExportPackageId id, string? token)
     {
         var path = $"/privacy/export/{id.Value}";
         if (token is not null)
@@ -76,12 +78,23 @@ public sealed class DataExportDownloadEndpointTests : IDisposable
         return response;
     }
 
+    private async Task<HttpResponseMessage> GetDownloadAsync(DataExportPackageId id, string? token)
+    {
+        var path = $"/privacy/export/{id.Value}/download";
+        if (token is not null)
+            path += $"?token={Uri.EscapeDataString(token)}";
+
+        var response = await _client.GetAsync(path);
+        await response.Content.LoadIntoBufferAsync();
+        return response;
+    }
+
     [Fact]
     public async Task TheHolderOfTheToken_GetsTheArchive_WithoutSigningIn()
     {
         var (id, token) = Seed(DateTimeOffset.UtcNow);
 
-        var response = await GetAsync(id, token);
+        var response = await GetDownloadAsync(id, token);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/zip", response.Content.Headers.ContentType?.MediaType);
@@ -94,7 +107,7 @@ public sealed class DataExportDownloadEndpointTests : IDisposable
         // Issued long enough ago that the ruled seven-day window has closed.
         var (id, token) = Seed(DateTimeOffset.UtcNow.AddDays(-30));
 
-        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(id, token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await GetDownloadAsync(id, token)).StatusCode);
     }
 
     [Fact]
@@ -103,10 +116,10 @@ public sealed class DataExportDownloadEndpointTests : IDisposable
         var (id, token) = Seed(DateTimeOffset.UtcNow);
 
         for (var use = 1; use <= DataExportDeliveryLink.UseBudget; use++)
-            Assert.Equal(HttpStatusCode.OK, (await GetAsync(id, token)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await GetDownloadAsync(id, token)).StatusCode);
 
         // The budget is a budget, not a suggestion: the same token, still inside its window, stops working.
-        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(id, token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await GetDownloadAsync(id, token)).StatusCode);
     }
 
     [Fact]
@@ -114,21 +127,21 @@ public sealed class DataExportDownloadEndpointTests : IDisposable
     {
         var (id, token) = Seed(DateTimeOffset.UtcNow);
 
-        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(id, DataExportLinkToken.Generate())).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await GetDownloadAsync(id, DataExportLinkToken.Generate())).StatusCode);
 
         // The real holder is unaffected — a guesser must not be able to burn somebody else's budget.
-        Assert.Equal(HttpStatusCode.OK, (await GetAsync(id, token)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await GetDownloadAsync(id, token)).StatusCode);
     }
 
     [Fact]
     public async Task NoTokenAtAll_Gets404() =>
-        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(Seed(DateTimeOffset.UtcNow).Id, token: null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await GetLandingAsync(Seed(DateTimeOffset.UtcNow).Id, token: null)).StatusCode);
 
     [Fact]
     public async Task AnUnknownPackage_Gets404_TheSameWayAWrongTokenDoes() =>
         Assert.Equal(
             HttpStatusCode.NotFound,
-            (await GetAsync(DataExportPackageId.New(), DataExportLinkToken.Generate())).StatusCode);
+            (await GetDownloadAsync(DataExportPackageId.New(), DataExportLinkToken.Generate())).StatusCode);
 
     // The store lost the object the link verifies against. A 404 rather than a 500: the person is told the
     // same thing either way, and the operator learns it from the warning the endpoint logs.
@@ -138,7 +151,42 @@ public sealed class DataExportDownloadEndpointTests : IDisposable
         var (id, token) = Seed(DateTimeOffset.UtcNow);
         _store.Clear();
 
-        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(id, token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await GetDownloadAsync(id, token)).StatusCode);
+    }
+
+    // #6165 — the bug itself: a mail gateway's link-scanner prefetches the landing URL from the rendered
+    // email as a bare GET. The old single-hop endpoint spent a real use on that fetch, so the recipient's
+    // own first click could already find the link exhausted. The landing page must never touch the
+    // aggregate, so any number of prefetches leave the download route's own budget untouched.
+    [Fact]
+    public async Task PrefetchingTheLandingPage_SpendsNothing_EvenRepeatedly()
+    {
+        var (id, token) = Seed(DateTimeOffset.UtcNow);
+
+        for (var prefetch = 0; prefetch < 10; prefetch++)
+        {
+            var landing = await GetLandingAsync(id, token);
+            Assert.Equal(HttpStatusCode.OK, landing.StatusCode);
+            Assert.Equal("text/html", landing.Content.Headers.ContentType?.MediaType);
+        }
+
+        // The full budget is still there for the person's actual click.
+        for (var use = 1; use <= DataExportDeliveryLink.UseBudget; use++)
+            Assert.Equal(HttpStatusCode.OK, (await GetDownloadAsync(id, token)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await GetDownloadAsync(id, token)).StatusCode);
+    }
+
+    // The landing page's own job is only to route to /download — it renders even for a token that will
+    // turn out wrong, since the aggregate never sees it at this stage. Flatness lives at /download.
+    [Fact]
+    public async Task TheLandingPage_RendersEvenForAWrongToken_BecauseItNeverAsksTheAggregate()
+    {
+        var id = Seed(DateTimeOffset.UtcNow).Id;
+
+        var landing = await GetLandingAsync(id, DataExportLinkToken.Generate());
+
+        Assert.Equal(HttpStatusCode.OK, landing.StatusCode);
     }
 
     private sealed class FakeDataExportPackages : IDataExportPackageRepository
