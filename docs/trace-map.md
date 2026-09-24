@@ -256,6 +256,7 @@ defeat provenance.
 | `ui/blueprints/calendar-hoteling-spec.md` | TRC-UI-CALENDAR-001 | Admin calendar and hoteling tiles |
 | `ui/component-catalog.md` | TRC-UI-BLUEPRINT-001 | Component catalog |
 | `ui/pages/admin/content/spec.md` | TRC-UI-CONTENT-HUB-001 | Content hub UX blueprint |
+| `ui/pages/admin/learning-paths/spec.md` | TRC-UI-LP-TEMPLATES-001 | Learning path editor — example-template starter picker |
 | `ui/blueprints/cross-channel-experience.md` | TRC-CROSS-CHANNEL-UX-001 | Cross-channel experience |
 | `ui/contracts/data-access-patterns.md` | TRC-UI-BLUEPRINT-001 | Data access patterns (UI layer) |
 | `ui/components/DisciplineChips/spec.md` | TRC-UI-DISCIPLINE-SELECTION-001 | Discipline-selection UI (chips/rows/dropdown-multiselect unification) |

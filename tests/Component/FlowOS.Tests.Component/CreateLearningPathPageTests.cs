@@ -101,6 +101,69 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Should_Show_Preset_Picker_When_Zero_Steps_In_Create_Mode()
+    {
+        var cut = RenderPage();
+
+        Assert.NotEmpty(cut.FindAll("button.lpe-preset"));
+        Assert.Contains("Welcome series", cut.Markup);
+    }
+
+    [Fact]
+    public void Should_Hide_Preset_Picker_Once_A_Step_Exists()
+    {
+        var cut = RenderPage();
+
+        cut.Find("button:contains('Add step')").Click();
+
+        Assert.Empty(cut.FindAll("button.lpe-preset"));
+    }
+
+    [Fact]
+    public void Should_Hide_Preset_Picker_In_Edit_Mode_Even_With_Zero_Steps()
+    {
+        var pathId = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(pathId, []);
+
+        var cut = RenderEditPage(pathId);
+
+        Assert.Empty(cut.FindAll("button.lpe-preset"));
+    }
+
+    [Fact]
+    public void Should_Create_Path_And_Add_Preset_Steps_On_Preset_Selection()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
+        cut.Find("input[name=lp-slug]").Change("yoga-for-beginners");
+        cut.Find("button:contains('Onboarding + assessment')").Click();
+
+        Assert.True(_learningPathClient.Created);
+        Assert.Equal(4, _learningPathClient.AddedSteps.Count);
+        Assert.Equal(
+            ["Introductory material", "Practice", "Final assessment", "Additional materials"],
+            _learningPathClient.AddedSteps.Select(s => s.Title));
+        Assert.Equal(
+            [true, true, true, false],
+            _learningPathClient.AddedSteps.Select(s => s.IsRequired));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.Contains($"/admin/learning-paths/{_learningPathClient.LastCreatedId}", nav.Uri);
+    }
+
+    [Fact]
+    public void Should_Not_Fire_Preset_When_Title_Missing()
+    {
+        var cut = RenderPage();
+
+        cut.Find("button:contains('Single module')").Click();
+
+        Assert.False(_learningPathClient.Created);
+        Assert.Contains("Title is required", cut.Markup);
+    }
+
+    [Fact]
     public void Should_Remove_Step_Via_Save_In_Edit_Mode()
     {
         var pathId = Guid.NewGuid();
