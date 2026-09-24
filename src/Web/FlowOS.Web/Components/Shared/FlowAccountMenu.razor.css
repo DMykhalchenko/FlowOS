@@ -12,10 +12,14 @@
     justify-content: center;
     background: none;
     border: none;
-    /* 8px, not 4px — it absorbs exactly the 8px the crest below gave up, so the trigger's overall
-       footprint stays 40px and #2691's "the header layout doesn't shift" still holds. The padding is
-       also the press target, which grew rather than shrank. */
-    padding: 8px;
+    /* #6187 — fixed 44×44, not a padding-derived footprint: matches the bell (`.flow-hact`,
+       MainLayout.razor.css) and the search toggle (`.flow-hact`, FlowHeaderSearch.razor.css) exactly,
+       so the three top-bar action controls share one box and `.flow-header-actions`' `gap: 0` reads as
+       even spacing. This is a widening from the 40×40 #4839 tuned to preserve the old FlowAvatar
+       footprint — that footprint had no reason to match a search icon #6172 hadn't added yet. */
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border-radius: 999px;
     cursor: pointer;
     transition: background .15s;
