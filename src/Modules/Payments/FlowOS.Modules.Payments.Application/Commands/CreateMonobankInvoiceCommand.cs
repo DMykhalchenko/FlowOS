@@ -61,7 +61,7 @@ public sealed class CreateMonobankInvoiceHandler
         var existingOrder = await _orders.FindAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
         var payee = existingOrder?.Payee ?? ConnectionOwner.Studio(command.TenantId);
         if (existingOrder is null && !await IsProAsync(payee, cancellationToken).ConfigureAwait(false))
-            throw new InvalidOperationException("platform.pro_required");
+            throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
 
         var order = await _orders
             // #4544 — an order that already exists keeps the payee it was created with (the event's owner,

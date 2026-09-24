@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Web.Admin;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -35,7 +36,7 @@ public sealed class ProEntitlementEndpointFilter : IEndpointFilter
         {
             var trials = http.RequestServices.GetRequiredService<IProTrialGrantService>();
             if (!await trials.EnsureTrialAsync(tenantId, http.RequestAborted).ConfigureAwait(false))
-                return Results.Json(new { error = "platform.pro_required" }, statusCode: StatusCodes.Status403Forbidden);
+                return Results.Json(new { error = DomainErrorCodes.Platform.ProRequired }, statusCode: StatusCodes.Status403Forbidden);
         }
 
         return await next(context).ConfigureAwait(false);
