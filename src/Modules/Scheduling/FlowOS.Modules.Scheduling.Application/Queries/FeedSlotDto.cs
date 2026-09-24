@@ -20,4 +20,10 @@ public sealed record FeedSlotDto(
     // carried the display NAME only, so every row this DTO feeds drew the monogram fallback while the
     // same teacher rendered their photo one feed-cell away in «Обране», which resolves faces itself.
     // Null when the slot has no instructor or the instructor record is not linked to an actor.
-    Guid? InstructorActorId = null);
+    Guid? InstructorActorId = null,
+    // #6139 — the CLASS's own discipline taxonomy slug (ScheduleSlot.Discipline), so the Web layer can
+    // colour the row's accent from the event being shown rather than from whoever teaches it. The two
+    // are different subjects (component-canon §6/§7) and were being conflated: this DTO never carried
+    // the slot's own discipline, so every row fed by it fell to FlowCard's stable-hash colour fallback
+    // instead of a real one. Null when the slot has no discipline set.
+    string? Discipline = null);

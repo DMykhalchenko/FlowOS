@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Commands;
@@ -140,6 +141,9 @@ public sealed class StudentClient : IStudentClient
         // whose photo the discovery feed renders one cell away. Batched: one query for every face in the
         // feed, not one per row (#2681). Only people who HAVE a face come back — a missing key is «no
         // photo», which FlowCard renders as the initial-letter fallback.
+        // #6139 — the row's accent must come from the CLASS's own discipline, not the teacher's; the taxonomy
+        // resolves the slug GetStudentFeedQuery now carries into the element FlowCard colours the row with.
+        var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>();
         var personAvatar = scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>();
         var faces = await personAvatar
             .GetManyAsync(
@@ -161,6 +165,9 @@ public sealed class StudentClient : IStudentClient
             // A bare media ref, not a URL — FlowCard builds /media/{ref} itself (#3328).
             InstructorPhotoUrl: s.InstructorActorId is { } aid && faces.TryGetValue(aid, out var avatarRef)
                 ? avatarRef
+                : null,
+            DisciplineElement: s.Discipline is { Length: > 0 } d && taxonomy.TryGetElement(d, out var el)
+                ? el
                 : null)).ToList();
     }
 }

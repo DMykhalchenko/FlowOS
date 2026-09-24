@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -143,6 +144,7 @@ public sealed class DiscoveryFeedSourceGuestInstructorTests
         services.AddScoped<GetPublicOpenSlotsHandler>();
         services.AddScoped<GetOwnPractitionerProfileHandler>();
         services.AddScoped<GetCollaborationsByActorHandler>();
+        services.AddScoped(_ => Substitute.For<IDisciplineTaxonomyReader>());
         await using var provider = services.BuildServiceProvider();
 
         var source = new DiscoveryFeedSource(

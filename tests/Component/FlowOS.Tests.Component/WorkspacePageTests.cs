@@ -178,7 +178,8 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
     private static DiscoverySlotFeedItemDto Slot(string title) => new(
         Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-        "Студія", "studio", "Олена", 12, "wood", null);
+        "Студія", "studio", "Олена", 12,
+        AccentElementSlug: "wood", InstructorElement: null, InstructorAvatarRef: null);
 
     private static IReadOnlyList<string?> TileHrefs(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>

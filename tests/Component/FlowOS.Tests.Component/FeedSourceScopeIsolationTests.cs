@@ -141,6 +141,7 @@ public sealed class FeedSourceScopeIsolationTests
         services.AddScoped(_ => Substitute.For<ITenantRepository>());
         services.AddScoped(_ => Substitute.For<IHallRepository>());
         services.AddScoped(_ => Substitute.For<IPersonAvatarClient>());
+        services.AddScoped(_ => Substitute.For<IDisciplineTaxonomyReader>());
         services.AddScoped<GetHostFeedHandler>();
         return services.BuildServiceProvider();
     }
@@ -154,6 +155,7 @@ public sealed class FeedSourceScopeIsolationTests
         services.AddScoped(_ => Substitute.For<IHallRepository>());
         services.AddScoped(_ => Substitute.For<IPractitionerProfileRepository>());
         services.AddScoped(_ => Substitute.For<IStudioCollaborationRepository>());
+        services.AddScoped(_ => Substitute.For<IDisciplineTaxonomyReader>());
         services.AddScoped<GetPublicOpenSlotsHandler>();
         services.AddScoped<GetOwnPractitionerProfileHandler>();
         services.AddScoped<GetCollaborationsByActorHandler>();
