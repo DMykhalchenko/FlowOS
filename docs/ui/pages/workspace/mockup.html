@@ -64,7 +64,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
    tile in the BOTTOM row, next to the dock, and stacks later rows upward; the last
    partial row lands on top and stays left-aligned. */
 .grid{
-  display:flex;flex-wrap:wrap-reverse;justify-content:flex-start;
+  display:flex;flex-wrap:wrap-reverse;justify-content:flex-start;align-items:flex-start;
   column-gap:8px;row-gap:44px;
   width:calc(var(--cols) * 74px + (var(--cols) - 1) * 8px);
   margin:0 auto;
@@ -92,8 +92,12 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 }
 .sq svg{width:32px;height:32px;stroke:var(--sumi-2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
 
+/* 2-line clamp, ellipsis only past that (#6164) — the 74px track stays fixed (load-bearing for
+   .grid's column-count width formula); a single-line/nowrap rule here still truncated ordinary
+   production copy ("Види абонементів" → "Види абоне…"), and this wrap flow has no fixed row height
+   for a second line to violate. */
 .lbl{font-size:11px;color:var(--sumi-2);text-align:center;line-height:1.25;
-  width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 
 /* count badge — quiet, no colour beyond ink (the monochrome rule extends to badges too) */
 .tile.has-badge .sq{position:relative;}

@@ -319,11 +319,23 @@ computed; where a figure appears it is a rendered measurement at the stated view
   above the viewport with no way to scroll back to it. Host's 19 tiles at 4 columns still do not fit a
   667px-tall phone and legitimately fall back — the longest grid loses the bottom-anchoring guarantee,
   and that is stated rather than hidden.
-- **Label**: single line, `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`, same rule
-  `AssistRow` titles use (#5169) — a wrapping label would change the tile's height, which is exactly
-  the row-law reasoning #5169 already established for a different component; reused here rather than
-  re-litigated. Label width is the **74px track**, i.e. 20px wider than the tile, which buys back
-  ellipses the tile-width label was spending.
+- **Label: up to 2 lines, ellipsis only past that.** `display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden` — the **74px track** stays exactly as-is (it is
+  load-bearing for `.ws-grid`'s column-count width formula and shared verbatim by the Student
+  upcoming widget's own width formula; widening it is not viable — `column-gap` is only 8px, leaving
+  ≈4px/side of slack, nowhere near enough to fit a two-word compound label). This corrects, rather
+  than reuses, the previous single-line `AssistRow` rule (#5169): that rule was measured (#6164) to
+  still truncate ordinary production copy — `Feed.GroupMembershipPlans` ("Види абонементів") renders
+  as "Види абоне…" at the 74px/11px combination the single-line rule claimed had "bought back" the
+  ellipsis. **#5169's row-height-stability concern does not transfer to this grid**: `AssistRow` is a
+  fixed-height list row, where a taller line breaks the row law; `.ws-grid` is a wrap flow with no
+  fixed row height (`row-gap: 44px` between wrap lines, not a row container with a set height,
+  #5387), so a tile's second label line is simply absorbed — no other tile's position is affected.
+  A natural word-break (space) is all this needs: every current label either fits one line or has a
+  space to wrap on (`Feed.GroupMembershipPlans` → "Види" / "абонементів"); no production label is a
+  single unbroken word wider than the track at this font, so the line-3 ellipsis is a documented
+  fallback, not something any label hits today. `.ws-grid` additionally sets `align-items: flex-start`
+  so a 2-line tile sharing a row with 1-line tiles does not stretch its neighbours' boxes.
 - No search, no toolbar — this is a scan-and-tap surface, not a filtered list.
 
 ## States
