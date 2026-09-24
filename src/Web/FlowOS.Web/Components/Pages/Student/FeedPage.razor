@@ -65,11 +65,10 @@
     {
         <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" AnchorId="@FeedGroupPolicy.ActualId" OnActivate="ActivateAsync" />
     }
-    @if (ShowSearch)
+    @if (ShowPlate)
     {
-        <FlowFeedToolbar SearchText="@_query" OnSearch="OnSearch"
-                          ShowPast="@_showPast" OnShowPastChanged="OnShowPastChanged"
-                          HasTimelineAxis="@HasTimelineAxis" />
+        <FlowFeedToolbar Period="@_period" OnPeriodChanged="OnPeriodChanged"
+                          HasTimelineAxis="@(HasTimelineAxis && !Searching)" />
     }
 
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
@@ -160,11 +159,9 @@
         }
         else
         {
-            @* Search moved to the shell header (#3299 — full-width, above the master-detail split; see the
-               ShowSearch gate). It is NOT count-gated: the plate is part of the pinned header, so it
-               renders in every cell and every state once an actor is resolved (#3332 — see ShowSearch for
-               why, and #5593 for the deferred question of bringing the gate back). It
-               no longer carries «Створити» (#2497) — that opened its own scrim+sheet inside the master, the
+            @* The plate under the ring sits in the shell header (#3299 — full-width, above the master-detail
+               split; see the ShowPlate gate), in every cell and state (#3332). The search it used to hold
+               lives in the top-bar since #6172. It no longer carries «Створити» (#2497) — that opened its own scrim+sheet inside the master, the
                stacking trap §6b now forbids; the law-abiding assist row below is the one create affordance. *@
             @if (_active?.AllowsCreate == true)
             {
@@ -1061,14 +1058,14 @@
             }
             else if (Visible.Count == 0)
             {
-                @* #6140 — hide-past-filtered-empty: not Searching, so with _items.Count > 0 (the outer
-                   branch above) the only thing that can have emptied Visible here is ShowPast=false —
-                   the cell has only past rows and they're hidden. Must not read as true-empty
-                   (page-canon §6a, #2500/#2724). Inline action reuses the switch's own label. *@
+                @* #6172 — period-filtered-empty: not Searching, so with _items.Count > 0 (the outer branch
+                   above) the only thing that can have emptied Visible here is a narrower period than «Усе».
+                   Must not read as true-empty (page-canon §6a, #2500/#2724 — a filtered cell names its
+                   filter when it comes up empty). The action reuses the «Усе» segment's own label. *@
                 <div class="fd-empty">
-                    <p class="fd-empty-msg">@Localizer["Feed.HidePastFilteredEmpty"]</p>
-                    <button type="button" class="fd-empty-action" @onclick="@(() => OnShowPastChanged(true))">
-                        @Localizer["Feed.ShowPast"]
+                    <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                    <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                        @Localizer["Feed.PeriodAll"]
                     </button>
                 </div>
             }
@@ -1309,6 +1306,17 @@
     [SupplyParameterFromQuery(Name = "client")]
     public Guid? RequestedClient { get; set; }
 
+    // #6172 — the header search's hand-off: «усі ›» on a cell's results opens /me/feed?group=<cell>&q=<text>,
+    // and the cell must open already filtered the way the search found it. The feed has no search box of
+    // its own any more, so this is the only way a filter reaches it.
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? RequestedQuery { get; set; }
+
+    // Which ?group=/?q= pair was last honoured. The page stays mounted when the header search navigates
+    // to it from the feed itself, so a changed pair must be applied on a parameter change too — not only
+    // when the actor changes, which is all OnParametersSetAsync used to react to.
+    private (string? Group, string? Query) _honouredRequest;
+
     private PlatformActorId? _actorId;
     private TenantId? _tenantId;
     private bool _initialized;
@@ -1396,10 +1404,10 @@
     private EnrollmentFeedItem? _selectedEnrollment;
     private string _query = string.Empty;
 
-    // #6140 — «Показати минуле». Default true (past rows shown) until the cookie-persisted preference
-    // loads on first render (wwwroot/js/feed-prefs.js, same mechanism as flowos-theme) — see
-    // OnAfterRenderAsync below.
-    private bool _showPast = true;
+    // #6172 — the period scope, absorbing #6140's «Показати минуле». Default All (every row, past included
+    // — what ShowPast=true showed) until the cookie-persisted choice loads on first render
+    // (wwwroot/js/feed-prefs.js, same mechanism as flowos-theme) — see OnAfterRenderAsync below.
+    private FeedPeriod _period = FeedPeriod.All;
     private IJSObjectReference? _feedPrefsModule;
 
     // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
@@ -1411,37 +1419,18 @@
     private Guid? _nowItemId;
     private bool _centrePending;
 
-    // «Оплати» window (#2479): 90 days back by default. The operator narrows it by date rather than
-    // paging an unbounded table (page-canon §6 date-window law). A payment older than the window is not
-    // lost — it is outside the span you asked for, the same way Актуальне's past week is.
-    private const int PaymentsWindowDays = 90;
-    private const int AchievementsWindowDays = 90;
-    private const int WaitlistWindowDays = 90;
-
-    // «Клієнти» (#2540) — a year. Longer than the other cells on purpose: a relationship is not an event
-    // that settles in a quarter, and «who joined this year» is a question a studio actually asks. The
-    // window is what keeps the roster honest at the scale page-canon §6 names ("thousands of clients") —
-    // it is a span, not a page counter, and it is why the cell never becomes the unbounded drum the epic
-    // forbids. Older relationships are not lost: they are outside the span you asked for, exactly as
-    // Актуальне's past week is.
-    private const int ClientsWindowDays = 365;
-
     // A pending payment is the operator's next move (Accept); anything else has already settled.
     private static bool IsPending(IEventFeedItem item) =>
         item is PaymentFeedItem p && string.Equals(p.Payment.Status, "Pending", StringComparison.OrdinalIgnoreCase);
 
-    // The search is part of the PINNED HEADER, so its presence is a geometry decision, not a content one
-    // (Smith, 2026-07-28, #3332). It used to be count-gated at ≥8 items — "a short feed you can take in at
-    // a glance needs no search" — which is true about the search and wrong about the header: the pinned
-    // stack measured 157px in a busy cell and 109px in a quiet one, so switching cells moved the whole feed
-    // by 48px. A ring exists so that changing cells changes the content and nothing else. So the gate is
-    // gone: the search renders whenever an actor is resolved — every cell, every state, including empty and
-    // error, where an inert search costs nothing and a re-appearing 48px plate would cost the whole rule.
-    // (The «в календар» terminus keeps its own count-gate — it scrolls with the content and moves nothing
-    // that is pinned.) Whether the gate should come back is open and deferred by the owner 2026-09-14
-    // (#5593); if it ever does, it must reserve this plate's height and render it inert rather than remove
-    // it, or #3332's 48px jump returns. component-canon.md §6a states the same rule.
-    private bool ShowSearch => _actorId is not null;
+    // The plate under the ring is part of the PINNED HEADER, so its presence is a geometry decision, not a
+    // content one (Smith, 2026-07-28, #3332): it renders whenever an actor is resolved — every cell, every
+    // state — because a plate that comes and goes moves the whole feed by its height, and a ring exists so
+    // that changing cells changes the content and nothing else. It held the search until #6172 moved the
+    // search into the top-bar; it now holds the period scope on a timeline cell and nothing elsewhere, at
+    // the same height either way (owner, 2026-09-24: an empty plate, not an inert control). With the
+    // search out of the pinned stack, #5593's deferred count-gate question has no subject left.
+    private bool ShowPlate => _actorId is not null;
     // The «в календар» terminus only appears once the feed is long enough that the jump earns its
     // place — a short, fully-visible list needs no forward cap (#2244, Smith 2026-07-08).
     private const int CalendarTerminusThreshold = 15;
@@ -1512,35 +1501,38 @@
 
     private bool Searching => !string.IsNullOrWhiteSpace(_query);
 
-    // #6140 — Актуальне + the teacher/host commitment feeds (the same set FeedNowMarker (#5941)
-    // already covers) are the only cells with a «зараз» axis, hence the only ones the ShowPast switch
-    // is interactive on. See FlowFeedToolbar/spec.md → HasTimelineAxis.
+    // #6140/#6172 — Актуальне + the teacher/host commitment feeds (the same set FeedNowMarker (#5941)
+    // already covers) are the only cells with a «зараз» axis, hence the only ones that carry the period
+    // scope. See FlowFeedToolbar/spec.md → HasTimelineAxis.
     private bool HasTimelineAxis => _active?.Role is FeedRole.Student or FeedRole.Teacher or FeedRole.Host;
 
-    // Client-side search over the loaded window (title / studio / instructor) and, on a timeline cell,
-    // ShowPast (#6140) — a second, independent predicate over the same set; order between the two
-    // doesn't matter (docs/ui/pages/me/feed/spec.md → *The «зараз» marker*).
+    // A text filter (the header search's ?q=) reads the cell's WHOLE window, because that is what the
+    // search counted over (CrossFeedSearch knows nothing about a visitor's period): a hit it promised must
+    // not be hidden again by a period chosen for browsing. So the period applies only while not searching,
+    // and its control leaves the plate for as long as a search is applied (the plate keeps its height).
+    private bool PeriodNarrowed => _period != FeedPeriod.All && HasTimelineAxis && !Searching;
+
+    // Client-side search over the loaded window (title / studio / instructor — the header search's own
+    // predicate, FeedFilter) and, on a timeline cell, the period scope (#6172) — a second, independent
+    // predicate over the same set; order between the two doesn't matter
+    // (docs/ui/pages/me/feed/spec.md → *The «зараз» marker*).
     private IReadOnlyList<IEventFeedItem> Visible
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(_query) && (_showPast || !HasTimelineAxis))
+            if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed)
                 return _items;
 
             IEnumerable<IEventFeedItem> rows = _items;
 
             if (!string.IsNullOrWhiteSpace(_query))
-            {
-                rows = rows.Where(i =>
-                    i.Title.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
-                    i.StudioName.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
-                    (i.InstructorName ?? string.Empty).Contains(_query, StringComparison.OrdinalIgnoreCase));
-            }
+                rows = rows.Where(i => FeedFilter.MatchesText(i, _query));
 
-            if (!_showPast && HasTimelineAxis)
+            if (PeriodNarrowed)
             {
                 var now = DateTimeOffset.UtcNow;
-                rows = rows.Where(i => i.FeedTime > now);
+                var endOfToday = StudioTime.EndOfDayExclusive(StudioTime.Today);
+                rows = rows.Where(i => FeedFilter.InPeriod(i, _period, now, endOfToday));
             }
 
             return [.. rows];
@@ -1560,6 +1552,24 @@
 
         if (_actorId is not null && _actorId != prev)
             await ResolveGroupsAndReloadAsync(honorRequestedGroup: true);
+        else if (_actorId is not null && (RequestedGroup, RequestedQuery) != _honouredRequest)
+            await HonourRequestAsync();
+    }
+
+    // A ?group=/?q= pair arriving while the page is already mounted (the header search navigating here
+    // from the feed itself). A different cell goes through the full ring resolution, which also switches
+    // to the facet that owns it; the same cell only takes the new filter.
+    private async Task HonourRequestAsync()
+    {
+        if (RequestedGroup is not null && RequestedGroup != _activeId)
+        {
+            await ResolveGroupsAndReloadAsync(honorRequestedGroup: true);
+            return;
+        }
+
+        _honouredRequest = (RequestedGroup, RequestedQuery);
+        _query = RequestedQuery ?? string.Empty;
+        ClearSelection();
     }
 
     // Resolve the ring's cells for the active actor + facet, then load the default (or requested) cell.
@@ -1621,7 +1631,8 @@
             ? (honorRequestedGroup ? _groups.FirstOrDefault(g => g.Id == RequestedGroup) ?? proUpgradeFallback ?? defaultGroup : defaultGroup)
             : null;
         _activeId = _active?.Id;
-        _query = string.Empty;
+        _query = honorRequestedGroup ? RequestedQuery ?? string.Empty : string.Empty;
+        _honouredRequest = (RequestedGroup, RequestedQuery);
         ClearSelection();
         await LoadActiveAsync();
         _centrePending = true;
@@ -1698,6 +1709,15 @@
         _query = string.Empty;
         ClearSelection();
         _welcomed.Clear();
+        // A ring switch drops the filter, so a ?group=/?q= the URL still carries now describes a cell and
+        // a filter nobody is looking at — and the header search, which holds ?q= open, would keep showing
+        // it. Rewrite the URL to what is on screen (replace: no history entry per ratchet), and record it as
+        // honoured first so the navigation it causes is a no-op here.
+        if (RequestedGroup is not null || RequestedQuery is not null)
+        {
+            _honouredRequest = (next.Id, null);
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = next.Id, ["q"] = null }), replace: true);
+        }
         await LoadActiveAsync();
         _centrePending = true;
     }
@@ -1721,43 +1741,7 @@
         try
         {
             var now = DateTimeOffset.UtcNow;
-            // Актуальне is week ± per page-canon.md §6; other groups (Schedule/Studio/NewStudents)
-            // keep the wider forward window — canon only specifies a range for the default feed.
-            // «Оплати» (#2479) is a BACKWARD window: a payment is created and then settled, so its axis
-            // runs into the past — pending above «зараз», the settled history below. Актуальне is week ±
-            // (page-canon §6); the other cells are forward-only lenses.
-            // «Досягнення» (#2506) is backward too, and MORE so: an unlock has already happened, so unlike
-            // «Оплати» — where a pending row still sits above «зараз» — this cell holds nothing but the
-            // past. A forward window would query a range in which no achievement can ever exist.
-            var (from, to) = _active.Id == FeedGroupPolicy.ActualId
-                ? (now.AddDays(-7), now.AddDays(7))
-                : _active.Role == FeedRole.Payments
-                    ? (now.AddDays(-PaymentsWindowDays), now)
-                    // «Бронювання» (#2536) spans both halves: a booking is a commitment to a class, and the
-                    // studio looks both at what is coming and at what it has run.
-                    : _active.Role == FeedRole.Bookings
-                        ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
-                    // «Клієнти» (#2540) is BACKWARD-only, and strictly so: a relationship BEGAN — it is a
-                    // fact already behind «зараз», and nobody joins in the future. A forward window would
-                    // query a span in which no client can ever appear.
-                    : _active.Role == FeedRole.Clients
-                        ? (now.AddDays(-ClientsWindowDays), now)
-                    // «Заняття» (#2532) spans both halves: classes are scheduled ahead, and the studio also
-                    // looks back at what it ran.
-                    : _active.Role == FeedRole.Slots
-                        ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
-                    // «Абонементи» (#2529) spans both halves for the same reason «Черга» does: a membership
-                    // RUNS OUT in the future, and the operator acts on the ones that have not yet.
-                    : _active.Role == FeedRole.Memberships
-                        ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
-                    // «Черга» spans both halves: people queue for classes that have NOT happened yet, and the
-                    // history of who waited is behind. A backward-only window would hide the very rows the
-                    // operator can still act on (#2517).
-                    : _active.Role == FeedRole.Waitlist
-                        ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
-                    : _active.Role is FeedRole.Achievements or FeedRole.Notifications or FeedRole.Orders
-                        ? (now.AddDays(-AchievementsWindowDays), now)
-                        : (now, now.AddDays(90));
+            var (from, to) = FeedWindowPolicy.For(_active, now);
             var items = await _active.Loader(from, to);
             // Актуальне is the «зараз» time-axis (#2061): future commitments ABOVE «зараз», the past
             //   week BELOW → the «в календар» terminus (the scroll-back that is «Історія»). Descending
@@ -2007,10 +1991,10 @@
     // and not from the scroll position.
     private int? NowBoundaryIndex(IReadOnlyList<IEventFeedItem> rows)
     {
-        // #6140 — ShowPast=false already drops every past row from `rows` (Visible, above), so the
+        // #6172 — a narrowed period already drops every past row from `rows` (Visible, above), so the
         // boundary computed below would find none and land the marker at the list's own end instead
-        // of vanishing — the switch's own spec calls for suppressing it outright, not relocating it.
-        if (_nowItemId is null || rows.Count == 0 || Searching || !_showPast)
+        // of vanishing — the spec calls for suppressing it outright, not relocating it.
+        if (_nowItemId is null || rows.Count == 0 || Searching || PeriodNarrowed)
             return null;
         var now = DateTimeOffset.UtcNow;
         return NowAxisDescending(rows)
@@ -2028,7 +2012,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
-            await LoadShowPastPreferenceAsync();
+            await LoadPeriodPreferenceAsync();
 
         if (!_centrePending || _nowItemId is null || _feedState != FeedState.Loaded)
             return;
@@ -2047,19 +2031,18 @@
         }
     }
 
-    // #6140 — read the persisted preference once per circuit (wwwroot/js/feed-prefs.js). Default
-    // _showPast=true already covers the pre-load window (unchanged behaviour until an explicit opt-in
-    // to hiding, per the ratified spec), so a silent no-op on disconnect just keeps that default.
-    private async Task LoadShowPastPreferenceAsync()
+    // #6172 — read the persisted period once per circuit (wwwroot/js/feed-prefs.js). The default All
+    // already covers the pre-load window, so a silent no-op on disconnect just keeps that default.
+    private async Task LoadPeriodPreferenceAsync()
     {
         try
         {
             _feedPrefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
                 "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-            var stored = await _feedPrefsModule.InvokeAsync<bool>("getShowPast");
-            if (stored != _showPast)
+            var stored = await _feedPrefsModule.InvokeAsync<string>("getPeriod");
+            if (Enum.TryParse<FeedPeriod>(stored, out var period) && period != _period)
             {
-                _showPast = stored;
+                _period = period;
                 StateHasChanged();
             }
         }
@@ -2068,22 +2051,19 @@
         }
     }
 
-    private async Task OnShowPastChanged(bool value)
+    private async Task OnPeriodChanged(FeedPeriod value)
     {
-        _showPast = value;
+        _period = value;
         try
         {
             _feedPrefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
                 "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-            await _feedPrefsModule.InvokeVoidAsync("setShowPast", value);
+            await _feedPrefsModule.InvokeVoidAsync("setPeriod", value.ToString());
         }
         catch (JSDisconnectedException)
         {
         }
     }
-
-
-    private void OnSearch(string q) => _query = q ?? string.Empty;
 
     // #3304 — OnCreateType/CreateHref are gone with the create-menu that fed them. The feed no longer
     // picks an event type before opening the form, so it no longer needs to encode one in a URL. The

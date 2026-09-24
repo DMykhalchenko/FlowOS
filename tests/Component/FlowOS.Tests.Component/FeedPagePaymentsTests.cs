@@ -118,8 +118,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
 
-        cut.Find(".ftb-icon").Click();
-        cut.Find(".lf-input").Input("Vinyasa");
+        SearchFeedFor("Vinyasa");
 
         cut.WaitForAssertion(() =>
         {
@@ -127,7 +126,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             Assert.DoesNotContain("Hatha 10-pack", cut.Markup);
         });
 
-        cut.Find(".lf-input").Input("zzzznonexistentxyz");
+        SearchFeedFor("zzzznonexistentxyz");
 
         cut.WaitForAssertion(() =>
         {

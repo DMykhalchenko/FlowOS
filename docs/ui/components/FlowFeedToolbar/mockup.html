@@ -1,36 +1,37 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FlowFeedToolbar — scroll-mode + search + Створити</title>
-<!-- §6a toolbar between ring and drum. Consumer feed = full search, no Створити. Creator feed = search
-     collapses to icon + Створити. Scroll-mode switch (по одному/вільно). Tokens from radzen-theme.css. -->
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowFeedToolbar — period plate</title>
+<!-- §6a plate between the ring and the list (#6172, owner-ratified 2026-09-24). Two states only:
+     a timeline cell carries the period scope «Сьогодні · Тиждень · Усе» (FlowSegmented, §2 — a sliding
+     line, never a pill); any other cell carries an EMPTY plate of the same 48px height (#3332).
+     The search this plate used to hold is in the top-bar now — see
+     ../../pages/me/feed/header-search.mockup.html for the whole flow. Tokens from radzen-theme.css. -->
+<link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
 <style>
-:root{--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#6a6153;--sumi-4:#b3a68d;--take:#5e7a3f;--take-glow:rgba(94,122,63,.5);--line:rgba(42,38,32,.16)}
-html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#9a917f;--sumi-4:#504a3e;--take:#8fb15f;--take-glow:rgba(143,177,95,.5);--line:rgba(235,226,207,.14)}
-body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:'Inter',system-ui,sans-serif;padding:26px 18px}
-h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 20px}
-.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
-.lbl{font-size:11px;color:var(--sumi-3);margin:16px 0 6px;max-width:400px}
+body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:26px 16px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-2);font-size:12px;margin:0 0 20px;max-width:400px}
+.tt{position:fixed;top:14px;right:16px;font:12px var(--sans);color:var(--sumi-2);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.lbl{font-size:11px;color:var(--sumi-2);margin:18px 0 6px}
 .wrap{max-width:400px}
-/* Opaque plate that dissolves into the page tone at both edges (§6a-edge, #2975) — never a mask: this
-   plate is pinned over the scrolling drum, and a mask would fade its own occluding background. */
-.tb{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,var(--paper),var(--paper-1) 7%,var(--paper-1) 93%,var(--paper));border-radius:12px;padding:8px 12px}
-.sw{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--sumi-3);white-space:nowrap}
-.track{width:30px;height:16px;border-radius:9px;background:var(--paper-deep);position:relative}.knob{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--sumi-4)}
-.search{flex:1;border:0;border-bottom:1px solid var(--line);background:none;font-size:14px;color:var(--sumi);padding:3px 0;outline:none;font-family:inherit}
-.search::placeholder{color:var(--sumi-4)}
-.ic{color:var(--sumi-3)}.ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7}
-.sp{flex:1}
-.create{color:var(--take);font-weight:600;font-size:12px;white-space:nowrap}
+.ftb{height:48px;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,var(--paper),var(--paper-1) 7%,var(--paper-1) 93%,var(--paper))}
+.seg{position:relative;display:inline-flex}
+.seg button{border:0;background:none;font:500 13px var(--sans);color:var(--sumi-2);min-width:76px;min-height:44px;padding:0 14px;cursor:pointer}
+.seg button[aria-checked=true]{color:var(--sumi);font-weight:600}
+.seg .line{position:absolute;bottom:0;left:0;width:33.333%;height:2px;background:var(--take);transform:translateX(200%);transition:transform .22s cubic-bezier(.34,1.3,.64,1)}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
-<h1>FlowFeedToolbar</h1><p class="sub">Between ring and drum, only when the feed has items. No title (ring names the group).</p>
+<h1>FlowFeedToolbar</h1>
+<p class="sub">Pinned under the ring, in every cell, always 48px. Holds the period scope on a cell with a «зараз» axis and nothing anywhere else.</p>
 <div class="wrap">
-  <div class="lbl">Consumer feed — full search, no «Створити»:</div>
-  <div class="tb"><span class="sw"><span class="track"><span class="knob"></span></span>по одному</span>
-    <input class="search" placeholder="Пошук"></div>
+  <div class="lbl">Timeline cell (Актуальне, Розклад, Студія) — «Усе» by default:</div>
+  <div class="ftb"><div class="seg" role="radiogroup" aria-label="Період" id="seg">
+    <button role="radio" aria-checked="false">Сьогодні</button><button role="radio" aria-checked="false">Тиждень</button><button role="radio" aria-checked="true">Усе</button><span class="line"></span></div></div>
 
-  <div class="lbl">Creator feed — search collapses to icon + «Створити»:</div>
-  <div class="tb"><span class="sw"><span class="track"><span class="knob"></span></span>по одному</span><span class="sp"></span>
-    <span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
-    <span class="create">Створити</span></div>
-</div></body></html>
+  <div class="lbl">Any other cell (Клієнти, Товари, Оплати…) — empty, same height:</div>
+  <div class="ftb"></div>
+</div>
+<script>
+const b=[...document.querySelectorAll('#seg button')],l=document.querySelector('#seg .line');
+b.forEach((x,i)=>x.onclick=()=>{b.forEach(y=>y.setAttribute('aria-checked',y===x));l.style.transform=`translateX(${i*100}%)`;});
+</script>
+</body></html>

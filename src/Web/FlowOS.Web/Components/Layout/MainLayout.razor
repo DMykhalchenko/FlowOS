@@ -28,10 +28,12 @@
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
-                        @* #2609 — only two things sit in the bar now: the bell (glanceable, badge-counted —
-                           the one signal worth seeing without opening anything) and one account-menu trigger.
-                           Everything the flat logout/language/gear/theme row used to hold standalone is one
-                           tap inside FlowAccountMenu (page-canon §1). *@
+                        @* #2609 — the bar holds the bell (glanceable, badge-counted — the one signal worth seeing
+                           without opening anything) and one account-menu trigger. Everything the flat
+                           logout/language/gear/theme row used to hold standalone is one tap inside
+                           FlowAccountMenu (page-canon §1). #6172 adds the search, left of the bell, on every
+                           authenticated page: it searches every feed cell, so it belongs to no one page. *@
+                        <FlowHeaderSearch />
                         <span class="flow-header-badge-wrap">
                             <a href="/me/notifications"
                                class="flow-hact"

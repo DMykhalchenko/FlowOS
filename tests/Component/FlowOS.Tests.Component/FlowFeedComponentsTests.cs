@@ -1,4 +1,5 @@
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Feed;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -110,75 +111,55 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
     // The tests this replaces asserted the retired sheet's chrome. Keeping them would have kept the trap
     // alive in the suite alone.
     [Fact]
-    public void Toolbar_IsSearchOnly_AndCarriesNoCreate()
+    public void Toolbar_CarriesNoCreate_AndNoSearch()
     {
-        var cut = Render<FlowFeedToolbar>();
+        var cut = Render<FlowFeedToolbar>(ps => ps.Add(p => p.HasTimelineAxis, true));
 
         Assert.DoesNotContain("ftb-create", cut.Markup);
         Assert.DoesNotContain("ftb-sheet", cut.Markup);
         Assert.DoesNotContain("ftb-scrim", cut.Markup);
         Assert.DoesNotContain("Create", cut.Markup);
         Assert.DoesNotContain("Створити", cut.Markup);
-    }
-
-    [Fact]
-    public void Toolbar_SearchOpensOnDemand_ForEveryFeed()
-    {
-        var cut = Render<FlowFeedToolbar>();
-
-        // Collapsed behind the лупа until asked for — the same for a consumer and a creator now, because
-        // there is no «Створити» left for the bar to make room for.
+        // #6172 — the search moved to the top-bar (FlowHeaderSearch); the plate no longer holds one.
         Assert.DoesNotContain("lf-input", cut.Markup);
-        Assert.Contains("ftb-icon", cut.Markup);
-
-        cut.Find(".ftb-icon").Click();
-
-        // #1886 — the expanded field is the ratified FlowLineField (leading icon + FlowLineField),
-        // not a raw <input>.
-        Assert.Contains("lf-input", cut.Markup);
+        Assert.DoesNotContain("ftb-icon", cut.Markup);
     }
 
-    // #6140 — the switch's slot is ALWAYS rendered (§3332), inert (disabled) when the caller passes no
-    // HasTimelineAxis, so the toolbar's own default is safe on a cell with no «зараз» axis.
+    // #6172 — owner ruling 2026-09-24: on a cell with no «зараз» axis the plate is EMPTY (same height,
+    // no control), not an inert control — an inert control reading as a working one is what #6167 was
+    // filed about. The plate itself still renders: its presence is a geometry decision (#3332).
     [Fact]
-    public void Toolbar_ShowPastSwitch_DefaultsToInert()
+    public void Toolbar_WithoutTimelineAxis_IsAnEmptyPlate()
     {
         var cut = Render<FlowFeedToolbar>();
 
-        var sw = cut.Find(".ftb-sw");
-        Assert.True(sw.HasAttribute("disabled"));
-        Assert.Equal("true", sw.GetAttribute("aria-disabled"));
-        Assert.Equal("true", sw.GetAttribute("aria-checked")); // ShowPast defaults true
+        var plate = cut.Find(".ftb");
+        Assert.Empty(plate.Children);
     }
 
-    // #6140 — the inert switch must not invoke the callback even if somehow clicked (ToggleShowPast
-    // guards on HasTimelineAxis, not just the disabled attribute, per the component's own code comment).
     [Fact]
-    public void Toolbar_ShowPastSwitch_InteractiveWhenHasTimelineAxis()
+    public void Toolbar_WithTimelineAxis_OffersTheThreePeriods_WithAllActiveByDefault()
     {
-        var toggled = new List<bool>();
+        var cut = Render<FlowFeedToolbar>(ps => ps.Add(p => p.HasTimelineAxis, true));
+
+        var segments = cut.FindAll(".ftb .seg-item");
+        Assert.Equal(["Today", "Week", "All"], segments.Select(e => e.TextContent.Trim()));
+        Assert.Equal("true", segments[2].GetAttribute("aria-checked"));
+        Assert.Equal("Period", cut.Find(".ftb [role=radiogroup]").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void Toolbar_ChoosingASegment_ReportsItsPeriod()
+    {
+        var chosen = new List<FeedPeriod>();
         var cut = Render<FlowFeedToolbar>(ps => ps
             .Add(p => p.HasTimelineAxis, true)
-            .Add(p => p.ShowPast, true)
-            .Add(p => p.OnShowPastChanged, v => toggled.Add(v)));
+            .Add(p => p.OnPeriodChanged, v => chosen.Add(v)));
 
-        var sw = cut.Find(".ftb-sw");
-        Assert.False(sw.HasAttribute("disabled"));
+        cut.FindAll(".ftb .seg-item")[1].Click();
+        cut.FindAll(".ftb .seg-item")[0].Click();
 
-        sw.Click();
-
-        Assert.Equal([false], toggled);
-    }
-
-    // #6167 — the switch used to carry only an aria-label, with no sighted-user text anywhere; it now
-    // gets a visible caption matching the toolbar's own established treatment for the search icon.
-    [Fact]
-    public void Toolbar_ShowPastSwitch_HasVisibleCaption()
-    {
-        var cut = Render<FlowFeedToolbar>();
-
-        Assert.Contains("ftb-sw-label", cut.Markup);
-        Assert.Contains("Show past", cut.Markup);
+        Assert.Equal([FeedPeriod.Week, FeedPeriod.Today], chosen);
     }
 
 }

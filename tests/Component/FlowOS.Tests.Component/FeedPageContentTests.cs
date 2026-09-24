@@ -173,8 +173,7 @@ public sealed class FeedPageContentTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd .fd-item").Count));
 
-        cut.Find(".ftb-icon").Click();
-        cut.Find(".lf-input").Input("About");
+        SearchFeedFor("About");
 
         cut.WaitForAssertion(() =>
         {
@@ -182,7 +181,7 @@ public sealed class FeedPageContentTests : FlowOSTestContext
             Assert.DoesNotContain("Pricing", cut.Markup);
         });
 
-        cut.Find(".lf-input").Input("zzzznonexistentxyz");
+        SearchFeedFor("zzzznonexistentxyz");
 
         // A search-filtered-to-zero result must not trigger the "no pages yet" empty message.
         cut.WaitForAssertion(() =>

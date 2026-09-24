@@ -121,8 +121,7 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd .fd-item").Count));
 
-        cut.Find(".ftb-icon").Click();
-        cut.Find(".lf-input").Input("Yoga");
+        SearchFeedFor("Yoga");
 
         cut.WaitForAssertion(() =>
         {
