@@ -292,6 +292,18 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             Phone = NormalizePhone(phone);
     }
 
+    // #6091, DEC-137 §4/§6 — this module's step of an operator-initiated account merge: re-point
+    // linked_actor_id from the retired account onto the survivor. Deliberately separate from Link
+    // (above): Link refuses a relink to a DIFFERENT actor by design (anti-capture — a studio must
+    // not silently reassign a client's link), but a merge's whole point is to move the retired
+    // actor's own link onto their own survivor account, so that refusal does not apply here.
+    public void MoveLinkedActorOnMerge(PlatformActorId newActorId)
+    {
+        var previous = LinkedActorId ?? newActorId;
+        LinkedActorId = newActorId;
+        _events.Add(new ClientLinkedActorMovedOnMerge(TenantId, Id, newActorId, previous, DateTimeOffset.UtcNow));
+    }
+
     public void Erase(DateTimeOffset now)
     {
         if (IsErased)

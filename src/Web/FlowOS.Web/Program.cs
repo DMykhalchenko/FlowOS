@@ -773,6 +773,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.PlatformAcco
 // #6090 — the Practitioner module's own step of the same merge: move the retired account's
 // PractitionerProfile onto the survivor, or refuse as a conflict if both hold one (DEC-137 §4/§5).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PlatformAccountsMergedPractitionerProfileHandler>();
+// #6091 — the CRM module's own step of the same merge: re-point every linked_actor_id row from
+// the retired account onto the survivor, per tenant (DEC-137 §4/§6).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.CRM.PlatformAccountsMergedClientLinkHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).
