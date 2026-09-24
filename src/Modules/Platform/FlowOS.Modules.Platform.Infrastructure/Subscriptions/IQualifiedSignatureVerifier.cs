@@ -17,5 +17,5 @@ public interface IQualifiedSignatureVerifier
     SignatureProvider Provider { get; }
 
     Task<SignatureVerificationOutcome> VerifyAsync(
-        byte[] signedArtifact, SigningIdentity expectedSigner, CancellationToken cancellationToken);
+        byte[] signedArtifact, SigningIdentity expectedSigner, string expectedDocumentSha256, CancellationToken cancellationToken);
 }

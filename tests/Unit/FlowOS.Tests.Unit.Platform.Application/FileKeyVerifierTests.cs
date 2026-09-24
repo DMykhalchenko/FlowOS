@@ -22,6 +22,8 @@ public sealed class FileKeyVerifierTests : IDisposable
 {
     private const string TaxId = "1234567890";
     private static readonly byte[] Document = "Акт приймання-передачі №1"u8.ToArray();
+    private static readonly string DocumentSha256 = Convert.ToHexStringLower(SHA256.HashData(Document));
+    private static readonly string OtherDocumentSha256 = Convert.ToHexStringLower(SHA256.HashData("Зовсім інший документ"u8.ToArray()));
 
     private readonly X509Certificate2 _root;
     private readonly X509Certificate2 _leaf;
@@ -44,7 +46,7 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = BuildVerifier(_root);
         var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, DocumentSha256, CancellationToken.None);
 
         Assert.True(outcome.IsVerified);
         Assert.Equal(_leaf.Subject, outcome.CertificateSubject);
@@ -60,7 +62,7 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = BuildVerifier(otherRoot);
         var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, DocumentSha256, CancellationToken.None);
 
         Assert.False(outcome.IsVerified);
         Assert.Contains("untrusted_chain", outcome.FailureReason);
@@ -74,7 +76,7 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = BuildVerifier(_root);
         var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, DocumentSha256, CancellationToken.None);
 
         Assert.False(outcome.IsVerified);
     }
@@ -86,7 +88,7 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = BuildVerifier(_root);
         var signer = new SigningIdentity("Хтось Інший", SignerRole.AccountHolder, "0000000000");
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, DocumentSha256, CancellationToken.None);
 
         Assert.False(outcome.IsVerified);
         Assert.Equal("platform.signing.filekey_signer_identity_mismatch", outcome.FailureReason);
@@ -99,10 +101,23 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = new FileKeyVerifier(Options.Create(new FileKeyVerifierOptions()));
         var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, DocumentSha256, CancellationToken.None);
 
         Assert.False(outcome.IsVerified);
         Assert.Equal("platform.signing.filekey_trust_store_not_configured", outcome.FailureReason);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ASignatureOverADifferentDocumentThanThePinnedHash_FailsAsDocumentHashMismatch()
+    {
+        var artifact = SignEnvelopingCms(Document, _leaf);
+        var verifier = BuildVerifier(_root);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, OtherDocumentSha256, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+        Assert.Equal("platform.signing.filekey_document_hash_mismatch", outcome.FailureReason);
     }
 
     // Pins the exact allowlist FileKeyVerifier.VerifyAsync checks BEFORE ever calling CheckSignature — so
@@ -134,11 +149,14 @@ public sealed class FileKeyVerifierTests : IDisposable
         var cms = new SignedCms();
         cms.Decode(artifact);
         var expectedOid = cms.SignerInfos[0].Certificate!.PublicKey.Oid.Value;
+        // The fixture's own encapsulated content, hashed — so the pinned-hash check (#6034) passes and
+        // this test still exercises only what it's named for: the algorithm gate, not document identity.
+        var fixtureDocumentSha256 = Convert.ToHexStringLower(SHA256.HashData(cms.ContentInfo.Content));
 
         var verifier = BuildVerifier(_root); // trust store is irrelevant here — the gate fires before chain building
         var signer = new SigningIdentity("Тест Тестович", SignerRole.AccountHolder, null);
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, fixtureDocumentSha256, CancellationToken.None);
 
         Assert.False(outcome.IsVerified);
         Assert.Equal($"platform.signing.filekey_algorithm_not_supported:{expectedOid}", outcome.FailureReason);
@@ -157,7 +175,7 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = BuildVerifier(_root);
         var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, DocumentSha256, CancellationToken.None);
 
         Assert.False(outcome.IsVerified);
         Assert.Equal("platform.signing.filekey_signing_time_missing", outcome.FailureReason);
@@ -176,7 +194,7 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = BuildVerifier(_root);
         var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, ExpectedPAdESDocumentSha256(artifact), CancellationToken.None);
 
         Assert.True(outcome.IsVerified);
         Assert.Equal(_leaf.Subject, outcome.CertificateSubject);
@@ -192,7 +210,7 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = BuildVerifier(otherRoot);
         var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, ExpectedPAdESDocumentSha256(artifact), CancellationToken.None);
 
         Assert.False(outcome.IsVerified);
         Assert.Contains("untrusted_chain", outcome.FailureReason);
@@ -202,6 +220,7 @@ public sealed class FileKeyVerifierTests : IDisposable
     public async Task VerifyAsync_APAdESArtifactWithATamperedByteInsideTheSignedRange_FailsSignatureCheck()
     {
         var artifact = BuildPAdESPdf(_leaf);
+        var expectedDocumentSha256 = ExpectedPAdESDocumentSha256(artifact); // pinned before tampering
         // Index 10 sits inside the fixed "%PDF-1.7\n1 0 obj\n<< /Type ..." prefix — well before the
         // /Contents hex gap on any fixture size, and well after the "%PDF-" magic bytes IsPdf checks, so
         // this exercises signature-over-ByteRange-content tamper detection specifically, not the PDF/CMS
@@ -210,9 +229,22 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = BuildVerifier(_root);
         var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, expectedDocumentSha256, CancellationToken.None);
 
         Assert.False(outcome.IsVerified);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_APAdESSignatureOverADifferentDocumentThanThePinnedHash_FailsAsDocumentHashMismatch()
+    {
+        var artifact = BuildPAdESPdf(_leaf);
+        var verifier = BuildVerifier(_root);
+        var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
+
+        var outcome = await verifier.VerifyAsync(artifact, signer, OtherDocumentSha256, CancellationToken.None);
+
+        Assert.False(outcome.IsVerified);
+        Assert.Equal("platform.signing.filekey_document_hash_mismatch", outcome.FailureReason);
     }
 
     // Guards the incremental-update/"shadow attack" class against PDF signatures end-to-end (extractor-
@@ -224,11 +256,12 @@ public sealed class FileKeyVerifierTests : IDisposable
     public async Task VerifyAsync_APAdESArtifactWithBytesAppendedAfterTheSignedRange_Fails()
     {
         var artifact = BuildPAdESPdf(_leaf);
+        var expectedDocumentSha256 = ExpectedPAdESDocumentSha256(artifact); // pinned before the trailing bytes are appended
         var withTrailingBytes = artifact.Concat("\n%unsigned incremental update\n"u8.ToArray()).ToArray();
         var verifier = BuildVerifier(_root);
         var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
 
-        var outcome = await verifier.VerifyAsync(withTrailingBytes, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(withTrailingBytes, signer, expectedDocumentSha256, CancellationToken.None);
 
         Assert.False(outcome.IsVerified);
         Assert.Equal("platform.signing.filekey_pades_byterange_mismatch", outcome.FailureReason);
@@ -241,7 +274,7 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = BuildVerifier(_root);
         var signer = new SigningIdentity("Тестовий Підписант", SignerRole.AccountHolder, TaxId);
 
-        var outcome = await verifier.VerifyAsync(artifact, signer, CancellationToken.None);
+        var outcome = await verifier.VerifyAsync(artifact, signer, ExpectedPAdESDocumentSha256(artifact), CancellationToken.None);
 
         Assert.False(outcome.IsVerified);
         Assert.Equal("platform.signing.filekey_signing_time_missing", outcome.FailureReason);
@@ -254,6 +287,15 @@ public sealed class FileKeyVerifierTests : IDisposable
         var verifier = new FileKeyVerifier(Options.Create(new FileKeyVerifierOptions()));
 
         Assert.Equal(SignatureProvider.FileKey, verifier.Provider);
+    }
+
+    // The hash the verifier itself would compute over a PAdES artifact's ByteRange-selected content —
+    // derived through the same PAdESSignatureExtractor it uses internally, rather than duplicating its
+    // byte-selection math, so this can't silently drift from what VerifyAsync actually hashes.
+    private static string ExpectedPAdESDocumentSha256(byte[] pdfArtifact)
+    {
+        Assert.True(PAdESSignatureExtractor.TryExtract(pdfArtifact, out var signedContent, out _, out _));
+        return Convert.ToHexStringLower(SHA256.HashData(signedContent));
     }
 
     private static FileKeyVerifier BuildVerifier(X509Certificate2 trustedRoot)
