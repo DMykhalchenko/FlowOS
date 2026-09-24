@@ -5,6 +5,7 @@
    (it is the accept's input, not its trigger) and the dock's primary key only enables once one is picked.
    Like SpaceDetail, everything shown is already on the loaded feed row — no separate fetch. *@
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Practitioner
@@ -24,6 +25,34 @@
         <div class="pd-hero-ctx">@(Payment.Payment.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
         <h1 class="pd-hero-title">@AdminMoneyDisplay.Format(Payment.Payment.AmountKopecks)</h1>
         <div class="pd-hero-sub">@PaymentDescriptionFormatter.Localize(Payment.Payment.Description)</div>
+        @* #6142 — contact reach + CRM link, resolved by PaymentDetail's OWN fetch (never the feed row's:
+           #5698). Absent, never disabled, until resolved — same "a glyph you cannot use is worse than no
+           glyph" rule as EventDetail's roster reach. Renders in every state (pending/settled/refund-owed):
+           it is part of the shared hero, not re-derived per state. *@
+        @if (_contactClientId is { } contactClientId)
+        {
+            var contactName = Payment.Payment.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value;
+            <div class="pd-reach">
+                @if (_contactPhone is { } phone)
+                {
+                    <a class="pd-reach-btn" href="@($"tel:{phone}")" aria-label="@AdminLocalizer["Payments.CallClient", contactName]">
+                        <FlowIcon Name="phone" Size="18" />
+                    </a>
+                }
+                @if (_contactEmail is { } email)
+                {
+                    <a class="pd-reach-btn" href="@($"mailto:{email}")" aria-label="@AdminLocalizer["Payments.MailClient", contactName]">
+                        <FlowIcon Name="mail" Size="18" />
+                    </a>
+                }
+                @* Known limit (component-canon §6b / docs/ui/components/PaymentDetail/spec.md): opens the
+                   client's card only when that client row is already in the currently-loaded feed window —
+                   the same limit every /admin/crm/{id} deep link carries; this issue does not change it. *@
+                <a class="pd-reach-btn" href="@($"/admin/crm/{contactClientId}")" aria-label="@AdminLocalizer["Payments.OpenClientCard", contactName]">
+                    <FlowIcon Name="profile" Size="18" />
+                </a>
+            </div>
+        }
     </header>
 
     @if (IsPending)
@@ -104,6 +133,10 @@
     private int _dockToken;
     [Parameter, EditorRequired] public PaymentFeedItem Payment { get; set; } = default!;
 
+    // #6142 — who is looking, for the disclosure-audit write (PaymentClient.GetAsync below). Read from
+    // the signed-in user rather than passed in by the feed, same pattern as CreditDetail's ResolveActorAsync.
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     // The tenant the payment belongs to — the feed resolves it from the signed-in practitioner's claims.
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
 
@@ -134,6 +167,14 @@
 
     private Guid _loadedPaymentId;
 
+    // #6142 — the sheet's OWN fetch, resolved independently of the feed row (PaymentFeedItem's own
+    // ClientId stays Guid.Empty, #5698). Null until resolved or when there is nothing to resolve (an
+    // unerased CRM client could not be found, or the payer is not CRM-kind at all) — omit, never a
+    // broken link (acceptance criteria).
+    private Guid? _contactClientId;
+    private string? _contactPhone;
+    private string? _contactEmail;
+
     private (string Id, string Label, string Sub)[] PaymentMethods =>
     [
         ("cash",   AdminLocalizer["Payments.MethodCash"],   AdminLocalizer["Payments.MethodCashSub"]),
@@ -141,7 +182,7 @@
         ("online", AdminLocalizer["Payments.MethodOnline"], AdminLocalizer["Payments.MethodOnlineSub"]),
     ];
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         // Same "reuse one instance, only reset on a real selection change" guard as EventDetail — the
         // feed's re-renders (search, scroll) must not clear a chosen method or re-Enter the dock.
@@ -154,6 +195,38 @@
         _busy = false;
         _awaitingVerification = false;
         RefreshDock();
+
+        // #6142 — the ONE exception this component now has to the detail-sheet family law "no
+        // loading/error state" (component-canon §6b): everything else on this sheet is already on the
+        // loaded feed row, but the payer's real contact is deliberately NOT (#5698) and needs its own
+        // fetch. No skeleton — the hero already rendered from the feed row; the reach row simply appears
+        // once resolved, same auto-load-no-key shape as EventDetail's roster (#3298).
+        _contactClientId = null;
+        _contactPhone = null;
+        _contactEmail = null;
+        var paymentId = Payment.Payment.Id;
+        var viewer = await ResolveViewerAsync();
+        if (viewer is null || paymentId != _loadedPaymentId) return; // superseded by a newer selection
+
+        var view = await PaymentClient.GetAsync(TenantId, paymentId, viewer.Value, CancellationToken.None);
+        if (paymentId != _loadedPaymentId) return; // superseded by a newer selection
+
+        if (view is not null && view.ClientId != Guid.Empty)
+        {
+            _contactClientId = view.ClientId;
+            _contactPhone = view.ClientPhone;
+            _contactEmail = view.ClientEmail;
+            StateHasChanged();
+        }
+    }
+
+    private async Task<PlatformActorId?> ResolveViewerAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+
+        var user = (await AuthenticationStateTask).User;
+        var raw = user.FindFirstValue(FlowClaimTypes.PlatformActorId);
+        return Guid.TryParse(raw, out var actorId) ? new PlatformActorId(actorId) : null;
     }
 
     // «Прийняти» is a dock key, but it acts on an input the body owns (the method) — so it stays disabled

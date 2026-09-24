@@ -681,7 +681,7 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
 
-        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId viewer, CancellationToken cancellationToken)
             => Task.FromResult<HostPaymentView?>(null);
         public Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostDebtView>>([]);

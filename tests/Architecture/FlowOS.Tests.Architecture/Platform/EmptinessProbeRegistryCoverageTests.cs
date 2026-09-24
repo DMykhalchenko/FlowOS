@@ -142,6 +142,14 @@ public sealed class EmptinessProbeRegistryCoverageTests
         // data. Excluded on purpose, not deferred.
         ["FlowOS.Modules.Platform.Domain.Merges.AccountMerge"] =
             "ActorId is the OPERATOR who initiated the merge, not either account merged — same reasoning as OperatorAuditEntry above; excluded on purpose, not deferred",
+
+        // #3128/#6142 — ViewerActorId is the OPERATOR who looked at a contact (the disclosure-audit
+        // control's own viewer), never the client whose contact was shown — the control's own rule #3
+        // deliberately does not key on the subject's client. Same reasoning as OperatorAuditEntry above:
+        // probing it would make every host who has ever opened a payment or a roster read as "has data"
+        // regardless of their own account's data. Excluded on purpose, not deferred.
+        ["FlowOS.Modules.Compliance.Domain.Aggregates.ContactDisclosure"] =
+            "ViewerActorId is the OPERATOR who viewed a contact, not the client whose contact was disclosed — same reasoning as OperatorAuditEntry above; excluded on purpose, not deferred",
     };
 
     [Fact]
