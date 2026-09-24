@@ -30,9 +30,22 @@ public sealed class NotificationPreferenceRepository : INotificationPreferenceRe
               .ToListAsync(cancellationToken)
               .ContinueWith(t => (IReadOnlyList<NotificationPreference>)t.Result, TaskScheduler.Default);
 
+    public Task<IReadOnlyList<NotificationPreference>> GetByRecipientAcrossTenantsAsync(
+        string recipientId, CancellationToken cancellationToken)
+        => _db.NotificationPreferences
+              .Where(p => p.RecipientId == recipientId)
+              .ToListAsync(cancellationToken)
+              .ContinueWith(t => (IReadOnlyList<NotificationPreference>)t.Result, TaskScheduler.Default);
+
     public Task AddAsync(NotificationPreference preference, CancellationToken cancellationToken)
     {
         _db.NotificationPreferences.Add(preference);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveRangeAsync(IReadOnlyList<NotificationPreference> preferences, CancellationToken cancellationToken)
+    {
+        _db.NotificationPreferences.RemoveRange(preferences);
         return Task.CompletedTask;
     }
 

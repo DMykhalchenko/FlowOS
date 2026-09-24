@@ -795,6 +795,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.PlatformAccou
 // retired account holds on a still-open (Open/Closing) occurrence onto the survivor. Sealed
 // occurrences are out of scope — a sealed act is a published record.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Attendance.PlatformAccountsMergedAttendanceParticipantHandler>();
+// #6095 — the Notifications module's own step of the same merge: drop the retired account's
+// "actor:<guid>" notification-preference rows outright; the survivor's own preferences are left
+// exactly as they were (DEC-137 §4 — the one record type that is neither moved nor conflict-checked).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.PlatformAccountsMergedNotificationPreferenceHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).

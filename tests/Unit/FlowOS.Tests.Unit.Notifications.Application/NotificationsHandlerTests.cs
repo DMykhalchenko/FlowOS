@@ -104,7 +104,16 @@ internal sealed class FakeNotificationPreferenceRepository : INotificationPrefer
     public Task<IReadOnlyList<NotificationPreference>> GetByRecipientAsync(TenantId tenantId, string recipientId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<NotificationPreference>>(
             _store.Where(p => p.TenantId == tenantId && p.RecipientId == recipientId).ToList());
+    public Task<IReadOnlyList<NotificationPreference>> GetByRecipientAcrossTenantsAsync(string recipientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<NotificationPreference>>(
+            _store.Where(p => p.RecipientId == recipientId).ToList());
     public Task AddAsync(NotificationPreference preference, CancellationToken ct) { _store.Add(preference); return Task.CompletedTask; }
+    public Task RemoveRangeAsync(IReadOnlyList<NotificationPreference> preferences, CancellationToken ct)
+    {
+        foreach (var preference in preferences)
+            _store.Remove(preference);
+        return Task.CompletedTask;
+    }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
