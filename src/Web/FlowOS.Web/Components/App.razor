@@ -113,6 +113,11 @@
     <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #3839 — app-shell service worker registration; must load after the scripts it shell-caches. *@
     <script src="js/sw-register.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* FlowDataGrid wraps RadzenDataGrid (#6170) — its JS interop (e.g. OnBlur's
+       Radzen.clearFocusedHeaderCell) throws "'Radzen' was undefined" without this, which
+       Blazor's ErrorBoundary surfaces as a full "Щось пішло не так" page crash. Must load
+       before blazor.web.js starts the circuit. *@
+    <script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>
