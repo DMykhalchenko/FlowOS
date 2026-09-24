@@ -63,6 +63,8 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Pending && p.CreatedAt < createdBefore)
             .ToList());
+    public Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.ClientId == clientId).ToList());
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 

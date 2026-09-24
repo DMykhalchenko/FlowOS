@@ -68,6 +68,10 @@ internal sealed class SeedablePaymentRepository : IPaymentRepository
             .OrderBy(p => p.FailedAt).Take(take).ToList());
     public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
+    // #6093 — answered from the store, matching every other filter above: a fake that always returns
+    // empty cannot fail the merge handler's own repointing test.
+    public Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.ClientId == clientId).ToList());
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 
@@ -128,6 +132,11 @@ internal sealed class SeedableOrderRepository : IOrderRepository
     public Task<IReadOnlyList<Order>> GetUnattemptedAsync(
         DateTimeOffset createdBefore, IReadOnlyList<string> subjectPrefixes, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Order>>([]);
+
+    // #6093 — answered from the store, matching GetByTenantAsync's own style: a fake that always
+    // returns empty cannot fail the merge handler's own repointing test.
+    public Task<IReadOnlyList<Order>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.ClientId == clientId).ToList());
 
     public Task AddAsync(Order order, CancellationToken ct) { _store.Add(order); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;

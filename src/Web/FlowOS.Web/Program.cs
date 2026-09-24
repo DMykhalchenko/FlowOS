@@ -776,6 +776,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Platform
 // #6091 — the CRM module's own step of the same merge: re-point every linked_actor_id row from
 // the retired account onto the survivor, per tenant (DEC-137 §4/§6).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.CRM.PlatformAccountsMergedClientLinkHandler>();
+// #6093 — the Payments module's own step of the same merge: re-point every order and settlement row
+// billed under the retired account's PaymentClientId onto the survivor (DEC-137 §4).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PlatformAccountsMergedPaymentRecordsHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).

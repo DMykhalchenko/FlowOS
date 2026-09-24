@@ -152,6 +152,22 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         return new OrderRepointResult(previousAmount, newAmountDueKopecks);
     }
 
+    // #6093, DEC-137 §4/§6 — this module's step of an operator-initiated account merge (#5975): every
+    // order billed under the retired actor's PaymentClientId moves onto the survivor's. Idempotent — a
+    // pure re-delivery that finds ClientId already repointed is a no-op, so at-least-once redelivery of
+    // PlatformAccountsMerged cannot raise a second event. Amount, description and the subject trail are
+    // untouched; only the payer reference moves.
+    [ExemptFromMoneyTransitionCoverage("re-points the payer reference on an account merge; touches no money state")]
+    public void RepointClientOnMerge(PaymentClientId newClientId, DateTimeOffset now)
+    {
+        if (ClientId == newClientId)
+            return;
+
+        var previous = ClientId;
+        ClientId = newClientId;
+        _events.Add(new OrderClientRepointedOnMerge(TenantId, Id, previous, newClientId, now));
+    }
+
     // The balance, computed from the settlement rows the caller loaded for this order. Deliberately a
     // parameter and not a navigation: a Payment is its own aggregate, so the order does not own the rows
     // and must not be able to load them.
