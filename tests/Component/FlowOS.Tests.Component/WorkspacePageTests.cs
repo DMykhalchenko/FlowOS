@@ -116,6 +116,64 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.EndsWith($"/me/event/{slot.SlotId}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // #6138 — Teacher/Host cross GroupingThreshold (7 cells; 21 each here), so the grid sections into
+    // FeedGroupPolicy's own four (Money/People/Classes/Community), reusing the ring's own SectionId
+    // rather than a page-local grouping.
+    [Fact]
+    public void Teacher_AboveGroupingThreshold_GroupsTilesIntoFourSections()
+    {
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+
+        var cut = Render(parameters);
+
+        var headers = cut.FindAll("span.ws-section-hdr").Select(h => h.TextContent).Distinct().ToList();
+        Assert.Equal(4, headers.Count);
+    }
+
+    // Student never crosses GroupingThreshold (4 cells) — the grid stays one flat, unheaded run,
+    // unchanged by #6138.
+    [Fact]
+    public void Student_BelowGroupingThreshold_RendersNoSectionHeaders()
+    {
+        var cut = Render(Student());
+
+        Assert.Empty(cut.FindAll("span.ws-section-hdr"));
+    }
+
+    // #6138 — badges reuse IActiveFeedStore.GetRingCountsAsync's own fixed counted set, the same one
+    // the Стрічка ring badges with; a tile outside that set never carries a badge, whatever count a
+    // test double might otherwise be tempted to fabricate for it.
+    [Fact]
+    public void CountedTile_RendersBadge_UncountedTileDoesNotEvenWhenPresent()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore(
+            new Dictionary<string, int?> { [FeedGroupPolicy.WaitlistId] = 3 }));
+        Services.AddScoped<IWorkspaceUpcomingSource>(_ => new FixedUpcomingSource([]));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher),
+        ], "test"));
+        Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> parameters = p => p
+            .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<WorkspacePage>();
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+
+        var cut = Render(parameters);
+
+        var waitlistTile = cut.FindAll("a.ws-tile")
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.WaitlistId}");
+        Assert.NotNull(waitlistTile.QuerySelector(".ws-badge"));
+        Assert.Equal("3", waitlistTile.QuerySelector(".ws-badge")!.TextContent);
+
+        var clientsTile = cut.FindAll("a.ws-tile")
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.ClientsId}");
+        Assert.Null(clientsTile.QuerySelector(".ws-badge"));
+    }
+
     [Fact]
     public void Teacher_RendersNoUpcomingWidget()
     {
@@ -244,7 +302,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
     // Mirrors DefaultActiveFeedStore's ring resolution (FeedGroupPolicy.Resolve) without the
     // Pro-entitlement/EF machinery real store needs — exactly what this page's own logic reads.
-    private sealed class PolicyBackedFeedStore : IActiveFeedStore
+    private sealed class PolicyBackedFeedStore(IReadOnlyDictionary<string, int?>? counts = null) : IActiveFeedStore
     {
         private static readonly Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Empty =
             (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
@@ -261,5 +319,9 @@ public sealed class WorkspacePageTests : FlowOSTestContext
                 .Select(d => new FeedGroup(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty, d.SectionId))];
             return Task.FromResult(groups);
         }
+
+        public Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds) =>
+            Task.FromResult(counts ?? new Dictionary<string, int?>());
     }
 }
