@@ -14,7 +14,11 @@ namespace FlowOS.Web.LearningPaths;
 // than one — a genuinely varying value across rows, not the "constant eyebrow" §6 suppresses. The detail
 // line carries the required-steps fraction (Enrollment.MarkStepComplete's own gate, IsRequired), never the
 // raw step count, so this read and the domain's own "is this done" question never disagree.
-public sealed record EnrollmentFeedItem(StudentEnrollmentSummary Summary) : IEventFeedItem
+// #6108 — SettledStatusLabel is the already-resolved status word for a Completed/Withdrawn row
+// (Enrollment.Completed / Enrollment.Withdrawn, the same resx keys EnrollmentDetail's own hero pill
+// uses), resolved by EnrollmentsFeedSource. Null for an Active row and unread in that case — this
+// record stays localizer-free, the same contract ContentPageFeedItem.StatusLabel follows.
+public sealed record EnrollmentFeedItem(StudentEnrollmentSummary Summary, string? SettledStatusLabel = null) : IEventFeedItem
 {
     public bool IsActive => Summary.Status == "Active";
 
@@ -36,6 +40,11 @@ public sealed record EnrollmentFeedItem(StudentEnrollmentSummary Summary) : IEve
     string? IEventFeedItem.InstructorPhotoUrl => null;
     string IEventFeedItem.StudioName => Summary.TenantName;
     string? IEventFeedItem.Location => RequiredFractionLabel;
+
+    // #6108 — the eyebrow's main slot stays StudioName (cross-tenant, needed), so the settled word
+    // renders in the row's RIGHT column instead (fc-status-label — never the eyebrow: a long studio
+    // name truncates a trailing suffix off-screen, live-verified). IsActive carries none: unmarked default.
+    string? IEventFeedItem.StatusSuffix => IsActive ? null : SettledStatusLabel;
 
     private string RequiredFractionLabel => $"{Summary.RequiredComplete}/{Summary.RequiredTotal}";
 

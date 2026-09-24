@@ -281,6 +281,49 @@ widget (see `DiscoveryFeedSource.GetAsync`'s `viewerTenantId` parameter, threade
 (#5839, DEC-131)). The Discover cell needs no such wiring: it never renders this marker at all —
 `PractitionerDiscoveryFeedSource`'s `PractitionerFeedItemDto` never overrides `IsGuestInstructor`.
 
+## Status-word marker (#6108)
+
+A cell whose axis is **STATUS via row position** (§6 — «Навчання», the «Оплати»/«Сторінки» shape) needs
+its settled half marked, but not every such cell can carry the mark the way «Оплати»/«Сторінки» do —
+those two are single-tenant, so their eyebrow can be **repurposed** entirely for the status word
+(`IEventFeedItem.StudioNameIsEntityName = false`, #4046/DEC-081). «Навчання» is **cross-tenant**: its
+eyebrow's main slot must stay `StudioName` (which studio owns which curriculum is a fact row position
+cannot carry for a student enrolled at more than one — `docs/ui/pages/me/feed/spec.md` → «Навчання»), so
+repurposing it was never available here.
+
+`IEventFeedItem.StatusSuffix` (default `null`) is the escape hatch — but it renders in the row's **RIGHT
+column** (`fc-status-label`, beside the time, the same slot family as `fc-past-label`/`fc-payment-label`),
+**not** the eyebrow. Text only, one neutral ink (`--sumi`, canon §6a-ink) — no colour, no badge, matching
+«Оплати»/«Сторінки»'s own plain status word. `EnrollmentFeedItem` is the first (and, as of #6108, only)
+populator: `null` while `Active` (the unmarked default — the row's position above «зараз» and its
+progress fraction already say "unfinished"), `Enrollment.Completed`/`Enrollment.Withdrawn` (the same resx
+keys `EnrollmentDetail`'s own hero pill uses) once settled. Resolved in the owning feed source
+(`EnrollmentsFeedSource`), never inside the feed-item record itself — the same already-resolved-string
+contract `ContentPageFeedItem.StatusLabel` established.
+
+**Two shapes were tried and rejected before this one, both live-verified against `stand.student@demo.flowos.ua`'s real dev-DB enrollments (mixed Active/Completed/Withdrawn, all one tenant) rather than a synthetic fixture — a screenshot proves a slot renders, not that it survives real data:**
+
+1. **An eyebrow `" · <label>"` suffix, the same shape `IsGuestInstructor` draws.** This looked right by
+   analogy but failed two different ways in the same run. First: `FlowCard`'s `HideEyebrow` (#5948)
+   suppresses the whole eyebrow div whenever `FeedEyebrowPolicy.Key` (`StudioName` + the guest marker)
+   is *constant* across the cell's loaded rows — true for the ordinary, non-cross-tenant student (one
+   studio), which is exactly the account this was verified against. Folding `StatusSuffix` into `Key` the
+   way the guest marker already is fixed that half. Second, and only visible once the first was fixed and
+   the eyebrow actually rendered again: the real tenant's own name (`Демо-стенд · перевірка бронювання`)
+   plus a trailing `" · Завершено"` overflowed `.fc-studio`'s `text-overflow:ellipsis` at 390px, and the
+   suffix — always the LAST thing appended — is exactly what a right-truncating ellipsis cuts. A studio
+   name is not bounded, so a suffix appended after it is only ever as safe as the text ahead of it.
+2. **A standalone fallback `<div class="fc-studio">` rendered only when `HideEyebrow` is true**, tried
+   as the fix for the first failure above before the second was found. It duplicated `FeedEyebrowPolicy`'s
+   own constancy reasoning in a second place (a render branch in `FlowCard` deciding, again, whether the
+   eyebrow content is "the same as always") and still shared the eyebrow's column, so it did not survive
+   contact with the second (truncation) failure either.
+
+The right-column placement has neither problem: it never shares a text run with `StudioName`, so nothing
+ahead of it can grow long enough to push it off-screen, and it does not participate in `HideEyebrow`'s
+constancy question at all — `FeedEyebrowPolicy.Key` is unchanged from before #6108, still `StudioName` (+
+the guest marker) only.
+
 ## Discrepancies / backlog
 
 - **`FlowFeed<TItem>` host removed (#1944)** as dead code — the real host is the FeedPage drum. Any older spec text saying "composed by FlowFeed" is corrected here.
