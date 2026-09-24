@@ -60,6 +60,9 @@ file sealed class FakeBookingRepository : IBookingRepository
     // booking" would let a future wiring change reach here and pass.
     public Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, BkgSlotId slotId, CancellationToken ct)
         => throw new NotSupportedException();
+    // #6092, DEC-137 §4 — the account-merge re-point step, unexercised in this suite.
+    public Task<IReadOnlyList<BookingAggregate>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken ct)
+        => throw new NotSupportedException();
     public Task<IReadOnlyDictionary<BkgSlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<BkgSlotId> slotIds, CancellationToken ct)
         => Task.FromResult<IReadOnlyDictionary<BkgSlotId, int>>(new Dictionary<BkgSlotId, int>());
     public Task<int> CountConfirmedForSlotAsync(TenantId t, BkgSlotId s, CancellationToken ct)
