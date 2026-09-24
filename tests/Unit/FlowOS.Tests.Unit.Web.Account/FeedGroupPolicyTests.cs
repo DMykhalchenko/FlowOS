@@ -45,14 +45,14 @@ public sealed class FeedGroupPolicyTests
         // order. The ids below are that arrangement, derived from TeacherRankOrder by hand rather than
         // copied off a failing run:
         //
-        //   unit keys (a section ranks by its BEST cell) — Графік 1 (Розклад), Люди 2 (Учні), Гроші 4
+        //   unit keys (a section ranks by its BEST cell) — Графік 1 (Розклад), Люди 2 (Учні), Фінанси 4
         //   (Оплати), Спільнота 13 (Зміст). #4953 restored «Учні» to TeacherRankOrder rank 2 (both
         //   writers to relationships.teacher_student_edges are reachable now — see FeedGroupPolicy.cs),
         //   which promotes «Люди»'s best-ranked cell back from «Клієнти» (rank 5, was rank 4 pre-#4953)
-        //   to «Учні» itself — ahead of «Гроші»'s rank 4, so Money and People swap back to their
+        //   to «Учні» itself — ahead of «Фінанси»'s rank 4, so Money and People swap back to their
         //   pre-#4908 sides. The teacher has no «Актуальне», so «Графік» — the section holding their
-        //   lowest-rank cell — is unit 0, and the rest fan outward: Люди right, Гроші left, Спільнота
-        //   right. Left arm reads centre-outward, hence Гроші first.
+        //   lowest-rank cell — is unit 0, and the rest fan outward: Люди right, Фінанси left, Спільнота
+        //   right. Left arm reads centre-outward, hence Фінанси first.
         //
         // What this test asserts did NOT change: the block contract below. Both the cell count and the
         // order moved, and only because #4953 gave the trio a real caller.
@@ -116,13 +116,13 @@ public sealed class FeedGroupPolicyTests
         // 16 cells, no «Актуальне» here either, so the same two-level arrangement applies (§6a-group,
         // #4800) and the same derivation gives the order below:
         //
-        //   unit keys — Гроші 1 (Оплати), Люди 2 (Клієнти), Графік 3 (Заняття), Спільнота 11 (Зміст).
-        //   A host lives in «Оплати», so «Гроші» is unit 0 — which is exactly the #2902 promise that
+        //   unit keys — Фінанси 1 (Оплати), Люди 2 (Клієнти), Графік 3 (Заняття), Спільнота 11 (Зміст).
+        //   A host lives in «Оплати», so «Фінанси» is unit 0 — which is exactly the #2902 promise that
         //   §6a-group carries up to the top level — and the rest fan out: Люди right, Графік left,
         //   Спільнота right.
         //
         // «Оренда» (#4646) and «pro-upgrade» (#3183) keep their ranks and therefore sit at the tail of
-        // «Графік» and «Гроші» respectively, rather than at the ring's wrap seam as they did when the
+        // «Графік» and «Фінанси» respectively, rather than at the ring's wrap seam as they did when the
         // ring had one level. That is the level change, not a re-ranking: neither cell moved in the
         // rank list.
         // «Запити» (#5655) is TEACHER-only, the mirror of «Оренда»'s host-only rule: a request sent TO a

@@ -51,7 +51,7 @@ The adapter's state machine, in full:
 
 - **Descend** — activating a `Section` cell opens it and immediately activates its remembered leaf (first entry: its highest-ranked leaf). The adapter raises `OnActivate` with that **leaf's** id; the host never sees a section id, so `FeedPage` needs no knowledge of sections at all.
 - **Return** — activating the `Parent` cell closes the section and raises **no** `OnActivate`: the feed under the ring is unchanged, and the top ring simply lights the section that contains what is still on screen (§6a-group rule 3).
-- **Remembering** — the last leaf activated in each section is kept for the session, so leaving «Гроші» on «Абонементи» and coming back lands on «Абонементи», not on «Оплати».
+- **Remembering** — the last leaf activated in each section is kept for the session, so leaving «Фінанси» on «Абонементи» and coming back lands on «Абонементи», not on «Оплати».
 - **Ungrouped stays ungrouped** — when no item declares a section the adapter is a pass-through and the ring is byte-for-byte what it was. The student's three-cell ring (#2903) takes this branch, which is why grouping cost it nothing.
 
 **Where the taxonomy lives:** `FeedGroupPolicy` — the same pure function that already ranks and fans the cells (#2902). It gains a per-facet section map and arranges sections around the «Актуальне» anchor, then the leaves inside each section in rank order. Nothing about sections reaches the Feed module; a section is a fact about the RING, not about the domain.

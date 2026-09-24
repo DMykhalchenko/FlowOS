@@ -131,7 +131,7 @@ header where it changes.
 A cell with no section (`SectionId` null — «Актуальне» always, everything below the threshold) draws
 with no header, exactly as before; it is not artificially forced into a section of its own. Where a
 lone unsectioned cell happens to sit immediately before a sectioned block in the underlying fan-out
-order (e.g. «Актуальне» ahead of the Гроші block on Host), it renders un-headered directly above that
+order (e.g. «Актуальне» ahead of the Фінанси block on Host), it renders un-headered directly above that
 block's own tiles rather than under a header of its own — this reads as belonging to neither group,
 which is correct: it isn't in `SectionById` at all.
 
