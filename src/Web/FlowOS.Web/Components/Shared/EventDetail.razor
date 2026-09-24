@@ -21,7 +21,9 @@
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.CRM.Application.Queries
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
 @inject IEventDetailClient Client
+@inject IJSRuntime JS
 @inject IBookingAdminClient BookingAdmin
 @inject IRescheduleClient Reschedule
 @inject FlowOS.Web.Student.IFollowClient Follow
@@ -33,6 +35,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Scheduling.ISignUpListClient SignUps
 @implements IDisposable
+@implements IAsyncDisposable
 
 <div class="ev-shell">
     @if (_state == ViewState.Loading)
@@ -301,7 +304,7 @@
            construction rather than by fighting z-index. *@
         @if (_step == Step.Booking)
         {
-            <div class="ev-step" role="group" aria-label="@Localizer["Detail.BookingStepAria"]">
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.BookingStepAria"]" @ref="_stepRef">
                 @* #5569 — «Оплата не потрібна — достатньо прийти» is TRUE under every flow
                    except one, and under that one it is the opposite of true: a Required policy is
                    prepay, which is why the step below offers «зараз» alone there. Seen on a live run
@@ -327,7 +330,7 @@
 
         @if (_step == Step.Cancel)
         {
-            <div class="ev-step" role="group" aria-label="@Localizer["Detail.CancelStepAria"]">
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.CancelStepAria"]" @ref="_stepRef">
                 <p class="ev-cancel-warn">@Localizer["Detail.CancelWarning"]</p>
                 <input class="ev-reason" type="text" maxlength="200" placeholder="@Localizer["Detail.CancelReasonPlaceholder"]"
                        value="@_cancelReason" @oninput="OnReasonInput" />
@@ -339,7 +342,7 @@
            dock confirm key — the form's own submit button IS the confirm action. *@
         @if (_step == Step.Pay)
         {
-            <div class="ev-step" role="group" aria-label="@Localizer["Detail.PayStepAria"]">
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.PayStepAria"]" @ref="_stepRef">
                 @if (_payLoading)
                 {
                     <p class="ev-step-hint">@Localizer["Detail.PayLoading"]</p>
@@ -376,7 +379,7 @@
            so there is no dock key here — see RefreshDock). *@
         @if (_step == Step.AddParticipant && _model is not null)
         {
-            <div class="ev-step" role="group" aria-label="@Localizer["Detail.AddParticipantStepAria"]">
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.AddParticipantStepAria"]" @ref="_stepRef">
                 <FlowParticipants Participants="_addedParticipants"
                                   ShowSectionLabel="false"
                                   AddLabel="@Localizer["Detail.AddParticipant"]"
@@ -489,7 +492,7 @@
            in the body, the dock confirms. Only bookable future slots appear; the original is excluded. *@
         @if (_step == Step.Reschedule)
         {
-            <div class="ev-step" role="group" aria-label="@Localizer["Detail.RescheduleStepAria"]">
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.RescheduleStepAria"]" @ref="_stepRef">
                 <p class="ev-step-hint">@Localizer["Detail.RescheduleHint"]</p>
                 @if (_rescheduleLoading)
                 {
@@ -529,7 +532,7 @@
            occurrence opens IMPLICITLY when the roster is opened. *@
         @if (_step == Step.Conduct)
         {
-            <div class="ev-step" role="group" aria-label="@Localizer["Detail.ConductDialogAria"]">
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.ConductDialogAria"]" @ref="_stepRef">
                 @if (_conductLoading)
                 {
                     <div class="ev-skel ev-skel--row" aria-busy="true"></div>
@@ -742,6 +745,15 @@
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
+    // #6132 — canon (§6b) requires every step to render in this component's own body, after the
+    // hero photo/rows/price/description/capacity, so a step opening on a class with enough of that
+    // content lands below the fold with nothing to bring it into view. _lastScrolledStep guards
+    // against re-scrolling on every unrelated re-render (a pay-step retry poll, a dock refresh) —
+    // only an actual step CHANGE should move the viewport.
+    private ElementReference _stepRef;
+    private Step _lastScrolledStep = Step.None;
+    private IJSObjectReference? _stepScrollModule;
+
     // #6125 — the pre-class add-participant step's own local state. Unlike CreateSlotPage's
     // `_participantActors` (Id → actor id, resolved at save time), this tracks Id → BOOKING id, because
     // each pick already booked and «remove» must cancel that real booking, not just splice a list.
@@ -880,6 +892,24 @@
             _payTiming = null;
             await ResolveIdentityAsync();
             await LoadAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_step == Step.None || _step == _lastScrolledStep)
+            return;
+
+        _lastScrolledStep = _step;
+        try
+        {
+            _stepScrollModule ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+            await _stepScrollModule.InvokeVoidAsync("bringIntoView", _stepRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Navigated away / circuit tearing down while the step was opening — nothing left to scroll.
         }
     }
 
@@ -1855,5 +1885,12 @@
     {
         FacetRoles.Changed -= OnFacetChanged;
         Dock.Exit(_dockToken);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_stepScrollModule is null)
+            return;
+        await JsInteropTeardown.DisposeQuietlyAsync(() => _stepScrollModule.DisposeAsync());
     }
 }
