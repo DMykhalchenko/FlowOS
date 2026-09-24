@@ -20,6 +20,18 @@ Specialized FlowOS subagents live in `.claude/agents/`. Delegate to them for sub
 - UI/UX structure, flow-step reduction, canon propagation audits → `flowos-ux-designer` (the tool special-cases `domain:ui` to print this Subagent directly, per flowos-ops#1500 — see `docs/process/context-routing.md`)
 - Public-surface copy (landing, pricing, discover, legal) → `flowos-content-author` — the only agent here that WRITES; marketing material about the product belongs in its own private repo, not this one
 
+**Ad-hoc delegation (`Agent` tool, including `subagent_type: "fork"`) for a research/read-only task
+must state the boundary in tool terms, not prose alone.** A fork inherits the parent session's full
+tool access — Edit/Write included — so a prompt that only says "don't write code" is advisory, not
+enforced; a plain-language instruction has been observed not to hold (2026-09-24, reported via
+`SendFeedback`). When the task must not touch files: name the specific tools that are off-limits in
+the prompt (e.g. "do not call Edit or Write — report findings only"), and prefer a fixed-tool path
+over a fork when one fits — the five read-only FlowOS subagents above (`flowos-architecture-reviewer`,
+`flowos-domain-designer`, `flowos-pr-reviewer`, `flowos-testing-reviewer`, `flowos-ux-designer`) carry
+`Read, Grep, Glob` only in their own frontmatter, which enforces the boundary structurally instead of
+relying on the model to honour a sentence. `Explore` (read-only search) is the equivalent for a
+non-FlowOS-specific lookup.
+
 ## Skills — Lifecycle Mapping
 
 Skills are invoked with `/skill-name`. Reserve them for substantive lifecycle gates, not lookups.
