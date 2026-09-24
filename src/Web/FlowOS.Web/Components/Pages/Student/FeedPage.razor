@@ -1501,10 +1501,13 @@
 
     private bool Searching => !string.IsNullOrWhiteSpace(_query);
 
-    // #6140/#6172 — Актуальне + the teacher/host commitment feeds (the same set FeedNowMarker (#5941)
-    // already covers) are the only cells with a «зараз» axis, hence the only ones that carry the period
-    // scope. See FlowFeedToolbar/spec.md → HasTimelineAxis.
-    private bool HasTimelineAxis => _active?.Role is FeedRole.Student or FeedRole.Teacher or FeedRole.Host;
+    // #6190 — a cell has a «зараз» axis exactly when its order comes from a clock, which is precisely
+    // FeedDayMarkerRule's own Timeless/non-Timeless split (the day-divider rule already recognizes this:
+    // a cell outside Timeless gets dividers *because* its rows carry real occurrence timestamps). The
+    // narrower 3-role allowlist this used to carry (#6140/#6172) disagreed with that split for 16 roles —
+    // Slots and Bookings confirmed live — so this now calls the shared rule instead of a second, hand-kept
+    // list. See FlowFeedToolbar/spec.md → HasTimelineAxis.
+    private bool HasTimelineAxis => _active is { } active && FeedDayMarkerRule.HasTimelineAxis(active.Role);
 
     // A text filter (the header search's ?q=) reads the cell's WHOLE window, because that is what the
     // search counted over (CrossFeedSearch knows nothing about a visitor's period): a hit it promised must

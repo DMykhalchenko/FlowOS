@@ -13,12 +13,14 @@ The pinned plate between the ring and the list — **present in every cell and s
 
 **Since #6172 (owner-ratified 2026-09-24)** it holds exactly one thing, and only on a cell with a «зараз» axis: the **period scope «Сьогодні · Тиждень · Усе»** (`FlowSegmented`, component-canon §2 — a sliding line, never a pill). On every other cell the plate is **empty** — same height, no control (owner: «пустую плашку», not an inert control; an inert control reading as a working one is what #6167 was filed about). The search it used to hold moved to the top-bar ([`FlowHeaderSearch`](../FlowHeaderSearch/spec.md)); the «Показати минуле» switch (#6140/#6167) is absorbed by the period. No title header — the active group is already named in the ring.
 
+**#6190 — "has a «зараз» axis" tracks `FeedDayMarkerRule`'s Timeless split, not a hand-kept role list.** #6172 defined the axis as a 3-role allowlist (`Student`/`Teacher`/`Host`, the set `FeedNowMarker` (#5941) covers) — but the reporter's actual intent for this control is broader: any cell whose rows carry real occurrence dates should be narrowable, which is exactly why a long chronological cell (`slots`, `bookings`, and every other role outside `FeedDayMarkerRule`'s `Timeless` set) already gets day-divider headers. The two gates disagreed for 16 roles; `slots`/`bookings` were confirmed live as the visible symptom. The rule is now: **a cell has a «зараз» axis iff it is not one of `FeedDayMarkerRule`'s Timeless roles** (`NewStudents`, `Discover`, `Practitioners`, `Products`, `Favorites`, `MembershipPlans`, `ProUpgrade` — relationship/catalogue feeds with no clock). Everything else — including `Slots`, `Bookings`, `Waitlist`, `Payments`, `Clients`, `Orders`, `Memberships`, `Content`, `Achievements`, `Notifications`, `Spaces`, `HostLeases`, `LeasedHalls`, `CollaborationRequests`, `LearningPaths`, `Enrollments`, alongside `Student`/`Teacher`/`Host` — now carries the period control.
+
 ## API
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `Period` / `OnPeriodChanged` | `FeedPeriod` | `All` | The active period scope; `Today`, `Week`, `All` — segment order on screen. |
-| `HasTimelineAxis` | `bool` | `false` | Whether the active cell has a «зараз» axis — the same set `FeedNowMarker` (#5941) covers. `false` → empty plate. |
+| `HasTimelineAxis` | `bool` | `false` | Whether the active cell has a «зараз» axis — since #6190, `FeedDayMarkerRule.HasTimelineAxis(role)`: any role outside `FeedDayMarkerRule`'s Timeless set. `false` → empty plate. |
 
 ## Behaviour (§6a)
 
