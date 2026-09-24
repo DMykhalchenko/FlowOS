@@ -126,6 +126,13 @@ public abstract class FlowOSTestContext : BunitContext
         JSInterop.SetupVoid("flowosDialog.show", _ => true);
         JSInterop.SetupVoid("flowosDialog.close", _ => true);
 
+        // #6132 — EventDetail imports js/event-detail-step-scroll.js the first time it opens a
+        // Booking/Cancel/Pay/AddParticipant/Reschedule/Conduct step, to bring that step into view on a
+        // class whose hero photo/description alone push it below the fold. EventDetail is exercised by
+        // most of the booking-flow suite, same reasoning as flow-ring/opt-overflow above.
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true);
+
         Services.AddAuthorization(options =>
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
 
