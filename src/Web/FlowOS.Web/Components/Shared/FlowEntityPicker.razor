@@ -52,6 +52,22 @@
         {
             <p class="flow-muted">@(LoadingText ?? Shared["Common.Loading"])</p>
         }
+        else if (_items.Count > 0 && ItemTemplate is not null)
+        {
+            @* #6184 — washi list-rows (component-canon §0 law 3: lines and tone, not a table),
+               replacing FlowDataGrid for callers that supply a row template. *@
+            <ul class="fep-results" role="listbox" aria-label="@Label">
+                @foreach (var item in _items)
+                {
+                    var current = item;
+                    <li class="fep-result" role="option">
+                        <button type="button" class="fep-result-btn" @onclick="@(() => SelectAsync(current))">
+                            @ItemTemplate(current)
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
         else if (_items.Count > 0)
         {
             <FlowDataGrid TItem="T"
@@ -81,6 +97,12 @@
     [Parameter, EditorRequired] public IReadOnlyList<FlowDataGridColumn<T>> Columns { get; set; } = [];
 
     [Parameter] public RenderFragment<T>? SelectedTemplate { get; set; }
+
+    /// <summary>Renders each result as a washi list-row instead of a `FlowDataGrid` row (#6184).
+    /// When set, the row's own markup (typically two-line: primary name, secondary contact) replaces
+    /// `Columns`' table cells for this picker's results; `Columns` still supplies the legacy
+    /// `FlowDataGrid` path for callers that have not migrated.</summary>
+    [Parameter] public RenderFragment<T>? ItemTemplate { get; set; }
 
     [Parameter] public T? Selected { get; set; }
 

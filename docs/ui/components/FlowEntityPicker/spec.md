@@ -28,6 +28,7 @@ One generic picker for **search/list → select an entity, hiding its GUID** —
 - **Two source modes:** `Search` (text query → results, like Client) or `Load` (fetch available on open, like Product/Slot). Exactly one.
 - **Two selection modes:** single-select (`Selected`/`SelectedChanged` + clear ✕ on the chip) or add (`OnAdd`, stays open for more).
 - **States:** idle · loading (`LoadingText`) · searched-empty (`EmptyText`) · results/list · selected (chip). Search uses the ratified `FlowLineField` search variant (leading icon); results are line-rows (tonal, hairline slits) — the same washi list language as the `FlowSelect` desktop listbox.
+- **Result-row typographic hierarchy (#6184):** when a caller supplies an `ItemTemplate`, each result row is a **two-line list-row**, not an equal-weight table row — primary line large/bold (the entity's name), secondary line small/muted (its contact — email or phone). Same shape as `FlowParticipants`' own `.fp-row` (name + detail), which sits directly below this picker in the EventDetail add-participant flow — the two lists read as one visual language rather than two. A caller with no `ItemTemplate` still renders through the legacy `FlowDataGrid` path (below) until it migrates.
 - Always **hides the GUID** — the caller gets the typed DTO via the callback.
 
 ## Migration (B, verified 3→1)

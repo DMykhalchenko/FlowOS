@@ -64,4 +64,33 @@ public sealed class FlowEntityPickerTests : FlowOSTestContext
         Assert.NotNull(captured);
         Assert.Equal("Morning flow", captured!.Name);
     }
+
+    [Fact]
+    public void ItemTemplate_RendersListRows_NotDataGrid()
+    {
+        Row? captured = null;
+
+        var cut = Render<FlowEntityPicker<Row>>(p => p
+            .Add(x => x.RootClass, "flow-client-picker")
+            .Add(x => x.Searchable, true)
+            .Add(x => x.Columns, Columns)
+            .Add(x => x.Load, _ => Task.FromResult(Rows))
+            .Add(x => x.OnSelect, (Row r) => captured = r)
+            .Add(x => x.ItemTemplate, (Row r) => (builder) =>
+            {
+                builder.OpenElement(0, "span");
+                builder.AddContent(1, r.Name);
+                builder.CloseElement();
+            }));
+
+        cut.Find("button.flow-button-secondary").Click(); // the search action
+
+        Assert.NotEmpty(cut.FindAll("ul.fep-results"));
+        Assert.Empty(cut.FindAll(".flow-data-grid"));
+
+        cut.Find(".fep-result-btn").Click();
+
+        Assert.NotNull(captured);
+        Assert.Equal("Morning flow", captured!.Name);
+    }
 }

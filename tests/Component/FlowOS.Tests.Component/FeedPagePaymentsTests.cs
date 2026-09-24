@@ -587,8 +587,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var picker = cut.Find(".flow-client-picker");
         picker.QuerySelectorAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
         cut.WaitForAssertion(() => Assert.Contains(PayerClient.LastName, cut.Markup, StringComparison.Ordinal));
-        var row = cut.FindAll("tr").First(r => r.TextContent.Contains(PayerClient.LastName, StringComparison.Ordinal));
-        row.QuerySelectorAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+        // #6184 — FlowClientPicker's results are washi list-rows (.fep-result) now, not FlowDataGrid <tr>s.
+        var row = cut.FindAll(".fep-result").First(r => r.TextContent.Contains(PayerClient.LastName, StringComparison.Ordinal));
+        row.QuerySelector(".fep-result-btn")!.Click();
     }
 
     [Fact]

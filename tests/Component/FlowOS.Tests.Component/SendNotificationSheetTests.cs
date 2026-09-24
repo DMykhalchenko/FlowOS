@@ -163,13 +163,14 @@ public sealed class SendNotificationSheetTests : FlowOSTestContext
         cut.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(templateKey));
     }
 
-    // Drive the real picker rather than poking the component's field: search, then Select the row.
+    // Drive the real picker rather than poking the component's field: search, then pick the result row.
+    // #6184 — FlowClientPicker's results are now washi list-rows (.fep-result), not FlowDataGrid <tr>s.
     private static void SelectClient(IRenderedComponent<SendNotificationSheet> cut)
     {
         cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
         cut.WaitForAssertion(() => Assert.Contains(Client.LastName, cut.Markup, StringComparison.Ordinal));
-        var row = cut.FindAll("tr").First(r => r.TextContent.Contains(Client.LastName, StringComparison.Ordinal));
-        row.QuerySelectorAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+        var row = cut.FindAll(".fep-result").First(r => r.TextContent.Contains(Client.LastName, StringComparison.Ordinal));
+        row.QuerySelector(".fep-result-btn")!.Click();
     }
 
     // On the renderer's dispatcher: ConfirmAsync calls StateHasChanged, which the dock does from the

@@ -23,6 +23,12 @@ h2{font-size:11px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;l
 .opt:not(:last-child)::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:1px;background:var(--line)}
 .opt:hover{background:var(--key-hover)}.opt .m{color:var(--sumi-3);font-size:11px}
 .opt .add{color:var(--take);font-weight:600}
+/* #6184 — two-line result row (ItemTemplate): primary name large/bold, secondary contact small/muted.
+   Same shape as FlowParticipants' own .fp-row (name + detail) directly below this picker in
+   EventDetail, so the picker's results and the added-participant list read as one language. */
+.opt-2{flex-direction:column;align-items:flex-start;gap:2px}
+.opt-2 .name{font-size:14px;font-weight:700;color:var(--sumi)}
+.opt-2 .contact{font-size:11px;color:var(--sumi-3)}
 .chip{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--paper-1);border-radius:10px;padding:10px 12px;font-size:13px}
 .chip .x{color:var(--sumi-3);cursor:pointer}
 .cap{font-size:11px;color:var(--sumi-4);margin-top:8px}
@@ -37,10 +43,10 @@ h2{font-size:11px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;l
       <div class="lbl">Клієнт</div>
       <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input value="мар" placeholder="Ім’я або пошта"></div>
       <div class="list">
-        <div class="opt"><span>Марія Савченко <span class="m">· maria@studio.ua</span></span></div>
-        <div class="opt"><span>Марина Іль <span class="m">· marina@ex.com</span></span></div>
+        <div class="opt opt-2"><span class="name">Марія Савченко</span><span class="contact">maria@studio.ua</span></div>
+        <div class="opt opt-2"><span class="name">Марина Іль</span><span class="contact">marina@ex.com</span></div>
       </div>
-      <div class="cap">search-driven → single-select</div>
+      <div class="cap">search-driven → single-select · ItemTemplate two-line row (#6184)</div>
     </div>
   </div>
   <div>

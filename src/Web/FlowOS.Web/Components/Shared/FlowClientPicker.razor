@@ -24,6 +24,12 @@
     <SelectedTemplate Context="client">
         <span>@client.FirstName @client.LastName <span class="flow-muted">· @client.Email</span></span>
     </SelectedTemplate>
+    @* #6184 — two-line washi list-row: primary name, secondary contact (email, falling back to
+       phone) — replaces the FlowDataGrid's equal-weight Name/Email columns. *@
+    <ItemTemplate Context="client">
+        <span class="fep-result-name">@client.FirstName @client.LastName</span>
+        <span class="fep-result-contact">@(string.IsNullOrWhiteSpace(client.Email) ? client.Phone : client.Email)</span>
+    </ItemTemplate>
 </FlowEntityPicker>
 
 @code {

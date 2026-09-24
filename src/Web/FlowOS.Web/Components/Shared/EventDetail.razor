@@ -1321,6 +1321,10 @@
             var booking = await BookingAdmin.CreateBookingAsync(new TenantId(_model.TenantId), client.Id, SlotId, _model.Capacity, CancellationToken.None);
             _addedParticipantBookingIds[id] = booking.Id;
             _addedParticipants.Add(new FlowParticipant(id, $"{client.FirstName} {client.LastName}".Trim(), client.Email ?? client.Phone ?? string.Empty));
+            // #6184 — the «Вільно X з N» counter reads _model.Remaining/Booked, which LoadAsync alone
+            // refreshes; every other mutation in this file (reschedule, cancel) already reloads before
+            // notifying, this one just hadn't (root cause of the stale-counter finding).
+            await LoadAsync();
             await OnBookingChanged.InvokeAsync();
         }
         catch (InvalidOperationException ex)
@@ -1347,6 +1351,7 @@
             await BookingAdmin.CancelBookingWithReasonAsync(new TenantId(_model.TenantId), bookingId, "host_added_in_error", CancellationToken.None);
             _addedParticipants.Remove(participant);
             _addedParticipantBookingIds.Remove(participant.Id);
+            await LoadAsync();
             await OnBookingChanged.InvokeAsync();
         }
         catch (InvalidOperationException ex)
