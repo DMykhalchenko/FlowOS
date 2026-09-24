@@ -27,7 +27,8 @@
 /* Outer nav wrapper — centres the pill horizontally. The pill rides low: in an iOS Safari tab the
    home-indicator inset is redundant (the URL bar already clears it), so we trim the inset and keep a
    small floor — the dock sits closer to the bottom edge while still clearing the home indicator in a
-   standalone/PWA install. */
+   standalone/PWA install. Trim reduced 10px -> 5px (#6134): a live tester on an installed PWA reported
+   the dock sitting too low by ~5px, which the full 10px trim overshot for that chrome. */
 .dock-wrap {
     position: fixed;
     left: 0;
@@ -35,7 +36,7 @@
     bottom: 0;
     display: flex;
     justify-content: center;
-    padding-bottom: max(calc(env(safe-area-inset-bottom) - 10px), 8px);
+    padding-bottom: max(calc(env(safe-area-inset-bottom) - 5px), 8px);
     z-index: 30;
 }
 
