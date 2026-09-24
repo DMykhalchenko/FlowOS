@@ -56,4 +56,11 @@ public interface IBookingRepository
     Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    // #6178 — capacity is count-then-insert, and unlike the duplicate rule no index can hold it: the
+    // limit is a COUNT, and the capacity lives in Scheduling. Two bookers for the last seat both read
+    // N-1 and both commit. `work` runs in one transaction holding a lock keyed on the slot, so a second
+    // booker for the same slot reads the count only after the first has committed or rolled back.
+    // Everything that decides the seat — the count, Confirm, the save — belongs inside `work`.
+    Task<TResult> ExecuteUnderSlotCapacityLockAsync<TResult>(SlotId slotId, Func<CancellationToken, Task<TResult>> work, CancellationToken cancellationToken);
 }

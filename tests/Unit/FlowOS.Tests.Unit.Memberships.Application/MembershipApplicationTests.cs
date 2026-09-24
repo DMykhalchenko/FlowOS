@@ -71,6 +71,7 @@ file sealed class FakeBookingRepository : IBookingRepository
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => b.TenantId == t && b.SlotId == s).OrderBy(b => b.Id).ToList());
     public Task AddAsync(BookingAggregate b, CancellationToken ct) { _store.Add(b); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    public Task<TResult> ExecuteUnderSlotCapacityLockAsync<TResult>(BkgSlotId slotId, Func<CancellationToken, Task<TResult>> work, CancellationToken ct) => work(ct);
 }
 
 file sealed class FakeMembershipPlanRepository : IMembershipPlanRepository

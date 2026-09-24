@@ -36,21 +36,25 @@ public sealed class CreateVenuelessBookingHandler
 
     public async Task<VenuelessBookingDto> HandleAsync(CreateVenuelessBookingCommand command, CancellationToken cancellationToken)
     {
-        var duplicateActive = await _repository.HasActiveBookingForSlotByActorAsync(
-            command.ParticipantActorId, command.SlotId, cancellationToken).ConfigureAwait(false);
+        // #6178 — same lock as CreateBookingHandler: the count and the save it justifies are one step.
+        return await _repository.ExecuteUnderSlotCapacityLockAsync(command.SlotId, async ct =>
+        {
+            var duplicateActive = await _repository.HasActiveBookingForSlotByActorAsync(
+                command.ParticipantActorId, command.SlotId, ct).ConfigureAwait(false);
 
-        var confirmedCounts = await _repository.CountConfirmedForSlotsAsync(
-            [command.SlotId], cancellationToken).ConfigureAwait(false);
-        var confirmedCount = confirmedCounts.TryGetValue(command.SlotId, out var count) ? count : 0;
+            var confirmedCounts = await _repository.CountConfirmedForSlotsAsync(
+                [command.SlotId], ct).ConfigureAwait(false);
+            var confirmedCount = confirmedCounts.TryGetValue(command.SlotId, out var count) ? count : 0;
 
-        var booking = BookingAggregate.CreateForVenuelessEvent(
-            command.ParticipantActorId, command.SlotId, command.BookerIsSlotInstructor,
-            command.SlotStatusIsBookingOpen, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution);
-        booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
+            var booking = BookingAggregate.CreateForVenuelessEvent(
+                command.ParticipantActorId, command.SlotId, command.BookerIsSlotInstructor,
+                command.SlotStatusIsBookingOpen, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution);
+            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
-        await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await _repository.AddAsync(booking, ct).ConfigureAwait(false);
+            await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
 
-        return VenuelessBookingDto.From(booking);
+            return VenuelessBookingDto.From(booking);
+        }, cancellationToken).ConfigureAwait(false);
     }
 }

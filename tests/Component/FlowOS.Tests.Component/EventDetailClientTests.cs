@@ -1152,6 +1152,7 @@ public sealed class EventDetailClientTests
         }
 
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+        public Task<TResult> ExecuteUnderSlotCapacityLockAsync<TResult>(SlotId slotId, Func<CancellationToken, Task<TResult>> work, CancellationToken ct) => work(ct);
     }
 
     private sealed class FakeNotificationRepository : INotificationRepository

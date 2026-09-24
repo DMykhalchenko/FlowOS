@@ -10,6 +10,8 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence;
 
 public sealed class BookingRepository : IBookingRepository
 {
+    private const int SlotCapacityLockClass = 6178;
+
     private readonly BookingDbContext _db;
 
     public BookingRepository(BookingDbContext db) => _db = db;
@@ -141,6 +143,33 @@ public sealed class BookingRepository : IBookingRepository
             throw new InvalidOperationException("booking.duplicate_active_booking", ex);
         }
     }
+
+    // A transaction-scoped advisory lock rather than SELECT … FOR UPDATE: there is no row to lock — the
+    // slot lives in Scheduling's tables, and the bookings that would be counted may not exist yet. The
+    // two-key form with a fixed class id keeps this lock out of any other advisory-lock user's key space;
+    // a hashtext collision between two slots only serialises them, it never admits an extra booking.
+    public async Task<TResult> ExecuteUnderSlotCapacityLockAsync<TResult>(
+        SlotId slotId, Func<CancellationToken, Task<TResult>> work, CancellationToken cancellationToken)
+    {
+        // An ambient transaction is joined rather than nested (Npgsql has none); the lock taken inside it
+        // lasts until that transaction ends, which is what the caller who opened it is relying on.
+        if (_db.Database.CurrentTransaction is not null)
+        {
+            await AcquireSlotCapacityLockAsync(slotId, cancellationToken).ConfigureAwait(false);
+            return await work(cancellationToken).ConfigureAwait(false);
+        }
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await AcquireSlotCapacityLockAsync(slotId, cancellationToken).ConfigureAwait(false);
+        var result = await work(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return result;
+    }
+
+    private Task AcquireSlotCapacityLockAsync(SlotId slotId, CancellationToken cancellationToken)
+        => _db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock({SlotCapacityLockClass}, hashtext({slotId.Value.ToString()}))",
+            cancellationToken);
 
     // Matched on the index NAME, not on the bare SQLSTATE: 23505 covers every unique violation on this
     // table, and translating an unrelated one into "you already booked this" would be a confident lie.

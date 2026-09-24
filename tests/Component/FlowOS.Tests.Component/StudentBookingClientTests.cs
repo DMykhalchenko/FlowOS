@@ -174,6 +174,7 @@ public sealed class StudentBookingClientTests
         public Task<IReadOnlyList<Booking>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(Booking booking, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task<TResult> ExecuteUnderSlotCapacityLockAsync<TResult>(BookingSlotId slotId, Func<CancellationToken, Task<TResult>> work, CancellationToken ct) => work(ct);
     }
 
     private sealed class FakeClientRepository(PlatformActorId actor, Client? linked) : IClientRepository
