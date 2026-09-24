@@ -1,25 +1,34 @@
 // SPDX-License-Identifier: Apache-2.0
-// #6140 — «Показати минуле» (ShowPast) persistence, the same mechanism theme.js uses for
-// flowos-theme: a 1-year cookie (so the preference survives visits/cell switches, per
-// FlowFeedToolbar/spec.md and docs/ui/pages/me/feed/spec.md) mirrored into localStorage for a
-// same-tab read with no network round trip. Read once per circuit (FeedPage.OnAfterRenderAsync,
-// firstRender) rather than server-side like ThemeCookie: unlike the theme, ShowPast has no
-// pre-paint flash to avoid — it only gates which rows a already-rendering feed keeps.
+// #6172 — the feed's period scope («Сьогодні · Тиждень · Усе») persistence, the same mechanism theme.js
+// uses for flowos-theme: a 1-year cookie (so the choice survives visits/cell switches) mirrored into
+// localStorage for a same-tab read with no network round trip. Read once per circuit
+// (FeedPage.OnAfterRenderAsync, firstRender): the period only gates which rows an already-rendering feed
+// keeps, so there is no pre-paint flash to avoid.
+//
+// It SUPERSEDES #6140's «Показати минуле» cookie rather than translating it: «hide the past» has no
+// equivalent segment — every narrower segment also bounds the future — so an old choice is dropped and
+// the feed starts at «Усе», which is what ShowPast=true showed.
 
-const COOKIE = 'flowos-show-past';
+const COOKIE = 'flowos-feed-period';
+const LEGACY = 'flowos-show-past';
+const PERIODS = ['Today', 'Week', 'All'];
 
-function readCookie() {
-    const match = document.cookie.match(new RegExp('(?:^|; )' + COOKIE + '=([^;]*)'));
+function readCookie(name) {
+    const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
     return match ? decodeURIComponent(match[1]) : null;
 }
 
-export function getShowPast() {
-    const stored = localStorage.getItem(COOKIE) ?? readCookie();
-    return stored === null ? true : stored === 'true';
+export function getPeriod() {
+    if (readCookie(LEGACY) !== null || localStorage.getItem(LEGACY) !== null) {
+        localStorage.removeItem(LEGACY);
+        document.cookie = LEGACY + '=; Path=/; Max-Age=0; SameSite=Lax';
+    }
+    const stored = localStorage.getItem(COOKIE) ?? readCookie(COOKIE);
+    return PERIODS.includes(stored) ? stored : 'All';
 }
 
-export function setShowPast(value) {
-    const text = value ? 'true' : 'false';
-    localStorage.setItem(COOKIE, text);
-    document.cookie = COOKIE + '=' + text + '; Path=/; Max-Age=31536000; SameSite=Lax';
+export function setPeriod(value) {
+    if (!PERIODS.includes(value)) return;
+    localStorage.setItem(COOKIE, value);
+    document.cookie = COOKIE + '=' + value + '; Path=/; Max-Age=31536000; SameSite=Lax';
 }

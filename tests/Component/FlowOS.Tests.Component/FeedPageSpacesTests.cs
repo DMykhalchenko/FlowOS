@@ -151,8 +151,7 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd .fd-item").Count), Wait);
 
-        cut.Find(".ftb-icon").Click();
-        cut.Find(".lf-input").Input("Morning");
+        SearchFeedFor("Morning");
 
         cut.WaitForAssertion(() =>
         {
@@ -160,7 +159,7 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
             Assert.DoesNotContain("Evening Hatha", cut.Markup);
         }, Wait);
 
-        cut.Find(".lf-input").Input("zzzznonexistentxyz");
+        SearchFeedFor("zzzznonexistentxyz");
 
         cut.WaitForAssertion(() =>
         {

@@ -79,6 +79,15 @@ public abstract class FlowOSTestContext : BunitContext
         return rendered;
     }
 
+    // #6172 — the feed has no search box of its own any more: a filter reaches it as ?q= from the header
+    // search (FlowHeaderSearch → /me/feed?group=…&q=…). Navigating while FeedPage is mounted is exactly
+    // what the header search does, so this is the real path, not a shortcut around it.
+    protected void SearchFeedFor(string query)
+    {
+        var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("q", query));
+    }
+
     protected FlowOSTestContext()
     {
         // bUnit's default WaitForAssertion budget is ONE SECOND — measured off the assembly, not
@@ -133,14 +142,14 @@ public abstract class FlowOSTestContext : BunitContext
         var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
         stepScroll.SetupVoid("bringIntoView", _ => true);
 
-        // #6140 — FeedPage imports js/feed-prefs.js on every first render to read the persisted
-        // «Показати минуле» preference, so every one of the ~10 FeedPage* test classes would fail on
-        // the import under Strict JSInterop rather than on what each asserts — same reasoning as
-        // flow-ring.js/opt-overflow.js above. Default true (past rows shown); a test asserting the
-        // hide-past behaviour sets up its own module handle (last registration wins).
+        // #6140/#6172 — FeedPage imports js/feed-prefs.js on every first render to read the persisted
+        // period scope, so every one of the ~10 FeedPage* test classes would fail on the import under
+        // Strict JSInterop rather than on what each asserts — same reasoning as flow-ring.js/opt-overflow.js
+        // above. Default «All» (every row, past included); a test asserting a narrower period sets up its
+        // own module handle (last registration wins).
         var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        feedPrefs.Setup<bool>("getShowPast").SetResult(true);
-        feedPrefs.SetupVoid("setShowPast", _ => true).SetVoidResult();
+        feedPrefs.Setup<string>("getPeriod").SetResult("All");
+        feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
 
         Services.AddAuthorization(options =>
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
@@ -324,6 +333,11 @@ public abstract class FlowOSTestContext : BunitContext
         // ActiveFacetRoles (#2762). Its two deps are already registered above (ActiveFacetState + the
         // permission check), so this mirrors Program.cs.
         Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
+
+        // #6172 — MainLayout mounts FlowHeaderSearch, which injects CrossFeedSearch. It resolves the feed
+        // store lazily, from a child scope, only when a search is opened — so registering it costs a test
+        // that never searches nothing, and a test that does registers its own IActiveFeedStore.
+        Services.AddScoped<FlowOS.Web.Feed.CrossFeedSearch>();
 
         // FlowEntityPicker (client/slot/product pickers) injects EntityPickerLoadGate (#2015).
         Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();

@@ -1,5 +1,5 @@
-<!-- Mockup for #6172 — PROPOSED, not ratified. Owner go-ahead to try (2026-09-24, «давай пробовать»);
-     ratification happens on review of THIS file, before any code.
+<!-- Mockup for #6172 — RATIFIED by the owner 2026-09-24 on review of this file («давай пробовать», then
+     «1. Давай пока пустую плашку. 2 на всех страницах», then «а так ок»).
      Two moves, one mockup:
        1. Search leaves the feed's pinned plate and becomes a TOP-BAR control, left of the bell:
           [🔍][🔔][avatar] (page-canon §1). Collapsed to an icon at every width; tap expands the field
@@ -9,7 +9,7 @@
        2. The vacated plate under the ring carries a period scope, FlowSegmented «Сьогодні · Тиждень · Усе»
           (component-canon §2 — sliding line, never a pill), looking FORWARD from «зараз». It absorbs the
           ShowPast switch (#6140/#6167): hiding the past = any segment but «Усе». Default «Усе» = today's
-          behaviour. On a cell with no time axis the plate keeps its height and the control is inert (#3332).
+          behaviour. On a cell with no time axis the plate keeps its height and is EMPTY (owner ruling; #3332).
      Tokens linked from radzen-theme.css. Light/dark via [data-theme]; 390 / 1440 via the width toggle. -->
 <!DOCTYPE html>
 <html lang="uk" data-theme="light">
@@ -221,7 +221,7 @@ const notes = {
   typing: 'Тап по 🔍 розгортає поле на всю ширину бару поверх вордмарка (на 1440 — по центру, макс. 640px). Під час вводу підказуються КОМІРКИ за назвою: миттєво, нічого не завантажується. Останній рядок явно запускає пошук по вмісту.',
   results:'✓ / Enter шукає по ВМІСТУ всіх комірок, доступних актору. Результати згруповані за коміркою, лічильник першим. «усі ›» відкриває комірку з уже застосованим фільтром. Віяло запитів іде тільки після підтвердження, не на кожне натискання.',
   none:   'Порожній результат називає, де шукали («у ваших стрічках»), і не читається як порожня стрічка.',
-  noaxis: 'Комірка без часової осі (каталог). Плашка лишається тієї ж висоти (#3332), контрол періоду інертний: нейтральний тон, aria-disabled — так само, як #6167 зробив для ShowPast. Відкрите питання (c): або так, або порожня плашка без контролу.'
+  noaxis: 'Комірка без часової осі (каталог). Плашка лишається тієї ж висоти (#3332) і ПОРОЖНЯ — рішення власника 2026-09-24: не інертний контрол, бо інертний контрол, що виглядає робочим, і є тим, на що скаржились у #6167.'
 };
 const $ = s => document.querySelector(s);
 const hdr = $('#hdr'), segBtns = [...document.querySelectorAll('#seg button')], bar = $('#bar');
@@ -243,7 +243,7 @@ function show(s){
   $('#note').textContent = notes[s];
   closeSearch();
   const noaxis = s==='noaxis';
-  $('#seg').setAttribute('aria-disabled', noaxis); segBtns.forEach(b=>b.tabIndex = noaxis ? -1 : 0);
+  $('#seg').style.visibility = noaxis ? 'hidden' : '';
   $('#t0').textContent = noaxis ? 'Абонементи' : 'Розклад';
   $('#t1').innerHTML = noaxis ? 'Товари<span class="cnt">4</span>' : 'Актуальне<span class="cnt">6</span>';
   $('#t2').textContent = noaxis ? 'Контент' : 'Учні';

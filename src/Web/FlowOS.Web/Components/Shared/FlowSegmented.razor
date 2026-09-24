@@ -11,7 +11,7 @@
 {
     <span class="seg-label">@Label</span>
 }
-<div class="seg @(Filled ? "seg-filled" : "") @(Divided ? "seg-divided" : "") @Class" role="radiogroup" aria-label="@Label">
+<div class="seg @(Filled ? "seg-filled" : "") @(Divided ? "seg-divided" : "") @Class" role="radiogroup" aria-label="@(AriaLabel ?? Label)">
     @for (var i = 0; i < Items.Length; i++)
     {
         var idx = i;
@@ -43,6 +43,10 @@
     /// of its own the way FlowLineField does). Lets a segmented field sit in a line-field form without a
     /// per-page external-label wrapper.</summary>
     [Parameter] public string? Label { get; set; }
+
+    /// <summary>The radiogroup's accessible name when no visible <see cref="Label"/> is wanted — a control
+    /// whose segments already say what it is (the feed's period scope, #6172) still needs a group name.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
 
     [Parameter] public int ActiveIndex { get; set; }
     [Parameter] public EventCallback<int> ActiveIndexChanged { get; set; }

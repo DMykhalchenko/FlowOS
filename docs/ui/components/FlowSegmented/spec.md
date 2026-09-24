@@ -22,6 +22,7 @@ Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides 
 | `Filled` | `bool` | `false` | §4a form treatment: selected = `--take-lo` bg + `--take` border/text (lines not boxes). |
 | `LockedIndex` | `int?` | `null` | Index of a locked (disabled) option — muted, cannot be selected, carries `LockedHint`. Surfaces a deferred choice without letting it be chosen. |
 | `LockedHint` | `string?` | `null` | Small "soon" badge shown on the locked option (e.g. «незабаром»). |
+| `AriaLabel` | `string?` | `null` | The radiogroup's accessible name when no visible `Label` is wanted (falls back to `Label`). Added for the feed's period scope (#6172), whose segments name themselves. |
 | `Class` | `string?` | `null` | Extra CSS. |
 
 ## States
@@ -33,7 +34,7 @@ Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides 
 
 ## Composition
 
-- **Composed by:** the **recurrence picker** (Тиждень/Місяць, §4a), view toggles, binary mode switches. Distinct from **Tabs** (§2: underline moves between tabs — arguably the same primitive; see below).
+- **Composed by:** the **recurrence picker** (Тиждень/Місяць, §4a), the feed's **period scope** «Сьогодні · Тиждень · Усе» (`FlowFeedToolbar`, #6172), view toggles, binary mode switches. Distinct from **Tabs** (§2: underline moves between tabs — arguably the same primitive; see below).
 
 ## Discrepancies / backlog
 
