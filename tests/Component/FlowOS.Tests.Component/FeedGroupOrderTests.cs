@@ -87,7 +87,7 @@ public sealed class FeedGroupOrderTests
     public void Teacher_Ring_ImmediateNeighbours_AreTheTierOneCells()
     {
         // Same law, different answer, from the same rank list: a teacher lives in «Розклад», so
-        // «Заняття» flanks the anchor. The other neighbour is «Люди» again, not «Гроші»: #4953 restored
+        // «Заняття» flanks the anchor. The other neighbour is «Люди» again, not «Фінанси»: #4953 restored
         // «Учні» to TeacherRankOrder rank 2 (both its writers are reachable now — see FeedGroupPolicy.cs),
         // which gives People back its rank-2 best cell, ahead of Money's rank 4 — the #4908 swap this
         // test used to assert is undone.
@@ -226,7 +226,7 @@ public sealed class FeedGroupOrderTests
                 // each of them its own cells in plain rank order (a section has no anchor to be
                 // symmetric about, so nothing is fanned at this level — §6a-group).
                 //
-                // «Оренда» sits last in «Заняття» and «pro-upgrade» last in «Гроші» for the reason they
+                // «Оренда» sits last in «Заняття» and «pro-upgrade» last in «Фінанси» for the reason they
                 // sat at the wrap seam before (#4646/#3183): they are the lowest-frequency cells of the
                 // sections they belong to. What changed is only which ring's seam that is.
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.FavoritesId,

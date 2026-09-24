@@ -14,7 +14,7 @@ public sealed class FeedRingSectionTests : FlowOSTestContext
 {
     private static readonly FlowRingSection Community = new("community", "Спільнота");
     private static readonly FlowRingSection People = new("people", "Люди");
-    private static readonly FlowRingSection Money = new("money", "Гроші");
+    private static readonly FlowRingSection Money = new("money", "Фінанси");
     private static readonly FlowRingSection Classes = new("classes", "Заняття");
 
     // The shape FeedGroupPolicy emits: each section's cells contiguous, in top-ring order, the
@@ -51,7 +51,7 @@ public sealed class FeedRingSectionTests : FlowOSTestContext
 
         var peeks = cut.FindAll(".fr-peek-label").Select(e => e.TextContent).ToArray();
         Assert.Contains("Люди", peeks);
-        Assert.Contains("Гроші", peeks);
+        Assert.Contains("Фінанси", peeks);
 
         // A section cell names the section, never one of its members.
         Assert.DoesNotContain("Клієнти", cut.Markup);
@@ -85,7 +85,7 @@ public sealed class FeedRingSectionTests : FlowOSTestContext
         var activated = new List<string>();
         var cut = RenderBar(Sectioned, "actual", activated.Add);
 
-        cut.Find(".fr-next").Click();   // «Гроші»
+        cut.Find(".fr-next").Click();   // «Фінанси»
 
         // A ring cell always names a live feed, so descending is never a state where the ring has moved
         // and the surface below has not.
@@ -95,17 +95,17 @@ public sealed class FeedRingSectionTests : FlowOSTestContext
     [Fact]
     public void SectionRing_WrapsThroughItsParent_ReachableFromEitherEnd()
     {
-        // Start on the anchor: with «Оплати» active the TOP ring already lights «Гроші», and its next peek
+        // Start on the anchor: with «Оплати» active the TOP ring already lights «Фінанси», and its next peek
         // is the section AFTER it — descending is something you do from a neighbour, never from inside.
         var cut = RenderBar(Sectioned, "actual");
-        cut.Find(".fr-next").Click();                       // descend «Гроші»
+        cut.Find(".fr-next").Click();                       // descend «Фінанси»
         cut.Render(ps => ps.Add(p => p.ActiveId, "payments"));
 
-        // Inside «Гроші» = Оплати · Замовлення · ⌃Гроші, wrapping. From the first cell the parent is one
+        // Inside «Фінанси» = Оплати · Замовлення · ⌃Фінанси, wrapping. From the first cell the parent is one
         // ratchet BACK — which is the "scroll past the edge and you are out" the request asked for.
         Assert.Equal("Оплати", cut.Find(".fr-active-label").TextContent);
         var back = cut.Find(".fr-prev");
-        Assert.Equal("Гроші", back.QuerySelector(".fr-peek-label")!.TextContent);
+        Assert.Equal("Фінанси", back.QuerySelector(".fr-peek-label")!.TextContent);
         Assert.NotNull(back.QuerySelector(".fr-nav--up"));
     }
 
@@ -115,16 +115,16 @@ public sealed class FeedRingSectionTests : FlowOSTestContext
         var activated = new List<string>();
         var cut = RenderBar(Sectioned, "actual", activated.Add);
 
-        cut.Find(".fr-next").Click();                       // descend «Гроші» → activates «Оплати»
+        cut.Find(".fr-next").Click();                       // descend «Фінанси» → activates «Оплати»
         cut.Render(ps => ps.Add(p => p.ActiveId, "payments"));
         activated.Clear();
 
-        cut.Find(".fr-prev").Click();                       // ratchet past the edge → ⌃Гроші
+        cut.Find(".fr-prev").Click();                       // ratchet past the edge → ⌃Фінанси
 
         // Return is navigation, not a content switch: nothing new is activated, and the top ring lights
         // the section holding what is still on screen.
         Assert.Empty(activated);
-        Assert.Equal("Гроші", cut.Find(".fr-active-label").TextContent);
+        Assert.Equal("Фінанси", cut.Find(".fr-active-label").TextContent);
         Assert.NotNull(cut.Find(".fr-active").QuerySelector(".fr-nav--in"));
     }
 
@@ -134,18 +134,18 @@ public sealed class FeedRingSectionTests : FlowOSTestContext
         var activated = new List<string>();
         var cut = RenderBar(Sectioned, "actual", activated.Add);
 
-        // Into «Гроші», move to «Замовлення», come back out.
+        // Into «Фінанси», move to «Замовлення», come back out.
         cut.Find(".fr-next").Click();
         cut.Render(ps => ps.Add(p => p.ActiveId, "payments"));
         cut.Find(".fr-next").Click();
         cut.Render(ps => ps.Add(p => p.ActiveId, "orders"));
-        cut.Find(".fr-next").Click();                       // ⌃Гроші sits after «Замовлення»
+        cut.Find(".fr-next").Click();                       // ⌃Фінанси sits after «Замовлення»
 
-        // Ratchet away along the top ring, then back into «Гроші».
+        // Ratchet away along the top ring, then back into «Фінанси».
         cut.Find(".fr-prev").Click();                       // → «Актуальне»
         cut.Render(ps => ps.Add(p => p.ActiveId, "actual"));
         activated.Clear();
-        cut.Find(".fr-next").Click();                       // → «Гроші» again
+        cut.Find(".fr-next").Click();                       // → «Фінанси» again
 
         Assert.Equal(["orders"], activated);
     }
@@ -172,14 +172,14 @@ public sealed class FeedRingSectionTests : FlowOSTestContext
         // component. The section stayed open around a feed that was not in it, so the ring marked one of
         // ITS cells aria-selected while the drum showed «Актуальне», which was not on the ring at all.
         var cut = RenderBar(Sectioned, "actual");
-        cut.Find(".fr-next").Click();                        // descend «Гроші»
+        cut.Find(".fr-next").Click();                        // descend «Фінанси»
         cut.Render(ps => ps.Add(p => p.ActiveId, "payments"));
         Assert.Equal("Оплати", cut.Find(".fr-active-label").TextContent);
 
         cut.Render(ps => ps.Add(p => p.ActiveId, "actual"));  // the page moves the feed itself
 
         Assert.Equal("Актуальне", cut.Find(".fr-active-label").TextContent);
-        Assert.Equal(5, cut.FindAll(".fgb-dot").Count);       // back on the top ring, not inside «Гроші»
+        Assert.Equal(5, cut.FindAll(".fgb-dot").Count);       // back on the top ring, not inside «Фінанси»
         Assert.Empty(cut.FindAll(".fr-nav--up"));
     }
 
@@ -221,7 +221,7 @@ public sealed class FeedRingSectionTests : FlowOSTestContext
         // #5613 — a ?group= deep link (a workspace tile, a notification) can hand this component an
         // ActiveId that already names a leaf inside a section on its very FIRST render, before anything
         // has ever been tapped. _openSectionId defaults to null, so without an auto-descend the ring
-        // would show «Гроші» (the section) as active while the page's real, correct feed is «Оплати» —
+        // would show «Фінанси» (the section) as active while the page's real, correct feed is «Оплати» —
         // exactly the reported symptom: "a different, grouped feed tab opens instead of the one that was
         // clicked".
         var cut = RenderBar(Sectioned, "payments");
@@ -240,13 +240,13 @@ public sealed class FeedRingSectionTests : FlowOSTestContext
         var activated = new List<string>();
         var cut = RenderBar(Sectioned, "actual", activated.Add);
 
-        cut.Find(".fr-next").Click();                       // descend «Гроші» → activates «Оплати»
+        cut.Find(".fr-next").Click();                       // descend «Фінанси» → activates «Оплати»
         cut.Render(ps => ps.Add(p => p.ActiveId, "payments"));
         cut.Find(".fr-prev").Click();                        // ratchet past the edge → return to top
 
         cut.Render(ps => ps.Add(p => p.ActiveId, "payments")); // an unrelated re-render, ActiveId unchanged
 
-        Assert.Equal("Гроші", cut.Find(".fr-active-label").TextContent);
+        Assert.Equal("Фінанси", cut.Find(".fr-active-label").TextContent);
         Assert.Empty(cut.FindAll(".fr-nav--up"));
     }
 
