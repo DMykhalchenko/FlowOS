@@ -10,5 +10,9 @@ public interface IQuietHoursRepository
 {
     Task<PlatformQuietHours?> FindAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task AddAsync(PlatformQuietHours quietHours, CancellationToken cancellationToken);
+
+    // #6095, DEC-137 §4/§6 — the account-merge step drops the retired actor's window outright.
+    Task RemoveAsync(PlatformQuietHours quietHours, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

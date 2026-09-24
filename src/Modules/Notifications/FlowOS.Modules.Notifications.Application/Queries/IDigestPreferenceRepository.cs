@@ -10,5 +10,9 @@ public interface IDigestPreferenceRepository
 {
     Task<PlatformDigestPreference?> FindAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task AddAsync(PlatformDigestPreference preference, CancellationToken cancellationToken);
+
+    // #6095, DEC-137 §4/§6 — the account-merge step drops the retired actor's cadence outright.
+    Task RemoveAsync(PlatformDigestPreference preference, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

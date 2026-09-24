@@ -139,6 +139,13 @@ internal sealed class FakePlatformNotificationPreferenceRepository : IPlatformNo
         return Task.CompletedTask;
     }
 
+    public Task RemoveRangeAsync(IReadOnlyList<PlatformNotificationPreference> preferences, CancellationToken ct)
+    {
+        foreach (var preference in preferences)
+            _store.Remove(preference);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
@@ -151,6 +158,7 @@ internal sealed class FakeQuietHoursRepository : IQuietHoursRepository
     public Task<PlatformQuietHours?> FindAsync(PlatformActorId actorId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(q => q.ActorId == actorId));
     public Task AddAsync(PlatformQuietHours quietHours, CancellationToken ct) { _store.Add(quietHours); return Task.CompletedTask; }
+    public Task RemoveAsync(PlatformQuietHours quietHours, CancellationToken ct) { _store.Remove(quietHours); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
@@ -163,6 +171,7 @@ internal sealed class FakeDigestPreferenceRepository : IDigestPreferenceReposito
     public Task<PlatformDigestPreference?> FindAsync(PlatformActorId actorId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.ActorId == actorId));
     public Task AddAsync(PlatformDigestPreference preference, CancellationToken ct) { _store.Add(preference); return Task.CompletedTask; }
+    public Task RemoveAsync(PlatformDigestPreference preference, CancellationToken ct) { _store.Remove(preference); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 

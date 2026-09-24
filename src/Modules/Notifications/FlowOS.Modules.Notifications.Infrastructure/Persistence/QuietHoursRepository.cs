@@ -21,5 +21,11 @@ public sealed class QuietHoursRepository : IQuietHoursRepository
         return Task.CompletedTask;
     }
 
+    public Task RemoveAsync(PlatformQuietHours quietHours, CancellationToken cancellationToken)
+    {
+        _db.QuietHours.Remove(quietHours);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 }

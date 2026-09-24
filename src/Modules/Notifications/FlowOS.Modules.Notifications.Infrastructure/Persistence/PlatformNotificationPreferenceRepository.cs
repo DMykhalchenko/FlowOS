@@ -38,6 +38,12 @@ public sealed class PlatformNotificationPreferenceRepository : IPlatformNotifica
         return Task.CompletedTask;
     }
 
+    public Task RemoveRangeAsync(IReadOnlyList<PlatformNotificationPreference> preferences, CancellationToken cancellationToken)
+    {
+        _db.PlatformNotificationPreferences.RemoveRange(preferences);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }

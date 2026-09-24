@@ -6,6 +6,7 @@ using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
 using FlowOS.Modules.Messenger.Infrastructure.Persistence;
+using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
@@ -144,6 +145,19 @@ public sealed class OutboxFixture : IAsyncLifetime
             new DbContextOptionsBuilder<PractitionerDbContext>().UseNpgsql(ConnectionString).Options))
         {
             await practitioner.Database.MigrateAsync();
+        }
+
+        // #6095 — the account-merge notification-preference handler tests need the real
+        // notification_preferences / platform_notification_preferences / platform_quiet_hours /
+        // platform_digest_preferences tables here too. Its own "notifications" schema-scoped
+        // migrations history table (NotificationsInfrastructureExtensions) means its first migration's
+        // id cannot collide with any sibling sharing the public.__EFMigrationsHistory table above.
+        await using (var notifications = new NotificationsDbContext(
+            new DbContextOptionsBuilder<NotificationsDbContext>()
+                .UseNpgsql(ConnectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications"))
+                .Options))
+        {
+            await notifications.Database.MigrateAsync();
         }
 
         // Now, after every migration: no-op if a migration already owns the table, build it otherwise.

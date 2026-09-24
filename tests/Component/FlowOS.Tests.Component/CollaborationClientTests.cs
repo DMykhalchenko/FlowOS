@@ -380,7 +380,9 @@ public sealed class CollaborationClientTests
     {
         public Task<NotificationPreference?> FindAsync(TenantId tenantId, string recipientId, string notificationType, NotificationChannel channel, CancellationToken ct) => Task.FromResult<NotificationPreference?>(null);
         public Task<IReadOnlyList<NotificationPreference>> GetByRecipientAsync(TenantId tenantId, string recipientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<NotificationPreference>> GetByRecipientAcrossTenantsAsync(string recipientId, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(NotificationPreference preference, CancellationToken ct) => throw new NotSupportedException();
+        public Task RemoveRangeAsync(IReadOnlyList<NotificationPreference> preferences, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 
@@ -392,6 +394,7 @@ public sealed class CollaborationClientTests
         public Task<PlatformNotificationPreference?> FindAsync(PlatformActorId actorId, string notificationType, NotificationChannel channel, CancellationToken ct) => Task.FromResult<PlatformNotificationPreference?>(null);
         public Task<IReadOnlyList<PlatformNotificationPreference>> GetByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(PlatformNotificationPreference preference, CancellationToken ct) => throw new NotSupportedException();
+        public Task RemoveRangeAsync(IReadOnlyList<PlatformNotificationPreference> preferences, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 
@@ -399,6 +402,7 @@ public sealed class CollaborationClientTests
     {
         public Task<PlatformQuietHours?> FindAsync(PlatformActorId actorId, CancellationToken ct) => Task.FromResult<PlatformQuietHours?>(null);
         public Task AddAsync(PlatformQuietHours quietHours, CancellationToken ct) => throw new NotSupportedException();
+        public Task RemoveAsync(PlatformQuietHours quietHours, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 
@@ -406,6 +410,7 @@ public sealed class CollaborationClientTests
     {
         public Task<PlatformDigestPreference?> FindAsync(PlatformActorId actorId, CancellationToken ct) => Task.FromResult<PlatformDigestPreference?>(null);
         public Task AddAsync(PlatformDigestPreference preference, CancellationToken ct) => throw new NotSupportedException();
+        public Task RemoveAsync(PlatformDigestPreference preference, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 
