@@ -229,7 +229,7 @@ public sealed class FeedGroupOrderTests
                 // «Оренда» sits last in «Заняття» and «pro-upgrade» last in «Гроші» for the reason they
                 // sat at the wrap seam before (#4646/#3183): they are the lowest-frequency cells of the
                 // sections they belong to. What changed is only which ring's seam that is.
-                FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId,
+                FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.FavoritesId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.PractitionersId,
                 FeedGroupPolicy.ActualId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
@@ -237,12 +237,12 @@ public sealed class FeedGroupOrderTests
                 // #5243 — «Шляхи» ranked directly after «Сторінки» in HostRankOrder (its nearest neighbour
                 // by subject), which is a WORSE rank than Slots/Studio/Bookings (all ranked before
                 // Content) but a BETTER one than HostLeases (ranked at the section's own tail before
-                // pro-upgrade) — so within «Заняття» it lands here, last before «Оренда».
-                // #5246 — «Навчання» ranked directly after «Шляхи», same reasoning. A section's SECOND
-                // level is plain rank order, never fanned (§6a-group) — so an insertion mid-tail here
-                // shifts nothing else in this sequence, unlike a top-level rank-list insertion.
+                // pro-upgrade) — so within «Заняття» it lands here, last before «Оренда». #6136 removed
+                // «Навчання» from HostRankOrder entirely (Resolve no longer emits EnrollmentsId for a
+                // Host facet at all), so «Шляхи» is now the section's own last-but-one cell rather than
+                // second-to-last.
                 FeedGroupPolicy.SlotsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
-                FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.HostLeasesId,
+                FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.HostLeasesId,
             ],
             ids);
     }
@@ -260,11 +260,14 @@ public sealed class FeedGroupOrderTests
     {
         // Reordering must preserve the exact resolved inventory — the fan-out only rearranges.
         var host = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToHashSet();
-        Assert.Equal(21, host.Count);   // #3183 «pro-upgrade»; #3731 «membership-plans»; #4646 «Оренда»; #5243 «Шляхи»; #5246 «Навчання»
+        // #3183 «pro-upgrade»; #3731 «membership-plans»; #4646 «Оренда»; #5243 «Шляхи»; #6136 removed
+        // «Навчання»/«Досліджуй» (21 → 19).
+        Assert.Equal(19, host.Count);
         Assert.Contains(FeedGroupPolicy.ProUpgradeId, host);
         Assert.Contains(FeedGroupPolicy.HostLeasesId, host);
         Assert.Contains(FeedGroupPolicy.LearningPathsId, host);
-        Assert.Contains(FeedGroupPolicy.EnrollmentsId, host);
+        Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, host); // #6136 — student-only now
+        Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, host);    // #6136 — student-only now
         Assert.Contains(FeedGroupPolicy.ActualId, host);
         Assert.Contains(FeedGroupPolicy.StudioId, host);
         Assert.Contains(FeedGroupPolicy.NotificationsId, host);
