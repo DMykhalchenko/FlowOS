@@ -32,12 +32,15 @@
   .pagehint { position:absolute; inset:0; padding:16px; color:var(--sumi-4);
               font-size:13px; line-height:1.5; }
 
-  /* ── The offer banner — same family as InstallPrompt's .ip, one line + two keys ── */
+  /* ── The offer banner — same family as InstallPrompt's .ip, one line + two keys ──
+     Findability (#5992): raised to --paper-2 (lifted by tone, same treatment the calendar's "today"
+     cell uses — component-canon §6) + a faint --take-glow on its own line (already-raised element,
+     §0's "raised → faint glow on the line" allowance) so it stops reading as one more feed row. */
   .pp { position:absolute; left:12px; right:12px; bottom:12px;
         display:flex; align-items:center; gap:12px; flex-wrap:wrap;
-        background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-md);
-        padding:14px 16px; box-shadow:0 1px 0 var(--line); }
-  .pp-copy { flex:1 1 180px; font-size:14px; line-height:1.5; color:var(--sumi-2); margin:0; }
+        background:var(--paper-2); border:1px solid var(--line-1); border-radius:var(--r-md);
+        padding:14px 16px; box-shadow:0 0 10px var(--take-glow); }
+  .pp-copy { flex:1 1 180px; font-size:14px; line-height:1.5; color:var(--sumi); margin:0; }
   .pp-keys { display:flex; gap:10px; flex:none; }
   .pp-key { font:600 14px var(--sans); border-radius:var(--r-sm); padding:11px 16px; min-height:44px;
             border:1px solid var(--line-1); background:var(--paper-2); color:var(--sumi); cursor:pointer; }
