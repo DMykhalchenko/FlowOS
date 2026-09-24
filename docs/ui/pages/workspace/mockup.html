@@ -24,7 +24,14 @@
      badges for why that ordering is not backwards). Badge scope is the ring's own exact counted set
      (waitlist/host-leases/leased-halls/payments, IActiveFeedStore.GetRingCountsAsync) — not every
      tile a reader might expect, an explicit owner ruling over this mockup's older illustrative
-     sketch. -->
+     sketch.
+     Header pairing + topmost hairline (#6189): a live owner screenshot read the section headers as
+     chaotic. .section-hdr's padding-top/margin-top/margin-bottom were corrected (10/0/-38 →
+     4/-4/-16) and the :last-of-type no-hairline exception on the topmost section was REMOVED —
+     see spec.md → Header pairing and the topmost hairline for the live measurements (the old
+     values did not render what their own comment claimed: the "untouched" 44px different-section
+     gap actually measured 61/72px) and the reasoning. Every section now gets the identical
+     hairline + eyebrow, topmost included. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -112,13 +119,14 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
    the hairline itself carries the "separates from a different group" signal, which is what lets the
    gap to its OWN tiles below shrink to 6px (margin-bottom pulls it out of the uniform 44px row-gap)
    without reading as cramped. The 44px above (from the previous section) is untouched. */
-.section-hdr{flex-basis:100%;padding-top:10px;border-top:1px solid var(--line-1);font:700 10px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3);margin-bottom:-38px;}
-/* The visually topmost section (DOM-LAST under wrap-reverse) sits at the grid's own top edge — no
-   hairline needed above it, matching .ss-section:first-child's own rule. This mockup renders headers
-   as flat siblings of .grid (no wrapping element, unlike WorkspacePage's display:contents .ws-section
-   div), so :last-of-type alone finds it; the real component instead needs .ws-grid > .ws-section:
-   last-child since each .ws-section-hdr's siblings are scoped to its own wrapper there. */
-.section-hdr:last-of-type{border-top:none;padding-top:0;}
+.section-hdr{flex-basis:100%;margin-top:-4px;padding-top:4px;border-top:1px solid var(--line-1);font:700 10px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3);margin-bottom:-16px;}
+/* #6189 — no more topmost-only exception. The old .ss-section:first-child analogy (no hairline
+   needed at the literal top of a scrollable list) doesn't transfer here: this grid's topmost section
+   sits under the page's OWN top bar, not at a list start, so the missing rule read as a broken group
+   rather than a convention (live owner screenshot). Every section gets the identical hairline +
+   eyebrow now, topmost included — verified live: this also closes an unrelated floating-tile gap a
+   trailing unsectioned cell (e.g. Pro, no SectionId) could land in above the old borderless header,
+   with nothing marking it at all. */
 
 .rowcount{padding:16px 2px 2px;font-size:11px;color:var(--sumi-4);text-align:center;border-top:1px solid var(--line);margin-top:16px;max-width:420px;margin-inline:auto;}
 
