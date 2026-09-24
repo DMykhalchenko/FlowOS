@@ -64,14 +64,36 @@
 /* flex-basis:100% forces its own line, same trick the fixed 74px tile track relies on for the column
    math elsewhere. It sits AFTER its section's tiles in DOM order — see the .razor file's own comment
    — so under wrap-reverse (first DOM line = bottom) it draws on the line directly ABOVE its own tiles,
-   which is where a header belongs. */
+   which is where a header belongs.
+
+   Reuses the Settings section-heading treatment (SettingsShell.razor.css .ss-section, #2908) — a
+   hairline above a small uppercase eyebrow — instead of a page-local text-only style (#6164 follow-
+   up): the hairline itself carries the "separates from a different group" signal, which is what lets
+   margin-bottom pull its own tiles up out of .ws-grid's uniform 44px row-gap to a 6px hugging gap
+   (matching .ws-tile's own 5px icon-to-label gap) without reading as cramped the way a text-only
+   header at 12px still measured (this task's own first pass). The 44px ABOVE stays exactly as-is:
+   row-gap itself is unchanged, so the inter-section separation #5387 measured deliberately generous
+   is untouched. */
 .ws-section-hdr {
     flex-basis: 100%;
-    font-family: var(--serif);
-    font-size: 13px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-1);
+    font: 700 10px/1 var(--sans);
+    letter-spacing: .06em;
+    text-transform: uppercase;
     color: var(--sumi-3);
-    text-align: left;
-    padding: 0 0 4px 2px;
+    margin-bottom: -38px;
+}
+
+/* The visually topmost section (DOM-LAST under wrap-reverse — verified live: whichever section ends
+   up DOM-last renders at the grid's own top edge, unconditionally, not "Графік" specifically) needs
+   no hairline above it, matching .ss-section:first-child's own rule. .ws-section-hdr's siblings are
+   scoped to its own display:contents .ws-section wrapper (each header is the only one of its type
+   within its own parent), so :last-of-type on the header itself would match every one of them —
+   :last-child on the WRAPPER, which are true DOM siblings under .ws-grid, is what actually selects it. */
+.ws-grid > .ws-section:last-child .ws-section-hdr {
+    border-top: none;
+    padding-top: 0;
 }
 
 .ws-tile {

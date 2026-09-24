@@ -147,6 +147,30 @@ items of `.ws-grid`, exactly like an ungrouped tile.
 Labels are the same resx keys the ring's own section chips already localize with
 (`FeedGroupPolicy.SectionLabelKey`: `Feed.SectionMoney/People/Classes/Community`) — no new copy.
 
+**A header hugs its OWN tiles; it does not use the same gap that separates it from a different
+group (#6164 follow-up).** `.ws-grid`'s `row-gap: 44px` is a single value applied uniformly between
+every pair of adjacent flex lines, so the shipped grid gave the space below a header (to its own
+tiles) and the space above it (from the *previous, unrelated* section's tiles) the identical 44px —
+measured live, both gaps were exactly 44px regardless of which section, with no distinguishing UA
+header/paragraph margin involved (`.ws-section-hdr` is a `<span>`, computed `margin: 0` on both
+edges before this fix). A header separating equally from its own content and from a stranger's reads
+as belonging to neither, which is the layout-level version of the readability complaint #6164 was
+filed over.
+
+**Reuses the Settings section-heading treatment (`SettingsShell.razor.css` `.ss-section`, #2908)
+rather than inventing a page-local header style**: a quiet hairline (`border-top: 1px solid
+--line-1`) above a small uppercase eyebrow (`font: 700 10px/1 var(--sans); letter-spacing: .06em;
+color: --sumi-3`), instead of the previous plain 13px serif text with no rule. The hairline itself
+*is* the "separates from a different group" signal, which is what lets the space below the header
+shrink further than a text-only header could read as tight without looking cramped: `margin-bottom:
+-38px` on `.ws-section-hdr` pulls its own tiles up to a **6px** hugging gap (matching `.ws-tile`'s
+own 5px icon-to-label gap) rather than the wider 12px a first pass used, while the 44px
+`row-gap` between ordinary tile rows — #5387's own measurement, confirmed not crowded — is
+untouched. The visually topmost section (`.ws-grid > .ws-section:last-child` — DOM-*last* under
+`wrap-reverse`, verified live: whichever section ends up DOM-last renders at the very top of the
+grid with nothing above it) carries no hairline and no top padding, matching `.ss-section:first-
+child`'s own rule that the first heading in a list needs no rule above it.
+
 ### Badges
 
 The same §6a-group count law the ring badges with — `IActiveFeedStore.GetRingCountsAsync`, keyed by

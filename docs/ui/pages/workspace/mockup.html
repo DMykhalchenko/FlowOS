@@ -106,8 +106,19 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 /* section header (#6138) — its own flex line (flex-basis:100%), placed AFTER its section's tiles so
    wrap-reverse (first DOM line = bottom) draws it ABOVE them. See spec.md → Grouping and count
-   badges. Same resx keys the ring's own section chips use (Feed.SectionMoney/People/Classes/Community). */
-.section-hdr{flex-basis:100%;font-family:var(--serif);font-size:13px;color:var(--sumi-3);text-align:left;padding:0 0 4px 2px;}
+   badges. Same resx keys the ring's own section chips use (Feed.SectionMoney/People/Classes/Community).
+   Reuses the Settings section-heading treatment (SettingsShell.razor.css .ss-section, #2908) — a
+   hairline + small uppercase eyebrow — instead of a page-local text-only style (#6164 follow-up):
+   the hairline itself carries the "separates from a different group" signal, which is what lets the
+   gap to its OWN tiles below shrink to 6px (margin-bottom pulls it out of the uniform 44px row-gap)
+   without reading as cramped. The 44px above (from the previous section) is untouched. */
+.section-hdr{flex-basis:100%;padding-top:10px;border-top:1px solid var(--line-1);font:700 10px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3);margin-bottom:-38px;}
+/* The visually topmost section (DOM-LAST under wrap-reverse) sits at the grid's own top edge — no
+   hairline needed above it, matching .ss-section:first-child's own rule. This mockup renders headers
+   as flat siblings of .grid (no wrapping element, unlike WorkspacePage's display:contents .ws-section
+   div), so :last-of-type alone finds it; the real component instead needs .ws-grid > .ws-section:
+   last-child since each .ws-section-hdr's siblings are scoped to its own wrapper there. */
+.section-hdr:last-of-type{border-top:none;padding-top:0;}
 
 .rowcount{padding:16px 2px 2px;font-size:11px;color:var(--sumi-4);text-align:center;border-top:1px solid var(--line);margin-top:16px;max-width:420px;margin-inline:auto;}
 
