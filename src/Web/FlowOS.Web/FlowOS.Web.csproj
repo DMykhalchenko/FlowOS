@@ -84,6 +84,8 @@
     <ProjectReference Include="..\..\Modules\Relationships\FlowOS.Modules.Relationships.Infrastructure\FlowOS.Modules.Relationships.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Leasing\FlowOS.Modules.Leasing.Application\FlowOS.Modules.Leasing.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Leasing\FlowOS.Modules.Leasing.Infrastructure\FlowOS.Modules.Leasing.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Compliance\FlowOS.Modules.Compliance.Application\FlowOS.Modules.Compliance.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Compliance\FlowOS.Modules.Compliance.Infrastructure\FlowOS.Modules.Compliance.Infrastructure.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

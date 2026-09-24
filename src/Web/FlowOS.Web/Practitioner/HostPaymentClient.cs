@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Compliance.Application.Commands;
+using FlowOS.Modules.Compliance.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.CRM;
 using Microsoft.Extensions.DependencyInjection;
 using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 
@@ -63,7 +67,16 @@ public sealed record HostPaymentView(
     // terminal charge (#2872) — settles via MarkCompleted*/MarkPosChargeCompleted, never Accept, so it
     // carries CompletedAt and no AcceptedAt. Omitting it here left PaymentDetail's settled sheet with
     // nothing to render for every such payment.
-    DateTimeOffset? CompletedAt);
+    DateTimeOffset? CompletedAt,
+    // #6142 — the CRM client's own contact fields, resolved ONLY by the single-item GetAsync below (the
+    // detail sheet's own fetch), never by GetInWindowAsync's batch: the feed row and the detail sheet
+    // resolve the client independently, and only the sheet's fetch is widened. Trailing + defaulted so
+    // every existing ToView(PaymentDto) call (the window/pending paths) is unchanged — they simply never
+    // set these three, and PaymentFeedItem's own row-level ClientId stays Guid.Empty regardless
+    // (PaymentsFeedSource.ToDto, #5698). ClientId is Guid.Empty for a payer with no resolvable CRM record
+    // (a PlatformActor-kind payer, an erased client, or a missing one) — the same "omit, never a broken
+    // link" degradation as an absent phone/email.
+    Guid ClientId = default, string? ClientPhone = null, string? ClientEmail = null);
 
 public interface IHostPaymentClient
 {
@@ -72,7 +85,13 @@ public interface IHostPaymentClient
     // The «Оплати» cell's window (#2479): every payment created in [from, to], any status. Pending ones
     // are the operator's next move; settled ones are the history below «зараз».
     Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
-    Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken);
+
+    // #6142 — PaymentDetail's own fetch: unlike GetInWindowAsync, this resolves the payer's real CRM
+    // contact (ClientId/ClientPhone/ClientEmail on the returned view) when the payer is a CRM-kind
+    // client with a live, non-erased record. `viewer` is who is looking, for the disclosure-audit write
+    // (docs/architecture/privacy-and-compliance.md → Deferred Controls) — written here, at the point of
+    // disclosure, only when a contact was actually resolved.
+    Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken);
 
     // #5942/#5952 — the «Оплати» ring badge, Payments' half of it: payments still in flight or owed
     // back, PLUS orders still owed on and orders collected twice. One number, because the cell is one
@@ -215,13 +234,43 @@ public sealed class HostPaymentClient : IHostPaymentClient
             d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName)).ToList();
     }
 
-    public async Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+    public async Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+        var tenant = new TenantId(tenantId);
         var repository = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
-        var payment = await repository
-            .FindAsync(new PaymentId(paymentId), new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
-        return payment is null ? null : ToView(PaymentDto.From(payment));
+        var payment = await repository.FindAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false);
+        if (payment is null) return null;
+
+        var view = ToView(PaymentDto.From(payment));
+
+        // #6142 — only a CRM-kind payer has a CRM record to show; a PlatformActor-kind payer degrades the
+        // same way an unresolvable client does (acceptance criteria: omit, never a broken link).
+        if (payment.ClientId.AsCrmClientId is { } crmClientId)
+        {
+            var crm = scope.ServiceProvider.GetRequiredService<ICrmAdminClient>();
+            var client = await crm.GetClientAsync(tenant, crmClientId, cancellationToken).ConfigureAwait(false);
+
+            if (client is not null && !client.IsErased)
+            {
+                view = view with
+                {
+                    ClientId = client.Id,
+                    ClientPhone = string.IsNullOrWhiteSpace(client.Phone) ? null : client.Phone,
+                    ClientEmail = string.IsNullOrWhiteSpace(client.Email) ? null : client.Email,
+                };
+
+                // Deferred Controls rules #2/#4 — written by the read that returns the data, and only
+                // where data was actually returned; a refusal (erased/missing/non-CRM payer) writes
+                // nothing.
+                var disclosures = scope.ServiceProvider.GetRequiredService<RecordContactDisclosureHandler>();
+                await disclosures.HandleAsync(
+                    new RecordContactDisclosureCommand(tenant, viewer, DisclosedSubjectRef.ForPayment(paymentId)),
+                    cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return view;
     }
 
     public async Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)

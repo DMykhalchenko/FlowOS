@@ -49,6 +49,24 @@
     color: var(--sumi-2);
 }
 
+/* #6142 — contact reach + CRM link. Own .pd- prefix, own file (#5176): never borrow .ev-reach — a
+   borrowed class name inherits none of ITS rules and renders as raw browser defaults. */
+.pd-reach { display: flex; gap: 4px; margin-top: 2px; }
+
+/* 44px hit area (not the glyph) — the tap target this row exists for. */
+.pd-reach-btn {
+    width: 44px; height: 44px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+@media (hover: hover) {
+    .pd-reach-btn:hover { background: var(--paper-2); color: var(--sumi); }
+}
+.pd-reach-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.pd-reach-btn:active { background: var(--paper-deep); }
+
 .pd-methods { display: flex; flex-direction: column; }
 
 .pd-opt {

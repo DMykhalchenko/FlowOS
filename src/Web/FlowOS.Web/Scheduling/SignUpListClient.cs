@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Compliance.Application.Commands;
+using FlowOS.Modules.Compliance.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -110,6 +113,23 @@ public sealed class SignUpListClient : ISignUpListClient
         {
             if (await ResolveEntryAsync(crm, tenantId, entry.ClientId, cancellationToken).ConfigureAwait(false) is { } resolved)
                 waitlisted.Add(resolved);
+        }
+
+        // #3128/#6142 — the disclosure-audit control, discharged: written by the read that returns the
+        // data (Deferred Controls rule #2), once per view of THIS class's contact list that actually
+        // discloses a row — never per row, never on the refusal paths above (which all return null before
+        // here), and never on an EMPTY view either: a class nobody booked and nobody queued for discloses
+        // no one, so rule #4 ("the write goes only where data is actually returned") means no write here.
+        if (signedUp.Count > 0 || waitlisted.Count > 0)
+        {
+            var viewerActorRaw = viewer.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+            if (Guid.TryParse(viewerActorRaw, out var viewerActorId))
+            {
+                var disclosures = sp.GetRequiredService<RecordContactDisclosureHandler>();
+                await disclosures.HandleAsync(
+                    new RecordContactDisclosureCommand(tenantId, new PlatformActorId(viewerActorId), DisclosedSubjectRef.ForScheduleSlot(slotId)),
+                    cancellationToken).ConfigureAwait(false);
+            }
         }
 
         return new SignUpListView(signedUp, waitlisted);

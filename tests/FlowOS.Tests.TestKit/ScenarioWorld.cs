@@ -1,4 +1,5 @@
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
+using FlowOS.Modules.Compliance.Infrastructure.Persistence;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Memberships.Infrastructure.Persistence;
@@ -89,6 +90,8 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
         await MigrateAsync<BookingDbContext>(connectionString, o => new BookingDbContext(o), "public").ConfigureAwait(false);
         await MigrateAsync<CrmDbContext>(connectionString, o => new CrmDbContext(o), "crm").ConfigureAwait(false);
         await MigrateAsync<PaymentsDbContext>(connectionString, o => new PaymentsDbContext(o), "public").ConfigureAwait(false);
+        // #3128/#6142 — the contact-disclosure audit control's own schema.
+        await MigrateAsync<ComplianceDbContext>(connectionString, o => new ComplianceDbContext(o), "public").ConfigureAwait(false);
         // #3961 — "public" mirrors this context's own DI registration (MembershipsInfrastructureExtensions
         // pins MigrationsHistoryTable to public); the history schema is not a free choice, see below.
         await MigrateAsync<MembershipsDbContext>(connectionString, o => new MembershipsDbContext(o), "public").ConfigureAwait(false);

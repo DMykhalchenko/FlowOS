@@ -1,6 +1,7 @@
 using Xunit;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
+using FlowOS.Modules.Compliance.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Gamification.Infrastructure.Persistence;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
@@ -64,6 +65,15 @@ public sealed class MigrationSmokeTests(SharedPostgresContainer postgres)
     public async Task Relationships_MigratesCleanly()
     {
         await using var ctx = new RelationshipsDbContext(Options<RelationshipsDbContext>("relationships"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    // #3128/#6142 — the contact-disclosure audit control must migrate cleanly, same as every other
+    // module's schema.
+    [Fact]
+    public async Task Compliance_MigratesCleanly()
+    {
+        await using var ctx = new ComplianceDbContext(Options<ComplianceDbContext>("compliance"));
         await ctx.Database.MigrateAsync();
     }
 
