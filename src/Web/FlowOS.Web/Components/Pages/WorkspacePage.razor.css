@@ -30,10 +30,18 @@
     display: flex;
     flex-wrap: wrap-reverse;
     justify-content: flex-start;
-    /* flex-start, not the stretch default: a 2-line label (.ws-lbl below) makes its tile taller than
-       its 1-line neighbours in the same wrap line, and stretch would pad every shorter tile in that
-       line to match — flex-start lets each tile size to its own content instead (#6164). */
-    align-items: flex-start;
+    /* NOT the stretch default: a 2-line label (.ws-lbl below) makes its tile taller than its 1-line
+       neighbours in the same wrap line, and stretch would pad every shorter tile in that line to
+       match — this lets each tile size to its own content instead (#6164).
+       #6188 — flex-END, not flex-start: `flex-wrap: wrap-reverse` swaps the cross-axis start/end, so
+       `align-items: flex-start` resolved to BOTTOM-flush tiles within a row (measured: the 2-line
+       «Види абонементів» tile's icon rendered 13.75px higher than a 1-line sibling's, because a
+       bottom-flush taller box pushes its own top — and the icon at that top, since .ws-tile packs
+       from its own top — further from the shared row-bottom). `flex-end` resolves (after the same
+       swap) to TOP-flush, which is what canon's own "second label line is simply absorbed" claim
+       actually requires: every tile's icon sits at the row's top, and a 2-line label only extends
+       the box further down, past its 1-line neighbours, never disturbing the icon row. */
+    align-items: flex-end;
     column-gap: 8px;
     row-gap: 44px;
     width: calc(var(--ws-cols) * 74px + (var(--ws-cols) - 1) * 8px);
