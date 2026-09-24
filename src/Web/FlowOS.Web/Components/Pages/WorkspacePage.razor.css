@@ -68,33 +68,34 @@
 
    Reuses the Settings section-heading treatment (SettingsShell.razor.css .ss-section, #2908) — a
    hairline above a small uppercase eyebrow — instead of a page-local text-only style (#6164 follow-
-   up): the hairline itself carries the "separates from a different group" signal, which is what lets
-   margin-bottom pull its own tiles up out of .ws-grid's uniform 44px row-gap to a 6px hugging gap
-   (matching .ws-tile's own 5px icon-to-label gap) without reading as cramped the way a text-only
-   header at 12px still measured (this task's own first pass). The 44px ABOVE stays exactly as-is:
-   row-gap itself is unchanged, so the inter-section separation #5387 measured deliberately generous
-   is untouched. */
+   up). #6189 corrected the margins/padding after a live owner screenshot read this as chaotic:
+   the original padding-top:10px/margin-bottom:-38px measured live at 61/72px for the
+   different-section gap, not the "untouched 44px" the old comment claimed — a flex-wrap-reverse
+   margin leak past ~20-24px of combined margin. margin-top:-4px/padding-top:4px pairs the eyebrow
+   tight to its OWN hairline (was reading closer to the wrong tiles than to its own divider);
+   margin-bottom:-16px hugs its own tiles to 28px without crossing the leak threshold, leaving the
+   different-section gap at a real (measured) 45px. See spec.md → *Header pairing and the topmost
+   hairline (#6189)* for the full measurements. */
 .ws-section-hdr {
     flex-basis: 100%;
-    padding-top: 10px;
+    margin-top: -4px;
+    padding-top: 4px;
     border-top: 1px solid var(--line-1);
     font: 700 10px/1 var(--sans);
     letter-spacing: .06em;
     text-transform: uppercase;
     color: var(--sumi-3);
-    margin-bottom: -38px;
+    margin-bottom: -16px;
 }
 
-/* The visually topmost section (DOM-LAST under wrap-reverse — verified live: whichever section ends
-   up DOM-last renders at the grid's own top edge, unconditionally, not "Графік" specifically) needs
-   no hairline above it, matching .ss-section:first-child's own rule. .ws-section-hdr's siblings are
-   scoped to its own display:contents .ws-section wrapper (each header is the only one of its type
-   within its own parent), so :last-of-type on the header itself would match every one of them —
-   :last-child on the WRAPPER, which are true DOM siblings under .ws-grid, is what actually selects it. */
-.ws-grid > .ws-section:last-child .ws-section-hdr {
-    border-top: none;
-    padding-top: 0;
-}
+/* #6189 — no more topmost-only exception (was .ws-grid > .ws-section:last-child .ws-section-hdr
+   { border-top: none; padding-top: 0; }). The .ss-section:first-child analogy doesn't transfer here:
+   Settings' first heading sits at the literal top of a scrollable list with nothing above it;
+   Workspace's topmost section sits under the page's own top bar instead, so the missing rule read as
+   "one group is broken," not as a convention (live owner screenshot). Every section — including
+   whichever lands topmost under wrap-reverse — now gets the identical hairline + eyebrow. This also
+   closes an unrelated gap: a trailing unsectioned tile (no SectionId) landing above the old
+   borderless topmost header had nothing marking it at all. */
 
 .ws-tile {
     display: flex;

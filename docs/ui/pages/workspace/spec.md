@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — SHELL-tier, sibling of [`../me/feed/spec.md`](../me/feed/spec.md) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
-| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138) |
+| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189) |
 
 ## What this is
 
@@ -170,6 +170,83 @@ untouched. The visually topmost section (`.ws-grid > .ws-section:last-child` —
 `wrap-reverse`, verified live: whichever section ends up DOM-last renders at the very top of the
 grid with nothing above it) carries no hairline and no top padding, matching `.ss-section:first-
 child`'s own rule that the first heading in a list needs no rule above it.
+
+**Superseded by #6189 below.** The "44px stays untouched" and "6px hugging gap" claims in the
+paragraph above were never verified against a render — they described what the `margin-bottom:
+-38px` rule was *meant* to do, not what it measured as. #6189 found the actual numbers, found why
+they drifted, and replaced this treatment; read *Header pairing and the topmost hairline (#6189)*
+below for the current, live-verified rule.
+
+### Header pairing and the topmost hairline (#6189)
+
+A live owner screenshot (dark theme, Host facet) read the grouping above as "chaotic" for three
+reasons, none of them a new pattern — all three are this same header treatment not doing what its
+own comment above claimed:
+
+1. **The eyebrow label didn't read as belonging to its own hairline.** `padding-top: 10px` sat the
+   label *farther* from the line that is supposed to be its own divider than the shipped
+   `margin-bottom: -38px` sat it from the tiles below — i.e. the label was numerically closer to a
+   group it doesn't name than to the one it does, backwards for a divider-plus-caption pattern.
+2. **The topmost section's missing hairline read as a defect, not a convention.** The
+   `.ss-section:first-child` analogy this borrowed from Settings doesn't transfer: a Settings ring
+   sits at the literal top of a scrollable list, so a first heading needs no rule above it because
+   there is nothing to separate from. Workspace's topmost section sits under the page's own top bar
+   instead, with no scrollable "list start" context to lean on — so the missing rule reads as "one
+   of four groups is broken," which is exactly what the screenshot showed.
+3. **The gap from a section's own last tile row up to the *next, different* section's header read
+   as oversized.** This turned out to be a real, live-verified regression the shipping comment
+   missed: the paragraph above claims the 44px `row-gap` between different sections is "untouched"
+   by the header's `margin-bottom: -38px`. Measured live (mockup.html served locally, driven headless
+   over CDP, `getBoundingClientRect` on every `.section-hdr`/tile line, Host facet, 11 section-header
+   instances) that gap is **not** 44px — it renders at **61px** for an ordinary headed section and
+   **72px** for the topmost, border-less one. `margin-bottom` beyond roughly −20px on a `flex-basis:
+   100%` line leaks extra space into the gap on the *opposite* side of the line as well as the side
+   it names — an emergent Chromium flex-wrap-reverse interaction, not anything either the original
+   `#6164` fix or its own comment accounted for. This is also why the same live sweep found a
+   **fourth**, undocumented defect: Host's fan-out order can end a *trailing unsectioned* tile (e.g.
+   `pro`, which carries no `SectionId`) after the last real section, and because the topmost section
+   used to render no hairline anyway, that stray tile floated at the very top of the grid with no
+   divider above or below it at all — indistinguishable, before this fix, from "the topmost section's
+   own tile." The ruling below removes the exception that was masking it, which resolves it as a side
+   effect rather than needing its own carve-out.
+
+**Ruling (no live owner reachable — reasoned from the measurements above and the existing §0/Settings
+divider-label precedent, flagged here as this task's own call):**
+
+- **Every section gets the identical hairline + eyebrow, including whichever one is topmost.** The
+  `.ss-section:first-child`-style exception (`border-top: none; padding-top: 0` on
+  `.ws-grid > .ws-section:last-child .ws-section-hdr`) is **removed**, not merely revised — per
+  finding 2, the analogy that justified it does not hold on this page, and per the trailing-tile
+  finding above, removing it also closes a floating-tile gap that had no dedicated fix of its own.
+  A hairline sitting directly under the page's top bar is not a defect — a rule under a masthead is
+  an ordinary pattern, not an orphaned one.
+- **`.ws-section-hdr` gets three corrected values, verified live rather than assumed** (same
+  methodology as above; tile labels cross-checked against `SECTION_OF` so "above"/"below" are
+  identified by which section a line actually belongs to, not by DOM-order guesswork):
+  - `padding-top: 10px → 4px` — fuses the eyebrow to its own hairline (fixes finding 1). Pure box
+    padding, no interaction with the margin/row-gap mechanics below.
+  - `margin-bottom: -38px → -16px` — the gap from the header down to its **own** tiles measures
+    **28px** live (down from the old 44px baseline, still a clear hug, and inside the verified
+    leak-free range: below roughly −20px combined with `margin-top`, this value stays linear and
+    predictable — see the measurement note below).
+  - `margin-top: 0 → -4px` (new) — the gap from a **different**, preceding section's tiles up to
+    this header measures **45px** live: a correction of the broken 61/72px down towards (not fully
+    to) the nominal 44px, because finding 3's own framing is that even the *intended* 44px reads as
+    oversized once the thing that follows is a thin divider row rather than another tile row, not
+    only that the actual 61/72px was a bug.
+  - **Why both margins, not one bigger one:** `margin-bottom` alone, pushed far enough to hit a
+    28px own-tiles gap from the 44px baseline, crosses the point (empirically, combined
+    `|margin-top| + |margin-bottom|` past roughly 20–24px) where Chromium starts leaking extra space
+    into the *other* side's gap instead of only the named one — the exact mechanism behind finding 3's
+    61/72px. Splitting the reduction across both margins, in this ratio, stays inside the verified
+    linear/leak-free zone; an implementer changing either value independently should re-measure both
+    gaps live rather than assume the split still holds.
+- **Net effect:** own-tiles gap (28px) stays clearly smaller than the different-section gap (45px),
+  which is what makes a header read as belonging to the content below it rather than floating between
+  two neighbours equally — finding 1's fix (tight `padding-top`) reinforces the same direction from
+  the opposite end of the header.
+
+`mockup.html`'s `.section-hdr` rule and its `:last-of-type` exception are updated to match (this task).
 
 ### Badges
 
@@ -371,6 +448,14 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
 
 ## Discrepancies / backlog
 
+- **Header pairing corrected, topmost-hairline exception removed (#6189).** See *Header pairing and
+  the topmost hairline* above. Corrects two things #6138 shipped without live verification: the
+  claim that a different-section gap stays at the nominal 44px `row-gap` (it measured 61/72px), and
+  the `.ss-section:first-child`-style no-hairline exception on the topmost section (the Settings
+  analogy it borrowed doesn't hold here, and removing it also closed an undocumented floating-tile
+  gap on a trailing unsectioned cell). `component-canon.md`'s own divider/hairline language is
+  untouched — this is a page-local pixel correction to an existing, already-cited pattern, not a new
+  exception.
 - **Grouped into sections + count badges (#6138).** See *Grouping and count badges* above. Reopened
   the 2026-09-08 "no group pauses" ruling (below) on a live tester ask; the #6107 fill ruling was
   re-affirmed, not reopened.
