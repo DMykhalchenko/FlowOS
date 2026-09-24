@@ -6707,7 +6707,7 @@
     <value>Завантаження…</value>
   </data>
   <data name="LearningPathEditor.NotFoundTitle" xml:space="preserve">
-    <value>Шлях не знайдено</value>
+    <value>Навчальний шлях не знайдено</value>
   </data>
   <data name="LearningPathEditor.NotFoundBody" xml:space="preserve">
     <value>Цей навчальний шлях не існує або був видалений.</value>

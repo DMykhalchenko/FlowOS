@@ -1609,7 +1609,7 @@
     <value>Відкликано</value>
   </data>
   <data name="Enrollment.RowKind" xml:space="preserve">
-    <value>Шлях</value>
+    <value>Навчальний шлях</value>
   </data>
   <data name="Enrollment.StepOptional" xml:space="preserve">
     <value>необов'язковий</value>
