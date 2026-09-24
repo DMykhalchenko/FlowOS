@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -69,6 +70,7 @@ internal sealed class DiscoveryFeedSource
         var halls = scope.ServiceProvider.GetRequiredService<IHallRepository>();
         var profiles = scope.ServiceProvider.GetRequiredService<GetOwnPractitionerProfileHandler>();
         var collaborations = scope.ServiceProvider.GetRequiredService<GetCollaborationsByActorHandler>();
+        var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>();
 
         // #4952 — a venue-less slot has no tenant/studio to resolve.
         var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? City)>();
@@ -132,9 +134,15 @@ internal sealed class DiscoveryFeedSource
                 var (name, slug, city) = s.TenantId is { } dtid
                     ? tenantInfo.GetValueOrDefault(dtid, (string.Empty, string.Empty, (string?)null))
                     : (string.Empty, string.Empty, (string?)null);
-                var (element, avatarRef) = s.InstructorActorId is { } aid
+                var (instructorElement, avatarRef) = s.InstructorActorId is { } aid
                     ? teacherInfo.GetValueOrDefault(aid)
                     : default;
+                // #6139 — the row's OWN accent is the class's discipline, not the teacher's aura above:
+                // the two are different subjects (component-canon §6/§7) and this source used to conflate
+                // them by feeding the teacher's element straight into AccentElement.
+                var accentElement = s.Discipline is { Length: > 0 } d && taxonomy.TryGetElement(d, out var el)
+                    ? el
+                    : null;
                 var isGuest = s.InstructorActorId is { } gaid && s.TenantId is { } gtid
                     && activeCollaborationTenants.TryGetValue(gaid, out var tenantSet)
                     && tenantSet.Contains(gtid)
@@ -148,7 +156,8 @@ internal sealed class DiscoveryFeedSource
                     slug,
                     s.InstructorDisplayName,
                     s.Capacity,
-                    element,
+                    accentElement,
+                    instructorElement,
                     avatarRef,
                     FeedSlotMapper.Place(s.HallId, hallNames, city),
                     isGuest);
@@ -166,6 +175,12 @@ public sealed record DiscoverySlotFeedItemDto(
     string StudioSlug,
     string? InstructorDisplayName,
     int CapacityTotal,
+    // #6139 — the CLASS's own discipline element (component-canon §6): the row's accent. Was previously
+    // absent from this DTO entirely — InstructorElement below fed AccentElement instead, conflating the
+    // two subjects the canon keeps separate.
+    string? AccentElementSlug,
+    // The teacher's accumulated-discipline aura (component-canon §7 / avatar-nebula-ring.md): hue ← the
+    // person's disciplines, never the event's. Feeds FlowAvatar's own core avatar, not the row accent.
     string? InstructorElement,
     string? InstructorAvatarRef,
     string? Place = null,
@@ -177,8 +192,8 @@ public sealed record DiscoverySlotFeedItemDto(
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
-    // The teacher's accumulated-discipline aura (component-canon §7): hue ← the person's disciplines.
-    string? IFeedItem.AccentElement => InstructorElement;
+    string? IFeedItem.AccentElement => AccentElementSlug;
+    string? IFeedItem.InstructorElement => InstructorElement;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
     // #5597 / canon §6c — the subject is a CLASS: a real interval that starts and ends, so "has it
     // happened yet" is a question this row has and the past-mark answers.

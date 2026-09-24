@@ -8,7 +8,17 @@ public interface IFeedItem
     Guid Id { get; }
     string Title { get; }
     DateTimeOffset FeedTime { get; }
+    // The row's own accent (component-canon §6): the discipline of the CLASS being shown, never the
+    // teacher's. FlowCard draws the row's `fc-card--<element>` accent and its ambient nebula field from
+    // this alone.
     string? AccentElement { get; }
+
+    // #6139 — the teacher's own accumulated-discipline light (avatar-nebula-ring.md: "the person's
+    // accumulated light ... NOT the discipline of the current event/card"), separate from AccentElement.
+    // Defaults to null, which tells FlowCard no per-instructor aura is available for this row yet and it
+    // should fall back to the row's own AccentElement (today's behaviour, unchanged) rather than render a
+    // neutral avatar. A source that resolves the teacher's real discipline distribution overrides this.
+    string? InstructorElement => null;
 
     // Whether this item HAS a time at all (#2512). Every projection until the shop catalogue stood on a
     // real instant — a payment's creation, an achievement's unlock, a page's last edit — so FlowCard

@@ -54,7 +54,8 @@ public sealed class GetStudentFeedHandler
                     s.TenantId?.Value,
                     instructor?.DisplayName ?? string.Empty,
                     s.Capacity,
-                    instructor?.LinkedActorId?.Value);
+                    instructor?.LinkedActorId?.Value,
+                    s.Discipline);
             })
             .OrderBy(s => s.StartUtc)
             .ToList();
@@ -74,4 +75,7 @@ public sealed record StudentFeedSlotDto(
     // gave no way to look them up, which is why «Обране» drew a monogram for a teacher whose photo the
     // discovery feed one cell away renders. Trailing-optional so existing positional construction (tests
     // included) is unchanged; FeedSlotDto carries the same field under the same name.
-    Guid? InstructorActorId = null);
+    Guid? InstructorActorId = null,
+    // #6139 — the CLASS's own discipline taxonomy slug, mirroring FeedSlotDto.Discipline: the row's
+    // accent must come from the class being shown, not from the teacher's own disciplines.
+    string? Discipline = null);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -31,10 +32,11 @@ internal sealed class HostFeedSource
         // #5565 — resolves its own child scope per operation, so this does not put a
         // circuit-lifetime DbContext back in the load (ADR-0014).
         var personAvatar = scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>();
+        var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>();
 
         var slots = await feed
             .HandleAsync(new GetHostFeedQuery(tenantId, from, to), CancellationToken.None)
             .ConfigureAwait(false);
-        return await FeedSlotMapper.MapAsync(slots, tenants, halls, personAvatar, CancellationToken.None).ConfigureAwait(false);
+        return await FeedSlotMapper.MapAsync(slots, tenants, halls, personAvatar, CancellationToken.None, taxonomy: taxonomy).ConfigureAwait(false);
     }
 }

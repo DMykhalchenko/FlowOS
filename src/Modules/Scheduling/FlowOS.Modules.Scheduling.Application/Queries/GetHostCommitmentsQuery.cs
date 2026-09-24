@@ -59,7 +59,8 @@ public sealed class GetHostCommitmentsHandler
                     instructor?.DisplayName ?? string.Empty,
                     s.Capacity,
                     s.HallId?.Value,
-                    instructor?.LinkedActorId?.Value);
+                    instructor?.LinkedActorId?.Value,
+                    s.Discipline);
             })
             .OrderBy(s => s.StartUtc)
             .ToList();

@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -78,6 +79,7 @@ public sealed class TeacherFeedSourceScopeIsolationTests
         services.AddScoped(_ => Substitute.For<ITenantRepository>());
         services.AddScoped(_ => Substitute.For<IHallRepository>());
         services.AddScoped(_ => AvatarsWithNoFaces());
+        services.AddScoped(_ => Substitute.For<IDisciplineTaxonomyReader>());
         services.AddScoped<GetTeacherFeedHandler>();
         provider = services.BuildServiceProvider();
         return new TeacherFeedSource(provider.GetRequiredService<IServiceScopeFactory>());

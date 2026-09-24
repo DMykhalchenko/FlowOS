@@ -84,5 +84,6 @@ public sealed class WorkspaceUpcomingSourceApplyBookedCountsTests
     }
 
     private static DiscoverySlotFeedItemDto Slot(Guid id, int capacity) => new(
-        id, "Хатха-йога", When, When.AddHours(1), "Демо-стенд", "demo-stand", "Демо Викладач", capacity, null, null);
+        id, "Хатха-йога", When, When.AddHours(1), "Демо-стенд", "demo-stand", "Демо Викладач", capacity,
+        AccentElementSlug: null, InstructorElement: null, InstructorAvatarRef: null);
 }

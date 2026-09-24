@@ -614,6 +614,36 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Contains("nbo-", cut.Markup);
     }
 
+    // #6139 — the row's own accent (fc-card--<element> + the ambient .fc-nebula field) is the CLASS's
+    // discipline; the AVATAR's own nebula (avatar-nebula-ring.md) is the TEACHER's — two different
+    // subjects that must render two different colours when a row supplies both.
+    [Fact]
+    public void FlowCard_InstructorElementDiffersFromAccentElement_RowAndAvatarColourIndependently()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem(element: "fire", instructorElement: "water")));
+
+        Assert.Contains("fc-card--fire", cut.Find(".fc-card").ClassList);
+
+        var ambientField = cut.Find(".fc-nebula");
+        Assert.Contains("var(--fire)", ambientField.InnerHtml);
+        Assert.DoesNotContain("var(--water)", ambientField.InnerHtml);
+
+        var avatarCore = cut.Find(".fc-avatar");
+        Assert.Contains("var(--water)", avatarCore.InnerHtml);
+        Assert.DoesNotContain("var(--fire)", avatarCore.InnerHtml);
+    }
+
+    // When a source has not been wired for the teacher's own aura yet (InstructorElement null), the
+    // avatar falls back to today's behaviour — the row's own element — rather than rendering neutral.
+    [Fact]
+    public void FlowCard_WithoutInstructorElement_AvatarFallsBackToAccentElement()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem(element: "wood")));
+
+        var avatarCore = cut.Find(".fc-avatar");
+        Assert.Contains("var(--wood)", avatarCore.InnerHtml);
+    }
+
     // #2097 focus = the person; layout Smith 2026-07-09: left column stacks studio (eyebrow) → teacher
     // (essence, fc-title) → practice name (detail, fc-practice).
     [Fact]
@@ -830,11 +860,11 @@ public sealed class FlowCardTests : FlowOSTestContext
         string? element = null, Guid? bookingId = null, string? photoRef = null, DateTimeOffset? startUtc = null,
         ViewerAttendanceMark viewerMark = ViewerAttendanceMark.Unknown, int? runCount = null,
         int capacityTotal = 6, int? capacityBooked = 2,
-        BookingPaymentMark paymentMark = BookingPaymentMark.None) =>
+        BookingPaymentMark paymentMark = BookingPaymentMark.None, string? instructorElement = null) =>
         new(Guid.NewGuid(), "Yoga Flow", startUtc ?? DateTimeOffset.UtcNow.AddHours(1),
             (startUtc ?? DateTimeOffset.UtcNow.AddHours(1)).AddHours(1), "My Studio", element,
             capacityTotal, capacityBooked, bookingId, "Олена", photoRef,
-            viewerMark, runCount, paymentMark);
+            viewerMark, runCount, paymentMark, instructorElement);
 
     // #5597 — Kind=Payment, EndUtc always in the past (mirrors PaymentFeedItem/DebtFeedItem/CreditFeedItem/
     // RentChargeFeedItem's own shape: a financial record's completion/creation instant, never a class
@@ -869,13 +899,15 @@ public sealed class FlowCardTests : FlowOSTestContext
         int CapacityTotal, int? CapacityBooked,
         Guid? BookingId, string? InstructorNameValue, string? InstructorPhotoRef,
         ViewerAttendanceMark ViewerMark, int? RunCount,
-        BookingPaymentMark PaymentMarkValue = BookingPaymentMark.None) : IEventFeedItem
+        BookingPaymentMark PaymentMarkValue = BookingPaymentMark.None,
+        string? InstructorElementValue = null) : IEventFeedItem
     {
         // #5597 — this double stands in for a CLASS row, the one subject the past-mark is for.
         bool IEventFeedItem.SubjectIsEventInTime => true;
 
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;
+        string? IFeedItem.InstructorElement => InstructorElementValue;
         FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
         string? IEventFeedItem.InstructorName => InstructorNameValue;
         string? IEventFeedItem.InstructorPhotoUrl => InstructorPhotoRef;
