@@ -38,6 +38,12 @@ public interface IBookingRepository
     // this is the same check-first half CreateBookingHandler already runs for the Client-subject path.
     Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, SlotId slotId, CancellationToken cancellationToken);
 
+    // #6092, DEC-137 §4 — every venue-less (PlatformActor-subject) booking owned by a given actor,
+    // for the account-merge re-point. No TenantId parameter, same reasoning as
+    // HasActiveBookingForSlotByActorAsync: these rows have none. Client-subject bookings are never
+    // returned — their person reference lives on the CRM Client (#6091), not here.
+    Task<IReadOnlyList<BookingAggregate>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
     // Batch of CountConfirmedForSlotAsync for the feed's booked-count enrichment (#3191), keyed by slot.
     // Cross-tenant BY DESIGN, exactly like GetByClientAcrossTenantsAsync above (#2017): a student's
     // «Актуальне» spans studios, so the slots to count belong to many tenants at once. A SlotId is a

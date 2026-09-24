@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
@@ -506,6 +507,40 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
             pending.MarkNotFulfilled(NonFulfilmentSource.Timeout);
             _domainEvents.Add(new PartNotFulfilled(Id, pending.Role, pending.Subject, DateTimeOffset.UtcNow));
         }
+    }
+
+    // #6092, DEC-137 §4/§6 — account-merge re-point, PRE-SEAL ONLY (EnsureOpen: refuses Sealed, allows
+    // Closing — same reasoning as every other roster edit here). A Sealed occurrence is a published
+    // record and is deliberately out of scope for this step: see the module's own comment on
+    // HostResolvePresence for why rewriting presence under a sealed act is refused, and
+    // ParticipantSubjectReassignedOnMerge's doc-comment for why the merge does not attempt it either.
+    //
+    // No-op (not a refusal) when the retired subject holds no part here — most occurrences a merged
+    // person has never touched. Refuses if the survivor already holds a part in this SAME occurrence
+    // (both identities independently checked into the same still-open roster): a per-row conflict, left
+    // for the caller to skip rather than block the whole merge step (DEC-137 §6).
+    public void ReassignParticipantSubject(TrustSubjectRef retiredSubject, TrustSubjectRef survivorSubject)
+    {
+        EnsureOpen();
+
+        var owned = _parts.Where(p => p.Subject == retiredSubject).ToList();
+        if (owned.Count == 0)
+            return;
+
+        if (_parts.Any(p => p.Subject == survivorSubject))
+            throw new InvalidOperationException("act.participant_conflict_on_merge");
+
+        foreach (var part in owned)
+            part.ReassignSubjectOnMerge(survivorSubject);
+
+        // RecordedBy is an independent axis (who LAID the part, not who it is about) and may separately
+        // equal the retired identity — e.g. a self-recorded part, or the retired account having recorded
+        // someone else's presence as host/arbiter.
+        foreach (var part in _parts.Where(p => p.RecordedBy == retiredSubject))
+            part.ReassignRecordedByOnMerge(survivorSubject);
+
+        _domainEvents.Add(new ParticipantSubjectReassignedOnMerge(
+            Id, TenantId, PlatformActorId.From(survivorSubject.Opaque), PlatformActorId.From(retiredSubject.Opaque), DateTimeOffset.UtcNow));
     }
 
     // Seals the occurrence. Runs IPresenceProof, then emits OccurrenceSealed +

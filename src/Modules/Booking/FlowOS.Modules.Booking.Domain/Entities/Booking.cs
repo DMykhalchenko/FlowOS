@@ -318,6 +318,23 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, DateTimeOffset.UtcNow, IsDiscountedTrial));
     }
 
+    // #6092, DEC-137 §4/§6 — this module's step of an operator-initiated account merge: a venue-less
+    // (PlatformActor-subject) booking's Subject moves onto the survivor. Never called on a Client-subject
+    // booking — the caller's repository query (FindByActorSubjectAsync) only ever returns PlatformActor-
+    // subject rows, but this guard stays defensive rather than trusting that silently, same discipline as
+    // Subject.AsClientId()/AsPlatformActorId() already apply to a mismatched Kind.
+    public void MoveSubjectToActor(PlatformActorId survivorActorId)
+    {
+        if (SubjectKind != BookingSubjectKind.PlatformActor)
+        {
+            throw new InvalidOperationException("booking.subject_not_platform_actor");
+        }
+
+        var retiredActorId = PlatformActorId.From(SubjectId);
+        SubjectId = survivorActorId.Value;
+        AddEvent(new BookingSubjectReassignedOnMerge(Id, survivorActorId, retiredActorId, DateTimeOffset.UtcNow));
+    }
+
     public void Cancel(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);

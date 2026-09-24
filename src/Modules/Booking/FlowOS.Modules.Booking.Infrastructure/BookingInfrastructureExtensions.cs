@@ -49,6 +49,8 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<GetSlotWaitlistQueryHandler>();
         services.AddScoped<GetSlotBookingsQueryHandler>();
         services.AddScoped<GetBookingByIdQueryHandler>();
+        // #6092, DEC-137 §4/§6 — the account-merge re-point step.
+        services.AddScoped<MoveBookingSubjectsOnMergeHandler>();
 
         return services;
     }

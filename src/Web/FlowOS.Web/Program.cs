@@ -787,6 +787,14 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.CRM.PlatformAccountsM
 // #6093 — the Payments module's own step of the same merge: re-point every order and settlement row
 // billed under the retired account's PaymentClientId onto the survivor (DEC-137 §4).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PlatformAccountsMergedPaymentRecordsHandler>();
+// #6092 — the Booking module's own step of the same merge: re-point a venue-less (PlatformActor-
+// subject) booking's Subject onto the survivor. Client-subject bookings are untouched (#6091 moves
+// the CRM Client link they reference; the booking's ClientId never changes).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.PlatformAccountsMergedBookingSubjectHandler>();
+// #6092 — the Attendance module's own step of the same merge: re-point every ParticipantPart the
+// retired account holds on a still-open (Open/Closing) occurrence onto the survivor. Sealed
+// occurrences are out of scope — a sealed act is a published record.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Attendance.PlatformAccountsMergedAttendanceParticipantHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).

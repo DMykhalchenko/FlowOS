@@ -134,6 +134,13 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
                 && o.ExpectedEndAt <= cutoff)
             .Select(o => new OpenOccurrenceRef(o.Id.Value, o.TenantId.Value))
             .ToList());
+    // #6092, DEC-137 §4 — mirrors the real repository query exactly: Open/Closing only.
+    public Task<IReadOnlyList<ActOccurrence>> FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef subject, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<ActOccurrence>>(_store
+            .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
+                && o.Parts.Any(p => p.Subject == subject))
+            .ToList());
+
     public Task AddAsync(ActOccurrence occurrence, CancellationToken ct) { _store.Add(occurrence); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }

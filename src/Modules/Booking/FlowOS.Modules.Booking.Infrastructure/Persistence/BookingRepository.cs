@@ -86,6 +86,13 @@ public sealed class BookingRepository : IBookingRepository
               && b.Status != Domain.Entities.BookingStatus.Cancelled,
             cancellationToken);
 
+    // #6092, DEC-137 §4 — same no-tenant-filter reasoning as HasActiveBookingForSlotByActorAsync above.
+    public async Task<IReadOnlyList<BookingAggregate>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => await _db.Bookings
+            .Where(b => b.SubjectKind == Domain.ValueObjects.BookingSubjectKind.PlatformActor && b.SubjectId == actorId.Value)
+            .OrderBy(b => b.Id)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedForSlotsAsync(
         IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
     {

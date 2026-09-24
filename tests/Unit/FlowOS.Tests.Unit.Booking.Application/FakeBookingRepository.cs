@@ -52,6 +52,11 @@ internal sealed class FakeBookingRepository : IBookingRepository
             b.Subject.Kind == BookingSubjectKind.PlatformActor && b.Subject.Id == actorId.Value
             && b.SlotId == slotId && b.Status != BookingStatus.Cancelled));
 
+    public Task<IReadOnlyList<BookingAggregate>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(
+            _store.Where(b => b.Subject.Kind == BookingSubjectKind.PlatformActor && b.Subject.Id == actorId.Value)
+                  .OrderBy(b => b.Id).ToList());
+
     public Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyDictionary<SlotId, int>>(
             _store.Where(b => slotIds.Contains(b.SlotId) && b.Status == BookingStatus.Confirmed)

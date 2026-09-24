@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using Xunit;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+
+namespace FlowOS.Tests.Unit.Booking.Application;
+
+public sealed class MoveBookingSubjectsOnMergeHandlerTests
+{
+    private static readonly SlotId Slot = new(Guid.NewGuid());
+    private static readonly Guid SurvivorAccountId = Guid.NewGuid();
+    private static readonly Guid RetiredAccountId = Guid.NewGuid();
+
+    [Fact]
+    public async Task Handle_MovesAVenuelessBookingSubjectFromRetiredToSurvivor()
+    {
+        var repository = new FakeBookingRepository();
+        var booking = BookingAggregate.CreateForVenuelessEvent(
+            PlatformActorId.From(RetiredAccountId), Slot, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow);
+        await repository.AddAsync(booking, CancellationToken.None);
+        var handler = new MoveBookingSubjectsOnMergeHandler(repository);
+
+        await handler.HandleAsync(
+            new MoveBookingSubjectsOnMergeCommand(SurvivorAccountId, RetiredAccountId), CancellationToken.None);
+
+        Assert.Equal(BookingSubjectKind.PlatformActor, booking.SubjectKind);
+        Assert.Equal(SurvivorAccountId, booking.SubjectId);
+    }
+
+    [Fact]
+    public async Task Handle_WhenRetiredAccountHasNoVenuelessBooking_IsANoOp()
+    {
+        var repository = new FakeBookingRepository();
+        var handler = new MoveBookingSubjectsOnMergeHandler(repository);
+
+        await handler.HandleAsync(
+            new MoveBookingSubjectsOnMergeCommand(SurvivorAccountId, RetiredAccountId), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Handle_RunTwice_IsIdempotent()
+    {
+        var repository = new FakeBookingRepository();
+        var booking = BookingAggregate.CreateForVenuelessEvent(
+            PlatformActorId.From(RetiredAccountId), Slot, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow);
+        await repository.AddAsync(booking, CancellationToken.None);
+        var handler = new MoveBookingSubjectsOnMergeHandler(repository);
+        var command = new MoveBookingSubjectsOnMergeCommand(SurvivorAccountId, RetiredAccountId);
+
+        await handler.HandleAsync(command, CancellationToken.None);
+        await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.Equal(SurvivorAccountId, booking.SubjectId);
+    }
+
+    [Fact]
+    public async Task Handle_WhenSurvivorAlreadyHasAnActiveBookingForTheSameSlot_SkipsThatRowRatherThanThrowing()
+    {
+        var repository = new FakeBookingRepository();
+        var survivorBooking = BookingAggregate.CreateForVenuelessEvent(
+            PlatformActorId.From(SurvivorAccountId), Slot, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow);
+        survivorBooking.Confirm(remainingCapacity: 10, duplicateActiveBooking: false);
+        await repository.AddAsync(survivorBooking, CancellationToken.None);
+
+        var retiredBooking = BookingAggregate.CreateForVenuelessEvent(
+            PlatformActorId.From(RetiredAccountId), Slot, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow);
+        retiredBooking.Confirm(remainingCapacity: 10, duplicateActiveBooking: false);
+        await repository.AddAsync(retiredBooking, CancellationToken.None);
+
+        var handler = new MoveBookingSubjectsOnMergeHandler(repository);
+
+        await handler.HandleAsync(
+            new MoveBookingSubjectsOnMergeCommand(SurvivorAccountId, RetiredAccountId), CancellationToken.None);
+
+        Assert.Equal(RetiredAccountId, retiredBooking.SubjectId);
+        Assert.Equal(SurvivorAccountId, survivorBooking.SubjectId);
+    }
+}

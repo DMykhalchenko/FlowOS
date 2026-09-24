@@ -388,6 +388,10 @@ public sealed class RescheduleClientTests
         public Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, BookingSlotId slotId, CancellationToken ct)
             => throw new NotSupportedException();
 
+        // #6092, DEC-137 §4 — the account-merge re-point step, unexercised in this suite.
+        public Task<IReadOnlyList<Booking>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task AddAsync(Booking booking, CancellationToken ct)
         {
             Added.Add(booking);

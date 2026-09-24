@@ -191,6 +191,17 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
         return rows.Select(r => new OpenOccurrenceRef(r.Id.Value, r.TenantId.Value)).ToList();
     }
 
+    // #6092, DEC-137 §4 — same no-TenantId reasoning as CountConductedBySubjectAsync above. Sealed and
+    // Abandoned occurrences are excluded by construction: a Sealed act is a published record (out of
+    // scope for this step) and an Abandoned one asserts nothing about who was present.
+    public async Task<IReadOnlyList<ActOccurrence>> FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
+        => await _db.ActOccurrences
+            .Include(o => o.Parts)
+            .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
+                && o.Parts.Any(p => p.Subject == subject))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task AddAsync(ActOccurrence occurrence, CancellationToken cancellationToken)
         => await _db.ActOccurrences.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
 
