@@ -67,8 +67,10 @@ using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Relationships.Infrastructure;
+using FlowOS.Modules.Compliance.Infrastructure;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Modules.Compliance.Infrastructure.Persistence;
 using FlowOS.Modules.ContentHub.Infrastructure;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.LearningPaths.Infrastructure;
@@ -139,6 +141,9 @@ builder.Services.AddShopInfrastructure(builder.Configuration);
 builder.Services.AddGamificationInfrastructure(builder.Configuration);
 builder.Services.AddPractitionerInfrastructure(builder.Configuration);
 builder.Services.AddRelationshipsInfrastructure(builder.Configuration);
+// #3128/#6142 — the contact-disclosure audit control (docs/architecture/privacy-and-compliance.md →
+// Deferred Controls), shipped once a second contact surface (PaymentDetail) required it.
+builder.Services.AddComplianceInfrastructure(builder.Configuration);
 builder.Services.AddTelegramModule(builder.Configuration);
 builder.Services.AddMessengerModule(builder.Configuration);
 builder.Services.AddLeasingModule(builder.Configuration);
@@ -567,6 +572,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefun
 // failure (#5262) — a throwing handler no longer denies the event to a co-subscriber — so registration
 // order here is no longer a correctness requirement, only reading order.
 builder.Services.AddScoped<IOutboxEventHandler, BookingHostCancellationNotificationHandler>();
+// #6126 — the notification half of epic #6122: a host-added walk-in (linked or DEC-057 surrogate) who
+// carries a phone number is a roster change the studio would not otherwise see until the class closed.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.AttendanceHostRegisteredParticipantNotificationHandler>();
 // #3699 — the race-independent twin of the handler above: fires after Order.Void's own commit and
 // re-reads settlements fresh, so it catches a payment that settled between the void's read and its
 // commit (and every other future path that voids an order), not only the cancellation-vs-callback race
@@ -776,6 +784,17 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.Platform
 // #6091 — the CRM module's own step of the same merge: re-point every linked_actor_id row from
 // the retired account onto the survivor, per tenant (DEC-137 §4/§6).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.CRM.PlatformAccountsMergedClientLinkHandler>();
+// #6093 — the Payments module's own step of the same merge: re-point every order and settlement row
+// billed under the retired account's PaymentClientId onto the survivor (DEC-137 §4).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PlatformAccountsMergedPaymentRecordsHandler>();
+// #6092 — the Booking module's own step of the same merge: re-point a venue-less (PlatformActor-
+// subject) booking's Subject onto the survivor. Client-subject bookings are untouched (#6091 moves
+// the CRM Client link they reference; the booking's ClientId never changes).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.PlatformAccountsMergedBookingSubjectHandler>();
+// #6092 — the Attendance module's own step of the same merge: re-point every ParticipantPart the
+// retired account holds on a still-open (Open/Closing) occurrence onto the survivor. Sealed
+// occurrences are out of scope — a sealed act is a published record.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Attendance.PlatformAccountsMergedAttendanceParticipantHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).
@@ -1061,6 +1080,9 @@ if (applyMigrations)
     // #4625 — the Leasing context (DEC-096/DEC-098). Hand-maintained list, guarded by
     // MigrationsAreAppliedForEveryRegisteredContextTests since #3837.
     await sp.GetRequiredService<LeasingDbContext>().Database.MigrateAsync();
+    // #3128/#6142 — the contact-disclosure audit control's own context. Same hand-maintained list, same
+    // guard.
+    await sp.GetRequiredService<ComplianceDbContext>().Database.MigrateAsync();
 
     // #5405 — bring every stored PhoneNumber to AccountPhoneKey's canonical form. Runs after the
     // migrations because it is a data fix, and before seeding so a seeded row cannot be measured as

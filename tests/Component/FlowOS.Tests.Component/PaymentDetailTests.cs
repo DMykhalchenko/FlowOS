@@ -1,9 +1,13 @@
+using System.Security.Claims;
 using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -27,6 +31,26 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             .Add(c => c.OnAccepted, () => onAccepted?.Invoke())
             .Add(c => c.OnSettled, () => onSettled?.Invoke())
             .Add(c => c.OnClose, () => onClose?.Invoke()));
+    }
+
+    // #6142 — the contact-reach fetch reads the viewer off a cascaded AuthenticationState
+    // (ResolveViewerAsync); RenderDetail above renders with none, which is itself the covered "no
+    // viewer → no fetch" path (every test above never touches FakePaymentClient.GetAsync at all).
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, PlatformActorId Viewer) RenderDetailWithViewer(
+        FakePaymentClient paymentClient, PaymentFeedItem? item = null)
+    {
+        Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
+        var viewerId = PlatformActorId.New();
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, viewerId.Value.ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<PaymentDetail>(p => p
+                .Add(c => c.Payment, item ?? Item())
+                .Add(c => c.TenantId, TenantGuid)));
+
+        return (cut, viewerId);
     }
 
     [Fact]
@@ -193,6 +217,56 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.False(dock.ContextActive);
     }
 
+    // #6142 — contact reach, resolved by PaymentDetail's own fetch (never the feed row's, #5698).
+    [Fact]
+    public void ContactResolved_ShowsCallMailAndCrmLink()
+    {
+        var clientId = Guid.NewGuid();
+        var view = new HostPaymentView(
+            Guid.NewGuid(), "order-1", 15000, "Vinyasa drop-in", "Pending", "Daria Koval",
+            DateTimeOffset.UtcNow, null, null, null, null, null, "Charge", null,
+            ClientId: clientId, ClientPhone: "+380501112233", ClientEmail: "daria@example.com");
+        var (cut, viewer) = RenderDetailWithViewer(new FakePaymentClient(contactView: view));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-reach-btn")));
+        var links = cut.FindAll(".pd-reach-btn");
+        Assert.Equal(3, links.Count);
+        Assert.Equal("tel:+380501112233", links[0].GetAttribute("href"));
+        Assert.Equal("mailto:daria@example.com", links[1].GetAttribute("href"));
+        Assert.Equal($"/admin/crm/{clientId}", links[2].GetAttribute("href"));
+    }
+
+    [Fact]
+    public void ContactResolved_WithNoEmail_OmitsMailGlyphOnly()
+    {
+        var clientId = Guid.NewGuid();
+        var view = new HostPaymentView(
+            Guid.NewGuid(), "order-1", 15000, "Vinyasa drop-in", "Pending", "Daria Koval",
+            DateTimeOffset.UtcNow, null, null, null, null, null, "Charge", null,
+            ClientId: clientId, ClientPhone: "+380501112233", ClientEmail: null);
+        var (cut, _) = RenderDetailWithViewer(new FakePaymentClient(contactView: view));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-reach-btn")));
+        var hrefs = cut.FindAll(".pd-reach-btn").Select(a => a.GetAttribute("href"));
+        Assert.DoesNotContain(hrefs, h => h!.StartsWith("mailto:", StringComparison.Ordinal));
+        Assert.Contains(hrefs, h => h!.StartsWith("tel:", StringComparison.Ordinal));
+        Assert.Contains(hrefs, h => h!.StartsWith("/admin/crm/", StringComparison.Ordinal));
+    }
+
+    // Acceptance criteria (#6142) — a payer the sheet's fetch cannot resolve to a CRM record (erased,
+    // missing, or a PlatformActor-kind payer) degrades the same way an absent phone/email does: omit,
+    // never a broken link.
+    [Fact]
+    public void ContactUnresolvable_RendersNoReachRowAtAll()
+    {
+        var paymentClient = new FakePaymentClient(contactView: null);
+        var (cut, viewer) = RenderDetailWithViewer(paymentClient);
+
+        cut.WaitForState(() => paymentClient.LastContactViewer is not null); // let the fetch settle
+        Assert.Empty(cut.FindAll(".pd-reach"));
+        Assert.Equal(viewer, paymentClient.LastContactViewer); // the fetch did run, with the real viewer
+    }
+
     private static PaymentFeedItem Item() => new(
         new PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
@@ -216,7 +290,8 @@ public sealed class PaymentDetailTests : FlowOSTestContext
 
     private sealed class FakePaymentClient(
         Exception? acceptException = null, Exception? refundException = null,
-        HostSettleRefundResult settleResult = HostSettleRefundResult.Confirmed)
+        HostSettleRefundResult settleResult = HostSettleRefundResult.Confirmed,
+        HostPaymentView? contactView = null)
         : IHostPaymentClient
     {
         public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
@@ -226,12 +301,18 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         public string? LastMethod { get; private set; }
         public bool SettleRefundCalled { get; private set; }
         public string? LastRefundReason { get; private set; }
+        public PlatformActorId? LastContactViewer { get; private set; }
 
         public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
 
-        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
-            => Task.FromResult<HostPaymentView?>(null);
+        // #6142 — PaymentDetail's own by-id fetch, resolved independently of the feed row. `contactView`
+        // lets a test simulate what HostPaymentClient's own CRM lookup would have returned.
+        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken)
+        {
+            LastContactViewer = viewer;
+            return Task.FromResult(contactView);
+        }
 
         public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
             Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)

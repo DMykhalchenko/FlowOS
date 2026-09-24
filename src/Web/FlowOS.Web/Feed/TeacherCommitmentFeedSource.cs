@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Attendance;
@@ -34,6 +35,7 @@ internal sealed class TeacherCommitmentFeedSource
         // circuit-lifetime DbContext back in the load (ADR-0014).
         var personAvatar = scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>();
         var attendance = scope.ServiceProvider.GetRequiredService<ISlotAttendanceProjectionClient>();
+        var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>();
 
         var slots = await feed
             .HandleAsync(new GetTeacherCommitmentsQuery(actorId, from, to), CancellationToken.None)
@@ -43,6 +45,6 @@ internal sealed class TeacherCommitmentFeedSource
         var attended = await FeedSlotMapper
             .ResolveAttendedCountsAsync(slots, attendance, DateTimeOffset.UtcNow, CancellationToken.None)
             .ConfigureAwait(false);
-        return await FeedSlotMapper.MapAsync(slots, tenants, halls, personAvatar, CancellationToken.None, attended).ConfigureAwait(false);
+        return await FeedSlotMapper.MapAsync(slots, tenants, halls, personAvatar, CancellationToken.None, attended, taxonomy).ConfigureAwait(false);
     }
 }

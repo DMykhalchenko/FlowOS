@@ -16,7 +16,15 @@
      the ring doesn't page well at 16-19 cells, so keeping both defeats the point).
      Student upcoming widget (#5605): top of the field, grid width, ≤3 FlowCard rows or one empty line.
      Icons (#5381): 13 of 21 glyphs are verbatim Lucide (lucide.dev, MIT) path data, re-stroked to
-     1.6px — see ICONS below for per-glyph source comments. -->
+     1.6px — see ICONS below for per-glyph source comments.
+     Grouping + badges (#6138): above FeedGroupPolicy.GroupingThreshold (7 — Teacher/Host, not
+     Student) tiles section into Money/People/Classes/Community, same SectionId the ring already
+     sections by; a section's header (.section-hdr) forces its own flex line AFTER its tiles in DOM
+     order, so it draws above them under .grid's wrap-reverse (see spec.md → Grouping and count
+     badges for why that ordering is not backwards). Badge scope is the ring's own exact counted set
+     (waitlist/host-leases/leased-halls/payments, IActiveFeedStore.GetRingCountsAsync) — not every
+     tile a reader might expect, an explicit owner ruling over this mockup's older illustrative
+     sketch. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -91,6 +99,11 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .tile.has-badge .sq{position:relative;}
 .badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:100px;
   background:var(--sumi);color:var(--paper);font-size:9.5px;font-weight:700;display:grid;place-items:center;line-height:1;}
+
+/* section header (#6138) — its own flex line (flex-basis:100%), placed AFTER its section's tiles so
+   wrap-reverse (first DOM line = bottom) draws it ABOVE them. See spec.md → Grouping and count
+   badges. Same resx keys the ring's own section chips use (Feed.SectionMoney/People/Classes/Community). */
+.section-hdr{flex-basis:100%;font-family:var(--serif);font-size:13px;color:var(--sumi-3);text-align:left;padding:0 0 4px 2px;}
 
 .rowcount{padding:16px 2px 2px;font-size:11px;color:var(--sumi-4);text-align:center;border-top:1px solid var(--line);margin-top:16px;max-width:420px;margin-inline:auto;}
 
@@ -198,7 +211,22 @@ const FEED_IDS = {
 // (Синхронізовано #5381: initial Абонемент/Мої записи/Моя історія extras were dead-end redirect
 // stubs into /me/profile and /me/feed — dropped in #5335's own implementation review, see spec.md.)
 const EXTRA_IDS = { student: ['disciplines'], teacher: [], host: [] };
-const BADGE = { clients: 3, waitlist: 2, notifications: 5 }; // illustrative counts only — open question, see spec
+// Ring's own exact counted set (IActiveFeedStore.GetRingCountsAsync) — owner ruling #6138, over this
+// mockup's older illustrative sketch (clients/waitlist/notifications). Extending the count to more
+// ids is new counting logic, out of this task's scope.
+const BADGE = { waitlist: 1 };
+// Mirrors FeedGroupPolicy.SectionById (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs) — the section a
+// tile belongs to, or undefined for a lone/unsectioned cell («actual», «disciplines»).
+const SECTION_OF = {
+  payments:'money', orders:'money', memberships:'money', 'membership-plans':'money', products:'money',
+  clients:'people', waitlist:'people', 'new-students':'people', practitioners:'people', notifications:'people',
+  studio:'classes', schedule:'classes', slots:'classes', bookings:'classes', spaces:'classes',
+  leases:'classes', 'learning-paths':'classes', enrollments:'classes',
+  discover:'community', favorites:'community', content:'community', achievements:'community',
+};
+const SECTION_LABEL = { money:'Гроші', people:'Люди', classes:'Графік', community:'Спільнота' };
+// FeedGroupPolicy.GroupingThreshold — below this the grid is one undivided run (Student, 4 tiles).
+const GROUPING_THRESHOLD = 7;
 
 function tile(id){
   const badge = BADGE[id] ? `<span class="badge">${BADGE[id]}</span>` : '';
@@ -207,11 +235,29 @@ function tile(id){
     <span class="lbl">${LABEL[id]}</span>
   </button>`;
 }
+// Sections into consecutive runs by SECTION_OF, same as WorkspacePage's GroupConsecutive — the
+// underlying id order is already section-contiguous (FeedGroupPolicy.ArrangeInSections), this only
+// notices where the section changes. A section's header renders AFTER its own tiles (see .section-hdr
+// above) so wrap-reverse draws it above them.
+function renderGrid(ids){
+  if (ids.length <= GROUPING_THRESHOLD)
+    return ids.map(tile).join('');
+  let html = '', current;
+  for (const id of ids) {
+    const section = SECTION_OF[id];
+    if (section !== current && current !== undefined && current !== null)
+      html += `<span class="section-hdr">${SECTION_LABEL[current]}</span>`;
+    if (section !== current) current = section ?? null;
+    html += tile(id);
+  }
+  if (current) html += `<span class="section-hdr">${SECTION_LABEL[current]}</span>`;
+  return html;
+}
 function render(role){
   const feedIds = FEED_IDS[role];
   const extraIds = EXTRA_IDS[role];
   const grid = document.getElementById('grid');
-  grid.innerHTML = feedIds.map(tile).join('') + extraIds.map(tile).join('');
+  grid.innerHTML = renderGrid([...feedIds, ...extraIds]);
   const total = feedIds.length + extraIds.length;
   const cols = +getComputedStyle(document.querySelector('.stage')).getPropertyValue('--cols').trim() || 4;
   const rows = Math.ceil(total/cols);

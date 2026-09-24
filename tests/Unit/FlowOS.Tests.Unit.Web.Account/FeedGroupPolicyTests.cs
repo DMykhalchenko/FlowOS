@@ -205,10 +205,14 @@ public sealed class FeedGroupPolicyTests
         // every facet at once; no real actor wears Teacher and Host together.
         // #5243 +1 «Шляхи» (both Teacher and Host descriptor, one data source — resolved once, same as
         // «Оплати» in Resolve_TeacherAndHost_YieldsPaymentsOnce above), 24 → 25.
-        // #5246 +1 «Навчання» (Student descriptor — always resolved alongside Actual/Favorites/Discover,
-        // so it survives even in this degenerate all-facets combination), 25 → 26.
-        Assert.Equal(26, ids.Count);
-        Assert.Equal(26, ids.Distinct().Count());
+        // #5246 had added «Навчання» here too (Student descriptor, always resolved alongside
+        // Actual/Favorites/Discover), 25 → 26 — but #6136 gates «Навчання»/«Досліджуй» on the PURE
+        // Student facet only, and this combination also carries Teacher+Host, so neither is added:
+        // back down to 24.
+        Assert.Equal(24, ids.Count);
+        Assert.Equal(24, ids.Distinct().Count());
+        Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
+        Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
 
         // #4800 — the anchor law moved UP a level, so this is no longer a claim about the flat list.
         // A section's cells are contiguous and sections have different sizes, so the flat list's middle

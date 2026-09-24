@@ -9,14 +9,15 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — SHELL-tier, sibling of [`../me/feed/spec.md`](../me/feed/spec.md) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
-| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605) |
+| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138) |
 
 ## What this is
 
 A **role-aware app-launcher grid**: one squircle tile per destination the actor's active facet can
 reach, iOS-homescreen-style (4 tiles/row on mobile). Owner-requested (Danylo, 2026-09-07, iterated
 live as an Artifact preview before landing here) because the `/me/feed` ring's own scaling limit —
-Host resolves 19 cells, Teacher 17 (`FeedGroupPolicy.HostRankOrder`/`TeacherRankOrder`) — doesn't
+Host resolves 19 cells, Teacher 19 (`FeedGroupPolicy.HostRankOrder`/`TeacherRankOrder`; counts as of
+#6136, see *Content* below) — doesn't
 page well by swipe alone. The grid shows every reachable destination **at once**, zero gestures,
 instead of one-at-a-time by ratchet.
 
@@ -63,7 +64,8 @@ in five hues would read as decoration, not information — the hues mean somethi
 
 Version 3 above shipped the `--paper-1` fill **unconditionally on every tile, at rest** — #6107
 (reported on staging) found that this is exactly what reads as "selected"/"current" to an actual
-user: with 4–19 tiles all permanently in the one visual state this app uses elsewhere for an active
+user: with 4–19 tiles all
+permanently in the one visual state this app uses elsewhere for an active
 dock key (`FlowDock.razor.css` `.dk-key.is-on`) or a pressed control, a user cannot tell "a
 destination" from "the destination I'm on" — there is no such thing on a launcher page (Workspace
 unmounts the instant a tile navigates you away, so no tile is ever actually "current" while the grid
@@ -98,6 +100,71 @@ The button-group-fill exception (§0, version 3's own reasoning above) still exp
 is the right tone for this surface's interaction feedback — it does not license a *permanent* fill,
 which was this task's actual finding.
 
+## Grouping and count badges (#6138)
+
+Two asks from a live tester (2026-09-23 ~20:45): tiles should be structured/grouped with a counter
+like the feed ring's, and should carry a fill like the dock's. The `flowos-ux-designer` agent's
+findings were put to the owner directly (Danylo, 2026-09-24, this task's own implementing session,
+via three structured questions) rather than resolved silently, because the fill ask directly
+contradicted the #6107 ruling above, ratified the *same day* the tester's fill report landed (~34
+minutes after PR #6119 merged) — plausibly the same tester reacting to that exact change. Owner
+rulings:
+
+- **#6107 stands.** No resting fill. If the grid reads as flat, the fix is real information to
+  differ tiles by (sections, badges below) — not fill on every tile regardless of state, which is
+  the exact problem #6107 was filed over.
+- **Group now.** The "no group pauses" ruling (2026-09-08, below) is revisited: reuse
+  `FeedGroupPolicy`'s own sectioning rather than inventing a page-local one.
+- **Badge scope: reuse the ring's exact counted set**, not the mockup's older illustrative sketch
+  (see *Badges* below).
+
+### Sections
+
+`FeedGroupPolicy.Arrange` already sections any role's cell set into `SectionMoney/People/Classes/
+Community` once the count exceeds `GroupingThreshold` (7) — the ring does this today for Host (19
+cells) and Teacher (19); Student (4 cells) never crosses the threshold and is unaffected, one flat
+run exactly as before. `IActiveFeedStore.GetGroupsAsync` already returns each `FeedGroup` with its
+`SectionId` stamped (§6a-group, `ArrangeInSections`); `WorkspacePage.LoadAsync` previously dropped
+this field on the way into `Tile` — the only change needed was carrying it through and rendering a
+header where it changes.
+
+A cell with no section (`SectionId` null — «Актуальне» always, everything below the threshold) draws
+with no header, exactly as before; it is not artificially forced into a section of its own. Where a
+lone unsectioned cell happens to sit immediately before a sectioned block in the underlying fan-out
+order (e.g. «Актуальне» ahead of the Гроші block on Host), it renders un-headered directly above that
+block's own tiles rather than under a header of its own — this reads as belonging to neither group,
+which is correct: it isn't in `SectionById` at all.
+
+**Header placement is a consequence of `.ws-grid`'s `wrap-reverse` (#5387), not a new layout law.**
+`wrap-reverse` puts the FIRST DOM line at the BOTTOM of the block and stacks later lines upward — so
+a section's header, to draw ABOVE its own tiles, must sit AFTER them in DOM order, the opposite of a
+normal top-down list. `.ws-section-hdr` forces its own line with `flex-basis: 100%`, same technique
+the fixed-track tile sizing already uses elsewhere on this page. The wrapping `.ws-section` div is
+`display: contents` (`role="group"`/`aria-label` for the section's own name, `role="presentation"`
+for a null-section block) — it exists only to carry that ARIA grouping; its children are direct flex
+items of `.ws-grid`, exactly like an ungrouped tile.
+
+Labels are the same resx keys the ring's own section chips already localize with
+(`FeedGroupPolicy.SectionLabelKey`: `Feed.SectionMoney/People/Classes/Community`) — no new copy.
+
+### Badges
+
+The same §6a-group count law the ring badges with — `IActiveFeedStore.GetRingCountsAsync`, keyed by
+group id, a fixed set (`waitlist`/`host-leases`/`leased-halls`/`payments`) whose number moves and
+names something outstanding. **Owner ruling: reuse this exact set**, not the mockup's older
+illustrative sketch (`Клієнти`/`Черга`/`Сповіщення`) — two of those three are not in the ring's
+counted set today, and extending the count to them is new counting logic this task did not scope.
+`WorkspacePage` passes every tile's id to `GetRingCountsAsync`; the call self-filters against the ids
+it knows how to count, so this is one extra round trip, not per-tile plumbing.
+
+**Visual is the mockup's own filled corner-pill sketch (`--sumi`/`--paper`), not the ring's bare/peek
+numeral.** The ring's badge has two tones because a ring cell can be the *active* one (filled) or a
+*peek* (bare, muted) — a distinction that answers "is this the feed I'm reading right now." A
+Workspace tile has no equivalent state (the page unmounts before any tile's destination is ever
+"current," same reasoning as *Rest vs. interaction fill* above), so there is nothing for a peek/active
+split to carry here; the filled pill is simply the tile's one and only badge treatment. No per-tile
+colour, matching the icon.
+
 ## Content — real destinations, not placeholders
 
 Feed tiles are drawn from `FeedGroupPolicy`'s per-role rank order
@@ -106,9 +173,28 @@ so the grid is a second projection of the same destination set, not a competing 
 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
-| Student | Актуальне · Обране · Досліджуй (`StudentRankOrder`, 3) | **Дисципліни** (`/me/settings?active=disciplines`) | 4 | 1 |
-| Teacher | `TeacherRankOrder` (17 — includes «Учні»/`NewStudentsId`, restored by #4953 after this table was first drafted) | — | 17 | 5 |
-| Host | `HostRankOrder` (19, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
+| Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 2 |
+| Teacher | `TeacherRankOrder` (19 as of #6136 — includes «Учні»/`NewStudentsId`, restored by #4953) | — | 19 | 5 |
+| Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
+
+**#6136 — Дослиджуй/Навчання are removed from the Teacher and Host tile sets, owner ruling
+2026-09-24.** Both cells were unconditionally present on every practitioner facet because
+`FlowOSRoles.Student` is universal (#5246's "always also a student" placement) — a live tester read
+this as student-only content leaking into the Host/Teacher grid. Owner ruling: learning happens in
+the Student facet, and a Host/Teacher's own discovery needs are already served by dedicated pages
+(«Практики», studio-scoped, #2543, for a host; the teacher/studio-side search pages for the rest), so
+neither cell belongs on a Host/Teacher grid or ring. `FeedGroupPolicy.Resolve` now gates both ids on
+the pure-Student facet only — see the `#6136` comment there. This reverses #5246's placement for
+Host/Teacher without touching the Student facet, whose own «Навчання»/«Досліджуй» (`me/feed/spec.md`)
+are unaffected.
+
+**This table's prior counts (Teacher 17, Host 19) were already stale before #6136** — verified live
+against `FeedGroupPolicy.Resolve` while making this change: both facets actually resolved **21**
+cells each pre-#6136 (Teacher's rank-order array already had 21 entries; Host's count of 21 was the
+one figure this table got right, and only by coincidence — `FanOut_DropsNoCell_AndAddsNone` pinned
+it directly, while Teacher had no equivalent test to catch the drift). Removing Дослиджуй/Навчання
+(2 cells) from each brings both to 19, which is what the row above now states — not 15/17, which
+would have propagated the pre-existing error forward instead of fixing it.
 
 **The extra tile is Student-only, and deliberately not a generic per-role filler.** The first
 attempt at fixing Student's sparse 3-tile screen added 4 *universal* app tiles (Calendar/Profile/
@@ -249,6 +335,9 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
 
 ## Discrepancies / backlog
 
+- **Grouped into sections + count badges (#6138).** See *Grouping and count badges* above. Reopened
+  the 2026-09-08 "no group pauses" ruling (below) on a live tester ask; the #6107 fill ruling was
+  re-affirmed, not reopened.
 - **Tile fill scoped to interaction feedback, not resting state (#6107).** See *Rest vs. interaction
   fill* above.
 - **Dock label renamed «Воркспейс» → «Робочий простір»** (owner, 2026-09-19, #5892): the anglicism was an
@@ -279,16 +368,14 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
   also become the post-login landing is still open, for a future Feature.
 - **Layout revised (#5387).** Page header removed, grid bottom-anchored and filled bottom-up,
   columns 4/6/8 on a fixed 74px track. See *Layout* above for the reasoning and the measurements.
-  Three things this task deliberately did **not** do:
-  - **No group pauses.** Owner ruling 2026-09-08: the grid stays one undivided run for now. Worth
-    recording *why* it is cheap to revisit rather than leaving it as an unexamined default — a
-    ratified grouping source already exists and is already in the page's hands. `FeedGroup.SectionId`
-    arrives populated (the ring sections itself above 7 cells via `FeedGroupPolicy.ArrangeInSections`,
-    so Host/Teacher order is *already* section-ordered), with localized labels
-    `Feed.SectionMoney / SectionPeople / SectionClasses / SectionCommunity`.
-    **`WorkspacePage.LoadAsync` drops the field when it maps `FeedGroup` → `Tile`.** So adding pauses
-    later is a rendering change, not a data one — and it needs no reordering, because the sequence
-    already changes section exactly where a pause would go. Note it is **four** sections, not the
+  Three things this task deliberately did **not** do at the time, two of which #6138 later revisited:
+  - **No group pauses — REVISITED, now grouped (#6138).** Owner ruling 2026-09-08 held the grid as
+    one undivided run "for now," recording *why* it was cheap to revisit rather than an unexamined
+    default: a ratified grouping source already existed and was already in the page's hands —
+    `FeedGroup.SectionId` arrives populated (the ring sections itself above 7 cells via
+    `FeedGroupPolicy.ArrangeInSections`), with localized labels `Feed.SectionMoney / SectionPeople /
+    SectionClasses / SectionCommunity`. A live tester ask (2026-09-23) was the trigger to revisit it;
+    see *Grouping and count badges* above for what shipped. Note it is **four** sections, not the
     three a reader might guess from the tile order: `HostRankOrder` is frequency-ordered, and money
     and people interleave through it repeatedly.
   - **Tile growth rejected.** 54px is now permanent (see *Layout*), against a proposed one-time
@@ -320,15 +407,13 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
     rather than below it as it did when the grid was top-aligned. It is transient (one dismissal, and
     it is gone for good), so nothing was changed for it here — but it is the one place this layout
     collides with an existing surface.
-  - Per-tile badge/count (unread, pending) — the ring shows counts today (`FlowFeedGroupBar`'s `cnt`);
-    does a workspace tile need the same? The mockup includes an illustrative badge on 3 tiles
-    (Клієнти/Черга/Сповіщення) as a sketch, not a ratified treatment.
   - Does `FlowFeedAssist`'s empty-state catalog interact with this page at all, or is it purely a
     ring concern now that the ring is one tap away instead of the landing surface? Not addressed here.
-  - Host's 19 tiles at 4 columns do not fit a 667px-tall phone even without the header, so that facet
-    falls back to top-aligned there and loses the bottom-anchoring guarantee (#5387, stated in
-    *Layout*). Fixing it means either fewer tiles, a smaller row gap, or a scrollable grid — all three
-    are design decisions rather than defects, so none was taken here.
+  - **Host's 19-tile short-phone overflow (#5387) is now worse, not addressed by #6138.** Section
+    headers (above) add vertical space to a grid that already didn't fit a 667px-tall phone even
+    without them, so that facet falls back to top-aligned there (loses the bottom-anchoring guarantee)
+    sooner than before. Fixing it means either fewer tiles, a smaller row gap, or a scrollable grid —
+    all three are design decisions rather than defects, so none was taken here.
 - Related: `../me/feed/spec.md` (the ring this now sits in front of), #2902/#2904 (ring fan-out),
   #2230 (feed-is-home — the decision this page's dock-key change touches without revising; the
   post-login landing #2230 ratified is still `/me/feed`, see Discrepancies above), #5330 (epic),

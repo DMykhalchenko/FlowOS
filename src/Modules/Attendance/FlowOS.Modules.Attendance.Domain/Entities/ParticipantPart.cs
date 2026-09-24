@@ -155,6 +155,14 @@ public sealed class ParticipantPart
         NonFulfilmentSource = ValueObjects.NonFulfilmentSource.SelfDeclared;
     }
 
+    // #6092, DEC-137 §4/§6 — account-merge re-point: Subject and RecordedBy are independent axes (one
+    // names who this part is ABOUT, the other who LAID it), and either may equal the retired identity
+    // on the same part, so ActOccurrence.ReassignParticipantSubject calls whichever applies. Neither
+    // touches Fulfilment/Evidence/CommitKind — the merge changes WHO, never WHAT was recorded.
+    internal void ReassignSubjectOnMerge(TrustSubjectRef newSubject) => Subject = newSubject;
+
+    internal void ReassignRecordedByOnMerge(TrustSubjectRef newRecordedBy) => RecordedBy = newRecordedBy;
+
     // Host arbitration (#3088). Records the host as the recorder — they are now the one asserting it —
     // while LEAVING SelfAttestedAt intact: the participant did say something, and a host disagreeing with
     // them does not unsay it. Preserving both is what lets ActOccurrence detect the contradiction and

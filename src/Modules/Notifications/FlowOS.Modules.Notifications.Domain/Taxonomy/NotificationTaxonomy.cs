@@ -93,6 +93,13 @@ public static class NotificationTaxonomy
         ["attendance.occurrence_needs_closing"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         ["attendance.occurrence_needs_closing_escalation"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #6126 — a host added a walk-in (linked or DEC-057 surrogate) who carries a phone number, told to
+        // the studio side via BookingHostRecipientResolver's chain — the roster analogue of
+        // booking.host_notified/booking.host_cancelled above. Operational/Normal, same reasoning: useful,
+        // not a receipt of the recipient's own action, and a studio that mutes roster pings should not keep
+        // hearing about this one either.
+        ["attendance.host_registered_participant"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #3883 — the GDPR request notifications, all six Transactional/Normal.
         //
         // TRANSACTIONAL IS "NON-NEGOTIABLE", not merely "a receipt of your own action" — the subject half

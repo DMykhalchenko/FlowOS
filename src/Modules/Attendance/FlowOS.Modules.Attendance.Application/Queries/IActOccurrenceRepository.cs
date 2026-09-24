@@ -60,6 +60,12 @@ public interface IActOccurrenceRepository
     Task<IReadOnlyList<SealedOccurrenceRef>> ListAttendedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken cancellationToken);
     Task<IReadOnlyList<SealedOccurrenceRef>> ListConductedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken cancellationToken);
 
+    // #6092, DEC-137 §4 — every still-open (Open or Closing, never Sealed/Abandoned) occurrence where
+    // this subject holds a part, for the account-merge re-point. No TenantId filter, same reasoning as
+    // CountConductedBySubjectAsync: a person is not owned by a studio. Returns full mutable aggregates
+    // (Parts included), unlike every other TrustSubjectRef-keyed query here, because the caller mutates.
+    Task<IReadOnlyList<ActOccurrence>> FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
+
     Task AddAsync(ActOccurrence occurrence, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

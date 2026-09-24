@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -26,7 +27,12 @@ internal static class FeedSlotMapper
         // #3110 — present-count per slot for a PAST class the viewer RUNS. Supplied only by the commitment
         // sources ("classes I ran"); default empty leaves RunAttendedCount null → plain «Відбулося», so the
         // forward-schedule callers (HostFeedSource/TeacherFeedSource) are unchanged.
-        IReadOnlyDictionary<Guid, int>? attendedBySlot = null)
+        IReadOnlyDictionary<Guid, int>? attendedBySlot = null,
+        // #6139 — resolves each slot's OWN discipline slug to an accent element, so the row's colour comes
+        // from the class being shown rather than falling through to FlowCard's stable-hash guess (every row
+        // through this mapper left AccentElement unset until now). Optional/trailing so existing positional
+        // callers are unaffected; null keeps today's fallback for a caller with no taxonomy in scope.
+        IDisciplineTaxonomyReader? taxonomy = null)
     {
         if (slots.Count == 0)
             return [];
@@ -65,6 +71,9 @@ internal static class FeedSlotMapper
                 var face = s.InstructorActorId is { } actorId && faces.TryGetValue(actorId, out var avatarRef)
                     ? avatarRef
                     : null;
+                var element = s.Discipline is { Length: > 0 } d && taxonomy is not null && taxonomy.TryGetElement(d, out var el)
+                    ? el
+                    : null;
                 return (IEventFeedItem)new FeedEventItemDto(
                     s.Id,
                     s.Title,
@@ -77,7 +86,8 @@ internal static class FeedSlotMapper
                     // name is the contract: a *Ref is a key, only a *Url carries the prefix (#3328).
                     InstructorPhotoUrl: face,
                     Location: Place(s.HallId, hallNames, city),
-                    AttendedCount: attended);
+                    AttendedCount: attended,
+                    DisciplineElement: element);
             })
             .ToList();
     }

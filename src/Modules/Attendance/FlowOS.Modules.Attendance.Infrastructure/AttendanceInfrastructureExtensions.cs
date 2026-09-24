@@ -65,6 +65,8 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<GetAttendedClassCountQueryHandler>();
         services.AddScoped<GetAttendedOccurrencesBySubjectQueryHandler>();
         services.AddScoped<GetConductedOccurrencesBySubjectQueryHandler>();
+        // #6092, DEC-137 §4/§6 — the account-merge re-point step.
+        services.AddScoped<ReassignAttendanceParticipantSubjectsOnMergeHandler>();
 
         // DEC-059 — the background half of the Seal trigger (24h grace fallback).
         services.AddHeartbeatWorker<OccurrenceTimeoutService>(

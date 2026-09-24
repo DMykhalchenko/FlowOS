@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* FlowFeedToolbar — sits between the ring and the drum, only when the feed has items (the caller
-   decides). It is now ONLY search.
+   decides). Search, plus — only on a cell with a «зараз» axis — the «Показати минуле» switch (#6140).
 
    «Створити» is gone from here (#2497). It used to live on this bar and open its OWN scrim + sheet,
    rendered inside the feed's FlowMasterDetail master — the same stacking-context trap that buried the
@@ -17,9 +17,15 @@
         @if (SearchOpen)
         {
             <span class="ftb-lupa" aria-hidden="true"><FlowIcon Name="search" Size="16" /></span>
-            <input class="ftb-input" type="search" value="@_query"
-                   placeholder="@SearchText2" aria-label="@SearchText2"
-                   @oninput="OnInput" />
+            @* FlowLineField's own Value/OnValueChange commit on @@onchange (blur), so filtering — which
+               must stay live per keystroke, unchanged from the raw <input> this replaces — goes through
+               OnLiveInput instead: it never touches CurrentValue, so it carries none of the Blazor
+               Server per-keystroke round-trip reset risk @@onchange-only binding exists to avoid (#1886). *@
+            <FlowLineField Label="@SearchText2"
+                           Name="ftb-search"
+                           Value="@_query"
+                           OnValueChange="@OnCommitSearch"
+                           OnLiveInput="@OnLiveSearch" />
             <button type="button" class="ftb-x" @onclick="ResetSearch" aria-label="@ResetText">✕</button>
             <button type="button" class="ftb-ok" @onclick="ConfirmSearch" aria-label="@ConfirmText">✓</button>
         }
@@ -36,11 +42,30 @@
         }
     </div>
 
+    @* «Показати минуле» switch (#6140, canon Switch §2/§4a) — slot ALWAYS rendered, reserved so the
+       plate's height/width stay invariant across cells (§3332); inert (aria-disabled + disabled,
+       reduced opacity) on a cell with no «зараз» axis rather than removed. *@
+    <button type="button"
+            class="ftb-sw @(ShowPast ? "on" : "")"
+            role="switch"
+            aria-checked="@(ShowPast ? "true" : "false")"
+            aria-disabled="@(HasTimelineAxis ? null : "true")"
+            disabled="@(!HasTimelineAxis)"
+            aria-label="@ShowPastText"
+            @onclick="ToggleShowPast">
+        <span class="knob" aria-hidden="true"></span>
+    </button>
 </div>
 
 @code {
     [Parameter] public string? SearchText { get; set; }
     [Parameter] public EventCallback<string> OnSearch { get; set; }
+
+    // #6140 — whether past rows currently render in a timelined cell, and whether the active cell has
+    // a «зараз» axis at all (gates the switch interactive vs. inert). See FlowFeedToolbar/spec.md.
+    [Parameter] public bool ShowPast { get; set; } = true;
+    [Parameter] public EventCallback<bool> OnShowPastChanged { get; set; }
+    [Parameter] public bool HasTimelineAxis { get; set; }
 
     // Optional label overrides; when null they fall back to the localized defaults (#2016 — the
     // previous hardcoded Ukrainian defaults leaked under the EN locale).
@@ -51,6 +76,7 @@
     private string SearchText2 => SearchPlaceholder ?? Localizer["Feed.Search"];
     private string ConfirmText => ConfirmLabel ?? Localizer["Feed.SearchApply"];
     private string ResetText => ResetLabel ?? Localizer["Feed.SearchReset"];
+    private string ShowPastText => Localizer["Feed.ShowPast"];
 
     private string _query = string.Empty;
     private bool _searchExpanded;
@@ -65,7 +91,16 @@
 
     // Search is live now for every feed: it used to be live only where the bar had no «Створити» to
     // confirm against, which was an accident of the layout rather than a decision about search.
-    private Task OnInput(ChangeEventArgs e)
+    // #1886 — FlowLineField's own commit fires on @onchange (blur), so live-as-you-type filtering goes
+    // through OnLiveInput instead (see the markup comment above).
+    private Task OnLiveSearch(string? value)
+    {
+        _query = value ?? string.Empty;
+        return OnSearch.InvokeAsync(_query);
+    }
+
+    // Commit (blur) — keeps _query as the field's own canonical value; filtering already ran live above.
+    private Task OnCommitSearch(ChangeEventArgs e)
     {
         _query = e.Value?.ToString() ?? string.Empty;
         return OnSearch.InvokeAsync(_query);
@@ -78,6 +113,12 @@
         _query = string.Empty;
         _searchExpanded = false;
         await OnSearch.InvokeAsync(string.Empty);
+    }
+
+    private Task ToggleShowPast()
+    {
+        if (!HasTimelineAxis) return Task.CompletedTask;
+        return OnShowPastChanged.InvokeAsync(!ShowPast);
     }
 
 }

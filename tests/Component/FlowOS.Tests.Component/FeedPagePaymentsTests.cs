@@ -119,7 +119,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
 
         cut.Find(".ftb-icon").Click();
-        cut.Find(".ftb-input").Input("Vinyasa");
+        cut.Find(".lf-input").Input("Vinyasa");
 
         cut.WaitForAssertion(() =>
         {
@@ -127,7 +127,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             Assert.DoesNotContain("Hatha 10-pack", cut.Markup);
         });
 
-        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+        cut.Find(".lf-input").Input("zzzznonexistentxyz");
 
         cut.WaitForAssertion(() =>
         {
@@ -695,7 +695,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
 
-        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken)
             => Task.FromResult<HostPaymentView?>(null);
         public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();

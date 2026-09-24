@@ -49,6 +49,27 @@
     }
 }
 
+/* A section is display:contents — it exists only for role="group"/aria-label, never as a box: its
+   header and tiles are direct flex items of .ws-grid, exactly as an ungrouped tile is. Below
+   GroupingThreshold (Student's grid) every block carries SectionId null and renders no header — this
+   rule changes nothing for that case. */
+.ws-section {
+    display: contents;
+}
+
+/* flex-basis:100% forces its own line, same trick the fixed 74px tile track relies on for the column
+   math elsewhere. It sits AFTER its section's tiles in DOM order — see the .razor file's own comment
+   — so under wrap-reverse (first DOM line = bottom) it draws on the line directly ABOVE its own tiles,
+   which is where a header belongs. */
+.ws-section-hdr {
+    flex-basis: 100%;
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--sumi-3);
+    text-align: left;
+    padding: 0 0 4px 2px;
+}
+
 .ws-tile {
     display: flex;
     flex-direction: column;
@@ -83,6 +104,7 @@
 }
 
 .ws-sq {
+    position: relative;
     width: 54px;
     height: 54px;
     border-radius: 22%;
@@ -91,6 +113,27 @@
     display: grid;
     place-items: center;
     transition: background .1s, box-shadow .1s;
+}
+
+/* Count badge (§6a-group, #6138) — the same fixed counted set the Стрічка ring badges
+   (waitlist/host-leases/leased-halls/payments), read via IActiveFeedStore.GetRingCountsAsync. Filled,
+   not the ring's own bare/peek numeral: a tile is never "active" the way a ring cell is, so there is
+   no lit/peek distinction to carry here — this mirrors mockup.html's own ratified sketch instead
+   (--sumi/--paper, not a per-tile colour — the monochrome rule extends to badges too). */
+.ws-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 100px;
+    background: var(--sumi);
+    color: var(--paper);
+    font: 700 9.5px/16px var(--num);
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 /* ::deep required: the svg is raw MarkupString (WorkspaceTileIcons.For), so Blazor's CSS-isolation

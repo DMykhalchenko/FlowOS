@@ -165,6 +165,8 @@ public sealed class StudentBookingClientTests
         public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         // #5159 — the venue-less counterpart, unexercised in this suite.
         public Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
+        // #6092, DEC-137 §4 — the account-merge re-point step, unexercised in this suite.
+        public Task<IReadOnlyList<Booking>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyDictionary<BookingSlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct)
             => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(new Dictionary<BookingSlotId, int>());
         public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();

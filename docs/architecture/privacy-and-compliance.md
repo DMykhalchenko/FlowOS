@@ -294,6 +294,23 @@ difference between "we chose not to yet, and here is when we must" and a silent 
 
 ### Contact-disclosure audit (#3128, owner ruling Danylo 2026-07-20)
 
+> **DISCHARGED by #6142 (2026-09-24).** #6142 added `PaymentDetail`'s contact reach — a **second**
+> contact surface — which requirement #2 below names explicitly as the trigger: "a second contact
+> surface cannot be added without it." `FlowOS.Modules.Compliance` (`ContactDisclosure` aggregate,
+> `contact_disclosures` table) is the control this section specified, built to the four rules below
+> with no deviation: durable Postgres table, not a log line (rule #1); written inside
+> `HostPaymentClient.GetAsync` (the new surface) and `SignUpListClient.GetAsync` (this section's
+> original surface, wired in the same change) at the point each resolves a real, non-erased CRM
+> client (rule #2); keyed on `(TenantId, ViewerActorId)` + a `(SubjectKind, SubjectId)` pair — never
+> the client shown — so client erasure leaves the record intact (rule #3); and never written on a
+> `null`/refused read (rule #4). See `docs/ui/components/PaymentDetail/spec.md` → *Behaviour notes*
+> for the call sites, and `EmptinessProbeRegistryCoverageTests` for why `ViewerActorId` is excluded
+> from the person-reference probe registry (it names the operator who looked, not the client shown —
+> same reasoning as `OperatorAuditEntry`).
+>
+> The description below is kept as the record of what was deferred and why, per this file's own
+> convention for a discharged entry (see the Photon geocoding entry above).
+
 **What it would audit.** #3111 shipped the first FlowOS surface that shows a client's **phone and
 email** to another person — the «Хто записався» step (`SignUpListClient.GetAsync`,
 `docs/ui/components/EventDetail/spec.md`). Nothing records that a disclosure happened: who opened a

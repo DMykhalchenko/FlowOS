@@ -3121,6 +3121,15 @@
   <data name="Payments.ClientFallback" xml:space="preserve">
     <value>Клієнт</value>
   </data>
+  <data name="Payments.CallClient" xml:space="preserve">
+    <value>Подзвонити {0}</value>
+  </data>
+  <data name="Payments.MailClient" xml:space="preserve">
+    <value>Написати {0}</value>
+  </data>
+  <data name="Payments.OpenClientCard" xml:space="preserve">
+    <value>Відкрити картку {0} в CRM</value>
+  </data>
   <data name="RentCharge.Subline" xml:space="preserve">
     <value>Оренда приміщення</value>
   </data>
@@ -6698,7 +6707,7 @@
     <value>Завантаження…</value>
   </data>
   <data name="LearningPathEditor.NotFoundTitle" xml:space="preserve">
-    <value>Шлях не знайдено</value>
+    <value>Навчальний шлях не знайдено</value>
   </data>
   <data name="LearningPathEditor.NotFoundBody" xml:space="preserve">
     <value>Цей навчальний шлях не існує або був видалений.</value>

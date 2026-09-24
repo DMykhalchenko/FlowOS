@@ -148,6 +148,11 @@ public sealed class PaymentRepository : IPaymentRepository
             .Take(take)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken cancellationToken)
+        => await _db.Payments
+            .Where(p => p.ClientId == clientId)
+            .ToListAsync(cancellationToken);
+
     public Task AddAsync(Payment payment, CancellationToken cancellationToken)
     {
         _db.Payments.Add(payment);

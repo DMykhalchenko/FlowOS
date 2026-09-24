@@ -128,11 +128,45 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
 
         // Collapsed behind the лупа until asked for — the same for a consumer and a creator now, because
         // there is no «Створити» left for the bar to make room for.
-        Assert.DoesNotContain("type=\"search\"", cut.Markup);
+        Assert.DoesNotContain("lf-input", cut.Markup);
         Assert.Contains("ftb-icon", cut.Markup);
 
         cut.Find(".ftb-icon").Click();
 
-        Assert.Contains("type=\"search\"", cut.Markup);
+        // #1886 — the expanded field is the ratified FlowLineField (leading icon + FlowLineField),
+        // not a raw <input>.
+        Assert.Contains("lf-input", cut.Markup);
+    }
+
+    // #6140 — the switch's slot is ALWAYS rendered (§3332), inert (disabled) when the caller passes no
+    // HasTimelineAxis, so the toolbar's own default is safe on a cell with no «зараз» axis.
+    [Fact]
+    public void Toolbar_ShowPastSwitch_DefaultsToInert()
+    {
+        var cut = Render<FlowFeedToolbar>();
+
+        var sw = cut.Find(".ftb-sw");
+        Assert.True(sw.HasAttribute("disabled"));
+        Assert.Equal("true", sw.GetAttribute("aria-disabled"));
+        Assert.Equal("true", sw.GetAttribute("aria-checked")); // ShowPast defaults true
+    }
+
+    // #6140 — the inert switch must not invoke the callback even if somehow clicked (ToggleShowPast
+    // guards on HasTimelineAxis, not just the disabled attribute, per the component's own code comment).
+    [Fact]
+    public void Toolbar_ShowPastSwitch_InteractiveWhenHasTimelineAxis()
+    {
+        var toggled = new List<bool>();
+        var cut = Render<FlowFeedToolbar>(ps => ps
+            .Add(p => p.HasTimelineAxis, true)
+            .Add(p => p.ShowPast, true)
+            .Add(p => p.OnShowPastChanged, v => toggled.Add(v)));
+
+        var sw = cut.Find(".ftb-sw");
+        Assert.False(sw.HasAttribute("disabled"));
+
+        sw.Click();
+
+        Assert.Equal([false], toggled);
     }
 }

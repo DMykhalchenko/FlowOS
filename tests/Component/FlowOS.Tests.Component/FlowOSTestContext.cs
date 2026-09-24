@@ -133,6 +133,15 @@ public abstract class FlowOSTestContext : BunitContext
         var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
         stepScroll.SetupVoid("bringIntoView", _ => true);
 
+        // #6140 — FeedPage imports js/feed-prefs.js on every first render to read the persisted
+        // «Показати минуле» preference, so every one of the ~10 FeedPage* test classes would fail on
+        // the import under Strict JSInterop rather than on what each asserts — same reasoning as
+        // flow-ring.js/opt-overflow.js above. Default true (past rows shown); a test asserting the
+        // hide-past behaviour sets up its own module handle (last registration wins).
+        var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+        feedPrefs.Setup<bool>("getShowPast").SetResult(true);
+        feedPrefs.SetupVoid("setShowPast", _ => true).SetVoidResult();
+
         Services.AddAuthorization(options =>
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
 
@@ -688,7 +697,7 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
 
-        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId viewer, CancellationToken cancellationToken)
             => Task.FromResult<HostPaymentView?>(null);
         public Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostDebtView>>([]);
