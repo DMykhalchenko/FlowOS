@@ -67,8 +67,10 @@ using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Relationships.Infrastructure;
+using FlowOS.Modules.Compliance.Infrastructure;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Modules.Compliance.Infrastructure.Persistence;
 using FlowOS.Modules.ContentHub.Infrastructure;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.LearningPaths.Infrastructure;
@@ -139,6 +141,9 @@ builder.Services.AddShopInfrastructure(builder.Configuration);
 builder.Services.AddGamificationInfrastructure(builder.Configuration);
 builder.Services.AddPractitionerInfrastructure(builder.Configuration);
 builder.Services.AddRelationshipsInfrastructure(builder.Configuration);
+// #3128/#6142 — the contact-disclosure audit control (docs/architecture/privacy-and-compliance.md →
+// Deferred Controls), shipped once a second contact surface (PaymentDetail) required it.
+builder.Services.AddComplianceInfrastructure(builder.Configuration);
 builder.Services.AddTelegramModule(builder.Configuration);
 builder.Services.AddMessengerModule(builder.Configuration);
 builder.Services.AddLeasingModule(builder.Configuration);
@@ -1067,6 +1072,9 @@ if (applyMigrations)
     // #4625 — the Leasing context (DEC-096/DEC-098). Hand-maintained list, guarded by
     // MigrationsAreAppliedForEveryRegisteredContextTests since #3837.
     await sp.GetRequiredService<LeasingDbContext>().Database.MigrateAsync();
+    // #3128/#6142 — the contact-disclosure audit control's own context. Same hand-maintained list, same
+    // guard.
+    await sp.GetRequiredService<ComplianceDbContext>().Database.MigrateAsync();
 
     // #5405 — bring every stored PhoneNumber to AccountPhoneKey's canonical form. Runs after the
     // migrations because it is a data fix, and before seeding so a seeded row cannot be measured as
