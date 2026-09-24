@@ -71,11 +71,15 @@
                  @onkeydown="OnRadiogroupKeyDown">
                 @if (ClearableEffective)
                 {
-                    <button type="button" class="opt-chip" role="radio" disabled="@Disabled"
+                    <button type="button" class="opt-chip @(HasValue ? "" : "opt-chip--sel")" role="radio" disabled="@Disabled"
                             aria-checked="@(HasValue ? "false" : "true")"
                             tabindex="@(HasValue ? -1 : 0)"
                             @onclick="() => Pick(default)">
                         @(Placeholder ?? Shared["Common.None"])
+                        @if (!HasValue)
+                        {
+                            <FlowIcon Name="check" Size="14" />
+                        }
                     </button>
                 }
                 @foreach (var o in Options)
