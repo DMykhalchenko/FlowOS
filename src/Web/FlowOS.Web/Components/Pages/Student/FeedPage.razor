@@ -67,7 +67,9 @@
     }
     @if (ShowSearch)
     {
-        <FlowFeedToolbar SearchText="@_query" OnSearch="OnSearch" />
+        <FlowFeedToolbar SearchText="@_query" OnSearch="OnSearch"
+                          ShowPast="@_showPast" OnShowPastChanged="OnShowPastChanged"
+                          HasTimelineAxis="@HasTimelineAxis" />
     }
 
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
@@ -1049,12 +1051,25 @@
                     }
                 </div>
             }
-            else if (Visible.Count == 0)
+            else if (Visible.Count == 0 && Searching)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
                    query is clearable; never show the onboarding barrel or end-of-feed assist here. *@
                 <div class="fd-empty">
                     <p class="fd-empty-msg">@Localizer["Feed.NoSearchResults"]</p>
+                </div>
+            }
+            else if (Visible.Count == 0)
+            {
+                @* #6140 — hide-past-filtered-empty: not Searching, so with _items.Count > 0 (the outer
+                   branch above) the only thing that can have emptied Visible here is ShowPast=false —
+                   the cell has only past rows and they're hidden. Must not read as true-empty
+                   (page-canon §6a, #2500/#2724). Inline action reuses the switch's own label. *@
+                <div class="fd-empty">
+                    <p class="fd-empty-msg">@Localizer["Feed.HidePastFilteredEmpty"]</p>
+                    <button type="button" class="fd-empty-action" @onclick="@(() => OnShowPastChanged(true))">
+                        @Localizer["Feed.ShowPast"]
+                    </button>
                 </div>
             }
             else
@@ -1381,6 +1396,12 @@
     private EnrollmentFeedItem? _selectedEnrollment;
     private string _query = string.Empty;
 
+    // #6140 — «Показати минуле». Default true (past rows shown) until the cookie-persisted preference
+    // loads on first render (wwwroot/js/feed-prefs.js, same mechanism as flowos-theme) — see
+    // OnAfterRenderAsync below.
+    private bool _showPast = true;
+    private IJSObjectReference? _feedPrefsModule;
+
     // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
     // centre it in the scrollport. Null for the relationship feed (NewStudents) — sorted by
     // join-recency, not a time-symmetric commitment window, so there's no single "now" row to anchor
@@ -1491,14 +1512,40 @@
 
     private bool Searching => !string.IsNullOrWhiteSpace(_query);
 
-    // Client-side search over the loaded window — title / studio / instructor.
-    private IReadOnlyList<IEventFeedItem> Visible =>
-        string.IsNullOrWhiteSpace(_query)
-            ? _items
-            : [.. _items.Where(i =>
-                i.Title.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
-                i.StudioName.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
-                (i.InstructorName ?? string.Empty).Contains(_query, StringComparison.OrdinalIgnoreCase))];
+    // #6140 — Актуальне + the teacher/host commitment feeds (the same set FeedNowMarker (#5941)
+    // already covers) are the only cells with a «зараз» axis, hence the only ones the ShowPast switch
+    // is interactive on. See FlowFeedToolbar/spec.md → HasTimelineAxis.
+    private bool HasTimelineAxis => _active?.Role is FeedRole.Student or FeedRole.Teacher or FeedRole.Host;
+
+    // Client-side search over the loaded window (title / studio / instructor) and, on a timeline cell,
+    // ShowPast (#6140) — a second, independent predicate over the same set; order between the two
+    // doesn't matter (docs/ui/pages/me/feed/spec.md → *The «зараз» marker*).
+    private IReadOnlyList<IEventFeedItem> Visible
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_query) && (_showPast || !HasTimelineAxis))
+                return _items;
+
+            IEnumerable<IEventFeedItem> rows = _items;
+
+            if (!string.IsNullOrWhiteSpace(_query))
+            {
+                rows = rows.Where(i =>
+                    i.Title.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
+                    i.StudioName.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
+                    (i.InstructorName ?? string.Empty).Contains(_query, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!_showPast && HasTimelineAxis)
+            {
+                var now = DateTimeOffset.UtcNow;
+                rows = rows.Where(i => i.FeedTime > now);
+            }
+
+            return [.. rows];
+        }
+    }
 
     protected override void OnInitialized()
     {
@@ -1635,9 +1682,10 @@
         Facets.Changed -= OnFacetChanged;
         _skeletonDelayCts?.Cancel();
         _skeletonDelayCts?.Dispose();
-        if (_module is null)
-            return;
-        await JsInteropTeardown.DisposeQuietlyAsync(() => _module.DisposeAsync());
+        if (_module is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _module.DisposeAsync());
+        if (_feedPrefsModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _feedPrefsModule.DisposeAsync());
     }
 
     private async Task ActivateAsync(string id)
@@ -1959,7 +2007,10 @@
     // and not from the scroll position.
     private int? NowBoundaryIndex(IReadOnlyList<IEventFeedItem> rows)
     {
-        if (_nowItemId is null || rows.Count == 0 || Searching)
+        // #6140 — ShowPast=false already drops every past row from `rows` (Visible, above), so the
+        // boundary computed below would find none and land the marker at the list's own end instead
+        // of vanishing — the switch's own spec calls for suppressing it outright, not relocating it.
+        if (_nowItemId is null || rows.Count == 0 || Searching || !_showPast)
             return null;
         var now = DateTimeOffset.UtcNow;
         return NowAxisDescending(rows)
@@ -1976,6 +2027,9 @@
     // the render that first carries the rows is not the first one.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+            await LoadShowPastPreferenceAsync();
+
         if (!_centrePending || _nowItemId is null || _feedState != FeedState.Loaded)
             return;
 
@@ -1990,6 +2044,41 @@
         {
             // Navigated away while the feed was still loading — this render landed on a circuit that is
             // already tearing down. There is no drum left to centre.
+        }
+    }
+
+    // #6140 — read the persisted preference once per circuit (wwwroot/js/feed-prefs.js). Default
+    // _showPast=true already covers the pre-load window (unchanged behaviour until an explicit opt-in
+    // to hiding, per the ratified spec), so a silent no-op on disconnect just keeps that default.
+    private async Task LoadShowPastPreferenceAsync()
+    {
+        try
+        {
+            _feedPrefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+            var stored = await _feedPrefsModule.InvokeAsync<bool>("getShowPast");
+            if (stored != _showPast)
+            {
+                _showPast = stored;
+                StateHasChanged();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task OnShowPastChanged(bool value)
+    {
+        _showPast = value;
+        try
+        {
+            _feedPrefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+            await _feedPrefsModule.InvokeVoidAsync("setShowPast", value);
+        }
+        catch (JSDisconnectedException)
+        {
         }
     }
 

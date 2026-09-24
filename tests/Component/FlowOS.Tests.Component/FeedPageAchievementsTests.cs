@@ -138,7 +138,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd .fd-item").Count), Wait);
 
         cut.Find(".ftb-icon").Click();
-        cut.Find(".ftb-input").Input("Daria");
+        cut.Find(".lf-input").Input("Daria");
 
         cut.WaitForAssertion(() =>
         {
@@ -146,7 +146,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
             Assert.DoesNotContain("Oleh P.", cut.Markup);
         }, Wait);
 
-        cut.Find(".ftb-input").Input("zzzznonexistentxyz");
+        cut.Find(".lf-input").Input("zzzznonexistentxyz");
 
         // A search-filtered-to-zero result must not trigger the "no achievements at all" empty message.
         cut.WaitForAssertion(() =>

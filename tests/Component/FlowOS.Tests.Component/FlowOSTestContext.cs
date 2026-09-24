@@ -126,6 +126,15 @@ public abstract class FlowOSTestContext : BunitContext
         JSInterop.SetupVoid("flowosDialog.show", _ => true);
         JSInterop.SetupVoid("flowosDialog.close", _ => true);
 
+        // #6140 — FeedPage imports js/feed-prefs.js on every first render to read the persisted
+        // «Показати минуле» preference, so every one of the ~10 FeedPage* test classes would fail on
+        // the import under Strict JSInterop rather than on what each asserts — same reasoning as
+        // flow-ring.js/opt-overflow.js above. Default true (past rows shown); a test asserting the
+        // hide-past behaviour sets up its own module handle (last registration wins).
+        var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+        feedPrefs.Setup<bool>("getShowPast").SetResult(true);
+        feedPrefs.SetupVoid("setShowPast", _ => true).SetVoidResult();
+
         Services.AddAuthorization(options =>
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
 

@@ -42,26 +42,23 @@
     min-width: 0;
 }
 
-.ftb-search.is-open {
-    border-bottom: 1px solid var(--line-1);
-}
-
-.ftb-lupa { color: var(--sumi-3); display: inline-flex; }
-
-.ftb-input {
+/* #1886 — the raw <input>/border-bottom pair this used to draw is gone: FlowLineField supplies its
+   own resting line + focus grow-bar, so a second border here would double it. Only the toolbar's own
+   compact fit is adjusted here — the field's line/label/focus behaviour is untouched canon
+   (component-canon §2, FlowLineField/spec.md). */
+.ftb-search ::deep .lf {
     flex: 1 1 auto;
     min-width: 0;
-    appearance: none;
-    background: none;
-    border: 0;
-    outline: none;
-    font: inherit;
+    padding-top: 14px;
+}
+
+.ftb-search ::deep .lf-input {
+    min-height: 30px;
     font-size: 14px;
-    color: var(--sumi);
     padding: 5px 2px;
 }
 
-.ftb-input::placeholder { color: var(--sumi-3); }
+.ftb-lupa { color: var(--sumi-3); display: inline-flex; }
 
 /* #2701 — margin-left:auto was a leftover from when this bar also held a «Створити» button
    (removed in #2497) and needed to reserve the right side for it. The bar is search alone now
@@ -118,4 +115,51 @@
 .ftb-ok { color: var(--take-ink); text-shadow: 0 0 7px var(--take-glow); }
 
 .ftb-x { color: var(--sumi-4); }
+
+/* «Показати минуле» switch (#6140, canon Switch §2/§4a) — same 44px touch area / 40×22 track / 16px
+   knob geometry as StudioSettingsBody's `.ssb-sw` (component-canon §2 Switch), trailing in this plate.
+   Slot is ALWAYS rendered (§3332) — inert via :disabled rather than removed, so the plate never
+   changes height/width across cells. */
+.ftb-sw {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+}
+
+.ftb-sw::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 11px;
+    width: 40px;
+    height: 22px;
+    border-radius: 100px;
+    background: var(--paper-deep);
+    transition: background .2s ease;
+}
+
+.ftb-sw .knob {
+    position: absolute;
+    top: 14px;
+    left: 5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--sumi-4);
+    transition: left .2s ease, background .2s ease;
+}
+
+.ftb-sw.on::before { background: var(--take-lo); }
+.ftb-sw.on .knob { left: 23px; background: var(--take); }
+.ftb-sw:disabled { cursor: default; opacity: .6; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ftb-sw::before,
+    .ftb-sw .knob { transition: none; }
+}
 
