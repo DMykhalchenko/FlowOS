@@ -111,10 +111,12 @@
     private string _email = string.Empty;
     private string _phone = string.Empty;
 
+    // Mirrors Client.UpdateProfile's own guard (INV-CRM-003, DEC-133/#5894): email OR phone, not both
+    // required — a phone-only client (Client.CreateLinked's fallback-name case) must stay saveable.
     private bool CanSaveEdit =>
         !string.IsNullOrWhiteSpace(_firstName) &&
         !string.IsNullOrWhiteSpace(_lastName) &&
-        !string.IsNullOrWhiteSpace(_email);
+        (!string.IsNullOrWhiteSpace(_email) || !string.IsNullOrWhiteSpace(_phone));
 
     protected override async Task OnParametersSetAsync()
     {
