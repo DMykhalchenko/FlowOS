@@ -454,7 +454,9 @@ All §12 questions are resolved. Decisions recorded in `docs/domain/decision-log
 
 1. **`Acts` vs extended `Attendance` (§1).** → DEC-039: fold into `Attendance`; no new module.
 2. **`AttendanceRecord` disposition.** → DEC-040: `ActOccurrence` supersedes binary `AttendanceRecord`
-   semantics; `AttendanceMarked` preserved via republish on seal.
+   semantics; `AttendanceMarked` preserved via republish on seal. DEC-040 left the entity's own fate as
+   an open Next Action; DEC-145 (#6110) closed it: frozen, read-only legacy archive — no new writer,
+   not deleted (GDPR export backfill still reads pre-cutover rows).
 3. **M6→M7 append seam.** → DEC-056: M7 is the sole first production caller of `AppendActEntry`.
    DEC-041 role attribute must be in entry schema before any occurrence is sealed.
 4. **Coordinate DEC-041 + DEC-037 entry schema.** → Sub-question open inside DEC-041; must land in
@@ -487,5 +489,6 @@ All §12 questions are resolved. Decisions recorded in `docs/domain/decision-log
 | DEC-057 | Walk-in with `LinkedActorId = null` → tenant-local surrogate `TrustSubjectRef` (`IsPlatformRooted = false`); sealing never blocked; eligibility and signal suppressed for surrogates. |
 | DEC-058 | Dormant teacher↔host eligibility when teacher unregistered; forward-only on-ramp via `InstructorActorLinked`; no retroactive activation of sealed occurrences. |
 | DEC-059 | Host-initiated seal + `OccurrenceTimeoutService` (24h grace) via `TimeoutSealActOccurrenceCommand`; new invariant `act.cannot_seal_with_pending_parts`; eligibility only for `Present` parts. **Implemented #2277** — the timeout window is measured from a new `ActOccurrence.OpenedAt` (self-contained within Attendance) rather than Scheduling's slot end-time, and `Pending` parts are populated by a new `ExpectPart` method that no production caller uses yet (roster pre-population — #2278). |
+| DEC-145 | `AttendanceRecord` disposition (deferred by DEC-040's Next Action) closed: frozen, read-only legacy archive — no new production writer (would resurrect a second live model for one fact, contra DEC-039/040); not deleted (GDPR export backfill of pre-cutover rows has no `ActOccurrence` equivalent). Registry coverage needs no change — `AttendanceOccurrenceEmptinessProbe` already covers the live model. |
 
 Governed by ADR-0012 (`docs/adr/0012-act-and-presence-proof.md`).

@@ -7312,3 +7312,53 @@ broken one (#4788).
   re-drive any subscription whose settlement/activation event already drained with no identity on file.
   #6034 is the next consumer of `DocumentSha256`/the rendered artefact (verifying an uploaded signature
   against the pinned hash).
+
+## DEC-145
+- Title: `AttendanceRecord` disposition — frozen, read-only legacy archive; not a live model, not deleted
+- Status: Decided
+- Priority: P4
+- Owner: Platform Engineer (architecture verdict via `flowos-architecture-reviewer`, #6110)
+- Context: DEC-040's Next Action left "resolve `AttendanceRecord` disposition (blueprint Open question
+  §12.2)" open. #5767 removed the last production writer of `AttendanceRecord` (the dead POST
+  `/attendance` path, which would have silently under-consumed memberships if reconnected — #3120 had
+  already moved real visit-consumption to `SealedVisitConsumptionAdapter`/`ActOccurrence.Seal()`).
+  #5787 then removed the last reader, keeping only the entity/table mapping alive because #6064's
+  `AttendanceRecordEmptinessProbe` (merged the same day) reads it directly for the platform-admin
+  Users-page emptiness indicator (`EmptinessProbeRegistryCoverageTests`). Two years after DEC-040, the
+  question of whether to restore a writer or delete the entity was still open and #6110 was filed to
+  close it.
+- Options:
+  - A: wire a new production caller to `AttendanceRecord.Create` (e.g. from `ActOccurrence.Seal()`
+    alongside its existing `AttendanceMarked` republish).
+  - B: delete `AttendanceRecord` (entity, table, `AttendanceRecordEmptinessProbe`) outright.
+  - C: freeze it — no new writer, no deletion, disposition recorded explicitly.
+- Decision (variant C — selected): **`AttendanceRecord` stays a frozen, read-only legacy archive.**
+  - Not A: `ActOccurrence`/`ParticipantPart` are the constitutional successor to `AttendanceRecord`'s
+    binary presence semantics (DEC-039/DEC-040, ADR-0012) — they model multi-role presence and
+    self-attested evidence that `AttendanceRecord` has no field for. Wiring a second live writer would
+    resurrect the two-writers-for-one-fact split DEC-039 explicitly rejected, and repeats a mistake
+    already caught once: `ActOccurrence.cs`'s own remarks note that binding new behaviour onto the
+    `AttendanceMarked` backward-compat republish "nearly happened during #3096" and was rejected because
+    it "would have compiled, passed its tests, and silently never deducted a visit."
+  - Not B (yet): `PersonalDataProjectionBackfillJob.BackfillAttendanceAsync`
+    (`src/Web/FlowOS.Web/Privacy/PersonalDataProjectionBackfillJob.cs`) reads `attendance_records`
+    directly for GDPR export of historical Present/NoShow rows written before #5767 — rows with no
+    `ActOccurrence`/`ParticipantPart` equivalent, since the act model didn't exist when they were
+    written. Deleting the entity now would silently drop that legacy data from GDPR export with no
+    migration — a compliance regression, not a cleanup. Deletion needs a data-migration prerequisite
+    (backfill those rows into a durable, entity-independent export form) as its own task, not folded
+    into this one.
+  - Registry coverage needs no change: `AttendanceOccurrenceEmptinessProbe` already covers the live
+    constitutional model (`ParticipantPart`/`IssuedTrustSignal`/`ComposedTrustLedgerEdge`, per
+    `EmptinessProbeRegistryCoverageTests.Excluded`); `AttendanceRecordEmptinessProbe` covers only the
+    frozen pre-cutover rows. The two are not redundant — removing the latter with no replacement would
+    leave backoffice blind to any actor whose only presence footprint predates the act model.
+- Constitutional alignment: invariant 3 / DEC-039-040 (single constitutional presence model — no second
+  live writer for the same fact); no system-as-judge concerns raised.
+- Impacted Docs: this entry closes DEC-040's Next Action; no blueprint/ADR text change needed since
+  ADR-0012's model is unchanged by this decision.
+- Risks if Delayed: none — this was a documentation gap (an unrecorded disposition), not a code defect;
+  the frozen behaviour was already correct in production.
+- Next Action: if `AttendanceRecord` deletion is ever pursued, file it as its own Task with an explicit
+  prerequisite — migrate every historical Present/NoShow row into a durable, entity-independent GDPR
+  export form, then drop the entity/probe/DbSet together. No action required otherwise.

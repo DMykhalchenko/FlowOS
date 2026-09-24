@@ -35,6 +35,9 @@ public static class AttendanceInfrastructureExtensions
         // last writer, AttendanceRecord.Create's only caller, was removed in #5767). IAttendanceRepository/
         // AttendanceRecordRepository — the write-side abstraction — is gone: GetAttendanceByBookingQuery,
         // its only caller, had zero production callers of its own (confirmed repo-wide) and is gone too.
+        // DEC-145 (#6110) closed the disposition question DEC-040 left open: frozen read-only legacy —
+        // do not wire a new writer here, and do not delete without first migrating the pre-cutover rows
+        // PersonalDataProjectionBackfillJob still reads for GDPR export.
         services.AddScoped<IEmptinessProbe, AttendanceRecordEmptinessProbe>();
 
         services.AddScoped<OpenActOccurrenceHandler>();
