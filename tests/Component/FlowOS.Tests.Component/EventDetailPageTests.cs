@@ -422,6 +422,65 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("3 of 8 available", cut.Markup));
     }
 
+    // #6245 — the picker's no-match state offers inline create-new-person. Creating one must book
+    // through the exact same CreateBookingAsync path a picked existing client uses (no second
+    // mechanism), and removing that row must cancel the booking it created, the same as removing a
+    // picked-existing-client row already does.
+    [Fact]
+    public async Task AddParticipant_InlineCreatedClient_BooksAndRemoveCancelsIt()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var crmClient = new FakeCrmAdminClient(); // no seeded candidates — the picker's search finds nothing
+        Services.AddScoped<FlowOS.Web.CRM.ICrmAdminClient>(_ => crmClient);
+        var bookingClient = new FakeBookingAdminClient();
+        Services.AddScoped<FlowOS.Web.Booking.IBookingAdminClient>(_ => bookingClient);
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add participant"));
+        var key = dock.Current!.Keys!.Single(k => k.Label == "Add participant");
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        var picker = cut.WaitForElement(".flow-client-picker");
+        await cut.InvokeAsync(() => picker.QuerySelector("button")!.Click()); // triggers the empty search
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcp-create-trigger")));
+        await cut.InvokeAsync(() => cut.Find(".fcp-create-trigger").Click());
+
+        cut.Find("input[name=client-picker-create-first-name]").Change("Bohdan");
+        cut.Find("input[name=client-picker-create-last-name]").Change("Khmelnytskyi");
+        await cut.InvokeAsync(() => cut.Find(".fcp-create-form form").Submit());
+
+        // Booked through the same CreateBookingAsync path AddParticipantFromClient always uses —
+        // no separate domain command for an inline-created client.
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, bookingClient.CreateCount);
+            Assert.Contains("Bohdan", cut.Markup);
+        });
+
+        // Removing the just-added row cancels the booking it created, same shape as removing a
+        // picked-existing-client row (a same-session correction, fixed internal reason code).
+        await cut.InvokeAsync(() => cut.Find(".fp-remove").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(bookingClient.Cancelled);
+            Assert.Equal("host_added_in_error", bookingClient.Cancelled[0].ReasonCode);
+            Assert.DoesNotContain("Bohdan", cut.Markup);
+        });
+    }
+
     private sealed class FakeCrmAdminClient : FlowOS.Web.CRM.ICrmAdminClient
     {
         public Dictionary<Guid, IReadOnlyList<ClientDto>> ClientsByTenant { get; } = [];
@@ -440,8 +499,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<FlowOS.Web.CRM.ClientCardModel?> GetClientCardAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<ClientDto> CreateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        // #6245 — inline create-new-person calls this from the add-participant step's picker.
+        public Task<ClientDto> CreateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken cancellationToken)
+            => Task.FromResult(new ClientDto(
+                Guid.NewGuid(), firstName, lastName, email, phone, "Active",
+                GdprConsentGiven: true, IsErased: false));
         public Task<ClientDto> UpdateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<ClientDto> InactivateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
@@ -458,13 +520,22 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private sealed class FakeBookingAdminClient : FlowOS.Web.Booking.IBookingAdminClient
     {
+        // #6245 — tracked so the inline-create add/remove test can assert on the exact call, not just
+        // that the step didn't throw. Additive: every existing test still gets the same happy-path
+        // returns as before.
+        public int CreateCount { get; private set; }
+        public List<(Guid BookingId, string ReasonCode)> Cancelled { get; } = [];
+
         public Task<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>> GetInWindowAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>>([]);
 
         public Task<FlowOS.Modules.Booking.Application.Queries.BookingDto> CancelBookingWithReasonAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
-            => Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(bookingId, Guid.NewGuid(), Guid.NewGuid(), "Cancelled", DateTimeOffset.UtcNow, null, DateTimeOffset.UtcNow, reasonCode));
+        {
+            Cancelled.Add((bookingId, reasonCode));
+            return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(bookingId, Guid.NewGuid(), Guid.NewGuid(), "Cancelled", DateTimeOffset.UtcNow, null, DateTimeOffset.UtcNow, reasonCode));
+        }
 
         public Task<TimeSpan> GetCancellationWindowAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult(TimeSpan.FromHours(24));
@@ -475,7 +546,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         public Task<FlowOS.Modules.Booking.Application.Queries.BookingDto> CreateBookingAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
-            => Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
+        {
+            CreateCount++;
+            return Task.FromResult(new FlowOS.Modules.Booking.Application.Queries.BookingDto(Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
+        }
 
         public Task<FlowOS.Modules.Scheduling.Application.Queries.ClassAvailabilityDto?> GetSlotAvailabilityAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid slotId, CancellationToken cancellationToken)

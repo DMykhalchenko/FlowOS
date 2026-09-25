@@ -1,7 +1,14 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Washi client picker (#853, brief §5): search a client by name/email and select one — so admins
    never see or type a client GUID. A thin wrapper over FlowEntityPicker in search + single-select
-   mode; reuses the CRM search query and emits the chosen client. *@
+   mode; reuses the CRM search query and emits the chosen client.
+   #6245 — the no-match state also offers an inline "create new person" affordance, reusing #6123's
+   phone-optional/email-optional Client.Create() and feeding the new client through the same
+   OnClientSelectedAsync pick path a search result row uses, so a caller (EventDetail's
+   add-participant step, CreateSlotPage's own picker) needs no new wiring to pick up an inline-created
+   client exactly as it already picks up a searched one. *@
+@using System.ComponentModel.DataAnnotations
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Web.CRM
@@ -30,6 +37,55 @@
         <span class="fep-result-name">@client.FirstName @client.LastName</span>
         <span class="fep-result-contact">@(string.IsNullOrWhiteSpace(client.Email) ? client.Phone : client.Email)</span>
     </ItemTemplate>
+    <EmptyActions>
+        @if (!_creatingNew)
+        {
+            <button type="button" class="fcp-create-trigger" @onclick="@(() => _creatingNew = true)">
+                <FlowIcon Name="plus" Size="16" />
+                <span>@Shared["ClientPicker.CreateNew"]</span>
+            </button>
+        }
+        else
+        {
+            <div class="fcp-create-form">
+                <EditForm EditContext="_createContext" OnValidSubmit="CreateInlineAsync">
+                    <DataAnnotationsValidator />
+                    @if (!string.IsNullOrWhiteSpace(_createError))
+                    {
+                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_createError</p>
+                    }
+                    <div class="flow-field-row">
+                        <FlowLineField Label="@Shared["ClientPicker.FirstName"]"
+                                       Name="client-picker-create-first-name"
+                                       @bind-Value="_createModel.FirstName" />
+                        <FlowLineField Label="@Shared["ClientPicker.LastName"]"
+                                       Name="client-picker-create-last-name"
+                                       @bind-Value="_createModel.LastName" />
+                    </div>
+                    <FlowLineField Label="@Shared["Common.Email"]"
+                                   Name="client-picker-create-email"
+                                   Type="email"
+                                   @bind-Value="_createModel.Email" />
+                    <FlowLineField Label="@Shared["ClientPicker.Phone"]"
+                                   Name="client-picker-create-phone"
+                                   Type="tel"
+                                   @bind-Value="_createModel.Phone" />
+                    <div class="flow-field-row">
+                        <FlowButton Text="@Shared["ClientPicker.CreateNew"]"
+                                    ButtonType="ButtonType.Submit"
+                                    Style="FlowButtonStyle.Secondary"
+                                    Size="FlowButtonSize.Small"
+                                    Disabled="@_creating" />
+                        <FlowButton Text="@Shared["Common.Cancel"]"
+                                    Style="FlowButtonStyle.Ghost"
+                                    Size="FlowButtonSize.Small"
+                                    Disabled="@_creating"
+                                    Click="@(_ => CancelInlineCreate())" />
+                    </div>
+                </EditForm>
+            </div>
+        }
+    </EmptyActions>
 </FlowEntityPicker>
 
 @code {
@@ -43,6 +99,14 @@
 
     private IReadOnlyList<FlowDataGridColumn<ClientDto>> DisplayColumns => _columns ??= BuildColumns();
     private IReadOnlyList<FlowDataGridColumn<ClientDto>>? _columns;
+
+    private bool _creatingNew;
+    private bool _creating;
+    private string? _createError;
+    private InlineCreateModel _createModel = new();
+    private EditContext _createContext = default!;
+
+    protected override void OnInitialized() => _createContext = new EditContext(_createModel);
 
     private IReadOnlyList<FlowDataGridColumn<ClientDto>> BuildColumns() =>
     [
@@ -66,5 +130,61 @@
     {
         Selected = null;
         await SelectedChanged.InvokeAsync(null);
+    }
+
+    // #6245 — name-only is valid per #6123's minimal-contact rule (Client.Create requires only
+    // first/last name); email and phone are both optional here, unlike the full Create-client admin
+    // page's own required-email form. The new client is fed through OnClientSelectedAsync, the exact
+    // callback a search-result pick already uses, so this is not a second selection path.
+    private async Task CreateInlineAsync()
+    {
+        if (_creating) return;
+
+        _creating = true;
+        _createError = null;
+        try
+        {
+            var email = string.IsNullOrWhiteSpace(_createModel.Email) ? null : _createModel.Email;
+            var phone = string.IsNullOrWhiteSpace(_createModel.Phone) ? null : _createModel.Phone;
+            var client = await CrmClient.CreateClientAsync(
+                TenantId, _createModel.FirstName!.Trim(), _createModel.LastName!.Trim(), email, phone, CancellationToken.None);
+
+            CancelInlineCreate();
+            await OnClientSelectedAsync(client);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _createError = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _creating = false;
+        }
+    }
+
+    private void CancelInlineCreate()
+    {
+        _creatingNew = false;
+        _createError = null;
+        _createModel = new InlineCreateModel();
+        _createContext = new EditContext(_createModel);
+    }
+
+    private sealed class InlineCreateModel
+    {
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.FirstNameRequired))]
+        [MaxLength(100)]
+        public string? FirstName { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.LastNameRequired))]
+        [MaxLength(100)]
+        public string? LastName { get; set; }
+
+        [EmailAddress(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.EmailInvalid))]
+        [MaxLength(200)]
+        public string? Email { get; set; }
+
+        [MaxLength(50)]
+        public string? Phone { get; set; }
     }
 }

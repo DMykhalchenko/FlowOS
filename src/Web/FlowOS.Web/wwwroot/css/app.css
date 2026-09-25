@@ -1709,6 +1709,34 @@ a {
     color: var(--sumi-3, #6a6153);
 }
 
+/* #6245 — FlowClientPicker's inline create-new-person trigger, rendered via FlowEntityPicker's
+   EmptyActions slot. Same "one relevant action" shape as FlowEmptyState's own .fes-action
+   (component-canon §4): take colour only, no fill/glow/border. */
+.fcp-create-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 8px 2px;
+    border: none;
+    background: none;
+    font-family: var(--sans);
+    font-size: var(--text-sm, 14px);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .fcp-create-trigger:hover {
+        opacity: 0.85;
+    }
+}
+
+.fcp-create-form {
+    margin-top: 12px;
+}
+
 /* Order line items: product name grows, a narrow qty field, a quiet remove — one row per product. */
 .flow-line-items {
     display: flex;

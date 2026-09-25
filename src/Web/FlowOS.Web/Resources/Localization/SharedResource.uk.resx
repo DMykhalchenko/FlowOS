@@ -349,6 +349,18 @@
   <data name="ClientPicker.EmptyText" xml:space="preserve">
     <value>Клієнтів не знайдено.</value>
   </data>
+  <data name="ClientPicker.CreateNew" xml:space="preserve">
+    <value>Створити нову людину</value>
+  </data>
+  <data name="ClientPicker.FirstName" xml:space="preserve">
+    <value>Ім’я</value>
+  </data>
+  <data name="ClientPicker.LastName" xml:space="preserve">
+    <value>Прізвище</value>
+  </data>
+  <data name="ClientPicker.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
   <data name="Table.Updated" xml:space="preserve">
     <value>Оновлено</value>
   </data>
