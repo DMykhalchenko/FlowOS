@@ -1267,7 +1267,16 @@ else
 
             var email = string.IsNullOrWhiteSpace(_guestEmail) ? null : _guestEmail!.Trim();
             var crmClientId = await ResolveUnlinkedClient.HandleAsync(
-                new ResolveOrCreateUnlinkedClientCommand(Slot.TenantId, firstName, lastName, confirmedPhone.Value, email),
+                // GdprConsentGiven: true — #6221 left this unset (defaults to false), so
+                // Client.Create's own invariant (Client.cs:89) refused EVERY new guest on this
+                // branch outright: a phone-verified visitor submitting name/phone/email through
+                // this form and completing a real booking IS the same consent act
+                // Client.CreateLinked already treats as given (unconditionally, no separate
+                // checkbox) for the checkbox-ON sibling path — this restores that parity rather
+                // than inventing a new consent policy. Found live on prod (flowos-ops#2085
+                // follow-up): every checkbox-OFF booking attempt by a genuinely new guest failed
+                // with `crm.gdpr_consent_required`, shown as the unexplained generic error.
+                new ResolveOrCreateUnlinkedClientCommand(Slot.TenantId, firstName, lastName, confirmedPhone.Value, email, GdprConsentGiven: true),
                 CancellationToken.None);
 
             var suspended = (await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None))
