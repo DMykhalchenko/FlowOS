@@ -41,6 +41,7 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
 ## Offline & Degraded-Network Behavior
 
 - A service worker caches the app shell and static assets so the shell loads offline; data requests degrade gracefully — cached reads where safe, clear "you're offline" state for writes (no silent data loss).
+- The shell cache belongs to one asset version and answers only for that version: a request pinned to a different `?v=` goes to the network, so after a deploy the outgoing worker cannot hand the new build's markup the previous build's CSS/JS (#6244).
 - Tenant-owned data is never served cross-tenant from cache; the cache is scoped/cleared on tenant switch and sign-out (consistent with `data-access-patterns.md`).
 - Mutations attempted offline are blocked with a retry-when-online affordance, not optimistically confirmed (payments/bookings must reconcile from server state).
 
