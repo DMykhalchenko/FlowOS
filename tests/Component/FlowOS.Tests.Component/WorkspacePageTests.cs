@@ -147,9 +147,9 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("span.ws-section-hdr"));
     }
 
-    // #6138 — badges reuse IActiveFeedStore.GetRingCountsAsync's own fixed counted set, the same one
-    // the Стрічка ring badges with; a tile outside that set never carries a badge, whatever count a
-    // test double might otherwise be tempted to fabricate for it.
+    // #6138 — badges reuse the map IActiveFeedStore.GetRingCountsAsync returns, the one the Стрічка ring
+    // badges with (unread notifications per cell since #6257); a tile absent from that map carries no
+    // badge.
     [Fact]
     public void CountedTile_RendersBadge_UncountedTileDoesNotEvenWhenPresent()
     {

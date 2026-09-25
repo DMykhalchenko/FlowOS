@@ -54,9 +54,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // from a fresh scope for the same reason: injected circuit-scoped, it read the studio's subscription
     // off the circuit PlatformDbContext while the active «Актуальне» cell queried the same context, and the
     // loser's ObjectDisposedException was swallowed into an empty feed.
-    // #5942 — the ring's count reads. The same clients the cells use, asked a COUNT instead of a load:
-    // each opens its own child scope per call (ADR-0014), so the three run in parallel without touching
-    // the circuit DbContext.
+    // #6257 — the ring's counts: the reader's unread notifications per cell. FeedReadState opens its own
+    // child scope per call (ADR-0014), so it never touches the circuit DbContext.
     private readonly IFeedReadState _readState;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<DefaultActiveFeedStore> _logger;
