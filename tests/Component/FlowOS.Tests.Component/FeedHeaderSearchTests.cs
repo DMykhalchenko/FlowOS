@@ -140,6 +140,29 @@ public sealed class FeedHeaderSearchTests : FlowOSTestContext
         Assert.Equal("ok", Assert.Single(hits).GroupId);
     }
 
+    // #6267 — a folded cell is one ring cell, but each of its sub-views is searched and answered on its own:
+    // otherwise the absorbed cell's rows would silently drop out of search. The default sub-view opens with
+    // no ?view= (component-canon §6a-subview).
+    [Fact]
+    public async Task Search_ACellWithSubViews_AnswersPerSubView_AndNamesTheView()
+    {
+        var issued = Group("memberships", FeedRole.Memberships, _ => [Row("Olena — 8 visits", Now)], "Feed.ViewMembershipsIssued")
+            with
+        { ViewId = "issued" };
+        var plans = Group("memberships", FeedRole.MembershipPlans, _ => [Row("Olena's plan", Now)], "Feed.ViewMembershipPlans")
+            with
+        { ViewId = "plans" };
+        var cell = issued with { LabelKey = "Feed.GroupMemberships", ViewId = null, SubViews = [issued, plans] };
+
+        var hits = await NewSearch(new StubStore(cell)).SearchAsync(new PlatformActorId(Guid.NewGuid()), null, ["Host"], "olena", CancellationToken.None);
+
+        Assert.Equal(2, hits.Count);
+        Assert.All(hits, h => Assert.Equal("memberships", h.GroupId));
+        Assert.All(hits, h => Assert.Equal("Feed.GroupMemberships", h.LabelKey));
+        Assert.Equal([null, "plans"], hits.Select(h => h.ViewId));
+        Assert.Equal(["Feed.ViewMembershipsIssued", "Feed.ViewMembershipPlans"], hits.Select(h => h.ViewLabelKey));
+    }
+
     [Fact]
     public void HeaderSearch_IsCollapsedToAnIcon_UntilTapped()
     {
