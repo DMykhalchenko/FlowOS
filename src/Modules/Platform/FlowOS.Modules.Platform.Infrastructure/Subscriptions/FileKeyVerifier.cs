@@ -61,7 +61,7 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
     // is async (DiiaSignatureVerifier needs a real HTTP round-trip), exactly like IBillingSignatureVerifier's
     // LiqPay adapter is sync work behind an async interface for the same reason.
     public Task<SignatureVerificationOutcome> VerifyAsync(
-        byte[] signedArtifact, SigningIdentity expectedSigner, CancellationToken cancellationToken)
+        byte[] signedArtifact, SigningIdentity expectedSigner, string expectedDocumentSha256, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -69,6 +69,7 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
             return Task.FromResult(SignatureVerificationOutcome.Failed("platform.signing.filekey_trust_store_not_configured"));
 
         SignedCms cms;
+        byte[] signedContent;
         X509Certificate2 signerCertificate;
         bool chainBuilt;
         X509ChainStatus[] chainStatus;
@@ -77,7 +78,7 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
         {
             if (IsPdf(signedArtifact))
             {
-                if (!PAdESSignatureExtractor.TryExtract(signedArtifact, out var signedContent, out var cmsDer, out var extractFailure))
+                if (!PAdESSignatureExtractor.TryExtract(signedArtifact, out signedContent, out var cmsDer, out var extractFailure))
                     return Task.FromResult(SignatureVerificationOutcome.Failed(extractFailure!));
 
                 // Detached: the content being signed is the PDF's own ByteRange-selected bytes, not
@@ -90,7 +91,20 @@ public sealed class FileKeyVerifier : IQualifiedSignatureVerifier
             {
                 cms = new SignedCms();
                 cms.Decode(signedArtifact);
+                // Enveloping: after Decode, ContentInfo.Content holds the encapsulated original bytes —
+                // the same role signedContent plays for the detached/PAdES branch above.
+                signedContent = cms.ContentInfo.Content;
             }
+
+            // #6034 — FileKeyVerifier used to check signature validity, chain and signer correlation
+            // with no expected document at all: any validly-signed artefact by a correlated signer
+            // passed, regardless of WHAT was signed. Checked against the request's pinned DocumentSha256
+            // (set when the document was rendered, #6035) before spending cycles on chain building —
+            // a signature over the wrong document is rejected with its own reason key, distinct from an
+            // invalid or untrusted signature.
+            var actualDocumentSha256 = Convert.ToHexStringLower(SHA256.HashData(signedContent));
+            if (!string.Equals(actualDocumentSha256, expectedDocumentSha256, StringComparison.Ordinal))
+                return Task.FromResult(SignatureVerificationOutcome.Failed("platform.signing.filekey_document_hash_mismatch"));
 
             if (cms.SignerInfos.Count == 0 || cms.SignerInfos[0].Certificate is not { } certificate)
                 return Task.FromResult(SignatureVerificationOutcome.Failed("platform.signing.filekey_signer_certificate_missing"));

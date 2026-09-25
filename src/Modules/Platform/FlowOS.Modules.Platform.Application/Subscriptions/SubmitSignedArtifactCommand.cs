@@ -36,7 +36,7 @@ public sealed class SubmitSignedArtifactHandler
             throw new InvalidOperationException("platform.signing.invalid_transition");
 
         var outcome = await _verificationService
-            .VerifyAsync(provider, command.Artifact, request.Signer, cancellationToken)
+            .VerifyAsync(provider, command.Artifact, request.Signer, request.DocumentSha256, cancellationToken)
             .ConfigureAwait(false);
 
         if (outcome.IsVerified)

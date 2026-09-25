@@ -25,7 +25,7 @@ public sealed class SubmitSignedArtifactHandlerTests
         var requests = new FakeDocumentSigningRequestRepository(request);
         var artifacts = new FakeSignedArtifactStore();
         var verification = Substitute.For<ISignatureVerificationService>();
-        verification.VerifyAsync(SignatureProvider.FileKey, Artifact, Signer, Arg.Any<CancellationToken>())
+        verification.VerifyAsync(SignatureProvider.FileKey, Artifact, Signer, DocumentSha256, Arg.Any<CancellationToken>())
             .Returns(SignatureVerificationOutcome.Verified("CN=Наталя Коваль", "filekey/abc123/def456", Now.AddMinutes(-1)));
         var handler = new SubmitSignedArtifactHandler(requests, verification, artifacts);
 
@@ -48,7 +48,7 @@ public sealed class SubmitSignedArtifactHandlerTests
         var requests = new FakeDocumentSigningRequestRepository(request);
         var artifacts = new FakeSignedArtifactStore();
         var verification = Substitute.For<ISignatureVerificationService>();
-        verification.VerifyAsync(SignatureProvider.FileKey, Artifact, Signer, Arg.Any<CancellationToken>())
+        verification.VerifyAsync(SignatureProvider.FileKey, Artifact, Signer, DocumentSha256, Arg.Any<CancellationToken>())
             .Returns(SignatureVerificationOutcome.Failed("platform.signing.filekey_untrusted_chain"));
         var handler = new SubmitSignedArtifactHandler(requests, verification, artifacts);
 
@@ -74,7 +74,7 @@ public sealed class SubmitSignedArtifactHandlerTests
             new SubmitSignedArtifactCommand(request.Id, Artifact), Now, CancellationToken.None));
 
         Assert.Equal("platform.signing.invalid_transition", ex.Message);
-        _ = verification.DidNotReceiveWithAnyArgs().VerifyAsync(default, default!, default, default);
+        _ = verification.DidNotReceiveWithAnyArgs().VerifyAsync(default, default!, default, default!, default);
         Assert.Equal(0, requests.SaveCount);
     }
 

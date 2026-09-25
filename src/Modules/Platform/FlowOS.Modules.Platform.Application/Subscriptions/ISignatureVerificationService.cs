@@ -12,7 +12,8 @@ namespace FlowOS.Modules.Platform.Application.Subscriptions;
 public interface ISignatureVerificationService
 {
     Task<SignatureVerificationOutcome> VerifyAsync(
-        SignatureProvider provider, byte[] signedArtifact, SigningIdentity expectedSigner, CancellationToken cancellationToken);
+        SignatureProvider provider, byte[] signedArtifact, SigningIdentity expectedSigner, string expectedDocumentSha256,
+        CancellationToken cancellationToken);
 }
 
 // The verifier's answer, carrying exactly what RecordSignatureVerified/RecordVerificationFailed need and

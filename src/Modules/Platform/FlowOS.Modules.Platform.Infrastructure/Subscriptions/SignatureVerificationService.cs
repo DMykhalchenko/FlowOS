@@ -20,7 +20,8 @@ public sealed class SignatureVerificationService : ISignatureVerificationService
     }
 
     public Task<SignatureVerificationOutcome> VerifyAsync(
-        SignatureProvider provider, byte[] signedArtifact, SigningIdentity expectedSigner, CancellationToken cancellationToken)
+        SignatureProvider provider, byte[] signedArtifact, SigningIdentity expectedSigner, string expectedDocumentSha256,
+        CancellationToken cancellationToken)
     {
         // Not a verification failure (that is the OUTCOME type's job) — a provider named on the request
         // that has no adapter registered is a configuration/deployment gap, exactly like
@@ -29,6 +30,6 @@ public sealed class SignatureVerificationService : ISignatureVerificationService
         if (!_verifiers.TryGetValue(provider, out var verifier))
             throw new InvalidOperationException("platform.signing.provider_not_configured");
 
-        return verifier.VerifyAsync(signedArtifact, expectedSigner, cancellationToken);
+        return verifier.VerifyAsync(signedArtifact, expectedSigner, expectedDocumentSha256, cancellationToken);
     }
 }
