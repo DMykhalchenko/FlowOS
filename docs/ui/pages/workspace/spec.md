@@ -408,12 +408,10 @@ computed; where a figure appears it is a rendered measurement at the stated view
     resolves 4 tiles: top-aligned, all four sit in the corner hardest to reach one-handed and
     farthest from the dock the actor's thumb is already on. Bottom-up puts the FIRST tiles under the
     thumb for every facet.
-  - **But "first" is not "most frequent" today — see the ordering finding below.** This bullet
-    originally claimed «Актуальне» (rank 0) lands bottom-left. Measured live on 2026-09-08 it does
-    not: the bottom row came back `Досліджуй · Актуальне · Обране · Дисципліни`. The grid receives
-    the RING's fan-out order, not the rank order, so the thumb-nearest tile is whatever the fan-out
-    happens to place first. The layout law above is unaffected; the ergonomic pay-off is only
-    partly collected until the ordering question is settled.
+  - **"First" is now "most frequent" (#6264).** This bullet originally claimed «Актуальне» (rank 0)
+    lands bottom-left; measured live on 2026-09-08 it did not, because the grid received the RING's
+    fan-out order. Since #6264 the grid takes `FeedGroupPolicy.ArrangeForGrid` — the rank order, with
+    sections contiguous — so rank 0 is the first DOM tile and therefore the bottom-left one.
   - **What this buys, measured.** The bottom row — the one the thumb reaches — sits at an *identical*
     offset for a 4-tile facet and a 19-tile facet: **0px apart, against 467px when top-aligned**
     (390×852). The per-facet difference does not vanish; it moves to the **top** edge, which is the
@@ -520,21 +518,18 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
   `EXTRA_IDS` in the same file was reduced to `disciplines` alone. #5381 corrected the *data* in that
   file and left the *prose* beside it untouched — the same class of drift #5381 itself caught in
   `FEED_IDS`.
-- **The grid inherits the RING's fan-out order, which a grid cannot use (#5387, measured, NOT
-  fixed here).** `DefaultActiveFeedStore.GetGroupsAsync` returns `FeedGroupPolicy.Arrange(...)` — and
-  `Arrange` is documented in that file as *the ring layout*: centre anchor first, remaining cells
-  alternating outward (`FanOutFromCentre`), which is what makes a **swipe** reach the nearest cells
-  first. A grid has no centre and no swipe, so the fan-out only scrambles the frequency order the
-  rank list encodes. Measured at 390px, Student: DOM order `Досліджуй · Актуальне · Обране ·
-  Дисципліни` against `StudentRankOrder`'s `Актуальне · Обране · Досліджуй`.
-  **This is pre-existing (#5335), not introduced here** — the shipped grid had the same order, where
-  it decided the *top-left* tile instead of the bottom-left one. It matters more now only because the
-  bottom-anchoring above is justified by reach, and reach is worth having for the *most-used*
-  destination rather than an arbitrary one. Fixing it is a one-line re-sort in `WorkspacePage` by
-  `FeedGroupPolicy`'s rank; it was left out of #5387 because it changes what every actor sees first
-  and is therefore an owner call, not a refactor.
+- **FIXED (#6264) — the grid inherited the RING's fan-out order, which a grid cannot use (#5387).**
+  `DefaultActiveFeedStore.GetGroupsAsync` returns `FeedGroupPolicy.Arrange(...)`, the ring layout:
+  centre anchor first, remaining cells alternating outward (`FanOutFromCentre`), which is what makes a
+  **swipe** reach the nearest cells first. A grid has no centre and no swipe, so the fan-out only
+  scrambled the frequency order the rank list encodes — measured at 390px, Student: DOM order
+  `Досліджуй · Актуальне · Обране · Дисципліни` against the rank `Актуальне · Обране · Досліджуй`.
+  The owner ruled for rank order in epic #6263 («Grid order by rank (drop ring fan-out in the grid)»).
+  `WorkspacePage` now re-sorts the store's cells through `FeedGroupPolicy.ArrangeForGrid`: the same
+  cells and the same `SectionId`s as the ring, units (a section or a lone cell) in best-rank order, cells
+  within a section in rank order. The ring is untouched. Pinned by `WorkspaceGridOrderTests`; the
+  live measurement is in #6264's PR.
 - **Open questions for the owner:**
-  - Should the grid drop the ring's fan-out and use the rank order directly (see the finding above)?
   - The consent sheet is bottom-anchored too, so on a first visit it now sits **on top of** the grid
     rather than below it as it did when the grid was top-aligned. It is transient (one dismissal, and
     it is gone for good), so nothing was changed for it here — but it is the one place this layout

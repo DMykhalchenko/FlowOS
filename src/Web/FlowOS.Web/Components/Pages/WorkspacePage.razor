@@ -156,7 +156,10 @@
         var roles = await FacetRoles.EffectiveRolesAsync(user);
         var groups = await FeedStore.GetGroupsAsync(actorId, tenantId, roles);
 
-        var tiles = groups
+        // The store returns the RING's fan-out order; the grid re-sorts the same cells by rank (#6264).
+        var byId = groups.ToDictionary(g => g.Id);
+        var tiles = FeedGroupPolicy.ArrangeForGrid([.. groups.Select(g => g.Id)], roles)
+            .Select(p => byId[p.Id] with { SectionId = p.SectionId })
             .Select(g => new Tile(
                 g.Id,
                 Localizer[g.LabelKey].Value,
@@ -209,7 +212,7 @@
         _upcoming = upcoming;
     }
 
-    // FeedGroupPolicy.Arrange already lays a section's cells out contiguously (§6a-group) — this only
+    // FeedGroupPolicy.ArrangeForGrid already lays a section's cells out contiguously (§6a-group) — this only
     // needs to notice where SectionId CHANGES, not re-derive the grouping itself.
     private static IReadOnlyList<TileBlock> GroupConsecutive(IReadOnlyList<Tile> tiles)
     {

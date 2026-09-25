@@ -343,7 +343,19 @@ public static class FeedGroupPolicy
     // «Обране» a descent away — the exact regression the threshold exists to prevent, arrived at through
     // the threshold. A rule evaluated against a set nobody will see is not the rule it looks like.
     public static IReadOnlyList<FeedGroupPlacement> Arrange(
-        IReadOnlyList<string> ids, IReadOnlyCollection<string> roles)
+        IReadOnlyList<string> ids, IReadOnlyCollection<string> roles) =>
+        Arrange(ids, roles, fanOut: true);
+
+    // ArrangeForGrid(ids, roles) — the same two levels as Arrange (identical SectionIds, sections
+    // contiguous), in plain rank order instead of the ring's fan-out (#6264). The fan-out exists so a
+    // SWIPE reaches the nearest cells first; the workspace grid has no centre and no swipe, so there the
+    // fan-out only scrambled the rank list (workspace spec → Discrepancies). The ring keeps Arrange.
+    public static IReadOnlyList<FeedGroupPlacement> ArrangeForGrid(
+        IReadOnlyList<string> ids, IReadOnlyCollection<string> roles) =>
+        Arrange(ids, roles, fanOut: false);
+
+    private static IReadOnlyList<FeedGroupPlacement> Arrange(
+        IReadOnlyList<string> ids, IReadOnlyCollection<string> roles, bool fanOut)
     {
         var rankOrder = RankOrderFor(roles);
 
@@ -361,10 +373,11 @@ public static class FeedGroupPolicy
 
         // Under the threshold the ring is a ring: one level, anchor centred, frequency fanning outward —
         // the #2902 law applied to the cells themselves, exactly as before this issue.
+        var layout = fanOut ? FanOutFromCentre : (Func<List<IReadOnlyList<string>>, List<string>>)InRankOrder;
         return ids.Count <= GroupingThreshold
-            ? [.. FanOutFromCentre([.. ids.OrderBy(Rank).Select(id => (IReadOnlyList<string>)[id])])
+            ? [.. layout([.. ids.OrderBy(Rank).Select(id => (IReadOnlyList<string>)[id])])
                     .Select(id => new FeedGroupPlacement(id, null))]
-            : ArrangeInSections(ids, Rank);
+            : ArrangeInSections(ids, Rank, layout);
     }
 
     // Per-facet rank order (index = rank; index 0 is the centre anchor «Актуальне»). The sequence within a
@@ -475,8 +488,10 @@ public static class FeedGroupPolicy
     // list. That is not a shortcut: it is what keeps the #2902 promise at the top level. A host lives in
     // «Оплати», so «Фінанси» must be «Актуальне»'s neighbour; a teacher lives in «Розклад», so the same
     // fan-out yields «Графік» there instead — from one rank list, with nothing to keep in sync.
+    private static List<string> InRankOrder(List<IReadOnlyList<string>> units) => [.. units.SelectMany(u => u)];
+
     private static IReadOnlyList<FeedGroupPlacement> ArrangeInSections(
-        IReadOnlyList<string> ids, Func<string, int> rank)
+        IReadOnlyList<string> ids, Func<string, int> rank, Func<List<IReadOnlyList<string>>, List<string>> layout)
     {
         var sectionOf = ids.ToDictionary(id => id, id => SectionById.GetValueOrDefault(id));
 
@@ -488,7 +503,7 @@ public static class FeedGroupPolicy
             .OrderBy(u => u.Key)
             .ToList();
 
-        return [.. FanOutFromCentre([.. units.Select(u => u.Cells)])
+        return [.. layout([.. units.Select(u => u.Cells)])
                     .Select(id => new FeedGroupPlacement(id, sectionOf[id]))];
     }
 }
