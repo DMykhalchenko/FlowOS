@@ -47,6 +47,7 @@ public sealed class NotificationTargetTests
     [Theory]
     [InlineData("payment.host_received")]
     [InlineData("payment.host_over_settled")]
+    [InlineData("payment.host_refund_owed")]
     public void PaymentHostKeys_ResolveToThePaymentsCell(string templateKey)
         => Assert.Equal($"/me/feed?group={FeedGroupPolicy.PaymentsId}", NotificationTarget.Resolve(templateKey));
 

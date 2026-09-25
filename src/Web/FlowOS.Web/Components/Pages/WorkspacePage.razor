@@ -77,7 +77,12 @@
                     }
                     @if (sectionLabel is not null)
                     {
-                        <span class="ws-section-hdr" aria-hidden="true">@sectionLabel</span>
+                        @* #6257 — the section's sum, the number the ring's section cell shows for the same
+                           cells (§6a-group). Without it «Оплати» carried a count its section «Фінанси» did
+                           not, while the ring showed it on both. *@
+                        var sectionCount = block.Tiles.Sum(t => t.Count ?? 0);
+                        <span class="ws-section-hdr" aria-hidden="true">@sectionLabel@if (sectionCount > 0)
+                        {<span class="ws-section-count">@sectionCount</span>}</span>
                     }
                 </div>
             }
@@ -94,8 +99,8 @@
 
     // SectionId mirrors FeedGroupPolicy's own section for this cell (null below GroupingThreshold, or
     // for a cell — like «Актуальне» — that stands alone even above it). Count is the §6a-group badge
-    // number (null = no badge), read via IActiveFeedStore.GetRingCountsAsync for the same fixed set of
-    // ids the Стрічка ring counts — no new counting logic (#6138).
+    // number (null = no badge), read via IActiveFeedStore.GetRingCountsAsync — the map the Стрічка ring
+    // reads, so the two surfaces cannot count differently (#6138, #6257).
     private sealed record Tile(string IconId, string Label, string Href, string? SectionId, int? Count = null);
 
     // A block is a maximal run of consecutive tiles sharing one SectionId (including a run of
@@ -181,10 +186,9 @@
                 SectionId: null));
         }
 
-        // §6a-group's own badge law (#6138) — the same fixed, counted set the Стрічка ring uses
-        // (waitlist/host-leases/leased-halls/payments), no new counting rule. GetRingCountsAsync
-        // self-filters against the ids it knows how to count, so passing every tile id is cheap and
-        // correct even for the ones (like «Актуальне» or Дисципліни) it has no opinion about.
+        // §6a-group's own badge law — the same map the Стрічка ring reads (#6138): since #6257, per cell,
+        // the reader's unread notifications whose card opens it. A cell nothing notifies about is absent
+        // from the map, so passing every tile id is cheap and correct even for «Актуальне» or Дисципліни.
         var counts = await FeedStore.GetRingCountsAsync(actorId, tenantId, [.. tiles.Select(t => t.IconId)]);
         for (var i = 0; i < tiles.Count; i++)
         {

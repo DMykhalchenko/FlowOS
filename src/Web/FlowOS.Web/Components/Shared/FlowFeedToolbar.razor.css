@@ -23,7 +23,40 @@
     /* NO margin (#3332) — the separation below the pinned header is single-sourced by the consumer
        (FeedPage's `.fmd-master > *:first-child`), so every feed cell starts at the same distance. */
     margin: 0;
+    /* The containing block for .ftb-read-all (#6257). */
+    position: relative;
 }
+
+/* #6257 — «Прочитати все»: a 44px icon target at the plate's right end, out of flow so the centred period
+   scope never shifts when it appears or leaves. At 390px the three 76px segments span 81–309px and this
+   sits at 334–378px. Ink, not a fill: the plate is a quiet band and this is its only secondary action. */
+.ftb-read-all {
+    position: absolute;
+    right: 12px;
+    top: 2px;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .ftb-read-all:hover { color: var(--sumi); background: var(--paper-2); }
+}
+
+.ftb-read-all:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.ftb-read-all:active { background: var(--paper-2); }
 
 /* The segments are the plate's only targets: 44px tall (the hit-area floor), inside the 48px plate. */
 .ftb ::deep .ftb-period .seg-item {

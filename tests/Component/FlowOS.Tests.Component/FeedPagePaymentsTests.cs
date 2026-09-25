@@ -226,6 +226,37 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Equal(2, dock.Current!.Keys!.Count);
     }
 
+    // #6257 — opening a row reads the notifications about it, so its cell's badge and the bell drop together.
+    // The row's id is what dispatch wrote as the CorrelationKey: the PaymentId for a payment.
+    [Fact]
+    public void OpeningAPaymentRow_MarksTheNotificationsAboutThatPaymentRead()
+    {
+        var payment = Item("Абонемент 8 занять", 30000);
+        var readState = new RecordingFeedReadState();
+        Services.AddScoped<IFeedReadState>(_ => readState);
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([payment]), new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        cut.Find(".fc-open").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([payment.Payment.Id], readState.RowsMarked));
+    }
+
+    // …and the ORDER id for a credit row, because the over-settled alert is keyed by the order it is about.
+    [Fact]
+    public void OpeningACreditRow_MarksTheNotificationsAboutThatOrderRead()
+    {
+        var credit = Credit("Абонемент 8 занять", 30000);
+        var readState = new RecordingFeedReadState();
+        Services.AddScoped<IFeedReadState>(_ => readState);
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([credit]), new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        cut.Find(".fc-open").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([credit.Credit.OrderId], readState.RowsMarked));
+    }
+
     // #5883 — once the excess is recorded as returned the order no longer reads over-settled, so the row
     // leaves the cell instead of staying behind as a credit that no longer exists.
     [Fact]

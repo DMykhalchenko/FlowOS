@@ -57,10 +57,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // #5942 — the ring's count reads. The same clients the cells use, asked a COUNT instead of a load:
     // each opens its own child scope per call (ADR-0014), so the three run in parallel without touching
     // the circuit DbContext.
-    private readonly FlowOS.Web.Booking.IWaitlistClient _waitlistCounts;
-    private readonly FlowOS.Web.Leasing.IHostLeaseClient _leaseCounts;
-    private readonly FlowOS.Web.Practitioner.IHostPaymentClient _paymentCounts;
-    private readonly FlowOS.Web.Leasing.IRentChargeClient _rentCounts;
+    private readonly IFeedReadState _readState;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<DefaultActiveFeedStore> _logger;
 
@@ -99,10 +96,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         FollowedPeopleFeedSource followedPeople,
         FollowedStudiosFeedSource followedStudios,
         FollowedActorsIntentFeedSource followedActors,
-        FlowOS.Web.Booking.IWaitlistClient waitlistCounts,
-        FlowOS.Web.Leasing.IHostLeaseClient leaseCounts,
-        FlowOS.Web.Practitioner.IHostPaymentClient paymentCounts,
-        FlowOS.Web.Leasing.IRentChargeClient rentCounts,
+        IFeedReadState readState,
         IServiceScopeFactory scopeFactory,
         ILogger<DefaultActiveFeedStore> logger)
     {
@@ -140,10 +134,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _followedPeople = followedPeople;
         _followedStudios = followedStudios;
         _followedActors = followedActors;
-        _waitlistCounts = waitlistCounts;
-        _leaseCounts = leaseCounts;
-        _paymentCounts = paymentCounts;
-        _rentCounts = rentCounts;
+        _readState = readState;
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
@@ -443,91 +434,26 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         return [.. placement.Select(p => groups.First(g => g.Id == p.Id) with { SectionId = p.SectionId })];
     }
 
-    // The counts §6a's badge renders, for the cells the owner ruled carry one (2026-09-20): each is a
-    // number that MOVES and names something outstanding, never a catalogue or roster size. Every other
-    // cell is absent from this map and so shows no badge, which §6a explicitly provides for.
+    // The counts §6a's badge renders (#6257, owner rulings 2026-09-25): per cell, the UNREAD notifications
+    // that belong to it — the bell's own rows, placed on the cell their card deep-links to
+    // (FeedNotificationCells). A cell with none is absent from the map and shows no badge. It replaced the
+    // state counts (queued waitlist, proposed leases, unsettled money, rent due) of #5942/#5952/#5953: a state
+    // count is one nothing the reader does on screen can move, which was the whole of #6257's report.
     //
-    // Three properties this method exists to hold, none of them incidental:
-    //   • no cell is LOADED — each read is a SELECT COUNT(*) behind its own client, so the ring costs
-    //     three counts rather than three cells' rows plus their face joins (the DoD's own constraint);
-    //   • they run in PARALLEL, each in its own DI child scope (ADR-0014), so the ring build is one
-    //     round trip deep rather than three;
-    //   • a failing count degrades to NO badge, never to a zero — the same law SafeLoadAsync applies to
-    //     content. A wrong number is worse than an absent one: nothing on the cell says it is stale.
-    //
-    // NOT WINDOWED, deliberately, although every counted cell's CONTENT is (#5942 review). A person who
-    // joined the queue 100 days ago is still waiting on the studio, and a count that aged them out would
-    // under-report the thing the badge exists to name. So the badge answers «how many need you», not
-    // «how many are inside this cell's window», and it can legitimately exceed the rows on screen — that
-    // is the window's limitation, not the count's.
+    // No cell is LOADED: one read of the reader's unread notifications serves every cell. A failed read
+    // degrades to NO badge, never to a zero — the same law SafeLoadAsync applies to content, because a wrong
+    // number is worse than an absent one: nothing on the cell says it is stale.
     public async Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
         PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds)
     {
-        var presentIds = groupIds;
-
-        var reads = new List<(string Id, Func<Task<int>> Read)>();
-
-        // #5953 — the one counted cell that belongs to the PERSON, so it is read before the tenant gate
-        // below and survives it. Every other count is a studio's (its queue, its offers, its money), but
-        // «Оренда залів» counts what a practitioner owes an answer to across every venue — and the reader
-        // who most needs that number is a dependent teacher with no tenant at all, for whom the previous
-        // "no tenant, nothing to count" short-circuit returned an empty map before this line existed.
-        if (presentIds.Contains(FeedGroupPolicy.LeasedHallsId))
-            reads.Add((FeedGroupPolicy.LeasedHallsId, () => _leaseCounts.CountProposedForGranteeAsync(actorId, CancellationToken.None)));
-
-        if (tenantId is not { } tenant)
-            return await ResolveAsync(reads).ConfigureAwait(false);
-
-        if (presentIds.Contains(FeedGroupPolicy.WaitlistId))
-            reads.Add((FeedGroupPolicy.WaitlistId, () => _waitlistCounts.CountQueuedAsync(tenant, CancellationToken.None)));
-
-        if (presentIds.Contains(FeedGroupPolicy.HostLeasesId))
-            reads.Add((FeedGroupPolicy.HostLeasesId, () => _leaseCounts.CountProposedForStudioAsync(tenant, CancellationToken.None)));
-
-        // «Оплати» is the one cell whose number spans two modules, because the cell itself merges four
-        // kinds: payments, debts and over-settled credits come from Payments as one count, and rent the
-        // studio is owed from Leasing (#5952). They are added here rather than joined anywhere lower —
-        // composing across modules is the composition root's job, not a module's.
-        if (presentIds.Contains(FeedGroupPolicy.PaymentsId))
-            reads.Add((FeedGroupPolicy.PaymentsId, async () =>
-            {
-                var money = _paymentCounts.CountUnsettledAsync(tenant.Value, CancellationToken.None);
-                var rent = _rentCounts.CountDueForLandlordAsync(tenant, CancellationToken.None);
-                await Task.WhenAll(money, rent).ConfigureAwait(false);
-                return money.Result + rent.Result;
-            }
-            ));
-
-        return await ResolveAsync(reads).ConfigureAwait(false);
-    }
-
-    // The parallel-and-degrade half of GetRingCountsAsync, called from both of its exits: the reads run
-    // together (one round trip deep, each in its own DI child scope behind its client — ADR-0014), and a
-    // failing one becomes a NULL rather than a zero, so the cell shows no badge instead of a wrong number.
-    private async Task<IReadOnlyDictionary<string, int?>> ResolveAsync(
-        List<(string Id, Func<Task<int>> Read)> reads)
-    {
-        if (reads.Count == 0) return new Dictionary<string, int?>();
-
-        var results = await Task.WhenAll(reads.Select(r => SafeCountAsync(r.Id, r.Read))).ConfigureAwait(false);
-
-        var counts = new Dictionary<string, int?>(reads.Count);
-        for (var i = 0; i < reads.Count; i++)
-            counts[reads[i].Id] = results[i];
-
-        return counts;
-    }
-
-    private async Task<int?> SafeCountAsync(string source, Func<Task<int>> read)
-    {
         try
         {
-            return await read().ConfigureAwait(false);
+            return await _readState.GetCountsAsync(actorId, tenantId, groupIds, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Ring count {Source} failed; the cell shows no count.", source);
-            return null;
+            _logger.LogError(ex, "Ring counts failed; the ring shows no counts.");
+            return new Dictionary<string, int?>();
         }
     }
 

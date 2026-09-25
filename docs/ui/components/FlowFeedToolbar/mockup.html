@@ -17,6 +17,10 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-2);font-size:12px;margin:
 .seg{position:relative;display:inline-flex}
 .seg button{border:0;background:none;font:500 13px var(--sans);color:var(--sumi-2);min-width:76px;min-height:44px;padding:0 14px;cursor:pointer}
 .seg button[aria-checked=true]{color:var(--sumi);font-weight:600}
+.ftb{position:relative}
+.read-all{position:absolute;right:12px;top:2px;width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--sumi-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.read-all:hover{color:var(--sumi);background:var(--paper-2)}
+.read-all svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .seg .line{position:absolute;bottom:0;left:0;width:33.333%;height:2px;background:var(--take);transform:translateX(200%);transition:transform .22s cubic-bezier(.34,1.3,.64,1)}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
@@ -29,6 +33,13 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-2);font-size:12px;margin:
 
   <div class="lbl">Any other cell (Клієнти, Товари, Оплати…) — empty, same height:</div>
   <div class="ftb"></div>
+
+  <div class="lbl">#6257 — a cell with unread notifications (Бронювання 2): «Позначити все прочитаним» at the right end; the period scope stays centred, and the button leaves once nothing is unread:</div>
+  <div class="ftb"><div class="seg" role="radiogroup" aria-label="Період">
+    <button role="radio" aria-checked="false">Сьогодні</button><button role="radio" aria-checked="false">Тиждень</button><button role="radio" aria-checked="true">Усе</button></div><button class="read-all" type="button" aria-label="Позначити все прочитаним" title="Позначити все прочитаним"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button></div>
+
+  <div class="lbl">#6257 — the same on a cell with no period scope (Оплати 3):</div>
+  <div class="ftb"><button class="read-all" type="button" aria-label="Позначити все прочитаним" title="Позначити все прочитаним"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button></div>
 </div>
 <script>
 const b=[...document.querySelectorAll('#seg button')],l=document.querySelector('#seg .line');

@@ -400,6 +400,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ParticipantReminder
     "notifications-participant-reminder", FlowOS.Web.Notifications.ParticipantReminderService.SweepInterval);
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
+builder.Services.AddScoped<NotificationReadSignal>();
+builder.Services.AddScoped<FlowOS.Web.Feed.IFeedReadState, FlowOS.Web.Feed.FeedReadState>();
 // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).
 builder.Services.AddScoped<FlowOS.Web.Notifications.INotificationLabelResolver, FlowOS.Web.Notifications.NotificationLabelResolver>();
 // #2876 — first-run "next step" nudge seeder, invoked from MainLayout after the active facet resolves.

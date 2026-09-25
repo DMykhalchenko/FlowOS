@@ -9,7 +9,7 @@ using Npgsql;
 
 namespace FlowOS.Modules.Notifications.Infrastructure.Persistence;
 
-public sealed class NotificationRepository : INotificationRepository
+public sealed class NotificationRepository : INotificationRepository, INotificationReadStateRepository
 {
     private readonly NotificationsDbContext _db;
 
@@ -146,6 +146,32 @@ public sealed class NotificationRepository : INotificationRepository
         NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
         => _db.Notifications
               .Where(n => n.Id == id && !n.IsRead && recipientRefs.Contains(n.RecipientRef))
+              .ExecuteUpdateAsync(s => s
+                  .SetProperty(n => n.IsRead, true)
+                  .SetProperty(n => n.ReadAtUtc, readAtUtc),
+                  cancellationToken);
+
+    // #6257 — projected in SQL to the four columns the feed needs plus the parameter bag (jsonb, read whole
+    // because a key inside it cannot be selected through the value converter); the route is lifted out here.
+    public async Task<IReadOnlyList<UnreadNotificationRef>> GetUnreadByRecipientRefsAsync(
+        IReadOnlyCollection<string> recipientRefs, IReadOnlyCollection<string> templateKeys, CancellationToken cancellationToken)
+    {
+        var rows = await _db.Notifications
+            .Where(n => !n.IsRead && recipientRefs.Contains(n.RecipientRef) && templateKeys.Contains(n.TemplateKey))
+            .Select(n => new { n.Id, n.TenantId, n.TemplateKey, n.CorrelationKey, n.Parameters })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. rows.Select(r => new UnreadNotificationRef(
+            r.Id.Value, r.TenantId.Value, r.TemplateKey, r.CorrelationKey,
+            r.Parameters?.GetValueOrDefault(NotificationParameterKeys.TargetRoute)))];
+    }
+
+    public Task<int> MarkReadByIdsForRecipientRefsAsync(
+        IReadOnlyCollection<NotificationId> ids, IReadOnlyCollection<string> recipientRefs,
+        DateTimeOffset readAtUtc, CancellationToken cancellationToken)
+        => _db.Notifications
+              .Where(n => ids.Contains(n.Id) && !n.IsRead && recipientRefs.Contains(n.RecipientRef))
               .ExecuteUpdateAsync(s => s
                   .SetProperty(n => n.IsRead, true)
                   .SetProperty(n => n.ReadAtUtc, readAtUtc),

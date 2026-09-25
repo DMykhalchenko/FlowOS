@@ -96,6 +96,14 @@
     margin-bottom: -16px;
 }
 
+/* #6257 — the section's summed count: a quiet numeral after the eyebrow, not a second filled pill on the
+   same number the tiles below already badge (spec.md → Badges). */
+.ws-section-count {
+    margin-left: 6px;
+    color: var(--sumi-2);
+    letter-spacing: 0;
+}
+
 /* #6189 — no more topmost-only exception (was .ws-grid > .ws-section:last-child .ws-section-hdr
    { border-top: none; padding-top: 0; }). The .ss-section:first-child analogy doesn't transfer here:
    Settings' first heading sits at the literal top of a scrollable list with nothing above it;

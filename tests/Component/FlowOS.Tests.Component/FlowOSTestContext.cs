@@ -263,6 +263,9 @@ public abstract class FlowOSTestContext : BunitContext
         // MainLayout injects IPersonalNotificationsClient for the unread badge (#1964); register a
         // no-op stub so any test that renders MainLayout doesn't require the full notifications stack.
         Services.AddScoped<IPersonalNotificationsClient, NullPersonalNotificationsClient>();
+        // #6257 — the feed marks notifications read through this, and the bell listens on the signal.
+        Services.AddScoped<NotificationReadSignal>();
+        Services.AddScoped<IFeedReadState, NullFeedReadState>();
 
         // #2907 — the inbox + «Сповіщення» feed cell resolve a notification's human label through this;
         // the real resolver only needs the localizers (already registered above), so use it as-is.
@@ -393,6 +396,19 @@ public abstract class FlowOSTestContext : BunitContext
     private sealed class AlwaysUsableGoogleMapsEmbedKeyProbe : FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe
     {
         public bool IsUsable(string apiKey, string refererOrigin) => true;
+    }
+
+    private sealed class NullFeedReadState : IFeedReadState
+    {
+        public Task<IReadOnlyDictionary<string, int?>> GetCountsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> cellIds, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<string, int?>>(new Dictionary<string, int?>());
+
+        public Task<bool> MarkCellReadAsync(PlatformActorId actorId, TenantId? tenantId, string cellId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
+        public Task<bool> MarkRowReadAsync(PlatformActorId actorId, Guid rowId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
     }
 
     private sealed class NullPersonalNotificationsClient : IPersonalNotificationsClient

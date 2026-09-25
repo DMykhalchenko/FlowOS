@@ -20,6 +20,16 @@
         <FlowSegmented Items="_labels" ActiveIndex="@((int)Period)" ActiveIndexChanged="OnSegment"
                        Class="ftb-period" AriaLabel="@Localizer["Feed.Period"]" />
     }
+    @* #6257 — the cell's own «mark all read», present only while it has something unread: its
+       disappearance is the confirmation (#4760's rule for the bell page's button). Absolutely placed at the
+       right end, so the centred period scope does not move when it comes and goes. *@
+    @if (UnreadCount is > 0)
+    {
+        <button type="button" class="ftb-read-all" @onclick="OnMarkAllRead"
+                aria-label="@Localizer["Feed.MarkAllRead"]" title="@Localizer["Feed.MarkAllRead"]">
+            <FlowIcon Name="check" Size="20" />
+        </button>
+    }
 </div>
 
 @code {
@@ -28,6 +38,10 @@
 
     // Whether the active cell has a «зараз» axis at all — the same set FeedNowMarker (#5941) applies to.
     [Parameter] public bool HasTimelineAxis { get; set; }
+
+    // #6257 — the active cell's unread count (the number its ring badge shows) and its «mark all read».
+    [Parameter] public int? UnreadCount { get; set; }
+    [Parameter] public EventCallback OnMarkAllRead { get; set; }
 
     private string[] _labels = [];
 
