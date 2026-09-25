@@ -27,6 +27,7 @@ public static class NotificationsInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications")));
 
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationReadStateRepository, NotificationRepository>();
         services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
         services.AddScoped<IPlatformNotificationPreferenceRepository, PlatformNotificationPreferenceRepository>();
         services.AddScoped<IQuietHoursRepository, QuietHoursRepository>();
@@ -47,6 +48,8 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<GetUnreadNotificationCountByRecipientQueryHandler>();
         services.AddScoped<MarkNotificationsReadByRecipientHandler>();
         services.AddScoped<MarkNotificationReadByRecipientHandler>();
+        services.AddScoped<GetUnreadNotificationRefsByRecipientQueryHandler>();
+        services.AddScoped<MarkNotificationsReadByIdsForRecipientHandler>();
         services.AddScoped<SetQuietHoursHandler>();
         services.AddScoped<SetDigestCadenceHandler>();
         services.AddScoped<ITenantNotificationDefaultsRepository, TenantNotificationDefaultsRepository>();

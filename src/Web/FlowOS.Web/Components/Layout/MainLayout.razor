@@ -4,6 +4,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
 @inject IPersonalNotificationsClient NotificationsClient
+@inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
 @inject FlowOS.Web.Notifications.FirstRunNudgeService FirstRunNudge
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject FlowOS.Web.Components.ShellDockState Dock
@@ -112,6 +113,7 @@
         Nav.LocationChanged += OnLocationChanged;
         ShellGate.Changed += OnGateChanged;
         ActiveFacet.Changed += OnActiveFacetChanged;
+        ReadSignal.Changed += OnNotificationsRead;
 
         var user = await GetUserAsync();
         await BuildFacetsAsync(user);
@@ -157,6 +159,14 @@
         }
         catch (OperationCanceledException) { }
     }
+
+    // #6257 — a feed cell marked notifications read on this circuit; the bell shares that read-state and
+    // re-reads now instead of on its next 30-second tick.
+    private void OnNotificationsRead() => _ = InvokeAsync(async () =>
+    {
+        await RefreshUnreadCountAsync();
+        StateHasChanged();
+    });
 
     private async Task RefreshUnreadCountAsync()
     {
@@ -497,6 +507,7 @@
         Nav.LocationChanged -= OnLocationChanged;
         ShellGate.Changed -= OnGateChanged;
         ActiveFacet.Changed -= OnActiveFacetChanged;
+        ReadSignal.Changed -= OnNotificationsRead;
         if (_cts is not null)
         {
             await _cts.CancelAsync();

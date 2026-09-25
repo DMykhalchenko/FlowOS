@@ -136,12 +136,32 @@ public static class NotificationTarget
             // ring does not build. An unresolved balance is a payment fact, and «Оплати» has no such gate.
             PaymentHostNotificationHandler.TemplateKey => FeedGroup(FeedGroupPolicy.PaymentsId),
             OverSettledOrderHostAlertHandler.TemplateKey => FeedGroup(FeedGroupPolicy.PaymentsId),
+            // #6257 — the third host-addressed payment key had no case and fell through to null, so its card
+            // went nowhere and it could count on no cell. Same single recipient class (ITenantHostResolver)
+            // and the same subject (a payment the cell lists) as the two above.
+            PaymentRefundOwedHostAlertHandler.TemplateKey => FeedGroup(FeedGroupPolicy.PaymentsId),
 
             _ when templateKey.Contains("booking", StringComparison.Ordinal) => "/me/feed",
             _ when templateKey.Contains("waitlist", StringComparison.Ordinal) => "/me/feed",
             _ when templateKey.Contains("schedule", StringComparison.Ordinal) => "/calendar",
             _ => null,
         };
+    }
+
+    /// <summary>
+    /// The feed cell a resolved route opens, or null when the route is not a feed cell (#6257). The inverse
+    /// of <see cref="FeedGroup"/>, so a notification's cell is exactly the cell its card deep-links to.
+    /// </summary>
+    public static string? FeedGroupOf(string? route)
+    {
+        const string prefix = "/me/feed?group=";
+        if (route is null || !route.StartsWith(prefix, StringComparison.Ordinal))
+            return null;
+
+        var group = route[prefix.Length..];
+        var end = group.IndexOf('&');
+        group = end < 0 ? group : group[..end];
+        return group.Length == 0 ? null : group;
     }
 
     // The one place the query shape is written. A feed group is addressed by id, never by the folded

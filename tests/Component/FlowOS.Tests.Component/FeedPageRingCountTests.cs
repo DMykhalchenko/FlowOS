@@ -74,6 +74,33 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
         Assert.Equal(ringBuilds, store.GroupsAsked);
     }
 
+    // #6257 — «Прочитати все» belongs to the ACTIVE cell and shows only while it has something unread;
+    // using it marks that cell read and the badge goes with it, without a reload.
+    [Fact]
+    public void MarkAllRead_ShowsOnlyOnACellWithUnread_AndClearsItsBadge()
+    {
+        var store = new CountedRingFeedStore();
+        var readState = new RecordingFeedReadState { OnMarked = () => store.Queued = 0 };
+        Services.AddScoped<IFeedReadState>(_ => readState);
+        var cut = RenderFeed(store);
+
+        // «Актуальне» is active and counts nothing: no action on the plate.
+        cut.WaitForAssertion(() => Assert.Equal(["3"], cut.FindAll(".fr-count").Select(e => e.TextContent)), Wait);
+        Assert.Empty(cut.FindAll(".ftb-read-all"));
+
+        cut.Find(".fr-next").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ftb-read-all")), Wait);
+
+        cut.Find(".ftb-read-all").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".fr-count"));
+            Assert.Empty(cut.FindAll(".ftb-read-all"));
+        }, Wait);
+        Assert.Equal([FeedGroupPolicy.WaitlistId], readState.CellsMarked);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(CountedRingFeedStore? store = null)
     {
         store ??= new CountedRingFeedStore();

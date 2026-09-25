@@ -31,6 +31,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
+@inject IFeedReadState ReadState
 @inject IFeedAssistProvider AssistProvider
 @inject ILogger<FeedPage> Logger
 @inject IPractitionerScheduleClient ScheduleClient
@@ -69,7 +70,8 @@
     @if (ShowPlate)
     {
         <FlowFeedToolbar Period="@_period" OnPeriodChanged="OnPeriodChanged"
-                          HasTimelineAxis="@(HasTimelineAxis && !Searching)" />
+                          HasTimelineAxis="@(HasTimelineAxis && !Searching)"
+                          UnreadCount="@ActiveUnreadCount" OnMarkAllRead="MarkActiveCellReadAsync" />
     }
 
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
@@ -2117,6 +2119,44 @@
         _tabs = [.. _tabs.Select(t => t with { Count = counts.GetValueOrDefault(t.Id) })];
     }
 
+    // #6257 — opening a row reads its notifications (owner ruling 2026-09-25), so the cell's count and the
+    // bell drop together. The sheet opens first: this runs after the selection is set, and a failure to mark
+    // is logged, never shown — the reader opened the row, and that must not fail because of a counter.
+    private async Task MarkOpenedReadAsync(Guid rowId)
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        try
+        {
+            if (await ReadState.MarkRowReadAsync(actor, rowId, CancellationToken.None))
+                await RefreshRingCountsAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Marking the notifications of feed row {RowId} read failed.", rowId);
+        }
+    }
+
+    // #6257 — «Прочитати все» on the plate: every unread notification counted on the active cell.
+    private async Task MarkActiveCellReadAsync()
+    {
+        if (_actorId is not { } actor || _activeId is not { } cell)
+            return;
+
+        try
+        {
+            if (await ReadState.MarkCellReadAsync(actor, _tenantId, cell, CancellationToken.None))
+                await RefreshRingCountsAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Marking feed cell {Cell} read failed.", cell);
+        }
+    }
+
+    private int? ActiveUnreadCount => _tabs.FirstOrDefault(t => t.Id == _activeId)?.Count;
+
     private async Task ShowSkeletonAfterDelayAsync(CancellationToken ct)
     {
         try
@@ -2265,7 +2305,11 @@
     private void OpenPractitioner(PractitionerFeedItemDto item) => _selectedPractitioner = item;
 
     // #2434 — Оплати rows open PaymentDetail (accept).
-    private void OpenPayment(PaymentFeedItem item) => _selectedPayment = item;
+    private Task OpenPayment(PaymentFeedItem item)
+    {
+        _selectedPayment = item;
+        return MarkOpenedReadAsync(item.Payment.Id);
+    }
 
     // #3478 — a debt row opens DebtDetail. The row stands for an ORDER, so the sheet acts on the order's
     // balance rather than on any payment row.
@@ -2296,7 +2340,11 @@
 
     // #4904 — a credit row opens CreditDetail. The row stands for an over-settled order, the inverse of a
     // debt.
-    private void OpenCredit(CreditFeedItem item) => _selectedCredit = item;
+    private Task OpenCredit(CreditFeedItem item)
+    {
+        _selectedCredit = item;
+        return MarkOpenedReadAsync(item.Credit.OrderId);
+    }
 
     // #5883 — the excess was recorded as returned, so the order no longer reads over-settled: the row
     // leaves the list the same way a recorded debt does.
@@ -2315,7 +2363,11 @@
     // state invented here), and the next ordering pass drops it below «зараз» on its own.
     // #5953 — a lease offered TO this practitioner opens the same sheet the landlord's row does, in its
     // grantee mode: one lease is one kind (§6b), and what differs is which party is reading it.
-    private void OpenLeasedHall(LeasedHallFeedItem item) => _selectedLeasedHall = item;
+    private Task OpenLeasedHall(LeasedHallFeedItem item)
+    {
+        _selectedLeasedHall = item;
+        return MarkOpenedReadAsync(item.Lease.Id);
+    }
 
     // Accept/Decline both make the lease non-Proposed, and the row STAYS in the cell — «Оренда залів»
     // carries every status, and a practitioner who just accepted must see the grant they now hold. So the
@@ -2469,7 +2521,11 @@
     // #2613 — «Клієнти» rows open the client card as a SHEET (it had no home of its own until now).
     private ClientFeedItem? _selectedClient;
 
-    private void OpenBooking(BookingFeedItem item) => _selectedBooking = item;
+    private Task OpenBooking(BookingFeedItem item)
+    {
+        _selectedBooking = item;
+        return MarkOpenedReadAsync(item.Booking.BookingId);
+    }
 
     private async Task BookingCancelled()
     {

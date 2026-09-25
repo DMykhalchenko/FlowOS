@@ -250,13 +250,18 @@ divider-label precedent, flagged here as this task's own call):**
 
 ### Badges
 
-The same §6a-group count law the ring badges with — `IActiveFeedStore.GetRingCountsAsync`, keyed by
-group id, a fixed set (`waitlist`/`host-leases`/`leased-halls`/`payments`) whose number moves and
-names something outstanding. **Owner ruling: reuse this exact set**, not the mockup's older
-illustrative sketch (`Клієнти`/`Черга`/`Сповіщення`) — two of those three are not in the ring's
-counted set today, and extending the count to them is new counting logic this task did not scope.
-`WorkspacePage` passes every tile's id to `GetRingCountsAsync`; the call self-filters against the ids
-it knows how to count, so this is one extra round trip, not per-tile plumbing.
+**Since #6257 a count is UNREAD notifications, not a state total** — the rule, the counted set and the
+read actions are one, in [`FlowFeedGroupBar`](../../components/FlowFeedGroupBar/spec.md) → *A count is
+UNREAD*; this page reads the same `IActiveFeedStore.GetRingCountsAsync` map the ring does and adds no
+rule of its own. `WorkspacePage` passes every tile's id; the map carries only cells that have a mapped
+notification.
+
+**A section header carries its section's sum (#6257).** The ring's section cell shows the sum of its
+cells' counts (§6a-group); this page used to badge only the tile, so «Оплати» carried a number the
+section «Фінанси» did not, while the ring showed it on both (#6257's report). The header now carries
+the same sum, as a quiet numeral after the eyebrow (`--sumi-2`, 10px, the eyebrow's own font), not a
+pill — the header is a label, not a target, and a second filled pill on the same number would draw
+the eye twice to one fact.
 
 **Visual is the mockup's own filled corner-pill sketch (`--sumi`/`--paper`), not the ring's bare/peek
 numeral.** The ring's badge has two tones because a ring cell can be the *active* one (filled) or a

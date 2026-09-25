@@ -118,7 +118,7 @@ public sealed class PersonalNotificationsClient : IPersonalNotificationsClient
     // and a person can practise at several studios, which is one client row EACH. The old code asked CRM
     // for their client row IN ONE TENANT (the caller's claim), so even a staff member with a claim saw only
     // the notifications of the studio they happened to be standing in.
-    private static async Task<IReadOnlyList<string>> ResolveRecipientRefsAsync(
+    internal static async Task<IReadOnlyList<string>> ResolveRecipientRefsAsync(
         IServiceProvider sp, Guid actorId, CancellationToken cancellationToken)
     {
         var actor = new PlatformActorId(actorId);

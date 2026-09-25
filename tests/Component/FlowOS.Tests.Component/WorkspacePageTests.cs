@@ -180,6 +180,40 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Null(clientsTile.QuerySelector(".ws-badge"));
     }
 
+    // #6257 — the ring's section cell carries the SUM of its cells' counts; the workspace used to badge only
+    // the tile, so «Оплати» had a number its section did not. The header now carries the same sum, and a
+    // section with nothing counted carries none.
+    [Fact]
+    public void ASectionHeader_CarriesTheSumOfItsTilesCounts()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore(new Dictionary<string, int?>
+        {
+            [FeedGroupPolicy.PaymentsId] = 2,
+            [FeedGroupPolicy.MembershipsId] = 1,
+        }));
+        Services.AddScoped<IWorkspaceUpcomingSource>(_ => new FixedUpcomingSource([]));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host),
+        ], "test"));
+        Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> parameters = p => p
+            .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<WorkspacePage>();
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        var cut = Render(parameters);
+
+        var sections = cut.FindAll("div.ws-section[role=group]");
+        var money = sections.Single(sec => sec.QuerySelector($"a[href='/me/feed?group={FeedGroupPolicy.PaymentsId}']") is not null);
+        Assert.Equal("3", money.QuerySelector(".ws-section-hdr .ws-section-count")!.TextContent);
+
+        foreach (var other in sections.Where(sec => sec != money))
+            Assert.Null(other.QuerySelector(".ws-section-count"));
+    }
+
     [Fact]
     public void Teacher_RendersNoUpcomingWidget()
     {
