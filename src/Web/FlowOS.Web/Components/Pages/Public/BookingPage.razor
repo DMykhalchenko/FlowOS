@@ -1199,6 +1199,20 @@ else
         catch (InvalidOperationException ex)
         {
             _guestErrorKey = ex.Message;
+            LogRefusal(ex.Message, bookingId: null, RefusalSurface.ErrorBox);
+        }
+        catch (Exception ex)
+        {
+            // #6221 — an unexplained refusal here used to propagate out of this @onclick handler
+            // uncaught: nothing downstream of PublicBookingPhoneOtpChannel.SendAsync is domain code
+            // that throws InvalidOperationException, so a transient fault (Telegram/SMS provider
+            // timeout, a DB blip) crashed the circuit instead of showing the guest form's own error
+            // box — read live as the booking page going blank (a production report, 2026-09-25).
+            // The key deliberately maps to nothing in GuestErrorMessageFor, so it falls through to
+            // Booking.Error.Generic — the same copy the visitor already saw, but now from a caught
+            // path that stays on the page and logs, instead of an uncaught one that didn't.
+            _guestErrorKey = "guest_unexpected_error";
+            Logger.LogError(ex, "Guest OTP send failed on slot {SlotId} with an unexplained exception", SlotId);
         }
         finally
         {
@@ -1236,6 +1250,7 @@ else
             catch (InvalidOperationException ex)
             {
                 _guestErrorKey = ex.Message;
+                LogRefusal(ex.Message, bookingId: null, RefusalSurface.ErrorBox);
                 return;
             }
 
@@ -1291,6 +1306,18 @@ else
         catch (InvalidOperationException ex)
         {
             _guestErrorKey = ex.Message;
+            LogRefusal(ex.Message, bookingId: null, RefusalSurface.ErrorBox);
+        }
+        catch (Exception ex)
+        {
+            // #6221 — the same gap SendGuestCodeAsync's own catch(Exception) above closes, one step
+            // later: anything between the OTP verify and CreateBookingCommand that throws something
+            // other than InvalidOperationException (ResolveUnlinkedClient, TenantStatus,
+            // IsSlotInstructor, UsableMembership, TrialEligibility) used to crash the circuit here —
+            // AFTER the code was already spent, which is worse than the send-time case: a retry needs
+            // a fresh code and the visitor has no way to know that from a blank page.
+            _guestErrorKey = "guest_unexpected_error";
+            Logger.LogError(ex, "Guest booking failed on slot {SlotId} with an unexplained exception", SlotId);
         }
         finally
         {
