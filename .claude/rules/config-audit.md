@@ -16,7 +16,9 @@ Re-run this checklist (not the whole of `CLAUDE.md`) on the next audit — it ex
 does not re-walk ground already covered. Prior systematic pass: #4347. Full pass: #5633, 2026-09-14.
 Corrections against the Claude Code docs as of 2026-09-25 (CLI 2.1.282): #6260 — the `Monitor`
 recipe, the read-only-subagent claim, the Chrome DevTools plugin, the GitHub MCP wording, and the two
-rows below that had shipped.
+rows below that had shipped. Hook wiring against the same docs: #6259 — `if` filters, `async`,
+`filter-build-output` no longer self-approving, and the `StopFailure`/`PostModelSwitch` rows below
+(detail and live measurements in `.claude/rules/hooks.md`).
 
 **Checked and found current (no drift):**
 - `.claude/agents/*.md` ↔ CLAUDE.md's Subagents table: 9/9 match, no orphans either side.
@@ -53,10 +55,12 @@ site in this pass):
 | `FileChanged` | Deliberate non-need | Collision protection between concurrent sessions is the daemon's atomic `TakenBy` claim, not file-level watching. |
 | `PermissionRequest`/`PermissionDenied` | Deliberate non-need | The static allow/deny/ask lists already cover the common cases; no logging need identified. |
 | `CwdChanged`/`DirectoryAdded` | Deliberate non-need | No multi-root workflow in use. |
-| `PreModelSwitch`/`PostModelSwitch` | Deliberate non-need | No model-switching automation in this project. |
+| `PreModelSwitch`/`PostModelSwitch` | Deliberate non-need — re-decided #6259 | The one candidate consumer is `model-tier-suggest`. Its "no model field" premise still holds for its own `UserPromptSubmit` trigger, and its real limit is that the trigger is starved, which knowing the tier would not fix (`hooks.md` → *model-tier-suggest*). |
 | `Elicitation`/`ElicitationResult` | Deliberate non-need | No MCP server in use currently elicits user input mid-tool-call. |
-| `Stop`/`StopFailure` | Noted, not filed | Could automate the manual "announce completion in chat" step (`CLAUDE.md`/`AGENTS.md` → *Telegram Channel*) instead of relying on the model to remember it every time. Real but lower-stakes than the two wired above; left for a future pass rather than filed now. |
-| `Setup`, `PostToolUseFailure`, `PostToolBatch`, `UserPromptExpansion`, `MessageDisplay` | Deliberate non-need | No current use case identified for any of these. |
+| `Stop` | Noted, not filed | Could automate the manual "announce completion in chat" step (`CLAUDE.md`/`AGENTS.md` → *Telegram Channel*) instead of relying on the model to remember it every time. Real but lower-stakes than the two wired above; left for a future pass rather than filed now. |
+| `StopFailure` | Not adopted — decided #6259 | The case it targets is real: a session that died on an API error currently reads as `agent.stuck`. The event suits a side-effect-only hook (it ignores all hook output), but it fires per failed request, so a rate-limit burst would post a burst. A chat post needs `notify-attention`'s backoff first, and re-using that is its own design, not a line in this pass. Matcher values per the docs: `rate_limit`, `overloaded`, `authentication_failed`, `server_error`, and eight others. |
+| `PostToolUseFailure` | Deliberate non-need — surfaced #6259 | It can add context but not replace output. That is why `filter-build-output` stays a `PreToolUse` rewrite rather than moving to `PostToolUse` → `updatedToolOutput`, which would miss every failing build (`hooks.md` → *filter-build-output*). |
+| `Setup`, `PostToolBatch`, `UserPromptExpansion`, `MessageDisplay` | Deliberate non-need | No current use case identified for any of these. |
 
 **Subagent frontmatter — newer optional fields** (`isolation`, `background`, `effort`,
 `permissionMode`, `memory`, `mcpServers`, `skills`, plus `disallowedTools`/`color`/`experimental`/
