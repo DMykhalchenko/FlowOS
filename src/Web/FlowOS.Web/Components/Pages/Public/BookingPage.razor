@@ -151,18 +151,43 @@ else if (_state == BookState.SignInRequired)
 
         @if (_guestErrorKey is not null)
         {
-            <div class="bk-error-box" role="alert"><p>@GuestErrorMessage</p></div>
+            <div class="bk-error-box" role="alert">
+                <p>
+                    @GuestErrorMessage
+                    @if (GuestRefusalSignInUrl is { } refusalSignIn)
+                    {
+                        @(" ")<a href="@refusalSignIn">@Localizer["Booking.SignInCta"]</a>
+                    }
+                </p>
+            </div>
         }
 
-        @if (!_guestOtpSent)
+        @if (_guestStep == GuestStep.Phone)
         {
-            @* Phase 1 — phone (required), name (required), email (optional), registration checkbox
-               (default ON). Fully interactive: sending the code needs no cookie either way. *@
+            @* #6230 — Phase 1, the phone ALONE: which fields follow depends on whether this number already
+               has an account, so nothing else is asked until that is known (flowos-ops#2085). *@
             <div class="bk-guest-form">
                 <FlowLineField Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel"
                                Autocomplete="tel" Required="true" autofocus="autofocus" @bind-Value="_guestPhone" />
+
+                <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
+                    @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.Continue"])
+                </button>
+
+                <p class="bk-guest-signin-hint">
+                    @Localizer["Booking.Guest.HaveAccount"] <a href="@SignInUrl">@Localizer["Booking.SignInCta"]</a>
+                </p>
+            </div>
+        }
+        else if (_guestStep == GuestStep.Details)
+        {
+            @* #6230 — Phase 1b, only when NO account holds the number: name (required), email (optional)
+               and the registration checkbox (default ON). The checkbox never renders for an existing
+               account — that visitor is signed in, not registered (spec §2b). *@
+            <div class="bk-guest-form">
+                <p class="bk-pay-prompt">@_guestPhone</p>
                 <FlowLineField Label="@Localizer["Booking.Guest.FullName"]" Name="fullname" Type="text"
-                               Autocomplete="name" Required="true" MaxLength="200" @bind-Value="_guestFullName" />
+                               Autocomplete="name" Required="true" MaxLength="200" autofocus="autofocus" @bind-Value="_guestFullName" />
                 <FlowLineField Label="@Localizer["Booking.Guest.Email"]" Name="email" Type="email"
                                Autocomplete="email" @bind-Value="_guestEmail" />
 
@@ -174,32 +199,32 @@ else if (_state == BookState.SignInRequired)
                 <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="SendGuestCodeAsync">
                     @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.SendCode"])
                 </button>
-
-                <p class="bk-guest-signin-hint">
-                    @Localizer["Booking.Guest.HaveAccount"] <a href="@SignInUrl">@Localizer["Booking.SignInCta"]</a>
-                </p>
+                <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
             </div>
         }
-        else if (_guestRegister)
+        else if (_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn || _guestRegister)
         {
-            @* Phase 2, checkbox ON — a real, scriptless form POST, the same shape the PayRedirect state's
-               LiqPay form below uses: signing the visitor in needs an HttpContext response to write the
-               cookie to, which an interactive circuit no longer has once it goes interactive (see
-               ReadAttributionAsync's own comment below on the same constraint). *@
+            @* Phase 2, a sign-in or checkbox ON — a real, scriptless form POST, the same shape the
+               PayRedirect state's LiqPay form below uses: signing the visitor in needs an HttpContext
+               response to write the cookie to, which an interactive circuit no longer has once it goes
+               interactive (see ReadAttributionAsync's own comment below on the same constraint). *@
             <form method="post" action="/public/book/register" class="bk-guest-form">
                 <input type="hidden" name="Slug" value="@Slug" />
                 <input type="hidden" name="SlotId" value="@SlotId" />
                 <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
-                <input type="hidden" name="FullName" value="@_guestFullName" />
+                @* A sign-in posts NO name — even one left over from a Details step the visitor backed out of:
+                   the door's refusal redirect carries it back, and an empty name is how the restored page
+                   knows it was a sign-in (review of #6230). Still posted (empty): the binder 400s a missing field. *@
+                <input type="hidden" name="FullName" value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
                 <input type="hidden" name="Email" value="@_guestEmail" />
 
-                <p class="bk-pay-prompt">@Localizer["Booking.Guest.CodeSentTo", _guestPhone ?? string.Empty]</p>
+                <p class="bk-pay-prompt">@CodeSentPrompt</p>
                 <FlowLineField Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"
                                Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
                                autofocus="autofocus" @bind-Value="_guestCode" />
 
                 <button type="submit" class="bk-confirm-btn">@Localizer["Booking.Guest.Confirm"]</button>
-                <button type="button" class="bk-back-link" @onclick="@(() => _guestOtpSent = false)">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
             </form>
         }
         else
@@ -214,7 +239,7 @@ else if (_state == BookState.SignInRequired)
                 <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="VerifyAndBookGuestAsync">
                     @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.Confirm"])
                 </button>
-                <button type="button" class="bk-back-link" @onclick="@(() => _guestOtpSent = false)">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
             </div>
         }
     </div>
@@ -533,10 +558,33 @@ else
     private string? _guestFullName;
     private string? _guestEmail;
     private bool _guestRegister = true;
-    private bool _guestOtpSent;
+    private GuestStep _guestStep = GuestStep.Phone;
+    private FlowOS.Web.Booking.PublicBookingPhoneStanding? _guestStanding;
     private string? _guestCode;
     private bool _guestSending;
     private string? _guestErrorKey;
+
+    // #6230 — Phone → (Details, only when no account holds the number) → Code.
+    private enum GuestStep { Phone, Details, Code }
+
+    // #6230 — the two standing refusals point at the sign-in page carrying their own error code, which
+    // is what makes /account/sign-in open its email sheet (#5523) or state the merge; this booking stays
+    // the returnUrl either way.
+    private string? GuestRefusalSignInUrl => _guestErrorKey is "phone_held_by_another_sign_in" or "phone_split_across_accounts"
+        ? $"{SignInUrl}&error={Uri.EscapeDataString(_guestErrorKey)}"
+        : null;
+
+    private string CodeSentPrompt => _guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn
+        ? Localizer["Booking.Guest.SignInCodeSentTo", _guestPhone ?? string.Empty]
+        : Localizer["Booking.Guest.CodeSentTo", _guestPhone ?? string.Empty];
+
+    private void BackToGuestPhone()
+    {
+        _guestStep = GuestStep.Phone;
+        _guestStanding = null;
+        _guestCode = null;
+        _guestErrorKey = null;
+    }
 
     // #3881 — a checkout refusal that lands AFTER the seat is reserved. It is not the error box's business:
     // book-then-pay means the booking holds, and showing only the refusal makes a confirmed booking look
@@ -699,6 +747,7 @@ else
         "auth.phone_otp_incorrect" => Localizer["Booking.Guest.Error.OtpIncorrect"],
         "create_failed" => Localizer["Booking.Guest.Error.CreateFailed"],
         "phone_held_by_another_sign_in" => Localizer["Booking.Guest.Error.PhoneHeldElsewhere"],
+        "phone_split_across_accounts" => Localizer["Booking.Guest.Error.PhoneSplit"],
         _ => ErrorMessageFor(key) ?? Localizer["Booking.Error.Generic"],
     };
 
@@ -800,9 +849,29 @@ else
                 _guestPhone = GuestPhoneQuery;
                 _guestFullName = GuestNameQuery;
                 _guestEmail = GuestEmailQuery;
-                _guestRegister = true; // only the registration branch ever redirects back here
-                _guestOtpSent = true;
+                _guestRegister = true; // only the door (sign-in or registration) ever redirects back here
                 _guestErrorKey = string.IsNullOrWhiteSpace(GuestErrorQuery) ? null : GuestErrorQuery;
+
+                // #6230 — a standing refusal from the door spent no code, so there is nothing to type into
+                // Phase 2: the visitor lands back on the phone step, with the refusal and its sign-in link.
+                // Otherwise the carried name tells the two Phase 2 flavours apart — a sign-in posts none.
+                if (_guestErrorKey is "phone_held_by_another_sign_in" or "phone_split_across_accounts")
+                {
+                    _guestStep = GuestStep.Phone;
+                }
+                else if (_guestErrorKey is "booking.guest_name_required")
+                {
+                    // Refused before the code was verified, so it is still good — back to the name field.
+                    _guestStep = GuestStep.Details;
+                    _guestStanding = FlowOS.Web.Booking.PublicBookingPhoneStanding.NoAccount;
+                }
+                else
+                {
+                    _guestStep = GuestStep.Code;
+                    _guestStanding = string.IsNullOrWhiteSpace(GuestNameQuery)
+                        ? FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn
+                        : FlowOS.Web.Booking.PublicBookingPhoneStanding.NoAccount;
+                }
             }
 
             _state = BookState.SignInRequired;
@@ -1151,15 +1220,65 @@ else
         }
     }
 
-    // #6215 — sends the OTP for the guest form's phone field, Telegram-first/SMS-reserve via #6214's own
-    // orchestration (PublicBookingPhoneOtpChannel, extracted from PublicBookingPhoneOtpEndpoints so this
-    // circuit issues the SAME code the SAME way without a same-process HTTP round trip through its own
-    // door — see that class's own doc comment). UserManager/the Telegram ports are Identity-DbContext-
-    // backed (ADR-0014, same reasoning as LinkedClientCommandLookup's own child scope): resolved from a
-    // fresh scope rather than @injected, so this never shares the circuit's own Identity DbContext with
-    // the cascading AuthenticationState that is reading it at the same time.
+    // #6230 — Phase 1's submit: asks whether the number already has an account BEFORE any code is sent
+    // (flowos-ops#2085), and branches on the answer — see PublicBookingPhoneStandingLookup and the spec's
+    // §2b table. Same fresh-scope reasoning as SendCodeToGuestPhoneAsync below: UserManager is Identity-DbContext-
+    // backed (ADR-0014).
+    private async Task SubmitGuestPhoneAsync()
+    {
+        if (_guestSending) return;
+        _guestErrorKey = null;
+
+        if (!AccountPhoneKey.TryCreate(_guestPhone ?? string.Empty, out var phoneKey))
+        {
+            _guestErrorKey = "account.phone_key_invalid";
+            return;
+        }
+
+        _guestPhone = phoneKey.Value;
+        _guestSending = true;
+        try
+        {
+            FlowOS.Web.Booking.PublicBookingPhoneStanding standing;
+            await using (var scope = ScopeFactory.CreateAsyncScope())
+            {
+                standing = await FlowOS.Web.Booking.PublicBookingPhoneStandingLookup.ResolveAsync(
+                    scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>(), phoneKey, CancellationToken.None);
+            }
+
+            if (FlowOS.Web.Booking.PublicBookingPhoneStandingLookup.RefusalCode(standing) is { } refusal)
+            {
+                _guestErrorKey = refusal;
+                LogRefusal(refusal, bookingId: null, RefusalSurface.ErrorBox);
+                return;
+            }
+
+            _guestStanding = standing;
+            if (standing == FlowOS.Web.Booking.PublicBookingPhoneStanding.NoAccount)
+            {
+                _guestStep = GuestStep.Details;
+                return;
+            }
+
+            // An account is keyed by this number: this is a sign-in, so the code goes out now and no
+            // name, email or checkbox is asked for.
+            await SendCodeToGuestPhoneAsync(phoneKey);
+        }
+        catch (Exception ex)
+        {
+            _guestErrorKey = "guest_unexpected_error";
+            Logger.LogError(ex, "Guest phone standing lookup failed on slot {SlotId}", SlotId);
+        }
+        finally
+        {
+            _guestSending = false;
+        }
+    }
+
+    // Phase 1b's submit — the no-account branch only.
     private async Task SendGuestCodeAsync()
     {
+        if (_guestSending) return;
         _guestErrorKey = null;
 
         if (!FlowOS.Web.Booking.PublicBookingGuestName.TrySplit(_guestFullName, out _, out _))
@@ -1181,8 +1300,26 @@ else
             return;
         }
 
-        _guestPhone = phoneKey.Value;
         _guestSending = true;
+        try
+        {
+            await SendCodeToGuestPhoneAsync(phoneKey);
+        }
+        finally
+        {
+            _guestSending = false;
+        }
+    }
+
+    // #6215 — sends the OTP for the guest form's phone field, Telegram-first/SMS-reserve via #6214's own
+    // orchestration (PublicBookingPhoneOtpChannel, extracted from PublicBookingPhoneOtpEndpoints so this
+    // circuit issues the SAME code the SAME way without a same-process HTTP round trip through its own
+    // door — see that class's own doc comment). UserManager/the Telegram ports are Identity-DbContext-
+    // backed (ADR-0014, same reasoning as LinkedClientCommandLookup's own child scope): resolved from a
+    // fresh scope rather than @injected, so this never shares the circuit's own Identity DbContext with
+    // the cascading AuthenticationState that is reading it at the same time.
+    private async Task SendCodeToGuestPhoneAsync(AccountPhoneKey phoneKey)
+    {
         try
         {
             await using var scope = ScopeFactory.CreateAsyncScope();
@@ -1194,7 +1331,7 @@ else
                 sp.GetRequiredService<IPlatformTelegramBindingRepository>(),
                 sp.GetRequiredService<IPlatformTelegramBotSender>(),
                 CancellationToken.None);
-            _guestOtpSent = true;
+            _guestStep = GuestStep.Code;
         }
         catch (InvalidOperationException ex)
         {
@@ -1213,10 +1350,6 @@ else
             // path that stays on the page and logs, instead of an uncaught one that didn't.
             _guestErrorKey = "guest_unexpected_error";
             Logger.LogError(ex, "Guest OTP send failed on slot {SlotId} with an unexplained exception", SlotId);
-        }
-        finally
-        {
-            _guestSending = false;
         }
     }
 

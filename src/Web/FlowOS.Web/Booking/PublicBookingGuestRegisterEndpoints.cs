@@ -73,11 +73,29 @@ public static class PublicBookingGuestRegisterEndpoints
         if (!AccountPhoneKey.TryCreate(request.PhoneNumber ?? string.Empty, out var phoneKey))
             return Results.Redirect(GuestFormUrl(request, "account.phone_key_invalid"));
 
-        if (!PublicBookingGuestName.TrySplit(request.FullName, out var firstName, out var lastName))
-            return Results.Redirect(GuestFormUrl(request, "booking.guest_name_required"));
-
         if (string.IsNullOrWhiteSpace(request.Code))
             return Results.Redirect(GuestFormUrl(request, "otp_code_required"));
+
+        // #6230 (flowos-ops#2085) — asked BEFORE the code is verified, not after: verifying spends it, and
+        // a refusal that follows a spent code strands the visitor on the code step with nothing to type.
+        // The page asked the same question before sending; asked again because this door is a separate
+        // POST, reachable without the page, and it is the one that writes.
+        var standing = await PublicBookingPhoneStandingLookup.ResolveAsync(userManager, phoneKey, cancellationToken);
+        if (PublicBookingPhoneStandingLookup.RefusalCode(standing) is { } refusal)
+        {
+            logger.LogWarning(
+                "Guest booking registration refused {Standing} for a number the page should have stopped "
+                + "at phone entry; no code was spent (#5403/#5520)",
+                standing);
+            return Results.Redirect(GuestFormUrl(request, refusal));
+        }
+
+        // A name is needed only to CREATE an account — a sign-in carries none, and the form sends none.
+        var firstName = string.Empty;
+        var lastName = string.Empty;
+        if (standing == PublicBookingPhoneStanding.NoAccount
+            && !PublicBookingGuestName.TrySplit(request.FullName, out firstName, out lastName))
+            return Results.Redirect(GuestFormUrl(request, "booking.guest_name_required"));
 
         // #6212 — the slot facts CreateBookingCommand needs, re-read here rather than trusted from
         // whatever the visitor's browser last saw: this is a SEPARATE request from the page's own load,
@@ -104,24 +122,23 @@ public static class PublicBookingGuestRegisterEndpoints
         var displayName = $"{firstName} {lastName}";
 
         var user = await userManager.FindByNameAsync(confirmedPhone.Value);
+        if (user is null && standing != PublicBookingPhoneStanding.NoAccount)
+        {
+            // The keyed account resolved above is gone (deleted mid-flow). There is no name to create a
+            // replacement with, and minting one unasked is not what this visitor came to do.
+            return Results.Redirect(GuestFormUrl(request, "create_failed"));
+        }
+
         if (user is null)
         {
-            // Same conflict question every phone-keyed create door asks (#5403/#5552) — an account that
-            // predates #5135 holds this number in PhoneNumber under an email-shaped UserName and is
-            // invisible to FindByNameAsync above; without this a second, empty account would be minted
-            // for a number somebody already has.
-            var conflicting = await AccountPhoneConflictLookup
-                .FindAsync(userManager, confirmedPhone, excluding: null, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (conflicting is not null)
-            {
-                logger.LogWarning(
-                    "Guest booking registration proved a number already held by account {AccountId} "
-                    + "(confirmed: {Confirmed}); refusing to create a second account (#5403)",
-                    conflicting.AccountId, conflicting.Confirmed);
+            // The #5403/#5552 conflict question was answered by the standing check above, BEFORE the code
+            // was spent — that is the answer a visitor sees. Asked once more here, at the write, because
+            // this is the line that would mint a second holder: only a holder appearing in between can
+            // trip it. A keyed account created in between (two tabs) is refused by Identity's unique
+            // NormalizedUserName in CreateAsync below instead.
+            if (await AccountPhoneConflictLookup.FindAsync(userManager, confirmedPhone, excluding: null, cancellationToken)
+                    .ConfigureAwait(false) is not null)
                 return Results.Redirect(GuestFormUrl(request, "phone_held_by_another_sign_in"));
-            }
 
             user = FlowOSUser.CreatePlatformUser(confirmedPhone, email, AttributionCookie.Resolve(ctx));
             // TRUE — the code just verified above proved it; there is no other way to reach this line.

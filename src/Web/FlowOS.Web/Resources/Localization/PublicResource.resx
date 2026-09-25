@@ -1159,7 +1159,16 @@ If you didn't create this account, you can ignore this message.</value>
     <value>We could not create your account. Please try again.</value>
   </data>
   <data name="Booking.Guest.Error.PhoneHeldElsewhere" xml:space="preserve">
-    <value>This number already belongs to an account. Sign in instead.</value>
+    <value>This number belongs to an account that signs in with email. Sign in with your email and password to book this class.</value>
+  </data>
+  <data name="Booking.Guest.SignInCodeSentTo" xml:space="preserve">
+    <value>This number has an account. We sent a sign-in code to {0}.</value>
+  </data>
+  <data name="Booking.Guest.Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Booking.Guest.Error.PhoneSplit" xml:space="preserve">
+    <value>This number belongs to two accounts, so we can't choose which one to sign you into. Sign in to see how to fix it.</value>
   </data>
   <data name="PractitionerPublic.NotFoundPageTitle" xml:space="preserve">
     <value>Not found — FlowOS</value>
