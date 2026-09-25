@@ -43,6 +43,7 @@
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ActiveFacetState Facets
+@inject ShellDockState Dock
 @inject IJSRuntime JS
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Student.IFollowClient FollowClient
@@ -2484,6 +2485,11 @@
         _sendPresetClient = null;
         _wlJoinOpen = false;
         _enrolPresetClient = null;
+
+        // #6198 — every sibling detail sheet above is now closed, so no sheet's dock keys (e.g.
+        // EventDetail's «Редагувати»/«Додати учасника») should still be showing. ShellDockState.ExitOwnedFamily
+        // is the backstop for exactly this family-of-sheets-on-one-route shape (see its own doc comment).
+        Dock.ExitOwnedFamily();
     }
 
     // Shared «done» for the three create-menu sheets (#2964): the detail pane closes and the active group

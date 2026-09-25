@@ -67,6 +67,52 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Equal("Olena Focus", cut.Find(".ev-hero-title").TextContent.Trim());
     }
 
+    // #6198 — switching feed groups while EventDetail is open left its dock keys («Редагувати»,
+    // «Додати учасника») showing on the group switched TO, because ExitIfForeign compares only the
+    // ROUTE (CurrentPath()) and a group switch never changes it — /me/feed stays /me/feed. EventDetail's
+    // own Dispose is supposed to Dock.Exit(), but the owning page now backstops it explicitly
+    // (FeedPage.ClearSelection → ShellDockState.ExitOwnedFamily) since a per-sheet Dispose is not the
+    // only way this page's detail pane can close. Repro: open the item (dock now shows EventDetail's
+    // keys), switch to the ring's next group WITHOUT touching «Назад» first, assert nothing survives.
+    [Fact]
+    public void SwitchingFeedGroup_WhileEventDetailOpen_ClearsItsDockKeys()
+    {
+        var slotId = Guid.NewGuid();
+        Services.AddScoped<IActiveFeedStore>(_ => new SlotAndEmptyGroupFeedStore(slotId));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient>(_ => new FakeEventDetailClient());
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => new NullAttendanceAdminClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.Find(".fc-open").Click();
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-shell")));
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+
+        // The ring's own "next" peek moves the active group — the same gesture a tab tap drives, and the
+        // one the live report (#6198) used, without ever tapping EventDetail's own «Назад» first.
+        cut.Find(".fr-peek.fr-next").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindComponents<FlowOS.Web.Components.Shared.EventDetail>());
+            Assert.Null(dock.Current);
+        });
+    }
+
     // #2004 — the pane-vs-sheet decision is the layout law in CSS (FlowMasterDetail Sheet mode), never a
     // C# if(IsMobile) branch: the feed always renders the `.fmd--sheet` master-detail wrapper.
     [Fact]
@@ -898,6 +944,32 @@ public sealed class FeedPageTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([MakeItem()])),
+        ]);
+
+        private TestEventItem MakeItem() =>
+            new(slotId, "Yoga Flow", DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
+                "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null);
+    }
+
+    // #6198 — a second, unrelated, always-empty group so the dock-leak regression above has somewhere
+    // to switch TO. Its own content is irrelevant; the point is that it is a DIFFERENT group on the
+    // SAME route, which is exactly the shape ExitIfForeign's path-only comparison cannot see.
+    private sealed class SlotAndEmptyGroupFeedStore(Guid slotId) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([MakeItem()]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([MakeItem()])),
+            new FeedGroup("test-second", "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
         ]);
 
         private TestEventItem MakeItem() =>
