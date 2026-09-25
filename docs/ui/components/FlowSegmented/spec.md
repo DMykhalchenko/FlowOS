@@ -34,7 +34,7 @@ Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides 
 
 ## Composition
 
-- **Composed by:** the **recurrence picker** (Тиждень/Місяць, §4a), the feed's **period scope** «Сьогодні · Тиждень · Усе» (`FlowFeedToolbar`, #6172), view toggles, binary mode switches. Distinct from **Tabs** (§2: underline moves between tabs — arguably the same primitive; see below).
+- **Composed by:** the **recurrence picker** (Тиждень/Місяць, §4a), the feed's **period scope** «Сьогодні · Тиждень · Усе» (`FlowFeedToolbar`, #6172), a cell's **sub-view axis** (`FlowFeedToolbar`, component-canon §6a-subview, #6267), view toggles, binary mode switches. Distinct from **Tabs** (§2: underline moves between tabs — arguably the same primitive; see below).
 
 ## Discrepancies / backlog
 

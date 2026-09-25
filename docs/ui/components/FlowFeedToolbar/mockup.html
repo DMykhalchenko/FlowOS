@@ -21,6 +21,12 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-2);font-size:12px;margin:
 .read-all{position:absolute;right:12px;top:2px;width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--sumi-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .read-all:hover{color:var(--sumi);background:var(--paper-2)}
 .read-all svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pkey{position:absolute;left:12px;top:2px;width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--sumi-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pkey:hover,.pkey[aria-expanded=true]{color:var(--sumi);background:var(--paper-2)}
+.pkey:focus-visible,.read-all:focus-visible,.seg button:focus-visible{outline:2px solid var(--take);outline-offset:-2px}
+.pkey svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.seg.two button{min-width:88px}
+.seg[hidden],.pkey[hidden]{display:none}
 .seg .line{position:absolute;bottom:0;left:0;width:33.333%;height:2px;background:var(--take);transform:translateX(200%);transition:transform .22s cubic-bezier(.34,1.3,.64,1)}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
@@ -40,9 +46,28 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-2);font-size:12px;margin:
 
   <div class="lbl">#6257 — the same on a cell with no period scope (Оплати 3):</div>
   <div class="ftb"><button class="read-all" type="button" aria-label="Позначити все прочитаним" title="Позначити все прочитаним"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button></div>
+
+  <div class="lbl">§6a-subview (#6267) — a cell with sub-views (Абонементи): the centre is the sub-view axis, the period collapses into a 44px key at the left. Live — tap the key, pick a period; tap «Види» (timeless) and the key leaves:</div>
+  <div class="ftb" id="sv">
+    <button class="pkey" type="button" id="pk" aria-expanded="false" aria-label="Період: Усе" title="Період: Усе"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+    <div class="seg two" role="radiogroup" aria-label="Абонементи" id="svseg"><button role="radio" aria-checked="true">Видані</button><button role="radio" aria-checked="false">Види</button><span class="line" style="width:50%;transform:none"></span></div>
+    <div class="seg" role="radiogroup" aria-label="Період" id="pseg" hidden><button role="radio" aria-checked="false">Сьогодні</button><button role="radio" aria-checked="false">Тиждень</button><button role="radio" aria-checked="true">Усе</button><span class="line" style="transform:translateX(200%)"></span></div>
+    <button class="read-all" type="button" aria-label="Позначити все прочитаним" title="Позначити все прочитаним"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
+  </div>
+
+  <div class="lbl">The same plate with the period key open — the period segmented takes the centre slot; choosing one returns to the sub-view axis:</div>
+  <div class="ftb"><button class="pkey" type="button" aria-expanded="true" aria-label="Період: Усе"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button><div class="seg" role="radiogroup" aria-label="Період"><button role="radio" aria-checked="false">Сьогодні</button><button role="radio" aria-checked="false">Тиждень</button><button role="radio" aria-checked="true">Усе</button></div></div>
+
+  <div class="lbl">On the timeless sub-view «Види» — no period key, no period filter:</div>
+  <div class="ftb"><div class="seg two" role="radiogroup" aria-label="Абонементи"><button role="radio" aria-checked="false">Видані</button><button role="radio" aria-checked="true">Види</button></div></div>
 </div>
 <script>
 const b=[...document.querySelectorAll('#seg button')],l=document.querySelector('#seg .line');
 b.forEach((x,i)=>x.onclick=()=>{b.forEach(y=>y.setAttribute('aria-checked',y===x));l.style.transform=`translateX(${i*100}%)`;});
+const pk=document.getElementById('pk'),sv=document.getElementById('svseg'),ps=document.getElementById('pseg');
+const svb=[...sv.querySelectorAll('button')],psb=[...ps.querySelectorAll('button')];
+pk.onclick=()=>{const open=pk.getAttribute('aria-expanded')!=='true';pk.setAttribute('aria-expanded',open);sv.hidden=open;ps.hidden=!open;};
+psb.forEach((x,i)=>x.onclick=()=>{psb.forEach(y=>y.setAttribute('aria-checked',y===x));ps.querySelector('.line').style.transform=`translateX(${i*100}%)`;const t='Період: '+x.textContent;pk.setAttribute('aria-label',t);pk.title=t;pk.setAttribute('aria-expanded','false');ps.hidden=true;sv.hidden=false;});
+svb.forEach((x,i)=>x.onclick=()=>{svb.forEach(y=>y.setAttribute('aria-checked',y===x));sv.querySelector('.line').style.transform=`translateX(${i*100}%)`;pk.hidden=i===1;});
 </script>
 </body></html>

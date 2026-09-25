@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/memberships/plans` — **a redirect, not a screen**. The plan forms (`/admin/memberships/plans/new`, `/admin/memberships/plans/{PlanId:guid}/edit`) are their own route — a create/edit surface is a form, and a form is not folded (page-canon §6). |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/MembershipPlansListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=membership-plans`) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/MembershipPlansListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=memberships&view=plans` since #6267; the older `?group=membership-plans` form still resolves through `FeedGroupPolicy`'s permanent alias) |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
 | **Archetype** | none — the surface is a **feed cell**, not a page |
@@ -12,7 +12,7 @@
 
 ## What this route is
 
-**Nothing renders here.** `/admin/memberships/plans` redirects to the **«Види абонементів» cell** of the Стрічка ring — the studio's sellable `MembershipPlan` catalog. Distinct from **«Абонементи»** (`/admin/memberships`, #2529), which lists memberships already *issued* to clients from a plan: a plan is the offer, a membership is one purchase of it.
+**Nothing renders here.** `/admin/memberships/plans` redirects to the **«Види» sub-view of the «Абонементи» cell** (a sibling cell «Види абонементів» until #6267 — component-canon §6a-subview) — the studio's sellable `MembershipPlan` catalog. Distinct from **«Абонементи»** (`/admin/memberships`, #2529), which lists memberships already *issued* to clients from a plan: a plan is the offer, a membership is one purchase of it.
 
 ## The cell with no time — same shape as «Товари» (#2512)
 
