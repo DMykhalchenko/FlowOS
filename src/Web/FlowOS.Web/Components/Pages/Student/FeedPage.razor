@@ -249,20 +249,34 @@
                 @* «Практики» (#2543) is the SAME cell seen by a studio: people, not events, and the same
                    PractitionerDetail. Only the dock's next-move differs (Стежити vs Запросити), which is
                    exactly what a contextual dock is for. One branch, not two. *@
-                <div class="fd" role="list" aria-label="@Localizer[_active.Role == FeedRole.Practitioners ? "Feed.GroupPractitioners" : "Feed.GroupDiscover"]" @ref="_drum">
-                    @{ var rows = Visible.OfType<PractitionerFeedItemDto>().Cast<IEventFeedItem>().ToList(); }
-                    @for (var i = 0; i < rows.Count; i++)
-                    {
-                        var item = (PractitionerFeedItemDto)rows[i];
-                        @if (DayLabel(rows, i) is { } day)
+                var rows = Visible.OfType<PractitionerFeedItemDto>().Cast<IEventFeedItem>().ToList();
+                if (rows.Count == 0 && PeriodNarrowed)
+                {
+                    @* #6198 — Discover now carries the period picker too; a narrowed period can empty it
+                       exactly like any other timeline cell (#6172's own rule, page-canon §6a/#2500/#2724). *@
+                    <div class="fd-empty">
+                        <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                            @Localizer["Feed.PeriodAll"]
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <div class="fd" role="list" aria-label="@Localizer[_active.Role == FeedRole.Practitioners ? "Feed.GroupPractitioners" : "Feed.GroupDiscover"]" @ref="_drum">
+                        @for (var i = 0; i < rows.Count; i++)
                         {
-                            <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            var item = (PractitionerFeedItemDto)rows[i];
+                            @if (DayLabel(rows, i) is { } day)
+                            {
+                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            }
+                            <div class="fd-item" role="listitem">
+                                <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                            </div>
                         }
-                        <div class="fd-item" role="listitem">
-                            <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
-                        </div>
-                    }
-                </div>
+                    </div>
+                }
             }
             else if (_active?.Role == FeedRole.Favorites)
             {
@@ -273,27 +287,42 @@
                    type-routed: a person opens PractitionerDetail, a class opens EventDetail — the generic
                    drum wires only OpenItem → EventDetail, which a person row has no slot to drill into. No
                    «зараз» marker: it leads with people, and a person is not an event in time. *@
-                <div class="fd" role="list" aria-label="@Localizer["Feed.GroupFavorites"]" @ref="_drum">
-                    @{ var rows = Visible.ToList(); }
-                    @for (var i = 0; i < rows.Count; i++)
-                    {
-                        var item = rows[i];
-                        @if (DayLabel(rows, i) is { } day)
+                var rows = Visible.ToList();
+                if (rows.Count == 0 && PeriodNarrowed)
+                {
+                    @* #6198 — the followed PEOPLE half is exempt from the period filter (DEC-108), so this
+                       fires only when the cell holds studio slots and no followed people at all, and the
+                       chosen period narrows those slots away too. *@
+                    <div class="fd-empty">
+                        <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                            @Localizer["Feed.PeriodAll"]
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <div class="fd" role="list" aria-label="@Localizer["Feed.GroupFavorites"]" @ref="_drum">
+                        @for (var i = 0; i < rows.Count; i++)
                         {
-                            <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            var item = rows[i];
+                            @if (DayLabel(rows, i) is { } day)
+                            {
+                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            }
+                            <div class="fd-item" role="listitem">
+                                @if (item is PractitionerFeedItemDto person)
+                                {
+                                    <FlowCard Item="@person" OnOpen="@(() => OpenPractitioner(person))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                                }
+                                else
+                                {
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                                }
+                            </div>
                         }
-                        <div class="fd-item" role="listitem">
-                            @if (item is PractitionerFeedItemDto person)
-                            {
-                                <FlowCard Item="@person" OnOpen="@(() => OpenPractitioner(person))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
-                            }
-                            else
-                            {
-                                <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
-                            }
-                        </div>
-                    }
-                </div>
+                    </div>
+                }
             }
             else if (_active?.Role == FeedRole.Spaces)
             {
@@ -1507,7 +1536,16 @@
     // narrower 3-role allowlist this used to carry (#6140/#6172) disagreed with that split for 16 roles —
     // Slots and Bookings confirmed live — so this now calls the shared rule instead of a second, hand-kept
     // list. See FlowFeedToolbar/spec.md → HasTimelineAxis.
-    private bool HasTimelineAxis => _active is { } active && FeedDayMarkerRule.HasTimelineAxis(active.Role);
+    //
+    // #6198 (owner ruling) — Discover and Favorites are a THIRD category, added on top of that split
+    // rather than folded into it: their cell ORDER is still a relationship, not a clock (they stay in
+    // FeedDayMarkerRule's Timeless set — day-dividers correctly never apply), but each ROW can still
+    // carry an optional real occurrence (a practitioner's next class — PractitionerFeedItemDto.FeedTime/
+    // HasTime), which the picker narrows by exactly like any other cell's FeedTime. See
+    // FlowFeedToolbar/spec.md → #6198 and docs/ui/pages/me/feed/spec.md → *Обране* for why Favorites'
+    // followed-PEOPLE rows are then exempted from that same filter in Visible, below.
+    private bool HasTimelineAxis => _active is { } active &&
+        (FeedDayMarkerRule.HasTimelineAxis(active.Role) || active.Role is FeedRole.Discover or FeedRole.Favorites);
 
     // A text filter (the header search's ?q=) reads the cell's WHOLE window, because that is what the
     // search counted over (CrossFeedSearch knows nothing about a visitor's period): a hit it promised must
@@ -1535,7 +1573,14 @@
             {
                 var now = DateTimeOffset.UtcNow;
                 var endOfToday = StudioTime.EndOfDayExclusive(StudioTime.Today);
-                rows = rows.Where(i => FeedFilter.InPeriod(i, _period, now, endOfToday));
+                // #6198 (DEC-108) — on «Обране» the followed PEOPLE always render, period or not; only
+                // the followed studios' slot cards below them are narrowed. A person row here IS a
+                // PractitionerFeedItemDto (FollowedPeopleAsync, same shape Discover uses) — Discover's
+                // own PractitionerFeedItemDto rows are NOT exempt, so this checks the active role, not
+                // the item's type alone.
+                rows = rows.Where(i =>
+                    (_active?.Role == FeedRole.Favorites && i is PractitionerFeedItemDto) ||
+                    FeedFilter.InPeriod(i, _period, now, endOfToday));
             }
 
             return [.. rows];
@@ -1994,10 +2039,14 @@
     // and not from the scroll position.
     private int? NowBoundaryIndex(IReadOnlyList<IEventFeedItem> rows)
     {
-        // #6172 — a narrowed period already drops every past row from `rows` (Visible, above), so the
-        // boundary computed below would find none and land the marker at the list's own end instead
-        // of vanishing — the spec calls for suppressing it outright, not relocating it.
-        if (_nowItemId is null || rows.Count == 0 || Searching || PeriodNarrowed)
+        // #6198 (owner ruling) — retired outright on any cell the period picker already covers, not
+        // only while narrowed: with the picker's default «Усе» segment the two controls used to render
+        // together (PeriodNarrowed alone gated this), which is exactly the redundancy #6198 was filed
+        // about. HasTimelineAxis is now the whole gate; a narrowed period would in any case have already
+        // dropped every past row from `rows` (Visible, above), so the boundary below would find none and
+        // land the marker at the list's own end instead of vanishing — moot now, but the reasoning still
+        // holds for why suppressing outright is right rather than relocating.
+        if (_nowItemId is null || rows.Count == 0 || Searching || HasTimelineAxis)
             return null;
         var now = DateTimeOffset.UtcNow;
         return NowAxisDescending(rows)

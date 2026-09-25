@@ -273,15 +273,15 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Single(_feedFocus.Invocations["centreNow"].Single().Arguments);
     }
 
-    // #6172 — the period scope lives only on a cell with a «зараз» axis (HasTimelineAxis), matching
-    // exactly the set FeedNowMarker (#5941) already covers. Elsewhere the plate is there and EMPTY (owner,
-    // 2026-09-24) — not an inert control.
+    // #6172 — the period scope lives only on a cell with a «зараз» axis (HasTimelineAxis). Elsewhere the
+    // plate is there and EMPTY (owner, 2026-09-24) — not an inert control.
+    // #6198 — Discover and Favorites now DO carry the picker (see PeriodScope_IsOffered_OnFavorites/
+    // Discover below), so this test moved off Favorites onto NewStudents — still genuinely axis-less
+    // (relationship order, no per-row occurrence to narrow by at all, unlike Discover/Favorites' rows).
     [Fact]
     public void PeriodScope_IsAbsent_OnACellWithNoTimelineAxis_ButThePlateStays()
     {
-        // Favorites is a relationship feed (person-first) — no «зараз» axis (FeedPageTests.
-        // MixedFavoritesFeedStore's own comment: "It is a relationship cell, not a time axis").
-        Services.AddScoped<IActiveFeedStore>(_ => new MixedFavoritesFeedStore());
+        Services.AddScoped<IActiveFeedStore>(_ => new TwoNewStudentsFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
@@ -333,11 +333,70 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count));
     }
 
-    // #6172 — «Тиждень» looks FORWARD from «зараз»: every row at/behind it leaves (the old ShowPast=false
-    // half), rows past a week ahead leave too, and FeedNowMarker is suppressed entirely rather than
-    // relocated to the list's new end (NowBoundaryIndex). The choice is persisted by name.
+    // #6198 (owner ruling) — Discover now carries the picker too, filtered by each practitioner's own
+    // next class (PractitionerFeedItemDto.FeedTime/HasTime), not by day-grouping: a practitioner whose
+    // next class falls outside the chosen window drops out exactly like any other timeline row — unlike
+    // Favorites (below), which exempts its followed-PEOPLE rows from this same filter.
     [Fact]
-    public void ChoosingWeek_RemovesPastRows_AndSuppressesTheNowMarker()
+    public void PeriodScope_IsOffered_OnDiscover_AndNarrowsByEachPractitionersNextClass()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new DiscoverPeriodFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        // #2696 — with an upcoming class the essence line is the CLASS title, not the teacher's name
+        // (the InstructorName sub-line is null for exactly this case), so the row is found by its class.
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count));
+        Assert.Contains("Ранкова", cut.Markup);
+        Assert.Contains("Виїзна", cut.Markup);
+
+        cut.FindAll(".ftb .seg-item")[1].Click(); // «Тиждень»
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Виїзна", cut.Markup));
+        Assert.Contains("Ранкова", cut.Markup);
+    }
+
+    // #6198 (owner ruling) / DEC-108 — «Обране»'s followed PEOPLE never leave, period or not (#2820: a
+    // followed person always renders, even class-less); only the followed studios' slot cards are
+    // narrowed by the picker.
+    [Fact]
+    public void PeriodScope_IsOffered_OnFavorites_ButNeverHidesTheFollowedPeople()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new FavoritesPeriodFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count));
+        Assert.Contains("Followed Person", cut.Markup);
+        Assert.Contains("Distant Studio Class", cut.Markup);
+
+        cut.FindAll(".ftb .seg-item")[1].Click(); // «Тиждень»
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Distant Studio Class", cut.Markup));
+        Assert.Contains("Followed Person", cut.Markup);
+    }
+
+    // #6172 — «Тиждень» looks FORWARD from «зараз»: every row at/behind it leaves (the old ShowPast=false
+    // half), rows past a week ahead leave too. The choice is persisted by name.
+    // #6198 (owner ruling) — FeedNowMarker is now retired on this cell UNCONDITIONALLY, the moment it
+    // carries the picker — not only once the period is narrowed (before #6198 the marker and the
+    // picker's default «Усе» rendered together, which is exactly the redundancy #6198 was filed about).
+    [Fact]
+    public void ChoosingWeek_RemovesPastRows_AndTheNowMarkerIsAlreadyRetired()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -354,7 +413,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fd-item").Count));
-        Assert.Single(cut.FindAll(".fd-now"));
+        Assert.Empty(cut.FindAll(".fd-now"));
 
         cut.FindAll(".ftb .seg-item")[1].Click();
 
@@ -678,10 +737,14 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fc-past-label"));
     }
 
-    // #5941 — «зараз» is a property of the content, so the persistent marker is a child of the list, ahead
-    // of the first row that is already behind now. Here the only row is finished, so it opens the list.
+    // #5941 shipped the persistent marker for exactly the 3 roles that ever reach FeedPage's generic
+    // drum branch — Student/Teacher/Host, the only ones with no dedicated render branch of their own.
+    // #6198 (owner ruling) retires it there too: all three have always carried the period picker
+    // (HasTimelineAxis), so the separator is now unconditionally suppressed — the `data-fd-now`
+    // ATTRIBUTE (feed-focus.js's scroll target) stays, since it is a separate, invisible mechanism
+    // #6198 does not touch.
     [Fact]
-    public void ActualFeed_CarriesAPersistentNowMarker_AtTheBoundary()
+    public void ActualFeed_CarriesNoNowMarkerSeparator_ButKeepsTheScrollFocusAttribute()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new ActualWithPastFeedStore(FeedRole.Host));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -699,9 +762,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
-        var children = cut.Find(".fd").Children.ToList();
-        Assert.Single(cut.FindAll(".fd .fd-now"));
-        Assert.True(children[0].ClassList.Contains("fd-now"));
+        Assert.Empty(cut.FindAll(".fd .fd-now"));
+        Assert.Equal("true", cut.Find(".fd .fd-item").GetAttribute("data-fd-now"));
     }
 
     private sealed class EmptyCreatorFeedStore : IActiveFeedStore
@@ -923,6 +985,73 @@ public sealed class FeedPageTests : FlowOSTestContext
             new TestEventItem(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
                 "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
         ];
+    }
+
+    // #6198 — Discover's own picker narrows by each practitioner's NEXT CLASS: one inside «Тиждень», one
+    // ten days out (outside it), nothing exempted (unlike Favorites, below).
+    private sealed class DiscoverPeriodFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover,
+                    (_, _) => Task.FromResult(Items())),
+            ]);
+
+        private static IReadOnlyList<IEventFeedItem> Items()
+        {
+            var now = DateTimeOffset.UtcNow;
+            return
+            [
+                new PractitionerFeedItemDto(
+                    Guid.NewGuid(), "Soon Teacher", AvatarRef: null, Disciplines: ["Hatha"], Element: null, City: "Київ",
+                    Classes: [new PractitionerClassDto(Guid.NewGuid(), "Ранкова", now.AddHours(3), now.AddHours(4), "Studio A", 10, 2)],
+                    ProfileCreatedUtc: now.AddDays(-30), SubLine: null),
+                new PractitionerFeedItemDto(
+                    Guid.NewGuid(), "Distant Teacher", AvatarRef: null, Disciplines: ["Vinyasa"], Element: null, City: "Львів",
+                    Classes: [new PractitionerClassDto(Guid.NewGuid(), "Виїзна", now.AddDays(10), now.AddDays(10).AddHours(1), "Studio B", 10, 1)],
+                    ProfileCreatedUtc: now.AddDays(-30), SubLine: null),
+            ];
+        }
+    }
+
+    // #6198 / DEC-108 — «Обране»'s picker narrows only the followed studio's slot card (ten days out,
+    // outside «Тиждень»); the followed PERSON with no class must survive the same narrowing.
+    private sealed class FavoritesPeriodFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites,
+                    (_, _) => Task.FromResult(Items())),
+            ]);
+
+        private static IReadOnlyList<IEventFeedItem> Items()
+        {
+            var now = DateTimeOffset.UtcNow;
+            return
+            [
+                new PractitionerFeedItemDto(
+                    Guid.NewGuid(), "Followed Person", AvatarRef: null, Disciplines: ["Hatha"], Element: null,
+                    City: "Київ", Classes: [], ProfileCreatedUtc: now.AddDays(-30), SubLine: "Поки без занять"),
+                new TestEventItem(Guid.NewGuid(), "Distant Studio Class", now.AddDays(10), now.AddDays(10).AddHours(1),
+                    "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
+            ];
+        }
     }
 
     // #2820 — Обране is a MIXED, person-first cell: the followed PEOPLE (person cards, even class-less)
