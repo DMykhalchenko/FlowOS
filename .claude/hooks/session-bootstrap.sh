@@ -66,7 +66,7 @@ fi
 #    coordinating and received nothing — and, because the daemon allows one watch per session
 #    name, the orphan also refused the agent's own readable watch (#2504, observed).
 #    So: an existing watch is never good news here. It is a lock to take over.
-watch_recipe="start ONE persistent Monitor task running 'flowos msg watch' (Monitor tool, persistent: true) so its lines arrive as notifications you actually see. Do NOT wrap it in a supervisor restart loop and do NOT nohup it: the daemon refuses a second watch per session, so a loop just spins on 'already running', and a detached watch is a watch nobody reads. See CLAUDE.md → Coordination watch."
+watch_recipe="start ONE Monitor task running 'flowos msg watch' (Monitor tool, timeout_ms: 1800000) so its lines arrive as notifications you actually see. A Monitor is never persistent: it is killed after at most 30 minutes, so on its expiry notice start the same single Monitor again, or the watch goes deaf. Do NOT wrap it in a supervisor restart loop and do NOT nohup it: the daemon refuses a second watch per session, so a loop just spins on 'already running', and a detached watch is a watch nobody reads. See CLAUDE.md → Coordination watch."
 
 # Ownership test. A watch this agent can read is one it spawned itself (Monitor task), so it
 # descends from the very `claude` process that is running this hook. A watch left by an earlier
