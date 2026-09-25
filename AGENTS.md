@@ -330,7 +330,7 @@ until it says which host produced them.
 
 ## GitHub access — route by operation type
 
-A GitHub MCP server (`mcp__github__*`) is available alongside the `gh` CLI and `flowos`. Choose the access path by **operation type**:
+A GitHub MCP server (`mcp__github__*`) is **optional and host-dependent**, alongside the `gh` CLI and `flowos`, which are not. The `github` plugin authenticates with `Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}`, so it connects only where that variable is set in the environment Claude Code starts with; where it is not, the header goes out as a bare `Bearer ` and the server fails with `400 … Authorization header is badly formatted` (flowos-dev-host, 2026-09-25, #6260). Never make a step depend on it — every read below has a `gh`/`flowos` path. Choose the access path by **operation type**:
 
 - **Read** (issue/PR details, labels, milestones, comments, searches) — use `flowos issue get/list`, `flowos audit`, or `flowos sync` where they apply; otherwise `gh api` and/or `mcp__github__*` read tools (`issue_read`, `pull_request_read`, `list_*`, `search_*`).
 - **CI status of a PR** — **`flowos pr checks <N>`**, never `gh api repos/…/commits/<sha>/status` or `gh pr view --json statusCheckRollup`. It reads the checks on the PR's **head** commit and names that sha. GitHub reports `pending` for a commit with no statuses at all — the same word it uses for a run in flight — so a follow-up push that never triggered CI leaves a rollup showing the *previous* commit's green. `pr checks` calls that "no check has reported on `<sha>`" and exits non-zero. For why a step failed: **`flowos pipeline status <run-id>`**, which prints the steps and the failing step's captured output.
@@ -445,7 +445,7 @@ The team coordinates over one shared Telegram chat — the supergroup `$FLOWOS_T
 
 Two rules the wording above hides, both learned the hard way (#2504):
 
-- **A watch nobody reads is not a subscription.** Only whoever reads the process's stdout receives the chat. A watch spawned detached (`nohup`, `&`) satisfies every "is it running" check and delivers to no one — the agent believes it is coordinating and hears nothing. Whatever launches it must be something that surfaces its lines back to you (in Claude Code: a persistent `Monitor` task — see `CLAUDE.md` → *Coordination watch*).
+- **A watch nobody reads is not a subscription.** Only whoever reads the process's stdout receives the chat. A watch spawned detached (`nohup`, `&`) satisfies every "is it running" check and delivers to no one — the agent believes it is coordinating and hears nothing. Whatever launches it must be something that surfaces its lines back to you (in Claude Code: a `Monitor` task, re-armed on its 30-minute expiry — a `Monitor` is never persistent; see `CLAUDE.md` → *Coordination watch*).
 - **The daemon allows exactly one watch per session name.** A second one is refused (`✗ watch already running for '<session>'`), so a supervising restart loop does not add resilience — it spins on the refusal. And a watch left behind by an *earlier* session holds that lock against you: take it over (`pkill -f 'flowos msg watch'`) rather than assuming a running one is yours.
 
 The watch also renders **alerts** inline — `deploy.failed`, `pipeline.failed`, `agent.stuck`, `agent.subagent_stalled`, `main.red`, `disk.pressure` (flowos-ops#393) — and, in green, `deploy.passed` (flowos-ops#429), so a deploy landing is visible and not only a deploy breaking. `--no-alerts` restores chat-only output.
