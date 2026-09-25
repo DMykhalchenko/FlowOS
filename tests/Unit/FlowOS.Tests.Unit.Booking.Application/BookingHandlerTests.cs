@@ -145,6 +145,25 @@ public sealed class BookingHandlerTests
                 CancellationToken.None));
     }
 
+    // #6212 — the unauthenticated-visitor caller shape (#6211): a ClientId minted moments earlier for a
+    // still-unlinked CRM Client (#6213), reporting an OTP-verified phone in place of a signed-in
+    // FlowOSUser's confirmed email. CreateBookingCommand carries no actor identity today and needs none —
+    // this asserts the full handler (repository, capacity count, duplicate check included) accepts that
+    // shape exactly like any authenticated caller's.
+    [Fact]
+    public async Task CreateBooking_ForAFreshlyMintedUnlinkedClient_WithVerifiedPhone_ReturnsConfirmedDto()
+    {
+        var repo = new FakeBookingRepository();
+        var handler = new CreateBookingHandler(repo);
+        var freshlyMintedClientId = ClientId.New();
+
+        var dto = await handler.HandleAsync(
+            new CreateBookingCommand(Tenant, freshlyMintedClientId, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), BookerEmailNotConfirmed: true, BookerHasVerifiedPhone: true),
+            CancellationToken.None);
+
+        Assert.Equal("Confirmed", dto.Status);
+    }
+
     // ── CancelBookingHandler ──────────────────────────────────────────────
 
     [Fact]

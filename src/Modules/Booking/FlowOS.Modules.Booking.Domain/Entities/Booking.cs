@@ -171,6 +171,10 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // keeps today's behaviour exactly. It is a separate fact from `bookerPhoneNotConfirmed`, which folds
     // in the host's opt-in switch and is therefore false both for a verified phone AND for a gate that is
     // switched off — it cannot answer "is this number proven", only "must I refuse for it".
+    // #6212 — `clientId` carries no PlatformActorId precondition: this aggregate never reads or requires
+    // one, so a Subject built from a brand-new, still-unlinked CRM Client (#6213) is exactly as valid a
+    // caller here as one built from a Client already linked to a signed-in PlatformActor. Whether the Client
+    // is linked is a CRM-module fact this aggregate has no way to observe.
     public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false, bool bookerHasVerifiedPhone = false)
     {
         if (tenantSuspended)

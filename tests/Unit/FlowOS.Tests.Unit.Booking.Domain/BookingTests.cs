@@ -527,6 +527,55 @@ public sealed class BookingTests
         Assert.Equal(BookingSubjectKind.Client, booking.Subject.Kind);
     }
 
+    // #6212 — the unauthenticated-visitor caller shape (#6211): Create() takes a bare ClientId and never a
+    // PlatformActorId, so it already accepts a Subject built from a Client this same flow just minted as
+    // CRM-only/unlinked (#6213) — the aggregate has no way to observe LinkedActorId at all. This locks that
+    // in as the caller shape the new flow actually uses: OTP-verified phone in place of a signed-in
+    // FlowOSUser's confirmed email (the #5317 escape), and the same capacity/duplicate invariants applied
+    // through Confirm exactly as for any authenticated caller.
+    [Fact]
+    public void Create_ForAFreshlyMintedUnlinkedClient_WithVerifiedPhoneInPlaceOfConfirmedEmail_CreatesTheBooking()
+    {
+        var freshlyMintedClientId = ClientId.New();
+
+        var booking = BookingAggregate.Create(
+            TenantId.New(), freshlyMintedClientId, SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
+            bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: true);
+
+        Assert.Equal(BookingSubjectKind.Client, booking.Subject.Kind);
+        Assert.Equal(freshlyMintedClientId, booking.ClientId);
+
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        Assert.Equal(BookingStatus.Confirmed, booking.Status);
+    }
+
+    // Control for the test above: the same caller shape must still observe capacity and duplicate-booking
+    // exactly as an authenticated caller would — nothing about an unlinked Client's Subject loosens either
+    // guard.
+    [Fact]
+    public void Create_ForAFreshlyMintedUnlinkedClient_StillRefusesOnNoCapacityOrDuplicateBooking()
+    {
+        var noCapacity = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
+            bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: true);
+        var noCapacityEx = Assert.Throws<InvalidOperationException>(
+            () => noCapacity.Confirm(remainingCapacity: 0, duplicateActiveBooking: false));
+        Assert.Equal("booking.class_is_full", noCapacityEx.Message);
+
+        var duplicate = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
+            bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: true);
+        var duplicateEx = Assert.Throws<InvalidOperationException>(
+            () => duplicate.Confirm(remainingCapacity: 1, duplicateActiveBooking: true));
+        Assert.Equal("booking.duplicate_active_booking", duplicateEx.Message);
+    }
+
     // DEC-119/#5158 — the venue-less counterpart. No tenant, no CRM client: the aggregate must accept
     // a PlatformActorId subject with a null tenant, and its own TenantId/ClientId legacy accessors —
     // reachable only by code that has not been updated for the venue-less case — must throw rather
