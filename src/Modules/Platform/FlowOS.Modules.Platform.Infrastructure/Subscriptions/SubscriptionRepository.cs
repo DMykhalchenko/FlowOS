@@ -11,14 +11,23 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
     private readonly PlatformDbContext _db;
     public SubscriptionRepository(PlatformDbContext db) => _db = db;
 
+    // #6243 — every load brings two owned collections, AcceptedTerms and Invoices, and SINGLE query is a
+    // deliberate choice for them, not EF's default by omission. The join returns AcceptedTerms x Invoices
+    // rows per subscription — two documents per contract times one invoice per bank-transfer period —
+    // which stays in the low hundreds even for a subscriber invoiced monthly for years.
+    // What a split load would cost instead is the snapshot: this is the money aggregate, it carries no
+    // row version, and a settlement confirmed between the split statements could hand a caller a
+    // subscription whose Status predates the invoice it is looking at.
+    private IQueryable<Subscription> Aggregates => _db.Subscriptions.AsSingleQuery();
+
     // Query by the subject's components, not by VO equality: EF translates the two comparisons to the
     // subject_kind/subject_id columns backed by uq_subscriptions_subject.
     public Task<Subscription?> FindBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
-        => _db.Subscriptions.FirstOrDefaultAsync(
+        => Aggregates.FirstOrDefaultAsync(
             s => s.Subject.Kind == subject.Kind && s.Subject.Id == subject.Id, cancellationToken);
 
     public async Task<IReadOnlyList<Subscription>> FindDueForChargeAsync(DateTimeOffset now, CancellationToken cancellationToken)
-        => await _db.Subscriptions
+        => await Aggregates
             .Where(s => s.ChargeInitiatedAt == null
                 // #5985/DEC-140 — an operator-held row is never swept, reversible-hold shape: excluded here,
                 // not by clearing NextChargeAt (Subscription.StopDunning's own comment explains why).
@@ -29,7 +38,7 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<Subscription>> FindStuckInFlightAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
-        => await _db.Subscriptions
+        => await Aggregates
             .Where(s => s.ChargeInitiatedAt != null && s.ChargeInitiatedAt <= cutoff)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
@@ -38,7 +47,7 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
     // is never lapsed out from under its callback; the ChargeInitiatedAt == null clause states that invariant
     // explicitly. The per-item handler re-checks the same predicate after re-load to close the query→apply gap.
     public async Task<IReadOnlyList<Subscription>> FindTrialsToExpireAsync(DateTimeOffset now, CancellationToken cancellationToken)
-        => await _db.Subscriptions
+        => await Aggregates
             .Where(s => s.Status == SubscriptionStatus.Trialing
                 && s.TrialEndsAt <= now
                 && s.PaymentMethodId == null
@@ -46,7 +55,7 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<Subscription>> FindDueForCancellationAsync(DateTimeOffset now, CancellationToken cancellationToken)
-        => await _db.Subscriptions
+        => await Aggregates
             .Where(s => s.CancelRequested
                 && ((s.Status == SubscriptionStatus.Trialing && s.TrialEndsAt <= now)
                     || (s.Status == SubscriptionStatus.Active && s.CurrentPeriodEndsAt <= now)))
@@ -55,7 +64,7 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
     // Newest first (StartedAt) so a freshly created subscription is at the top of the operator ledger; the page
     // re-groups by discount for display, which is a presentation choice and not this port's business.
     public async Task<IReadOnlyList<Subscription>> ListAllAsync(int limit, CancellationToken cancellationToken)
-        => await _db.Subscriptions
+        => await Aggregates
             .OrderByDescending(s => s.StartedAt)
             .Take(limit)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
