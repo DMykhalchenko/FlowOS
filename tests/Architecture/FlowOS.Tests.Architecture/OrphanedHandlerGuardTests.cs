@@ -230,12 +230,8 @@ public sealed class OrphanedHandlerGuardTests
         // SetSignerIdentityFor*Async, reached from the new «Особа, що підписує» section on
         // SubscriptionSettingsBody. Removed from this list — it has a real caller now.
 
-        // #6213 built ResolveOrCreateUnlinkedClientHandler ahead of its caller, deliberately: it is the
-        // checkbox-OFF CRM command #6215 (the public booking form's Web-layer orchestration, blocked on
-        // this Task per its own Cmd Scope note "Depends on Tasks A/B/C's commands existing") will call
-        // once the unauthenticated booking form itself is built. Same shape as StartSigningSessionHandler/
-        // SetSignerIdentityHandler above — command layer landed first, UI/orchestration wiring follows.
-        ["ResolveOrCreateUnlinkedClientHandler"] = "#6215 — public booking form's Web orchestration, not yet built",
+        // #6213's ResolveOrCreateUnlinkedClientHandler — removed from this list by #6215, which built the
+        // checkbox-OFF caller (BookingPage.razor's VerifyAndBookGuestAsync).
     };
 
     [Fact]

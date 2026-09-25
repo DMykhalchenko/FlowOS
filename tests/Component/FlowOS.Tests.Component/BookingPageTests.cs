@@ -17,6 +17,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Booking;
@@ -102,6 +103,14 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped<IPaymentPayerResolver>(_ => new PaymentPayerResolver(clients));
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
         Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
+        // #6215 — the guest booking form's own commands. Never exercised by a test that doesn't click
+        // "Send code" or submit the OTP step, but @inject resolves every property at component creation
+        // regardless of which BookState renders, so every render needs these registered.
+        Services.AddScoped(sp => new ResolveOrCreateUnlinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+        Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(
+            Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<ISmsSender>()));
+        Services.AddScoped(_ => new VerifyPhoneVerificationCodeHandler(
+            Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<IAccountPhoneConfirmation>()));
 
         Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));
         Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
@@ -202,12 +211,12 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.DoesNotContain("/account/sign-in", nav.Uri);
     }
 
-    // A genuinely bookable slot still requires sign-in — #3794 only moves WHERE that wall sits, not
-    // whether it exists. #5030 — it must not navigate an anonymous visitor away sight-unseen: the visitor
-    // keeps the thread they clicked (class name + price + seats stay on screen) and is offered a sign-in
-    // link whose returnUrl round-trips back to this exact slot, same as [Authorize] used to.
+    // #6215 — a genuinely bookable slot no longer requires sign-in at all: #3794's account requirement is
+    // gone, replaced by the guest form (phone/name/email + registration checkbox). #5030's own point still
+    // holds — the visitor keeps the thread they clicked (class name + price + seats stay on screen) — and
+    // an existing account is still one click away via the escape-hatch link at the bottom of the form.
     [Fact]
-    public void AnonymousVisitor_BookableSlot_SeesClassContextAndPriceInsteadOfBeingRedirected()
+    public void AnonymousVisitor_BookableSlot_SeesClassContextAndGuestForm()
     {
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
@@ -219,10 +228,55 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains(PublicPriceDisplay.Format(FullPriceKopecks), cut.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("/account/sign-in", nav.Uri);
 
-        var signInLink = cut.Find("a.bk-confirm-btn");
+        // The registration checkbox defaults ON (#6211's own acceptance criterion).
+        var checkbox = cut.Find(".bk-guest-register input[type=checkbox]");
+        Assert.True(checkbox.HasAttribute("checked"));
+
+        // Sign-in survives as an opt-in escape hatch, not the only path.
+        var signInLink = cut.Find(".bk-guest-signin-hint a");
         var href = signInLink.GetAttribute("href");
         Assert.Contains("/account/sign-in", href, StringComparison.Ordinal);
         Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
+    }
+
+    // #6215 — the split validated in PublicBookingGuestNameTests must actually block "Send code": a
+    // single-word name must not reach PublicBookingPhoneOtpChannel.SendAsync at all, since that call
+    // needs live Identity infrastructure (UserManager, the Telegram ports) this fixture does not stand
+    // up — proof that it was never reached is proof the guard ran BEFORE it, not merely alongside it.
+    [Fact]
+    public void GuestForm_SingleWordName_RefusesBeforeSendingTheCode()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+
+        cut.Find("input[name=phone]").Change("+380671234567");
+        cut.Find("input[name=fullname]").Change("Ada");
+        cut.Find(".bk-guest-form .bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Enter your first and last name", cut.Markup, StringComparison.Ordinal));
+        // Still on phase 1 — no OTP field rendered, since the code was never sent.
+        Assert.Empty(cut.FindAll("input[name=Code], input[name=code]"));
+    }
+
+    // Same guard, the other required field: an unparsable phone must not reach the send call either.
+    [Fact]
+    public void GuestForm_InvalidPhone_RefusesBeforeSendingTheCode()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+
+        cut.Find("input[name=phone]").Change("not-a-phone");
+        cut.Find("input[name=fullname]").Change("Ada Lovelace");
+        cut.Find(".bk-guest-form .bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Enter a valid phone number", cut.Markup, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll("input[name=Code], input[name=code]"));
     }
 
     // #5446 — the class's own description, full text and unclamped (unlike the classes-listing card):
@@ -493,6 +547,14 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped<IPaymentPayerResolver>(_ => new PaymentPayerResolver(clients));
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
         Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup>(_ => new FixedLinkedClientCommandLookup());
+        // #6215 — see RenderWithLookup's own comment: @inject resolves these at component creation
+        // regardless of state, so a signed-in Ready render needs them registered too even though it
+        // never reaches the guest form.
+        Services.AddScoped(sp => new ResolveOrCreateUnlinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+        Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(
+            Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<ISmsSender>()));
+        Services.AddScoped(_ => new VerifyPhoneVerificationCodeHandler(
+            Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<IAccountPhoneConfirmation>()));
 
         // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.
         Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));

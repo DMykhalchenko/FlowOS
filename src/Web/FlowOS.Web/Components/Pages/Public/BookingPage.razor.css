@@ -342,6 +342,40 @@
         color: var(--sumi-2, #574f43);
     }
 
+    /* #6215 — the unauthenticated booking form (phone/name/email + registration checkbox + OTP step). */
+    .bk-guest-form {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 20px;
+    }
+
+    .bk-guest-register {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 8px 0 16px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--sumi-2, #574f43);
+        cursor: pointer;
+    }
+
+    .bk-guest-register input[type="checkbox"] {
+        margin-top: 2px;
+        accent-color: var(--take, #5e7a3f);
+    }
+
+    .bk-guest-signin-hint {
+        margin: 12px 0 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .bk-guest-signin-hint a { color: var(--take-ink, #4b6132); }
+
     @media (max-width: 480px) {
         .bk-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
     }

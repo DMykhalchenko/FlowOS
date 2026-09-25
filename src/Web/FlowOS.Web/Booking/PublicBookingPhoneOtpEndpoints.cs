@@ -54,37 +54,10 @@ public static class PublicBookingPhoneOtpEndpoints
         if (!AccountPhoneKey.TryCreate(request.PhoneNumber ?? string.Empty, out var phoneKey))
             return Results.BadRequest(new PhoneOtpErrorResponse("account.phone_key_invalid"));
 
-        // #5292/DEC-122 ruling 5's channel choice, unchanged: free where an active binding already
-        // proves Telegram works for this number, SMS otherwise. Most visitors reaching this door have
-        // neither an account nor a binding yet (the whole point of #6211 is booking without one) and
-        // fall straight to the SMS branch below — but a RETURNING visitor who leaves the registration
-        // checkbox unticked may already have both, and this reuses the same lookup every other door
-        // makes rather than re-deriving the question for a fourth time.
-        var botConfigured = telegramSender.IsConfigured;
-        var telegramChatId = await PhoneDoorChannel.ResolveActiveTelegramChatIdAsync(
-            phoneKey, userManager, telegramBindings, botConfigured, cancellationToken);
-
         try
         {
-            if (telegramChatId is not null)
-            {
-                var (otp, delivered) = await PhoneDoorChannel.SendVerificationCodeViaTelegramAsync(
-                    telegramChatId.Value, phoneKey, PhoneOtpPurpose.UnauthenticatedBooking, sendHandler,
-                    telegramSender, PlatformTelegramReplies.VerificationCode, cancellationToken);
-
-                // #5300/DEC-122 ruling 6's fallback: the binding already proves Telegram works for this
-                // person, so a failed send here means the bot itself is unreachable, not that the person
-                // lacks Telegram — recovery already falls back for exactly this reason. Texts the code
-                // Telegram already minted (#5299) rather than issuing a second one.
-                if (!delivered)
-                    await sendHandler.SendIssuedAsync(otp, cancellationToken);
-            }
-            else
-            {
-                await sendHandler.HandleAsync(
-                    new SendPhoneVerificationCodeCommand(phoneKey.Value, PhoneOtpPurpose.UnauthenticatedBooking),
-                    cancellationToken);
-            }
+            await PublicBookingPhoneOtpChannel.SendAsync(
+                phoneKey, sendHandler, userManager, telegramBindings, telegramSender, cancellationToken);
         }
         catch (InvalidOperationException ex)
         {
@@ -125,3 +98,52 @@ public static class PublicBookingPhoneOtpEndpoints
 
 internal sealed record BookingPhoneOtpSendRequest(string? PhoneNumber);
 internal sealed record BookingPhoneOtpVerifyRequest(string? PhoneNumber, string? Code);
+
+/// <summary>
+/// #6215 — the Telegram-first/SMS-reserve send orchestration <see cref="PublicBookingPhoneOtpEndpoints"/>'s
+/// own HTTP door used to own outright, extracted so <c>BookingPage.razor</c>'s interactive circuit can
+/// issue the SAME code the same way without a same-process HTTP round trip through its own door. One
+/// orchestration, two callers — not a JSON API the page calls itself, which would add a network hop for
+/// no reason a Blazor Server circuit needs one.
+/// </summary>
+internal static class PublicBookingPhoneOtpChannel
+{
+    public static async Task SendAsync(
+        AccountPhoneKey phoneKey,
+        SendPhoneVerificationCodeHandler sendHandler,
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository telegramBindings,
+        IPlatformTelegramBotSender telegramSender,
+        CancellationToken cancellationToken)
+    {
+        // #5292/DEC-122 ruling 5's channel choice: free where an active binding already proves Telegram
+        // works for this number, SMS otherwise. Most visitors reaching this door have neither an account
+        // nor a binding yet (the whole point of #6211 is booking without one) and fall straight to the SMS
+        // branch below — but a RETURNING visitor who leaves the registration checkbox unticked may already
+        // have both, and this reuses the same lookup every other door makes rather than re-deriving the
+        // question for a fourth time.
+        var botConfigured = telegramSender.IsConfigured;
+        var telegramChatId = await PhoneDoorChannel.ResolveActiveTelegramChatIdAsync(
+            phoneKey, userManager, telegramBindings, botConfigured, cancellationToken);
+
+        if (telegramChatId is not null)
+        {
+            var (otp, delivered) = await PhoneDoorChannel.SendVerificationCodeViaTelegramAsync(
+                telegramChatId.Value, phoneKey, PhoneOtpPurpose.UnauthenticatedBooking, sendHandler,
+                telegramSender, PlatformTelegramReplies.VerificationCode, cancellationToken);
+
+            // #5300/DEC-122 ruling 6's fallback: the binding already proves Telegram works for this
+            // person, so a failed send here means the bot itself is unreachable, not that the person
+            // lacks Telegram — recovery already falls back for exactly this reason. Texts the code
+            // Telegram already minted (#5299) rather than issuing a second one.
+            if (!delivered)
+                await sendHandler.SendIssuedAsync(otp, cancellationToken);
+        }
+        else
+        {
+            await sendHandler.HandleAsync(
+                new SendPhoneVerificationCodeCommand(phoneKey.Value, PhoneOtpPurpose.UnauthenticatedBooking),
+                cancellationToken);
+        }
+    }
+}
