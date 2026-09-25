@@ -12,6 +12,26 @@ public sealed class ResolveOrCreateUnlinkedClientHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
 
+    // #6238 — pins the invariant that let a caller ship the bug in the first place: the command's own
+    // default (omitted GdprConsentGiven) must refuse, not silently create. FlowOS#6238 found this live
+    // on prod — BookingPage.razor's VerifyAndBookGuestAsync never passed the flag, so Client.Create's
+    // own guard (Client.cs:89) refused EVERY new guest on the checkbox-OFF path. This test does not
+    // catch that specific caller mistake recurring (only a component-level test on BookingPage itself
+    // would); it pins the domain contract the caller is supposed to honour, so a reader checking "what
+    // does the default do" gets an answer without having to trace it through Client.Create by hand.
+    [Fact]
+    public async Task ConsentNotGiven_RefusesRatherThanCreating()
+    {
+        var clients = new FakeClientRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResolveOrCreateUnlinkedClientHandler(clients).HandleAsync(
+                new ResolveOrCreateUnlinkedClientCommand(Tenant, "Олена", "Коваль", "+380501234567"),
+                CancellationToken.None));
+
+        Assert.Equal("crm.gdpr_consent_required", ex.Message);
+    }
+
     [Fact]
     public async Task NoExistingMatch_CreatesAnUnlinkedClient()
     {
