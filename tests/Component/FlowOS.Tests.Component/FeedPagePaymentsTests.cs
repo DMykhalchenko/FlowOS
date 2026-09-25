@@ -56,7 +56,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
-        PaymentsOnlyFeedStore store, FakePaymentClient paymentClient,
+        IActiveFeedStore store, FakePaymentClient paymentClient,
         IPaymentProviderConnectionsClient? connections = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => store);
@@ -492,6 +492,33 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         });
     }
 
+    // #6239 — the badge counts what is outstanding, and accepting IS the mutation that changes it
+    // (#5953 shipped this fix for «Оренда»'s HostLeases; «Оплати» had never received it). The count must
+    // be re-read right after Accept succeeds, not only on the cell's next full load.
+    [Fact]
+    public async Task AcceptingAPayment_RefreshesTheOutstandingBadge_WithoutSwitchingCells()
+    {
+        var item = Item("Vinyasa drop-in", 15000);
+        var store = new CountedPaymentsFeedStore([item]);
+        var paymentClient = new FakePaymentClient();
+
+        var cut = RenderFeed(store, paymentClient);
+
+        cut.WaitForAssertion(() => Assert.Equal(["1"], cut.FindAll(".fr-count").Select(e => e.TextContent)));
+
+        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
+        cut.Find(".pd-opt").Click();
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var acceptKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        // What accepting the payment would leave behind: nothing outstanding any more.
+        store.Outstanding = 0;
+        await cut.InvokeAsync(() => acceptKey.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fr-count")));
+    }
+
     [Fact]
     public async Task ClickingRecordTrigger_OpensRecordSheet_SearchingAClient_AndConfirming_CallsRecordOfflineAsync()
     {
@@ -623,6 +650,34 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, amountKopecks,
             description, status, createdAt,
             null, null, null, "Daria Koval", null, null, null, null, null, "Charge"));
+
+    // #6239 — a store that also answers GetRingCountsAsync, for the badge-refresh regression tests above.
+    // Outstanding is a field the test flips itself (mirrors FeedPageRingCountTests.CountedRingFeedStore's
+    // Queued) — independent of `items`, because the real bug was the PAGE never re-asking after a mutation,
+    // not the store's own count going stale.
+    private sealed class CountedPaymentsFeedStore(IReadOnlyList<IEventFeedItem> items) : IActiveFeedStore
+    {
+        public int Outstanding { get; set; } = items.Count;
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+            new FeedGroup(FeedGroupPolicy.PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments,
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
+        ]);
+
+        public Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds)
+            => Task.FromResult<IReadOnlyDictionary<string, int?>>(Outstanding > 0
+                ? new Dictionary<string, int?> { [FeedGroupPolicy.PaymentsId] = Outstanding }
+                : new Dictionary<string, int?>());
+    }
 
     // #3478 — the cell's two kinds (payments + debts) both arrive as IEventFeedItem, so the fake store
     // must carry the interface rather than the payment type: typing it to PaymentFeedItem would make a debt
