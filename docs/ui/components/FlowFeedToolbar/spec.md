@@ -25,8 +25,9 @@ The pinned plate between the ring and the list — **present in every cell and s
 | `HasTimelineAxis` | `bool` | `false` | Whether the active cell carries the period picker — since #6198, `FeedDayMarkerRule.HasTimelineAxis(role) \|\| role is Discover or Favorites`. `false` → empty plate. |
 | `UnreadCount` | `int?` | `null` | The active cell's unread count — the same number its ring badge shows (#6257). `> 0` → the «Прочитати все» action renders; anything else → it does not. |
 | `OnMarkAllRead` | `EventCallback` | — | Marks read every unread notification counted on the active cell (#6257). |
-| `SubViews` | `IReadOnlyList<FeedSubView>` | empty | The active cell's sub-views, default first (component-canon §6a-subview, #6267). Empty → the plate behaves exactly as before. |
-| `ActiveSubView` / `OnSubViewChanged` | `string?` | `null` → the first | The active sub-view's id — the `&view=` URL value. |
+| `SubViews` | `IReadOnlyList<FeedSubViewTab>` | empty | The active cell's sub-views (`Id` = the `&view=` value, `Label` localized), default first (component-canon §6a-subview, #6267). Fewer than two → the plate behaves exactly as before. |
+| `ActiveSubView` / `OnSubViewChanged` | `string?` / `EventCallback<string>` | `null` → the first | The active sub-view's id. |
+| `SubViewsLabel` | `string?` | `null` | The axis's accessible name — the cell's own name («Абонементи»); the segments name themselves. |
 
 `HasTimelineAxis` is supplied **for the active sub-view** when the cell has sub-views, not for the cell (§6a-subview).
 

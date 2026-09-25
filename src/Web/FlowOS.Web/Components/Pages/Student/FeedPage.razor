@@ -71,7 +71,9 @@
     {
         <FlowFeedToolbar Period="@_period" OnPeriodChanged="OnPeriodChanged"
                           HasTimelineAxis="@(HasTimelineAxis && !Searching)"
-                          UnreadCount="@ActiveUnreadCount" OnMarkAllRead="MarkActiveCellReadAsync" />
+                          UnreadCount="@ActiveUnreadCount" OnMarkAllRead="MarkActiveCellReadAsync"
+                          SubViews="@SubViewTabs" ActiveSubView="@_active?.ViewId" OnSubViewChanged="SelectViewAsync"
+                          SubViewsLabel="@(_cell is null ? null : Localizer[_cell.LabelKey].Value)" />
     }
 
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
@@ -1446,10 +1448,14 @@
     [SupplyParameterFromQuery(Name = "q")]
     public string? RequestedQuery { get; set; }
 
-    // Which ?group=/?q= pair was last honoured. The page stays mounted when the header search navigates
-    // to it from the feed itself, so a changed pair must be applied on a parameter change too — not only
-    // when the actor changes, which is all OnParametersSetAsync used to react to.
-    private (string? Group, string? Query) _honouredRequest;
+    // §6a-subview (#6267) — which sub-view of the requested cell to open; absent or unknown → the default.
+    [SupplyParameterFromQuery(Name = "view")]
+    public string? RequestedView { get; set; }
+
+    // Which ?group=/?q=/?view= triple was last honoured. The page stays mounted when the header search
+    // navigates to it from the feed itself, so a changed triple must be applied on a parameter change too —
+    // not only when the actor changes, which is all OnParametersSetAsync used to react to.
+    private (string? Group, string? Query, string? View) _honouredRequest;
 
     private PlatformActorId? _actorId;
     private TenantId? _tenantId;
@@ -1474,7 +1480,13 @@
     private IReadOnlyList<FeedGroup> _groups = [];
     private IReadOnlyList<FlowFeedTab> _tabs = [];
     private string? _activeId;
+    // The ring cell that is lit (_cell) and the group whose rows are on screen (_active). They are the same
+    // group except on a cell with sub-views (§6a-subview, #6267), where _active is the chosen sub-view —
+    // same Id as the cell, its own Role and Loader — so every per-role branch below needs no change.
+    private FeedGroup? _cell;
     private FeedGroup? _active;
+    // The last sub-view chosen per cell, for this circuit only (not persisted — component-canon §6a-subview).
+    private readonly Dictionary<string, string?> _viewByCell = [];
 
     private List<IEventFeedItem> _items = [];
 
@@ -1707,24 +1719,35 @@
 
         if (_actorId is not null && _actorId != prev)
             await ResolveGroupsAndReloadAsync(honorRequestedGroup: true);
-        else if (_actorId is not null && (RequestedGroup, RequestedQuery) != _honouredRequest)
+        else if (_actorId is not null && (RequestedGroup, RequestedQuery, RequestedView) != _honouredRequest)
             await HonourRequestAsync();
     }
 
-    // A ?group=/?q= pair arriving while the page is already mounted (the header search navigating here
-    // from the feed itself). A different cell goes through the full ring resolution, which also switches
-    // to the facet that owns it; the same cell only takes the new filter.
+    // The cell and sub-view the URL actually names — a retired cell id resolves through its permanent alias.
+    private (string? Group, string? View) Requested =>
+        RequestedGroup is null ? (null, RequestedView) : FeedGroupPolicy.ResolveAlias(RequestedGroup, RequestedView);
+
+    // A ?group=/?q=/?view= triple arriving while the page is already mounted (the header search navigating
+    // here from the feed itself). A different cell goes through the full ring resolution, which also
+    // switches to the facet that owns it; the same cell only takes the new filter and sub-view.
     private async Task HonourRequestAsync()
     {
-        if (RequestedGroup is not null && RequestedGroup != _activeId)
+        var (group, view) = Requested;
+        if (group is not null && group != _activeId)
         {
             await ResolveGroupsAndReloadAsync(honorRequestedGroup: true);
             return;
         }
 
-        _honouredRequest = (RequestedGroup, RequestedQuery);
+        _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView);
         _query = RequestedQuery ?? string.Empty;
         ClearSelection();
+        if (_cell is { HasSubViews: true } cell && cell.ResolveView(view) is var next && next.ViewId != _active?.ViewId)
+        {
+            _active = next;
+            _viewByCell[cell.Id] = next.ViewId;
+            await LoadActiveAsync();
+        }
     }
 
     // Resolve the ring's cells for the active actor + facet, then load the default (or requested) cell.
@@ -1734,10 +1757,13 @@
         {
             _groups = [];
             _tabs = [];
+            _cell = null;
             _active = null;
             _activeId = null;
             return;
         }
+
+        var (requestedGroup, requestedView) = Requested;
 
         // A ?group= that the ACTIVE facet does not offer must first switch the facet that owns it (#2479).
         // Without this, a redirect from a folded admin route (e.g. /admin/payments → ?group=payments) is a
@@ -1745,8 +1771,8 @@
         // and the requested cell simply does not exist in that facet's ring — so the operator lands on
         // their own student feed and the parameter is silently ignored. The fold's promise is that the old
         // route still takes you to the surface; honouring it means honouring the facet it lives in.
-        if (honorRequestedGroup && RequestedGroup is not null)
-            await SwitchToFacetOwningAsync(RequestedGroup);
+        if (honorRequestedGroup && requestedGroup is not null)
+            await SwitchToFacetOwningAsync(requestedGroup);
 
         var roles = await ResolveRolesAsync();
         _groups = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, roles);
@@ -1779,15 +1805,26 @@
         // FeedGroupPolicy.ProGatedIds names only the former, so a folded legacy route to a gated cell lands
         // on the #3183 «Розблокувати Pro» explanation instead of silently falling to «Актуальне», while an
         // actually-unknown id still falls through to the ordinary default below.
-        var proUpgradeFallback = honorRequestedGroup && RequestedGroup is not null && FeedGroupPolicy.ProGatedIds.Contains(RequestedGroup)
+        var proUpgradeFallback = honorRequestedGroup && requestedGroup is not null && FeedGroupPolicy.ProGatedIds.Contains(requestedGroup)
             ? _groups.FirstOrDefault(g => g.Id == FeedGroupPolicy.ProUpgradeId)
             : null;
-        _active = _groups.Count > 0
-            ? (honorRequestedGroup ? _groups.FirstOrDefault(g => g.Id == RequestedGroup) ?? proUpgradeFallback ?? defaultGroup : defaultGroup)
-            : null;
-        _activeId = _active?.Id;
+        var requestedCell = honorRequestedGroup ? _groups.FirstOrDefault(g => g.Id == requestedGroup) : null;
+        _cell = _groups.Count > 0 ? requestedCell ?? proUpgradeFallback ?? defaultGroup : null;
+        // A ?view= applies only to the cell it was requested with; any other cell opens its remembered view.
+        _active = _cell?.ResolveView(requestedCell is not null ? requestedView : _viewByCell.GetValueOrDefault(_cell.Id));
+        if (_cell is { HasSubViews: true })
+            _viewByCell[_cell.Id] = _active!.ViewId;
+        _activeId = _cell?.Id;
         _query = honorRequestedGroup ? RequestedQuery ?? string.Empty : string.Empty;
-        _honouredRequest = (RequestedGroup, RequestedQuery);
+        _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView);
+        // A retired cell id resolved through its alias (§6a-subview): the address bar takes the name the cell
+        // has now, so what is copied or bookmarked from here on is the live form, not the alias.
+        if (requestedCell is not null && requestedGroup != RequestedGroup)
+        {
+            var view = _active == requestedCell.SubViews?[0] ? null : _active!.ViewId;
+            _honouredRequest = (requestedCell.Id, RequestedQuery, view);
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = requestedCell.Id, ["view"] = view }), replace: true);
+        }
         ClearSelection();
         await LoadActiveAsync();
         _centrePending = true;
@@ -1859,7 +1896,8 @@
         var next = _groups.FirstOrDefault(g => g.Id == id);
         if (next is null || next.Id == _activeId)
             return;
-        _active = next;
+        _cell = next;
+        _active = next.ResolveView(_viewByCell.GetValueOrDefault(next.Id));
         _activeId = next.Id;
         _query = string.Empty;
         ClearSelection();
@@ -1867,15 +1905,39 @@
         // A ring switch drops the filter, so a ?group=/?q= the URL still carries now describes a cell and
         // a filter nobody is looking at — and the header search, which holds ?q= open, would keep showing
         // it. Rewrite the URL to what is on screen (replace: no history entry per ratchet), and record it as
-        // honoured first so the navigation it causes is a no-op here.
-        if (RequestedGroup is not null || RequestedQuery is not null)
+        // honoured first so the navigation it causes is a no-op here. A ?view= belongs to the cell it was
+        // chosen on, so it goes too (§6a-subview).
+        if (RequestedGroup is not null || RequestedQuery is not null || RequestedView is not null)
         {
-            _honouredRequest = (next.Id, null);
-            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = next.Id, ["q"] = null }), replace: true);
+            _honouredRequest = (next.Id, null, null);
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = next.Id, ["q"] = null, ["view"] = null }), replace: true);
         }
         await LoadActiveAsync();
         _centrePending = true;
     }
+
+    // §6a-subview (#6267) — a sub-view switch on the plate. Same cell, so the ring and the search filter stay
+    // put; the URL takes the cell and the view (replace: a sub-view is not a history step), the default view
+    // written as no ?view= at all so a bare ?group= keeps meaning exactly what is on screen.
+    private async Task SelectViewAsync(string viewId)
+    {
+        if (_cell is not { HasSubViews: true } cell || viewId == _active?.ViewId)
+            return;
+        var next = cell.ResolveView(viewId);
+        _active = next;
+        _viewByCell[cell.Id] = next.ViewId;
+        ClearSelection();
+        var view = next == cell.SubViews![0] ? null : next.ViewId;
+        _honouredRequest = (cell.Id, RequestedQuery, view);
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = cell.Id, ["view"] = view }), replace: true);
+        await LoadActiveAsync();
+        _centrePending = true;
+    }
+
+    private IReadOnlyList<FeedSubViewTab> SubViewTabs =>
+        _cell is { HasSubViews: true } cell
+            ? [.. cell.SubViews!.Select(v => new FeedSubViewTab(v.ViewId!, Localizer[v.LabelKey].Value))]
+            : [];
 
     private async Task LoadActiveAsync()
     {

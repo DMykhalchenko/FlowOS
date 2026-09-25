@@ -4294,6 +4294,15 @@
   <data name="Feed.PeriodFilteredEmpty" xml:space="preserve">
     <value>За цей період нічого немає.</value>
   </data>
+  <data name="Feed.ViewMembershipsIssued" xml:space="preserve">
+    <value>Видані</value>
+  </data>
+  <data name="Feed.ViewMembershipPlans" xml:space="preserve">
+    <value>Види</value>
+  </data>
+  <data name="Feed.PeriodKey" xml:space="preserve">
+    <value>Період: {0}</value>
+  </data>
   <data name="HeaderSearch.Open" xml:space="preserve">
     <value>Пошук</value>
   </data>

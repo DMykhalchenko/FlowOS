@@ -104,14 +104,14 @@ else
                 case PanelMode.Results:
                     @foreach (var hit in _hits)
                     {
-                        <button type="button" class="hs-grp" @onclick="() => OpenCell(hit.GroupId, _searchedFor)">
-                            <span class="hs-gn">@Localizer[hit.LabelKey]</span>
+                        <button type="button" class="hs-grp" @onclick="() => OpenCell(hit.GroupId, _searchedFor, hit.ViewId)">
+                            <span class="hs-gn">@HitLabel(hit)</span>
                             <span class="hs-gc">@hit.Count</span>
                             <span class="hs-all">@Localizer["HeaderSearch.SeeAll"] ›</span>
                         </button>
                         @foreach (var row in hit.Top)
                         {
-                            <button type="button" class="hs-hit" @onclick="() => OpenCell(hit.GroupId, _searchedFor)">
+                            <button type="button" class="hs-hit" @onclick="() => OpenCell(hit.GroupId, _searchedFor, hit.ViewId)">
                                 <span class="hs-t">@row.Title</span>
                                 @if (row.HasTime)
                                 {
@@ -319,14 +319,18 @@ else
         _inputGeneration++;
     }
 
-    private void OpenCell(string groupId, string? query)
+    // §6a-subview (#6267) — a hit from a sub-view opens that sub-view (&view=) and names it beside its cell.
+    private void OpenCell(string groupId, string? query, string? view = null)
     {
         _mode = PanelMode.None;
-        var target = query is null
-            ? $"/me/feed?group={Uri.EscapeDataString(groupId)}"
-            : $"/me/feed?group={Uri.EscapeDataString(groupId)}&q={Uri.EscapeDataString(query)}";
+        var target = $"/me/feed?group={Uri.EscapeDataString(groupId)}"
+            + (view is null ? "" : $"&view={Uri.EscapeDataString(view)}")
+            + (query is null ? "" : $"&q={Uri.EscapeDataString(query)}");
         Nav.NavigateTo(target);
     }
+
+    private string HitLabel(CrossFeedHit hit) =>
+        hit.ViewLabelKey is null ? Localizer[hit.LabelKey] : $"{Localizer[hit.LabelKey]} · {Localizer[hit.ViewLabelKey]}";
 
     // The same identity FeedPage resolves: the actor claim, the tenant claim, and the ACTIVE facet's roles
     // (ActiveFacetRoles — never the union of what is held, #2762).

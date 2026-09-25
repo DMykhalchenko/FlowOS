@@ -4291,6 +4291,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.PeriodFilteredEmpty" xml:space="preserve">
     <value>Nothing in this period.</value>
   </data>
+  <data name="Feed.ViewMembershipsIssued" xml:space="preserve">
+    <value>Issued</value>
+  </data>
+  <data name="Feed.ViewMembershipPlans" xml:space="preserve">
+    <value>Plans</value>
+  </data>
+  <data name="Feed.PeriodKey" xml:space="preserve">
+    <value>Period: {0}</value>
+  </data>
   <data name="HeaderSearch.Open" xml:space="preserve">
     <value>Search</value>
   </data>

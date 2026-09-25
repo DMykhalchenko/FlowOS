@@ -253,7 +253,11 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             isProSubject = await entitlements.IsProAsync(tenantId.Value, CancellationToken.None).ConfigureAwait(false);
         }
 
-        foreach (var d in FeedGroupPolicy.Resolve(roles))
+        // §6a-subview (#6267): a cell with sub-views is bound view by view — each sub-view descriptor carries
+        // its own Role, so the switch below binds it exactly as it would a cell, guards included — and the
+        // bound views are folded back under their parent once the switch is done.
+        var resolved = FeedGroupPolicy.Resolve(roles);
+        foreach (var d in resolved.SelectMany(r => r.SubViews is { Count: > 0 } views ? views : [r]))
         {
             switch (d.Role)
             {
@@ -429,6 +433,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // see. Concretely (#4800 review): a dependent teacher with no tenant resolves 17 descriptors and
         // is bound 6 groups, and a 6-cell ring would have come out two-level, putting «Обране» a descent
         // away — through the very threshold that exists to stop that.
+        groups = FoldSubViews(groups, resolved);
+
         var placement = FeedGroupPolicy.Arrange([.. groups.Select(g => g.Id)], roles);
         return [.. placement.Select(p => groups.First(g => g.Id == p.Id) with { SectionId = p.SectionId })];
     }
@@ -689,5 +695,30 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private static FeedGroup Bind(
         FeedGroupDescriptor d,
         Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> loader)
-        => new(d.Id, d.LabelKey, d.AllowsCreate, d.Role, loader, d.SectionId);
+        => new(d.Id, d.LabelKey, d.AllowsCreate, d.Role, loader, d.SectionId, d.ViewId);
+
+    // The bound sub-views of one parent share its Id and sit adjacent in `groups`; they become ONE ring cell
+    // whose own content is its first bound view, labelled with the parent's name. A view whose guard failed
+    // is simply absent — and a cell left with a single view carries no axis at all (FeedGroup.HasSubViews).
+    internal static List<FeedGroup> FoldSubViews(List<FeedGroup> groups, IReadOnlyList<FeedGroupDescriptor> resolved)
+    {
+        var parentLabel = resolved.Where(r => r.SubViews is { Count: > 0 }).ToDictionary(r => r.Id, r => r.LabelKey);
+        if (parentLabel.Count == 0)
+            return groups;
+
+        var folded = new List<FeedGroup>(groups.Count);
+        foreach (var byId in groups.GroupBy(g => g.Id))
+        {
+            if (!parentLabel.TryGetValue(byId.Key, out var label))
+            {
+                folded.AddRange(byId);
+                continue;
+            }
+
+            var views = byId.ToList();
+            folded.Add(views[0] with { LabelKey = label, ViewId = null, SubViews = views });
+        }
+
+        return folded;
+    }
 }
