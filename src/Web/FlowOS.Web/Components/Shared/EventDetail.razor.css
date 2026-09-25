@@ -443,7 +443,10 @@ a.ev-hero-studio:focus-visible,
 }
 .ev-transfer-result-row:last-child::after { display: none; }
 .ev-transfer-result-name { font-size: 14px; color: var(--sumi); flex: 1 1 auto; min-width: 0; }
-.ev-transfer-result-status { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; flex: none; }
+/* border-radius 4px, not the roster badge's 999px — CanonStatusNoPillGuardTests (#5633's guard suite)
+   flags any selector NAMED "status" at >=20px, a naming heuristic .ev-roster-badge's own selector
+   doesn't trip. Filled/coloured otherwise unchanged from the shape this deliberately reuses (above). */
+.ev-transfer-result-status { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 4px; flex: none; }
 .ev-transfer-result-row--moved .ev-transfer-result-status { color: var(--take-ink); background: var(--take-lo); }
 .ev-transfer-result-row--already .ev-transfer-result-status,
 .ev-transfer-result-row--full .ev-transfer-result-status,
