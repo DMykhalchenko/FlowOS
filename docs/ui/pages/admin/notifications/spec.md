@@ -7,12 +7,12 @@
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) — **Host only**, as the screen was |
 | **Archetype** | none — the surface is a **feed cell**, not a page |
-| **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Сповіщення» · page-canon §6 |
+| **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Повідомлення» (renamed from «Сповіщення» #6266) · page-canon §6 |
 | **Status** | **retired as a screen (#2514, epic #2473)** — the fifth surface folded after the `/admin/*` exception was abolished. |
 
 ## What this route is
 
-**Nothing renders here.** `/admin/notifications` redirects to the **«Сповіщення» cell** of the Стрічка ring — **Host facet only**, as this page was. The fold must not quietly widen who can see, or send, a studio's client notifications.
+**Nothing renders here.** `/admin/notifications` redirects to the **«Повідомлення» cell** (renamed from «Сповіщення» #6266) of the Стрічка ring — **Host facet only**, as this page was. The fold must not quietly widen who can see, or send, a studio's client notifications.
 
 ## The read that never had a bound
 

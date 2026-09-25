@@ -46,7 +46,7 @@ flex layout around them is *correct* — `.asr-body` carries `min-width: 0` so i
 `.asr-trailing` carries `flex: 0 0 auto` so it will not. So the BOX measured right while the CONTENT
 escaped it: an email address has no spaces, nothing can wrap it, and nothing was clipping it. It ran
 under the trailing button and, on the notification rows, under two more pieces of text
-(«Підписники» and «Сповіщення» on staging, 2026-09-05).
+(«Підписники» and «Повідомлення» on staging, 2026-09-05).
 
 **Why nothing caught it.** It is visible only when a title is both longer than the row and unbreakable
 — demo data with short names renders perfectly — and a bUnit component test computes no layout at

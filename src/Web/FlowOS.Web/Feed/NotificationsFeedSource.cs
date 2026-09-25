@@ -9,7 +9,8 @@ using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
 
-// «Сповіщення» (#2514, epic #2473) — the studio's notification requests, replacing the retired
+// «Повідомлення» (#2514, epic #2473; renamed from «Сповіщення» #6266) — the studio's notification
+// requests, replacing the retired
 // /admin/notifications screen. A WINDOW over every status, not a pending-only list: status is what places a
 // row on the axis (requested above «зараз», sent/failed below), so filtering by it here would throw away
 // the fact the cell is built on — the same reason PaymentsFeedSource must not filter (#2479).

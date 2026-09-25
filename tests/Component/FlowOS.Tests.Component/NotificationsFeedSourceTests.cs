@@ -9,7 +9,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #2514 — «Сповіщення», the folded /admin/notifications screen. The source must hand the drum rows that
+// #2514 — «Повідомлення», the folded /admin/notifications screen. The source must hand the drum rows that
 // name a human, say their delivery state in words, and carry every status (status is what places them).
 public sealed class NotificationsFeedSourceTests
 {

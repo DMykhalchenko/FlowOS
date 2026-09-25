@@ -90,7 +90,7 @@ public sealed class FeedGroupPolicyTests
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ContentId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ProductsId).AllowsCreate);
 
-        // «Сповіщення»/«Практики» stay HOST-only — a teacher never sees them (#2514/#2543).
+        // «Повідомлення»/«Практики» stay HOST-only — a teacher never sees them (#2514/#2543).
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.PractitionersId);
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.StudioId);
@@ -160,7 +160,7 @@ public sealed class FeedGroupPolicyTests
         // four arguments, which the event-creation sheet cannot express.
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.HostLeasesId).AllowsCreate);
 
-        // «Сповіщення»/«Практики» are HOST-only — present here, absent for the teacher (#2514/#2543).
+        // «Повідомлення»/«Практики» are HOST-only — present here, absent for the teacher (#2514/#2543).
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.PractitionersId);
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.HostLeasesId);

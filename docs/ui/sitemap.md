@@ -198,7 +198,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/memberships/{MembershipId:guid}/edit` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
 | `/admin/payments` | `Admin/Payments/PaymentListPage.razor` | redirect | → `/me/feed?group=payments` — **folded into the «Оплати» cell (#2479, epic #2473)** |
 | `/admin/payments/checkout` | `Admin/Payments/CheckoutPage.razor` | `drill-in` | gate / auth |
-| `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | redirect | → `/me/feed?group=notifications` — **folded into the «Сповіщення» cell (#2514, epic #2473)** |
+| `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | redirect | → `/me/feed?group=notifications` — **folded into the «Повідомлення» cell (#2514, epic #2473; renamed from «Сповіщення» #6266)** |
 | `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | redirect | → `/me/feed?group=achievements` — **folded into the «Досягнення» cell (#2506, epic #2473)**. The ⚠ this row used to carry ("verify vs deprecated Щаблі/numeric-leaderboard decisions") is **resolved**: RES-007 removed the *trust* tiers, not client achievements, and this screen never rendered a leaderboard — see `pages/admin/gamification/spec.md`. |
 | `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | redirect | → `/me/feed?group=products` — **folded into the «Товари» cell (#2512, epic #2473)** |
 | `/admin/shop/products/new` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
