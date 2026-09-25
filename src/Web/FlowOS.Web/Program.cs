@@ -938,6 +938,15 @@ builder.Services.AddSingleton<IDeferredWork>(sp => sp.GetRequiredService<Deferre
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DeferredWorkQueue>());
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
+// #6246 — shared by BookingPage's circuit call and PublicBookingGuestRegisterEndpoints' door; a plain
+// singleton rather than an AddRateLimiter policy because the circuit caller has no endpoint to attach one to.
+builder.Services.AddSingleton<FlowOS.Web.Booking.PublicBookingPhoneStandingRateLimiter>();
+// #6246 — captures the circuit's client IP once, at circuit-open time, for BookingPage's later interactive
+// use (HttpContext is gone by then). CircuitHandler registration is app-wide, not per-page.
+builder.Services.AddScoped<FlowOS.Web.Booking.PublicBookingCircuitClientIp>();
+builder.Services.AddScoped<
+    Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
+    FlowOS.Web.Booking.PublicBookingCircuitIpCaptureHandler>();
 builder.Services.AddOutputCache(options =>
 {
     options.AddPolicy("tenant-products", p => p.Expire(TimeSpan.FromSeconds(60)).VaryByValue(ctx =>

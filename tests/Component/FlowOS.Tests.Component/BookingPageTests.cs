@@ -32,6 +32,7 @@ using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -126,6 +127,12 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(Substitute.For<IPhoneVerificationCodeRepository>(), _sms));
         Services.AddScoped(_ => new VerifyPhoneVerificationCodeHandler(
             Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<IAccountPhoneConfirmation>()));
+        // #6246 — the standing-lookup rate limiter + the circuit's captured IP; @inject resolves both at
+        // component creation regardless of state, same reasoning as the guest-form commands above. An
+        // empty in-memory config leaves the limiter's own defaults (Enabled=true, 10/5min) in effect.
+        Services.AddSingleton(new PublicBookingPhoneStandingRateLimiter(
+            new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build()));
+        Services.AddScoped(_ => new PublicBookingCircuitClientIp());
         // #6230 — the phone step's existence lookup reads real Identity (FindByNameAsync + the
         // AccountPhoneConflictLookup query), so it runs against an in-memory PlatformDbContext rather than a
         // substitute that would answer whatever it was told. The Telegram ports are the send channel's.
@@ -686,6 +693,10 @@ public sealed class BookingPageTests : FlowOSTestContext
             Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<ISmsSender>()));
         Services.AddScoped(_ => new VerifyPhoneVerificationCodeHandler(
             Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<IAccountPhoneConfirmation>()));
+        // #6246 — see RenderWithLookup's own comment: @inject resolves these regardless of state.
+        Services.AddSingleton(new PublicBookingPhoneStandingRateLimiter(
+            new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build()));
+        Services.AddScoped(_ => new PublicBookingCircuitClientIp());
 
         // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.
         Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));

@@ -55,6 +55,7 @@ public static class PublicBookingGuestRegisterEndpoints
         UserManager<FlowOSUser> userManager,
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
+        PublicBookingPhoneStandingRateLimiter standingRateLimiter,
         ActivateStudentFacetHandler activateStudent,
         VerifyPhoneVerificationCodeHandler verifyHandler,
         ResolveOrCreateLinkedClientHandler resolveLinkedClient,
@@ -75,6 +76,13 @@ public static class PublicBookingGuestRegisterEndpoints
 
         if (string.IsNullOrWhiteSpace(request.Code))
             return Results.Redirect(GuestFormUrl(request, "otp_code_required"));
+
+        // #6246 — the standing question itself is free to ask, unlike this door's own booking-guest-register
+        // policy which only bounds a completed POST; a probe with a bogus/empty code never reaches that cost
+        // and could otherwise enumerate accounts for as long as this endpoint stays up. Same counter the
+        // circuit call below spends, so neither surface buys extra budget by routing around the other.
+        if (!standingRateLimiter.TryAcquire(FlowOS.Web.Security.SecurityExtensions.ResolveClientIp(ctx)))
+            return Results.Redirect(GuestFormUrl(request, "guest_rate_limited"));
 
         // #6230 (flowos-ops#2085) — asked BEFORE the code is verified, not after: verifying spends it, and
         // a refusal that follows a spent code strands the visitor on the code step with nothing to type.

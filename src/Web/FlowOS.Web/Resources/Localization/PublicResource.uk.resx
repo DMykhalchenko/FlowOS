@@ -1170,6 +1170,9 @@
   <data name="Booking.Guest.Error.PhoneSplit" xml:space="preserve">
     <value>Цей номер належить двом акаунтам, тож ми не можемо самі вибрати, до якого з них вас впустити. Увійдіть, щоб дізнатися, як це виправити.</value>
   </data>
+  <data name="Booking.Guest.Error.RateLimited" xml:space="preserve">
+    <value>Забагато спроб. Будь ласка, зачекайте кілька хвилин і спробуйте ще раз.</value>
+  </data>
   <data name="PractitionerPublic.NotFoundPageTitle" xml:space="preserve">
     <value>Не знайдено — FlowOS</value>
   </data>

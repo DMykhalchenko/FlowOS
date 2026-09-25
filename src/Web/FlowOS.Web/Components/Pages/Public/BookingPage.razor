@@ -54,6 +54,8 @@
 @inject FlowOS.Modules.CRM.Application.Queries.IClientRepository Clients
 @inject IServiceScopeFactory ScopeFactory
 @inject ILogger<BookingPage> Logger
+@inject FlowOS.Web.Booking.PublicBookingPhoneStandingRateLimiter StandingRateLimiter
+@inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
 
 <PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
@@ -748,6 +750,7 @@ else
         "create_failed" => Localizer["Booking.Guest.Error.CreateFailed"],
         "phone_held_by_another_sign_in" => Localizer["Booking.Guest.Error.PhoneHeldElsewhere"],
         "phone_split_across_accounts" => Localizer["Booking.Guest.Error.PhoneSplit"],
+        "guest_rate_limited" => Localizer["Booking.Guest.Error.RateLimited"],
         _ => ErrorMessageFor(key) ?? Localizer["Booking.Error.Generic"],
     };
 
@@ -855,7 +858,7 @@ else
                 // #6230 — a standing refusal from the door spent no code, so there is nothing to type into
                 // Phase 2: the visitor lands back on the phone step, with the refusal and its sign-in link.
                 // Otherwise the carried name tells the two Phase 2 flavours apart — a sign-in posts none.
-                if (_guestErrorKey is "phone_held_by_another_sign_in" or "phone_split_across_accounts")
+                if (_guestErrorKey is "phone_held_by_another_sign_in" or "phone_split_across_accounts" or "guest_rate_limited")
                 {
                     _guestStep = GuestStep.Phone;
                 }
@@ -1236,6 +1239,17 @@ else
         }
 
         _guestPhone = phoneKey.Value;
+
+        // #6246 — same counter PublicBookingGuestRegisterEndpoints' door spends for the identical question;
+        // see the spec's Account enumeration paragraph. CircuitClientIp is captured once at circuit-open,
+        // since HttpContext is gone by the time this interactive event handler runs.
+        if (!StandingRateLimiter.TryAcquire(CircuitClientIp.Value ?? "unknown"))
+        {
+            _guestErrorKey = "guest_rate_limited";
+            LogRefusal("guest_rate_limited", bookingId: null, RefusalSurface.ErrorBox);
+            return;
+        }
+
         _guestSending = true;
         try
         {
