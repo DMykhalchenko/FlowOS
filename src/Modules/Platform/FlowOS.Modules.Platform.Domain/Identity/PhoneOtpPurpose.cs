@@ -12,8 +12,17 @@ namespace FlowOS.Modules.Platform.Domain.Identity;
 // different question — an authenticated, password-verified account proving receipt at a NEW number
 // that may already belong to someone else — which is exactly why #5413 was reachable by a stranger's
 // ordinary sign-in/recovery traffic rather than only by the same person's own retry.
+//
+// #6214 — UnauthenticatedBooking is a third question, not a fourth spelling of PhoneOwnership: the
+// unauthenticated booking form (#6211) proves receipt for a VISITOR who may have no FlowOSUser at all
+// (an unlinked CRM Client, per #6212/#6213), so there is no account for IAccountPhoneConfirmation to
+// flip most of the time. Sharing PhoneOwnership's purpose value would let a code this flow issued
+// supersede — or be superseded by — an unrelated sign-in/recovery code for the same number in
+// PhoneVerificationCodeRepository.FindLatestAsync, exactly the #5413 hazard this column exists to
+// close for every purpose it holds.
 public enum PhoneOtpPurpose
 {
     PhoneOwnership,
     AccountKeyPhoneChange,
+    UnauthenticatedBooking,
 }

@@ -191,6 +191,22 @@ internal static class SecurityExtensions
         var phoneOtpVerifyPermitLimit = phoneOtpVerifySection.GetValue("PermitLimit", 15);
         var phoneOtpVerifyWindowMinutes = phoneOtpVerifySection.GetValue("WindowMinutes", 15);
 
+        // #6214 — the unauthenticated booking form's own OTP send/verify doors. Their OWN sections and
+        // counters rather than sharing "phone-otp-send"/"-verify" above, for the #5063 reason every other
+        // split in this file exists: a flood against ONE door must not spend the OTHER door's budget. A
+        // visitor booking a class and a visitor registering an account are different populations hitting
+        // different surfaces, and coupling their counters would let either exhaust the other's. Modeled
+        // on ConversionForm's own per-IP shape (#2886) per this task's DoD — same 5/10-minute default.
+        var bookingPhoneOtpSendSection = configuration.GetSection("RateLimiting:BookingPhoneOtpSend");
+        var bookingPhoneOtpSendEnabled = bookingPhoneOtpSendSection.GetValue("Enabled", true);
+        var bookingPhoneOtpSendPermitLimit = bookingPhoneOtpSendSection.GetValue("PermitLimit", 5);
+        var bookingPhoneOtpSendWindowMinutes = bookingPhoneOtpSendSection.GetValue("WindowMinutes", 10);
+
+        var bookingPhoneOtpVerifySection = configuration.GetSection("RateLimiting:BookingPhoneOtpVerify");
+        var bookingPhoneOtpVerifyEnabled = bookingPhoneOtpVerifySection.GetValue("Enabled", true);
+        var bookingPhoneOtpVerifyPermitLimit = bookingPhoneOtpVerifySection.GetValue("PermitLimit", 15);
+        var bookingPhoneOtpVerifyWindowMinutes = bookingPhoneOtpVerifySection.GetValue("WindowMinutes", 15);
+
         // #5408/DEC-126 — the authenticated account-key phone change. Its OWN counters, partitioned per
         // ACCOUNT like "account-email" and for the same #5063 reason "phone-otp-send"/"-verify" are
         // split from each other: this is a different job (an authenticated identifier change) from the
@@ -488,6 +504,42 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = phoneOtpVerifyPermitLimit,
                     Window = TimeSpan.FromMinutes(phoneOtpVerifyWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #6214 — /public/book/phone-otp/send. IP-partitioned, same shape as "phone-otp-send": this
+            // door is anonymous by design (the whole point of #6211 is booking without an account), and
+            // each permit is a real SMS spend once TurboSMS is configured.
+            options.AddPolicy("booking-phone-otp-send", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!bookingPhoneOtpSendEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = bookingPhoneOtpSendPermitLimit,
+                    Window = TimeSpan.FromMinutes(bookingPhoneOtpSendWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #6214 — /public/book/phone-otp/verify. The AGGREGATE already caps guesses against ONE code
+            // at MaxAttempts (PhoneVerificationCode.Verify); this is the second, independent brake on one
+            // SOURCE trying many different phones/codes, matching "phone-otp-verify"'s own reasoning.
+            options.AddPolicy("booking-phone-otp-verify", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!bookingPhoneOtpVerifyEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = bookingPhoneOtpVerifyPermitLimit,
+                    Window = TimeSpan.FromMinutes(bookingPhoneOtpVerifyWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });

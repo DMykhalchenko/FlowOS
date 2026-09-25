@@ -4,7 +4,12 @@ using FlowOS.Modules.Platform.Domain.Identity;
 
 namespace FlowOS.Modules.Platform.Application.Identity;
 
-public sealed record VerifyPhoneVerificationCodeCommand(string PhoneNumber, string Code);
+// #6214 — Purpose trails and defaults to PhoneOwnership, the shape every existing caller (the sign-in
+// door, forgot-password-phone, OAuth complete-phone-signup) already relies on: none of them resolve a
+// purpose today, and a default keeps that behaviour exactly rather than silently changing which OTP row
+// each of them redeems.
+public sealed record VerifyPhoneVerificationCodeCommand(
+    string PhoneNumber, string Code, PhoneOtpPurpose Purpose = PhoneOtpPurpose.PhoneOwnership);
 
 public sealed class VerifyPhoneVerificationCodeHandler
 {
@@ -35,9 +40,15 @@ public sealed class VerifyPhoneVerificationCodeHandler
             throw new InvalidOperationException("account.phone_key_invalid");
 
         await PhoneOtpRedemption
-            .RedeemAsync(_repository, phone, PhoneOtpPurpose.PhoneOwnership, command.Code, _clock, cancellationToken)
+            .RedeemAsync(_repository, phone, command.Purpose, command.Code, _clock, cancellationToken)
             .ConfigureAwait(false);
 
+        // #6214 — harmless, not merely tolerated, for a purpose with no account behind it yet: ConfirmAsync
+        // (AccountPhoneConfirmationService) looks up the phone via FindByNameAsync and returns false with no
+        // write when nothing is found, which is the common case for UnauthenticatedBooking's still-unlinked
+        // visitor. A RETURNING visitor whose number already keys an account gets that account's
+        // PhoneNumberConfirmed flipped exactly as any other purpose would — the code just proved the same
+        // fact regardless of which door asked for it.
         await _confirmation.ConfirmAsync(phone, cancellationToken).ConfigureAwait(false);
 
         return phone;
