@@ -155,13 +155,88 @@
 
 .me-skel--card { height: 80px; }
 
+/* #6241 — .fd's bottom fade below is a PERCENTAGE of .fd's OWN rendered box height, so that box must
+   actually stretch to fill the leftover space in .me-shell (which already carries min-height:100%,
+   above) rather than shrink to its content — otherwise a short list's fade lands wherever its own
+   content happens to end (mid-screen) instead of near the true bottom of the scroll area, by the
+   dock. .fd already declares `flex: 1 1 auto` (below), but that is inert without an unbroken flex
+   chain: FlowMasterDetail.razor.css's `.fmd`/`.fmd-master` carry no flex-grow of their own, and
+   `.fmd-master` isn't even a flex container — deliberately, since every OTHER FlowMasterDetail
+   consumer (the admin list↔detail pages) is meant to stay content-sized. So the stretch is scoped
+   here, to the feed's own instances, rather than touched in the shared component. */
+.me-shell ::deep .fmd {
+    flex: 1 1 auto;
+}
+
+.me-shell ::deep .fmd-master {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* Most groups render .fd directly as .fmd-master's child (Discover, NewStudents, «Актуальне», …), but
+   15 of them (Payments, Content, Slots, Bookings, Clients, HostLeases, LeasedHalls, …) wrap it in
+   .fd-pay/.fd-ct — a flex-column holding the group's AssistRow trigger(s) ABOVE the drum
+   (FeedPage.razor.css's own .fd-pay/.fd-ct rule below). That wrapper is `.fmd-master`'s flex item now,
+   same problem one level down: with no flex-grow of its own it stays content-sized, so .fd inside it
+   (already `flex: 1 1 auto`) never gets the leftover space to grow into. `.fmd-master`'s own internal
+   direction is unconditionally column (above), independent of the `.fmd` row/column switch at 880px,
+   so — unlike `.fmd-master` itself — this needs no width-scoped carve-out. */
+.me-shell ::deep .fd-pay,
+.me-shell ::deep .fd-ct {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Only below 880px does .fmd-master need its OWN flex-grow: .fmd is a COLUMN there, so growth is a
+   main-axis property .fmd-master must opt into. At ≥880px .fmd is a ROW (FlowMasterDetail.razor.css)
+   with align-items:stretch — the master already stretches on the CROSS axis for free, and giving it
+   flex-grow there too would fight the master-detail split's own fixed-340px/1-1-auto contract
+   (#2419) the moment a detail is open. */
+@media (max-width: 879px) {
+    .me-shell ::deep .fmd-master {
+        flex: 1 1 auto;
+    }
+}
+
+/* FlowMasterDetail.razor.css's own `.fmd.fmd-detail-open > .fmd-master { display: block; }` (≥880px)
+   outranks the plain flex-column rule above by specificity — its three classes plus its own scope
+   attribute (4) beat this file's two classes plus scope (3) — and wins regardless of stylesheet order,
+   so opening ANY feed item on a wide screen silently reverts .fmd-master to block, taking .fd's (and
+   .fd-pay's/.fd-ct's) `flex: 1 1 auto` inert with it: the exact #6241 defect, reproduced in the master
+   list the moment a detail is open. `.me-feed` — always paired with `.me-shell` on this page
+   (FeedPage.razor's root div) — adds the one extra class needed to outrank FlowMasterDetail outright,
+   rather than tie on source order the next time either file changes. Only `display` needs restating —
+   `flex-direction`/`min-height` aren't contested by FlowMasterDetail's rule, so the unconditional
+   values above still win the cascade for those two properties on their own. Narrow (Sheet mode) needs
+   no matching override: `.fmd--sheet.fmd-detail-open > .fmd-master` caps the master to a 34% band with
+   its own overflow:hidden + mask (a deliberately different, already-correct treatment for that
+   collapsed preview state), so .fd's own bottom-fade mask is moot there regardless of its flex parent.
+
+   `::deep` past `.me-shell.me-feed` is an unscoped DESCENDANT match, not a direct-child one — safe only
+   because this page renders exactly one `<FlowMasterDetail>` today. FlowMasterDetail.razor.css's own
+   header warns this component is built to NEST (a create-menu drill-in, #2467), and a selector like
+   this one reaching past the outer instance into a hypothetical inner one is exactly that bug's shape.
+   If this page ever nests a second `<FlowMasterDetail>`, revisit this selector before relying on it. */
+@media (min-width: 880px) {
+    .me-shell.me-feed ::deep .fmd.fmd-detail-open > .fmd-master {
+        display: flex;
+    }
+}
+
 /* The active feed = a flat scroll-driven list, no 3D (component-canon §6a, #2382): the item centred
    in the scrollport is the focus (forward, full opacity, take line); others recede and fade by
    opacity + the underline's width alone as their distance from the centre grows. Pure CSS
    scroll-timeline — no JS, no inline style (#602). Two rotateX/scale barrel attempts (#1943, #2372)
    both read as tilt/distortion on real content; this drops the 3D entirely. */
 .fd {
+    /* #6241 — min-height:0 alongside flex-grow so .fd can shrink back to its container's available
+       space instead of only ever growing, matching every other node in this file's flex chain
+       (.fmd/.fmd-master/.fd-pay/.fd-ct all carry it). Most relevant in the wide `.fmd-detail-open`
+       clamp above, where .me-shell's own overflow:hidden means a node that refuses to shrink pushes
+       its overflow past that clamp instead of settling inside it. */
     flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
