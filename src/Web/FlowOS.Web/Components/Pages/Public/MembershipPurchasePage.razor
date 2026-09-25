@@ -14,6 +14,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject StudioTime StudioTime
+@inject ILogger<MembershipPurchasePage> Logger
 
 <PageTitle>@(_plan is not null ? Localizer["Purchase.PageTitlePrefix"] + _plan.Name : Localizer["Purchase.PageTitleDefault"])</PageTitle>
 
@@ -440,6 +441,7 @@
             // before anything renders, which would leave a studio with an incomplete credential unable to
             // show this page AT ALL to every client holding an unpaid purchase: strictly worse than the bug
             // the resume exists for. Report it on Ready and let them read why.
+            LogRefusal(ex.Message, "resume");
             _errorKey = ex.Message;
             _plan = _context.Plan;
             _state = PurchaseState.Ready;
@@ -507,6 +509,7 @@
             // deliberately: there, a checkout refusal arrives after the seat is already held, so reporting it
             // as an error would tell a booked student their booking failed. Here nothing is held — a
             // membership without payment is nothing — so there is no half-done outcome to protect.
+            LogRefusal(ex.Message, "buy");
             _errorKey = ex.Message;
             _state = PurchaseState.Ready;
         }
@@ -515,6 +518,14 @@
             _isSubmitting = false;
         }
     }
+
+    // Same shape as BookingPage.razor's LogRefusal (#5570/#6229): a Warning line for every refusal shown to
+    // the visitor, so Loki/Grafana can see it — this page's own error/empty states previously left prod
+    // silent on a domain refusal (#6252).
+    private void LogRefusal(string code, string operation)
+        => Logger.LogWarning(
+            "Membership purchase refused on plan {PlanId}: {ErrorCode} ({Operation})",
+            PlanId, code, operation);
 
     private static (PlatformActorId Actor, string Email)? ReadIdentity(AuthenticationState auth)
     {

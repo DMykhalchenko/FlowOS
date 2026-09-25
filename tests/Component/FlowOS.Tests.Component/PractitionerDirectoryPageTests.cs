@@ -12,6 +12,7 @@ using FlowOS.Web.Profile;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -328,6 +329,8 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     public void SearchFailure_ShowsFriendlyMessage_NotRawExceptionText()
     {
         _discover.Throws = new InvalidOperationException("practitioner.search_unavailable");
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
 
         var cut = Render<PractitionerDirectoryPage>();
 
@@ -335,6 +338,11 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.DoesNotContain("practitioner.search_unavailable", cut.Markup);
         // The error is recoverable in place: the retry key re-runs the same query.
         Assert.Single(ResultKeys(cut));
+
+        // #6252 — shown to the visitor as a generic alert, previously invisible in Loki.
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Practitioner directory refused", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Warning, record.Level);
+        Assert.Contains("practitioner.search_unavailable", record.Message, StringComparison.Ordinal);
     }
 
     // "Is there more?" is answered by asking for one row past the window — there is no total-count
@@ -629,6 +637,8 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
         _studios.Throws = new InvalidOperationException("studio.directory_unavailable");
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
 
         var cut = Render<PractitionerDirectoryPage>();
 
@@ -637,6 +647,11 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".pd-section [role=alert]"));
         Assert.DoesNotContain("studio.directory_unavailable", cut.Markup);
         Assert.Single(cut.FindAll(".pd-section .pd-key"));
+
+        // #6252 — same gap, the Studios section: shown as an alert, previously invisible in Loki.
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Practitioner directory refused", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Warning, record.Level);
+        Assert.Contains("studio.directory_unavailable", record.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -870,5 +885,27 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task ClearAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+    }
+}
+
+// #6252 — records what the page logged, so the refusal tests above can assert on a real log line. Mirrors
+// BookingPageTests.cs's own copy (file-scoped, so not shared across test files).
+file sealed class CapturingLoggerProvider : ILoggerProvider
+{
+    public List<(LogLevel Level, string Message)> Records { get; } = [];
+
+    public ILogger CreateLogger(string categoryName) => new Recorder(Records);
+
+    public void Dispose() { }
+
+    private sealed class Recorder(List<(LogLevel, string)> records) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => records.Add((logLevel, formatter(state, exception)));
     }
 }

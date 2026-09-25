@@ -12,6 +12,7 @@ using FlowOS.Web.Memberships;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Tests.Component;
 
@@ -299,12 +300,41 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
             LatestPurchase = Purchase(MembershipPurchaseStatus.Requested),
             ResumeThrows = new InvalidOperationException("payment.provider_not_connected"),
         };
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
 
         var (cut, _) = RenderPage(client, SignedInClient());
 
         cut.WaitForAssertion(() =>
             Assert.Contains("Online payment is unavailable right now", cut.Find(".mp-error-box").TextContent));
         Assert.NotEmpty(cut.FindAll(".mp-plan-card"));
+
+        // #6252 — this refusal used to leave zero server-side trace: shown to the visitor, invisible in Loki.
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Membership purchase refused", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Warning, record.Level);
+        Assert.Contains("payment.provider_not_connected", record.Message, StringComparison.Ordinal);
+        Assert.Contains(PlanId.ToString(), record.Message, StringComparison.Ordinal);
+    }
+
+    // #6252 — the buy-time refusal was the other silent one: RequestPurchaseAsync/StartCheckoutAsync throws,
+    // the error box shows the code, and nothing was ever logged.
+    [Fact]
+    public void ABuyThatRefuses_IsLoggedWithItsCodeAndThePlan()
+    {
+        var client = new FakePurchaseClient { StartThrows = new InvalidOperationException("payment.provider_not_connected") };
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
+
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-error-box")));
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Membership purchase refused", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Warning, record.Level);
+        Assert.Contains("payment.provider_not_connected", record.Message, StringComparison.Ordinal);
+        Assert.Contains(PlanId.ToString(), record.Message, StringComparison.Ordinal);
     }
 
     // ── Returned ─────────────────────────────────────────────────────────────
@@ -688,5 +718,27 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
             StartedAmountKopecks = amountKopecks;
             return Task.FromResult(OnlineCheckoutResult.FromLiqPay(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid())));
         }
+    }
+}
+
+// #6252 — records what the page logged, so the refusal tests above can assert on a real log line. Mirrors
+// BookingPageTests.cs's own copy (file-scoped, so not shared across test files).
+file sealed class CapturingLoggerProvider : ILoggerProvider
+{
+    public List<(LogLevel Level, string Message)> Records { get; } = [];
+
+    public ILogger CreateLogger(string categoryName) => new Recorder(Records);
+
+    public void Dispose() { }
+
+    private sealed class Recorder(List<(LogLevel, string)> records) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => records.Add((logLevel, formatter(state, exception)));
     }
 }
