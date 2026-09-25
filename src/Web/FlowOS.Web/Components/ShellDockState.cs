@@ -71,6 +71,18 @@ public sealed class ShellDockState
         ForceExit();
     }
 
+    // #6198 — a backstop for a page that hosts a FAMILY of sibling detail sheets on ONE route (the
+    // feed's master-detail: EventDetail/ClientDetail/SpaceDetail/… all mount under /me/feed, no URL
+    // change between them), where ExitIfForeign's path comparison is structurally blind: switching feed
+    // groups, or simply closing the open sheet, never changes CurrentPath(), so a dock a sheet failed to
+    // Exit() (observed live: EventDetail's «Редагувати»/«Додати учасника» keys survived onto the bare
+    // Клієнти list after its own sheet had closed) has no other guard to catch it. The owning page calls
+    // this once it knows definitively that NONE of its sibling sheets should be open — after its own
+    // ClearSelection(), not on every render — so it never fights a sheet that is still legitimately
+    // open or races a sibling's Enter() for a DIFFERENT sheet opening in the same gesture (that Enter
+    // always runs later, from the new sheet's own OnAfterRenderAsync, after this call already returned).
+    public void ExitOwnedFamily() => ForceExit();
+
     private void ForceExit()
     {
         Current = null;
