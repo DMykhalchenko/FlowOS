@@ -66,7 +66,9 @@ body { margin:0; font-family: var(--sans); }
   <div class="lp-shell">
     <div class="state-tabs">
       <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Loading</button>
-      <button data-state="guest-form" aria-pressed="true" onclick="showState('guest-form')">Guest form</button>
+      <button data-state="guest-form" aria-pressed="true" onclick="showState('guest-form')">Guest · phone</button>
+      <button data-state="guest-details" aria-pressed="false" onclick="showState('guest-details')">Guest · new account</button>
+      <button data-state="guest-held" aria-pressed="false" onclick="showState('guest-held')">Guest · held elsewhere</button>
       <button data-state="guest-otp" aria-pressed="false" onclick="showState('guest-otp')">Guest OTP</button>
       <button data-state="guest-confirmed" aria-pressed="false" onclick="showState('guest-confirmed')">Guest confirmed</button>
       <button data-state="ready" aria-pressed="false" onclick="showState('ready')">Ready (signed in)</button>
@@ -81,9 +83,9 @@ body { margin:0; font-family: var(--sans); }
       <p class="loading-text">Loading…</p>
     </div>
 
-    <!-- #6215 — SignInRequired's new render: replaces the old sign-in link with a phone/name/email
-         form + default-ON registration checkbox. No account required to book any more (#5317's
-         verified-phone escape from #4787's confirmation gate). -->
+    <!-- #6230 — SignInRequired's render, step 1: the phone ALONE. Nothing else is asked until the
+         existence lookup has answered whether this number already has an account (flowos-ops#2085:
+         asking it only after the code was spent burned the code into a refusal). -->
     <div class="state-panel is-active" data-state="guest-form">
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
@@ -96,18 +98,53 @@ body { margin:0; font-family: var(--sans); }
       </div>
       <div class="bk-guest-form">
         <label class="field">Phone number<input type="tel" placeholder="+380…"></label>
-        <label class="field">Full name<input type="text" placeholder="Ada Lovelace"></label>
-        <label class="field">Email (optional)<input type="email" placeholder=""></label>
-        <label class="bk-guest-register"><input type="checkbox" checked> Create an account so I can manage this booking later</label>
-        <button class="bk-confirm-btn">Send code</button>
+        <button class="bk-confirm-btn">Continue</button>
         <p class="bk-guest-signin-hint">Already have an account? <a href="#">Sign in to book</a></p>
       </div>
     </div>
 
-    <!-- #6215 — Phase 2. The visible field is identical whichever way the checkbox went; what differs
-         (invisibly, here) is the submit mechanism: checkbox OFF stays an interactive button, checkbox ON
-         is a real form POST to /public/book/register (same shape as the PayRedirect LiqPay form below),
-         because signing a cookie needs an HttpContext response an interactive circuit no longer has. -->
+    <!-- #6230 — step 2, NO account holds the number: only now name + optional email + the registration
+         checkbox (default ON) appear, and only now is a code sent. The checkbox exists ONLY in this
+         branch — an existing account is signed into, never registered (spec §2b, design resolution). -->
+    <div class="state-panel" data-state="guest-details">
+      <div class="bk-slot-card">
+        <div class="bk-slot-cover">cover photo</div>
+        <strong>Vinyasa Flow</strong>
+        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
+        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+      </div>
+      <div class="bk-guest-form">
+        <p class="bk-pay-prompt">+380 67 123 4567</p>
+        <label class="field">Full name<input type="text" placeholder="Ada Lovelace"></label>
+        <label class="field">Email (optional)<input type="email" placeholder=""></label>
+        <label class="bk-guest-register"><input type="checkbox" checked> Create an account so I can manage this booking later</label>
+        <button class="bk-confirm-btn">Send code</button>
+        <a class="bk-back-link" href="#">Use a different number</a>
+      </div>
+    </div>
+
+    <!-- #6230 — step 1 refused BEFORE any code is sent: the number is held by an account that signs in
+         another way (email-keyed, pre-#5135). An OTP cannot choose between accounts (#5403), so the
+         visitor is pointed at the email sign-in, carrying this booking as the return URL. -->
+    <div class="state-panel" data-state="guest-held">
+      <div class="bk-slot-card">
+        <div class="bk-slot-cover">cover photo</div>
+        <strong>Vinyasa Flow</strong>
+        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
+        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+      </div>
+      <div class="banner" role="alert">This number belongs to an account that signs in with email. Sign in with your email and password to book. <a href="#">Sign in</a></div>
+      <div class="bk-guest-form">
+        <label class="field">Phone number<input type="tel" value="+380671234567"></label>
+        <button class="bk-confirm-btn">Continue</button>
+      </div>
+    </div>
+
+    <!-- #6215/#6230 — the code step. Two ways in: (a) the number already keys an account → the code is
+         sent straight from step 1 and the copy says it is a SIGN-IN code; (b) no account → after step 2.
+         The visible field is the same; the submit differs invisibly: a sign-in, or checkbox ON, is a real
+         form POST to /public/book/register (a cookie needs an HttpContext response); checkbox OFF stays
+         an interactive button. -->
     <div class="state-panel" data-state="guest-otp">
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>

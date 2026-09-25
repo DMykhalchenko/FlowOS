@@ -24,6 +24,19 @@
         display: inline-block;
     }
 
+    /* #6230 — the guest form's «Ввести інший номер» is a <button> (it changes state, it goes nowhere),
+       and a button keeps the UA's grey fill and border unless told otherwise; inside the form's flex
+       column it also stretched to full width. That grey bar is what flowos-ops#2085 read as a broken
+       control. Reset to the same quiet link the <a> variant is, with a 44px hit area. */
+    button.bk-back-link {
+        background: none;
+        border: 0;
+        padding: 0 8px;
+        min-height: 44px;
+        align-self: center;
+        cursor: pointer;
+    }
+
     @media (hover: hover) {
         .bk-back-link:hover { text-decoration: underline; }
     }

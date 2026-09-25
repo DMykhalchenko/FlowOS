@@ -20,7 +20,12 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Telegram.Application.Ports;
+using Microsoft.EntityFrameworkCore;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Telegram;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Payments;
@@ -59,6 +64,17 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     private static ClaimsPrincipal AnonymousUser() => new(new ClaimsIdentity());
 
+    // #6230 — every text the guest form's send step dispatches; "no code sent" is read off this.
+    private readonly ISmsSender _sms = CapturingSms();
+
+    private static ISmsSender CapturingSms()
+    {
+        var sms = Substitute.For<ISmsSender>();
+        sms.IsConfigured.Returns(true);
+        sms.SendAsync(Arg.Any<SmsMessage>(), Arg.Any<CancellationToken>()).Returns(true);
+        return sms;
+    }
+
     // #4564 — GenerateLiqPayCheckoutHandler's entitlement gate. Always-Pro, since none of these tests are
     // about the gate itself; they predate it and exercise the booking flow around the checkout call.
     private static IProEntitlementQuery AlwaysProEntitlement()
@@ -86,7 +102,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     // resolved by DI at construction; a NotFound/AlreadyStarted/redirect render never calls any of the
     // Ready-state handlers, so NotSupportedException-throwing fakes are enough to prove they're never hit.
     private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderWithLookup(
-        PublicSlotLookup lookup, ClaimsPrincipal user)
+        PublicSlotLookup lookup, ClaimsPrincipal user, string? startUri = null)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FixedLookupScheduleClient(lookup));
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
@@ -107,10 +123,22 @@ public sealed class BookingPageTests : FlowOSTestContext
         // "Send code" or submit the OTP step, but @inject resolves every property at component creation
         // regardless of which BookState renders, so every render needs these registered.
         Services.AddScoped(sp => new ResolveOrCreateUnlinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
-        Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(
-            Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<ISmsSender>()));
+        Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(Substitute.For<IPhoneVerificationCodeRepository>(), _sms));
         Services.AddScoped(_ => new VerifyPhoneVerificationCodeHandler(
             Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<IAccountPhoneConfirmation>()));
+        // #6230 — the phone step's existence lookup reads real Identity (FindByNameAsync + the
+        // AccountPhoneConflictLookup query), so it runs against an in-memory PlatformDbContext rather than a
+        // substitute that would answer whatever it was told. The Telegram ports are the send channel's.
+        var identityDb = "booking-page-" + Guid.NewGuid().ToString("N");
+        Services.AddDbContext<PlatformDbContext>(o => o.UseInMemoryDatabase(identityDb));
+        Services.AddIdentityCore<FlowOSUser>().AddRoles<FlowOSRole>().AddEntityFrameworkStores<PlatformDbContext>();
+        Services.AddScoped(_ => Substitute.For<IPlatformTelegramBindingRepository>());
+        Services.AddScoped(_ =>
+        {
+            var sender = Substitute.For<IPlatformTelegramBotSender>();
+            sender.IsConfigured.Returns(false);
+            return sender;
+        });
 
         Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));
         Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
@@ -138,6 +166,10 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(_ => new UsableMembershipLookup(
             new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Substitute.For<IMembershipRepository>())),
             Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>()));
+
+        // [SupplyParameterFromQuery] reads the address, so a query-carrying start is a navigation.
+        if (startUri is not null)
+            Services.GetRequiredService<NavigationManager>().NavigateTo(startUri);
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -212,71 +244,151 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     // #6215 — a genuinely bookable slot no longer requires sign-in at all: #3794's account requirement is
-    // gone, replaced by the guest form (phone/name/email + registration checkbox). #5030's own point still
-    // holds — the visitor keeps the thread they clicked (class name + price + seats stay on screen) — and
-    // an existing account is still one click away via the escape-hatch link at the bottom of the form.
+    // gone, replaced by the guest form. #6230 — and the form opens on the phone ALONE: name, email and the
+    // registration checkbox wait until the page knows whether the number already has an account.
     [Fact]
-    public void AnonymousVisitor_BookableSlot_SeesClassContextAndGuestForm()
+    public void AnonymousVisitor_BookableSlot_SeesClassContextAndThePhoneStepOnly()
     {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, nav) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+        var (cut, nav) = RenderGuestForm();
 
-        cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
         Assert.Contains("Demo Studio", cut.Markup, StringComparison.Ordinal);
         Assert.Contains(PublicPriceDisplay.Format(FullPriceKopecks), cut.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("/account/sign-in", nav.Uri);
 
-        // The registration checkbox defaults ON (#6211's own acceptance criterion).
-        var checkbox = cut.Find(".bk-guest-register input[type=checkbox]");
-        Assert.True(checkbox.HasAttribute("checked"));
+        Assert.Single(cut.FindAll("input[name=phone]"));
+        Assert.Empty(cut.FindAll("input[name=fullname]"));
+        Assert.Empty(cut.FindAll("input[name=email]"));
+        Assert.Empty(cut.FindAll(".bk-guest-register"));
 
         // Sign-in survives as an opt-in escape hatch, not the only path.
-        var signInLink = cut.Find(".bk-guest-signin-hint a");
-        var href = signInLink.GetAttribute("href");
+        var href = cut.Find(".bk-guest-signin-hint a").GetAttribute("href");
         Assert.Contains("/account/sign-in", href, StringComparison.Ordinal);
         Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
     }
 
-    // #6215 — the split validated in PublicBookingGuestNameTests must actually block "Send code": a
-    // single-word name must not reach PublicBookingPhoneOtpChannel.SendAsync at all, since that call
-    // needs live Identity infrastructure (UserManager, the Telegram ports) this fixture does not stand
-    // up — proof that it was never reached is proof the guard ran BEFORE it, not merely alongside it.
+    // #6230 — no account holds the number: only NOW do name, email and the checkbox (default ON, #6211)
+    // appear, and no code has been sent yet.
     [Fact]
-    public void GuestForm_SingleWordName_RefusesBeforeSendingTheCode()
+    public async Task GuestForm_NewNumber_AsksForTheDetails_BeforeAnyCodeIsSent()
     {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        var (cut, _) = RenderGuestForm();
 
-        cut.Find("input[name=phone]").Change("+380671234567");
-        cut.Find("input[name=fullname]").Change("Ada");
-        cut.Find(".bk-guest-form .bk-confirm-btn").Click();
+        await SubmitPhoneAsync(cut, "+380671237001");
 
-        cut.WaitForAssertion(() => Assert.Contains("Enter your first and last name", cut.Markup, StringComparison.Ordinal));
-        // Still on phase 1 — no OTP field rendered, since the code was never sent.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
+        Assert.Single(cut.FindAll("input[name=email]"));
+        Assert.True(cut.Find(".bk-guest-register input[type=checkbox]").HasAttribute("checked"));
         Assert.Empty(cut.FindAll("input[name=Code], input[name=code]"));
+        await _sms.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
     }
 
-    // Same guard, the other required field: an unparsable phone must not reach the send call either.
+    // #6230 — the number already keys an account: a SIGN-IN. The code goes out straight from the phone
+    // step, the code step posts to the register door (a sign-in needs a cookie), and neither the name
+    // fields nor the "create an account" checkbox is ever shown to someone who has one.
     [Fact]
-    public void GuestForm_InvalidPhone_RefusesBeforeSendingTheCode()
+    public async Task GuestForm_NumberWithAnAccount_SendsASignInCodeStraightAway()
     {
-        var detail = new PublicSlotDetail(
-            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
-        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        var (cut, _) = RenderGuestForm();
+        await SeedAsync(FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671237002")));
 
-        cut.Find("input[name=phone]").Change("not-a-phone");
-        cut.Find("input[name=fullname]").Change("Ada Lovelace");
-        cut.Find(".bk-guest-form .bk-confirm-btn").Click();
+        await SubmitPhoneAsync(cut, "+380671237002");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
+        Assert.Contains("This number has an account", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("input[name=fullname]"));
+        Assert.Empty(cut.FindAll(".bk-guest-register"));
+        await _sms.Received(1).SendAsync(Arg.Is<SmsMessage>(m => m.To == "+380671237002"), Arg.Any<CancellationToken>());
+    }
+
+    // #6230, the incident (flowos-ops#2085): a pre-#5135 account holds the number under an email key. It is
+    // refused at the PHONE step — no code sent, so none can be burned — and the refusal carries a sign-in
+    // link that keeps this booking as the return URL and names the refusal, so /account/sign-in opens its
+    // email sheet (#5523).
+    [Fact]
+    public async Task GuestForm_NumberHeldByAnEmailKeyedAccount_IsRefusedBeforeAnyCodeIsSent()
+    {
+        var (cut, _) = RenderGuestForm();
+        var legacy = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380509990001"), "legacy@example.com");
+        legacy.UserName = "legacy@example.com";
+        legacy.PhoneNumber = "+380671237003";
+        await SeedAsync(legacy);
+
+        await SubmitPhoneAsync(cut, "+380671237003");
+
+        cut.WaitForAssertion(() => Assert.Contains("signs in with email", cut.Markup, StringComparison.Ordinal));
+        var href = cut.Find(".bk-error-box a").GetAttribute("href");
+        Assert.Contains("error=phone_held_by_another_sign_in", href, StringComparison.Ordinal);
+        Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
+        Assert.Single(cut.FindAll("input[name=phone]"));
+        Assert.Empty(cut.FindAll("input[name=Code], input[name=code], input[name=fullname]"));
+        await _sms.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
+    }
+
+    // #6215 — the split validated in PublicBookingGuestNameTests must actually block "Send code".
+    [Fact]
+    public async Task GuestForm_SingleWordName_RefusesBeforeSendingTheCode()
+    {
+        var (cut, _) = RenderGuestForm();
+        await SubmitPhoneAsync(cut, "+380671237004");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
+
+        cut.Find("input[name=fullname]").Change("Ada");
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Contains("Enter your first and last name", cut.Markup, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll("input[name=Code], input[name=code]"));
+        await _sms.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
+    }
+
+    // An unparsable phone never reaches the existence lookup, let alone a send.
+    [Fact]
+    public async Task GuestForm_InvalidPhone_RefusesAtThePhoneStep()
+    {
+        var (cut, _) = RenderGuestForm();
+
+        await SubmitPhoneAsync(cut, "not-a-phone");
 
         cut.WaitForAssertion(() => Assert.Contains("Enter a valid phone number", cut.Markup, StringComparison.Ordinal));
-        Assert.Empty(cut.FindAll("input[name=Code], input[name=code]"));
+        Assert.Empty(cut.FindAll("input[name=fullname], input[name=Code], input[name=code]"));
+    }
+
+    // #6230 — the door refused a held number (it re-asks, and spent no code): the fresh circuit its redirect
+    // lands on must rebuild the PHONE step with the refusal, not a code step with nothing to type into.
+    [Fact]
+    public void DoorRefusal_ForAHeldNumber_RestoresThePhoneStep()
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=&guestError=phone_held_by_another_sign_in");
+
+        cut.WaitForAssertion(() => Assert.Contains("signs in with email", cut.Markup, StringComparison.Ordinal));
+        Assert.Single(cut.FindAll("input[name=phone]"));
+        Assert.Empty(cut.FindAll("input[name=Code]"));
+    }
+
+    private static PublicSlotDetail BookableDetail() => new(
+        SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+        10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+
+    private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderGuestForm()
+    {
+        var (cut, nav) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        return (cut, nav);
+    }
+
+    private static async Task SubmitPhoneAsync(IRenderedComponent<BookingPage> cut, string phone)
+    {
+        cut.Find("input[name=phone]").Change(phone);
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+    }
+
+    private async Task SeedAsync(FlowOSUser user)
+    {
+        using var scope = Services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<FlowOSUser>>();
+        var created = await users.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
     }
 
     // #5446 — the class's own description, full text and unclamped (unlike the classes-listing card):
