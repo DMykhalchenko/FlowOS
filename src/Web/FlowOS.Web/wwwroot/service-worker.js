@@ -104,6 +104,14 @@ self.addEventListener('fetch', (event) => {
 
     if (!isCacheableStaticRequest(url)) return; // API/data GET — network only, never cached.
 
+    // #6244 — a request pinned to an asset version this worker does not own comes from a page the NEW
+    // build rendered, while this (outgoing) worker still controls it. The lookup below ignores the
+    // query, so without this it answers `app.css?v=<new>` with the previous build's copy, and the new
+    // markup renders against old CSS for the life of that document — Blazor's in-app navigation never
+    // reloads a stylesheet. Seen live on prod: #6184's picker list shipped with default bullets.
+    const requestedVersion = url.searchParams.get('v');
+    if (requestedVersion !== null && requestedVersion !== CACHE_VERSION) return;
+
     event.respondWith(
         caches.match(request, { ignoreSearch: true, cacheName: CACHE_NAME }).then((cached) => {
             if (cached) return cached;
