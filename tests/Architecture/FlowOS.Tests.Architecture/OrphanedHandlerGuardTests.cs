@@ -229,6 +229,13 @@ public sealed class OrphanedHandlerGuardTests
         // cannot themselves prompt a live user for it. #6084 wired it through SubscriptionBillingClient.
         // SetSignerIdentityFor*Async, reached from the new «Особа, що підписує» section on
         // SubscriptionSettingsBody. Removed from this list — it has a real caller now.
+
+        // #6213 built ResolveOrCreateUnlinkedClientHandler ahead of its caller, deliberately: it is the
+        // checkbox-OFF CRM command #6215 (the public booking form's Web-layer orchestration, blocked on
+        // this Task per its own Cmd Scope note "Depends on Tasks A/B/C's commands existing") will call
+        // once the unauthenticated booking form itself is built. Same shape as StartSigningSessionHandler/
+        // SetSignerIdentityHandler above — command layer landed first, UI/orchestration wiring follows.
+        ["ResolveOrCreateUnlinkedClientHandler"] = "#6215 — public booking form's Web orchestration, not yet built",
     };
 
     [Fact]
