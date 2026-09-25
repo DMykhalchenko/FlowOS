@@ -387,7 +387,20 @@
                                    Detail="@AdminLocalizer["PaymentList.NewCheckoutHint"]"
                                    Href="/admin/payments/checkout" />
                     }
-                    @if (_items.Count == 0)
+                    @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or RentChargeFeedItem or CreditFeedItem).ToList(); }
+                    @if (rows.Count == 0 && PeriodNarrowed)
+                    {
+                        @* #6239 — a period narrower than «Усе» can empty this cell too (its rows carry
+                           creation/relationship timestamps, not future occurrences), and until now nothing
+                           here distinguished that from the genuinely-empty case below. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
                     {
                         @* #2900 — the payments cell is the canon-sanctioned exception to §6a's assist-row law
                            (payments is carved out of the assist-barrel), so its empty renders FlowEmptyState:
@@ -403,7 +416,6 @@
                            OfType<PaymentFeedItem>() would have silently dropped every debt row here,
                            leaving the feed source's merge invisible. *@
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupPayments"]" @ref="_drum">
-                            @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or RentChargeFeedItem or CreditFeedItem).ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = rows[i];
@@ -445,7 +457,19 @@
                    the component's design, not a workaround.
                    Its own branch (rather than the generic one below) because the generic drum wires
                    OpenItem → EventDetail, which would drill into a slot this item does not have. *@
-                @if (_items.Count == 0)
+                var rows = Visible.OfType<AchievementFeedItem>().Cast<IEventFeedItem>().ToList();
+                if (rows.Count == 0 && PeriodNarrowed)
+                {
+                    @* #6239 — UnlockedAt is a past creation timestamp, not a future occurrence; a narrower
+                       period can empty this cell exactly like any other backward-looking one. *@
+                    <div class="fd-empty">
+                        <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                            @Localizer["Feed.PeriodAll"]
+                        </button>
+                    </div>
+                }
+                else if (_items.Count == 0)
                 {
                     @* Excluded from the generic empty branch above on purpose: that path offers a
                        *relevant action* on an empty feed (component-canon §6a), and this cell has no
@@ -458,7 +482,6 @@
                 else
                 {
                     <div class="fd" role="list" aria-label="@Localizer["Feed.GroupAchievements"]" @ref="_drum">
-                        @{ var rows = Visible.OfType<AchievementFeedItem>().Cast<IEventFeedItem>().ToList(); }
                         @for (var i = 0; i < rows.Count; i++)
                         {
                             var item = (AchievementFeedItem)rows[i];
@@ -489,7 +512,19 @@
                                Title="@Localizer["Feed.ContentCreate"]"
                                Detail="@Localizer[ContentCreateHintKey]"
                                Href="@($"{ContentEditorBase}/new")" />
-                    @if (_items.Count == 0)
+                    @{ var rows = Visible.OfType<ContentPageFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (rows.Count == 0 && PeriodNarrowed)
+                    {
+                        @* #6239 — UpdatedAt is a past creation timestamp, not a future occurrence; a
+                           narrower period can empty this cell exactly like any other backward-looking one. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.ContentEmpty"]</p>
@@ -498,7 +533,6 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupContent"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<ContentPageFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (ContentPageFeedItem)rows[i];
@@ -535,7 +569,19 @@
                                Title="@Localizer["Feed.LearningPathsCreate"]"
                                Detail="@Localizer["Feed.LearningPathsCreateHint"]"
                                Href="/admin/learning-paths/new" />
-                    @if (_items.Count == 0)
+                    @{ var rows = Visible.OfType<LearningPathFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (rows.Count == 0 && PeriodNarrowed)
+                    {
+                        @* #6239 — UpdatedAt is a past creation timestamp, not a future occurrence; a
+                           narrower period can empty this cell exactly like any other backward-looking one. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.LearningPathsEmpty"]</p>
@@ -544,7 +590,6 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupLearningPaths"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<LearningPathFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (LearningPathFeedItem)rows[i];
@@ -566,7 +611,19 @@
                    create trigger, deliberately: where a student enrols FROM is a genuinely separate,
                    not-yet-specced discovery question (docs/ui/pages/me/feed/spec.md → «Навчання»,
                    Discrepancies) — this cell only ever shows enrollments that already exist. *@
-                @if (_items.Count == 0)
+                var rows = Visible.OfType<EnrollmentFeedItem>().Cast<IEventFeedItem>().ToList();
+                if (rows.Count == 0 && PeriodNarrowed)
+                {
+                    @* #6239 — CompletedAt/EnrolledAt is a past creation timestamp, not a future occurrence;
+                       a narrower period can empty this cell exactly like any other backward-looking one. *@
+                    <div class="fd-empty">
+                        <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                            @Localizer["Feed.PeriodAll"]
+                        </button>
+                    </div>
+                }
+                else if (_items.Count == 0)
                 {
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["Feed.EnrollmentsEmpty"]</p>
@@ -575,7 +632,6 @@
                 else
                 {
                     <div class="fd" role="list" aria-label="@Localizer["Feed.GroupEnrollments"]" @ref="_drum">
-                        @{ var rows = Visible.OfType<EnrollmentFeedItem>().Cast<IEventFeedItem>().ToList(); }
                         @for (var i = 0; i < rows.Count; i++)
                         {
                             var item = (EnrollmentFeedItem)rows[i];
@@ -644,7 +700,19 @@
                                Detail="@Localizer["Feed.NotificationsSendHint"]"
                                Menu="true"
                                OnClick="OpenSendSheet" />
-                    @if (_items.Count == 0)
+                    @{ var rows = Visible.OfType<NotificationFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (rows.Count == 0 && PeriodNarrowed)
+                    {
+                        @* #6239 — RequestedAtUtc is a past creation timestamp, not a future occurrence; a
+                           narrower period can empty this cell exactly like any other backward-looking one. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.NotificationsEmpty"]</p>
@@ -653,7 +721,6 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupNotifications"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<NotificationFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (NotificationFeedItem)rows[i];
@@ -722,7 +789,19 @@
                                Title="@Localizer["Feed.OrdersPlace"]"
                                Detail="@Localizer["Feed.OrdersPlaceHint"]"
                                Href="/admin/shop/orders/new" />
-                    @if (_items.Count == 0)
+                    @{ var rows = Visible.OfType<OrderFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (rows.Count == 0 && PeriodNarrowed)
+                    {
+                        @* #6239 — PlacedAt is a past creation timestamp, not a future occurrence; a
+                           narrower period can empty this cell exactly like any other backward-looking one. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.OrdersEmpty"]</p>
@@ -731,7 +810,6 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupOrders"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<OrderFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (OrderFeedItem)rows[i];
@@ -924,7 +1002,20 @@
                                Title="@Localizer["Feed.ClientsNew"]"
                                Detail="@Localizer["Feed.ClientsNewHint"]"
                                Href="/admin/crm/new" />
-                    @if (_items.Count == 0)
+                    @{ var rows = Visible.OfType<ClientFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (rows.Count == 0 && PeriodNarrowed)
+                    {
+                        @* #6239 — RelationshipStartedAt is a past creation timestamp, not a future
+                           occurrence; a narrower period can empty this cell exactly like any other
+                           backward-looking one. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.ClientsEmpty"]</p>
@@ -933,7 +1024,6 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupClients"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<ClientFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (ClientFeedItem)rows[i];
@@ -972,7 +1062,20 @@
                                Title="@Localizer["Feed.HostLeasesPropose"]"
                                Detail="@Localizer["Feed.HostLeasesProposeHint"]"
                                Href="/practitioner/host-leases/new" />
-                    @if (_items.Count == 0)
+                    @{ var rows = Visible.OfType<HostLeaseFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (rows.Count == 0 && PeriodNarrowed)
+                    {
+                        @* #6239 — a lease row carries no clock at all (HasTime false, FeedTime is the
+                           UnixEpoch placeholder), so a narrower period than «Усе» always empties this cell;
+                           it must say so rather than render a silent, unexplained gap. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.HostLeasesEmpty"]</p>
@@ -981,7 +1084,6 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupHostLeases"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<HostLeaseFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (HostLeaseFeedItem)rows[i];
@@ -1573,7 +1675,9 @@
             if (PeriodNarrowed)
             {
                 var now = DateTimeOffset.UtcNow;
+                var startOfToday = StudioTime.StartOfDay(StudioTime.Today);
                 var endOfToday = StudioTime.EndOfDayExclusive(StudioTime.Today);
+                var forward = FeedFilter.LooksForward(_active!.Role);
                 // #6198 (DEC-108) — on «Обране» the followed PEOPLE always render, period or not; only
                 // the followed studios' slot cards below them are narrowed. A person row here IS a
                 // PractitionerFeedItemDto (FollowedPeopleAsync, same shape Discover uses) — Discover's
@@ -1581,7 +1685,7 @@
                 // the item's type alone.
                 rows = rows.Where(i =>
                     (_active?.Role == FeedRole.Favorites && i is PractitionerFeedItemDto) ||
-                    FeedFilter.InPeriod(i, _period, now, endOfToday));
+                    FeedFilter.InPeriod(i, _period, now, startOfToday, endOfToday, forward));
             }
 
             return [.. rows];
@@ -2636,15 +2740,21 @@
     // «Оплати» — Accept moved onto PaymentDetail's dock (#2434): the sheet owns the call and the
     // method/busy/error state its dock key reads; the feed only reacts to a success by dropping the
     // now-accepted payment in place (it is no longer pending) and closing the sheet.
-    private void PaymentAccepted(PaymentFeedItem item)
+    // #6239 — the badge counts what is outstanding, and accepting is exactly the mutation that changes
+    // that count; unlike #5953's HostLeases fix, this one had never been applied here, so the ring kept
+    // showing the pre-accept count until the operator left and re-entered the cell.
+    private async Task PaymentAccepted(PaymentFeedItem item)
     {
         _items.RemoveAll(i => i.Id == item.Payment.Id);
         ClearSelection();
+        await RefreshRingCountsAsync();
     }
 
     // #3444 — unlike Accept, a settled refund-owed row does not leave the feed: it stays visible in the
     // settled history (#2479), now carrying the refunded record instead of the open obligation.
-    private void PaymentSettled(PaymentFeedItem item)
+    // #6239 — same badge-staleness fix as Accept above: settling a refund-owed row also changes the
+    // outstanding count.
+    private async Task PaymentSettled(PaymentFeedItem item)
     {
         var i = _items.FindIndex(x => x.Id == item.Payment.Id);
         if (i >= 0)
@@ -2655,6 +2765,7 @@
             };
         }
         ClearSelection();
+        await RefreshRingCountsAsync();
     }
 
     // «Записати платіж» (#2964): open the create form in the detail pane. Guarded on tenant + actor — the

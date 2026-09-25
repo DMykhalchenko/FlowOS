@@ -19,8 +19,11 @@ namespace FlowOS.Tests.Component;
 public sealed class FeedHeaderSearchTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 24, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset StartOfToday = new(2026, 9, 23, 21, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset EndOfToday = new(2026, 9, 24, 21, 0, 0, TimeSpan.Zero);
 
+    // A forward cell's rows (a slot, a booking) haven't happened yet when they're still worth showing, so
+    // Today/Week look FORWARD from «зараз».
     [Theory]
     [InlineData(FeedPeriod.All, -3, true)]
     [InlineData(FeedPeriod.Today, -1, false)]
@@ -29,12 +32,51 @@ public sealed class FeedHeaderSearchTests : FlowOSTestContext
     [InlineData(FeedPeriod.Week, 10, true)]
     [InlineData(FeedPeriod.Week, 24 * 7 + 1, false)]
     [InlineData(FeedPeriod.Week, -1, false)]
-    public void InPeriod_LooksForwardFromNow(FeedPeriod period, int hoursFromNow, bool expected)
+    public void InPeriod_ForwardCells_LookForwardFromNow(FeedPeriod period, int hoursFromNow, bool expected)
     {
         var item = Row("Class", Now.AddHours(hoursFromNow));
 
-        Assert.Equal(expected, FeedFilter.InPeriod(item, period, Now, EndOfToday));
+        Assert.Equal(expected, FeedFilter.InPeriod(item, period, Now, StartOfToday, EndOfToday, forward: true));
     }
+
+    // #6239 — a payment/client/order/… cell's rows always carry a creation/relationship timestamp in the
+    // past, so a forward-only window would drop virtually every row. Today/Week look BACKWARD from «зараз»
+    // for these instead. FeedFilter.LooksForward is what decides which of these two a given role gets.
+    [Theory]
+    [InlineData(FeedPeriod.All, -3, true)]
+    [InlineData(FeedPeriod.Today, -3, true)]
+    [InlineData(FeedPeriod.Today, -20, false)]
+    [InlineData(FeedPeriod.Today, 1, false)]
+    [InlineData(FeedPeriod.Week, -24 * 7 + 1, true)]
+    [InlineData(FeedPeriod.Week, -24 * 7 - 1, false)]
+    [InlineData(FeedPeriod.Week, 1, false)]
+    public void InPeriod_BackwardCells_LookBackwardFromNow(FeedPeriod period, int hoursFromNow, bool expected)
+    {
+        var item = Row("Payment", Now.AddHours(hoursFromNow));
+
+        Assert.Equal(expected, FeedFilter.InPeriod(item, period, Now, StartOfToday, EndOfToday, forward: false));
+    }
+
+    // #6239 — the role→direction rule itself: forward is the default (matching #6172's original shape),
+    // and only the roles whose FeedTime is a creation/relationship stamp are named backward.
+    [Theory]
+    [InlineData(FeedRole.Payments, false)]
+    [InlineData(FeedRole.Clients, false)]
+    [InlineData(FeedRole.Orders, false)]
+    [InlineData(FeedRole.Enrollments, false)]
+    [InlineData(FeedRole.Content, false)]
+    [InlineData(FeedRole.Achievements, false)]
+    [InlineData(FeedRole.Notifications, false)]
+    [InlineData(FeedRole.LearningPaths, false)]
+    [InlineData(FeedRole.HostLeases, false)]
+    [InlineData(FeedRole.Slots, true)]
+    [InlineData(FeedRole.Bookings, true)]
+    [InlineData(FeedRole.Student, true)]
+    [InlineData(FeedRole.Discover, true)]
+    [InlineData(FeedRole.Favorites, true)]
+    [InlineData(FeedRole.Memberships, true)]
+    public void LooksForward_MatchesTheDeclaredBackwardRoles(FeedRole role, bool expected) =>
+        Assert.Equal(expected, FeedFilter.LooksForward(role));
 
     [Theory]
     [InlineData("yoga", true)]

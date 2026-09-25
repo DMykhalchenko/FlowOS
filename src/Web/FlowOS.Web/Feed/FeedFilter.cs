@@ -13,13 +13,40 @@ public static class FeedFilter
         item.StudioName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
         (item.InstructorName ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase);
 
-    // Forward from «зараз»: Today ends at the studio's midnight (StudioTime — one configured zone, the
-    // #3058 ruling), Week seven days on. All keeps every row, past included.
-    public static bool InPeriod(IEventFeedItem item, FeedPeriod period, DateTimeOffset now, DateTimeOffset endOfToday) =>
+    // #6239 — which cells' rows are FUTURE occurrences (a slot, a booking) vs PAST creation/relationship
+    // timestamps (a payment, a client, an order, …). Named by EXCLUSION, the same shape as
+    // FeedDayMarkerRule's own Timeless set: everything defaults forward (the shape #6172 shipped with,
+    // and the correct one for the timeline/Discover/Favorites/Membership cells), and only the roles whose
+    // FeedTime is a creation/relationship stamp are named backward. Deliberately NOT keyed off
+    // IEventFeedItem.SubjectIsEventInTime — that flag is reserved for the «Відбулося» past-mark and is
+    // enforced structurally to Kind.Schedule rows only (FlowCardPastMarkSubjectLawTests); reusing it here
+    // would either force a non-Schedule row to declare a mark it must not carry, or leave the direction
+    // wrong for a Schedule row (PractitionerFeedItemDto) that declines the mark for an unrelated reason.
+    private static readonly HashSet<FeedRole> BackwardRoles =
+    [
+        FeedRole.Payments, FeedRole.Clients, FeedRole.Orders, FeedRole.Enrollments, FeedRole.Content,
+        FeedRole.Achievements, FeedRole.Notifications, FeedRole.LearningPaths, FeedRole.HostLeases,
+    ];
+
+    public static bool LooksForward(FeedRole role) => !BackwardRoles.Contains(role);
+
+    // A row whose cell looks forward hasn't happened yet when it's still worth showing, so Today/Week look
+    // FORWARD from «зараз»: Today ends at the studio's midnight (StudioTime — one configured zone, the
+    // #3058 ruling), Week seven days on. A backward cell's rows carry a creation/relationship timestamp
+    // that is always in the past (component-canon §6c / docs/ui/pages/me/feed/spec.md →
+    // «Клієнти»/«Сторінки»), so a forward-only window drops virtually every row: Today/Week there look
+    // BACKWARD from «зараз» instead — the last calendar day, the last seven days. All keeps every row,
+    // either direction.
+    public static bool InPeriod(
+        IEventFeedItem item, FeedPeriod period, DateTimeOffset now, DateTimeOffset startOfToday, DateTimeOffset endOfToday, bool forward) =>
         period switch
         {
-            FeedPeriod.Today => item.FeedTime > now && item.FeedTime < endOfToday,
-            FeedPeriod.Week => item.FeedTime > now && item.FeedTime <= now.AddDays(7),
+            FeedPeriod.Today => forward
+                ? item.FeedTime > now && item.FeedTime < endOfToday
+                : item.FeedTime <= now && item.FeedTime >= startOfToday,
+            FeedPeriod.Week => forward
+                ? item.FeedTime > now && item.FeedTime <= now.AddDays(7)
+                : item.FeedTime <= now && item.FeedTime >= now.AddDays(-7),
             _ => true,
         };
 }
