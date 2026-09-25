@@ -444,6 +444,19 @@
                        single template driven by a status label, never two copies that could drift apart. *@
                     RenderFragment<(FlowOS.Web.Scheduling.SignUpEntry Person, string Status)> signUpRow = ctx =>
                         @<li class="ev-signup-row">
+                            @* #6223 — the transfer selection checkbox. Only a CONFIRMED row can be selected
+                               (BookingId is null on a waitlisted one — there is no booking to release), so
+                               this naturally never appears in the «У черзі» section below, with no second
+                               gate needed. Native input, accent-color: --take (component-canon §2's
+                               Checkbox row) — no custom box chrome. *@
+                            @if (_transferSelectionMode && ctx.Person.BookingId is { } bookingId)
+                            {
+                                <span class="ev-signup-select">
+                                    <input type="checkbox" aria-label="@Localizer["Detail.TransferSelectParticipant", ctx.Person.DisplayName]"
+                                           checked="@_selectedForTransfer.Contains(bookingId)"
+                                           @onchange="@(() => ToggleTransferSelection(bookingId))" />
+                                </span>
+                            }
                             <span class="ev-signup-body">
                                 <span class="ev-signup-name">@ctx.Person.DisplayName</span>
                                 <span class="ev-signup-sub">
@@ -523,6 +536,60 @@
                             </button>
                         }
                     </div>
+                }
+            </div>
+        }
+
+        @* #6223 — the host-transfer target-slot STEP (same detail-sheet-family shape as Reschedule
+           immediately above — never a nested sheet, dock confirms). Reuses .ev-resched-list/.ev-resched-opt
+           verbatim: a transfer target IS a reschedule target, one studio's real bookable future availability,
+           filtered here to slots with room for every selected participant. Once a transfer has run,
+           _transferResults replaces the picker with the per-participant outcome, BY NAME (acceptance
+           criteria) rather than one pass/fail line for the whole batch. *@
+        @if (_step == Step.Transfer)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.TransferStepAria"]" @ref="_stepRef">
+                @if (_transferResults is { } results)
+                {
+                    <p class="ev-step-hint">@Localizer["Detail.TransferResultsHint"]</p>
+                    <ul class="ev-transfer-results">
+                        @foreach (var (bookingId, outcome) in results)
+                        {
+                            var name = _transferParticipantsByBooking?.GetValueOrDefault(bookingId)?.DisplayName
+                                ?? Localizer["Detail.RosterUnknownParticipant"].Value;
+                            <li class="ev-transfer-result-row ev-transfer-result-row--@TransferResultClass(outcome)">
+                                <span class="ev-transfer-result-name">@name</span>
+                                <span class="ev-transfer-result-status">@TransferResultLabel(outcome)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="ev-step-hint">@Localizer["Detail.TransferHint", _selectedForTransfer.Count]</p>
+                    @if (_rescheduleLoading)
+                    {
+                        <p class="ev-step-hint">@Localizer["Detail.RescheduleLoading"]</p>
+                    }
+                    else if (_rescheduleCandidates.Count == 0)
+                    {
+                        <p class="ev-step-hint">@Localizer["Detail.TransferNoSlots"]</p>
+                    }
+                    else
+                    {
+                        <div class="ev-resched-list" role="radiogroup" aria-label="@Localizer["Detail.TransferStepAria"]">
+                            @foreach (var slot in _rescheduleCandidates)
+                            {
+                                <button type="button"
+                                        class="ev-resched-opt @(_selectedTransferSlotId == slot.Id ? "is-selected" : "")"
+                                        role="radio" aria-checked="@(_selectedTransferSlotId == slot.Id ? "true" : "false")"
+                                        @onclick="@(() => SelectTransferSlot(slot.Id))">
+                                    <span class="ev-resched-title">@slot.Title</span>
+                                    <span class="ev-resched-when">@StudioTime.ToDisplay(slot.StartUtc).ToString("ddd, d MMM · HH:mm")</span>
+                                </button>
+                            }
+                        </div>
+                    }
                 }
             </div>
         }
@@ -748,7 +815,7 @@
         && !CanCancelBooking && DateTimeOffset.UtcNow < _model.StartUtc;
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Booking, Cancel, Conduct, Reschedule, Pay, AddParticipant }
+    private enum Step { None, Booking, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -859,6 +926,18 @@
     private IReadOnlyList<AvailableSlotDto> _rescheduleCandidates = [];
     private Guid? _selectedNewSlotId;
     private bool _rescheduleLoading;
+
+    // #6223 — host transfer state. Selection lives on the sign-up list rows above (checkboxes, gated on
+    // _transferSelectionMode), keyed by BookingId — the same id CancelBookingCommand releases. The target
+    // picker reuses _rescheduleCandidates'/_rescheduleLoading's own shape (same GetCandidateSlotsAsync
+    // call, same list markup) rather than a second parallel field pair.
+    private bool _transferSelectionMode;
+    private readonly HashSet<Guid> _selectedForTransfer = [];
+    private Guid? _selectedTransferSlotId;
+    // Null = still picking a target; non-null = the per-participant outcome of a confirmed transfer,
+    // keyed by BookingId, shown in place of the picker (never both at once — the picker's job is done
+    // once a transfer has actually run).
+    private IReadOnlyDictionary<Guid, RescheduleOutcome>? _transferResults;
 
     // #2278 — class-conduct roster sheet state.
     private bool _conductLoading;
@@ -1090,6 +1169,18 @@
                 // #6125 — no dock confirm key, same shape as Step.Pay above: each pick books immediately
                 // via AddParticipantFromClient, so there is nothing left for a batch confirm to do.
             }
+            else if (_step == Step.Transfer)
+            {
+                // #6223 — the target-slot picker's confirm, same shape as Reschedule's own key three
+                // branches up (same "enabled only once something is picked" rule). Once a transfer has
+                // actually run (_transferResults is set), there is nothing left to confirm — «Назад» alone
+                // leaves the result on screen until the host chooses to leave it.
+                if (_transferResults is null)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.TransferHere"].Value, "schedule", EventCallback.Factory.Create(this, ConfirmTransfer), DockKeyKind.Primary,
+                        Enabled: _selectedTransferSlotId is not null && !_busy));
+                }
+            }
             else
             {
                 keys.Add(new DockKey(Localizer["Detail.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmCancel), DockKeyKind.Danger,
@@ -1122,6 +1213,27 @@
             if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
             {
                 keys.Add(new DockKey(Localizer["Detail.AddParticipant"].Value, "plus", EventCallback.Factory.Create(this, OpenAddParticipantFromDock), Enabled: !_busy));
+            }
+
+            // #6223 — «Перенести» a set of confirmed participants onto a different event. Same ownership +
+            // not-yet-begun gates as «Редагувати»/«Додати учасника» directly above, plus one more: there
+            // must be at least one confirmed sign-up to move (the sign-up list is what carries the
+            // selection, and an empty list has nothing to select). The key TOGGLES selection mode on first
+            // tap — checkboxes appear on the sign-up rows above, no inline body button (keys = the guards,
+            // same reasoning as every other mutation in this component) — and MORPHS into the confirm once
+            // selection mode is active, alongside a second key to cancel it without transferring anyone.
+            if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow && (_signUps?.SignedUp.Count ?? 0) > 0)
+            {
+                if (!_transferSelectionMode)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.TransferParticipants"].Value, "schedule", EventCallback.Factory.Create(this, EnterTransferSelectionMode), Enabled: !_busy));
+                }
+                else
+                {
+                    keys.Add(new DockKey(Localizer["Detail.TransferCancelSelection"].Value, "cancel", EventCallback.Factory.Create(this, ExitTransferSelectionMode), Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.TransferConfirmSelection", _selectedForTransfer.Count].Value, "schedule", EventCallback.Factory.Create(this, OpenTransferTargetStep), DockKeyKind.Primary,
+                        Enabled: _selectedForTransfer.Count > 0 && !_busy));
+                }
             }
 
             // #2278/#2488 — the host's roster. Host-only, never on a cancelled class, and NEVER BEFORE THE
@@ -1418,6 +1530,114 @@
         await OnBookingChanged.InvokeAsync();
     }
 
+    // #6223 — enters selection mode: checkboxes appear on the sign-up list's confirmed rows above, and
+    // the same dock key that opened this morphs into the confirm (RefreshDock). No step change — the
+    // selection lives in the already-open sign-up list, not a new body region.
+    private void EnterTransferSelectionMode()
+    {
+        if (_busy) return;
+        _notice = null;
+        _transferSelectionMode = true;
+        _selectedForTransfer.Clear();
+        RefreshDock();
+    }
+
+    private void ExitTransferSelectionMode()
+    {
+        _transferSelectionMode = false;
+        _selectedForTransfer.Clear();
+        RefreshDock();
+    }
+
+    private void ToggleTransferSelection(Guid bookingId)
+    {
+        if (!_selectedForTransfer.Remove(bookingId))
+            _selectedForTransfer.Add(bookingId);
+        RefreshDock();
+    }
+
+    // Opens the target-slot step once >=1 participant is checked — same candidate-loading shape as
+    // OpenRescheduleFromDock above (same GetCandidateSlotsAsync call, same excluded-original rule), since
+    // a transfer target is exactly the same kind of thing a self-service reschedule target is: a future,
+    // bookable slot in this tenant with room for the move.
+    private async Task OpenTransferTargetStep()
+    {
+        if (_busy || _model is null || _selectedForTransfer.Count == 0) return;
+        _notice = null;
+        _selectedTransferSlotId = null;
+        _transferResults = null;
+        _rescheduleCandidates = [];
+        _rescheduleLoading = true;
+        _step = Step.Transfer;
+        RefreshDock();
+        StateHasChanged();
+
+        var now = DateTimeOffset.UtcNow;
+        _rescheduleCandidates = await Reschedule.GetCandidateSlotsAsync(_model.TenantId, SlotId, now, now.AddDays(30), CancellationToken.None);
+        // Capacity must cover every selected participant, not just one — a target with 1 free seat is not
+        // a valid destination for 3 people (the orchestration's own per-participant NewSlotFull already
+        // covers the RACE where a target fills mid-transfer; this is the simpler up-front case: it never
+        // fit in the first place).
+        _rescheduleCandidates = [.. _rescheduleCandidates.Where(s => s.Available >= _selectedForTransfer.Count)];
+        _rescheduleLoading = false;
+        StateHasChanged();
+    }
+
+    private void SelectTransferSlot(Guid slotId)
+    {
+        _selectedTransferSlotId = slotId;
+        RefreshDock();
+    }
+
+    // The dock's «Перенести сюди» confirms the step: TransferParticipantsAsync moves whoever fits
+    // (owner-ruled best-effort, #6223) and the per-participant results replace the picker in the body —
+    // «by name», per the acceptance criteria, not a single pass/fail notice for the whole batch.
+    private async Task ConfirmTransfer()
+    {
+        if (_model is null || _selectedTransferSlotId is null || _selectedForTransfer.Count == 0 || _busy) return;
+        var newSlot = _selectedTransferSlotId.Value;
+        // The row data the results list names each participant by (BookingId -> the SignUpEntry itself),
+        // captured BEFORE the reload below replaces _signUps with whatever is left after the move.
+        _transferParticipantsByBooking = (_signUps?.SignedUp ?? [])
+            .Where(p => p.BookingId is { } id && _selectedForTransfer.Contains(id))
+            .ToDictionary(p => p.BookingId!.Value);
+        var participants = _transferParticipantsByBooking.Select(kv => (BookingId: kv.Key, ClientId: kv.Value.ClientId)).ToList();
+
+        _busy = true;
+        RefreshDock(); StateHasChanged();
+        _transferResults = await Reschedule.TransferParticipantsAsync(SlotId, newSlot, participants, CancellationToken.None);
+        _busy = false;
+        _transferSelectionMode = false;
+        _selectedForTransfer.Clear();
+        RefreshDock(); StateHasChanged();
+
+        await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
+    }
+
+    // Captured at ConfirmTransfer time — see its own comment. Null before any transfer has run this visit.
+    private IReadOnlyDictionary<Guid, FlowOS.Web.Scheduling.SignUpEntry>? _transferParticipantsByBooking;
+
+    // #6223 — the per-participant result line, named honestly: "moved" and "already booked there" and
+    // "the target filled" are three different facts a host must act on differently, same reasoning as
+    // RescheduleOutcome's own header comment (they must not collapse into one generic "failed").
+    private string TransferResultClass(RescheduleOutcome outcome) => outcome switch
+    {
+        RescheduleOutcome.Rescheduled => "moved",
+        RescheduleOutcome.AlreadyBooked => "already",
+        RescheduleOutcome.NewSlotFull => "full",
+        _ => "failed",
+    };
+
+    private string TransferResultLabel(RescheduleOutcome outcome) => outcome switch
+    {
+        RescheduleOutcome.Rescheduled => Localizer["Detail.TransferResultMoved"],
+        RescheduleOutcome.AlreadyBooked => Localizer["Detail.TransferResultAlreadyBooked"],
+        RescheduleOutcome.NewSlotFull => Localizer["Detail.TransferResultNewSlotFull"],
+        RescheduleOutcome.OriginalNotReleased => Localizer["Detail.TransferResultOriginalNotReleased"],
+        _ => Localizer["Detail.TransferResultFailed"],
+    };
+
     private void EnterStep(Step step)
     {
         _notice = null;
@@ -1438,6 +1658,12 @@
         _selectedNewSlotId = null;
         _checkout = null;
         _addParticipantPickerOpen = false;
+        // #6223 — deliberately NOT clearing _transferSelectionMode/_selectedForTransfer here: «Назад» from
+        // the target-slot picker returns to the roster leaving the host's checked participants intact, so
+        // they are not lost the moment the target step is left (e.g. to pick a different set first).
+        // ConfirmTransfer already clears both once a transfer has actually run.
+        _selectedTransferSlotId = null;
+        _transferResults = null;
         RefreshDock();
         StateHasChanged();
         return Task.CompletedTask;

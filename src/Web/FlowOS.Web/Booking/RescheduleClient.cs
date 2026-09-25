@@ -35,6 +35,12 @@ public enum RescheduleOutcome
     OriginalNotReleased,
     // A referenced slot no longer exists.
     NotFound,
+    // #6223 — the target slot already carries an active booking for this same client (INV-BKG-003,
+    // booking.duplicate_active_booking). Distinct from NewBookingFailed because a host-initiated
+    // transfer must surface this BY NAME (#6223 AC) rather than as a generic failure; self-service
+    // reschedule's own UI still folds it into the same generic message as any other NewBookingFailed
+    // case, so splitting it out here changes nothing there.
+    AlreadyBooked,
 }
 
 public interface IRescheduleClient
@@ -53,6 +59,28 @@ public interface IRescheduleClient
         Guid newSlotId,
         PlatformActorId actor,
         string email,
+        CancellationToken cancellationToken);
+
+    // #6223 — the HOST-facing move: a host transfers a PARTICIPANT's booking, not their own. Unlike
+    // RescheduleAsync, the destination CRM client is not derived from any acting actor at all — it is
+    // the original booking's own ClientId, passed straight through. Reusing RescheduleAsync unchanged
+    // would silently attach the new booking to the HOST's own CRM record instead of the participant's
+    // (see the issue's "Resolved design direction"). Works for linked and phone-only/unlinked
+    // participants alike, because an existing ClientId needs no PlatformActorId to resolve.
+    Task<RescheduleOutcome> TransferAsync(
+        Guid originalSlotId,
+        Guid originalBookingId,
+        Guid newSlotId,
+        Guid clientId,
+        CancellationToken cancellationToken);
+
+    // #6223 — per-participant BEST-EFFORT (owner ruling): whoever fits moves; a participant whose target
+    // has since filled keeps their original booking and is surfaced individually. No batch rollback — the
+    // existing single-transfer RescheduleOutcome is simply applied once per participant, in a loop, here.
+    Task<IReadOnlyDictionary<Guid, RescheduleOutcome>> TransferParticipantsAsync(
+        Guid originalSlotId,
+        Guid newSlotId,
+        IReadOnlyList<(Guid BookingId, Guid ClientId)> participants,
         CancellationToken cancellationToken);
 }
 
@@ -101,8 +129,9 @@ public sealed class RescheduleClient : IRescheduleClient
         CancellationToken cancellationToken)
     {
         // 1. New booking first — its own scope. A full new slot leaves the original untouched (waitlist),
-        //    any other failure leaves the original intact (recovery).
-        var created = await CreateOnNewSlotAsync(originalBookingId, newSlotId, actor, email, cancellationToken).ConfigureAwait(false);
+        //    any other failure leaves the original intact (recovery). Self-service: the destination CRM
+        //    client is derived from the ACTOR doing the moving (they are moving their own booking).
+        var created = await CreateOnNewSlotForActorAsync(originalBookingId, newSlotId, actor, cancellationToken).ConfigureAwait(false);
         if (created != RescheduleOutcome.Rescheduled)
             return created;
 
@@ -110,11 +139,50 @@ public sealed class RescheduleClient : IRescheduleClient
         //    cancellation window is WAIVED for a reschedule (window = zero), so a move is not blocked by
         //    the same lead-time a plain cancellation enforces; a class that has already STARTED is still
         //    refused (now > start), which surfaces as OriginalNotReleased rather than a silent both-held.
-        return await CancelOriginalAsync(originalSlotId, originalBookingId, cancellationToken).ConfigureAwait(false);
+        return await CancelOriginalAsync(originalSlotId, originalBookingId, RescheduleReasonCode, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<RescheduleOutcome> CreateOnNewSlotAsync(
-        Guid originalBookingId, Guid newSlotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
+    public async Task<RescheduleOutcome> TransferAsync(
+        Guid originalSlotId, Guid originalBookingId, Guid newSlotId, Guid clientId, CancellationToken cancellationToken)
+    {
+        // Same new-booking-first ordering as RescheduleAsync above — only WHO the new booking is for
+        // differs: the original booking's own ClientId, never derived from the host's own actor id.
+        // #3006's "booking onto a class you teach" exemption is deliberately NOT resolved here: it would
+        // need a client→actor lookup this path has no other use for, and a host transferring a booking
+        // for a person who also happens to instruct the TARGET class is not a shape #6223 was asked to
+        // cover — that person would move themselves via the self-service RescheduleAsync path instead.
+        var created = await CreateOnNewSlotForClientAsync(
+                originalBookingId, newSlotId, clientId, bookerIsSlotInstructor: false, cancellationToken)
+            .ConfigureAwait(false);
+        if (created != RescheduleOutcome.Rescheduled)
+            return created;
+
+        // Same window waiver as self-service — a host-initiated move must not be blocked by the lead-time
+        // a voluntary cancellation enforces. Reason code distinguishes a HOST move from a self-service one
+        // on the ledger (#6223's own "Events Affected" recommendation).
+        return await CancelOriginalAsync(originalSlotId, originalBookingId, HostTransferReasonCode, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, RescheduleOutcome>> TransferParticipantsAsync(
+        Guid originalSlotId, Guid newSlotId, IReadOnlyList<(Guid BookingId, Guid ClientId)> participants,
+        CancellationToken cancellationToken)
+    {
+        // Best-effort, no batch transaction (owner ruling, #6223): each participant's own TransferAsync
+        // call already carries the new-booking-first guarantee for THAT participant; one participant's
+        // NewSlotFull must not stop the next from moving, so failures are collected, never thrown.
+        var results = new Dictionary<Guid, RescheduleOutcome>();
+        foreach (var (bookingId, clientId) in participants)
+        {
+            results[bookingId] = await TransferAsync(originalSlotId, bookingId, newSlotId, clientId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return results;
+    }
+
+    // Self-service: resolve (or create) the CRM client from the ACTOR who is moving their own booking.
+    private async Task<RescheduleOutcome> CreateOnNewSlotForActorAsync(
+        Guid originalBookingId, Guid newSlotId, PlatformActorId actor, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -134,9 +202,44 @@ public sealed class RescheduleClient : IRescheduleClient
                 cancellationToken)
             .ConfigureAwait(false);
 
+        return await CreateBookingOnResolvedSlotAsync(
+                sp, tenantId, detail, originalBookingId, newSlotId, crmClientId.Value,
+                bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // #6223 — host-facing core: the destination CRM client is GIVEN, never derived from an actor. This is
+    // what makes the transfer correct for every participant (linked or phone-only/unlinked alike) — an
+    // existing ClientId needs no PlatformActorId to resolve, so there is nothing to fail over for the
+    // unlinked case the way an actor-derived lookup would have to.
+    private async Task<RescheduleOutcome> CreateOnNewSlotForClientAsync(
+        Guid originalBookingId, Guid newSlotId, Guid clientId, bool bookerIsSlotInstructor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(newSlotId)), cancellationToken)
+            .ConfigureAwait(false);
+        if (detail is null || detail.TenantId is not { } newTenantIdValue)
+            return RescheduleOutcome.NotFound;
+
+        var tenantId = new TenantId(newTenantIdValue);
+
+        return await CreateBookingOnResolvedSlotAsync(
+                sp, tenantId, detail, originalBookingId, newSlotId, clientId, bookerIsSlotInstructor, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // The half both paths above share once a destination CRM client is in hand: membership lookup,
+    // CreateBookingCommand, the capacity/duplicate-booking branches, and the order repoint.
+    private async Task<RescheduleOutcome> CreateBookingOnResolvedSlotAsync(
+        IServiceProvider sp, TenantId tenantId, EventDetailDto detail, Guid originalBookingId, Guid newSlotId,
+        Guid crmClientId, bool bookerIsSlotInstructor, CancellationToken cancellationToken)
+    {
         // #3096 — null means pay-per-class, not a failure.
         var membershipId = await sp.GetRequiredService<UsableMembershipLookup>()
-            .FindForAsync(tenantId, crmClientId.Value, cancellationToken)
+            .FindForAsync(tenantId, crmClientId, cancellationToken)
             .ConfigureAwait(false);
 
         BookingDto created;
@@ -152,8 +255,8 @@ public sealed class RescheduleClient : IRescheduleClient
                     // #3067 — the target slot's own start. Previously bounded only indirectly, by the
                     // caller passing `fromUtc = now` when listing candidates: a window bound, not a guard,
                     // and correct only by accident of that one caller's argument.
-                    new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(newSlotId), detail.Capacity, TenantSuspended: false,
-                        BookerIsSlotInstructor: detail.InstructorActorId == actor.Value,
+                    new CreateBookingCommand(tenantId, new ClientId(crmClientId), new SlotId(newSlotId), detail.Capacity, TenantSuspended: false,
+                        BookerIsSlotInstructor: bookerIsSlotInstructor,
                         SlotStartUtc: detail.StartUtc,
                         // #4343 — the status half of IsBookableAt for the reschedule TARGET slot: a student
                         // must not be able to "move" onto a class that is Cancelled or still a Draft.
@@ -165,6 +268,13 @@ public sealed class RescheduleClient : IRescheduleClient
         catch (InvalidOperationException ex) when (ex.Message.Contains(DomainErrorCodes.Booking.ClassIsFull, StringComparison.Ordinal))
         {
             return RescheduleOutcome.NewSlotFull;
+        }
+        // #6223 — INV-BKG-003: this client already holds an active booking on the target slot. Checked
+        // BEFORE the generic catch below, and distinct from it, so a host transfer can name the refusal
+        // rather than fold it into a generic failure.
+        catch (InvalidOperationException ex) when (ex.Message.Contains(DomainErrorCodes.Booking.DuplicateActiveBooking, StringComparison.Ordinal))
+        {
+            return RescheduleOutcome.AlreadyBooked;
         }
         catch (InvalidOperationException)
         {
@@ -228,7 +338,7 @@ public sealed class RescheduleClient : IRescheduleClient
     }
 
     private async Task<RescheduleOutcome> CancelOriginalAsync(
-        Guid originalSlotId, Guid originalBookingId, CancellationToken cancellationToken)
+        Guid originalSlotId, Guid originalBookingId, string reasonCode, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -248,9 +358,11 @@ public sealed class RescheduleClient : IRescheduleClient
                         new TenantId(originalTenantIdValue),
                         new BookingId(originalBookingId),
                         detail.StartUtc,
-                        // O-2 (A): reschedule waives the original's cancellation window.
+                        // O-2 (A): reschedule waives the original's cancellation window — the same waiver
+                        // applies to a host-initiated transfer (#6223), for the same reason: a move is not
+                        // a voluntary cancellation the lead-time rule was written to discourage.
                         CancellationWindow: TimeSpan.Zero,
-                        ReasonCode: RescheduleReasonCode),
+                        ReasonCode: reasonCode),
                     cancellationToken)
                 .ConfigureAwait(false);
             return RescheduleOutcome.Rescheduled;
@@ -265,4 +377,11 @@ public sealed class RescheduleClient : IRescheduleClient
     // The cancellation-reason code stamped on the original when it is released by a reschedule, so the
     // ledger distinguishes a move from an abandonment.
     private const string RescheduleReasonCode = "reschedule";
+
+    // #6223 — a HOST-initiated move gets its own code, distinct from the student's own self-service
+    // "reschedule", so the ledger can tell the two apart (the issue's own "Events Affected"
+    // recommendation). BookingHostCancellationNotificationHandler already treats any unrecognised
+    // non-lapse code as "a person decided to leave" (its own documented default), so this needs no
+    // change there — it degrades correctly without being named in its LapseReasonCodes set.
+    private const string HostTransferReasonCode = "host_transfer";
 }

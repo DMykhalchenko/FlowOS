@@ -1084,8 +1084,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     private static FlowOS.Web.Scheduling.SignUpEntry Person(
-        string name, string? phone = null, string? email = null, bool hasAccount = true)
-        => new(Guid.NewGuid(), name, phone, email, hasAccount);
+        string name, string? phone = null, string? email = null, bool hasAccount = true, Guid? bookingId = null)
+        => new(Guid.NewGuid(), name, phone, email, hasAccount, bookingId);
 
     [Fact]
     public void SignUps_HostOfThisTenant_SeesTheListInline_WithoutATap()
@@ -1309,6 +1309,197 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var soloRow = rows.Single(r => r.TextContent.Contains("Соломія Гай"));
         Assert.Contains("In queue", soloRow.QuerySelector(".ev-signup-sub")!.TextContent);
         Assert.DoesNotContain("Confirmed", soloRow.QuerySelector(".ev-signup-sub")!.TextContent);
+    }
+
+    // ── #6223 — host transfer ────────────────────────────────────────────────
+
+    private FakeTransferRescheduleClient? _rescheduleClient;
+
+    private void UseTransfer(
+        IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto> candidates,
+        IReadOnlyDictionary<Guid, FlowOS.Web.Booking.RescheduleOutcome>? outcomesByBookingId = null)
+    {
+        _rescheduleClient = new FakeTransferRescheduleClient(candidates, outcomesByBookingId);
+        Services.AddScoped<FlowOS.Web.Booking.IRescheduleClient>(_ => _rescheduleClient);
+    }
+
+    private static FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto CandidateSlot(
+        string title, DateTimeOffset startUtc, int available = 5) =>
+        new(Guid.NewGuid(), title, startUtc, startUtc.AddHours(1), 10, available);
+
+    // The dock key's whole ownership + timing gate, mirrored from the «Редагувати»/«Додати учасника»
+    // tests three groups up — same reasoning: host-only, future-only, and (the one new condition)
+    // at least one confirmed sign-up to move.
+    [Fact]
+    public void Transfer_KeyAppears_OnlyForAHostOfTenant_OnAFutureClass_WithAtLeastOneSignUp()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps(Person("Олена Коваль", bookingId: Guid.NewGuid()));
+        UseTransfer([]);
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Transfer participants"));
+    }
+
+    [Fact]
+    public void Transfer_KeyIsAbsent_WhenNobodyHasSignedUp()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps(); // nobody
+        UseTransfer([]);
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Transfer participants");
+    }
+
+    [Fact]
+    public void Transfer_KeyIsAbsent_OnAClassThatHasAlreadyBegun()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps(Person("Олена Коваль", bookingId: Guid.NewGuid()));
+        UseTransfer([]);
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Transfer participants");
+    }
+
+    // A student (or a non-active-facet host — the same #2762 gate every other host key here obeys) must
+    // never see the key at all, matching «Редагувати»/«Додати учасника».
+    [Fact]
+    public void Transfer_KeyIsAbsent_ForAnOrdinaryStudent()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+        UseSignUps(Person("Олена Коваль", bookingId: Guid.NewGuid()));
+        UseTransfer([]);
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Transfer participants");
+    }
+
+    // The core wiring: selecting rows via their checkboxes, confirming the selection, picking a target
+    // slot and confirming it must reach TransferParticipantsAsync with EXACTLY the checked participants'
+    // own (BookingId, ClientId) pairs — never all of them, never the wrong ones.
+    [Fact]
+    public async Task Transfer_SelectingTwoOfThreeAndConfirming_CallsTransferWithOnlyThoseTwo_ByTheirOwnClientId()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var olenaBooking = Guid.NewGuid();
+        var ostapBooking = Guid.NewGuid();
+        var olena = Person("Олена Коваль", bookingId: olenaBooking);
+        var ostap = Person("Остап Ткач", bookingId: ostapBooking);
+        var marynaNotSelected = Person("Марина Луць", bookingId: Guid.NewGuid());
+        var target = CandidateSlot("Вечірня Hatha", Upcoming.AddDays(1));
+
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps(olena, ostap, marynaNotSelected);
+        UseTransfer(
+            [target],
+            new Dictionary<Guid, FlowOS.Web.Booking.RescheduleOutcome>
+            {
+                [olenaBooking] = FlowOS.Web.Booking.RescheduleOutcome.Rescheduled,
+                [ostapBooking] = FlowOS.Web.Booking.RescheduleOutcome.AlreadyBooked,
+            });
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Transfer participants"));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Transfer participants").OnClick.InvokeAsync());
+
+        // Selection mode: two checkboxes checked (Олена + Остап), Марина left unchecked. Each row is
+        // re-found right before its own Change() — checking one re-renders the dock (RefreshDock), which
+        // invalidates any element reference captured before that render (bUnit's own stale-node rule).
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ev-signup-select input[type=checkbox]").Count));
+        cut.FindAll(".ev-signup-row")[0].QuerySelector("input[type=checkbox]")!.Change(true);
+        cut.FindAll(".ev-signup-row")[1].QuerySelector("input[type=checkbox]")!.Change(true);
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Transfer (2)"));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Transfer (2)").OnClick.InvokeAsync());
+
+        // Target step: the one seeded candidate appears; pick it and confirm.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-resched-opt")));
+        await cut.InvokeAsync(() => cut.Find(".ev-resched-opt").Click());
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Transfer here" && k.Enabled));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Transfer here").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(_rescheduleClient!.TransferCalls));
+        var call = _rescheduleClient!.TransferCalls[0];
+        Assert.Equal(id, call.OriginalSlotId);
+        Assert.Equal(target.Id, call.NewSlotId);
+        Assert.Equal(
+            new[] { (olenaBooking, olena.ClientId), (ostapBooking, ostap.ClientId) },
+            call.Participants.OrderBy(p => p.BookingId == olenaBooking ? 0 : 1).ToArray());
+
+        // Results, BY NAME — Олена moved, Остап kept his spot because he was already on the target.
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-transfer-result-row").Count));
+        var rows = cut.FindAll(".ev-transfer-result-row");
+        var olenaRow = rows.Single(r => r.TextContent.Contains("Олена Коваль"));
+        Assert.Contains("Moved", olenaRow.QuerySelector(".ev-transfer-result-status")!.TextContent);
+        var ostapRow = rows.Single(r => r.TextContent.Contains("Остап Ткач"));
+        Assert.Contains("Already booked", ostapRow.QuerySelector(".ev-transfer-result-status")!.TextContent);
+        Assert.DoesNotContain(rows, r => r.TextContent.Contains("Марина Луць"));
+    }
+
+    private sealed class FakeTransferRescheduleClient(
+        IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto> candidates,
+        IReadOnlyDictionary<Guid, FlowOS.Web.Booking.RescheduleOutcome>? outcomesByBookingId)
+        : FlowOS.Web.Booking.IRescheduleClient
+    {
+        public List<(Guid OriginalSlotId, Guid NewSlotId, IReadOnlyList<(Guid BookingId, Guid ClientId)> Participants)> TransferCalls { get; } = [];
+
+        public Task<IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto>> GetCandidateSlotsAsync(
+            Guid tenantId, Guid excludeSlotId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+            => Task.FromResult(candidates);
+
+        public Task<FlowOS.Web.Booking.RescheduleOutcome> RescheduleAsync(
+            Guid originalSlotId, Guid originalBookingId, Guid newSlotId,
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, string email, CancellationToken cancellationToken)
+            => throw new NotSupportedException("self-service reschedule is not exercised by these tests");
+
+        public Task<FlowOS.Web.Booking.RescheduleOutcome> TransferAsync(
+            Guid originalSlotId, Guid originalBookingId, Guid newSlotId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException("the component calls TransferParticipantsAsync, never a single TransferAsync");
+
+        public Task<IReadOnlyDictionary<Guid, FlowOS.Web.Booking.RescheduleOutcome>> TransferParticipantsAsync(
+            Guid originalSlotId, Guid newSlotId, IReadOnlyList<(Guid BookingId, Guid ClientId)> participants,
+            CancellationToken cancellationToken)
+        {
+            TransferCalls.Add((originalSlotId, newSlotId, participants));
+            var outcomes = outcomesByBookingId ?? participants.ToDictionary(p => p.BookingId, _ => FlowOS.Web.Booking.RescheduleOutcome.Rescheduled);
+            return Task.FromResult<IReadOnlyDictionary<Guid, FlowOS.Web.Booking.RescheduleOutcome>>(
+                participants.ToDictionary(p => p.BookingId, p => outcomes.GetValueOrDefault(p.BookingId, FlowOS.Web.Booking.RescheduleOutcome.Rescheduled)));
+        }
     }
 
     private sealed class FakeSignUpListClient : FlowOS.Web.Scheduling.ISignUpListClient

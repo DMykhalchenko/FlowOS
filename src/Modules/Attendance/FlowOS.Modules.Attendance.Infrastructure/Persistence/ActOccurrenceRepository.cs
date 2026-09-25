@@ -13,15 +13,30 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
 
     public ActOccurrenceRepository(AttendanceDbContext db) => _db = db;
 
+    // #6243 — every aggregate load reads THREE collections: Parts (Include) plus the owned IssuedSignals
+    // and ComposedLedgerEdges. As one joined query that is a cartesian product — Parts x IssuedSignals x
+    // ComposedLedgerEdges rows where the stored data is their SUM — and the last two each grow with the
+    // number of participant pairs, so a sealed, reflected-on class multiplies fast. Split loading issues
+    // one query per collection instead. The cost is snapshot consistency: under READ COMMITTED a write
+    // committed between those statements can pair the parent row with newer children. Accepted here
+    // because nothing on this aggregate relies on a row version today, so a save is already
+    // last-writer-wins, and the one dedup that matters (a signal per signaller/subject/edge) is backed by
+    // a unique index. Each follow-up query re-applies the row limit, so EF warns about an unordered one
+    // (RowLimitingOperationWithoutOrderByWarning) even when, as in the two finds below, the filter is
+    // already unique — hence their OrderBy(Id).
+    private IQueryable<ActOccurrence> Aggregates => _db.ActOccurrences.Include(o => o.Parts).AsSplitQuery();
+
     public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId tenantId, CancellationToken cancellationToken)
-        => _db.ActOccurrences
-            .Include(o => o.Parts)
-            .FirstOrDefaultAsync(o => o.Id == id && o.TenantId == tenantId, cancellationToken);
+        => Aggregates
+            .Where(o => o.Id == id && o.TenantId == tenantId)
+            .OrderBy(o => o.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
     public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken cancellationToken)
-        => _db.ActOccurrences
-            .Include(o => o.Parts)
-            .FirstOrDefaultAsync(o => o.SlotId == slotId && o.TenantId == tenantId, cancellationToken);
+        => Aggregates
+            .Where(o => o.SlotId == slotId && o.TenantId == tenantId)
+            .OrderBy(o => o.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
     // Self-scoped: only acts where the caller was present reach the result, so the inbox load grows
     // with the caller's own attendance, not total studio throughput. Owned _issuedSignals load
@@ -41,8 +56,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     public async Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowAsync(TenantId tenantId, TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var windowOpensAfter = now - ActOccurrence.ReflectionWindow;
-        return await _db.ActOccurrences
-            .Include(o => o.Parts)
+        return await Aggregates
             .Where(o => o.TenantId == tenantId
                 && o.Status == OccurrenceStatus.Sealed
                 && o.SealedAt >= windowOpensAfter
@@ -57,8 +71,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     public async Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowForSubjectAsync(TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var windowOpensAfter = now - ActOccurrence.ReflectionWindow;
-        return await _db.ActOccurrences
-            .Include(o => o.Parts)
+        return await Aggregates
             // #3161 — any part for this subject, not only a Present one. A timed-out participant's part is
             // NotFulfilled, and it is self-attestable within the window (IsSelfAttestableBy); filtering to
             // Present here would drop it before the handler could offer the closing-form door. A sealed act
@@ -127,8 +140,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // Parts in memory, the same way OccurrenceSealedMasteryHandler already does per occurrence, is the
     // path known to work. One-time backfill; not a hot path.
     public async Task<IReadOnlyList<ActOccurrence>> FindAllSealedWithDisciplineAsync(CancellationToken cancellationToken)
-        => await _db.ActOccurrences
-            .Include(o => o.Parts)
+        => await Aggregates
             .Where(o => o.Status == OccurrenceStatus.Sealed && o.Discipline != null)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -195,8 +207,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // Abandoned occurrences are excluded by construction: a Sealed act is a published record (out of
     // scope for this step) and an Abandoned one asserts nothing about who was present.
     public async Task<IReadOnlyList<ActOccurrence>> FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
-        => await _db.ActOccurrences
-            .Include(o => o.Parts)
+        => await Aggregates
             .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
                 && o.Parts.Any(p => p.Subject == subject))
             .ToListAsync(cancellationToken)
