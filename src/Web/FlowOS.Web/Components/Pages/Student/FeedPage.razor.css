@@ -156,14 +156,10 @@
 .me-skel--card { height: 80px; }
 
 /* #6241 — .fd's bottom fade below is a PERCENTAGE of .fd's OWN rendered box height, so that box must
-   actually stretch to fill the leftover space in .me-shell (which already carries min-height:100%,
-   above) rather than shrink to its content — otherwise a short list's fade lands wherever its own
-   content happens to end (mid-screen) instead of near the true bottom of the scroll area, by the
-   dock. .fd already declares `flex: 1 1 auto` (below), but that is inert without an unbroken flex
-   chain: FlowMasterDetail.razor.css's `.fmd`/`.fmd-master` carry no flex-grow of their own, and
-   `.fmd-master` isn't even a flex container — deliberately, since every OTHER FlowMasterDetail
-   consumer (the admin list↔detail pages) is meant to stay content-sized. So the stretch is scoped
-   here, to the feed's own instances, rather than touched in the shared component. */
+   stretch to fill the leftover space in .me-shell (min-height:100%, above) rather than shrink to its
+   content. `.fmd`/`.fmd-master` carry no flex-grow of their own in FlowMasterDetail.razor.css — every
+   OTHER consumer (the admin list↔detail pages) is meant to stay content-sized — so the stretch is
+   scoped here, to the feed's own instances. */
 .me-shell ::deep .fmd {
     flex: 1 1 auto;
 }
