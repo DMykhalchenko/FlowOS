@@ -17,6 +17,7 @@
 @inject IPersonAvatarClient PersonAvatar
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<PractitionerDirectoryPage> Logger
 
 <PageTitle>@Localizer["Directory.PageTitle"]</PageTitle>
 <HeadContent>
@@ -385,8 +386,9 @@
                     [.. _results.Select(r => new PlatformActorId(r.ActorId))], CancellationToken.None)
                 : new Dictionary<Guid, string>();
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
+            LogRefusal(ex.Message, "search");
             _error = true;
             _results = [];
             _hasMore = false;
@@ -424,8 +426,9 @@
             _studios = items;
             _studiosHasMore = hasMore;
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
+            LogRefusal(ex.Message, "studios");
             _studiosError = true;
             _studios = [];
             _studiosHasMore = false;
@@ -433,6 +436,14 @@
 
         _studiosLoading = false;
     }
+
+    // Same shape as BookingPage.razor's LogRefusal (#5570/#6229): a Warning line for every refusal shown to
+    // the visitor, so Loki/Grafana can see it — this page's own empty states previously left prod silent on
+    // a domain refusal (#6252).
+    private void LogRefusal(string code, string operation)
+        => Logger.LogWarning(
+            "Practitioner directory refused: {ErrorCode} ({Operation})",
+            code, operation);
 
     private Task ReloadStudiosAsync() => LoadStudiosAsync(showSkeleton: true);
 
