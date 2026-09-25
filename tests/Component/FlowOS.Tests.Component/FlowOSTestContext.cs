@@ -481,6 +481,18 @@ public abstract class FlowOSTestContext : BunitContext
             Guid originalSlotId, Guid originalBookingId, Guid newSlotId,
             FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, string email, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Booking.RescheduleOutcome.Rescheduled);
+
+        // #6223 — host transfer. Stubbed the same way as RescheduleAsync above: a default happy path so
+        // every test not specifically about transfer keeps compiling and passing unchanged.
+        public Task<FlowOS.Web.Booking.RescheduleOutcome> TransferAsync(
+            Guid originalSlotId, Guid originalBookingId, Guid newSlotId, Guid clientId, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.Booking.RescheduleOutcome.Rescheduled);
+
+        public Task<IReadOnlyDictionary<Guid, FlowOS.Web.Booking.RescheduleOutcome>> TransferParticipantsAsync(
+            Guid originalSlotId, Guid newSlotId, IReadOnlyList<(Guid BookingId, Guid ClientId)> participants,
+            CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<Guid, FlowOS.Web.Booking.RescheduleOutcome>>(
+                participants.ToDictionary(p => p.BookingId, _ => FlowOS.Web.Booking.RescheduleOutcome.Rescheduled));
     }
 
     private sealed class NullBookingAdminClient : FlowOS.Web.Booking.IBookingAdminClient

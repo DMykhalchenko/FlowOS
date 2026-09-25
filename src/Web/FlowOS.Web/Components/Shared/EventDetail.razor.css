@@ -423,6 +423,32 @@ a.ev-hero-studio:focus-visible,
 .ev-reach:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .ev-reach:active { background: var(--paper-deep); }
 
+/* #6223 — the transfer selection checkbox on a sign-up row. Native input, accent-color only
+   (component-canon §2's Checkbox row) — no custom box chrome, ≥20px so it reads at a glance beside the
+   row's own 44px reach glyphs. */
+.ev-signup-select { display: flex; align-items: center; flex: none; }
+.ev-signup-select input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--take); }
+
+/* #6223 — the per-participant transfer result list. Same hairline-row shape as .ev-signup-row above (one
+   list, one grammar); the status pill reuses .ev-roster-badge's own shape (filled pill, take for the
+   good outcome, ouchre for every "kept their original spot" one — a warning tone, not a failure tone,
+   since nobody LOST anything). */
+.ev-transfer-results { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; overflow-x: hidden; }
+.ev-transfer-result-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 4px; position: relative;
+}
+.ev-transfer-result-row::after {
+    content: ""; position: absolute; left: 4px; right: 4px; bottom: 0; height: 1px; background: var(--line);
+}
+.ev-transfer-result-row:last-child::after { display: none; }
+.ev-transfer-result-name { font-size: 14px; color: var(--sumi); flex: 1 1 auto; min-width: 0; }
+.ev-transfer-result-status { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; flex: none; }
+.ev-transfer-result-row--moved .ev-transfer-result-status { color: var(--take-ink); background: var(--take-lo); }
+.ev-transfer-result-row--already .ev-transfer-result-status,
+.ev-transfer-result-row--full .ev-transfer-result-status,
+.ev-transfer-result-row--failed .ev-transfer-result-status { color: var(--ouchre-ink); background: var(--ouchre-lo); }
+
 .ev-roster { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow-y: auto; overflow-x: hidden; }
 
 .ev-roster-row {

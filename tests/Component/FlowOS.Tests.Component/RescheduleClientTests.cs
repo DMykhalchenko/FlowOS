@@ -81,6 +81,31 @@ public sealed class RescheduleClientTests
         Assert.Equal(BookingStatus.Confirmed, bookings.Seeded[originalBookingId].Status); // original untouched
     }
 
+    // #6223 — split from the old "any other reason" test: a duplicate active booking on the target is
+    // its OWN outcome now (AlreadyBooked), not folded into the generic NewBookingFailed, because a
+    // host-initiated transfer must surface it BY NAME rather than as an unexplained failure.
+    [Fact]
+    public async Task Reschedule_DuplicateActiveBookingOnNewSlot_ReportsAlreadyBooked_KeepsOriginalIntact()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        // A duplicate active booking on the new slot makes Confirm throw booking.duplicate_active_booking.
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot)) { HasActiveOnNewSlot = true };
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.AlreadyBooked, outcome);
+        Assert.Empty(bookings.Added);
+        Assert.Equal(BookingStatus.Confirmed, bookings.Seeded[originalBookingId].Status);
+    }
+
     [Fact]
     public async Task Reschedule_NewBookingFailsForOtherReason_KeepsOriginalIntact()
     {
@@ -90,10 +115,8 @@ public sealed class RescheduleClientTests
         var newSlot = ScheduleSlotId.New();
         var originalBookingId = BookingId.New();
 
-        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
-        // A duplicate active booking on the new slot makes Confirm throw booking.duplicate_active_booking
-        // — a non-capacity failure. The original must survive.
-        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot)) { HasActiveOnNewSlot = true };
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot, bookingOpen: false));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
         var client = BuildClient(slots, bookings, new FakeClients());
 
         var outcome = await client.RescheduleAsync(
@@ -269,6 +292,115 @@ public sealed class RescheduleClientTests
         Assert.Equal(BookingStatus.Confirmed, bookings.Seeded[originalBookingId].Status);
     }
 
+    // #6223 — the feature's own core claim, as a test: a HOST transfers a PARTICIPANT's booking, and the
+    // new booking must be made against THAT participant's own CRM ClientId — never derived from any
+    // actor at all (TransferAsync takes no PlatformActorId; there is none to derive from by construction).
+    [Fact]
+    public async Task Transfer_MovesTheParticipantsOwnClientId_ReasonCodeDistinguishesItFromSelfService()
+    {
+        var tenantId = TenantId.New();
+        var participantClientId = Guid.NewGuid();
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.TransferAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, participantClientId, CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        var added = Assert.Single(bookings.Added);
+        Assert.Equal(new BookingClientId(participantClientId), added.ClientId);
+        // The original is released under the HOST'S OWN reason code, distinct from self-service "reschedule"
+        // (#6223's own "Events Affected" recommendation) — so the ledger can tell the two apart.
+        Assert.Equal("host_transfer", bookings.Seeded[originalBookingId].CancellationReasonCode);
+    }
+
+    // Same phone-only/unlinked-participant guarantee the issue calls out explicitly: TransferAsync needs
+    // no PlatformActorId to resolve a destination, so an unlinked client (no platform account at all)
+    // moves exactly like a linked one — nothing here ever falls back to deriving a client from an actor.
+    [Fact]
+    public async Task Transfer_WorksForAPhoneOnlyUnlinkedParticipant_NoActorRequired()
+    {
+        var tenantId = TenantId.New();
+        var unlinkedClientId = Guid.NewGuid();
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        // No PlatformActorId anywhere in this test — TransferAsync's signature has none to give.
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.TransferAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, unlinkedClientId, CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        Assert.Equal(new BookingClientId(unlinkedClientId), Assert.Single(bookings.Added).ClientId);
+    }
+
+    [Fact]
+    public async Task Transfer_TargetAlreadyBooked_RefusesByName_KeepsOriginalIntact()
+    {
+        var tenantId = TenantId.New();
+        var participantClientId = Guid.NewGuid();
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot)) { HasActiveOnNewSlot = true };
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.TransferAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, participantClientId, CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.AlreadyBooked, outcome);
+        Assert.Empty(bookings.Added);
+        Assert.Equal(BookingStatus.Confirmed, bookings.Seeded[originalBookingId].Status);
+    }
+
+    // #6223's owner-ruled per-participant BEST-EFFORT: whoever fits moves; a participant whose target has
+    // since filled keeps their original booking, surfaced individually — never an all-or-nothing rollback.
+    [Fact]
+    public async Task TransferParticipants_OneTargetFull_MovesTheOthers_AndKeepsThatOnesOriginalBookingIntact()
+    {
+        var tenantId = TenantId.New();
+        var fitsClientId = Guid.NewGuid();
+        var doesNotFitClientId = Guid.NewGuid();
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var fitsBookingId = BookingId.New();
+        var doesNotFitBookingId = BookingId.New();
+
+        // Capacity 1: the FIRST CreateBooking call fills it, so whichever participant is processed second
+        // meets a slot that "has since filled" mid-batch (the exact race the ruling names).
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot, capacity: 1));
+        var bookings = new FakeBookings(
+            SeedConfirmed(tenantId, fitsBookingId, originalSlot),
+            SeedConfirmed(tenantId, doesNotFitBookingId, originalSlot));
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcomes = await client.TransferParticipantsAsync(
+            originalSlot.Value, newSlot.Value,
+            [(fitsBookingId.Value, fitsClientId), (doesNotFitBookingId.Value, doesNotFitClientId)],
+            CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcomes[fitsBookingId.Value]);
+        Assert.Equal(RescheduleOutcome.NewSlotFull, outcomes[doesNotFitBookingId.Value]);
+        // The one who fit: original released, new booking made for THEIR OWN ClientId.
+        Assert.Equal(BookingStatus.Cancelled, bookings.Seeded[fitsBookingId].Status);
+        Assert.Single(bookings.Added);
+        Assert.Equal(new BookingClientId(fitsClientId), bookings.Added[0].ClientId);
+        // The one who didn't: original untouched, no new booking made for them at all — never a batch
+        // rollback of the one who already moved.
+        Assert.Equal(BookingStatus.Confirmed, bookings.Seeded[doesNotFitBookingId].Status);
+    }
+
     private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null)
     {
         payments ??= new FakePayments();
@@ -312,7 +444,8 @@ public sealed class RescheduleClientTests
     }
 
     private static ScheduleSlot SeedSlot(
-        TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, TimeSpan? startOffset = null, long? priceKopecks = null)
+        TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, TimeSpan? startOffset = null,
+        long? priceKopecks = null, bool bookingOpen = true)
     {
         var start = DateTimeOffset.UtcNow + (startOffset ?? TimeSpan.FromDays(1));
         // CreateHistoricalFixture, not Create: some callers pass a negative startOffset to seed an
@@ -322,8 +455,10 @@ public sealed class RescheduleClientTests
             priceKopecks: priceKopecks);
         // #4343 — CreateHistoricalFixture, like Create, starts a slot at Draft; RescheduleClient now reads
         // the real status, so every fixture here (including the already-started ones, refused on TIME, not
-        // status) must be BookingOpen to keep testing what each test's own name says it tests.
-        slot.OpenBooking();
+        // status) must be BookingOpen to keep testing what each test's own name says it tests — unless the
+        // test wants exactly the Draft refusal (#6223's "other failure" case, `booking.slot_not_open_for_booking`).
+        if (bookingOpen)
+            slot.OpenBooking();
         typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, slotId);
         return slot;
     }
@@ -375,10 +510,16 @@ public sealed class RescheduleClientTests
             => Task.FromResult(Seeded.GetValueOrDefault(id));
 
         // The seeded original is on its own slot; a positive count / active flag models the NEW slot only.
+        // #6223 — ConfirmedForNewSlot is the STARTING count; Added is folded in too, so a SECOND call
+        // within the same test (TransferParticipantsAsync's own per-participant loop) sees whatever the
+        // first call actually booked — the same thing a real repository would answer, and the only way to
+        // model "the target filled mid-batch" without a second, disconnected fake mechanism.
         public Task<IReadOnlyDictionary<BookingSlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct)
             => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(new Dictionary<BookingSlotId, int>());
         public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct)
-            => Task.FromResult(Seeded.Values.Any(b => b.SlotId == slotId && b.Status == BookingStatus.Confirmed) ? 0 : ConfirmedForNewSlot);
+            => Task.FromResult(Seeded.Values.Any(b => b.SlotId == slotId && b.Status == BookingStatus.Confirmed)
+                ? 0
+                : ConfirmedForNewSlot + Added.Count(b => b.SlotId == slotId && b.Status == BookingStatus.Confirmed));
 
         public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct)
             => Task.FromResult(HasActiveOnNewSlot);

@@ -2500,6 +2500,48 @@
   <data name="Detail.RescheduleNoSlots" xml:space="preserve">
     <value>Наразі немає інших відкритих занять для перенесення.</value>
   </data>
+  <data name="Detail.TransferParticipants" xml:space="preserve">
+    <value>Перенести учасників</value>
+  </data>
+  <data name="Detail.TransferCancelSelection" xml:space="preserve">
+    <value>Скасувати вибір</value>
+  </data>
+  <data name="Detail.TransferConfirmSelection" xml:space="preserve">
+    <value>Перенести ({0})</value>
+  </data>
+  <data name="Detail.TransferSelectParticipant" xml:space="preserve">
+    <value>Обрати {0} для перенесення</value>
+  </data>
+  <data name="Detail.TransferStepAria" xml:space="preserve">
+    <value>Оберіть заняття, на яке перенести обраних учасників</value>
+  </data>
+  <data name="Detail.TransferHint" xml:space="preserve">
+    <value>Оберіть інше заняття, на яке перенести обраних учасників ({0}). Учасник, який вже записаний на нове заняття, збереже своє поточне місце.</value>
+  </data>
+  <data name="Detail.TransferNoSlots" xml:space="preserve">
+    <value>Наразі немає інших відкритих занять з місцем для всіх обраних.</value>
+  </data>
+  <data name="Detail.TransferHere" xml:space="preserve">
+    <value>Перенести сюди</value>
+  </data>
+  <data name="Detail.TransferResultsHint" xml:space="preserve">
+    <value>Перенесення завершено. Ось що сталося з кожним учасником.</value>
+  </data>
+  <data name="Detail.TransferResultMoved" xml:space="preserve">
+    <value>Перенесено</value>
+  </data>
+  <data name="Detail.TransferResultAlreadyBooked" xml:space="preserve">
+    <value>Вже записаний(а) на нове заняття — збережено поточне місце</value>
+  </data>
+  <data name="Detail.TransferResultNewSlotFull" xml:space="preserve">
+    <value>Нове заняття заповнилося — збережено поточне місце</value>
+  </data>
+  <data name="Detail.TransferResultOriginalNotReleased" xml:space="preserve">
+    <value>Перенесено, але не вдалося звільнити попереднє бронювання — перевірте вручну</value>
+  </data>
+  <data name="Detail.TransferResultFailed" xml:space="preserve">
+    <value>Не вдалося перенести — збережено поточне місце</value>
+  </data>
   <data name="Detail.RescheduleSuccess" xml:space="preserve">
     <value>Бронювання перенесено.</value>
   </data>

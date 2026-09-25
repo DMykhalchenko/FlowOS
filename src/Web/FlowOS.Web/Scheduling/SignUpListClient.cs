@@ -24,12 +24,19 @@ namespace FlowOS.Web.Scheduling;
 /// False = a CRM client with no platform identity. Surfaced because it explains why this person receives
 /// no in-app notification — which is precisely why someone has to phone them.
 /// </param>
+/// <param name="BookingId">
+/// #6223 — the CONFIRMED booking this entry is. Null for a waitlisted entry (a <c>WaitlistEntry</c> is not
+/// a booking at all — there is no id to give). This is what lets a host SELECT a signed-up row for
+/// transfer: the row already carries <see cref="ClientId"/> for the new booking, but a transfer must also
+/// name which booking to release, and only a confirmed row has one.
+/// </param>
 public sealed record SignUpEntry(
     Guid ClientId,
     string DisplayName,
     string? Phone,
     string? Email,
-    bool HasPlatformAccount);
+    bool HasPlatformAccount,
+    Guid? BookingId = null);
 
 /// <summary>
 /// A class's sign-up list, in two sections that share one row grammar and one authorization gate (#3121).
@@ -99,7 +106,7 @@ public sealed class SignUpListClient : ISignUpListClient
                 continue;
 
             if (await ResolveEntryAsync(crm, tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false) is { } entry)
-                signedUp.Add(entry);
+                signedUp.Add(entry with { BookingId = booking.Id });
         }
 
         // The queue, IN ORDER (GetSlotWaitlistQuery → GetQueuedBySlotAsync orders by Position). The order
