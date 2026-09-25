@@ -56,7 +56,6 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
                 "The narrowed period rendered no belt (.fd) at all — an empty state has nothing to "
                 + "measure this invariant against. Seed a feed with at least one short-lived item to "
                 + "cover this.");
-            return;
         }
 
         // FlowDock renders from a sibling part of the layout tree — wait for it explicitly rather than
@@ -119,7 +118,6 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
                 "Opening the row did not reach FlowMasterDetail's detail-open state (it may have "
                 + "navigated to a dedicated page instead, e.g. a reflection-closure row) — nothing to "
                 + "measure the wide-mode override against from this row.");
-            return;
         }
 
         var display = await page.EvaluateAsync<string?>(
