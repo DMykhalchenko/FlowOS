@@ -88,8 +88,9 @@ module.exports = {
     // FlowOS#4238.
     'no-descending-specificity': null,
     // The repo splits one selector across separate concern-labelled blocks on purpose, so that the
-    // comment explaining an override sits with the override (FlowCard's depth ladder; MainLayout's
-    // `.flow-hact` padding override for #1973/#2609). Merging them would drop that explanation.
+    // comment explaining an override sits with the override (FlowCard's depth ladder). Merging them
+    // would drop that explanation. MainLayout's `.flow-hact` split (#1973/#2609) was folded back into
+    // one block by #6187 once the override it separated (a padding tweak) no longer existed.
     'no-duplicate-selectors': null,
     // `:not(a, b)` is the newer list form; the repo's chained `:not(a):not(b)` has the wider support.
     'selector-not-notation': null,

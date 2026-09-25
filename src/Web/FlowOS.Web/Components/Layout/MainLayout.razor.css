@@ -49,24 +49,28 @@
     flex-shrink: 0;
 }
 
-/* Shared style: icon + label button / link */
+/* Shared style: icon-only button / link. Only the bell uses `.flow-hact` now — everything else
+   moved into FlowAccountMenu's own popover (#2609) — so the label span it still wraps
+   (`.flow-hact-lb`, kept in markup, always hidden) needs no layout of its own.
+   #6187 — fixed 44×44 box (icon centred via the crest wrapper declared once in `wwwroot/css/app.css`,
+   CrestSingleSourceGuardTests), matching
+   FlowHeaderSearch's `.flow-hact` and FlowAccountMenu's `.fam-trigger` exactly, so the three
+   top-bar action controls share one footprint and `.flow-header-actions`' `gap: 0` reads as even
+   spacing instead of three different box sizes sitting flush. */
 .flow-hact {
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     background: none;
     border: none;
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 500;
     color: var(--sumi-2);
     cursor: pointer;
-    padding: 8px 12px;
     border-radius: 9px;
     text-decoration: none;
     transition: color .15s, background .15s;
-    white-space: nowrap;
 }
 
 @media (hover: hover) {
@@ -79,20 +83,8 @@
     background: var(--key-press);
 }
 
-/* Icon-only bell at every width (no label text), matching the mobile-only treatment this rule
-   already had; applying it uniformly instead of only below 640px (#1973). Only the bell uses
-   `.flow-hact` now — everything else moved into FlowAccountMenu's own popover (#2609). */
 .flow-hact-lb {
     display: none;
-}
-
-/* FlowOS#4238: flagged against the higher-specificity `.flow-hact:active` above (L78) — no cascade
-   risk, that rule only sets background, disjoint from padding here. This is the deliberate split
-   `.flow-hact` re-declaration for #1973/#2609 already documented in stylelint.config.js's
-   no-duplicate-selectors comment. */
-/* stylelint-disable-next-line no-descending-specificity */
-.flow-hact {
-    padding: 8px 9px;
 }
 
 /* Notification bell badge wrapper */
