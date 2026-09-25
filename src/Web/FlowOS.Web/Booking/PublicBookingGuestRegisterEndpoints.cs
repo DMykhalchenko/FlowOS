@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.Platform.Application.Identity;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Infrastructure.Identity;
+using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Account;
+using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Identity;
+
+namespace FlowOS.Web.Booking;
+
+/// <summary>
+/// #6215 — the checkbox-ON branch of the unauthenticated booking form (#6211): verifies the OTP #6214
+/// minted, mints (or resolves) a real sign-in-capable account and a linked CRM Client for it (#6213), and
+/// creates the Booking, all in one POST. A real, scriptless form+redirect door — the SAME shape
+/// <c>AccountEndpoints.HandlePhoneDoorConfirm</c> already uses to create a phone-keyed account and sign
+/// it in — not a JSON API BookingPage.razor's interactive circuit calls, because signing a cookie needs
+/// <c>HttpContext</c>, and a Blazor Server circuit no longer has one once it goes interactive (see
+/// <c>ReadAttributionAsync</c>'s own comment on <c>BookingPage.razor</c> for the same constraint hitting
+/// the attribution cookie).
+/// </summary>
+/// <remarks>
+/// Deliberately does NOT attempt online payment here. On success it redirects to
+/// <c>/s/{Slug}/book/{SlotId}?booked={id}</c> — the visitor is now signed in, and that reload re-enters
+/// <c>BookingPage.OnParametersSetAsync</c>'s existing <c>OwnsBookingAsync</c>/<c>TryResumeOwedPaymentAsync</c>
+/// path (#2982/#3637), which already resumes a booking with money owed into <c>PayRedirect</c> on load.
+/// Re-deriving that here would be a second, divergence-prone copy of logic this door does not need to own.
+///
+/// The checkbox-OFF branch (an unlinked, CRM-only Client, #6213) needs none of this — no account, no
+/// cookie — and stays fully interactive inside <c>BookingPage.razor</c> itself.
+/// </remarks>
+public static class PublicBookingGuestRegisterEndpoints
+{
+    public static WebApplication MapPublicBookingGuestRegisterEndpoints(this WebApplication app)
+    {
+        app.MapPost("/public/book/register", HandleRegister)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("booking-guest-register");
+
+        return app;
+    }
+
+    private static async Task<IResult> HandleRegister(
+        HttpContext ctx,
+        IPublicScheduleClient schedule,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
+        ActivateStudentFacetHandler activateStudent,
+        VerifyPhoneVerificationCodeHandler verifyHandler,
+        ResolveOrCreateLinkedClientHandler resolveLinkedClient,
+        ILinkedClientCommandLookup linkedClientCommand,
+        CreateBookingHandler bookingHandler,
+        ITenantStatusQuery tenantStatus,
+        IsActorSlotInstructorHandler isSlotInstructor,
+        UsableMembershipLookup usableMembership,
+        TrialEligibilityLookup trialEligibility,
+        ILoggerFactory loggerFactory,
+        [Microsoft.AspNetCore.Mvc.FromForm] BookingGuestRegisterRequest request,
+        CancellationToken cancellationToken)
+    {
+        var logger = loggerFactory.CreateLogger(typeof(PublicBookingGuestRegisterEndpoints));
+
+        if (!AccountPhoneKey.TryCreate(request.PhoneNumber ?? string.Empty, out var phoneKey))
+            return Results.Redirect(GuestFormUrl(request, "account.phone_key_invalid"));
+
+        if (!PublicBookingGuestName.TrySplit(request.FullName, out var firstName, out var lastName))
+            return Results.Redirect(GuestFormUrl(request, "booking.guest_name_required"));
+
+        if (string.IsNullOrWhiteSpace(request.Code))
+            return Results.Redirect(GuestFormUrl(request, "otp_code_required"));
+
+        // #6212 — the slot facts CreateBookingCommand needs, re-read here rather than trusted from
+        // whatever the visitor's browser last saw: this is a SEPARATE request from the page's own load,
+        // seconds or minutes later, and the class may have filled, closed or started in between.
+        var lookup = await schedule.GetSlotDetailAsync(request.Slug, request.SlotId, cancellationToken);
+        if (lookup.Detail is null || lookup.AlreadyStarted)
+            return Results.Redirect(BookingPageUrl(request.Slug, request.SlotId));
+
+        var slot = lookup.Detail;
+
+        AccountPhoneKey confirmedPhone;
+        try
+        {
+            confirmedPhone = await verifyHandler.HandleAsync(
+                new VerifyPhoneVerificationCodeCommand(phoneKey.Value, request.Code, PhoneOtpPurpose.UnauthenticatedBooking),
+                cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect(GuestFormUrl(request, ex.Message));
+        }
+
+        var email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email!.Trim();
+        var displayName = $"{firstName} {lastName}";
+
+        var user = await userManager.FindByNameAsync(confirmedPhone.Value);
+        if (user is null)
+        {
+            // Same conflict question every phone-keyed create door asks (#5403/#5552) — an account that
+            // predates #5135 holds this number in PhoneNumber under an email-shaped UserName and is
+            // invisible to FindByNameAsync above; without this a second, empty account would be minted
+            // for a number somebody already has.
+            var conflicting = await AccountPhoneConflictLookup
+                .FindAsync(userManager, confirmedPhone, excluding: null, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (conflicting is not null)
+            {
+                logger.LogWarning(
+                    "Guest booking registration proved a number already held by account {AccountId} "
+                    + "(confirmed: {Confirmed}); refusing to create a second account (#5403)",
+                    conflicting.AccountId, conflicting.Confirmed);
+                return Results.Redirect(GuestFormUrl(request, "phone_held_by_another_sign_in"));
+            }
+
+            user = FlowOSUser.CreatePlatformUser(confirmedPhone, email, AttributionCookie.Resolve(ctx));
+            // TRUE — the code just verified above proved it; there is no other way to reach this line.
+            user.PhoneNumberConfirmed = true;
+            if (email is not null)
+                user.EmailConfirmed = false; // #4787's own gate — an escape via verified phone, not a free email confirm.
+
+            var createResult = await userManager.CreateAsync(user);
+            if (!createResult.Succeeded)
+                return Results.Redirect(GuestFormUrl(request, "create_failed"));
+
+            await AccountEndpoints.ProvisionStudentForNewUserAsync(
+                user, displayName, userManager, roleManager, activateStudent, cancellationToken);
+        }
+
+        await signInManager.SignInAsync(user, isPersistent: false);
+
+        var actorId = PlatformActorId.From(user.Id);
+        var linkCommand = await linkedClientCommand.ForAsync(slot.TenantId, actorId, cancellationToken);
+        var crmClientId = await resolveLinkedClient.HandleAsync(linkCommand, cancellationToken);
+
+        try
+        {
+            var suspended = await tenantStatus.GetStatusAsync(slot.TenantId, cancellationToken) == TenantStatus.Suspended;
+            var bookerIsSlotInstructor = await isSlotInstructor.HandleAsync(
+                new IsActorSlotInstructorQuery(new ScheduleSlotId(request.SlotId), actorId), cancellationToken);
+            var membershipId = await usableMembership.FindForAsync(slot.TenantId, crmClientId.Value, cancellationToken);
+            var isPriced = slot.PriceKopecks is > 0;
+            var trial = await trialEligibility.ResolveAsync(
+                slot.TenantId, crmClientId.Value, slot.Discipline, isPriced, cancellationToken);
+
+            var booking = await bookingHandler.HandleAsync(new CreateBookingCommand(
+                slot.TenantId, new ClientId(crmClientId.Value), new SlotId(request.SlotId),
+                slot.Capacity, suspended, bookerIsSlotInstructor, slot.StartUtc,
+                SlotStatusIsBookingOpen: true,
+                MembershipId: membershipId,
+                // Attribution is not resolvable here — it is read client-side (flowosAttribution.get, see
+                // BookingPage.razor's ReadAttributionAsync) and this door is a plain HTTP POST with no JS
+                // interop. Optional metadata; never worth failing a booking over (same call it makes).
+                Attribution: null,
+                TrialRequested: trial.TrialApplies,
+                HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
+                TrialIsDiscounted: trial.IsDiscounted,
+                // The escape from the email gate (#5317): this account's email, when it gave one, is not
+                // yet confirmed (no confirmation link was ever sent from this door), so the verified phone
+                // is what carries it past #4787's guard.
+                BookerEmailNotConfirmed: true,
+                BookerHasVerifiedPhone: true), cancellationToken);
+
+            return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?booked={booking.Id}");
+        }
+        catch (InvalidOperationException ex)
+        {
+            logger.LogWarning(ex, "Guest booking registration signed the visitor in but the booking itself refused");
+            // The account exists and the visitor IS signed in — land them back on the ordinary (now
+            // authenticated) Ready state, where the same domain error surfaces through the page's own
+            // ErrorMessageFor switch exactly as it would for any other signed-in visitor.
+            return Results.Redirect(BookingPageUrl(request.Slug, request.SlotId));
+        }
+    }
+
+    private static string BookingPageUrl(string slug, Guid slotId) => $"/s/{Uri.EscapeDataString(slug)}/book/{slotId}";
+
+    private static string GuestFormUrl(BookingGuestRegisterRequest request, string error)
+    {
+        var url = BookingPageUrl(request.Slug, request.SlotId)
+            + $"?guestPhone={Uri.EscapeDataString(request.PhoneNumber ?? string.Empty)}"
+            + $"&guestName={Uri.EscapeDataString(request.FullName ?? string.Empty)}"
+            + $"&guestError={Uri.EscapeDataString(error)}";
+        if (!string.IsNullOrWhiteSpace(request.Email))
+            url += $"&guestEmail={Uri.EscapeDataString(request.Email)}";
+        return url;
+    }
+}
+
+internal sealed record BookingGuestRegisterRequest(
+    string Slug, Guid SlotId, string? PhoneNumber, string? FullName, string? Email, string? Code);

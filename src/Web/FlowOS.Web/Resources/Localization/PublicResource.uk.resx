@@ -1089,6 +1089,78 @@
   <data name="Booking.Error.PaymentTermsChanged" xml:space="preserve">
     <value>Поки сторінка була відкрита, умови оплати змінилися. Оберіть спосіб оплати й підтвердьте ще раз.</value>
   </data>
+  <data name="Booking.Guest.Phone" xml:space="preserve">
+    <value>Номер телефону</value>
+  </data>
+  <data name="Booking.Guest.FullName" xml:space="preserve">
+    <value>Повне ім'я</value>
+  </data>
+  <data name="Booking.Guest.Email" xml:space="preserve">
+    <value>Email (необов'язково)</value>
+  </data>
+  <data name="Booking.Guest.RegisterCheckbox" xml:space="preserve">
+    <value>Створити акаунт, щоб керувати цим бронюванням пізніше</value>
+  </data>
+  <data name="Booking.Guest.SendCode" xml:space="preserve">
+    <value>Надіслати код</value>
+  </data>
+  <data name="Booking.Guest.HaveAccount" xml:space="preserve">
+    <value>Вже є акаунт?</value>
+  </data>
+  <data name="Booking.Guest.CodeSentTo" xml:space="preserve">
+    <value>Ми надіслали код на {0}.</value>
+  </data>
+  <data name="Booking.Guest.Code" xml:space="preserve">
+    <value>Код підтвердження</value>
+  </data>
+  <data name="Booking.Guest.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="Booking.Guest.ChangeNumber" xml:space="preserve">
+    <value>Ввести інший номер</value>
+  </data>
+  <data name="Booking.Guest.PayAtStudio" xml:space="preserve">
+    <value>Оплатіть у студії.</value>
+  </data>
+  <data name="Booking.Guest.Error.PhoneInvalid" xml:space="preserve">
+    <value>Введіть коректний номер телефону.</value>
+  </data>
+  <data name="Booking.Guest.Error.NameRequired" xml:space="preserve">
+    <value>Введіть ім'я та прізвище.</value>
+  </data>
+  <data name="Booking.Guest.Error.EmailInvalid" xml:space="preserve">
+    <value>Введіть коректну email-адресу.</value>
+  </data>
+  <data name="Booking.Guest.Error.OtpCodeRequired" xml:space="preserve">
+    <value>Введіть код, який ми надіслали.</value>
+  </data>
+  <data name="Booking.Guest.Error.OtpUnavailable" xml:space="preserve">
+    <value>Зараз ми не можемо надіслати код підтвердження. Спробуйте пізніше.</value>
+  </data>
+  <data name="Booking.Guest.Error.OtpSendFailed" xml:space="preserve">
+    <value>Не вдалося надіслати код. Спробуйте ще раз.</value>
+  </data>
+  <data name="Booking.Guest.Error.OtpNotFound" xml:space="preserve">
+    <value>Запросіть новий код.</value>
+  </data>
+  <data name="Booking.Guest.Error.OtpAlreadyUsed" xml:space="preserve">
+    <value>Цей код вже використано. Запросіть новий.</value>
+  </data>
+  <data name="Booking.Guest.Error.OtpExpired" xml:space="preserve">
+    <value>Термін дії коду минув. Запросіть новий.</value>
+  </data>
+  <data name="Booking.Guest.Error.OtpAttemptsExceeded" xml:space="preserve">
+    <value>Забагато спроб. Запросіть новий код.</value>
+  </data>
+  <data name="Booking.Guest.Error.OtpIncorrect" xml:space="preserve">
+    <value>Код невірний.</value>
+  </data>
+  <data name="Booking.Guest.Error.CreateFailed" xml:space="preserve">
+    <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
+  </data>
+  <data name="Booking.Guest.Error.PhoneHeldElsewhere" xml:space="preserve">
+    <value>Цей номер вже належить акаунту. Увійдіть замість цього.</value>
+  </data>
   <data name="PractitionerPublic.NotFoundPageTitle" xml:space="preserve">
     <value>Не знайдено — FlowOS</value>
   </data>

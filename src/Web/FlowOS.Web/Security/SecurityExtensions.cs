@@ -207,6 +207,16 @@ internal static class SecurityExtensions
         var bookingPhoneOtpVerifyPermitLimit = bookingPhoneOtpVerifySection.GetValue("PermitLimit", 15);
         var bookingPhoneOtpVerifyWindowMinutes = bookingPhoneOtpVerifySection.GetValue("WindowMinutes", 15);
 
+        // #6215 — /public/book/register, the checkbox-ON branch: each permit is an account-creation
+        // attempt (UserManager.CreateAsync), not merely a code check, so this gets its own, tighter
+        // counter rather than sharing "booking-phone-otp-verify" above — the #5063 reason every split in
+        // this file exists: a flood against the cheaper OTP-check door must not spend the account-creation
+        // door's budget, and vice versa.
+        var bookingGuestRegisterSection = configuration.GetSection("RateLimiting:BookingGuestRegister");
+        var bookingGuestRegisterEnabled = bookingGuestRegisterSection.GetValue("Enabled", true);
+        var bookingGuestRegisterPermitLimit = bookingGuestRegisterSection.GetValue("PermitLimit", 10);
+        var bookingGuestRegisterWindowMinutes = bookingGuestRegisterSection.GetValue("WindowMinutes", 15);
+
         // #5408/DEC-126 — the authenticated account-key phone change. Its OWN counters, partitioned per
         // ACCOUNT like "account-email" and for the same #5063 reason "phone-otp-send"/"-verify" are
         // split from each other: this is a different job (an authenticated identifier change) from the
@@ -540,6 +550,23 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = bookingPhoneOtpVerifyPermitLimit,
                     Window = TimeSpan.FromMinutes(bookingPhoneOtpVerifyWindowMinutes),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #6215 — /public/book/register. IP-partitioned like its siblings above; anonymous by design
+            // (the whole point of #6211), and each permit can mint a real account.
+            options.AddPolicy("booking-guest-register", context =>
+            {
+                var ip = ResolveClientIp(context);
+                if (!bookingGuestRegisterEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = bookingGuestRegisterPermitLimit,
+                    Window = TimeSpan.FromMinutes(bookingGuestRegisterWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });
