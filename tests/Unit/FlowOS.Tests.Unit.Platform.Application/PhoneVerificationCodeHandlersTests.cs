@@ -196,6 +196,74 @@ public class PhoneVerificationCodeHandlersTests
         Assert.Equal("auth.phone_otp_not_found", ex.Message);
     }
 
+    // #6214 — the #5413 hazard PhoneOtpPurpose.UnauthenticatedBooking exists to close: a code minted for
+    // one flow must never be found by a Verify scoped to a DIFFERENT flow for the same phone, even though
+    // both codes live in the same FindLatestAsync(phone, purpose) lookup keyed on the same number.
+    [Fact]
+    public async Task Verify_ForUnauthenticatedBooking_NeverMatchesACodeIssuedForPhoneOwnership()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
+        await sendHandler.HandleAsync(
+            new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
+        var codeForOwnership = repository.Stored.Single().Code;
+
+        var verifyHandler = new VerifyPhoneVerificationCodeHandler(
+            repository, new FakeAccountPhoneConfirmation(), FixedClock(Now));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => verifyHandler.HandleAsync(
+                new VerifyPhoneVerificationCodeCommand(RawPhone, codeForOwnership, PhoneOtpPurpose.UnauthenticatedBooking),
+                CancellationToken.None));
+
+        Assert.Equal("auth.phone_otp_not_found", ex.Message);
+    }
+
+    // The other half: a booking code verifies correctly under its own purpose, and — because no
+    // FlowOSUser exists yet for a brand-new visitor — confirms no account, matching the
+    // "no account yet" behaviour PhoneOwnership already has for the registration door.
+    [Fact]
+    public async Task Verify_ForUnauthenticatedBooking_WithTheCorrectCode_ReturnsThePhone_AndConfirmsNoAccount()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var confirmation = new FakeAccountPhoneConfirmation();
+        var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
+        await sendHandler.HandleAsync(
+            new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.UnauthenticatedBooking), CancellationToken.None);
+        var issuedCode = repository.Stored.Single().Code;
+
+        var verifyHandler = new VerifyPhoneVerificationCodeHandler(repository, confirmation, FixedClock(Now));
+        var result = await verifyHandler.HandleAsync(
+            new VerifyPhoneVerificationCodeCommand(RawPhone, issuedCode, PhoneOtpPurpose.UnauthenticatedBooking),
+            CancellationToken.None);
+
+        Assert.Equal(AccountPhoneKey.Create(RawPhone), result);
+        Assert.Empty(confirmation.Confirmed);
+    }
+
+    // The returning-visitor case: a number that already keys an account still gets that account's
+    // confirmation flipped when the SAME phone proves receipt through the booking door — the fact proven
+    // is the same regardless of which door asked, matching PhoneOwnership's own behaviour exactly.
+    [Fact]
+    public async Task Verify_ForUnauthenticatedBooking_WithAnExistingAccountOnThatNumber_StillConfirmsIt()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var confirmation = new FakeAccountPhoneConfirmation();
+        var phone = AccountPhoneKey.Create(RawPhone);
+        confirmation.RegisterExistingAccount(phone);
+        var sendHandler = new SendPhoneVerificationCodeHandler(repository, new FakeSmsSender(), FixedClock(Now));
+        await sendHandler.HandleAsync(
+            new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.UnauthenticatedBooking), CancellationToken.None);
+        var issuedCode = repository.Stored.Single().Code;
+
+        var verifyHandler = new VerifyPhoneVerificationCodeHandler(repository, confirmation, FixedClock(Now));
+        var result = await verifyHandler.HandleAsync(
+            new VerifyPhoneVerificationCodeCommand(RawPhone, issuedCode, PhoneOtpPurpose.UnauthenticatedBooking),
+            CancellationToken.None);
+
+        Assert.Equal(phone, result);
+        Assert.Contains(phone, confirmation.Confirmed);
+    }
+
     private static TimeProvider FixedClock(DateTimeOffset now) => new FakeTimeProvider(now);
 
     private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider

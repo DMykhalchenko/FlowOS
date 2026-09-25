@@ -1320,6 +1320,7 @@ app.MapNearbyStudiosEndpoints();
 app.MapScheduleEndpoints();
 app.MapBookingEndpoints();
 app.MapPublicBookingEndpoints();
+app.MapPublicBookingPhoneOtpEndpoints();
 app.MapVenuelessBookingEndpoints();
 app.MapClientEndpoints();
 // #5787 — GET /attendance/{bookingId} (AttendanceEndpoints.cs) removed: AttendanceRecord.Create lost
