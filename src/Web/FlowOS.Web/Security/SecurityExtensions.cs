@@ -82,7 +82,10 @@ internal static class SecurityExtensions
     // cleared, honouring it would let anyone mint their own partition and bypass the limiter). Falls
     // back to RemoteIpAddress when the header is absent, which is the case for local dev (no tunnel
     // in front) and for any deployment that isn't behind cloudflared.
-    private static string ResolveClientIp(HttpContext context)
+    // Not private — #6246's PublicBookingPhoneStandingRateLimiter needs the same CF-Connecting-IP-first
+    // resolution from the door endpoint (an HttpContext-bearing caller in this same assembly), so a second
+    // copy of this logic doesn't drift from the one every RateLimitPartition above already keys on.
+    internal static string ResolveClientIp(HttpContext context)
     {
         var forwarded = context.Request.Headers["CF-Connecting-IP"].ToString();
         if (!string.IsNullOrWhiteSpace(forwarded))
