@@ -106,6 +106,9 @@ public sealed class OrderRepository : IOrderRepository
                         || p.Kind == SettlementKind.WriteOff)),
             });
 
+        // GroupBy(_ => 1) groups every row into a single, constant-keyed group, so this query returns at
+        // most one row — Single(OrDefault) says that honestly; First(OrDefault) would make EF warn that
+        // the result is unordered, which is misleading here since there is never more than one to pick.
         var counts = await balances
             .GroupBy(_ => 1)
             .Select(g => new
@@ -117,7 +120,7 @@ public sealed class OrderRepository : IOrderRepository
                 // nothing about it — no exclusion here, deliberately.
                 OverSettled = g.Count(x => x.Outstanding < 0),
             })
-            .FirstOrDefaultAsync(cancellationToken)
+            .SingleOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         return counts is null ? default : new OrderBalanceCounts(counts.Outstanding, counts.OverSettled);
