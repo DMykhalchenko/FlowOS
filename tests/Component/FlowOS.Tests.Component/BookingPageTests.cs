@@ -324,6 +324,25 @@ public sealed class BookingPageTests : FlowOSTestContext
         await _sms.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
     }
 
+    // #6230 review — a name typed on a Details step the visitor backed out of must not ride along on a
+    // sign-in's form: the door's refusal redirect carries it back, and a non-empty name there restores the
+    // page as a REGISTRATION, with the wrong copy.
+    [Fact]
+    public async Task GuestForm_SignInAfterBackingOutOfDetails_PostsNoName()
+    {
+        var (cut, _) = RenderGuestForm();
+        await SeedAsync(FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671237006")));
+        await SubmitPhoneAsync(cut, "+380671237007");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
+        cut.Find("input[name=fullname]").Change("Ada Lovelace");
+        await cut.Find(".bk-guest-form button.bk-back-link").ClickAsync(new());
+
+        await SubmitPhoneAsync(cut, "+380671237006");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
+        Assert.Equal(string.Empty, cut.Find("form[action='/public/book/register'] input[name=FullName]").GetAttribute("value") ?? string.Empty);
+    }
+
     // #6215 — the split validated in PublicBookingGuestNameTests must actually block "Send code".
     [Fact]
     public async Task GuestForm_SingleWordName_RefusesBeforeSendingTheCode()

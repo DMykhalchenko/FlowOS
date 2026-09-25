@@ -212,7 +212,10 @@ else if (_state == BookState.SignInRequired)
                 <input type="hidden" name="Slug" value="@Slug" />
                 <input type="hidden" name="SlotId" value="@SlotId" />
                 <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
-                <input type="hidden" name="FullName" value="@_guestFullName" />
+                @* A sign-in posts NO name — even one left over from a Details step the visitor backed out of:
+                   the door's refusal redirect carries it back, and an empty name is how the restored page
+                   knows it was a sign-in (review of #6230). Still posted (empty): the binder 400s a missing field. *@
+                <input type="hidden" name="FullName" value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
                 <input type="hidden" name="Email" value="@_guestEmail" />
 
                 <p class="bk-pay-prompt">@CodeSentPrompt</p>
