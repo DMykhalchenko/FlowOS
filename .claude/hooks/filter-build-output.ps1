@@ -65,9 +65,8 @@ $filtered = "& { $cmd } 2>&1 | ForEach-Object { `$s = `$_.ToString(); if (`$s -n
 
 @{
     hookSpecificOutput = @{
-        hookEventName      = 'PreToolUse'
-        permissionDecision = 'allow'
-        updatedInput       = @{ command = $filtered }
+        hookEventName = 'PreToolUse'
+        updatedInput  = @{ command = $filtered }
     }
 } | ConvertTo-Json -Depth 5 -Compress
 exit 0

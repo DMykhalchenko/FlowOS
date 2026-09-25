@@ -133,6 +133,7 @@
         "hooks": [
           {
             "type": "command",
+            "if": "Bash(git push *)",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-push-main.sh"
           },
           {
@@ -141,14 +142,37 @@
           },
           {
             "type": "command",
+            "if": "Bash(dotnet *)",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh"
           },
           {
             "type": "command",
+            "if": "Bash(./dev.ps1 *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(pwsh *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(timeout *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(git add *)",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/git-add-guard.sh"
           },
           {
             "type": "command",
+            "if": "Bash(flowos *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/msg-send-guard.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh *)",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/msg-send-guard.sh"
           }
         ]
@@ -274,7 +298,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-heartbeat.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-heartbeat.sh",
+            "async": true
           }
         ]
       },
@@ -283,7 +308,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-invoke-log.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-invoke-log.sh",
+            "async": true
           }
         ]
       }
@@ -303,7 +329,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/instructions-loaded-log.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/instructions-loaded-log.sh",
+            "async": true
           }
         ]
       }
@@ -343,7 +370,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/subagent-stop-log.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/subagent-stop-log.sh",
+            "async": true
           }
         ]
       }

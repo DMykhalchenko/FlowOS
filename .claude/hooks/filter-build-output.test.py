@@ -122,6 +122,12 @@ rewritten = (
     parsed.get("hookSpecificOutput", {}).get("updatedInput", {}).get("command", "")
 )
 check("wrapper rewrites a real build", bool(rewritten))
+# #6259: an optimisation hook must not grant permission. With `updatedInput` alone, the rewritten
+# command still goes through normal permission evaluation.
+check(
+    "wrapper does not self-approve",
+    "permissionDecision" not in parsed.get("hookSpecificOutput", {}),
+)
 # The whole point: on a host WITH pwsh installed, the bash wrapper must still emit bash.
 check(
     "wrapper emits bash even where pwsh exists",
@@ -171,6 +177,7 @@ if _has_pwsh:
 
     ps_build = through_ps1("dotnet build FlowOS.sln")
     check("ps1 rewrites a real build", '"updatedInput"' in ps_build)
+    check("ps1 does not self-approve", "permissionDecision" not in ps_build)
     # The PowerShell tool runs PowerShell, so `& { ... }` is CORRECT here — the bug was the bash
     # wrapper emitting it, not this file.
     check("ps1 emits PowerShell", "ForEach-Object" in ps_build)

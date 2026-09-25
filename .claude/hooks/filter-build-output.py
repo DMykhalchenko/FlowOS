@@ -148,12 +148,14 @@ def main():
         print("{}")
         return
 
+    # No `permissionDecision` (#6259). Paired with `updatedInput`, `"allow"` auto-approved every
+    # rewritten build — an optimisation hook granting permission it was never asked to judge. Without
+    # it the rewritten command goes through normal permission evaluation, like any other.
     print(
         json.dumps(
             {
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
-                    "permissionDecision": "allow",
                     "updatedInput": {"command": rewritten},
                 }
             }
