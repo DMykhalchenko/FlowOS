@@ -170,7 +170,7 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
         using var scope = _app.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
 
-        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380509" + Random.Shared.Next(100000, 999999)), email);
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create($"+380509{Interlocked.Increment(ref _seedPhone):D6}"), email);
         var created = await users.CreateAsync(user);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
 
@@ -191,6 +191,7 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
     }
 
     private static int _callerSeed;
+    private static int _seedPhone = 100000;
 
     private sealed class NoSlotScheduleClient : IPublicScheduleClient
     {
