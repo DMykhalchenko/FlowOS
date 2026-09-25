@@ -4,7 +4,15 @@
    teacher's name (class is the sub-line, #1987). Actions live on the ALWAYS-PRESENT contextual
    nav-dock (ShellDockState) — the component Enter()s event keys and Exit()s on dispose, so there is
    no per-detail button row. Booking-choice / cancel-reason sub-sheets and the follow toggles are
-   preserved. *@
+   preserved.
+   #6219 — only IAsyncDisposable is implemented, never both. ComponentState.DisposeAsync's own comment
+   says why: "Components shouldn't need to implement IAsyncDisposable and IDisposable simultaneously,
+   but in case they do, we prefer the async overload" — when both are present the framework calls
+   ONLY DisposeAsync() and never Dispose() at all, silently. This component used to implement both,
+   with the dock-exit + event-unsubscribe cleanup sitting in the IDisposable half — so neither ever
+   ran on removal: the contextual dock kept showing this instance's last keys (e.g. «Додати учасника»)
+   after the surface that opened it had already closed, and FacetRoles.Changed stayed subscribed to a
+   detached instance. *@
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -34,7 +42,6 @@
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Scheduling.ISignUpListClient SignUps
-@implements IDisposable
 @implements IAsyncDisposable
 
 <div class="ev-shell">
@@ -1886,14 +1893,14 @@
     }
 
 
-    public void Dispose()
+    // #6219 — the ONLY disposal path the framework will call (see the header comment: implementing
+    // both IDisposable and IAsyncDisposable makes ComponentState.DisposeAsync skip Dispose() entirely).
+    // Dock.Exit and the FacetRoles unsubscribe used to live in a separate Dispose() that never ran.
+    public async ValueTask DisposeAsync()
     {
         FacetRoles.Changed -= OnFacetChanged;
         Dock.Exit(_dockToken);
-    }
 
-    public async ValueTask DisposeAsync()
-    {
         if (_stepScrollModule is null)
             return;
         await JsInteropTeardown.DisposeQuietlyAsync(() => _stepScrollModule.DisposeAsync());

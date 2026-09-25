@@ -118,6 +118,50 @@ public sealed class CalendarPageTests : FlowOSTestContext
         });
     }
 
+    // #6219 — reported live: open a class from the calendar, tap «Назад», and «Додати учасника» stayed
+    // stuck on the dock, pointing at a detached EventDetail instance. Root cause: EventDetail used to
+    // implement BOTH IDisposable and IAsyncDisposable, and ComponentState.DisposeAsync's own comment
+    // says why that is never safe — "we prefer the async overload" — so the framework called
+    // DisposeAsync() ONLY and silently skipped the Dispose() that held Dock.Exit(_dockToken). Repro via
+    // the dock's own Exit key (DockKey.Exit → EventDetail.CloseAsync → OnClose →
+    // CalendarPage.ClearSelection), the exact path the report used, through the REAL renderer removal —
+    // not a direct Dispose()/DisposeAsync() call, which would not exercise the framework's own
+    // IAsyncDisposable-vs-IDisposable dispatch this bug lived in.
+    [Fact]
+    public async Task Calendar_ClosingEventDetailViaDockBack_ClearsTheDock()
+    {
+        var today = StudioToday;
+        Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(MakeItem("Today's class", today)));
+        UseEventDetailStubs();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CalendarPage>());
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .fc-open").Count > 0);
+        await cut.Find(".fcal-panel .fc-open").ClickAsync(new());
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.WaitForStateAsync(() => cut.FindAll(".ev-shell").Count > 0);
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+
+        var backKey = dock.Current!.Keys!.Single(k => k.IconName == "back-arrow");
+        await cut.InvokeAsync(() => backKey.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".ev-shell"));
+            Assert.Empty(cut.FindComponents<EventDetail>());
+            Assert.Null(dock.Current);
+        });
+    }
+
     // #3302, the second reachable path — and the reason the reset does not hang off the day CLICK alone.
     // Opening a class from the Week barrel leaves the detail open; switching back to Місяць re-opens the
     // default today-focus panel with no click involved, landing in the same invalid state.
