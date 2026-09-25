@@ -2509,6 +2509,48 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.RescheduleNoSlots" xml:space="preserve">
     <value>No other open classes to move to right now.</value>
   </data>
+  <data name="Detail.TransferParticipants" xml:space="preserve">
+    <value>Transfer participants</value>
+  </data>
+  <data name="Detail.TransferCancelSelection" xml:space="preserve">
+    <value>Cancel selection</value>
+  </data>
+  <data name="Detail.TransferConfirmSelection" xml:space="preserve">
+    <value>Transfer ({0})</value>
+  </data>
+  <data name="Detail.TransferSelectParticipant" xml:space="preserve">
+    <value>Select {0} for transfer</value>
+  </data>
+  <data name="Detail.TransferStepAria" xml:space="preserve">
+    <value>Choose a class to move the selected participants to</value>
+  </data>
+  <data name="Detail.TransferHint" xml:space="preserve">
+    <value>Pick another class to move {0} selected participant(s) to. A participant already on the target keeps their current spot.</value>
+  </data>
+  <data name="Detail.TransferNoSlots" xml:space="preserve">
+    <value>No other open classes with room for everyone selected right now.</value>
+  </data>
+  <data name="Detail.TransferHere" xml:space="preserve">
+    <value>Transfer here</value>
+  </data>
+  <data name="Detail.TransferResultsHint" xml:space="preserve">
+    <value>Transfer complete. Here's what happened for each participant.</value>
+  </data>
+  <data name="Detail.TransferResultMoved" xml:space="preserve">
+    <value>Moved</value>
+  </data>
+  <data name="Detail.TransferResultAlreadyBooked" xml:space="preserve">
+    <value>Already booked on the target — kept their original spot</value>
+  </data>
+  <data name="Detail.TransferResultNewSlotFull" xml:space="preserve">
+    <value>Target filled up — kept their original spot</value>
+  </data>
+  <data name="Detail.TransferResultOriginalNotReleased" xml:space="preserve">
+    <value>Moved, but the original booking could not be released — check it by hand</value>
+  </data>
+  <data name="Detail.TransferResultFailed" xml:space="preserve">
+    <value>Could not be moved — kept their original spot</value>
+  </data>
   <data name="Detail.RescheduleSuccess" xml:space="preserve">
     <value>Booking moved.</value>
   </data>
