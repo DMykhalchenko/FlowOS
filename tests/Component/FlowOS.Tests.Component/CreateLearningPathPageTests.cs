@@ -37,15 +37,20 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.Contains("Title is required", cut.Markup);
     }
 
+    // #6198 — Slug has no input of its own; it is derived from Title on every keystroke (DeriveSlug).
+    // A punctuation-only title derives to nothing via the transliterate-then-strip regex, and
+    // LearningPathSlugs.Derive falls back to a short random slug rather than leaving [Required] to
+    // block the submit with no field left to show a ValidationMessage next to.
     [Fact]
-    public void Should_Show_Validation_Error_When_Slug_Missing_On_Submit()
+    public void Should_Fall_Back_To_A_Generated_Slug_When_Title_Derives_To_Nothing()
     {
         var cut = RenderPage();
 
-        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
+        cut.Find("input[name=lp-title]").Change("!!!");
         cut.Find("form").Submit();
 
-        Assert.Contains("Slug is required", cut.Markup);
+        Assert.True(_learningPathClient.Created);
+        Assert.StartsWith("path-", _learningPathClient.LastCreatedSlug);
     }
 
     [Fact]
@@ -54,10 +59,10 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.Find("input[name=lp-title]").Change("Yoga for beginners");
-        cut.Find("input[name=lp-slug]").Change("yoga-for-beginners");
         cut.Find("form").Submit();
 
         Assert.True(_learningPathClient.Created);
+        Assert.Equal("yoga-for-beginners", _learningPathClient.LastCreatedSlug);
         var nav = Services.GetRequiredService<NavigationManager>();
         Assert.Contains($"/admin/learning-paths/{_learningPathClient.LastCreatedId}", nav.Uri);
     }
@@ -68,7 +73,6 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.Find("input[name=lp-title]").Change("Yoga for beginners");
-        cut.Find("input[name=lp-slug]").Change("yoga-for-beginners");
         cut.Find("button:contains('Add step')").Click();
         cut.Find("input[name=lpe-step-title-0]").Change("Intro class");
         cut.Find("form").Submit();
@@ -85,7 +89,6 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.Find("input[name=lp-title]").Change("Yoga for beginners");
-        cut.Find("input[name=lp-slug]").Change("yoga-for-beginners");
         cut.Find("form").Submit();
 
         Assert.Equal("Yoga for beginners", cut.Find("input[name=lp-title]").GetAttribute("value"));
@@ -130,13 +133,36 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("button.lpe-preset"));
     }
 
+    // #6198 — the field has no input in create mode (the tests above), but the URL a published path
+    // already lives at is real information, so it still shows — read-only — once Id is set.
+    [Fact]
+    public void Should_Show_Slug_ReadOnly_In_Edit_Mode()
+    {
+        var pathId = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(pathId, []);
+
+        var cut = RenderEditPage(pathId);
+
+        var slugInput = cut.Find("input[name=lp-slug]");
+        Assert.Equal("yoga-for-beginners", slugInput.GetAttribute("value"));
+        Assert.True(slugInput.HasAttribute("disabled"));
+    }
+
+    // #6198 — the whole point: nothing to type a slug into before there is a title to derive one from.
+    [Fact]
+    public void Should_Not_Show_Slug_Field_In_Create_Mode()
+    {
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll("input[name=lp-slug]"));
+    }
+
     [Fact]
     public void Should_Create_Path_And_Add_Preset_Steps_On_Preset_Selection()
     {
         var cut = RenderPage();
 
         cut.Find("input[name=lp-title]").Change("Yoga for beginners");
-        cut.Find("input[name=lp-slug]").Change("yoga-for-beginners");
         cut.Find("button:contains('Onboarding + assessment')").Click();
 
         Assert.True(_learningPathClient.Created);
@@ -261,6 +287,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         public bool ThrowOnCreate { get; set; }
         public bool Created { get; private set; }
         public Guid LastCreatedId { get; private set; }
+        public string? LastCreatedSlug { get; private set; }
         public List<(string Title, Guid? ContentPageId, Guid? ClassTypeId, bool IsRequired)> AddedSteps { get; } = [];
         public List<Guid> RemovedStepIds { get; } = [];
         public List<IReadOnlyList<Guid>> ReorderCalls { get; } = [];
@@ -299,6 +326,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
             if (ThrowOnCreate) throw new InvalidOperationException("Unexpected error occurred.");
             Created = true;
             LastCreatedId = Guid.NewGuid();
+            LastCreatedSlug = slug;
             return Task.FromResult(new LearningPathDetailDto(
                 LastCreatedId, slug, title, "Draft", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, _steps));
         }

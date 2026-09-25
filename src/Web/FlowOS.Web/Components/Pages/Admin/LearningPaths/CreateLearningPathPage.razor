@@ -77,11 +77,19 @@
                     <FlowLineField Label="@Localizer["LearningPathEditor.FieldTitle"]"
                                    Name="lp-title"
                                    Disabled="@(_pathId is not null)"
-                                   @bind-Value="_model.Title" />
-                    <FlowLineField Label="@Localizer["LearningPathEditor.FieldSlug"]"
-                                   Name="lp-slug"
-                                   Disabled="@(_pathId is not null)"
-                                   @bind-Value="_model.Slug" />
+                                   @bind-Value="_model.Title"
+                                   @bind-Value:after="DeriveSlug" />
+                    @* Слаг has no input of its own — it is derived from Назва (DeriveSlug) and shown
+                       read-only, edit mode only, as the URL the path already publishes under; a create-
+                       mode field with nothing typed into it yet has nothing worth showing (#6198 —
+                       repeated owner ask to drop the manual slug control here). *@
+                    @if (_pathId is not null)
+                    {
+                        <FlowLineField Label="@Localizer["LearningPathEditor.FieldSlug"]"
+                                       Name="lp-slug"
+                                       Disabled="true"
+                                       @bind-Value="_model.Slug" />
+                    }
 
                     <div class="lpe-steps-head">
                         <span class="lpe-steps-label">@Localizer["LearningPathEditor.Steps"]</span>
@@ -358,6 +366,16 @@
     }
 
     private void GoBack() => Navigation.NavigateTo("/me/feed?group=learning-paths");
+
+    // #6198 — Слаг has no field of its own; it is derived from Назва on every keystroke, create mode
+    // only (edit mode's Title is Disabled, so this never fires there). Uniqueness is still the
+    // domain's own call (`learning_path.slug_taken`, caught below) — a collision just means the author
+    // edits the title, which changes the slug along with it.
+    private void DeriveSlug()
+    {
+        if (_pathId is null)
+            _model.Slug = LearningPathSlugs.Derive(_model.Title);
+    }
 
     public void Dispose() => Dock.Exit(_dockToken);
 

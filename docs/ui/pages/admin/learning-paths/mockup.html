@@ -10,6 +10,8 @@
   bordered card). Steps reuse ContentBlockEditor's own reorder/remove/edit-inline interaction — a new
   field set, not a new pattern. The dock is GATED BY STATUS (admin/content's precedent), not a
   segmented field like «Види абонементів» — Publish is ABSENT (not disabled) on a zero-step Draft.
+  Слаг (#6198): no field in create mode (frame 1) — derived from Назва silently. Shown read-only,
+  edit mode only (frames 2–3), as the URL the path already publishes under.
 -->
 <style>
   :root{
@@ -62,7 +64,6 @@
     <a class="back">← Шляхи</a>
     <div class="h1">Новий шлях</div>
     <div class="f"><span class="lbl">Назва</span><span class="val">Йога для початківців</span></div>
-    <div class="f"><span class="lbl">Слаг</span><span class="val">yoga-dlya-pochatkivtsiv</span></div>
     <div class="steps-h"><span class="lbl">Кроки</span><span class="add">+ Додати крок</span></div>
     <div class="empty-steps">Ще немає кроків</div>
     <div class="presets">
