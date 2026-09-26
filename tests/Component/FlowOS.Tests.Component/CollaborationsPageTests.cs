@@ -206,6 +206,24 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.DoesNotContain("border-radius: 100px", rule);
     }
 
+    // #6289 — Порука was a bare ⭐ whose meaning lived only in a title=, invisible on touch. A status is text.
+    [Fact]
+    public void PorukaBadge_SaysWhatItMeans_InText_NotATitle()
+    {
+        var client = new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Active") with { PorukaGranted = true }],
+        };
+        Services.AddSingleton<ICollaborationClient>(client);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-poruka-badge")));
+        var badge = cut.Find(".cl-poruka-badge");
+        Assert.Null(badge.GetAttribute("title"));
+        Assert.Contains("Poruka granted", badge.TextContent);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(AppFacet? activeFacet = null)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(

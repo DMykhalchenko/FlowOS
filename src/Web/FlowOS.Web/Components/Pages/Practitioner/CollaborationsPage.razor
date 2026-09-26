@@ -96,7 +96,8 @@
                         <div class="cl-badges">
                             @if (c.PorukaGranted)
                             {
-                                <span class="cl-poruka-badge" title="@Localizer["Collaborations.PorukaGranted"]">⭐</span>
+                                @* #6289 — a status is text (component-canon §4b), not an emoji explained by a title=. *@
+                                <span class="cl-poruka-badge"><span aria-hidden="true">⭐</span> @Localizer["Collaborations.PorukaGranted"]</span>
                             }
                             <span class="cl-status-pill cl-status-pill--@c.Status.ToLowerInvariant()">@StatusLabel(c.Status)</span>
                         </div>

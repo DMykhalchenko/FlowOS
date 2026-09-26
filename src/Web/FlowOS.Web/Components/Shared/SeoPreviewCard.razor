@@ -23,7 +23,8 @@
                 }
                 else
                 {
-                    <span class="seopv-placeholder" title="@Localizer["EditContent.SeoPreviewSlugPlaceholderTooltip"]">@Localizer["EditContent.SeoPreviewSlugPlaceholder"]</span>
+                    @* #6289 — the token names itself («‹слаг студії›»); its explanation used to live in a title=. *@
+                    <span class="seopv-placeholder">@Localizer["EditContent.SeoPreviewSlugPlaceholder"]</span>
                 }
                 <span class="seopv-sep" aria-hidden="true">›</span>
                 <span>@Slug</span>
