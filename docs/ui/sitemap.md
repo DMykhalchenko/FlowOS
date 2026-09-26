@@ -182,7 +182,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | Route | Page | Kind | Layout / Auth |
 |---|---|---|---|
 | `/admin/practitioners` | `Admin/PractitionerBrowsePage.razor` | redirect | → `/me/feed?group=practitioners` — **folded into the «Викладачі» cell (#2543, epic #2473)** |
-| `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | redirect | → `/me/feed?group=slots` — **folded into the «Заняття» cell (#2532, epic #2473)** |
+| `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | redirect | → `/me/feed?group=studio&view=all` — the «Усі» sub-view of «Розклад» (#6269; was the «Заняття» cell, #2532). `?group=slots` still resolves through the permanent alias |
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/import` | `Scheduling/ImportSchedulePage.razor` | `drill-in` | gate / auth — a §4a **form** (batch create), not a list: see `pages/admin/schedule/import/spec.md`. Entry point is an assist row in the «Заняття» feed cell. |
