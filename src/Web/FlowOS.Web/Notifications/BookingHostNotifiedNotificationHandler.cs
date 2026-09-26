@@ -91,7 +91,7 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
         // carried on the notification. A linked instructor may be in another tenant entirely; the studio's
         // own Host is not. Nothing downstream can tell those apart from the template key, which is why the
         // card and the letter CTA had no destination at all until this was written down.
-        var target = NotificationTarget.ForBookingHost(resolved.Value.Kind);
+        var target = NotificationTarget.ForBookingHost(resolved.Value.Kind, payload.SlotId.Value, payload.BookingId.Value);
 
         // #3893 — ask which channels can actually reach this person BEFORE writing a row. A channel they
         // never connected produced a request that could only fail, three retries deep, on every single

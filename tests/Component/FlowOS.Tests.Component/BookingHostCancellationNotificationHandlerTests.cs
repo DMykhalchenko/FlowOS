@@ -184,15 +184,16 @@ public sealed class BookingHostCancellationNotificationHandlerTests
         var hostTenant = TenantId.New();
         var hostSlot = ASlot(hostTenant);
         var host = Build(hostSlot, instructor: null, hostFallback: new PlatformActorId(Guid.NewGuid()));
+        var hostBooking = Guid.NewGuid();
         await host.Handler.HandleAsync(
-            ACancellationMessage(hostTenant, Guid.NewGuid(), hostSlot.Id.Value, reasonCode), CancellationToken.None);
+            ACancellationMessage(hostTenant, hostBooking, hostSlot.Id.Value, reasonCode), CancellationToken.None);
 
         Assert.NotEmpty(linked.Attempted);
         Assert.NotEmpty(host.Attempted);
         Assert.All(linked.Attempted, a => Assert.Equal(
-            "/practitioner/schedule", a.Parameters[NotificationParameterKeys.TargetRoute]));
+            $"/me/event/{linkedSlot.Id.Value}", a.Parameters[NotificationParameterKeys.TargetRoute]));
         Assert.All(host.Attempted, a => Assert.Equal(
-            $"/me/feed?group={FeedGroupPolicy.BookingsId}", a.Parameters[NotificationParameterKeys.TargetRoute]));
+            $"/me/feed?group={FeedGroupPolicy.BookingsId}&item={hostBooking}", a.Parameters[NotificationParameterKeys.TargetRoute]));
     }
 
     [Fact]

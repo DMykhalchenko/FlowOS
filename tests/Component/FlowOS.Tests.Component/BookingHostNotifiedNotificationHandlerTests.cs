@@ -180,8 +180,9 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
             hostTenant, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New());
 
         var host = Build(hostSlot, instructor: null, hostFallback: new PlatformActorId(Guid.NewGuid()), _ => true);
+        var hostBooking = Guid.NewGuid();
         await host.Handler.HandleAsync(
-            ABookingCreatedMessage(hostTenant, Guid.NewGuid(), hostSlot.Id.Value), CancellationToken.None);
+            ABookingCreatedMessage(hostTenant, hostBooking, hostSlot.Id.Value), CancellationToken.None);
 
         Assert.NotEmpty(linked.Attempted);
         Assert.NotEmpty(host.Attempted);
@@ -189,9 +190,9 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
         // Every channel of one raise carries the same destination — it is a property of the recipient, not
         // of the transport.
         Assert.All(linked.Attempted, a => Assert.Equal(
-            "/practitioner/schedule", a.Parameters[NotificationParameterKeys.TargetRoute]));
+            $"/me/event/{linkedSlot.Id.Value}", a.Parameters[NotificationParameterKeys.TargetRoute]));
         Assert.All(host.Attempted, a => Assert.Equal(
-            $"/me/feed?group={FeedGroupPolicy.BookingsId}", a.Parameters[NotificationParameterKeys.TargetRoute]));
+            $"/me/feed?group={FeedGroupPolicy.BookingsId}&item={hostBooking}", a.Parameters[NotificationParameterKeys.TargetRoute]));
 
         // The collaborating instructor's route must not be the tenant-scoped one: their tenant is not the
         // notification's, so that cell would show them their OWN studio's bookings (#4132/#4135).

@@ -93,7 +93,7 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         // is reachable directly (no CorrelationKey resolution needed, unlike #2907's note on
         // NotificationTarget.cs). A slot deleted since booking degrades to the feed, same as the
         // parameter-free static text the fields below fall back to.
-        var target = slot is not null ? $"/me/event/{slot.Id.Value}" : "/me/feed";
+        var target = slot is not null ? NotificationTarget.ForEvent(slot.Id.Value) : "/me/feed";
         var sharedParameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = target };
         if (!string.IsNullOrWhiteSpace(slot?.Title))
             sharedParameters["ClassName"] = slot.Title;

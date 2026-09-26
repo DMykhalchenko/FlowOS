@@ -55,7 +55,7 @@ public sealed class WaitlistPromotedNotificationHandlerTests
     }
 
     private static OutboxMessage AWaitlistPromotedMessage(
-        TenantId tenantId, Guid entryId, Guid clientId, DateTimeOffset promotionExpiresAtUtc) =>
+        TenantId tenantId, Guid entryId, Guid clientId, DateTimeOffset promotionExpiresAtUtc, Guid? slotId = null) =>
         OutboxMessage.For(
             tenantId,
             "FlowOS.Modules.Booking.Domain.Events.WaitlistPromoted",
@@ -64,7 +64,7 @@ public sealed class WaitlistPromotedNotificationHandlerTests
                 TenantId = new { Value = tenantId.Value },
                 EntryId = new { Value = entryId },
                 ClientId = new { Value = clientId },
-                SlotId = new { Value = Guid.NewGuid() },
+                SlotId = new { Value = slotId ?? Guid.NewGuid() },
                 OccurredAtUtc = DateTimeOffset.UtcNow,
                 PromotionExpiresAtUtc = promotionExpiresAtUtc,
             }),
@@ -88,6 +88,25 @@ public sealed class WaitlistPromotedNotificationHandlerTests
         var attempt = Assert.Single(attempted);
         Assert.Equal(expectedDeadline, attempt.Parameters["DeadlineAt"]);
         Assert.NotEqual(expiresAtUtc.ToString("d MMMM, HH:mm", NotificationCulture.Of()), attempt.Parameters["DeadlineAt"]);
+    }
+
+    // #6345 — the card opens the class whose seat freed up, where the booking is made. Before, nothing was
+    // stored and the "waitlist" catch-all sent the person to the feed to go looking for it.
+    [Fact]
+    public async Task HandleAsync_StoresTheEventTheSeatFreedUpIn_AsTheCardsDestination()
+    {
+        var slotId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true);
+
+        await handler.HandleAsync(
+            AWaitlistPromotedMessage(TenantId.New(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow.AddHours(2), slotId),
+            CancellationToken.None);
+
+        var attempt = Assert.Single(attempted);
+        Assert.Equal($"/me/event/{slotId}", attempt.Parameters[NotificationParameterKeys.TargetRoute]);
+        Assert.Equal(
+            $"/me/event/{slotId}",
+            NotificationTarget.Resolve("telegram.waitlist.promoted", attempt.Parameters[NotificationParameterKeys.TargetRoute]));
     }
 
     [Fact]
