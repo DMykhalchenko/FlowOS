@@ -176,7 +176,11 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `relationships.duplicate_interest_request`
 - Notes: **Application-enforced** (#6232), backed by a database index — a single aggregate instance cannot
-  see its siblings, so this cannot live in `SessionInterestRequest` itself. TRC-INTEREST-001.
+  see its siblings, so this cannot live in `SessionInterestRequest` itself. `RequestSessionInterestHandler`
+  checks first. The partial unique index `ux_session_interest_requests_open_window`
+  (`WHERE status = 'Open'`) refuses the loser of a race, and the repository translates that index's
+  violation into the same code. Because the index is partial, a resolved request does not block the same
+  window again. TRC-INTEREST-001.
 
 ### INV-REL-009
 - Context: Relationships
@@ -188,18 +192,22 @@ This is a source of truth for:
 - Notes: Related in-aggregate refusals on the same type: `relationships.self_request_forbidden` (a student
   cannot request themselves — same shape as `relationships.self_edge_forbidden`),
   `relationships.interest_request_not_open` (Acknowledge/Decline/Withdraw/Expire are legal only from Open),
-  `relationships.interest_request_not_yet_expirable` (Expire before the window has arrived).
+  `relationships.interest_request_not_yet_expirable` (Expire before the window has arrived),
+  `relationships.interest_note_too_long` (the trimmed note exceeds `MaxNoteLength` = 500, #6232: it is free text
+  sent to another person and copied into the outbox payload, so it is bounded).
   TRC-INTEREST-001.
 
 ### INV-REL-010
 - Context: Relationships
 - Aggregate: SessionInterestRequest (Relationships module, `IPlatformOwned`)
-- Rule: Spam cap — at most N concurrent Open requests from one student to one practitioner (N is a small
-  single-digit default chosen in #6232).
+- Rule: Spam cap — at most **3** concurrent Open requests from one student to one practitioner
+  (`RequestSessionInterestHandler.MaxOpenRequestsPerPractitioner`, #6232). A resolved request frees its place.
 - Severity: Medium
 - Error Code: `relationships.too_many_open_requests`
 - Notes: **Application-enforced** (#6232) — it counts sibling requests, which a single aggregate instance
-  cannot do. TRC-INTEREST-001.
+  cannot do. It is a count, not an index, so two concurrent requests can both pass it and leave the student one
+  over the cap. That is accepted for a spam guard: the dedup index still refuses a second request for the same
+  window. TRC-INTEREST-001.
 
 ---
 

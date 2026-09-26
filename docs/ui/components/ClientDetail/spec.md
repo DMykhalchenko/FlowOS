@@ -17,4 +17,4 @@ Restating it here is exactly what this spec refuses to do: eleven copies of one 
 
 ## Change log (pointer only — the content lives in the family spec)
 
-- **#5245** — a fifth body quick action, «Записати на шлях» (`OnEnrolClick` → `EnrolSheet`), joins the four #4797/#4805 established. See [the family spec](../DetailSheet/spec.md) → *Body handoffs are not dock keys* and → *Create-form members* for what it does and why it may live in the body.
+- **#5245** — a fifth body quick action, «Записати на план навчання» (`OnEnrolClick` → `EnrolSheet`), joins the four #4797/#4805 established. See [the family spec](../DetailSheet/spec.md) → *Body handoffs are not dock keys* and → *Create-form members* for what it does and why it may live in the body.

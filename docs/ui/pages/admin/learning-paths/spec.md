@@ -13,7 +13,7 @@
 
 ## Purpose
 
-Author and publish one `LearningPath`: its title/slug, its ordered list of `PathStep`s, and its lifecycle (Draft → Published → Archived). Reached from the «Шляхи» feed cell's create trigger (`/admin/learning-paths/new`) and from [`LearningPathDetail`](../../../components/LearningPathDetail/spec.md)'s «Редагувати» dock key (`/admin/learning-paths/{Id}`) — never from a second, competing edit surface.
+Author and publish one `LearningPath`: its title/slug, its ordered list of `PathStep`s, and its lifecycle (Draft → Published → Archived). Reached from the «Плани навчання» feed cell's create trigger (`/admin/learning-paths/new`) and from [`LearningPathDetail`](../../../components/LearningPathDetail/spec.md)'s «Редагувати» dock key (`/admin/learning-paths/{Id}`) — never from a second, competing edit surface.
 
 ## Fields (§4a flat line-fields)
 
@@ -54,7 +54,7 @@ Author and publish one `LearningPath`: its title/slug, its ordered list of `Path
 
 ## Component inventory
 
-`FlowCreatePanel` (title + "back" chrome, `ParentHref` → the «Шляхи» cell via `/me/feed?group=learning-paths`) · `EditForm` + `DataAnnotationsValidator` · `FlowForm` / `FlowField` / `FlowInput` (Назва; Слаг is a derived, read-only display in edit mode only — no input) · a **`ContentBlockEditor`-shaped** steps sub-editor (new — reuses the pattern, not the component verbatim, since a step's own field set differs from a content block's) · `FlowSelect` (per-step lesson/class-type pickers, Обов'язковий as a checkbox or `FlowSelect`) · the status-gated dock described above, not a page-level submit button (§4a: actions live on the dock, never a full-width button).
+`FlowCreatePanel` (title + "back" chrome, `ParentHref` → the «Плани навчання» cell via `/me/feed?group=learning-paths`) · `EditForm` + `DataAnnotationsValidator` · `FlowForm` / `FlowField` / `FlowInput` (Назва; Слаг is a derived, read-only display in edit mode only — no input) · a **`ContentBlockEditor`-shaped** steps sub-editor (new — reuses the pattern, not the component verbatim, since a step's own field set differs from a content block's) · `FlowSelect` (per-step lesson/class-type pickers, Обов'язковий as a checkbox or `FlowSelect`) · the status-gated dock described above, not a page-level submit button (§4a: actions live on the dock, never a full-width button).
 
 ## Required states (page-canon §8)
 
