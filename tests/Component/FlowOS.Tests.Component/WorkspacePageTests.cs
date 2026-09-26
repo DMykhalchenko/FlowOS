@@ -236,6 +236,35 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Null(clientsTile.QuerySelector(".ws-badge"));
     }
 
+    // #6275 — epic #6263's before/after GA4 baseline: every tile carries the active facet and its
+    // own tile id as data-track-click-* params, picked up by gtm-loader.js's click-delegation
+    // trigger (fires on every open, unlike the once-per-element data-track-event).
+    [Fact]
+    public void Student_TileCarriesTrackingAttributes_WithTheActiveFacetAndTileId()
+    {
+        var cut = Render(Student());
+
+        var favorites = cut.FindAll("a.ws-tile")
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.FavoritesId}");
+
+        Assert.Equal("workspace_tile_open", favorites.GetAttribute("data-track-click"));
+        Assert.Equal("student", favorites.GetAttribute("data-track-click-facet"));
+        Assert.Equal(FeedGroupPolicy.FavoritesId, favorites.GetAttribute("data-track-click-tile"));
+    }
+
+    [Fact]
+    public void Host_TileTrackingAttributeCarries_HostAsTheFacet()
+    {
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        var cut = Render(parameters);
+
+        var studio = cut.FindAll("a.ws-tile")
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.StudioId}");
+        Assert.Equal("host", studio.GetAttribute("data-track-click-facet"));
+    }
+
     [Fact]
     public void Teacher_RendersNoUpcomingWidget()
     {
