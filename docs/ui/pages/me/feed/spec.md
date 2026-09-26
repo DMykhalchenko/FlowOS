@@ -391,9 +391,11 @@ A creator feed (teacher/host) carries a **«Додати подію» assist row
 
 When the context eyebrow is identical on every row of the cell's loaded set (two or more rows), no row renders it — the §6a collapse of an absent tier, extended to a constant one (`component-canon.md` §6, person-focus row law). Decided over the loaded set, not the viewport or the search-filtered view. `FlowCard.HideEyebrow`, set by `FeedPage` from `FeedEyebrowPolicy`. Where the dropped value is shown once is an open owner question; nothing is hoisted into the ring.
 
-## Secondary text (#6271, epic #6263)
+## Secondary text (#6271, epic #6263) — applied (#6272)
 
 The per-row verdicts for component-canon §4b → *Where a hint goes when it leaves the row*. The mechanism was ruled by the owner on 2026-09-26: delete a tautology, retitle within one line, move the rest to the form or sheet the row already opens, and keep only what choosing the row needs. #6272 applies these verdicts, and this table is its checklist.
+
+**Applied (#6272).** All 25 rows below are landed: `FeedPage.razor` (the 10 deletes + the eyebrow row's 3 keys), the 2 retitles (`Feed.PaymentsRecord` replaces the shared `Payments.Record` for this row only — `Payments.Record` itself is untouched, since `DebtDetail`/`RecordPaymentSheet` still use it; `PaymentList.NewCheckout`'s own value changes in place, since nothing else references that key), and the 6 moves — `CreateSlotPage` (create form head: `FeedAssist.Create.Detail` + Teacher-only `Feed.CreateHintTeacher`), `CollaborationsPage` (`.cl-subtitle`: `Roles.Collaborations.Detail`), `PlaceOrderPage`/`CreateBookingPage` (`FlowCreatePanel.Subtitle`: the «вручну» word only), and the schedule-import row (already stated at the destination, so purely a delete). `RoleBasedFeedAssistProvider`'s three `FeedAssist.Ctx.*` context eyebrows and `CreateClass`'s `DetailKey` resolve to `""` now, the same "absent" convention `PractitionerJoinStudio`/`CreateClass` already used for an empty `ContextKey`.
 
 The inventory covers every always-visible authored sentence on the practitioner workspace and its feed cells, read from source at `13df7996`. The Workspace grid itself carries **none** for Host or Teacher: a tile label and a count badge only. Status words, count badges, empty-state messages and FlowCard data tiers are **not** secondary text (§4b), so they are not listed.
 

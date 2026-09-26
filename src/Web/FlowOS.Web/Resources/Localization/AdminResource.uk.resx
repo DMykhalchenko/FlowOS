@@ -520,6 +520,9 @@
   <data name="CreateBooking.Title" xml:space="preserve">
     <value>Нове бронювання</value>
   </data>
+  <data name="CreateBooking.Subtitle" xml:space="preserve">
+    <value>Вручну</value>
+  </data>
   <data name="CreateBooking.BackToBookings" xml:space="preserve">
     <value>До бронювань</value>
   </data>
@@ -1225,6 +1228,9 @@
   <data name="PlaceOrder.Title" xml:space="preserve">
     <value>Створення замовлення</value>
   </data>
+  <data name="PlaceOrder.Subtitle" xml:space="preserve">
+    <value>Вручну</value>
+  </data>
   <data name="PlaceOrder.BackToOrders" xml:space="preserve">
     <value>До замовлень</value>
   </data>
@@ -1256,9 +1262,6 @@
     <value>Платежі</value>
   </data>
   <data name="PaymentList.NewCheckout" xml:space="preserve">
-    <value>Нова оплата</value>
-  </data>
-  <data name="PaymentList.NewCheckoutHint" xml:space="preserve">
     <value>Надіслати посилання на оплату</value>
   </data>
   <data name="PaymentList.ForbiddenBody" xml:space="preserve">
@@ -3190,8 +3193,8 @@
   <data name="Payments.Record" xml:space="preserve">
     <value>Зафіксувати платіж</value>
   </data>
-  <data name="Payments.RecordHint" xml:space="preserve">
-    <value>Зафіксувати платіж, який уже отримано</value>
+  <data name="Feed.PaymentsRecord" xml:space="preserve">
+    <value>Записати отриманий платіж</value>
   </data>
   <data name="Payments.AcceptDialogLabel" xml:space="preserve">
     <value>Підтвердити платіж</value>

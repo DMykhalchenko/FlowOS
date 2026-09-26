@@ -146,6 +146,19 @@ both read whatever `HostLeaseOwnership` resolved, same as before this note exist
 > as separate full-width lines at every viewport now sits in a shared `.select-row` (flex, `--select-w`
 > per select, wraps below `sm`): Тип події + Дисципліна on one row, Простір + Викладач on the next. No
 > field moved position in the reading order; only the row grouping and desktop width changed.
+>
+> **#6272 (epic #6263) — two notes moved here from the feed's own «Додати подію» row, in the
+> `.cs-mismatch` idiom already on this page.** Component-canon §4b rung 3: a hint moves to the
+> destination it opens when the fact matters at the moment of acting, not at the moment of choosing the
+> row. Both render **create-mode only** (`!IsEdit`), directly above the Тип/Дисципліна row — neither is
+> a fact about a class already scheduled: (1) *always*, `FeedAssist.Create.Detail` — «Тип, час, дні —
+> учні зможуть бронювати.» — previously the empty-cell assist card's detail line for both facets
+> (`RoleBasedFeedAssistProvider.CreateClass`, now `DetailKey ""`); (2) *Teacher only* (`!_isHost`),
+> `Feed.CreateHintTeacher` — «Ви — викладач цього заняття.» — previously the feed row's own Detail for
+> a non-Host creator (`Feed.CreateHintHost`'s Host counterpart is **deleted**, not moved: the "next
+> step" it described no longer exists — Зал and Викладач are both fields on this same flat form, not a
+> step after it). Both resx keys are unchanged and simply read here via the `Public` (PublicResource)
+> localizer already injected on this page.
 
 ## Behaviour
 

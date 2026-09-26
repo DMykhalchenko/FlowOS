@@ -19,6 +19,12 @@ Manually book a client into a slot on their behalf (host-initiated booking, mirr
 
 `FlowCreatePanel` (breadcrumb back to `Nav.Bookings` / `/admin/bookings`) · `FlowForm` · `FlowClientPicker` **(or a locked client display when opened with `?clientId=`, see below)** · `FlowSlotPicker` · `FlowField` (read-only availability readout once a slot is picked) · `FlowButton` (submit).
 
+**#6272 (epic #6263) — `FlowCreatePanel.Subtitle` = «Вручну».** Component-canon §4b rung 3: the feed's
+«Записати клієнта» row used to carry a Detail line, «Записати клієнта на заняття вручну» — a
+tautology on the title save for the one new fact, «вручну» (this booking is entered by an operator,
+not made by the client themselves). That one word moves to this form's own head as its Subtitle; the
+row's title is unchanged.
+
 ## Behaviour
 
 - Client and slot are picked independently; picking a slot triggers an async availability check (`booked/capacity` + an Open/Full status badge).
