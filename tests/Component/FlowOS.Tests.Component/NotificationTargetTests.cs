@@ -73,30 +73,55 @@ public sealed class NotificationTargetTests
     [InlineData("booking.host_seat_released")]
     public void BookingHostKeys_ResolveToTheDestinationDispatchStored(string templateKey)
     {
-        Assert.Equal(
-            "/practitioner/schedule",
-            NotificationTarget.Resolve(templateKey, NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor)));
+        var slot = Guid.NewGuid();
+        var booking = Guid.NewGuid();
 
         Assert.Equal(
+            $"/me/event/{slot}",
+            NotificationTarget.Resolve(templateKey, NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor, slot, booking)));
+
+        Assert.Equal(
+            $"/me/feed?group={FeedGroupPolicy.BookingsId}&item={booking}",
+            NotificationTarget.Resolve(templateKey, NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot, booking)));
+    }
+
+    // #6345 — a host notification with no booking behind it (a walk-in marked present on the roster) still
+    // lands on the studio's «Бронювання», just without a row to open.
+    [Fact]
+    public void TheTenantHostsDestination_WithNoBooking_IsTheBookingsCell()
+        => Assert.Equal(
             $"/me/feed?group={FeedGroupPolicy.BookingsId}",
-            NotificationTarget.Resolve(templateKey, NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost)));
+            NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, Guid.NewGuid()));
+
+    // #6345 — the event a notification is about is stored by the handler that knows the slot, and it wins
+    // over the surface-level answer the key gives. The key's own answer stays for rows written before.
+    [Theory]
+    [InlineData("booking.confirmed")]
+    [InlineData("booking.reminder.upcoming")]
+    [InlineData("telegram.waitlist.promoted")]
+    public void ParticipantKeys_OpenTheEventTheyAreAbout_WhenDispatchStoredIt(string templateKey)
+    {
+        var slot = Guid.NewGuid();
+
+        Assert.Equal($"/me/event/{slot}", NotificationTarget.Resolve(templateKey, NotificationTarget.ForEvent(slot)));
+        Assert.Equal("/me/feed", NotificationTarget.Resolve(templateKey));
     }
 
     // The collaborating instructor's destination must be reachable WITHOUT a tenant claim, because that
-    // recipient's own tenant is not the notification's. /practitioner/schedule is the only studio surface
-    // that qualifies — it reads the PlatformActorId claim and asks for every tenant the actor collaborates
-    // with — and a feed group can never qualify, since the ring is built from the viewer's tenant.
+    // recipient's own tenant is not the notification's. The event page qualifies (#6345) — EventDetail
+    // loads the slot by id alone — and a feed group can never qualify, since the ring is built from the
+    // viewer's tenant.
     [Fact]
     public void TheCollaboratingInstructorsDestination_IsNotTenantScoped()
     {
-        var target = NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor);
+        var target = NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor, Guid.NewGuid());
 
         Assert.DoesNotContain("?group=", target, StringComparison.Ordinal);
         Assert.False(IsStudentSurface(target));
 
         // The control: this assertion must be able to fail. The OTHER branch's route is tenant-scoped, and
         // a predicate that could not tell them apart would pass on both.
-        Assert.Contains("?group=", NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost), StringComparison.Ordinal);
+        Assert.Contains("?group=", NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, Guid.NewGuid()), StringComparison.Ordinal);
     }
 
     // #4139 — a stored target is handed straight to NavigationManager, so anything that is not an
@@ -127,7 +152,7 @@ public sealed class NotificationTargetTests
     {
         foreach (var kind in Enum.GetValues<BookingHostRecipientKind>())
         {
-            var target = NotificationTarget.ForBookingHost(kind);
+            var target = NotificationTarget.ForBookingHost(kind, Guid.NewGuid(), Guid.NewGuid());
             Assert.StartsWith("/", target, StringComparison.Ordinal);
             Assert.Equal(target, NotificationTarget.Resolve("booking.host_notified", target));
         }
@@ -222,10 +247,11 @@ public sealed class NotificationTargetTests
 
     private static bool IsStudentSurface(string target)
     {
-        if (!target.StartsWith("/me/", StringComparison.Ordinal))
+        // #6345 — the event page is every role's view of one class: EventDetail decides from the viewer
+        // (the host of its studio, the person teaching it, a participant), not from the route.
+        if (!target.StartsWith("/me/", StringComparison.Ordinal) || target.StartsWith("/me/event/", StringComparison.Ordinal))
             return false;
 
-        var parts = target.Split("?group=");
-        return parts.Length < 2 || StudentOnlyGroups.Contains(parts[1]);
+        return NotificationTarget.FeedGroupOf(target) is not { } group || StudentOnlyGroups.Contains(group);
     }
 }

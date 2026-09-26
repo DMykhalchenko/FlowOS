@@ -60,6 +60,9 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
         // which recipient language will render it. #1015 (a persisted per-user language) is what closes it.
         var parameters = new Dictionary<string, string>
         {
+            // #6345 — the class whose seat freed up, where the booking is made; without it the card fell
+            // through to the "waitlist" catch-all and opened the feed.
+            [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(payload.SlotId.Value),
             ["DeadlineAt"] = _studioTime.ToDisplay(payload.PromotionExpiresAtUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
         };
 

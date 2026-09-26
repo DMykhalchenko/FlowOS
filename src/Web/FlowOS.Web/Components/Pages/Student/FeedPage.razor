@@ -1462,7 +1462,8 @@
 
     // #6322 — one row of the requested cell to open, by its IFeedItem.Id: `?client=`'s promise for the cells
     // a payment settles («Замовлення», «Абонементи»), so PaymentDetail's «За що» row can reach the thing a
-    // payment paid for without a sheet opening over a sheet (component-canon §6b). Other cells ignore it.
+    // payment paid for without a sheet opening over a sheet (component-canon §6b); #6345 — and «Бронювання»,
+    // so a host's booking notification opens the booking it is about. Other cells ignore it.
     [SupplyParameterFromQuery(Name = "item")]
     public Guid? RequestedItem { get; set; }
 
@@ -2570,7 +2571,7 @@
         // A load that answers the request spends the link even when the cell it landed on cannot open rows
         // (a Pro-gated «Замовлення» falls back to «Розблокувати Pro»). Left unspent, every later parameter
         // pass would read the link as new and reload the whole ring for it.
-        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships))
+        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships or FeedRole.Bookings))
         {
             if ((RequestedGroup, RequestedQuery, RequestedView) == _honouredRequest)
                 _requestedItemHonoured = id;
@@ -2586,6 +2587,11 @@
                 break;
             case MembershipFeedItem membership:
                 OpenMembership(membership);
+                break;
+            // #6345 — a host's booking notification names the booking; the card that opened this link has
+            // already marked its notification read, so the row is opened without OpenBooking's own mark.
+            case BookingFeedItem booking:
+                _selectedBooking = booking;
                 break;
         }
     }

@@ -15,6 +15,7 @@ using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -49,11 +50,35 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd-ct .asr"));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeedAs(AppFacet facet, string role, bool withTenant)
+    // #6345 — a host's booking notification stores `?item=<booking id>`, so its card opens the booking it
+    // is about rather than leaving the host to find it in the list. The control is the bare link: the same
+    // cell with no `?item=` opens nothing, so the assertion cannot pass on a cell that opens a row anyway.
+    [Fact]
+    public void Host_ItemLink_OpensThatBooking()
+    {
+        var cut = RenderFeedAs(AppFacet.Host, FlowOSRoles.Host, withTenant: true, item: BookingsOnlyFeedStore.BookingId);
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            BookingsOnlyFeedStore.BookingId,
+            Assert.Single(cut.FindComponents<BookingDetail>()).Instance.Booking.BookingId));
+    }
+
+    [Fact]
+    public void Host_WithoutAnItemLink_OpensNoBooking()
+    {
+        var cut = RenderFeedAs(AppFacet.Host, FlowOSRoles.Host, withTenant: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-item")));
+        Assert.Empty(cut.FindComponents<BookingDetail>());
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeedAs(
+        AppFacet facet, string role, bool withTenant, Guid? item = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new BookingsOnlyFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped(_ => Substitute.For<IBookingAdminClient>());
         Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
 
         List<Claim> claims =
@@ -63,7 +88,8 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
         ];
         if (withTenant) claims.Add(new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()));
 
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.BookingsId}");
+        var url = $"/me/feed?group={FeedGroupPolicy.BookingsId}" + (item is { } id ? $"&item={id}" : "");
+        Services.GetRequiredService<NavigationManager>().NavigateTo(url);
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(claims, "test")))))
@@ -72,8 +98,10 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
 
     private sealed class BookingsOnlyFeedStore : IActiveFeedStore
     {
+        public static readonly Guid BookingId = Guid.NewGuid();
+
         private static readonly IEventFeedItem Row = new BookingFeedItem(
-            new TenantBookingView(Guid.NewGuid(), null, Guid.NewGuid(), "Марко Бондар", "Йога у парку",
+            new TenantBookingView(BookingId, null, Guid.NewGuid(), "Марко Бондар", "Йога у парку",
                 DateTimeOffset.UtcNow.AddDays(1), "Confirmed", DateTimeOffset.UtcNow.AddDays(-1)),
             "Марко Бондар · Confirmed", "Йога у парку");
 

@@ -61,6 +61,8 @@ public sealed class ParticipantReminderSweeperTests
         Assert.Equal(NotificationChannel.Telegram, only.Channel);
         Assert.Equal($"actor:{actorId.Value}", only.RecipientRef);
         Assert.Equal($"{booking.Id.Value}:{ParticipantReminderSweeper.Stage24h}", only.CorrelationKey);
+        // #6345 — the reminder opens the class it reminds about, not the feed.
+        Assert.Equal($"/me/event/{slot.Id.Value}", only.Parameters[NotificationParameterKeys.TargetRoute]);
     }
 
     [Fact]

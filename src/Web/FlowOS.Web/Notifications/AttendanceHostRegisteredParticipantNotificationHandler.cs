@@ -110,7 +110,7 @@ public sealed class AttendanceHostRegisteredParticipantNotificationHandler : IOu
         }
 
         var recipient = RecipientRef.ForActor(resolved.Value.ActorId.Value).ToString();
-        var target = NotificationTarget.ForBookingHost(resolved.Value.Kind);
+        var target = NotificationTarget.ForBookingHost(resolved.Value.Kind, slotId.Value);
 
         var channels = await _reachability
             .FilterAsync(Channels, tenantId, resolved.Value.ActorId, cancellationToken)

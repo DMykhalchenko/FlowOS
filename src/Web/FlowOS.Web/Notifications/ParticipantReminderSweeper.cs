@@ -151,7 +151,7 @@ public sealed class ParticipantReminderSweeper
 
         var parameters = new Dictionary<string, string>
         {
-            [NotificationParameterKeys.TargetRoute] = "/me/feed",
+            [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(slot.Id.Value),
             ["ClassName"] = slot.Title,
             ["When"] = _studioTime.ToDisplay(slot.TimeRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
             ["HoursBefore"] = stage == Stage24h ? "24" : "2",

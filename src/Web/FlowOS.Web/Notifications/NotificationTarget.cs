@@ -7,37 +7,48 @@ namespace FlowOS.Web.Notifications;
 
 // #2864 — where a notification's subject lives, so the center's cards deep-link instead of sitting inert.
 //
-// Resolved from the template key at SURFACE level — the person's feed / collaborations / calendar — not to
-// the exact record. The notification carries a CorrelationKey, but it is the SOURCE aggregate's id (a
-// BookingId, a WaitlistEntry id, a Collaboration id — see the *NotificationHandler classes), not a slot id,
-// so an exact `/me/event/{slotId}` deep-link needs a cross-module id resolution that is a follow-up (#2907
-// notes this: the CorrelationKey is not yet a slot ref). Every route below is a real, existing page. Null
-// means there is no meaningful destination — the card still marks read, it just does not navigate.
+// Two answers, in order. The EXACT record comes from the dispatching handler, which stores it on the row
+// (NotificationParameterKeys.TargetRoute) because it holds the slot at dispatch time — #6345: the event a
+// booking, waitlist or reminder notification is about is `/me/event/{slotId}`. The template-key switch
+// below is only the SURFACE-level fallback, for keys whose handler records nothing and for rows written
+// before their handler did: the row's CorrelationKey is the source aggregate's id (a BookingId, a
+// WaitlistEntry id), not a slot id, so nothing here can recover the event from the row alone. Null means
+// there is no meaningful destination — the card still marks read, it just does not navigate.
 //
 // #2907 — a booking/waitlist notification lands on «Актуальне» in the feed, NOT the retired /me/bookings.
 // After #2903 folded the .me-tabs lists, /me/bookings is only a redirect to /me/feed; pointing here
 // directly skips the redirect hop and names the surface where the booking actually lives now.
 public static class NotificationTarget
 {
-    // #4139 — the linked-instructor branch's destination. ACTOR-scoped and cross-tenant by construction:
-    // SchedulePage loads the viewer's own active collaborations and asks for every one of their tenants,
-    // taking the actor from the PlatformActorId claim and nothing from a tenant claim. That is the only
-    // studio surface in the app a collaborating practitioner in a DIFFERENT tenant can be sent to and
-    // still see the slot they were told about — and it is why the page survived the /admin/* fold.
-    private const string CollaboratingInstructorSchedule = "/practitioner/schedule";
+    /// <summary>
+    /// The exact event page a notification about one class opens (#6345). Stored by the dispatching handler,
+    /// which holds the slot; never derived from the row later, since the row's CorrelationKey is not a slot.
+    /// </summary>
+    public static string ForEvent(Guid slotId) => $"/me/event/{slotId}";
 
     /// <summary>
-    /// Where a booking notification's recipient sees the slot it is about, decided from the branch that
-    /// resolved them (#4139). Called at DISPATCH and stored on the notification; never re-derived later.
+    /// Where a booking notification's recipient sees what it is about, decided from the branch that resolved
+    /// them (#4139). Called at DISPATCH and stored on the notification; never re-derived later.
     /// </summary>
-    public static string ForBookingHost(BookingHostRecipientKind kind) => kind switch
+    /// <param name="bookingId">The booking the notification is about, when there is one — a walk-in marked
+    /// present on the roster has none (#6126), and its host lands on the cell without a row open.</param>
+    public static string ForBookingHost(BookingHostRecipientKind kind, Guid slotId, Guid? bookingId = null) => kind switch
     {
-        BookingHostRecipientKind.LinkedInstructor => CollaboratingInstructorSchedule,
+        // #6345 — the class itself, not the whole schedule. EventDetail loads the slot by id alone
+        // (GetEventDetailQuery carries no tenant), so it serves a collaborating practitioner whose own
+        // tenant is not the slot's — the property #4139 chose /practitioner/schedule for — and it opens the
+        // teacher's own view (sign-ups, no «Записатися») on the instructor match alone, with no facet to
+        // switch into (EventDetail.RecomputeIdentityDerived).
+        BookingHostRecipientKind.LinkedInstructor => ForEvent(slotId),
         // The Host branch resolves the tenant's OWN Host account, so the notification's tenant is the
         // recipient's tenant — which is exactly the claim «Бронювання» is built from
         // (DefaultActiveFeedStore → _bookings.GetAsync(tenantId)), and the cell FeedGroupPolicy grants
-        // them. The mismatch that forced null for these keys does not exist on this branch.
-        BookingHostRecipientKind.TenantHost => FeedGroup(FeedGroupPolicy.BookingsId),
+        // them. Not /me/event: EventDetail's host view is gated on the ACTIVE Host facet (#2762), which a
+        // bare page link does not switch to, while a ?group= link does (FeedPage.SwitchToFacetOwningAsync).
+        // #6345 — `&item=` opens the booking itself (BookingDetail, whose class row reaches the event).
+        BookingHostRecipientKind.TenantHost => bookingId is { } booking
+            ? $"{FeedGroup(FeedGroupPolicy.BookingsId)}&item={booking}"
+            : FeedGroup(FeedGroupPolicy.BookingsId),
         _ => throw new InvalidOperationException("notification.unknown_booking_host_recipient_kind"),
     };
 

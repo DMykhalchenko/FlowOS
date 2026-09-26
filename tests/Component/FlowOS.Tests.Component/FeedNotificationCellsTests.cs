@@ -15,8 +15,8 @@ public sealed class FeedNotificationCellsTests
     private static UnreadNotificationRef N(string template, string correlation, Guid? tenant = null, string? route = null) =>
         new(Guid.NewGuid(), tenant ?? Studio, template, correlation, route);
 
-    private static readonly string BookingsRoute = NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost);
-    private static readonly string InstructorRoute = NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor);
+    private static readonly string BookingsRoute = NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, Guid.NewGuid(), Guid.NewGuid());
+    private static readonly string InstructorRoute = NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor, Guid.NewGuid(), Guid.NewGuid());
 
     [Fact]
     public void ANotificationCountsOnTheCellItsCardOpens()
@@ -77,7 +77,7 @@ public sealed class FeedNotificationCellsTests
     }
 
     // A host who teaches their own class is its linked instructor, so the booking card routes them to
-    // /practitioner/schedule — but the booking is still in their studio's «Бронювання», and counts there.
+    // the class's own event page (#6345) — but the booking is still in their studio's «Бронювання», and counts there.
     // A collaborating instructor's copy from ANOTHER studio does not.
     [Fact]
     public void ABookingCountsOnItsStudiosBookings_WhoeverTheCardWasRoutedTo()
@@ -136,6 +136,7 @@ public sealed class FeedNotificationCellsTests
     [InlineData("/me/feed?group=bookings&x=1", "bookings")]
     [InlineData("/me/feed", null)]
     [InlineData("/practitioner/schedule", null)]
+    [InlineData("/me/event/7c9e6679-7425-40de-944b-e07fc1f90ae7", null)]
     [InlineData(null, null)]
     public void FeedGroupOf_IsTheInverseOfTheFeedRoute(string? route, string? expected)
         => Assert.Equal(expected, NotificationTarget.FeedGroupOf(route));
