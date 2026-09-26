@@ -52,7 +52,7 @@ Exactly one place: `TelegramSignInEndpoints.CompleteAsync`, and only on the bran
 consumed carries `TelegramSignInCode.IsNewAccountRegistration == true` (set by
 `TelegramSignInRegistration.TryCompleteAsync`, the only call site that both creates an account and
 resolves a sign-in code). An ordinary returning sign-in through the same door resolves a code that
-never carries the flag and goes straight home — `/me/workspace` since #6318. Not navigated to directly, and not
+never carries the flag and goes straight home — «Актуальне», `/me/feed` (#6368; `/me/workspace` under #6318). Not navigated to directly, and not
 shown again on a later sign-in — the ruling's "right after registration" is anchored to the one event
 that is actually a registration, not to "does this account still have no backup" (which would nag a
 returning user who deliberately skipped it every time they open the app).
@@ -80,7 +80,7 @@ Three actions, each posting to an **existing, unmodified** endpoint — this pag
   `IAuthenticationSchemeProvider` reports the scheme configured (`_googleConfigured`/
   `_facebookConfigured` — the same #3842 check, copied rather than shared because it is two lines and
   the alternative is extracting a helper for one caller each).
-- **Skip** — a plain link home, `/me/workspace` (#6318). No POST, no state written, nothing to undo.
+- **Skip** — a plain link home, `/me/feed` («Актуальне», #6368; was `/me/workspace` under #6318). No POST, no state written, nothing to undo.
 
 **Why none of the three can change the number.** `HandleChangePassword` and the link endpoints touch
 `UserManager` password/login state only; nothing on this page, or on the endpoints it posts to, ever

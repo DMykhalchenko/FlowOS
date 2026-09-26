@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: Apache-2.0
+// LauncherSheet swipe-to-close — docs/ui/pages/workspace/spec.md → The launcher sheet (#6368). The
+// module decides LOCALLY whether a gesture is a close and then calls .NET exactly once; it never
+// reports a position, so a swipe costs one circuit round-trip, the same as a tap on ✕.
+//
+// A close is a dominantly-downward drag of at least CLOSE px that STARTED while the sheet's own scroll
+// was at the top. A drag that starts mid-scroll is the sheet scrolling, not a dismissal.
+//
+// Touch uses touch events, not pointer events: the sheet scrolls (overflow-y: auto), so a vertical
+// touch drag hands the gesture to the browser's scroller, which fires pointercancel and never
+// pointerup — a pointer-only recogniser would never see the end of a finger swipe. The mouse has no
+// such hand-off, so it keeps pointer events.
+const bound = new WeakMap();
+
+const CLOSE = 60; // px of downward travel before a drag is a close rather than a tap or a nudge
+
+export function attach(el, dotNet) {
+    if (!el || !dotNet) return;
+    detach(el);
+
+    let x0 = 0, y0 = 0, armed = false;
+
+    const start = (x, y) => { armed = el.scrollTop <= 0; x0 = x; y0 = y; };
+    const end = (x, y) => {
+        if (!armed) return;
+        armed = false;
+        const dx = x - x0, dy = y - y0;
+        if (dy < CLOSE || Math.abs(dy) <= Math.abs(dx)) return;
+        // The circuit can be gone mid-gesture (navigated away, browser closed) — a rejected invoke is
+        // not an error worth surfacing to the page.
+        Promise.resolve(dotNet.invokeMethodAsync('SwipeClose')).catch(() => { });
+    };
+
+    const onTouchStart = e => { const t = e.touches[0]; if (t) start(t.clientX, t.clientY); };
+    const onTouchEnd = e => { const t = e.changedTouches[0]; if (t) end(t.clientX, t.clientY); };
+    const onTouchCancel = () => { armed = false; };
+    const onPointerDown = e => { if (e.pointerType === 'mouse') start(e.clientX, e.clientY); };
+    const onPointerUp = e => { if (e.pointerType === 'mouse') end(e.clientX, e.clientY); };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    el.addEventListener('pointerdown', onPointerDown);
+    el.addEventListener('pointerup', onPointerUp);
+
+    bound.set(el, () => {
+        el.removeEventListener('touchstart', onTouchStart);
+        el.removeEventListener('touchend', onTouchEnd);
+        el.removeEventListener('touchcancel', onTouchCancel);
+        el.removeEventListener('pointerdown', onPointerDown);
+        el.removeEventListener('pointerup', onPointerUp);
+    });
+}
+
+export function detach(el) {
+    const off = el && bound.get(el);
+    if (off) {
+        off();
+        bound.delete(el);
+    }
+}

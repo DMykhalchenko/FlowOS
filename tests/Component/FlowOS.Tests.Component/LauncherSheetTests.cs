@@ -3,7 +3,6 @@ using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components;
-using FlowOS.Web.Components.Pages;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using Microsoft.AspNetCore.Components;
@@ -13,12 +12,13 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
+// #6368 — the launcher sheet (the /me/workspace page until then) carries the grid unchanged.
 // #5335 — the Workspace app-launcher grid renders one tile per FeedGroupPolicy cell the active
 // facet resolves (the same source the Стрічка ring itself resolves from), plus Student's one
 // genuinely-unsurfaced extra (Дисципліни). The other three "extra" candidates the original spec
 // named (Абонемент/Мої записи/Моя історія) were dropped in review: they are dead-end redirects
 // folded into /me/profile and /me/feed by #2903/#2912, not standalone pages.
-public sealed class WorkspacePageTests : FlowOSTestContext
+public sealed class LauncherSheetTests : FlowOSTestContext
 {
     [Fact]
     public void Student_RendersFeedTiles_PlusDisciplinesExtra()
@@ -105,51 +105,6 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Contains("/me/feed", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ActualId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
-    }
-
-    [Fact]
-    public void Student_WithUpcomingClasses_RendersOneFlowCardEach()
-    {
-        var cut = Render(Student(Slot("Хатха"), Slot("Цигун")));
-
-        var widget = cut.Find("section.ws-up");
-        Assert.Equal(2, widget.QuerySelectorAll(".fc-card--clickable").Length);
-        Assert.Empty(widget.QuerySelectorAll(".ws-up-empty"));
-    }
-
-    // #6351 — no drawn heading (the string survives only as the section's accessible name), and no row
-    // renders as the «зараз» focus: every standalone row at Depth 0 used to draw the same lit line.
-    [Fact]
-    public void Student_Upcoming_DrawsNoHeading_AndNoRowAsTheFocus()
-    {
-        var cut = Render(Student(Slot("Хатха"), Slot("Цигун")));
-
-        var widget = cut.Find("section.ws-up");
-        Assert.False(string.IsNullOrWhiteSpace(widget.GetAttribute("aria-label")));
-        Assert.Empty(widget.QuerySelectorAll("p:not(.ws-up-empty), h1, h2, h3"));
-        Assert.Equal(2, widget.QuerySelectorAll(".fc-card").Length);
-        Assert.Empty(widget.QuerySelectorAll(".fc-focus"));
-    }
-
-    [Fact]
-    public void Student_WithNoUpcomingClasses_SaysSoInWords()
-    {
-        var cut = Render(Student());
-
-        var widget = cut.Find("section.ws-up");
-        Assert.Single(widget.QuerySelectorAll(".ws-up-empty"));
-        Assert.Empty(widget.QuerySelectorAll(".fc-card--clickable"));
-    }
-
-    [Fact]
-    public void Student_OpeningAnUpcomingClass_NavigatesToItsEventDetail()
-    {
-        var slot = Slot("Хатха");
-        var cut = Render(Student(slot));
-
-        cut.Find("section.ws-up .fc-card--clickable").Click();
-
-        Assert.EndsWith($"/me/event/{slot.SlotId}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     // #6264 — the owner's sketch: explicit rows read top-down, the consumer lenses last (next to the dock),
@@ -257,7 +212,6 @@ public sealed class WorkspacePageTests : FlowOSTestContext
     {
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore(
             new Dictionary<string, int?> { [FeedGroupPolicy.BookingsId] = 3 }));
-        Services.AddScoped<IWorkspaceUpcomingSource>(_ => new FixedUpcomingSource([]));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -267,7 +221,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         ], "test"));
         Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> parameters = p => p
             .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<WorkspacePage>();
+            .AddChildContent<LauncherSheet>();
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
 
         var cut = Render(parameters);
@@ -311,31 +265,31 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Equal("host", studio.GetAttribute("data-track-click-facet"));
     }
 
+    // #6368 — icons only (owner, 2026-09-27: «В шторке только иконки», «Без ближайших занятий»): the
+    // Student upcoming widget the page carried (#5605/#6351) is not in the sheet, for any facet.
     [Fact]
-    public void Teacher_RendersNoUpcomingWidget()
+    public void Student_Sheet_CarriesOnlyTheTiles_NoUpcomingClasses()
     {
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        var cut = Render(Student());
 
-        var cut = Render(parameters);
-
+        Assert.Equal(5, TileHrefs(cut).Count);
         Assert.Empty(cut.FindAll("section.ws-up"));
+        Assert.Empty(cut.FindAll(".fc-card"));
     }
 
     private static readonly TimeSpan Liveness = TimeSpan.FromSeconds(30);
 
     // #5800 — the first LoadAsync (from OnParametersSetAsync) starts before the facet resolves
-    // (Facets.Active is still null, so it reads isStudent = true) and is still awaiting
-    // Upcoming.GetAsync when Facets.Changed fires a second LoadAsync that resolves Teacher and
-    // completes without awaiting Upcoming at all. When the first run's delayed fetch finally
-    // resolves, its continuation must not resurrect the Student widget on top of the now-current
-    // Teacher grid.
+    // (Facets.Active is still null, so it asks for the consumer/Student cells) and is still awaiting the
+    // feed store when Facets.Changed fires a second LoadAsync that resolves Teacher. When the first run's
+    // delayed read finally resolves, its continuation must not put the Student tiles back over the
+    // now-current Teacher grid. (The bug was found on the Student upcoming widget, which #6368 removed;
+    // the generation guard it added protects the grid the same way.)
     [Fact]
-    public async Task FacetResolvesToTeacherWhileTheFirstLoadIsStillAwaitingUpcoming_DoesNotResurrectTheStudentWidget()
+    public async Task FacetResolvesToTeacherWhileTheFirstLoadIsStillAwaitingTheStore_DoesNotResurrectTheStudentTiles()
     {
-        var gated = new GatedUpcomingSource();
-        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
-        Services.AddScoped<IWorkspaceUpcomingSource>(_ => gated);
+        var gated = new FirstCallGatedFeedStore();
+        Services.AddScoped<IActiveFeedStore>(_ => gated);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -344,11 +298,9 @@ public sealed class WorkspacePageTests : FlowOSTestContext
             new Claim(ClaimTypes.Role, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher),
         ], "test"));
 
-        // Facets.Active is still null at render time — the first LoadAsync reads isStudent = true
-        // and blocks on gated.GetAsync before this constructor even returns.
         Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> parameters = p => p
             .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<WorkspacePage>();
+            .AddChildContent<LauncherSheet>();
         var cut = Render(parameters);
         cut.WaitForAssertion(() => Assert.Equal(1, gated.CallCount), Liveness);
 
@@ -357,26 +309,58 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         // assertions below (same reasoning as AdminSettingsPageTests' gate release).
         await cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher));
 
-        // The second run resolves Teacher (isStudent = false) and — never touching
-        // Upcoming.GetAsync — completes synchronously: still only the one call recorded above.
-        // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
-        // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only: 16 → 12.
+        // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only: Teacher has 12.
         cut.WaitForAssertion(() => Assert.Equal(12, TileHrefs(cut).Count), Liveness);
-        Assert.Empty(cut.FindAll("section.ws-up"));
-        Assert.Equal(1, gated.CallCount);
+        Assert.Equal(2, gated.CallCount);
 
-        // The stale first run's fetch finally resolves — its result must be discarded, not
-        // applied on top of the current Teacher grid.
-        await cut.InvokeAsync(() => gated.Complete([Slot("Хатха")]));
+        // The stale first run's read finally resolves with the Student cells — discarded.
+        await cut.InvokeAsync(gated.ReleaseFirst);
 
-        Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Equal(12, TileHrefs(cut).Count);
+        Assert.DoesNotContain("/me/settings?active=disciplines", TileHrefs(cut));
     }
 
-    private static DiscoverySlotFeedItemDto Slot(string title) => new(
-        Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-        "Студія", "studio", "Олена", 12,
-        AccentElementSlug: "wood", InstructorElement: null, InstructorAvatarRef: null);
+    // #6368 / #6107 — reopening the sheet marks the tile of the page underneath as current (owner: «Да,
+    // при повторном открытии шторки»). Nothing else is marked.
+    [Fact]
+    public void OverTheFeed_TheActualTile_IsCurrent_AndNoOther()
+    {
+        var parameters = Student();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("me/feed");
+
+        var cut = Render(parameters);
+
+        var current = cut.FindAll("a.ws-tile[aria-current=page]");
+        Assert.Equal("/me/feed", Assert.Single(current).GetAttribute("href"));
+        Assert.Contains("is-current", current[0].GetAttribute("class") ?? string.Empty);
+    }
+
+    [Fact]
+    public void OverAPageNoTileOpens_NoTileIsCurrent()
+    {
+        var parameters = Student();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("calendar");
+
+        var cut = Render(parameters);
+
+        Assert.NotEmpty(TileHrefs(cut));
+        Assert.Empty(cut.FindAll("a.ws-tile[aria-current]"));
+    }
+
+    [Theory]
+    [InlineData("/me/feed", "me/feed", true)]
+    [InlineData("/me/feed", "me/feed?group=actual", true)]
+    [InlineData("/me/feed", "me/feed?group=favorites", false)]
+    [InlineData("/me/feed?group=favorites", "me/feed?group=favorites", true)]
+    // A sub-view is still its parent cell (component-canon §6a-subview).
+    [InlineData("/me/feed?group=bookings", "me/feed?group=bookings&view=waitlist", true)]
+    [InlineData("/me/feed?group=bookings", "me/feed", false)]
+    [InlineData("/me/settings?active=disciplines", "me/settings?active=disciplines", true)]
+    [InlineData("/me/settings?active=disciplines", "me/settings", false)]
+    [InlineData("/me/feed", "me/feedback", false)]
+    [InlineData("/me/feed", "calendar", false)]
+    public void IsCurrent_MatchesPathAndTheDestinationPickingKeysOnly(string tileHref, string page, bool expected)
+        => Assert.Equal(expected, LauncherSheet.IsCurrent(tileHref, page));
 
     // Each row's tile ids, read back from the rendered hrefs («Актуальне» links the bare feed route,
     // Дисципліни its settings tab, every other cell `?group=<id>`).
@@ -394,11 +378,9 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).ToList();
 
-    private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> Student(
-        params IEventFeedItem[] upcoming)
+    private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> Student()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
-        Services.AddScoped<IWorkspaceUpcomingSource>(_ => new FixedUpcomingSource(upcoming));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -407,14 +389,12 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         return parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<WorkspacePage>();
+            .AddChildContent<LauncherSheet>();
     }
 
     private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> TeacherOrHost(string role)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
-        // Returns a class, so an absent widget on this facet is the page's decision, not an empty source.
-        Services.AddScoped<IWorkspaceUpcomingSource>(_ => new FixedUpcomingSource([Slot("Хатха")]));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -425,30 +405,39 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         return parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<WorkspacePage>();
+            .AddChildContent<LauncherSheet>();
     }
 
-    private sealed class FixedUpcomingSource(IReadOnlyList<IEventFeedItem> items) : IWorkspaceUpcomingSource
+    // The first GetGroupsAsync call does not complete until ReleaseFirst() — it then answers with the
+    // cells for the roles it was asked about — so a test can hold a LoadAsync run open across an await
+    // while a second, facet-driven run lands in between (#5800). Every later call answers at once.
+    private sealed class FirstCallGatedFeedStore : IActiveFeedStore
     {
-        public Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, TenantId? viewerTenantId, CancellationToken cancellationToken) =>
-            Task.FromResult(items);
-    }
-
-    // Does not complete until Complete() is called — lets a test hold a LoadAsync run open across
-    // an await so a second, facet-driven run can land in between (#5800).
-    private sealed class GatedUpcomingSource : IWorkspaceUpcomingSource
-    {
-        private readonly TaskCompletionSource<IReadOnlyList<IEventFeedItem>> _tcs = new();
+        private readonly PolicyBackedFeedStore _inner = new();
+        private readonly TaskCompletionSource _gate = new();
 
         public int CallCount { get; private set; }
 
-        public Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, TenantId? viewerTenantId, CancellationToken cancellationToken)
+        public void ReleaseFirst() => _gate.SetResult();
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId) =>
+            _inner.GetLoader(actorId);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+            _inner.GetAggregateLoader(actorId, tenantId, roles);
+
+        public async Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
         {
-            CallCount++;
-            return _tcs.Task;
+            if (++CallCount == 1)
+                await _gate.Task;
+            return await _inner.GetGroupsAsync(actorId, tenantId, roles);
         }
 
-        public void Complete(IReadOnlyList<IEventFeedItem> items) => _tcs.SetResult(items);
+        public Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds) =>
+            _inner.GetRingCountsAsync(actorId, tenantId, groupIds);
     }
 
     // Mirrors DefaultActiveFeedStore's ring resolution (FeedGroupPolicy.Resolve) without the

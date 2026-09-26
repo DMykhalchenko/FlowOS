@@ -1,17 +1,26 @@
-# Flow Workspace — spec
+# Flow Workspace — the launcher sheet («Меню») — spec
 
 | field | value |
 |---|---|
-| **Route** | `/me/workspace` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/WorkspacePage.razor` |
-| **Layout** | StudentMeLayout (same shell family as `/me/feed`) |
+| **Route** | none — a sheet raised by the dock's «Меню» key over any nav-mode page (#6368). `/me/workspace` was removed. |
+| **Component** | `src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor` (rendered by `FlowDock`) |
+| **Layout** | shell overlay — no layout of its own; it sits over whatever page is open |
 | **Auth** | auth |
-| **Archetype** | Tenant-Mobile / Tenant-Desktop — SHELL-tier, sibling of [`../me/feed/spec.md`](../me/feed/spec.md) |
+| **Archetype** | SHELL-tier overlay: a bottom sheet on narrow, a floating window above the dock on wide |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
-| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189); Student: one upcoming row per teacher, no heading, tiles as one sequence (#6351) |
+| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189); Student: one upcoming row per teacher, no heading, tiles as one sequence (#6351); **page → sheet, route removed (#6368)** |
 
 ## What this is
+
+**Since #6368 (owner ruling 2026-09-26) this is a sheet, not a page.** The owner's words: «не стоит
+сильно морочить голову и просто убрав кнопку воркспейс, добавить кнопку меню, которая по клику
+поднимала бы шторку над любой поверхностью». And on the route: «маршрут убираем, думаю шторку
+правильней показывать другими средствами». Everything below that describes the **grid** (tiles, rows,
+icons, badges) still holds; it now renders inside the sheet. The Student upcoming widget does **not**:
+the sheet carries icons only (*Upcoming widget* below). Everything
+that described a **page** (a route, a landing, the dock key "lit while you stand on it") is replaced by
+*The launcher sheet* below.
 
 A **role-aware app-launcher grid**: one squircle tile per destination the actor's active facet can
 reach, iOS-homescreen-style (4 tiles/row on mobile). Owner-requested (Danylo, 2026-09-07, iterated
@@ -21,7 +30,7 @@ Host resolves 19 cells, Teacher 19 (`FeedGroupPolicy.HostRankOrder`/`TeacherRank
 page well by swipe alone. The grid shows every reachable destination **at once**, zero gestures,
 instead of one-at-a-time by ratchet.
 
-**Workspace REPLACES Стрічка as the dock's home key.** This was **not** the starting design — the
+**Workspace REPLACED Стрічка as the dock's home key (#5335; the key itself became «Меню» in #6368).** This was **not** the starting design — the
 first iteration kept Workspace as an *additional* surface alongside the ring — but the owner
 corrected this mid-review: the ring's own paging problem is the reason Workspace exists, so keeping
 both means the paging problem is still there, just one tap further away. «Актуальне» is now an
@@ -29,6 +38,73 @@ both means the paging problem is still there, just one tap further away. «Ак�
 a separate dock destination. Opening it is how you reach the chronological stream; the stream itself
 (the ring, `FeedGroupPolicy`'s fan-out, #2902/#2904) is unchanged *as a destination*, only how you
 arrive at it changes.
+
+## The launcher sheet (#6368)
+
+**Owner answers, 2026-09-26 (quoted from #6368):**
+- How is «Актуальне» reached after the landing? — «Да, так как сейчас»: as a tile in the sheet, as in the workspace grid; not a dock key.
+- Dock order — «Порядок такой»: **Календар · Меню · Профіль**.
+- Label/icon pair — «Да, меню»: «Меню» with a grid glyph at rest, «Закрити» with ✕ while the sheet is up.
+- Contextual dock (§4a) — «Да, меню из обычного»: the sheet is reachable only from the nav-mode dock; a morphed dock (Закрити · Довідка · Зберегти) has no «Меню».
+- #6107 current tile — «Да, при повторном открытии шторки»: when the sheet is reopened, the tile of the page underneath is marked as current.
+- The Student upcoming widget (asked on #6368, 2026-09-27) — «В шторке толькл иконки», «Без ближайших занятий»: icons only, no upcoming classes.
+- Form — «Для десктопа делать что-то на подобии дока, т.е плавающее окошко» and «В обеих случаях должно быть интуитивное закрытие или смахиванием или крестиком».
+
+**Opening.** Only the dock's «Меню» key opens the sheet (`FlowDock` spec → *Modes*). It opens over the
+page that is showing. The page stays mounted underneath, dimmed by a scrim, and nothing navigates.
+While the sheet is up, the dock key is lit and reads «Закрити» with ✕.
+
+**Form — one component, two layouts, decided by a CSS breakpoint (880px, `FlowMasterDetail`'s own),
+never by `if (IsMobile)`:**
+- **Narrow (<880px): a bottom sheet.** Flush to the viewport's left, right and bottom edges; `--paper-2`
+  plane; `--r-xl` top corners; `1px --line-1` top edge. This is `FlowMasterDetail`'s sheet language.
+  A grab handle sits at the top centre. The sheet is sized to its content, up to the viewport height
+  minus 48px, and scrolls inside itself beyond that (`overscroll-behavior: contain`, so a scroll never
+  leaks to the page underneath). Its bottom padding reserves the pill's footprint, `--dock-h`, plus
+  24px. It does not reserve `--dock-fade-h`: the dock hides its fade while the sheet is up, so there is
+  no ramp to clear, and the full reserve left an empty ~150px band above the dock (measured at 390px).
+- **Wide (≥880px): a floating window above the dock**, in the dock's own language: the `--paper-1`
+  plane, `--r-xl` on all four corners, **no outline, no shadow** (TRC-UI-LIGHTNESS-001). It is centred
+  over the dock, 16px above it, and exactly as wide as the grid (at most 8 columns) plus 24px padding
+  each side. The scrim is lighter than on narrow; the window is small and the page stays readable
+  around it.
+- **Stacking.** The sheet sits **below** the dock's z-band, the same law as `FlowMasterDetail`'s sheet:
+  the dock stays the topmost, visible and interactive layer, so its lit «Закрити» key is always
+  reachable. The scrim sits below the sheet and covers the page, the top bar included.
+
+**Closing — five ways, all to the same state:**
+1. the **✕** in the sheet's top-right corner (44×44 hit area, `aria-label` «Закрити»);
+2. the dock's lit **«Закрити»** key;
+3. a tap on the **scrim**;
+4. **Escape**;
+5. a **downward swipe** that starts while the sheet's own scroll is at the top (≥60px of travel,
+   dominantly vertical). A swipe that starts mid-scroll is the sheet's own scroll, not a close.
+
+**A tile navigates and closes the sheet.** Any other navigation closes it too (a Календар/Профіль key,
+browser back), because `FlowDock` closes it on every location change. The sheet never outlives the
+page it was opened over.
+
+**Current tile (#6107's reopened-sheet half).** The tile whose destination is the page under the sheet
+is **current**: `aria-current="page"`, a `1.5px --take` ring, and the icon and label in `--take`
+(label weight 600). This is how the dock lights its own current key. It is deliberately **not** the
+`--paper-1` press fill: "where I am" and "what my finger is on" must stay two different signals. Matching
+is exact on path **and** query: `/me/feed` is «Актуальне» only with no `group`; `/me/feed?group=<id>`
+is that cell's tile (a `view=` sub-view still counts as its parent cell); Дисципліни matches
+`/me/settings?active=disciplines`. A page that no tile opens (the calendar, a profile) marks nothing.
+The #6107 ruling below said no tile could ever be current, because the page unmounted before its
+destination rendered. That reasoning belonged to the page and ends with it.
+
+**Focus and keyboard.** The sheet is a `role="dialog"` with `aria-modal="true"` and the accessible name
+«Меню». On open, focus moves to the ✕. On close, it returns to the dock's «Меню» key. Tab moves through
+the upcoming rows, then the tiles, in visual order.
+
+**Loading.** The sheet reads its tiles each time it opens, so counts are current. Until the read
+returns it shows the grid's own footprint, empty: no skeleton flash for a read that is normally
+instant, and no layout jump when the tiles arrive at the sheet's bottom edge.
+
+**Not added:** a search field, a title or eyebrow on the sheet (the lit dock key already names it), a
+second close button, any drag-to-resize or half-height detent (the sheet is either up or down), and the
+Student upcoming widget (owner: icons only).
 
 ## Canon exception — scoped, and narrower than it first looked
 
@@ -69,7 +145,9 @@ permanently in the one visual state this app uses elsewhere for an active
 dock key (`FlowDock.razor.css` `.dk-key.is-on`) or a pressed control, a user cannot tell "a
 destination" from "the destination I'm on" — there is no such thing on a launcher page (Workspace
 unmounts the instant a tile navigates you away, so no tile is ever actually "current" while the grid
-renders), but the visual language said otherwise.
+renders), but the visual language said otherwise. **Superseded for the sheet (#6368):** the sheet
+opens over a live page, so a tile CAN now be current, and the owner asked for it («Да, при повторном
+открытии шторки») — see *The launcher sheet* → *Current tile*. The rest/press split below is unchanged.
 
 **Ratified split, owner ruling (Danylo, 2026-09-23, asked directly in the implementing agent session
 per this task's own DoD first checkbox — quoted rather than inferred, since the only other record on
@@ -405,7 +483,14 @@ not), which reads as being sent back through first-run onboarding and contradict
 The tile now points at `/me/settings?active=disciplines` — the same settings-ring Disciplines tab
 `RoleBasedFeedAssistProvider.Routes.StudentDisciplines` already uses for this reason.
 
-## Upcoming widget — Student only (#5605)
+## Upcoming widget — Student only (#5605) — RETIRED by #6368
+
+**Not in the sheet (owner, 2026-09-27: «В шторке толькл иконки», «Без ближайших занятий»).** The
+widget lived on the `/me/workspace` page; when the page became a sheet, the owner chose icons only.
+Its component code, its source (`WorkspaceUpcomingSource`) and its two strings
+(`Workspace.UpcomingEyebrow`/`UpcomingEmpty`) were removed. The section below is the record of what
+the page shipped, kept so a future request to bring upcoming classes back starts from the reasoning
+already done (one row per teacher, no lit line, the no-disciplines guard).
 
 Owner-reported on staging 2026-09-13: a Student's workspace is four tiles at the bottom of an
 otherwise empty screen. The field above the grid now carries **what is coming up in the disciplines
@@ -492,7 +577,8 @@ process that produced the page originally. The numbers below were **measured on 
 computed; where a figure appears it is a rendered measurement at the stated viewport.
 
 - **No page header.** There is no eyebrow and no `<h1>`. A home screen does not caption itself, and
-  the dock key that names this surface is already lit while the actor stands on it — a title would be
+  the dock key that names this surface is already lit while it is open (since #6368: «Меню», lit and
+  reading «Закрити» while the sheet is up) — a title would be
   the surface's name printed twice on one screen, which is the same duplication this page's Content
   section already rejected once for tiles. Removing it also returns ~105px of vertical field, which is
   what makes the bottom-anchoring below fit on a phone at all.
@@ -515,6 +601,11 @@ computed; where a figure appears it is a rendered measurement at the stated view
   "widening the grid on desktop is open follow-up" question the previous revision left open, and it
   does mean the desktop no longer holds the 4-per-row phone rhythm the original reference named —
   a deliberate trade, not an oversight.
+- **In the sheet (#6368), the bottom anchoring holds by construction.** The sheet is sized to its
+  content and sits on the dock edge, so the grid's last row is always next to the dock, whatever the
+  facet. The page-era reasoning below (`margin-top: auto`, the short-viewport fallback) is kept as the
+  record of why the rows are ordered as they are; in the sheet, a grid taller than the viewport scrolls
+  inside the sheet instead of falling back.
 - **The grid is anchored to the BOTTOM of the content field; its rows read top-down (#6264).** The
   block sits on the dock edge (`margin-top: auto`), and inside it the rows run top to bottom in the
   order *Rows* above gives, each a left-aligned wrap line of its own. Until #6264 the grid filled
@@ -555,12 +646,25 @@ computed; where a figure appears it is a rendered measurement at the stated view
 
 ## States
 
+The sheet: `closed` · `open` (the dock key lit, «Закрити»/✕). It opens only from the nav-mode dock and
+closes on ✕, the dock key, the scrim, Escape, a downward swipe from the top of its scroll, and any
+navigation (*The launcher sheet* above).
+
 The grid: `ready` only. `loading`/`empty`/`error` are open for it — an "empty" grid barely exists
 (Student's 4-tile floor, feed + the Дисципліни extra, is the minimum any facet resolves) but is not
-yet designed. The Student upcoming widget has its own states — `ready` (≤3 rows), `empty` (one line
-of copy, also the `error` fallback), and nothing while loading — see *Upcoming widget*.
+yet designed. There is no upcoming widget in the sheet (#6368).
 
 ## Discrepancies / backlog
+
+- **Page → sheet, route removed (#6368, owner ruling 2026-09-26).** The dock's «Робочий простір» key
+  became «Меню», which raises this grid as a sheet over any nav-mode page. `/me/workspace`,
+  `WorkspacePage.razor` and `FacetRoutes.Workspace` are gone, and the home landing is «Актуальне»
+  (`/me/feed`) again (page-canon §4, reversing #6318). What #5335 solved stays solved: the ring's
+  paging limit is still answered by the grid, which is now one tap away from every surface instead
+  of being a page. The sheet carries icons only: the Student upcoming widget was not carried over
+  (owner, 2026-09-27) and its code was removed. The mockup shows the sheet over a page, both forms, and
+  the current tile. The page history below keeps its own names and routes, because that is what those
+  changes shipped.
 
 - **Header pairing corrected, topmost-hairline exception removed (#6189).** See *Header pairing and
   the topmost hairline* above. Corrects two things #6138 shipped without live verification: the

@@ -51,7 +51,7 @@ public sealed class SocialAuthRemoteFailureTests
     [InlineData("/account/google-callback?returnUrl=https%3A%2F%2Fevil.example%2Fsteal")]
     public void A_Challenge_With_No_Honourable_Return_Url_Lands_On_Sign_In_At_Home(string? appRedirectUri)
         => Assert.Equal(
-            "/account/sign-in?error=google_failed&returnUrl=%2Fme%2Fworkspace",
+            "/account/sign-in?error=google_failed&returnUrl=%2Fme%2Ffeed",
             SocialAuthRemoteFailure.DestinationFor(SocialAuthSchemes.Google, appRedirectUri));
 
     /// <summary>

@@ -1,0 +1,150 @@
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Localization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+
+namespace FlowOS.Tests.Component;
+
+// #6368 — the dock's «Меню» key raises the launcher sheet over the current page without navigating
+// (FlowDock spec → Modes; docs/ui/pages/workspace/spec.md → The launcher sheet). It is lit only while
+// the sheet is up, reading «Закрити» with ✕, and only one key is lit at a time.
+public sealed class FlowDockMenuTests : FlowOSTestContext
+{
+    [Fact]
+    public void AtRest_MenuIsUnlit_ReadsMenu_AndNoSheetIsOpen()
+    {
+        var cut = Render<FlowDock>();
+
+        var menu = cut.Find(".dk-key--menu");
+        Assert.DoesNotContain("is-on", menu.GetAttribute("class") ?? string.Empty);
+        Assert.Equal("false", menu.GetAttribute("aria-expanded"));
+        Assert.Equal(LauncherSheet.SheetId, menu.GetAttribute("aria-controls"));
+        Assert.Contains(Text("Nav.Menu"), menu.TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".ls-sheet"));
+    }
+
+    [Fact]
+    public void Pressing_Menu_RaisesTheSheet_WithoutNavigating_AndLightsOnlyTheMenuKey()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("calendar");
+        var cut = Render<FlowDock>();
+        Assert.Contains("is-on", CalendarKey(cut).GetAttribute("class") ?? string.Empty);
+
+        cut.Find(".dk-key--menu").Click();
+
+        Assert.EndsWith("/calendar", nav.Uri);
+        var sheet = cut.Find(".ls-sheet");
+        Assert.Equal(LauncherSheet.SheetId, sheet.Id);
+        Assert.Equal("dialog", sheet.GetAttribute("role"));
+        var menu = cut.Find(".dk-key--menu");
+        Assert.Contains("is-on", menu.GetAttribute("class") ?? string.Empty);
+        Assert.Equal("true", menu.GetAttribute("aria-expanded"));
+        Assert.Contains(Text("Common.Close"), menu.TextContent, StringComparison.Ordinal);
+        // Only one key is lit: the page key under the sheet goes quiet, but still says where you are.
+        Assert.DoesNotContain("is-on", CalendarKey(cut).GetAttribute("class") ?? string.Empty);
+        Assert.Equal("page", CalendarKey(cut).GetAttribute("aria-current"));
+    }
+
+    [Fact]
+    public void Pressing_TheLitKey_ClosesTheSheet()
+    {
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+
+        cut.Find(".dk-key--menu").Click();
+
+        Assert.Empty(cut.FindAll(".ls-sheet"));
+        Assert.Contains(Text("Nav.Menu"), cut.Find(".dk-key--menu").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_SheetsCross_ClosesIt()
+    {
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+
+        cut.Find(".ls-close").Click();
+
+        Assert.Empty(cut.FindAll(".ls-sheet"));
+        Assert.DoesNotContain("is-on", cut.Find(".dk-key--menu").GetAttribute("class") ?? string.Empty);
+    }
+
+    [Fact]
+    public void A_TapOnTheScrim_ClosesIt()
+    {
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+
+        cut.Find(".ls-scrim").Click();
+
+        Assert.Empty(cut.FindAll(".ls-sheet"));
+    }
+
+    [Fact]
+    public void Escape_ClosesIt()
+    {
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+
+        cut.Find(".ls-sheet").KeyDown("Escape");
+
+        Assert.Empty(cut.FindAll(".ls-sheet"));
+    }
+
+    [Fact]
+    public async Task A_Swipe_ClosesIt()
+    {
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+
+        await cut.InvokeAsync(() => cut.FindComponent<LauncherSheet>().Instance.SwipeClose());
+
+        Assert.Empty(cut.FindAll(".ls-sheet"));
+    }
+
+    [Fact]
+    public void Any_Navigation_ClosesIt()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+
+        cut.InvokeAsync(() => nav.NavigateTo("me/feed"));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ls-sheet")));
+    }
+
+    // Owner: «меню из обычного» — a contextual (morphed) dock has no «Меню», and a dock that turns
+    // contextual while the sheet is up drops it for good rather than bringing it back afterwards.
+    [Fact]
+    public void A_ContextualDock_HasNoMenuKey_AndDropsAnOpenSheet_ForGood()
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+
+        var token = 0;
+        cut.InvokeAsync(() => token = dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty,
+            SaveLabel: "Зберегти",
+            OnClose: () => { },
+            CloseLabel: "Закрити",
+            CloseEnabled: true)));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".dk-key--menu")));
+        Assert.Empty(cut.FindAll(".ls-sheet"));
+
+        cut.InvokeAsync(() => dock.Exit(token));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dk-key--menu")));
+        Assert.Empty(cut.FindAll(".ls-sheet"));
+    }
+
+    private static AngleSharp.Dom.IElement CalendarKey(IRenderedComponent<FlowDock> cut) =>
+        cut.FindAll("a.dk-key").Single(a => a.GetAttribute("href") == "/calendar");
+
+    private string Text(string key) => Services.GetRequiredService<IStringLocalizer<SharedResource>>()[key];
+}

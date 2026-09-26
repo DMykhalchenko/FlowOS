@@ -690,7 +690,7 @@ keys. The removed wheel section's keys (`Home.B2Eyebrow`/`Home.B2Title`/`Home.B2
 
 > **Route behaviour (`/`):** The public landing page is served at `/` to anonymous
 > visitors only. Authenticated users hitting `/` are redirected to the
-> workspace (`/me/workspace`, #6318).
+> «Актуальне» (`/me/feed`, #6368; the workspace under #6318).
 > See TRC-LANDING-UI-001 (#599).
 
 > **Button convention alignment (#3513)** — `.lp-btn-primary`/`.lp-btn-ghost` (`Home.razor.css`) and the

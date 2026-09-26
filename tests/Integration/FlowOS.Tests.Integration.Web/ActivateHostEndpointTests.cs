@@ -25,7 +25,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// End-to-end coverage for #1249: POST /account/activate-host now defers studio provisioning
 /// to the wizard. Any user without a tenant is redirected to /onboarding/host and no tenant is
 /// created there — role plays no part in it (#2562). A user who already has a TenantId is
-/// short-circuited to the workspace home (/me/workspace since #6318). PlatformDbContext runs on
+/// short-circuited home, to «Актуальне» (/me/feed since #6368; /me/workspace under #6318). PlatformDbContext runs on
 /// EF in-memory; no container required.
 /// </summary>
 public sealed class ActivateHostEndpointTests(ActivateHostWebFactory factory) : IClassFixture<ActivateHostWebFactory>
@@ -63,13 +63,13 @@ public sealed class ActivateHostEndpointTests(ActivateHostWebFactory factory) : 
         var response = await PostActivateHostAsync(client, userId);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/me/workspace", response.Headers.Location?.OriginalString);
+        Assert.Equal("/me/feed", response.Headers.Location?.OriginalString);
     }
 
-    // #6318 — the wizard's own completion door lands a Host on the workspace too, not /admin/crm. The
+    // #6318/#6368 — the wizard's own completion door lands a Host home too («Актуальне»), not /admin/crm. The
     // already-provisioned branch reads the same AuthenticatedHome the provisioning branch returns.
     [Fact]
-    public async Task CompleteHostOnboarding_WithExistingTenant_RedirectsToWorkspace()
+    public async Task CompleteHostOnboarding_WithExistingTenant_RedirectsHome()
     {
         var userId = await SeedTeacherUserWithTenantAsync();
 
@@ -94,7 +94,7 @@ public sealed class ActivateHostEndpointTests(ActivateHostWebFactory factory) : 
         var response = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/me/workspace", response.Headers.Location?.OriginalString);
+        Assert.Equal("/me/feed", response.Headers.Location?.OriginalString);
     }
 
     // #2562 — this test used to assert the defect. It pinned the silent bounce as correct behaviour,

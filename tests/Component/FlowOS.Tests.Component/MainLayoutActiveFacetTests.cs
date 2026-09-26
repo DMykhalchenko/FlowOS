@@ -43,10 +43,6 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     // facet, or a Host/Teacher who taps the bell is silently demoted (it fell into the generic me/→Student
     // rule). Same cross-facet category as settings/feed/event.
     [InlineData("me/notifications", null)]
-    // #5818 — the dock's app-launcher grid, reached from every facet's own dock (#5335). Before this
-    // fix it fell into the generic "me/" → Student rule below and silently demoted a Teacher/Host who
-    // landed a fresh circuit directly on /me/workspace.
-    [InlineData("me/workspace", null)]
     // #5404 — reached from FlowAccountMenu's «Зворотній зв'язок» row on EVERY facet's header; resolves
     // via the "me/feed" prefix arm above ("me/feed" is a literal prefix of "me/feedback", documented on
     // that arm) rather than a separate one, same shared-surface category as settings/feed/event/notifications.
@@ -214,27 +210,6 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         RenderShell(FlowOSRoles.Teacher, FlowOSRoles.Host);
 
         Assert.Equal(AppFacet.Host, Services.GetRequiredService<ActiveFacetState>().Active);
-    }
-
-    // #5818 — the reported bug, reproduced at the point it actually occurs: a FRESH circuit (hard
-    // reload, bookmark, or deep link — not in-app navigation) mounted directly on /me/workspace, for an
-    // account holding BOTH Student and Teacher, with Teacher already persisted as the active facet
-    // (FacetPreference). Pre-setting ActiveFacetState before render takes the same "already resolved"
-    // branch BuildFacetsAsync's own persisted-preference restore would leave it in on a real fresh
-    // circuit — what's under test is what runs AFTER that: before this fix, ResolveFacetFromRoute read
-    // "me/workspace" as Student-owned (the generic `me/` catch-all) on this ONE-TIME initial-mount call
-    // and overrode the just-restored Teacher preference.
-    [Fact]
-    public void TeacherDeepLinksToWorkspace_WhileAlsoHoldingStudent_StaysTeacher()
-    {
-        var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("me/workspace");
-
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
-
-        RenderShell(FlowOSRoles.Teacher);
-
-        Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
     }
 
     [Fact]

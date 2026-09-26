@@ -250,8 +250,8 @@
   <data name="Nav.Feed" xml:space="preserve">
     <value>Стрічка</value>
   </data>
-  <data name="Nav.Workspace" xml:space="preserve">
-    <value>Робочий простір</value>
+  <data name="Nav.Menu" xml:space="preserve">
+    <value>Меню</value>
   </data>
   <data name="Nav.Calendar" xml:space="preserve">
     <value>Календар</value>

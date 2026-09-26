@@ -193,6 +193,32 @@
     pointer-events: none;
 }
 
+/* «Меню» (#6368) is the one nav key that is a <button>, not a link: reset the UA button chrome so it
+   renders exactly like its two link siblings. */
+.dk-key--menu {
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.dk-key--menu:disabled {
+    cursor: default;
+}
+
+/* One focus ring for all three nav keys, the auth-dock's (app.css .auth-dock .adk): the two links used
+   to take the UA default and the button would have taken a different one. */
+.dk-key:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+/* The fade hides while the launcher sheet is up (#6368): over the sheet's --paper-2 it would paint a
+   --paper band across the sheet's last row. */
+.dock-fade.is-hidden {
+    display: none;
+}
+
 .dock-lock {
     position: absolute;
     bottom: calc(100% - 6px);
