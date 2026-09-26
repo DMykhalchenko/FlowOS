@@ -518,11 +518,16 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     public async Task<AnonymousVisitorResult> AddAnonymousVisitorWalkInAsync(
         Guid tenantId, Guid occurrenceId, string? displayLabel, Guid recordedByActorId, CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        // Checked BEFORE creating the CRM record (#6362/#6373 review, Tesseract): a refusal here must
+        // not leave an orphan anonymous Client behind with nothing attached to it.
+        if (!await MayConductOccurrenceAsync(scope.ServiceProvider, new TenantId(tenantId), occurrenceId, new PlatformActorId(recordedByActorId), cancellationToken).ConfigureAwait(false))
+            return AnonymousVisitorResult.Failed("act.not_conductor");
+
         var visitor = await _crmClient
             .CreateAnonymousVisitorAsync(new TenantId(tenantId), displayLabel, cancellationToken)
             .ConfigureAwait(false);
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
         var recordStudentPresent = scope.ServiceProvider.GetRequiredService<RecordStudentPresentHandler>();
 
         try
