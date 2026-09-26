@@ -362,7 +362,7 @@
     <value>Оплата</value>
   </data>
   <data name="ClientCard.ActionEnrol" xml:space="preserve">
-    <value>Записати на план навчання</value>
+    <value>На навчання</value>
   </data>
   <data name="EnrolSheet.Title" xml:space="preserve">
     <value>Записати на план навчання</value>
