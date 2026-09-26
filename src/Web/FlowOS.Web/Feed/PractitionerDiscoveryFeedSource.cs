@@ -73,6 +73,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         var bookings = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
         var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>().GetAll();
         var conductedCounts = scope.ServiceProvider.GetRequiredService<GetConductedClassCountsQueryHandler>();
+        var instructors = scope.ServiceProvider.GetRequiredService<IStudioInstructorRepository>();
 
         var byActor = new Dictionary<Guid, PractitionerProfileDto>();
         foreach (var discipline in disciplines)
@@ -149,15 +150,36 @@ internal sealed class PractitionerDiscoveryFeedSource
             .Where(s => s.InstructorActorId.HasValue && byActor.ContainsKey(s.InstructorActorId.Value) && s.TenantId.HasValue)
             .ToList();
 
+        // #6316 — "where they teach", the same roster linkage the feed ROW's own sub-line already
+        // reads (FollowedPeopleFeedSource, Feed.Practitioner.NowTeachesAt) — DEC-032 opt-in consent,
+        // not a fresh StudioCollaboration read. Discover's row never consulted this before; the sheet
+        // needed it, and the row's own claim ("Тепер веде в …") is the reason to reuse this exact data
+        // rather than a second, parallel "active collaboration" concept.
+        var linkedInstructors = await instructors
+            .GetByLinkedActorIdsAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
+            .ConfigureAwait(false);
+        var linkedTenantsByActor = linkedInstructors
+            .Where(i => i.LinkedActorId.HasValue)
+            .GroupBy(i => i.LinkedActorId!.Value.Value)
+            .ToDictionary(g => g.Key, g => g.Select(i => i.TenantId.Value).Distinct().ToList());
+
         // #2696 — the row now leads with the soonest class's studio + fill, so both need resolving
         // here rather than in FlowCard: TenantId alone (already on PublicSlotDto) isn't a display
         // name, and the confirmed-booking count isn't projected by GetPublicOpenSlotsHandler at all
-        // (only the slot's total Capacity is). One tenant lookup per distinct studio, not per slot.
+        // (only the slot's total Capacity is). One tenant lookup per distinct studio, not per slot —
+        // #6316 extends the distinct set to the roster-linked tenants above too, so a practitioner who
+        // teaches at a studio with no class in THIS window still resolves a name/slug for the sheet's
+        // "where they teach" list.
         var studioNames = new Dictionary<Guid, string>();
-        foreach (var tenantId in eligible.Select(s => s.TenantId!.Value).Distinct())
+        var studioSlugs = new Dictionary<Guid, string>();
+        foreach (var tenantId in eligible.Select(s => s.TenantId!.Value)
+            .Concat(linkedTenantsByActor.Values.SelectMany(t => t))
+            .Distinct())
         {
             var t = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
-            if (t is not null) studioNames[tenantId] = t.Name;
+            if (t is null) continue;
+            studioNames[tenantId] = t.Name;
+            studioSlugs[tenantId] = t.Slug;
         }
 
         var upcoming = new Dictionary<Guid, List<PractitionerClassDto>>();
@@ -195,6 +217,15 @@ internal sealed class PractitionerDiscoveryFeedSource
                     ? cc
                     : (int?)null;
 
+                // #6316 — the sheet's "where they teach" list, resolved from the same roster linkage
+                // as the row's own sub-line (above), never a fetch of its own.
+                var studios = linkedTenantsByActor.TryGetValue(p.ActorId, out var tenantIds)
+                    ? tenantIds
+                        .Where(studioNames.ContainsKey)
+                        .Select(id => new PractitionerStudioDto(id, studioNames[id], studioSlugs.GetValueOrDefault(id, "")))
+                        .ToList()
+                    : (IReadOnlyList<PractitionerStudioDto>)[];
+
                 return new PractitionerFeedItemDto(
                     p.ActorId,
                     p.DisplayName,
@@ -208,7 +239,13 @@ internal sealed class PractitionerDiscoveryFeedSource
                     ProfileId: p.Id,
                     CollaborationStatus: standing.GetValueOrDefault(p.ActorId),
                     ConductedClasses: conductedCount,
-                    PracticeSinceYear: p.PracticeSinceYear);
+                    PracticeSinceYear: p.PracticeSinceYear,
+                    Slug: p.Slug,
+                    Bio: p.Bio,
+                    SocialLinks: p.SocialLinks,
+                    GalleryRefs: p.GalleryRefs,
+                    DefaultGalleryRef: p.DefaultGalleryRef,
+                    Studios: studios);
             })
             .ToList();
     }
@@ -241,8 +278,22 @@ public sealed record PractitionerFeedItemDto(
     int? ConductedClasses = null,
     // #2818 — the OWNER-DECLARED year they began practising (not derived from platform tenure). NULL when
     // undeclared; the hero renders «N років практики» from it and omits when null.
-    int? PracticeSinceYear = null) : IEventFeedItem
+    int? PracticeSinceYear = null,
+    // #6316 — the sheet's content section (spec.md → "Content below the hero"), threaded onto the row
+    // exactly like Classes: the family's law is that the detail sheet does not fetch, so everything it
+    // renders beyond the hero arrives here, read straight off the already-loaded PractitionerProfileDto.
+    string Slug = "",
+    string? Bio = null,
+    IReadOnlyList<SocialLinkDto>? SocialLinks = null,
+    IReadOnlyList<string>? GalleryRefs = null,
+    string? DefaultGalleryRef = null,
+    IReadOnlyList<PractitionerStudioDto>? Studios = null) : IEventFeedItem
 {
+    // Records constructed with `[]`/null collection literals still need a non-null instance the view
+    // can enumerate without a null-check at every call site — same posture as Classes/Disciplines above.
+    public IReadOnlyList<string> GalleryRefs { get; init; } = GalleryRefs ?? [];
+    public IReadOnlyList<PractitionerStudioDto> Studios { get; init; } = Studios ?? [];
+
     public bool HasUpcoming => Classes.Count > 0;
 
     // A live standing is one a fresh invite would duplicate — the domain refuses exactly these
@@ -306,3 +357,8 @@ public sealed record PractitionerClassDto(
     string StudioName,
     int CapacityTotal,
     int CapacityBooked);
+
+// A studio the practitioner currently teaches at (roster linkage, DEC-032), carried on the row for the
+// sheet's "where they teach" list (#6316) — the same data the row's own sub-line already reads
+// (Feed.Practitioner.NowTeachesAt), never a second query.
+public sealed record PractitionerStudioDto(Guid TenantId, string Name, string Slug);

@@ -112,11 +112,16 @@ internal sealed class FollowedPeopleFeedSource
             .ToDictionary(g => g.Key, g => g.Select(i => i.TenantId.Value).Distinct().ToList());
 
         // Studio display name per distinct studio (GetPublicOpenSlotsHandler projects only a TenantId).
+        // #6316 — studioSlugs alongside it: the sheet's "where they teach" list links to /s/{slug},
+        // which the sub-line's plain name never needed.
         var studioNames = new Dictionary<Guid, string>();
+        var studioSlugs = new Dictionary<Guid, string>();
         foreach (var tenantId in eligible.Select(s => s.TenantId!.Value).Concat(linkedTenantsByActor.Values.SelectMany(t => t)).Distinct())
         {
             var t = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
-            if (t is not null) studioNames[tenantId] = t.Name;
+            if (t is null) continue;
+            studioNames[tenantId] = t.Name;
+            studioSlugs[tenantId] = t.Slug;
         }
 
         var upcoming = new Dictionary<Guid, List<PractitionerClassDto>>();
@@ -154,6 +159,14 @@ internal sealed class FollowedPeopleFeedSource
                         : _localizer["Feed.Practitioner.NoClasses"].Value;
                 }
 
+                // #6316 — the sheet's "where they teach" list, same roster linkage as the sub-line above.
+                var studios = linkedTenantsByActor.TryGetValue(p.ActorId, out var teachingTenantIds)
+                    ? teachingTenantIds
+                        .Where(studioNames.ContainsKey)
+                        .Select(id => new PractitionerStudioDto(id, studioNames[id], studioSlugs.GetValueOrDefault(id, "")))
+                        .ToList()
+                    : (IReadOnlyList<PractitionerStudioDto>)[];
+
                 return new PractitionerFeedItemDto(
                     p.ActorId,
                     p.DisplayName,
@@ -165,7 +178,13 @@ internal sealed class FollowedPeopleFeedSource
                     p.CreatedAtUtc,
                     subLine,
                     ProfileId: p.Id,
-                    CollaborationStatus: null);
+                    CollaborationStatus: null,
+                    Slug: p.Slug,
+                    Bio: p.Bio,
+                    SocialLinks: p.SocialLinks,
+                    GalleryRefs: p.GalleryRefs,
+                    DefaultGalleryRef: p.DefaultGalleryRef,
+                    Studios: studios);
             })
             .ToList();
     }

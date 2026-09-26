@@ -80,3 +80,55 @@ today; no canon describes a "search any registered platform actor" pattern to bu
 per the canon-check gate this spec does not invent one. #4953 ships the referral/cross-studio-contact
 case (a person already discoverable through Discover) as sufficient for its own scope; a genuine
 no-profile walk-in remains unreachable by hand until a follow-up names the surface for it.
+
+## Content below the hero — filling the empty sheet (#6316)
+
+Before this, the sheet was hero-only: everything below it was either the classes list or, absent
+one, «Поки без занять» over an otherwise blank pane. The hero answers "who is this, and should I
+follow them?" (#2818) but a visitor who wants more — a bio, a way to reach them off-platform, where
+they actually teach — found nothing, on a profile that already carries all of it
+(`PractitionerProfile.Bio`/`SocialLinks`/`Gallery`/`Slug`). The public `/p/{slug}` page
+(`PractitionerPublicProfilePage.razor`) already renders this exact content for an anonymous visitor;
+this section is the same content, reusing its wording and visual pattern (not its fetch — the family's
+"no fetch" law, below, still holds), for the signed-in student's in-feed sheet.
+
+Order, each block absent entirely (no empty heading) when its data is: bio → disciplines (only when
+the eyebrow already had to truncate, see below) → social links → where they teach → gallery → link to
+the full public profile. The bounded classes list (next section) stays last, unchanged in position.
+
+| element | source | rule |
+|---|---|---|
+| **Bio** | `Bio` | a single paragraph, same copy and styling family as `pub-bio` on the public page. Absent when blank. |
+| **Disciplines (full list)** | `Disciplines` | rendered **only when `Disciplines.Count > DisciplineSelectionLimit.Max`** — i.e. only when the hero's own eyebrow (`.prd-hero-ctx`) had something left to truncate. A profile whose disciplines already fit the eyebrow gains nothing from repeating them below it. |
+| **Social links** | `SocialLinks` | one link-button per network, same shape as the public page's `pub-ak-social` (brand icon + localized network label, `rel="me noopener noreferrer"`, opens in a new tab). Body content, not a dock key — see *Body handoffs are not dock keys* in [the family spec](../DetailSheet/spec.md#body-handoffs-are-not-dock-keys-4805): each link navigates to a destination outside this sheet's own aggregate, the same reasoning that already lets `ClientDetail`'s quick actions live in the body. |
+| **Where they teach** | roster linkage (`IStudioInstructorRepository.GetByLinkedActorIdsAsync`, DEC-032 consent) | the same data the feed ROW's own sub-line already reads (`Feed.Practitioner.NowTeachesAt`) — not a second, parallel "active collaboration" read. One row per studio, linking to `/s/{TenantSlug}`. Absent when the practitioner has no linked roster entry anywhere. |
+| **Gallery** | `Gallery`/`DefaultGalleryItem` | the canonical `<Gallery>` drum (component-canon §6a), read-only, opening on the default photo when one is set. Absent when empty. |
+| **Link to full profile** | `Slug` | a single row/link to `/p/{Slug}` — the same destination `EventDetail`'s teacher-name link and the studio home page already use. Always present when the profile has a slug (every practitioner profile does). |
+
+### Where the data comes from — extends the existing rule, does not relax it
+
+The family's law (above, *Where the data comes from — and where it must not*) still holds: **the
+sheet does not fetch.** Every field above is threaded onto `PractitionerFeedItemDto` in the feed
+source that already assembles the row (`PractitionerDiscoveryFeedSource`, `FollowedPeopleFeedSource`)
+— `Bio`/`SocialLinks`/`GalleryRefs`/`DefaultGalleryRef`/`Slug` read straight off the
+`PractitionerProfileDto` already loaded there (no new query), and `Studios` from the same
+`IStudioInstructorRepository.GetByLinkedActorIdsAsync` batch call the row's own sub-line already
+depends on (`FollowedPeopleFeedSource`) or a new equivalent call added to Discover's own source
+(which did not previously consult it at all).
+
+## Upcoming classes — bounded, not unbounded (#6316)
+
+`Classes` was rendered as a flat, unbounded `@foreach`: a practitioner with a daily recurring class
+produced 7+ near-identical rows, pushing the identity content above out of view and the hero's own
+title toward the top edge on scroll. The read itself stays unbounded (the `[from, to)` window is a
+feed concern, `FeedWindowPolicy`, not this sheet's) — only the **render** is capped, the same
+cap-plus-expand shape `PractitionerPublicProfilePage`'s Sessions region already established
+(`SessionsInitialCap`/`_sessionsExpanded`), sized to **one** row here rather than five: the ask is
+"the nearest class, plus «ще» for the rest," not a second short list.
+
+- Renders exactly the soonest class (`Classes[0]`) when not expanded.
+- A «ще N» control (`Feed.Practitioner.ShowMoreClasses`, the same counted phrasing as
+  `Calendar.MoreEvents`'s "ще {0}" — a fresh key rather than reusing that one, so a future edit to the
+  calendar's own overflow label cannot silently reword this unrelated sheet) reveals the rest when
+  `Classes.Count > 1`.
+- «Поки без занять» is unchanged for the zero-classes case.
