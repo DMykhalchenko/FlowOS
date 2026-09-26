@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
@@ -31,8 +32,14 @@ namespace FlowOS.Web.Booking;
 /// Deliberately does NOT attempt online payment here. On success it redirects to
 /// <c>/s/{Slug}/book/{SlotId}?booked={id}</c> — the visitor is now signed in, and that reload re-enters
 /// <c>BookingPage.OnParametersSetAsync</c>'s existing <c>OwnsBookingAsync</c>/<c>TryResumeOwedPaymentAsync</c>
-/// path (#2982/#3637), which already resumes a booking with money owed into <c>PayRedirect</c> on load.
+/// path (#2982/#3637), which resumes a booking with money owed into <c>PayRedirect</c> on load.
 /// Re-deriving that here would be a second, divergence-prone copy of logic this door does not need to own.
+///
+/// #6354 — until then this paragraph described a path that never ran: <c>?booked=</c> is also the
+/// return-from-checkout marker, and the page's Returned branch answered it before the resume was reached,
+/// so every priced booking through this door was told «Оплату не завершено» without being offered payment.
+/// The page now resumes when no payment row exists; this door's only share is the inline outbox drain below,
+/// so the order the resume asks about exists by the time the redirect lands.
 ///
 /// The checkbox-OFF branch (an unlinked, CRM-only Client, #6213) needs none of this — no account, no
 /// cookie — and stays fully interactive inside <c>BookingPage.razor</c> itself.
@@ -196,6 +203,8 @@ public static class PublicBookingGuestRegisterEndpoints
                 BookerEmailNotConfirmed: true,
                 BookerHasVerifiedPhone: true), cancellationToken);
 
+            await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
+
             return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?booked={booking.Id}");
         }
         catch (InvalidOperationException ex)
@@ -205,6 +214,26 @@ public static class PublicBookingGuestRegisterEndpoints
             // authenticated) Ready state, where the same domain error surfaces through the page's own
             // ErrorMessageFor switch exactly as it would for any other signed-in visitor.
             return Results.Redirect(BookingPageUrl(request.Slug, request.SlotId));
+        }
+    }
+
+    // #6354 — the booking's order is provisioned by the BookingConfirmed outbox event, and the redirect below
+    // lands before the background worker's next tick: the page would then read "no order, nothing owed" and
+    // skip the checkout. Same inline courtesy, and the same batch size, as EventDetailClient.RegisterAsync and
+    // SelfServiceBookingCheckout (see the former for why the batch is global); never fails the booking.
+    private static async Task DrainOutboxAsync(IServiceProvider services, ILogger logger, CancellationToken cancellationToken)
+    {
+        var drainer = services.GetService<OutboxDrainer>();
+        if (drainer is null)
+            return;
+
+        try
+        {
+            await drainer.DrainAsync(100, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Inline outbox drain after a guest booking failed; the background worker will retry.");
         }
     }
 

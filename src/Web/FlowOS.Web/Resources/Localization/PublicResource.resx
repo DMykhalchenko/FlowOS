@@ -1056,6 +1056,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Pay.NotPaid" xml:space="preserve">
     <value>Payment was not completed. Your spot is still held — pay at the studio.</value>
   </data>
+  <data name="Booking.Pay.NotPaidRetry" xml:space="preserve">
+    <value>Payment was not completed. Your spot is still held.</value>
+  </data>
+  <data name="Booking.Pay.FailedRetry" xml:space="preserve">
+    <value>The payment did not go through. Your spot is still held.</value>
+  </data>
+  <data name="Booking.Pay.RetryLink" xml:space="preserve">
+    <value>Pay on the class page</value>
+  </data>
   <data name="Booking.Error.PaymentUnavailable" xml:space="preserve">
     <value>Online payment is not available for this studio right now.</value>
   </data>

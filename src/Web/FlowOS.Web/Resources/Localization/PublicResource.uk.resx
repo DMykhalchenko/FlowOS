@@ -1056,6 +1056,15 @@
   <data name="Booking.Pay.NotPaid" xml:space="preserve">
     <value>Оплату не завершено. Місце залишається за вами — оплатіть у студії.</value>
   </data>
+  <data name="Booking.Pay.NotPaidRetry" xml:space="preserve">
+    <value>Оплату не завершено. Місце залишається за вами.</value>
+  </data>
+  <data name="Booking.Pay.FailedRetry" xml:space="preserve">
+    <value>Платіж не пройшов. Місце залишається за вами.</value>
+  </data>
+  <data name="Booking.Pay.RetryLink" xml:space="preserve">
+    <value>Оплатити на сторінці заняття</value>
+  </data>
   <data name="Booking.Error.PaymentUnavailable" xml:space="preserve">
     <value>Онлайн-оплата зараз недоступна для цієї студії.</value>
   </data>
