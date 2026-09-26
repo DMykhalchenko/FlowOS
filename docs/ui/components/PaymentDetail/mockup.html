@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PaymentDetail — mockup (#2434 / canon #2441; contact reach + CRM link #6142)</title>
+<title>PaymentDetail — mockup (#2434 / canon #2441; contact reach + CRM link #6142; record rows #6317)</title>
 <style>
   :root{
     --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
@@ -72,6 +72,14 @@
   .key.off{color:var(--sumi-4);text-shadow:none}
   .key i{font-style:normal;font-size:15px}
   .note{font-size:12px;color:#5a5346;margin:10px 2px 0}
+  /* #6317 — the settled record: flat line-rows, label left, value right, optional sub-line (reason). */
+  .rows{display:flex;flex-direction:column}
+  .rrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:11px 4px;position:relative}
+  .rrow::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:1px;background:var(--line)}
+  .rrow:last-child::after{display:none}
+  .rrow-tx{flex:1;font-size:14px;color:var(--sumi)}
+  .rrow-sub{display:block;font-size:12px;color:var(--sumi-3)}
+  .rrow-rt{font-size:13px;color:var(--sumi-3);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -184,6 +192,58 @@
     </div>
   </div>
   <p class="note">A timeout or an unparseable provider response is never shown as success OR failure — the copy is deliberately neutral. The row stays <code>RefundOwed</code>; «Повернути» re-enables so the host may retry, and the background reconciliation worker also resolves it via a status check.</p>
+</div>
+
+<div class="frame">
+  <p class="cap">PaymentDetail · settled (#6317) · the record: method, created, completed</p>
+  <div class="shell">
+    <div class="drum">
+      <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">ОПЛАЧЕНО</span><div class="row-name">Хатха-йога · демо</div><span class="row-amt">350,00 ₴</span></span></div>
+    </div>
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Ірина Левченко</div>
+        <h1 class="hero-title">350,00 ₴</h1>
+        <div class="hero-sub">Хатха-йога · демо</div>
+        <div class="reach"><span class="reach-btn">☎</span><span class="reach-btn">✉</span><span class="reach-btn">👤</span></div>
+      </div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Спосіб</span><span class="rrow-rt">Онлайн · monobank</span></div>
+        <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">25 вер., 13:13</span></div>
+        <div class="rrow"><span class="rrow-tx">Оплачено</span><span class="rrow-rt">25 вер., 13:14</span></div>
+      </div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+    </div>
+  </div>
+  <p class="note">Before #6317 this sheet was the hero and the «Оплачено» row alone. Method is the host's recorded choice (cash / terminal / online / comp) or, for a payment settled without a host, the rail that took it. Every row is omitted when the payment does not know it.</p>
+</div>
+
+<div class="frame dark">
+  <p class="cap">PaymentDetail · dark · refunded (#6317) · the reason under the row</p>
+  <div class="shell">
+    <div class="drum">
+      <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">ПОВЕРНЕНО</span><div class="row-name">Хатха-йога, вт 19:00</div><span class="row-amt">400,00 ₴</span></span></div>
+    </div>
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Ірина Левченко</div>
+        <h1 class="hero-title">400,00 ₴</h1>
+        <div class="hero-sub">Хатха-йога, вт 19:00</div>
+      </div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Спосіб</span><span class="rrow-rt">Онлайн · LiqPay</span></div>
+        <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">28 лип., 10:02</span></div>
+        <div class="rrow"><span class="rrow-tx">Оплачено</span><span class="rrow-rt">28 лип., 10:03</span></div>
+        <div class="rrow"><span class="rrow-tx">Повернуто<span class="rrow-sub">повернено студією</span></span><span class="rrow-rt">30 лип., 18:52</span></div>
+      </div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+    </div>
+  </div>
+  <p class="note">The reason is a stored CODE, translated; an unrecognised one is omitted, never printed raw. No reach row here: a payer CRM cannot resolve renders none (#6142). What was paid for is not a link yet — see the spec's backlog.</p>
 </div>
 
 </body>
