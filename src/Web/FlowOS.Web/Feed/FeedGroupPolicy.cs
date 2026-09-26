@@ -518,16 +518,18 @@ public static class FeedGroupPolicy
     //
     // Only ids present in `ids` are emitted, and an empty row is dropped. An id the facet's rows do not
     // name is appended to the second-to-last row in input order — never dropped — which is where a cell
-    // still waiting for its fold (#6267/#6270/#6274) stays reachable until the fold removes it.
+    // still waiting for its fold (#6267/#6270/#6274) stays reachable until the fold removes it. The one
+    // exception is an id the facet OMITS on purpose (GridOmitsFor): it stays a ring cell, not a tile.
     public static IReadOnlyList<IReadOnlyList<string>> GridRowsFor(
         IReadOnlyList<string> ids, IReadOnlyCollection<string> roles)
     {
         var template = GridRowsTemplateFor(roles);
-        var present = ids.ToHashSet();
+        var omitted = GridOmitsFor(roles);
+        var present = ids.Where(id => !omitted.Contains(id)).ToHashSet();
         var rows = template.Select(row => row.Where(present.Contains).ToList()).ToList();
 
         var named = template.SelectMany(row => row).ToHashSet();
-        var unnamed = ids.Where(id => !named.Contains(id)).Distinct().ToList();
+        var unnamed = ids.Where(id => !named.Contains(id) && !omitted.Contains(id)).Distinct().ToList();
         if (unnamed.Count > 0)
             rows[Math.Max(0, rows.Count - 2)].AddRange(unnamed);
 
@@ -554,12 +556,22 @@ public static class FeedGroupPolicy
         [ActualId, FavoritesId, ContentId],
     ];
 
-    // #6351 — one sequence in the owner's order, filled left to right on the unchanged grid: 4 + 1 on a
-    // phone, one line from 600px.
+    // #6351 — one sequence in the owner's order. #6368 took «Обране» out of it (below), so the four
+    // tiles are one line at every width, «Актуальне» next to the dock.
     private static readonly string[][] StudentGridRows =
     [
-        [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId, FavoritesId],
+        [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId],
     ];
+
+    // Cells a facet's launcher grid leaves out on purpose — they stay ring cells, one swipe from
+    // «Актуальне», and GridRowsFor does not append them back as unnamed. #6368 (owner, 2026-09-27): a
+    // Student's «Обране» sat alone on a second line on a phone («одинокая кнопка "избранное" никуда не
+    // годится, можно ее просто убрать, у студента не так много фидов»).
+    private static readonly HashSet<string> StudentGridOmits = [FavoritesId];
+    private static readonly HashSet<string> NoGridOmits = [];
+
+    private static IReadOnlySet<string> GridOmitsFor(IReadOnlyCollection<string> roles) =>
+        roles.Contains(FlowOSRoles.Host) || roles.Contains(FlowOSRoles.Teacher) ? NoGridOmits : StudentGridOmits;
 
     private static string[][] GridRowsTemplateFor(IReadOnlyCollection<string> roles) =>
         roles.Contains(FlowOSRoles.Host) ? HostGridRows

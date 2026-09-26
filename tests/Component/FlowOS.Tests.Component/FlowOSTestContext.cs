@@ -344,6 +344,15 @@ public abstract class FlowOSTestContext : BunitContext
         // permission check), so this mirrors Program.cs.
         Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 
+        // #6368 — FlowDock renders the launcher sheet when «Меню» is pressed; the sheet imports
+        // js/launcher-sheet.js for swipe-to-close and focuses its ✕ on open. The dock is shell chrome and
+        // renders across much of this suite, so its sheet's interop is declared once here (same reasoning
+        // as flow-ring.js above); a class that asserts on it registers its own.
+        var launcherSheet = JSInterop.SetupModule($"./js/launcher-sheet.js?v={FlowOS.Web.AssetVersion.Current}");
+        launcherSheet.SetupVoid("attach", _ => true);
+        launcherSheet.SetupVoid("detach", _ => true);
+        JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
+
         // #6172 — MainLayout mounts FlowHeaderSearch, which injects CrossFeedSearch. It resolves the feed
         // store lazily, from a child scope, only when a search is opened — so registering it costs a test
         // that never searches nothing, and a test that does registers its own IActiveFeedStore.

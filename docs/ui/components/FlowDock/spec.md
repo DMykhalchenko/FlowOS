@@ -22,14 +22,17 @@ Mode & actions come from `ShellDockState` (injected): `ContextActive`, `Current`
 
 ## Modes
 
-1. **Default nav** — three fixed keys: **Робочий простір** (`/me/workspace`) · **Календар** (`/calendar`) · **Профіль** (`/practitioner/profile` for Teacher/Host, else `/me/profile`). Active key = `is-on` (lit). `aria-current="page"` on the active key. **Робочий простір replaces Стрічка as the home key** (#5335, [`../../pages/workspace/spec.md`](../../pages/workspace/spec.md)) — «Актуальне» is now an ordinary tile inside the Workspace launcher grid, not a dock destination; since #6318 the post-sign-in landing is the workspace too (page-canon §4).
-2. **Contextual** (`ContextActive`, §4a) — the three keys are replaced by **Закрити · Довідка · Зберегти**; **Зберегти = the lit key** (`dk-act--save`, disabled unless `CanSave`); Закрити disabled during a hard gate; Довідка toggles the help panel (`is-on` when open).
+1. **Default nav** — three fixed keys, in this order: **Календар** (`/calendar`) · **Меню** · **Профіль** (`/practitioner/profile` for Teacher/Host, else `/me/profile`). Календар and Профіль are links; the active one is `is-on` (lit) with `aria-current="page"`. **«Меню» is a button, not a link (#6368, owner ruling 2026-09-26).** It raises the **launcher sheet** ([`../../pages/workspace/spec.md`](../../pages/workspace/spec.md)) over whatever page is open and does not navigate. It replaced the «Робочий простір» key, which linked to the retired `/me/workspace` page (#5335). «Актуальне» stays an ordinary tile inside the sheet, not a dock key.
+   - **Owner answers (2026-09-26, quoted on #6368):** order — «Порядок такой»: Календар · Меню · Профіль. Label/icon — «Да, меню»: «Меню» with a grid glyph at rest, «Закрити» with ✕ while the sheet is up. Contextual dock — «Да, меню из обычного»: only the nav-mode dock carries «Меню».
+   - **Sheet up.** While the sheet is up, «Меню» is the lit key (`is-on`, `aria-expanded="true"`) and reads **«Закрити»** with the **✕** glyph. Pressing it closes the sheet. Only one key is lit at a time: while the sheet is up, the page key under it (Календар or Профіль) is not lit. «Меню» is **never** lit as "the current page" — there is no page behind it.
+   - **Where the sheet's state lives.** `FlowDock` owns the open/closed state. The dock is the single shell instance and the only thing that opens the sheet. Any navigation (a tile, a Календар/Профіль key, a browser back) closes it, so no state outlives the page it was opened over.
+2. **Contextual** (`ContextActive`, §4a) — the three keys are replaced by **Закрити · Довідка · Зберегти** (so there is no «Меню» here: the sheet is reachable only from the nav-mode dock, #6368); **Зберегти = the lit key** (`dk-act--save`, disabled unless `CanSave`); Закрити disabled during a hard gate; Довідка toggles the help panel (`is-on` when open).
    - **`GuideLabel` is optional and its fallback is LOCALIZED, never a literal** (#3011). It used to be `?? "Guide"`, so every surface that did not pass a label rendered an English word beside two translated ones — including the onboarding gate, the first screen a new account sees, where the help panel is collapsed by default and that word was the only way in. A default nobody passes explicitly is what everyone sees, so a literal there is not a small omission: it is the app's behaviour. `StudioSettings.GuideHeading` had already settled the term as **«Довідка»**; the dock simply never used it. Pass `GuideLabel` only to say something *other* than «Довідка».
 3. **Contextual, morphed keys** (`Current.Keys` is set, #2004) — the dock renders that list instead of the Close·Guide·Save triple, so a surface can carry arbitrary actions (an event detail's «Записатися»/«Скасувати», an editor's «Закрити · Довідка · Опублікувати»). One dock, keys by context; `CanSave`/`SaveLabel`/`GuideLabel` are ignored in this mode and each key carries its own state.
    - **`DockKey(Label, IconName, OnClick, Kind, Enabled, Title)`.** `Kind` tones the key (`Primary` = the lit one, `Danger` = destructive). `Title` is a native tooltip added by #5122 for exactly one shape — a key that is **permanently** disabled, where the tooltip is the only thing saying why. A key greyed out mid-request explains itself by relabelling and needs none.
    - **A key's `OnClick` runs on FlowDock's event context, not the surface's.** So the surface does **not** re-render when its own key fires: it must call `StateHasChanged()` itself, or a mutation succeeds while nothing on screen moves (`CreateClientPage.razor`, `EventDetail.razor`, and #5122's content-hub editors all carry this note — the third one after re-learning it). For the same reason **`Enabled: !_busy` cannot prevent a double press**: the flag flips inside the async handler, after the surface's last render, so the key stays live for exactly as long as the work is in flight. Guard re-entry in the handler.
    - **A key is not a form submit.** Replacing a `type="submit"` button with a dock key drops `EditForm.OnValidSubmit` (validate through a held `EditContext` instead) and drops implicit submission (Enter in a field), which needs a submit button left inside the form.
-4. **Locked** (`Locked && !ContextActive`) — dock dims, shows a lock glyph, keys non-navigable until the gate is satisfied. A contextual dock is never lock-dimmed (its Close key carries the gate).
+4. **Locked** (`Locked && !ContextActive`) — dock dims, shows a lock glyph, keys non-navigable until the gate is satisfied; «Меню» is disabled too, so the sheet cannot be raised past a gate. A contextual dock is never lock-dimmed (its Close key carries the gate).
 
 ## States
 
@@ -57,11 +60,11 @@ A reserve sized against the **pill** instead of the **fade** is the defect this 
 ## Accessibility
 
 - `<nav aria-label>`; `aria-current="page"` on the active key; `aria-disabled` on the locked dock.
-- Keys are links (nav mode) / buttons (contextual) — native semantics.
+- Keys are links (nav mode) / buttons (contextual) — native semantics. «Меню» is the one button in nav mode: `aria-expanded` + `aria-controls` point at the sheet, and its accessible name follows its visible label («Меню» / «Закрити»).
 
 ## Composition
 
-- **Composes:** `FlowIcon` (feed/calendar/profile + close/guide/check glyphs).
+- **Composes:** `FlowIcon` (calendar/profile/dashboard + close/guide/check glyphs); `LauncherSheet` (the «Меню» sheet, #6368).
 - **Composed by:** the app shell (single instance). Sibling of `FlowPlate` (same key language).
 
 ## Discrepancies / backlog

@@ -1,7 +1,9 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* FlowDock — floating bottom pill. Default = 3 fixed nav keys (Робочий простір·Календар·Профіль).
-   Робочий простір replaces Стрічка as the home key (#5335, docs/ui/pages/workspace/spec.md) — «Актуальне»
-   is now an ordinary in-grid tile, reachable from the Workspace launcher rather than the dock itself.
+@* FlowDock — floating bottom pill. Default = 3 fixed nav keys (Календар · Меню · Профіль, #6368).
+   «Меню» is not a destination: it raises the launcher sheet (docs/ui/pages/workspace/spec.md) over the
+   current page and is lit, reading «Закрити» with ✕, only while the sheet is up. «Актуальне» is a tile
+   in that sheet, not a dock key. The dock owns the sheet's open state — it is the single shell instance
+   and the only thing that opens it.
    In a settings/editor surface (ShellDockState.ContextActive) the keys are replaced by the
    contextual actions Закрити · Довідка · Зберегти — the save key is the lit key
    (component-canon §contextual dock, TRC-UI-CONTROLS-001, TRC-SHELL-OS-001).
@@ -20,7 +22,9 @@
 @inject IClientPermissionCheck Permissions
 @implements IDisposable
 
-<div class="dock-fade" aria-hidden="true"></div>
+@* The paper fade hides while the sheet is up: the sheet reserves only the pill, so the fade's ramp would
+   tint its last tile row. *@
+<div class="dock-fade @(MenuOpen ? "is-hidden" : "")" aria-hidden="true"></div>
 <nav class="dock-wrap flow-bottom-bar @(IsLocked ? "is-locked" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
     @if (IsLocked)
     {
@@ -78,22 +82,11 @@
         }
         else
         {
-            <div class="dk-wrap">
-                @* #5335 — Робочий простір replaces Стрічка as the home key (docs/ui/pages/workspace/spec.md).
-                   «Актуальне» is now an ordinary tile inside the launcher grid, not a dock destination,
-                   so this key is a plain nav link with no return-to-anchor special case. *@
-                <a href="/me/workspace"
-                   class="dk-key @(IsActive("/me/workspace") ? "is-on" : "")"
-                   aria-current="@(IsActive("/me/workspace") ? "page" : null)">
-                    <div class="dk-inner">
-                        <FlowIcon Name="dashboard" Size="22" />
-                        <span>@Localizer["Nav.Workspace"]</span>
-                    </div>
-                </a>
-            </div>
+            @* Календар · Меню · Профіль (#6368, owner: «Порядок такой»). Only one key is lit at a time:
+               while the sheet is up, «Меню» is lit and the page key under the sheet is not. *@
             <div class="dk-wrap">
                 <a href="/calendar"
-                   class="dk-key @(IsActive("/calendar") ? "is-on" : "")"
+                   class="dk-key @(!MenuOpen && IsActive("/calendar") ? "is-on" : "")"
                    aria-current="@(IsActive("/calendar") ? "page" : null)">
                     <div class="dk-inner">
                         <FlowIcon Name="calendar" Size="22" />
@@ -102,8 +95,31 @@
                 </a>
             </div>
             <div class="dk-wrap">
+                @* A button, not a link — there is no page behind it, so it is never lit as "current".
+                   Disabled under a hard gate: the sheet cannot be raised past it (FlowDock spec → Locked). *@
+                <button type="button" @ref="_menuKey"
+                        class="dk-key dk-key--menu @(MenuOpen ? "is-on" : "")"
+                        aria-expanded="@(MenuOpen ? "true" : "false")"
+                        aria-controls="@LauncherSheet.SheetId"
+                        disabled="@IsLocked"
+                        @onclick="ToggleMenu">
+                    <div class="dk-inner">
+                        @if (MenuOpen)
+                        {
+                            <FlowIcon Name="close" Size="22" />
+                            <span>@Localizer["Common.Close"]</span>
+                        }
+                        else
+                        {
+                            <FlowIcon Name="dashboard" Size="22" />
+                            <span>@Localizer["Nav.Menu"]</span>
+                        }
+                    </div>
+                </button>
+            </div>
+            <div class="dk-wrap">
                 <a href="@_profileHref"
-                   class="dk-key @(IsProfileActive() ? "is-on" : "")"
+                   class="dk-key @(!MenuOpen && IsProfileActive() ? "is-on" : "")"
                    aria-current="@(IsProfileActive() ? "page" : null)">
                     <div class="dk-inner">
                         <FlowIcon Name="profile" Size="22" />
@@ -114,6 +130,10 @@
         }
     </div>
 </nav>
+@if (MenuOpen)
+{
+    <LauncherSheet OnClose="CloseMenu" />
+}
 
 @code {
     // Hard-gate lock (component-canon §4a, page-canon §5): the three keys are non-navigable and the
@@ -129,6 +149,16 @@
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool IsLocked => Locked && !Dock.ContextActive;
+
+    // The launcher sheet (#6368). Only the nav-mode dock carries «Меню» (owner: «меню из обычного»), so
+    // a dock that turns contextual or locked while the sheet is up closes it rather than stranding a
+    // sheet whose key is gone.
+    private bool _menuOpen;
+    private bool MenuOpen => _menuOpen && !Dock.ContextActive && !IsLocked;
+    private ElementReference _menuKey;
+    // Set when the sheet closes by its own means (✕, scrim, Escape, swipe) — focus returns to «Меню».
+    // A navigation closes it too, and there focus belongs to the new page, not to the dock.
+    private bool _refocusMenu;
 
     // The «Профіль» key routes to the CURRENTLY ACTIVE facet's profile (page-canon §1/§5a) — must
     // always agree with the top-bar's active-facet label (#1928: previously derived from raw role
@@ -160,9 +190,51 @@
         _fallbackProfileHref = isPractitioner ? "/practitioner/profile" : "/me/profile";
     }
 
-    private void OnDockChanged() => InvokeAsync(StateHasChanged);
+    // A dock that turns contextual drops the sheet for good, so it does not reappear when the context
+    // ends (a morphed dock has no «Меню», #6368).
+    private void OnDockChanged() => InvokeAsync(() =>
+    {
+        if (Dock.ContextActive)
+            _menuOpen = false;
+        StateHasChanged();
+    });
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    // Any navigation closes the sheet (a tile, a Календар/Профіль key, browser back): it never outlives
+    // the page it was opened over.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(() =>
+    {
+        _menuOpen = false;
+        StateHasChanged();
+    });
+
+    private void ToggleMenu()
+    {
+        if (_menuOpen)
+        {
+            CloseMenu();
+            return;
+        }
+        if (!IsLocked)
+            _menuOpen = true;
+    }
+
+    private void CloseMenu()
+    {
+        if (!_menuOpen)
+            return;
+        _menuOpen = false;
+        _refocusMenu = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_refocusMenu)
+            return;
+        _refocusMenu = false;
+        // The key is absent if the dock turned contextual in the same render; nothing to return to then.
+        if (!Dock.ContextActive)
+            await _menuKey.FocusAsync();
+    }
 
     public void Dispose()
     {

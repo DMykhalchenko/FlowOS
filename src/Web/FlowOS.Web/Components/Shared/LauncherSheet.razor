@@ -1,0 +1,295 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
+@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.Extensions.Primitives
+@inject IActiveFeedStore FeedStore
+@inject ActiveFacetRoles FacetRoles
+@inject ActiveFacetState Facets
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Shared
+@implements IAsyncDisposable
+
+@* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368): the app-launcher grid, raised over the
+   current page by the dock's «Меню» key (FlowDock owns open/closed and renders this only while open).
+   It was the /me/workspace page until #6368; the grid below is that page's, unchanged.
+   The grid: one squircle tile per destination the actor's
+   active facet can reach (FeedGroupPolicy's own per-role rank order, the same source the
+   Стрічка ring resolves from — this is a second PROJECTION of that set, not a competing one), plus
+   Student's one genuinely-unsurfaced page (Дисципліни). The spec's original Абонемент/Мої
+   записи/Моя історія extras were dropped (#5335 review): those three routes are dead-end redirects
+   folded into /me/profile and /me/feed by #2903/#2912, not standalone pages — wiring tiles to them
+   would have duplicated destinations already reachable from the dock/grid, the exact problem this
+   page's design already rejected once for a role-agnostic filler set. *@
+
+@* The scrim covers the page (top bar included) and closes on a tap. It is a sibling of the sheet, not
+   its parent, so a tap inside the sheet can never reach it. Both sit BELOW the dock's z-band: the dock
+   stays the topmost, interactive layer, so its lit «Закрити» key is always reachable (spec →
+   The launcher sheet → Stacking). No header (spec → Layout, #5387): the lit dock key names it. *@
+<div class="ls-scrim" aria-hidden="true" @onclick="CloseAsync"></div>
+<section id="@SheetId" class="ls-sheet" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]"
+         @ref="_sheet" @onkeydown="OnKeyDown">
+    <span class="ls-grab" aria-hidden="true"></span>
+    <button type="button" class="ls-close" aria-label="@Shared["Common.Close"]" @ref="_close" @onclick="CloseAsync">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    <div class="ws-shell">
+        @* Icons only (owner, 2026-09-27: «В шторке только иконки», «Без ближайших занятий»): the
+           Student upcoming widget the page carried (#5605/#6351) did not move into the sheet. *@
+        @if (_tiles.Count > 0)
+        {
+            <div class="ws-grid" role="list">
+                @* Explicit rows, read top-down (spec.md → Rows, #6264): no section header, no hairline — the
+                   owner's sketch. The sheet sits on the dock, so the last row is next to it. *@
+                @foreach (var row in _rows)
+                {
+                    <div class="ws-row" role="presentation">
+                        @foreach (var tile in row)
+                        {
+                            @* #6275 — epic #6263's before/after baseline (facet + tile), consent-gated via
+                               gtm-loader.js's data-track-click (fires on every open, not just the first —
+                               see that file for why [data-track-event]'s once-per-element dedup is wrong
+                               here). Removed once the epic's baseline/comparison window closes. *@
+                            @* A tile navigates; FlowDock closes the sheet on the location change. The
+                               explicit close also covers the current tile, whose href is the page already
+                               showing. aria-current marks it (#6107's reopened-sheet half, spec →
+                               Current tile). *@
+                            var current = IsCurrent(tile.Href, _currentUri);
+                            <a class="ws-tile @(current ? "is-current" : "")" role="listitem" href="@tile.Href"
+                               aria-current="@(current ? "page" : null)"
+                               @onclick="CloseAsync"
+                               data-track-click="workspace_tile_open"
+                               data-track-click-facet="@_activeFacetName"
+                               data-track-click-tile="@tile.IconId">
+                                <span class="ws-sq" aria-hidden="true">
+                                    @WorkspaceTileIcons.For(tile.IconId)
+                                    @if (tile.Count is > 0)
+                                    {
+                                        <span class="ws-badge">@tile.Count</span>
+                                    }
+                                </span>
+                                <span class="ws-lbl">@tile.Label</span>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Inject]
+    private IStringLocalizer<PublicResource> Localizer { get; set; } = null!;
+
+    // The one id the dock's «Меню» key points aria-controls at.
+    public const string SheetId = "launcher-sheet";
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    private ElementReference _sheet;
+    private ElementReference _close;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<LauncherSheet>? _self;
+    private bool _closing;
+    // Read once: the sheet lives only while it is open, and any navigation closes it.
+    private string _currentUri = "";
+
+    // Count is the §6a-group badge number (null = no badge), read via IActiveFeedStore.GetRingCountsAsync —
+    // the map the Стрічка ring reads, so the two surfaces cannot count differently (#6138, #6257).
+    private sealed record Tile(string IconId, string Label, string Href, int? Count = null);
+
+    private IReadOnlyList<Tile> _tiles = [];
+    private IReadOnlyList<IReadOnlyList<Tile>> _rows = [];
+    private string _activeFacetName = "student";
+
+    // LoadAsync runs once from OnParametersSetAsync and again on every Facets.Changed — the latter
+    // fires mid-flight of the former whenever the facet resolves (or switches) while the first run
+    // is still awaiting the feed store. Without a generation guard the first run's continuation
+    // applies its (now-stale) facet verdict on top of whatever the newer run already committed
+    // (#5800, found on the Student upcoming widget this sheet no longer carries). A run only commits
+    // its result if no newer run has started since.
+    private int _loadGeneration;
+
+    protected override void OnInitialized()
+    {
+        _currentUri = Nav.ToBaseRelativePath(Nav.Uri);
+        Facets.Changed += OnFacetChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        // Focus moves into the dialog on open (spec → Focus and keyboard); Escape is heard from there.
+        await _close.FocusAsync();
+        _module = await JS.InvokeAsync<IJSObjectReference>(
+            "import", $"./js/launcher-sheet.js?v={FlowOS.Web.AssetVersion.Current}");
+        _self = DotNetObjectReference.Create(this);
+        await _module.InvokeVoidAsync("attach", _sheet, _self);
+    }
+
+    // Called by js/launcher-sheet.js once per recognised downward swipe, never per move.
+    [JSInvokable]
+    public Task SwipeClose() => InvokeAsync(CloseAsync);
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    // Every close path (✕, scrim, Escape, swipe, a tile) lands here once; the dock may also close the
+    // sheet itself, which simply disposes this component.
+    private async Task CloseAsync()
+    {
+        if (_closing)
+            return;
+        _closing = true;
+        await OnClose.InvokeAsync();
+    }
+
+    // A tile is current when its destination IS the page under the sheet: same path, and the same
+    // value for the two keys that pick a destination on that path (`group` on the feed — «Актуальне»
+    // is the bare route, so `group=actual` counts as no group — and `active` on settings). Any other
+    // key (`view=` on a sub-view, a deep-link item id) does not change which tile it is.
+    internal static bool IsCurrent(string tileHref, string currentRelativeUri)
+    {
+        var (tilePath, tileQuery) = Split(tileHref);
+        var (pagePath, pageQuery) = Split(currentRelativeUri);
+        if (!string.Equals(tilePath, pagePath, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return Same("group") && Same("active");
+
+        bool Same(string key) =>
+            string.Equals(Value(tileQuery, key), Value(pageQuery, key), StringComparison.OrdinalIgnoreCase);
+
+        static string Value(Dictionary<string, StringValues> query, string key)
+        {
+            var value = query.TryGetValue(key, out var v) ? v.ToString() : "";
+            return key == "group" && value == FeedGroupPolicy.ActualId ? "" : value;
+        }
+
+        static (string Path, Dictionary<string, StringValues> Query) Split(string uri)
+        {
+            var hash = uri.IndexOf('#');
+            if (hash >= 0)
+                uri = uri[..hash];
+            var q = uri.IndexOf('?');
+            var path = (q >= 0 ? uri[..q] : uri).Trim('/');
+            return (path, q >= 0 ? QueryHelpers.ParseQuery(uri[q..]) : []);
+        }
+    }
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var generation = ++_loadGeneration;
+
+        if (AuthenticationStateTask is null)
+            return;
+
+        var user = (await AuthenticationStateTask).User;
+
+        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (actor is null || !Guid.TryParse(actor, out var actorGuid))
+        {
+            if (generation != _loadGeneration)
+                return;
+
+            _tiles = [];
+            _rows = [];
+            return;
+        }
+        var actorId = new PlatformActorId(actorGuid);
+
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        TenantId? tenantId = tenant is not null && Guid.TryParse(tenant, out var tenantGuid)
+            ? new TenantId(tenantGuid)
+            : null;
+
+        var roles = await FacetRoles.EffectiveRolesAsync(user);
+        var groups = await FeedStore.GetGroupsAsync(actorId, tenantId, roles);
+
+        var tiles = groups
+            .Select(g => new Tile(
+                g.Id,
+                Localizer[g.LabelKey].Value,
+                g.Id == FeedGroupPolicy.ActualId ? "/me/feed" : $"/me/feed?group={g.Id}"))
+            .ToList();
+
+        // Student is the only sparse role (3 feed cells) — its own genuinely-unsurfaced page
+        // (Дисципліни) is added. Teacher/Host get nothing extra: they were never sparse.
+        //
+        // `roles` always carries FlowOSRoles.Student (ActiveFacetRoles.EffectiveRolesAsync — everyone
+        // is a consumer, the facet is not activated, it is simply had), so testing `roles.Contains`
+        // here would add the extra tile to a Teacher/Host grid too. The question is which facet is
+        // ACTIVE right now, not which roles are held — Facets.Active null means unresolved, which
+        // reads as the consumer/Student view, same convention EffectiveRolesAsync itself uses.
+        var isStudent = Facets.Active is null or AppFacet.Student;
+        // #6275 — null (unresolved) reads as the consumer/Student view, same convention `isStudent`
+        // above already uses; lowercased to match GA4's own snake_case parameter-value convention.
+        // Committed alongside _tiles/_blocks below, behind the same generation guard — not here,
+        // where a superseded run could still overwrite it ahead of a newer run's own commit.
+        var activeFacetName = (Facets.Active ?? AppFacet.Student).ToString().ToLowerInvariant();
+        if (isStudent)
+        {
+            tiles.Add(new Tile(
+                FeedGroupPolicy.DisciplinesTileId,
+                Localizer["Workspace.ExtraDisciplines"].Value,
+                // NOT /me/settings/disciplines — that route renders the onboarding DisciplineGate
+                // (full-screen chip picker + Close/Guide/Save dock), reserved for the first-run hard
+                // gate. An already-onboarded student belongs on the settings-ring Disciplines tab
+                // (RoleBasedFeedAssistProvider.Routes.StudentDisciplines uses the same route).
+                "/me/settings?active=disciplines"));
+        }
+
+        // §6a-group's own badge law — the same map the Стрічка ring reads (#6138): since #6257, per cell,
+        // the reader's unread notifications whose card opens it. A cell nothing notifies about is absent
+        // from the map, so passing every tile id is cheap and correct even for «Актуальне» or Дисципліни.
+        var counts = await FeedStore.GetRingCountsAsync(actorId, tenantId, [.. tiles.Select(t => t.IconId)]);
+        for (var i = 0; i < tiles.Count; i++)
+        {
+            var count = counts.GetValueOrDefault(tiles[i].IconId);
+            if (count is > 0)
+                tiles[i] = tiles[i] with { Count = count };
+        }
+
+        // A newer LoadAsync (Facets.Changed firing while this run was still awaiting the store) has
+        // already committed its own result — this run's verdict is stale, so it must not overwrite it.
+        if (generation != _loadGeneration)
+            return;
+
+        _tiles = tiles;
+        var byId = tiles.ToDictionary(t => t.IconId);
+        _rows = [.. FeedGroupPolicy.GridRowsFor([.. tiles.Select(t => t.IconId)], roles)
+            .Select(row => (IReadOnlyList<Tile>)[.. row.Select(id => byId[id])])];
+        _activeFacetName = activeFacetName;
+    }
+
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        Facets.Changed -= OnFacetChanged;
+        if (_module is not null)
+        {
+            await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+            {
+                await _module.InvokeVoidAsync("detach", _sheet);
+                await _module.DisposeAsync();
+            });
+        }
+        _self?.Dispose();
+    }
+}

@@ -1,0 +1,331 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368) and its squircle tile grid. The tiles
+   speak the dock's key language (component-canon §0's button-group exception): the dock's plane at
+   rest, --key-press and a sunk icon on press, a --take ring for the current tile. No per-tile colour:
+   the icon carries the ink, monochrome throughout. */
+
+/* ── The sheet (spec → The launcher sheet) ──
+   Stacking: scrim 27, sheet 28, then the dock's own band (fade 29, pill 30, lock 31) — the dock stays
+   the topmost, interactive layer, so its lit «Закрити» key is always reachable. FlowDock hides its
+   paper fade while the sheet is up: the sheet reserves only the pill (--dock-h), so the fade's ramp
+   would tint its last tile row. */
+.ls-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 27;
+    background: rgba(0, 0, 0, .28);
+}
+
+/* NARROW — a bottom sheet in FlowMasterDetail's sheet geometry: flush to the viewport edges, --r-xl top
+   corners, a --line-1 top edge. Its plane is --paper, the page's own tone, NOT FlowMasterDetail's
+   --paper-2: the tiles wear the dock's translucent --dock, which only reads as the dock over --paper
+   (it IS the dock over --paper). On --paper-2/--paper-1 it vanished in the dark theme (measured).
+   Content-sized up to the viewport less 48px, then it scrolls in itself without leaking the scroll to
+   the page. It reserves the pill's own footprint (--dock-h)
+   and no fade ramp: FlowDock hides its fade while the sheet is up, so there is no ramp to clear, and
+   reserving --dock-fade-h left a ~150px empty band above the dock (measured at 390px). */
+.ls-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 28;
+    max-height: calc(100% - 48px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    background: var(--paper);
+    border-top: 1px solid var(--line-1);
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    padding: 8px 16px calc(24px + var(--dock-h));
+    animation: ls-sheet-in .28s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+/* The visible half of the swipe-to-close affordance. */
+.ls-grab {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    margin: 0 auto 4px;
+    background: var(--sumi-4);
+    opacity: .6;
+}
+
+/* ✕ — 44×44 hit area, the glyph at 20px. */
+.ls-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.ls-close svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+}
+
+@media (hover: hover) {
+    .ls-close:hover {
+        color: var(--sumi);
+    }
+}
+
+.ls-close:active {
+    background: var(--key-press);
+}
+
+.ls-close:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+@keyframes ls-sheet-in {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+
+/* WIDE — a floating window above the dock, in the dock's language: the --paper plane (see NARROW for
+   why not --paper-1), --r-xl all round, a --line-1 edge instead of a shadow (TRC-UI-LIGHTNESS-001) —
+   on --paper over a dimmed --paper page, the tone alone does not draw the window's boundary. Centred over the dock, 16px above it, exactly
+   as wide as the grid. 880px is FlowMasterDetail's own narrow/wide line. */
+@media (min-width: 880px) {
+    .ls-scrim {
+        background: rgba(0, 0, 0, .14);
+    }
+
+    .ls-sheet {
+        left: 50%;
+        right: auto;
+        bottom: calc(var(--dock-h) + 16px);
+        width: fit-content;
+        max-width: calc(100% - 32px);
+        max-height: calc(100% - var(--dock-h) - 64px);
+        transform: translateX(-50%);
+        background: var(--paper);
+        border: 1px solid var(--line-1);
+        border-radius: var(--r-xl);
+        padding: 8px 24px 28px;
+        animation: ls-window-in .2s cubic-bezier(.16, 1, .3, 1) both;
+    }
+
+    .ls-grab {
+        display: none;
+    }
+}
+
+@keyframes ls-window-in {
+    from { opacity: 0; transform: translate(-50%, 12px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ls-sheet {
+        animation: none;
+    }
+}
+
+/* The ✕ sits in the band above the content; the grid itself is unchanged from the page. */
+.ws-shell {
+    display: flex;
+    flex-direction: column;
+    padding-top: 40px;
+}
+
+/* Bottom-anchored, rows read top-down (spec.md → Layout and Rows, #5387/#6264).
+   `margin-top: auto` does the anchoring AND the short-viewport fallback in one: an auto margin
+   resolves to 0 when there is no free space, so a grid too tall to fit lies top-aligned instead
+   of having its first rows pushed above the scroll origin, out of reach. The LAST row — the consumer
+   lenses — therefore sits next to the dock.
+   The track is a fixed 74px, not a stretched 1fr: with 1fr the declared gap is not the rendered
+   one — a 54px tile centred in an ~86px column left ~36px between tiles horizontally against
+   14px vertically, i.e. rows tighter than columns, the inverse of what a tile-with-label needs. */
+.ws-grid {
+    --ws-cols: 4;
+    display: flex;
+    flex-direction: column;
+    row-gap: 44px;
+    /* min(...,100%) — width floor (#6339): below the canon's documented 375px floor the fixed
+       column-count formula can exceed the available viewport, and being clipped by an ancestor's
+       overflow:hidden rather than shrinking. Bounding it costs nothing at any supported width (it
+       never wins there) and lets a narrower device wrap/shrink instead of losing content silently. */
+    width: min(calc(var(--ws-cols) * 74px + (var(--ws-cols) - 1) * 8px), 100%);
+    margin: 0 auto;
+}
+
+/* One explicit row of the owner's sketch (#6264) — no header, no hairline. A row longer than the
+   column count wraps inside itself, with the same 44px between its own lines as between rows, so
+   nothing but a fresh left edge marks where a row starts («без груп»). Left-aligned: a centred orphan
+   row reads as a mistake.
+   align-items: flex-start — NOT the stretch default: a 2-line label (.ws-lbl below) makes its tile
+   taller than its 1-line neighbours in the same wrap line, and stretch would pad every shorter tile to
+   match (#6164). With a plain `wrap` flex-start is top-flush, so every icon sits on the line's top and
+   a second label line only extends its own box downward (the #6188 flex-end swap was a wrap-reverse
+   artefact and went with it). */
+.ws-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    column-gap: 8px;
+    row-gap: 44px;
+}
+
+/* The tile never grows — the column COUNT does (spec.md → Layout). */
+@media (min-width: 600px) {
+    .ws-grid {
+        --ws-cols: 6;
+    }
+}
+
+@media (min-width: 1024px) {
+    .ws-grid {
+        --ws-cols: 8;
+    }
+}
+
+.ws-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 74px;
+    flex: 0 0 74px;
+    text-decoration: none;
+    color: inherit;
+}
+
+/* #6368 (owner: «заливку как у дока, ну и эффект нажатия») — the dock's key language. Hover darkens
+   the ink, as a dock key's label does; press layers --key-press over the plane and sinks the icon
+   (the .ws-sq ::deep svg rules below), while the squircle itself stays put, like the dock's plate. */
+@media (hover: hover) {
+    .ws-tile:hover .ws-lbl {
+        color: var(--sumi);
+    }
+}
+
+.ws-tile:active .ws-sq,
+.ws-tile:focus-visible .ws-sq {
+    background: linear-gradient(var(--key-press), var(--key-press)), var(--dock);
+}
+
+.ws-tile:focus-visible {
+    outline: none;
+}
+
+.ws-tile:focus-visible .ws-sq {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.ws-sq {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    border-radius: 22%;
+    /* At rest: the dock's own plane (#6368). The #6107 ring-only rest answered "a uniform fill reads as
+       current"; the sheet's explicit current state (.is-current below) answers that now. */
+    background: var(--dock);
+    display: grid;
+    place-items: center;
+    transition: background .1s, box-shadow .1s;
+}
+
+/* Count badge (§6a-group, #6138) — the same fixed counted set the Стрічка ring badges
+   (waitlist/host-leases/leased-halls/payments), read via IActiveFeedStore.GetRingCountsAsync. Filled,
+   not the ring's own bare/peek numeral: a tile is never "active" the way a ring cell is, so there is
+   no lit/peek distinction to carry here — this mirrors mockup.html's own ratified sketch instead
+   (--sumi/--paper, not a per-tile colour — the monochrome rule extends to badges too). */
+.ws-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 100px;
+    background: var(--sumi);
+    color: var(--paper);
+    font: 700 9.5px/16px var(--num);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ::deep required: the svg is raw MarkupString (WorkspaceTileIcons.For), so Blazor's CSS-isolation
+   build step never stamps the scope attribute onto it — a plain `.ws-sq svg` rule silently never
+   matches, leaving every icon at the browser default (black fill, no stroke). */
+.ws-sq ::deep svg {
+    width: 32px;
+    height: 32px;
+    stroke: var(--sumi-2);
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform .08s ease, stroke .15s ease;
+}
+
+@media (hover: hover) {
+    .ws-tile:hover .ws-sq ::deep svg {
+        stroke: var(--sumi);
+    }
+}
+
+/* The piano-key sink — the dock's .dk-key:active .dk-inner translate. */
+.ws-tile:active .ws-sq ::deep svg {
+    transform: translateY(1.5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-sq ::deep svg {
+        transition: none;
+    }
+}
+
+/* Up to 2 lines, ellipsis only past that (spec.md → Content → Label, #6164). The 74px track (from
+   .ws-tile, unchanged) is too narrow for a two-word Ukrainian label at this size on ONE line —
+   measured live: Feed.GroupMembershipPlans ("Види абонементів") rendered as "Види абоне…" under the
+   PREVIOUS single-line/nowrap rule this replaces. Widening the track isn't viable (column-gap is
+   only 8px, ~4px/side of slack); wrapping the natural word-space instead costs nothing here, since
+   .ws-grid is a wrap flow with no fixed row height for a second line to violate (unlike AssistRow's
+   fixed-height rows, #5169, whose no-wrap rule this used to reuse). */
+.ws-lbl {
+    font-size: var(--text-xs);
+    color: var(--sumi-2);
+    text-align: center;
+    line-height: 1.25;
+    width: 100%;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* CURRENT — the tile of the page under the sheet (spec → Current tile, #6107's reopened-sheet half).
+   Lit the way the dock lights its current key, in --take — never with the --key-press press tone, so
+   "where I am" and "what my finger is on" stay two different signals. */
+.ws-tile.is-current .ws-sq {
+    box-shadow: inset 0 0 0 1.5px var(--take);
+}
+
+.ws-tile.is-current .ws-sq ::deep svg {
+    stroke: var(--take);
+}
+
+/* Text takes the -ink twin (AA on --paper), as the dock's own lit label does. */
+.ws-tile.is-current .ws-lbl {
+    color: var(--take-ink);
+    font-weight: 600;
+}

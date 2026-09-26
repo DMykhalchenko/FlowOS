@@ -26,7 +26,7 @@ The precondition had no domain to stand on. It was asserted on **two doors** (th
 ## Domain grounding
 
 - **No role precondition.** Any authenticated user without a tenant may open the wizard.
-- Already-provisioned users (a `tenant_id` claim already present) are redirected to the workspace (`/me/workspace`, #6318) — this page cannot be revisited to edit an existing tenant.
+- Already-provisioned users (a `tenant_id` claim already present) are redirected home, to «Актуальне» (`/me/feed`, #6368; the workspace under #6318) — this page cannot be revisited to edit an existing tenant.
 - Completion posts to `/account/complete-host-onboarding`, which is the actual tenant-provisioning boundary (server-side, out of this page's scope).
 
 ## Component inventory
@@ -86,7 +86,7 @@ are exactly the shapes an earlier draft of that guard was blind to. It carries a
 
 | State | Handling |
 |---|---|
-| initial loading | The one remaining guard (already-provisioned → `/me/workspace`, #6318) runs in `OnInitializedAsync` before any step renders, so a host with a studio never sees the wizard flash. It is a redirect to somewhere the user *wants* to be, which is why it may stay silent — unlike the retired role guard, which returned the user to the page they had just left with no explanation. **A refusal must say why; only a fulfilment may be quiet.** |
+| initial loading | The one remaining guard (already-provisioned → `/me/feed`, #6368) runs in `OnInitializedAsync` before any step renders, so a host with a studio never sees the wizard flash. It is a redirect to somewhere the user *wants* to be, which is why it may stay silent — unlike the retired role guard, which returned the user to the page they had just left with no explanation. **A refusal must say why; only a fulfilment may be quiet.** |
 | validation failure | Step 1 has a client-side non-empty gate on Next (disabled button, no message); steps 2–3 have none. |
 | mutation pending | Not implemented — the final "Open my studio" submit has no disabled/loading state during the POST. |
 

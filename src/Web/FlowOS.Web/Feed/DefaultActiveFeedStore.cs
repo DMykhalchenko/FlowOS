@@ -709,7 +709,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 
     // #5839 / DEC-131 — tenantId is the viewer's currently-operated tenant (may be null for a pure
     // student facet); threaded into DiscoveryFeedSource so a viewer following/tracking their own studio
-    // never sees their own class tagged «· гість» (same suppression WorkspaceUpcomingSource got in #5769).
+    // never sees their own class tagged «· гість» (same suppression WorkspaceUpcomingSource got in #5769; that source was removed in #6368).
     private async Task<IReadOnlyList<IEventFeedItem>> FollowedStudiosAsync(PlatformActorId studentId, TenantId? tenantId, DateTimeOffset from, DateTimeOffset to)
         => await _followedStudios.GetAsync(studentId, from, to, CancellationToken.None, viewerTenantId: tenantId).ConfigureAwait(false);
 

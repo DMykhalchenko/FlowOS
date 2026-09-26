@@ -18,7 +18,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #5839 / DEC-131 — WorkspaceUpcomingSource (#5769) was the only caller wired to pass viewerTenantId
+// #5839 / DEC-131 — WorkspaceUpcomingSource (#5769, removed in #6368) was the only caller wired to pass viewerTenantId
 // through DiscoveryFeedSource.GetAsync. FollowedStudiosFeedSource ("Обране"/«Актуальне» tracked legs)
 // and FollowedActorsIntentFeedSource (the tracked-actor leg) reach the same guest-instructor eyebrow
 // marker and were never wired — a host following or tracking into their own studio still saw «· гість»

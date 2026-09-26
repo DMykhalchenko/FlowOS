@@ -34,9 +34,9 @@ namespace FlowOS.Web.Account;
 
 public static class AccountEndpoints
 {
-    // The workspace is the canonical home landing for every facet (page-canon.md §4, owner ruling
-    // #6318, superseding #2230's Стрічка) — sign-in, the returnUrl fallback and Host activation alike.
-    private const string AuthenticatedHome = FacetRoutes.Workspace;
+    // «Актуальне» is the canonical home landing for every facet (page-canon.md §4, owner ruling #6368,
+    // reversing #6318's workspace) — sign-in, the returnUrl fallback and Host activation alike.
+    private const string AuthenticatedHome = FacetRoutes.Feed;
 
     // Mirrors FlowOS.Web.Components.FlowClaimTypes; surfaced in the workspace header.
     internal const string StudioNameClaimType = "studio_name";

@@ -2,7 +2,7 @@ using FlowOS.Web.Components;
 
 namespace FlowOS.Tests.Component;
 
-// #6318 — the workspace is the one home for every facet. Enumerated from the enum rather than listed,
+// #6368 — «Актуальне» is the one home for every facet (it was /me/workspace under #6318, a page #6368 retired). Enumerated from the enum rather than listed,
 // so a facet added later is held to the same rule instead of silently falling outside the test.
 public sealed class FacetRoutesTests
 {
@@ -10,6 +10,6 @@ public sealed class FacetRoutesTests
 
     [Theory]
     [MemberData(nameof(AllFacets))]
-    public void Home_IsTheWorkspace_ForEveryFacet(AppFacet facet)
-        => Assert.Equal("/me/workspace", FacetRoutes.Home(facet));
+    public void Home_IsTheFeed_ForEveryFacet(AppFacet facet)
+        => Assert.Equal("/me/feed", FacetRoutes.Home(facet));
 }

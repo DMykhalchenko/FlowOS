@@ -59,36 +59,34 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Equal("/calendar", brand.GetAttribute("href"));
     }
 
-    // #5335 — Робочий простір replaced Стрічка as the dock's home key; being on /me/feed no longer lights
-    // the dock at all, since Стрічка/Актуальне is now reached as an in-grid tile, not a dock destination.
+    // #6368 — «Меню» replaced «Робочий простір»: it is a button that raises the launcher sheet, so no
+    // route lights it. On the calendar the calendar key is the lit one and «Меню» stays quiet.
     [Fact]
-    public void DockNav_Workspace_Item_Is_Active_When_On_Workspace_Route()
-    {
-        var navigation = Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("me/workspace");
-
-        var cut = RenderShell();
-
-        var workspace = cut.FindAll("a.dk-key")
-            .Single(a => a.GetAttribute("href") == "/me/workspace");
-
-        Assert.Contains("is-on", workspace.GetAttribute("class") ?? string.Empty);
-        Assert.Equal("page", workspace.GetAttribute("aria-current"));
-    }
-
-    [Fact]
-    public void DockNav_Workspace_Item_Is_Not_Active_On_Other_Routes()
+    public void DockNav_Calendar_Item_Is_Active_On_Calendar_Route_And_Menu_Is_Not()
     {
         var navigation = Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo("calendar");
 
         var cut = RenderShell();
 
-        var workspace = cut.FindAll("a.dk-key")
-            .Single(a => a.GetAttribute("href") == "/me/workspace");
+        var calendar = cut.FindAll("a.dk-key").Single(a => a.GetAttribute("href") == "/calendar");
+        Assert.Contains("is-on", calendar.GetAttribute("class") ?? string.Empty);
+        Assert.Equal("page", calendar.GetAttribute("aria-current"));
+        var menu = cut.Find("button.dk-key--menu");
+        Assert.DoesNotContain("is-on", menu.GetAttribute("class") ?? string.Empty);
+        Assert.Null(menu.GetAttribute("aria-current"));
+    }
 
-        Assert.DoesNotContain("is-on", workspace.GetAttribute("class") ?? string.Empty);
-        Assert.NotEqual("page", workspace.GetAttribute("aria-current"));
+    // Актуальне is home again (#6368) but still not a dock key: standing on it lights no key.
+    [Fact]
+    public void DockNav_No_Item_Is_Active_On_The_Feed()
+    {
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("me/feed");
+
+        var cut = RenderShell();
+
+        Assert.Empty(cut.FindAll(".dk-key.is-on"));
     }
 
     [Fact]
@@ -99,8 +97,9 @@ public sealed class MainLayoutTests : FlowOSTestContext
         var dock = cut.Find("nav.dock-wrap");
         Assert.NotNull(dock);
 
-        var items = cut.FindAll("a.dk-key");
-        Assert.Equal(3, items.Count);
+        // Two links (Календар, Профіль) and one button («Меню», #6368).
+        Assert.Equal(3, cut.FindAll(".dk-key").Count);
+        Assert.Equal(2, cut.FindAll("a.dk-key").Count);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell()

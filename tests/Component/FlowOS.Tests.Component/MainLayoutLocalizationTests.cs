@@ -14,9 +14,9 @@ public sealed class MainLayoutLocalizationTests : FlowOSTestContext
     }
 
     [Theory]
-    [InlineData("en", "Workspace", "Calendar")]
-    [InlineData("uk", "Робочий простір", "Календар")]
-    public void NavLabels_RenderInResolvedCulture(string culture, string workspace, string calendar)
+    [InlineData("en", "Menu", "Calendar")]
+    [InlineData("uk", "Меню", "Календар")]
+    public void NavLabels_RenderInResolvedCulture(string culture, string menu, string calendar)
     {
         var original = CultureInfo.CurrentUICulture;
         try
@@ -25,8 +25,8 @@ public sealed class MainLayoutLocalizationTests : FlowOSTestContext
 
             var cut = RenderShell();
 
-            var links = cut.FindAll("a.dk-key").Select(a => a.TextContent.Trim()).ToList();
-            Assert.Contains(links, t => t.Contains(workspace, StringComparison.Ordinal));
+            var links = cut.FindAll(".dk-key").Select(a => a.TextContent.Trim()).ToList();
+            Assert.Contains(links, t => t.Contains(menu, StringComparison.Ordinal));
             Assert.Contains(links, t => t.Contains(calendar, StringComparison.Ordinal));
         }
         finally

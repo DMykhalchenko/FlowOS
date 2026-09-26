@@ -16,10 +16,10 @@ Placement and interaction are design decisions, not side effects of writing HTML
 Before Step 1's rationale, answer a prior question: **what kind of surface is this?** FlowOS has one
 shell (`page-canon.md` §1) that every authenticated screen lives inside — a thin top-bar (system
 controls: role label, logout, language, gear, theme, bell — not section nav) around a content area,
-with a floating nav-dock at the bottom holding exactly three destinations: **Робочий простір ·
-Календар · Профіль** (`page-canon.md` §1 — Workspace is the dock's *home* key since #5335, and
-«Актуальне»/Стрічка is reached from it as an ordinary tile, **not** a dock destination of its own;
-since #6318 signing in, a facet switch and Host activation land on the workspace as well). Almost everything
+with a floating nav-dock at the bottom holding exactly three keys: **Календар · Меню · Профіль**
+(`page-canon.md` §1 — since #6368 «Меню» is not a destination: it raises the launcher sheet, the
+app-launcher grid, over the current page, and «Актуальне»/Стрічка is an ordinary tile in it, **not**
+a dock key; signing in, a facet switch and Host activation land on «Актуальне», `/me/feed`). Almost everything
 you build is one of three archetypes, and naming which one answers most of your placement questions
 before you ask them:
 

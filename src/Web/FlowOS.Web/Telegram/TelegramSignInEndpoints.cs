@@ -289,8 +289,8 @@ internal static class TelegramSignInEndpoints
 
         // #5138 — a freshly registered account has no way to prove itself if this Telegram account is
         // ever lost: no password, no linked Google/Meta. An ordinary returning sign-in already has (or
-        // has already been offered and skipped) a way and goes straight home (the workspace, #6318).
-        return Results.Redirect(row.IsNewAccountRegistration ? "/account/secure-your-account" : FacetRoutes.Workspace);
+        // has already been offered and skipped) a way and goes straight home («Актуальне», #6368).
+        return Results.Redirect(row.IsNewAccountRegistration ? "/account/secure-your-account" : FacetRoutes.Feed);
     }
 
     private static string Base64Url(byte[] bytes) =>

@@ -393,9 +393,9 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
     }
 
     [Theory]
-    [InlineData(AppFacet.Student, "/me/workspace")]
-    [InlineData(AppFacet.Teacher, "/me/workspace")]
-    [InlineData(AppFacet.Host, "/me/workspace")]
+    [InlineData(AppFacet.Student, "/me/feed")]
+    [InlineData(AppFacet.Teacher, "/me/feed")]
+    [InlineData(AppFacet.Host, "/me/feed")]
     public void SwitchingFacet_AlwaysLandsOnThatFacetsOwnHome(AppFacet target, string expectedHome)
     {
         var held = new List<FacetOption>

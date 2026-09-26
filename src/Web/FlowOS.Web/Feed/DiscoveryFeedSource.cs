@@ -43,8 +43,9 @@ internal sealed class DiscoveryFeedSource
         IReadOnlySet<Guid>? studioFilter = null,
         IReadOnlyList<string>? disciplineFilter = null,
         // DEC-131 — the guest-instructor marker (DEC-105/DEC-110) presumes the viewer is the studio's
-        // OUTSIDE audience. A caller whose viewer operates the row's own tenant (WorkspaceUpcomingSource,
-        // #5740) passes its own TenantId claim here so that tenant's rows never render "· гість" for
+        // OUTSIDE audience. A caller whose viewer operates the row's own tenant (the followed-studio and
+        // tracked-actor legs, #5839; first wired for the workspace upcoming widget, #5740, removed in
+        // #6368) passes its own TenantId claim here so that tenant's rows never render "· гість" for
         // their own operator — DiscoveryFeedSource's other callers pass none and are unaffected.
         TenantId? viewerTenantId = null)
     {
@@ -186,12 +187,12 @@ public sealed record DiscoverySlotFeedItemDto(
     string? InstructorAvatarRef,
     string? Place = null,
     bool IsGuest = false,
-    // #5794 — batch-filled by WorkspaceUpcomingSource after this source returns (same shape as
-    // DefaultActiveFeedStore.EnrichBookedCountsAsync); every other caller of DiscoveryFeedSource leaves
-    // this null and FlowCard falls back to the total-only "N місць" reading.
+    // #5794 — was batch-filled by the workspace upcoming widget's source, removed with the widget in
+    // #6368; no caller fills it now, so FlowCard falls back to the total-only "N місць" reading. Kept
+    // because IEventFeedItem carries the member for every row kind.
     int? CapacityBooked = null,
-    // #6351 — who teaches the slot, so WorkspaceUpcomingSource can keep one row per teacher. Null when
-    // the slot names no instructor.
+    // #6351 — who teaches the slot. Added for the workspace upcoming widget's one-row-per-teacher rule
+    // (widget removed in #6368). Null when the slot names no instructor.
     Guid? InstructorActorId = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;

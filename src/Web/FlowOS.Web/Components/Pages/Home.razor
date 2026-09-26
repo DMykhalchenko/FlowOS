@@ -371,9 +371,9 @@
         if (state.User.Identity?.IsAuthenticated == true)
         {
             _redirecting = true;
-            // Everyone lands on the workspace (#6318, page-canon §4) — it renders per active facet, so
-            // role-specific surfaces are tiles there, never a separate landing.
-            Navigation.NavigateTo(FacetRoutes.Workspace);
+            // Everyone lands on «Актуальне» (#6368, page-canon §4) — it is role-scoped to the active
+            // facet, and every other destination is a tile in the dock's «Меню» sheet.
+            Navigation.NavigateTo(FacetRoutes.Feed);
         }
     }
 }

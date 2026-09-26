@@ -6,17 +6,17 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // Guard for #5347: WorkspaceTileIcons.For() injects each tile's icon as raw MarkupString (a literal
-// <svg>…</svg> string), so Blazor CSS isolation never stamps WorkspacePage's b-* scope onto it — a bare
+// <svg>…</svg> string), so Blazor CSS isolation never stamps LauncherSheet's b-* scope onto it (WorkspacePage's, before #6368) — a bare
 // `.ws-sq svg { … }` compiles to `.ws-sq svg[b-…]` and matches NOTHING, leaving every tile icon at the
 // browser default (fill: black, stroke: none) instead of the spec's line-glyph treatment
 // (docs/ui/pages/workspace/spec.md — Layout). bUnit has no layout engine, so this asserts the committed
 // CSS keeps the ::deep form (mirrors FlowUploadCssGuardTests for the same class of defect, #2821).
-public sealed class WorkspaceIconCssGuardTests
+public sealed class LauncherSheetIconCssGuardTests
 {
     [Fact]
-    public void WorkspacePage_StylesTileIcon_ViaDeep()
+    public void LauncherSheet_StylesTileIcon_ViaDeep()
     {
-        var css = ReadWorkspaceCss();
+        var css = ReadLauncherCss();
 
         // The style rule must scope the ANCESTOR (.ws-sq) via ::deep, not the svg itself.
         var deepRule = Regex.Match(
@@ -24,7 +24,7 @@ public sealed class WorkspaceIconCssGuardTests
             @"\.ws-sq\s*::deep\s*svg\s*\{(?<body>[^}]*)\}",
             RegexOptions.Singleline);
         Assert.True(deepRule.Success,
-            "WorkspacePage.razor.css must style tile icons through a `.ws-sq ::deep svg` rule — a bare " +
+            "LauncherSheet.razor.css must style tile icons through a `.ws-sq ::deep svg` rule — a bare " +
             "scoped `.ws-sq svg {}` never reaches the MarkupString-injected <svg> (#5347/#2821).");
 
         var body = deepRule.Groups["body"].Value;
@@ -33,25 +33,25 @@ public sealed class WorkspaceIconCssGuardTests
     }
 
     [Fact]
-    public void WorkspacePage_HasNoBareUnscopedSvgRule()
+    public void LauncherSheet_HasNoBareUnscopedSvgRule()
     {
         // Strip comments first — the explanatory comment above the rule legitimately spells out the
         // broken `.ws-sq svg {…}` form, and the guard must inspect real rules, not prose about them.
-        var css = Regex.Replace(ReadWorkspaceCss(), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        var css = Regex.Replace(ReadLauncherCss(), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         // A bare `.ws-sq svg {` (not preceded by `::deep `) is the broken form that compiled to
         // `.ws-sq svg[b-…]` and matched nothing.
         var bare = Regex.Match(css, @"\.ws-sq\s+(?<!::deep\s)svg\s*\{", RegexOptions.Singleline);
         Assert.False(bare.Success,
-            "A bare `.ws-sq svg {` rule is scoped to WorkspacePage and cannot reach the MarkupString-" +
+            "A bare `.ws-sq svg {` rule is scoped to LauncherSheet and cannot reach the MarkupString-" +
             "injected icon. Use `.ws-sq ::deep svg` instead (#5347).");
     }
 
-    private static string ReadWorkspaceCss()
+    private static string ReadLauncherCss()
     {
         var path = Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "WorkspacePage.razor.css");
-        Assert.True(File.Exists(path), $"WorkspacePage.razor.css not found at {path}");
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor.css");
+        Assert.True(File.Exists(path), $"LauncherSheet.razor.css not found at {path}");
         return File.ReadAllText(path);
     }
 

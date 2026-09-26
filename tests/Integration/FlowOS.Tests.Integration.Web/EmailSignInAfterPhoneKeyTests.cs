@@ -53,12 +53,12 @@ public sealed class EmailSignInAfterPhoneKeyTests : IClassFixture<AccountKeyWebF
 
         var response = await PostLoginAsync(email, Password);
 
-        // Exactly "/me/workspace" (AccountEndpoints.AuthenticatedHome, #6318), not merely "doesn't say error=" —
+        // Exactly "/me/feed" (AccountEndpoints.AuthenticatedHome, #6368), not merely "doesn't say error=" —
         // a converted-400 redirect to "/error/400" would ALSO have satisfied a "doesn't contain
         // error=" check (there is no "=" in that path), which is exactly how flowos-ops#1829's
         // [FromForm] defect went unnoticed here: this test was passing for the wrong reason.
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/me/workspace", response.Headers.Location?.OriginalString);
+        Assert.Equal("/me/feed", response.Headers.Location?.OriginalString);
     }
 
     // The phone is still a valid door — a person who happens to type it must not be locked out either.
@@ -71,7 +71,7 @@ public sealed class EmailSignInAfterPhoneKeyTests : IClassFixture<AccountKeyWebF
         var response = await PostLoginAsync(key.Value, Password);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/me/workspace", response.Headers.Location?.OriginalString);
+        Assert.Equal("/me/feed", response.Headers.Location?.OriginalString);
     }
 
     // Control: an email nobody registered must not resolve to an account, and the AccountPhoneKey

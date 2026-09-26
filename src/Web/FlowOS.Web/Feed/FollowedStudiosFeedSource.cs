@@ -34,7 +34,7 @@ internal sealed class FollowedStudiosFeedSource
         // #5839 / DEC-131 — a host who follows their own studio otherwise sees their own class tagged
         // «· гість» in «Обране»; pass the viewer's currently-operated tenant through so
         // DiscoveryFeedSource can suppress the guest-instructor marker for that row, same as
-        // WorkspaceUpcomingSource (#5769).
+        // WorkspaceUpcomingSource (#5769, removed in #6368).
         TenantId? viewerTenantId = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
