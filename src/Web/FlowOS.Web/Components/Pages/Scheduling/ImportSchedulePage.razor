@@ -242,7 +242,7 @@
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private const string SlotsFeedHref = "/me/feed?group=slots";
+    private const string SlotsFeedHref = "/me/feed?group=studio&view=all";
     private const long MaxCsvBytes = 1 * 1024 * 1024;
 
     private enum ImportStep { Paste, Review, Result }

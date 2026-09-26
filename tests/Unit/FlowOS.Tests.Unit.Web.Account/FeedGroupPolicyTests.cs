@@ -65,12 +65,13 @@ public sealed class FeedGroupPolicyTests
         // #5243 +1 «Шляхи» — inserted directly after «Зміст» in TeacherRankOrder (its nearest neighbour by
         // subject), which is a WORSE rank than «Заняття»'s other cells but still better than the appended
         // «Оренда залів», so within «Графік» it lands here, last before «Оренда залів».
-        Assert.Equal(16, groups.Count);
+        // #6269 −1 «Заняття» (folded into «Розклад» as «Чернетки»/«Усі», §6a-subview), 16 → 15.
+        Assert.Equal(15, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId,
-                FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.SlotsId,
+                FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId,
                 FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.LeasedHallsId,
                 FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId,
                 FeedGroupPolicy.CollaborationRequestsId,
@@ -131,10 +132,11 @@ public sealed class FeedGroupPolicyTests
         Assert.DoesNotContain(FeedGroupPolicy.CollaborationRequestsId, ids);
         // #5243 +1 «Шляхи» — inserted directly after «Сторінки» in HostRankOrder (its nearest neighbour
         // by subject), one place before «Оренда» (FeedGroupOrderTests pins the same insertion).
-        Assert.Equal(16, groups.Count);
+        // #6269 −1 «Заняття» (folded into «Розклад» as «Чернетки»/«Усі», §6a-subview), 16 → 15.
+        Assert.Equal(15, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.SlotsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
+                FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
                 FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.HostLeasesId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId,
@@ -190,7 +192,8 @@ public sealed class FeedGroupPolicyTests
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.WaitlistId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.OrdersId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.MembershipsId);
-        Assert.Single(groups, g => g.Id == FeedGroupPolicy.SlotsId);
+        // #6269 — «Заняття» is no longer a cell: its statuses are sub-views of «Розклад» on both facets.
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.SlotsId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.BookingsId);
     }
 
@@ -217,8 +220,9 @@ public sealed class FeedGroupPolicyTests
         // Student facet only, and this combination also carries Teacher+Host, so neither is added:
         // back down to 24.
         // #6267 folds «Види абонементів» into «Абонементи» as a sub-view (§6a-subview), 24 → 23.
-        Assert.Equal(23, ids.Count);
-        Assert.Equal(23, ids.Distinct().Count());
+        // #6269 folds «Заняття» into both «Розклад» cells as sub-views, 23 → 22.
+        Assert.Equal(22, ids.Count);
+        Assert.Equal(22, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
 
@@ -266,4 +270,30 @@ public sealed class FeedGroupPolicyTests
     // FeedGroupPolicyProGatedIdsGuardTests (tests/Architecture), which reads the store's source instead of
     // repeating the same literal set here. A copy of that literal in this file would be a tautology against
     // ProGatedIds itself, not a check against the store — exactly the gap #4329's review caught.
+
+    // #6269 — «Заняття» folds into both «Розклад» cells as «Відкриті · Чернетки · Усі» (owner ruling
+    // 2026-09-26): «Відкриті» keeps the parent's own role, the two status views are the retired cell's Slots.
+    [Theory]
+    [InlineData(FlowOSRoles.Host, FeedGroupPolicy.StudioId, FeedRole.Host)]
+    [InlineData(FlowOSRoles.Teacher, FeedGroupPolicy.ScheduleId, FeedRole.Teacher)]
+    public void Resolve_Rozklad_CarriesTheClassSubViews(string role, string cellId, FeedRole openRole)
+    {
+        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, role]), g => g.Id == cellId);
+
+        Assert.NotNull(cell.SubViews);
+        Assert.Equal([FeedGroupPolicy.ViewOpen, FeedGroupPolicy.ViewDrafts, FeedGroupPolicy.ViewAll], cell.SubViews!.Select(v => v.ViewId));
+        Assert.Equal([openRole, FeedRole.Slots, FeedRole.Slots], cell.SubViews!.Select(v => v.Role));
+        Assert.All(cell.SubViews!, v => Assert.Equal(cellId, v.Id));
+    }
+
+    // The retired id resolves to the Host's «Розклад» first and the Teacher's second; FeedPage takes the first
+    // one the actor reaches, and the preferred one is what ResolveAlias names.
+    [Fact]
+    public void ResolveAlias_Slots_NamesBothRozkladCells_HostFirst()
+    {
+        Assert.Equal(
+            [(FeedGroupPolicy.StudioId, FeedGroupPolicy.ViewAll), (FeedGroupPolicy.ScheduleId, FeedGroupPolicy.ViewAll)],
+            FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.SlotsId, null));
+        Assert.Equal((FeedGroupPolicy.StudioId, FeedGroupPolicy.ViewAll), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.SlotsId, null));
+    }
 }

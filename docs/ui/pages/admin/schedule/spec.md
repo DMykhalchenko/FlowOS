@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/schedule` — **a redirect, not a screen**. The create/edit forms (`/admin/schedule/new`, `/admin/schedule/{SlotId:guid}/edit`) are unchanged (page-canon §6). |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Schedule/ScheduleListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=slots`) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Schedule/ScheduleListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=studio&view=all` since #6269 — the «Усі» sub-view of the Host «Розклад» cell; the older `?group=slots` form still resolves through `FeedGroupPolicy`'s permanent per-facet alias) |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
 | **Archetype** | none — the surface is a **feed cell**, not a page |

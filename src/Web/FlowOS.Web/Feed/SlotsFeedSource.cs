@@ -11,10 +11,10 @@ using Microsoft.Extensions.Localization;
 namespace FlowOS.Web.Feed;
 
 // «Заняття» (#2532, epic #2473) — every class of the studio, ANY status, replacing the retired
-// /admin/schedule list. This is not a re-projection of an existing view: the studio's «Студія» cell shows
+// /admin/schedule list. This is not a re-projection of an existing view: the studio's «Розклад» cell shows
 // only booking-open slots that have an instructor, so a DRAFT class is invisible in the feed entirely.
-// Folding the admin list away without this cell would have left the studio blind to the classes it has not
-// opened yet.
+// Folding the admin list away without this source would have left the studio blind to the classes it has
+// not opened yet. Since #6269 it feeds the «Чернетки» (draftsOnly) and «Усі» sub-views of «Розклад».
 internal sealed class SlotsFeedSource
 {
     private readonly IScheduleAdminClient _schedule;
@@ -29,10 +29,12 @@ internal sealed class SlotsFeedSource
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
-        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken, bool draftsOnly = false)
     {
         var slots = await _schedule
             .GetSlotsInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
+        if (draftsOnly)
+            slots = [.. slots.Where(s => s.Status == nameof(ScheduleSlotStatus.Draft))];
 
         var faces = await _personAvatar
             .GetManyAsync(

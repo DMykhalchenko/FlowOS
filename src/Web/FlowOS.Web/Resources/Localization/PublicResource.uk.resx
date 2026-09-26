@@ -1582,7 +1582,7 @@
     <value>Розклад</value>
   </data>
   <data name="Feed.GroupStudio" xml:space="preserve">
-    <value>Студія</value>
+    <value>Розклад</value>
   </data>
   <data name="Feed.GroupSpaces" xml:space="preserve">
     <value>Простори</value>
@@ -4296,6 +4296,15 @@
   </data>
   <data name="Feed.ViewMembershipsIssued" xml:space="preserve">
     <value>Видані</value>
+  </data>
+  <data name="Feed.ViewClassesOpen" xml:space="preserve">
+    <value>Відкриті</value>
+  </data>
+  <data name="Feed.ViewClassesDrafts" xml:space="preserve">
+    <value>Чернетки</value>
+  </data>
+  <data name="Feed.ViewClassesAll" xml:space="preserve">
+    <value>Усі</value>
   </data>
   <data name="Feed.ViewMembershipPlans" xml:space="preserve">
     <value>Види</value>

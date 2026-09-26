@@ -52,7 +52,8 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         // now student-facet-only).
         // #6267 folded «Види абонементів» into «Абонементи» as a sub-view (§6a-subview): 19 → 18, no tile.
         var hrefs = TileHrefs(cut);
-        Assert.Equal(18, hrefs.Count);
+        // #6269 folded «Заняття» into «Розклад» (§6a-subview): 18 → 17.
+        Assert.Equal(17, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
@@ -75,7 +76,8 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         // student-facet-only).
         // #6267 folded «Види абонементів» into «Абонементи» as a sub-view (§6a-subview): 19 → 18, no tile.
         var hrefs = TileHrefs(cut);
-        Assert.Equal(18, hrefs.Count);
+        // #6269 folded «Заняття» into «Розклад» (§6a-subview): 18 → 17.
+        Assert.Equal(17, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
         Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
@@ -141,7 +143,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         Assert.Equal(3, rows.Count);
         Assert.Equal(
-            [FeedGroupPolicy.StudioId, FeedGroupPolicy.SlotsId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ClientsId,
+            [FeedGroupPolicy.StudioId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ClientsId,
              FeedGroupPolicy.BookingsId, FeedGroupPolicy.WaitlistId],
             rows[0]);
         Assert.Equal(
@@ -163,7 +165,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         // #6267 folded «Види абонементів» into «Абонементи» (§6a-subview): 19 → 18, and it is no cell at all
         // now. «Навч. шляхи» is still an unnamed Host cell until #6270 moves it to Teacher only.
-        Assert.Equal(18, rows.Sum(r => r.Length));
+        Assert.Equal(17, rows.Sum(r => r.Length));
         Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
         Assert.Contains(FeedGroupPolicy.LearningPathsId, rows[1]);
     }
@@ -178,7 +180,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         Assert.Equal(FeedGroupPolicy.ScheduleId, rows[0][0]);
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
-        Assert.Equal(18, rows.Sum(r => r.Length));
+        Assert.Equal(17, rows.Sum(r => r.Length));
     }
 
     [Fact]
@@ -322,7 +324,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         // The second run resolves Teacher (isStudent = false) and — never touching
         // Upcoming.GetAsync — completes synchronously: still only the one call recorded above.
-        cut.WaitForAssertion(() => Assert.Equal(18, TileHrefs(cut).Count), Liveness);
+        cut.WaitForAssertion(() => Assert.Equal(17, TileHrefs(cut).Count), Liveness);
         Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Equal(1, gated.CallCount);
 
@@ -331,7 +333,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         await cut.InvokeAsync(() => gated.Complete([Slot("Хатха")]));
 
         Assert.Empty(cut.FindAll("section.ws-up"));
-        Assert.Equal(18, TileHrefs(cut).Count);
+        Assert.Equal(17, TileHrefs(cut).Count);
     }
 
     private static DiscoverySlotFeedItemDto Slot(string title) => new(
