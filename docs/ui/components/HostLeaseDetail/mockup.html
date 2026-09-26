@@ -40,6 +40,15 @@
   .lr .rt{color:var(--sumi-3);font-variant-numeric:tabular-nums}
   .lr .sub2{display:block;font-size:12px;color:var(--sumi-3)}
   .sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3);margin:20px 0 2px}
+  .focus a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line-1)}
+  .cls{display:flex;gap:10px;align-items:center;min-height:48px;padding:8px 0;border-top:1px solid var(--line);
+    font-size:14px;color:var(--sumi-2);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit}
+  .cls .tx{flex:1;display:flex;flex-direction:column}
+  .cls .ttl{color:var(--sumi)}
+  .cls .when{font-size:12px;color:var(--sumi-3)}
+  .cls .rt{color:var(--sumi-3);font-variant-numeric:tabular-nums;text-align:right}
+  .cls .go{color:var(--sumi-3)}
+  .more{margin-top:4px;min-height:44px;background:none;border:0;color:var(--sumi-2);font:inherit;font-size:14px;padding:0}
   .dock{margin:auto -16px 0;padding:12px 16px;border-top:1px solid var(--line-1);display:flex;gap:10px}
   .key{min-height:48px;flex:1;border-radius:10px;border:1px solid var(--line-1);background:transparent;
     color:var(--sumi);font-size:15px;font-weight:600}
@@ -132,6 +141,58 @@
     <div class="dock">
       <button class="key">Назад</button>
       <button class="key primary">Завершити</button>
+    </div>
+  </div>
+</div>
+
+<div class="frame">
+  <p class="cap">5 · landlord · Active, paid (#6328) — the name opens /p/{slug}; each class row opens the class (sheet REPLACED, #6314); its charge rides the row, not a second target</p>
+  <div class="sheet">
+    <div class="ctx">Великий зал</div>
+    <div class="focus"><a href="#">Олена Кравець</a></div>
+    <div class="sub">1 – 30 вересня 2026</div>
+    <div class="rows">
+      <div class="lr"><span class="tx">Ціна</span><span class="rt">600,00 ₴ за заняття</span></div>
+      <div class="lr"><span class="tx">Запропоновано</span><span class="rt">28.08.2026</span></div>
+      <div class="lr"><span class="tx">Прийнято</span><span class="rt">29.08.2026</span></div>
+    </div>
+    <div class="sec">Використання</div>
+    <div class="rows" style="margin-top:0">
+      <div class="lr"><span class="tx">Занять за дозволом</span><span class="rt">7</span></div>
+      <div class="lr"><span class="tx">Нараховано</span><span class="rt">4 200,00 ₴</span></div>
+      <div class="lr"><span class="tx">Сплачено</span><span class="rt">3 000,00 ₴</span></div>
+      <div class="lr"><span class="tx">Очікує оплати</span><span class="rt">1 200,00 ₴</span></div>
+    </div>
+    <div class="sec">Заняття за дозволом</div>
+    <button class="cls"><span class="ic">▦</span><span class="tx"><span class="ttl">Хатха-йога</span><span class="when">вівторок, 2 вересня · 600,00 ₴ · сплачено</span></span><span class="rt">18:00</span><span class="go">›</span></button>
+    <button class="cls"><span class="ic">▦</span><span class="tx"><span class="ttl">Хатха-йога</span><span class="when">четвер, 4 вересня · 600,00 ₴ · сплачено</span></span><span class="rt">18:00</span><span class="go">›</span></button>
+    <button class="cls"><span class="ic">▦</span><span class="tx"><span class="ttl">Інь-йога</span><span class="when">субота, 6 вересня · 600,00 ₴ · сплачено</span></span><span class="rt">10:00</span><span class="go">›</span></button>
+    <button class="cls"><span class="ic">▦</span><span class="tx"><span class="ttl">Хатха-йога</span><span class="when">вівторок, 9 вересня · 600,00 ₴ · сплачено</span></span><span class="rt">18:00</span><span class="go">›</span></button>
+    <button class="cls"><span class="ic">▦</span><span class="tx"><span class="ttl">Хатха-йога</span><span class="when">четвер, 11 вересня · 600,00 ₴ · очікує оплати</span></span><span class="rt">18:00</span><span class="go">›</span></button>
+    <button class="more">ще 2</button>
+    <div class="dock">
+      <button class="key">Назад</button>
+      <button class="key primary">Завершити</button>
+    </div>
+  </div>
+</div>
+
+<div class="frame dark">
+  <p class="cap">6 · dark · grantee · Active, FREE (#6328) — the studio opens /s/{slug}; no use block (no charges by design), so the classes list is the only record of use</p>
+  <div class="sheet">
+    <div class="ctx">вся студія</div>
+    <div class="focus"><a href="#">Студія Лотос</a></div>
+    <div class="sub">1 серпня – 31 грудня 2026</div>
+    <div class="rows">
+      <div class="lr"><span class="tx">Ціна</span><span class="rt">безкоштовно</span></div>
+      <div class="lr"><span class="tx">Запропоновано</span><span class="rt">28.07.2026</span></div>
+      <div class="lr"><span class="tx">Прийнято</span><span class="rt">01.08.2026</span></div>
+    </div>
+    <div class="sec">Заняття за дозволом</div>
+    <button class="cls"><span class="ic">▦</span><span class="tx"><span class="ttl">Пілатес</span><span class="when">понеділок, 4 серпня</span></span><span class="rt">09:00</span><span class="go">›</span></button>
+    <button class="cls"><span class="ic">▦</span><span class="tx"><span class="ttl">Пілатес</span><span class="when">понеділок, 11 серпня</span></span><span class="rt">09:00</span><span class="go">›</span></button>
+    <div class="dock">
+      <button class="key">Назад</button>
     </div>
   </div>
 </div>

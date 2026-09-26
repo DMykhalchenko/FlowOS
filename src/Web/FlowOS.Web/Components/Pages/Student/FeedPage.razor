@@ -1311,6 +1311,7 @@
                 <HostLeaseDetail Lease="hostLease.Lease" NowUtc="hostLease.NowUtc"
                                  StudioTenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                  OnResolved="HostLeaseResolvedAsync"
+                                 OnOpenClass="OpenClassFromDetail"
                                  OnClose="ClearSelection" />
             }
             else if (_selectedLeasedHall is { } leasedHall)
@@ -1324,6 +1325,7 @@
                                  Side="HostLeaseSide.Grantee"
                                  GranteeActorId="@(_actorId?.Value)"
                                  OnResolved="LeasedHallResolvedAsync"
+                                 OnOpenClass="OpenClassFromDetail"
                                  OnClose="ClearSelection" />
             }
             else if (_selectedCollaborationRequest is { } collaborationRequest)
@@ -1379,7 +1381,7 @@
                 <BookingDetail Booking="bookingItem.Booking" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                ContextLine="@bookingItem.ContextLine" ClassTitle="@bookingItem.ClassTitle"
                                OnCancelled="BookingCancelled" OnClose="ClearSelection"
-                               OnOpenClass="OpenClassFromBooking"
+                               OnOpenClass="OpenClassFromDetail"
                                ShowClientCard="@IsOwnStudioBooking(bookingItem)"
                                OnOpenClient="@(() => OpenClientFromBooking(bookingItem))" />
             }
@@ -2601,10 +2603,10 @@
         return MarkOpenedReadAsync(item.Booking.BookingId);
     }
 
-    // #6314 — the booking sheet's class and client rows. Each REPLACES the sheet rather than stacking on it
-    // (family law: a detail never opens a sheet of its own), exactly as tapping that row in its own cell
-    // would — so «Назад» from there returns to the list.
-    private void OpenClassFromBooking(Guid slotId)
+    // #6314 — the booking sheet's class and client rows; #6328 — the lease sheet's class rows, on either side.
+    // Each REPLACES the sheet rather than stacking on it (family law: a detail never opens a sheet of its
+    // own), exactly as tapping that row in its own cell would — so «Назад» from there returns to the list.
+    private void OpenClassFromDetail(Guid slotId)
     {
         ClearSelection();
         _selectedSlot = slotId;

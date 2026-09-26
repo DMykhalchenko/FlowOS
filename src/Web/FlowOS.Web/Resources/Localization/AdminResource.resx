@@ -4780,6 +4780,24 @@
   <data name="HostLease.UseLoadFailed" xml:space="preserve">
     <value>Could not load the use</value>
   </data>
+  <data name="HostLease.ClassesHeading" xml:space="preserve">
+    <value>Classes under this lease</value>
+  </data>
+  <data name="HostLease.ClassesLoadFailed" xml:space="preserve">
+    <value>Could not load the classes</value>
+  </data>
+  <data name="HostLease.ClassesMore" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="HostLease.ClassCharge.Settled" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="HostLease.ClassCharge.Due" xml:space="preserve">
+    <value>awaiting payment</value>
+  </data>
+  <data name="HostLease.ClassCharge.Waived" xml:space="preserve">
+    <value>waived</value>
+  </data>
   <data name="HostLeases.PageTitle" xml:space="preserve">
     <value>Hall leases</value>
   </data>

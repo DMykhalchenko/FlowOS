@@ -4,8 +4,11 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
+using FlowOS.Modules.Leasing.Domain.RentCharges;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,6 +70,11 @@ public interface IHostLeaseClient
     Task<HostLeaseDto> WithdrawAsync(TenantId studioTenantId, HostLeaseId id, CancellationToken cancellationToken);
 
     Task<HostLeaseDto> EndAsync(TenantId studioTenantId, HostLeaseId id, string reasonCode, CancellationToken cancellationToken);
+
+    // #6328 — the classes the grant was used for, each with the rent charge raised for it (none on a free
+    // lease, DEC-096). Keyed on the lease's own row: its tenant, grantee, hall and window are the whole
+    // selection (GetLeasedSlotsInWindowQuery), since a slot records no lease id.
+    Task<IReadOnlyList<LeaseClassDto>> GetClassesAsync(HostLeaseDto lease, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope rather than
@@ -86,11 +94,11 @@ public sealed class HostLeaseClient : IHostLeaseClient
         if (rows.Count == 0) return [];
 
         var halls = await ResolveHallNamesAsync(scope.ServiceProvider, studioTenantId, cancellationToken).ConfigureAwait(false);
-        var granteeNames = await ResolveGranteeNamesAsync(
+        var grantees = await ResolveGranteesAsync(
             scope.ServiceProvider, rows.Select(r => r.GranteeActorId).Distinct(), cancellationToken).ConfigureAwait(false);
 
         return rows
-            .Select(r => ToDto(r, studioName: string.Empty, granteeNames.GetValueOrDefault(r.GranteeActorId.Value), HallName(halls, r.HallId)))
+            .Select(r => ToLandlordDto(r, grantees, HallName(halls, r.HallId)))
             .ToList();
     }
 
@@ -112,12 +120,11 @@ public sealed class HostLeaseClient : IHostLeaseClient
         // Studio names batch-resolved once per distinct tenant, mirroring
         // RentChargeClient.GetForPractitionerAsync / CollaborationClient (#1911).
         var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
-        var studioNames = new Dictionary<Guid, string>();
+        var studios = new Dictionary<Guid, Tenant?>();
         var hallsByTenant = new Dictionary<Guid, IReadOnlyDictionary<Guid, string>>();
         foreach (var tenantId in rows.Select(r => r.TenantId).Distinct())
         {
-            var tenant = await tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
-            studioNames[tenantId.Value] = tenant?.Name ?? string.Empty;
+            studios[tenantId.Value] = await tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
             // A hall belongs to the studio that owns it, so the lookup is per tenant — a grantee's rows
             // span venues, and one flat hall dictionary would resolve a hall id against the wrong studio.
@@ -126,11 +133,7 @@ public sealed class HostLeaseClient : IHostLeaseClient
         }
 
         return rows
-            .Select(r => ToDto(
-                r,
-                studioNames.GetValueOrDefault(r.TenantId.Value),
-                granteeName: string.Empty,
-                HallName(hallsByTenant[r.TenantId.Value], r.HallId)))
+            .Select(r => ToGranteeDto(r, studios[r.TenantId.Value], HallName(hallsByTenant[r.TenantId.Value], r.HallId)))
             .ToList();
     }
 
@@ -154,11 +157,11 @@ public sealed class HostLeaseClient : IHostLeaseClient
         var active = rows.Where(c => c.Status == CollaborationStatus.Active).ToList();
         if (active.Count == 0) return [];
 
-        var names = await ResolveGranteeNamesAsync(
+        var grantees = await ResolveGranteesAsync(
             scope.ServiceProvider, active.Select(c => c.PractitionerActorId).Distinct(), cancellationToken).ConfigureAwait(false);
 
         return active
-            .Select(c => new LeaseCandidate(c.PractitionerActorId.Value, names.GetValueOrDefault(c.PractitionerActorId.Value) ?? string.Empty))
+            .Select(c => new LeaseCandidate(c.PractitionerActorId.Value, grantees.GetValueOrDefault(c.PractitionerActorId.Value).Name ?? string.Empty))
             .OrderBy(c => c.DisplayName, StringComparer.CurrentCulture)
             .ToList();
     }
@@ -211,6 +214,35 @@ public sealed class HostLeaseClient : IHostLeaseClient
         return await ReadBackAsync(scope.ServiceProvider, studioTenantId, id, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<LeaseClassDto>> GetClassesAsync(HostLeaseDto lease, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var landlord = new TenantId(lease.StudioTenantId);
+        var slots = await scope.ServiceProvider.GetRequiredService<GetLeasedSlotsInWindowQueryHandler>()
+            .HandleAsync(
+                new GetLeasedSlotsInWindowQuery(
+                    landlord, new PlatformActorId(lease.GranteeActorId), lease.HallId, lease.EffectiveFromUtc, lease.EffectiveToUtc),
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (slots.Count == 0) return [];
+
+        // Matched by the ref the rent handler itself MINTED for a slot (OccurrenceRef.ForSlot), never by
+        // parsing a charge's opaque ref back into a slot id — Leasing keeps that string opaque (DEC-096).
+        // A cancelled charge belongs to a cancelled class, which the slot read has already left out.
+        var charges = await scope.ServiceProvider.GetRequiredService<IRentChargeRepository>()
+            .ListForLeaseAsync(landlord, HostLeaseId.From(lease.Id), cancellationToken)
+            .ConfigureAwait(false);
+        var byOccurrence = charges
+            .Where(c => c.Status != RentChargeStatus.Cancelled)
+            .ToDictionary(c => c.OccurrenceRef, StringComparer.Ordinal);
+
+        return slots
+            .Select(s => byOccurrence.TryGetValue(OccurrenceRef.ForSlot(s.Id), out var charge)
+                ? new LeaseClassDto(s.Id, s.Title, s.StartUtc, charge.AmountKopecks, charge.Status.ToString())
+                : new LeaseClassDto(s.Id, s.Title, s.StartUtc, ChargeKopecks: null, ChargeStatus: null))
+            .ToList();
+    }
+
     // The landlord's side, so the grantee's name and the hall's are resolved the same way the list does —
     // the caller re-renders this row in place and must not lose the two names it was already showing.
     private static async Task<HostLeaseDto> ReadBackAsync(
@@ -221,9 +253,9 @@ public sealed class HostLeaseClient : IHostLeaseClient
             ?? throw new InvalidOperationException("host_lease.not_found");
 
         var halls = await ResolveHallNamesAsync(services, studioTenantId, cancellationToken).ConfigureAwait(false);
-        var names = await ResolveGranteeNamesAsync(services, [lease.GranteeActorId], cancellationToken).ConfigureAwait(false);
+        var grantees = await ResolveGranteesAsync(services, [lease.GranteeActorId], cancellationToken).ConfigureAwait(false);
 
-        return ToDto(lease, studioName: string.Empty, names.GetValueOrDefault(lease.GranteeActorId.Value), HallName(halls, lease.HallId));
+        return ToLandlordDto(lease, grantees, HallName(halls, lease.HallId));
     }
 
     // The grantee's side of the same read-back: the studio's name and the hall's, never the grantee's
@@ -239,7 +271,7 @@ public sealed class HostLeaseClient : IHostLeaseClient
         var tenant = await tenants.FindAsync(studioTenantId, cancellationToken).ConfigureAwait(false);
         var halls = await ResolveHallNamesAsync(services, studioTenantId, cancellationToken).ConfigureAwait(false);
 
-        return ToDto(lease, tenant?.Name, granteeName: string.Empty, HallName(halls, lease.HallId));
+        return ToGranteeDto(lease, tenant, HallName(halls, lease.HallId));
     }
 
     private static async Task<IReadOnlyDictionary<Guid, string>> ResolveHallNamesAsync(
@@ -250,21 +282,30 @@ public sealed class HostLeaseClient : IHostLeaseClient
         return rows.ToDictionary(h => h.Id, h => h.Name);
     }
 
-    private static async Task<Dictionary<Guid, string?>> ResolveGranteeNamesAsync(
+    // A grantee's name and — #6328 — the slug of their public page, the two values the landlord's sheet renders
+    // and nothing more: a studio resolving a THIRD PARTY's identity has no business reading that person's bio,
+    // gallery or location (#4642), so only public fields leave this method. The slug is gated as `/p/{Slug}`
+    // itself gates it (GetPublicProfileBySlugQuery: Active only, the EventDetailClient #4801 precedent), so the
+    // sheet never links to a page that would refuse its reader.
+    private static async Task<Dictionary<Guid, (string? Name, string? Slug)>> ResolveGranteesAsync(
         IServiceProvider services, IEnumerable<PlatformActorId> actorIds, CancellationToken cancellationToken)
     {
-        // The display-name-only query (#4642), not GetOwnPractitionerProfileQuery: a studio resolving a
-        // THIRD PARTY's identity has no business reading that person's bio, gallery or location.
-        var names = services.GetRequiredService<GetPractitionerDisplayNameHandler>();
-        var resolved = new Dictionary<Guid, string?>();
+        var profiles = services.GetRequiredService<IPractitionerProfileRepository>();
+        var resolved = new Dictionary<Guid, (string? Name, string? Slug)>();
         foreach (var actorId in actorIds)
         {
-            resolved[actorId.Value] = await names
-                .HandleAsync(new GetPractitionerDisplayNameQuery(actorId), cancellationToken).ConfigureAwait(false);
+            var profile = await profiles.FindByActorAsync(actorId, cancellationToken).ConfigureAwait(false);
+            resolved[actorId.Value] = (
+                profile?.DisplayName,
+                profile is { Status: PractitionerStatus.Active } ? profile.Slug.Value : null);
         }
 
         return resolved;
     }
+
+    // Same gate `/s/{Slug}` applies (EventDetailClient, #4801): an Active tenant with a slug, or no link.
+    private static string? StudioSlug(Tenant? tenant) =>
+        tenant is { Status: TenantStatus.Active } && !string.IsNullOrEmpty(tenant.Slug) ? tenant.Slug : null;
 
     // Null HallId is the domain's own "every hall the studio holds" (HostLease.AuthorisesAt), so it
     // stays null here and the SURFACE names it — «вся студія» is a localized word, and this layer must
@@ -273,6 +314,18 @@ public sealed class HostLeaseClient : IHostLeaseClient
     // printing a GUID at a person.
     private static string? HallName(IReadOnlyDictionary<Guid, string> halls, Guid? hallId) =>
         hallId is { } id && halls.TryGetValue(id, out var name) ? name : null;
+
+    // The landlord's half: the grantee's name and page, never the studio's own.
+    private static HostLeaseDto ToLandlordDto(
+        HostLease lease, IReadOnlyDictionary<Guid, (string? Name, string? Slug)> grantees, string? hallName)
+    {
+        var grantee = grantees.GetValueOrDefault(lease.GranteeActorId.Value);
+        return ToDto(lease, studioName: string.Empty, grantee.Name, hallName) with { GranteeProfileSlug = grantee.Slug };
+    }
+
+    // The grantee's half: the studio's name and page, never the grantee's own.
+    private static HostLeaseDto ToGranteeDto(HostLease lease, Tenant? studio, string? hallName) =>
+        ToDto(lease, studio?.Name, granteeName: string.Empty, hallName) with { StudioSlug = StudioSlug(studio) };
 
     private static HostLeaseDto ToDto(HostLease lease, string? studioName, string? granteeName, string? hallName) => new(
         lease.Id.Value,
@@ -310,7 +363,12 @@ public sealed record HostLeaseDto(
     DateTimeOffset ProposedAt,
     DateTimeOffset? AcceptedAt,
     DateTimeOffset? TerminatedAt,
-    string? EndReasonCode)
+    string? EndReasonCode,
+    // #6328 — the counterparty's public page, populated by the same side that populates its name and null
+    // whenever that page would refuse the reader (an inactive profile or studio): the sheet renders a link
+    // only when one of these is set.
+    string? GranteeProfileSlug = null,
+    string? StudioSlug = null)
 {
     // #5571 — mirrors `HostLease.AuthorisesAt` (Leasing domain, `HostLease.cs`) EXACTLY, boundary
     // included (`nowUtc < EffectiveToUtc`, not `<=` — expiry is a read, never a stored transition,
