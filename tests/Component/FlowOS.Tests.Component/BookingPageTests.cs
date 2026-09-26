@@ -1043,17 +1043,18 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains("studio", status.TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
+    // Review of #6357 — a priced class whose studio takes the money at the desk (StudioOnly) owes, but never
+    // online: «Оплату не завершено» would be the #6354 symptom under another policy. The order is provisioned
+    // with a real debt here, so only the flow — not the balance — can tell this booking apart.
     [Fact]
-    public void UnpaidSeat_WhereNoOnlineRailExists_StillSaysPayAtTheStudio_WithNoLink()
+    public void LandedWithBookedOnAPayAtStudioClass_IsAPlainConfirmation_NotANotPaidLine()
     {
         var bookingId = Guid.NewGuid();
 
         var cut = RenderLandedWithBooked(bookingId, OwnedBookingEventDetail(bookingId, owes: false), payments: new DisconnectedOptionalPayments());
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-status")));
-        var status = cut.Find(".bk-pay-status");
-        Assert.Null(status.QuerySelector("a.bk-pay-retry"));
-        Assert.Contains("studio", status.TextContent, StringComparison.OrdinalIgnoreCase);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.Empty(cut.FindAll(".bk-pay-status"));
     }
 
     private static IEventDetailClient OwnedBookingEventDetail(Guid bookingId, bool owes)

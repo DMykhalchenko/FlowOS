@@ -220,10 +220,13 @@ public static class PublicBookingGuestRegisterEndpoints
     // #6354 — the booking's order is provisioned by the BookingConfirmed outbox event, and the redirect below
     // lands before the background worker's next tick: the page would then read "no order, nothing owed" and
     // skip the checkout. Same inline courtesy, and the same batch size, as EventDetailClient.RegisterAsync and
-    // SelfServiceBookingCheckout (see the former for why the batch is global); never fails the booking.
+    // SelfServiceBookingCheckout (see the former for why the batch is global); never fails the booking. A fresh
+    // child scope, as both of those take: the request scope's DbContexts already carry the booking's writes, and
+    // a handler failing its SaveChanges would otherwise leave its tracked rows in them.
     private static async Task DrainOutboxAsync(IServiceProvider services, ILogger logger, CancellationToken cancellationToken)
     {
-        var drainer = services.GetService<OutboxDrainer>();
+        await using var scope = services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
+        var drainer = scope.ServiceProvider.GetService<OutboxDrainer>();
         if (drainer is null)
             return;
 

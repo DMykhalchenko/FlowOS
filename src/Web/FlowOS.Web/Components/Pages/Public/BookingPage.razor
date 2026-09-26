@@ -932,9 +932,12 @@ else
                 if (await TryResumeOwedPaymentAsync())
                     return;
 
-                // Only a provable "nothing owed": a free class, or an order that says so. A MISSING order
-                // (the drain missed it) is "may be owed" and stays in Returned, which names the unpaid seat.
-                if (_errorKey is null && (!IsPriced || _payment.OutstandingKopecks is <= 0))
+                // Only a provable "nothing owed online": a free class, a class this studio takes at the desk
+                // (StudioOnly — the money is owed, but never online, so "not completed" would be false), or an
+                // order that says zero. A MISSING order on an online-payable class (the drain missed it) is
+                // "may be owed" and stays in Returned, which names the unpaid seat.
+                if (_errorKey is null
+                    && (!IsPriced || PayFlow == BookingPayFlow.StudioOnly || _payment.OutstandingKopecks is <= 0))
                 {
                     _state = BookState.Success;
                     return;
