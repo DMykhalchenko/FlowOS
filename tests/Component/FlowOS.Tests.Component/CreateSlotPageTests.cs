@@ -2611,6 +2611,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     // nothing, proving the prediction does not default to "practitioner" just because SOME actor is asking.
     private sealed class FixedHostLeaseClient(Guid tenantId, Guid grantedToActorId, Guid? hallId) : FlowOS.Web.Leasing.IHostLeaseClient
     {
+        public Task<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>> GetClassesAsync(FlowOS.Web.Leasing.HostLeaseDto lease, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>>([]);
+
         public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken ct) => Task.FromResult(0);

@@ -38,7 +38,18 @@
         @* The focus is the COUNTERPARTY, never the reader: the landlord is looking at whom it offered the
            hall to, the grantee at whose venue it is. GetForGranteeAsync populates StudioName and leaves
            GranteeDisplayName empty (and vice versa), so naming the wrong one renders the fallback label. *@
-        <h1 class="hld-hero-title">@CounterpartyName</h1>
+        @* #6328 — the name opens the counterparty's public page when it has one the reader may open
+           (EventDetail's #4801 shape); otherwise it stays text rather than a link the page would refuse. *@
+        <h1 class="hld-hero-title">
+            @if (CounterpartyHref is { } href)
+            {
+                <a class="hld-hero-title-link" href="@href">@CounterpartyName</a>
+            }
+            else
+            {
+                @CounterpartyName
+            }
+        </h1>
         <div class="hld-hero-sub">@HostLeaseStateFormatter.Window(Lease, StudioTime)</div>
     </header>
 
@@ -135,6 +146,54 @@
         </section>
     }
 
+    @* #6328 — the classes the grant was used for. Shown for every ACCEPTED lease, free ones included: a free
+       lease raises no charges (DEC-096), so on it this list is the only record of use. Each row's one target
+       is the class; its rent charge rides the row as text, because settling it belongs to «Оплати». *@
+    @if (ShowsClasses)
+    {
+        <section class="hld-lease-classes" aria-label="@AdminLocalizer["HostLease.ClassesHeading"]">
+            @if (_classesFailed)
+            {
+                <h2 class="hld-use-heading">@AdminLocalizer["HostLease.ClassesHeading"]</h2>
+                <p class="hld-use-note">@AdminLocalizer["HostLease.ClassesLoadFailed"]</p>
+            }
+            else if (_classes is { Count: 0 })
+            {
+                @* On a paid lease the use block above already says «Занять ще не було». *@
+                @if (!ShowsUse)
+                {
+                    <h2 class="hld-use-heading">@AdminLocalizer["HostLease.ClassesHeading"]</h2>
+                    <p class="hld-use-note">@AdminLocalizer["HostLease.UseNone"]</p>
+                }
+            }
+            else if (_classes is { } classes)
+            {
+                <h2 class="hld-use-heading">@AdminLocalizer["HostLease.ClassesHeading"]</h2>
+                <div class="hld-classes">
+                    @foreach (var c in _classesExpanded ? classes : classes.Take(ClassesInitialCap))
+                    {
+                        var slotId = c.SlotId;
+                        <button type="button" class="hld-class" @onclick="@(() => OnOpenClass.InvokeAsync(slotId))">
+                            <span class="hld-class-ic"><FlowIcon Name="schedule" Size="18" /></span>
+                            <span class="hld-class-tx">
+                                <span class="hld-class-title">@c.Title</span>
+                                <span class="hld-class-when">@ClassSubLine(c)</span>
+                            </span>
+                            <span class="hld-class-rt">@StudioTime.ToDisplay(c.StartUtc).ToString("HH:mm")</span>
+                            <span class="hld-class-go"><FlowIcon Name="chevron-right" Size="18" /></span>
+                        </button>
+                    }
+                </div>
+                @if (!_classesExpanded && classes.Count > ClassesInitialCap)
+                {
+                    <button type="button" class="hld-classes-more" @onclick="() => _classesExpanded = true">
+                        @AdminLocalizer["HostLease.ClassesMore", classes.Count - ClassesInitialCap]
+                    </button>
+                }
+            }
+        </section>
+    }
+
     @if (_notice is not null)
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
@@ -169,6 +228,10 @@
     // inferred here. The cell replaces the row in place: a terminal lease stays in «Оренда».
     [Parameter] public EventCallback<HostLeaseDto> OnResolved { get; set; }
 
+    // #6328 — a class row was tapped. The host REPLACES this sheet with the class (FeedPage's #6314
+    // OpenClassFromDetail), never stacks one on it: a detail does not open a sheet of its own (§6b).
+    [Parameter] public EventCallback<Guid> OnOpenClass { get; set; }
+
     [Parameter] public EventCallback OnClose { get; set; }
 
     private bool _ending;
@@ -193,6 +256,12 @@
             ? HostLeaseStateFormatter.GranteeFallback()
             : Lease.GranteeDisplayName);
 
+    // The slug is populated only by the side that resolves that party, and only when its page would open
+    // for the reader (an Active profile / studio) — so its presence IS the decision to link.
+    private string? CounterpartyHref => IsGrantee
+        ? (Lease.StudioSlug is { Length: > 0 } studio ? $"/s/{studio}" : null)
+        : (Lease.GranteeProfileSlug is { Length: > 0 } grantee ? $"/p/{grantee}" : null);
+
     // Same boundary as HostLeaseStateFormatter.StatusLabel and HostLease.AuthorisesAt: the window's end is
     // exclusive, so the lease is expired AT EffectiveToUtc, not a second after it.
     private bool IsExpired => IsActive && NowUtc >= Lease.EffectiveToUtc;
@@ -201,6 +270,18 @@
     // (DEC-096 — the absence of a charge IS the record of a free grant): either way the charges cannot say
     // what it was used for, and a row of zeros would read as "unused" rather than "not measured this way".
     private bool ShowsUse => Lease.AcceptedAt is not null && Lease.RateKopecks > 0;
+
+    // #6328 — an unaccepted lease authorised nothing, so there is nothing it could have been used for.
+    // Unlike ShowsUse, a free lease is included: its classes are the only record of its use.
+    private bool ShowsClasses => Lease.AcceptedAt is not null;
+
+    // Sized for a grant that can carry a daily class for months; PractitionerDetail's cap-plus-expand (#6316).
+    private const int ClassesInitialCap = 5;
+
+    private IReadOnlyList<LeaseClassDto>? _classes;
+    private bool _classesFailed;
+    private bool _classesExpanded;
+    private Guid? _classesLoadingFor;
 
     private RentUseSummary? _use;
     private bool _useFailed;
@@ -218,6 +299,22 @@
         : DomainErrorLocalizer.TryLocalize(Lease.EndReasonCode, out var sentence) ? sentence : Lease.EndReasonCode;
 
     private string Day(DateTimeOffset utc) => HostLeaseStateFormatter.Day(utc, StudioTime);
+
+    // The date, then — on a paid lease, once the rent handler recorded it — the class's charge and its state.
+    private string ClassSubLine(LeaseClassDto c)
+    {
+        var date = StudioTime.ToDisplay(c.StartUtc).ToString("dddd, d MMMM");
+        var state = c.ChargeStatus switch
+        {
+            "Settled" => AdminLocalizer["HostLease.ClassCharge.Settled"].Value,
+            "Due" => AdminLocalizer["HostLease.ClassCharge.Due"].Value,
+            "Waived" => AdminLocalizer["HostLease.ClassCharge.Waived"].Value,
+            _ => null,
+        };
+        return c.ChargeKopecks is { } kopecks && state is not null
+            ? $"{date} · {AdminMoneyDisplay.Format(kopecks)} · {state}"
+            : date;
+    }
 
     private static IEnumerable<(string Key, long Kopecks)> UseShares(RentUseSummary use)
     {
@@ -248,10 +345,46 @@
         _busy = false;
         _use = null;
         _useFailed = false;
+        _classes = null;
+        _classesFailed = false;
+        _classesExpanded = false;
         RefreshDock();
     }
 
     protected override async Task OnParametersSetAsync()
+    {
+        await LoadUseAsync();
+        await LoadClassesAsync();
+    }
+
+    // Same discipline as the use read below: captured id, one read per lease, failure is one muted line.
+    private async Task LoadClassesAsync()
+    {
+        if (!ShowsClasses || _classes is not null || _classesFailed || _classesLoadingFor == Lease.Id)
+            return;
+
+        var lease = Lease;
+        _classesLoadingFor = lease.Id;
+        try
+        {
+            var classes = await HostLeases.GetClassesAsync(lease, CancellationToken.None);
+            if (Lease.Id == lease.Id)
+                _classes = classes;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the classes of host lease {HostLeaseId} failed", lease.Id);
+            if (Lease.Id == lease.Id)
+                _classesFailed = true;
+        }
+        finally
+        {
+            if (_classesLoadingFor == lease.Id)
+                _classesLoadingFor = null;
+        }
+    }
+
+    private async Task LoadUseAsync()
     {
         if (!ShowsUse || _use is not null || _useFailed || _useLoadingFor == Lease.Id)
             return;

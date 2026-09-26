@@ -389,6 +389,124 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         Assert.True(Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).Enabled);
     }
 
+    // #6328 — the counterparty's name links to their public page only when the read model says the page
+    // would open (an Active profile / studio); otherwise it stays text, never a link the page would refuse.
+    [Fact]
+    public void Landlord_GranteeWithPublicProfile_NameLinksToTheirPage()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item() with { GranteeProfileSlug = "marta" });
+
+        Assert.Equal("/p/marta", cut.Find(".hld-hero-title-link").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Landlord_GranteeWithoutPublicProfile_NameIsPlainText()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item());
+
+        Assert.Empty(cut.FindAll(".hld-hero-title-link"));
+        Assert.Equal("Марта Дорошенко", cut.Find(".hld-hero-title").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Grantee_NameLinksToTheStudio_NeverToTheirOwnProfile()
+    {
+        var lease = Item() with { StudioName = "Лотос", StudioSlug = "lotos", GranteeProfileSlug = "marta" };
+
+        var cut = RenderDetail(new FakeHostLeaseClient(), lease, side: HostLeaseSide.Grantee, granteeActorId: Guid.NewGuid());
+
+        Assert.Equal("/s/lotos", cut.Find(".hld-hero-title-link").GetAttribute("href"));
+    }
+
+    // #6328 — a FREE lease raises no charges (DEC-096), so the use block is absent and the classes list is the
+    // only record of use: it must render there, and each row hands its slot to the host.
+    [Fact]
+    public async Task AcceptedFreeLease_ListsItsClasses_AndARowTapOpensThatClass()
+    {
+        var yoga = Class("Хатха-йога", 2);
+        var client = new FakeHostLeaseClient(classes: [yoga, Class("Інь-йога", 4)]);
+        Guid? opened = null;
+
+        var cut = RenderDetail(client, Item("Active", rateKopecks: 0), onOpenClass: id => opened = id);
+
+        Assert.Equal(["Classes under this lease"], Headings(cut));
+        var rows = cut.FindAll(".hld-class");
+        Assert.Equal(["Хатха-йога", "Інь-йога"], rows.Select(r => r.QuerySelector(".hld-class-title")!.TextContent.Trim()).ToList());
+        await cut.InvokeAsync(() => rows[0].Click());
+        Assert.Equal(yoga.SlotId, opened);
+    }
+
+    [Fact]
+    public void PaidLease_ClassRowCarriesItsCharge_AsTextNotATarget()
+    {
+        var client = new FakeHostLeaseClient(classes: [Class("Хатха-йога", 2, 60000, "Due")]);
+
+        var cut = RenderDetail(client, Item("Active"));
+
+        var row = Assert.Single(cut.FindAll(".hld-class"));
+        var sub = row.QuerySelector(".hld-class-when")!.TextContent;
+        Assert.Contains("awaiting payment", sub, StringComparison.Ordinal);
+        Assert.Empty(row.QuerySelectorAll("a, button"));
+    }
+
+    [Fact]
+    public void ProposedLease_ReadsNoClasses()
+    {
+        var client = new FakeHostLeaseClient(classes: [Class("Хатха-йога", 2)]);
+
+        var cut = RenderDetail(client, Item("Proposed"));
+
+        Assert.Equal(0, client.ClassCalls);
+        Assert.Empty(cut.FindAll(".hld-class"));
+    }
+
+    [Fact]
+    public void ManyClasses_RenderFive_AndACountedMoreControlRevealsTheRest()
+    {
+        var client = new FakeHostLeaseClient(classes: [.. Enumerable.Range(1, 7).Select(d => Class($"Class {d}", d))]);
+
+        var cut = RenderDetail(client, Item("Active", rateKopecks: 0));
+
+        Assert.Equal(5, cut.FindAll(".hld-class").Count);
+        cut.Find(".hld-classes-more").Click();
+        Assert.Equal(7, cut.FindAll(".hld-class").Count);
+    }
+
+    [Fact]
+    public void FreeLease_NoClassesYet_SaysSoUnderTheClassesHeading()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(classes: []), Item("Active", rateKopecks: 0));
+
+        Assert.Equal(["Classes under this lease"], Headings(cut));
+        Assert.Equal(1, Occurrences(cut.Markup, "No classes yet"));
+    }
+
+    // The use block already says «Занять ще не було» on a paid lease; the classes block must not repeat it.
+    [Fact]
+    public void PaidLease_NoClassesYet_IsSaidOnce_ByTheUseBlock()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(classes: []), Item("Active"));
+
+        Assert.Equal(["Use"], Headings(cut));
+        Assert.Equal(1, Occurrences(cut.Markup, "No classes yet"));
+    }
+
+    private static List<string> Headings(IRenderedComponent<HostLeaseDetail> cut) =>
+        [.. cut.FindAll(".hld-use-heading").Select(h => h.TextContent.Trim())];
+
+    private static int Occurrences(string text, string value) =>
+        (text.Length - text.Replace(value, string.Empty, StringComparison.Ordinal).Length) / value.Length;
+
+    [Fact]
+    public void ClassesLoadFailure_IsOneMutedLine_AndTheDockStays()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(classesFail: true), Item("Active", rateKopecks: 0));
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        Assert.Contains("Could not load the classes", cut.Markup, StringComparison.Ordinal);
+        Assert.True(Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).Enabled);
+    }
+
     // #5953 — the sheet takes the DTO plus the cell's captured clock, not either side's feed-item wrapper:
     // one lease is read by two cells whose row records differ, and a sheet typed on one could serve one side.
     private IRenderedComponent<HostLeaseDetail> RenderDetail(
@@ -398,7 +516,8 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         HostLeaseSide side = HostLeaseSide.Landlord,
         Guid? granteeActorId = null,
         DateTimeOffset? nowUtc = null,
-        FakeRentChargeClient? charges = null)
+        FakeRentChargeClient? charges = null,
+        Action<Guid>? onOpenClass = null)
     {
         Services.AddScoped<IHostLeaseClient>(_ => client);
         Services.AddScoped<IRentChargeClient>(_ => charges ?? new FakeRentChargeClient(new RentUseSummary(0, 0, 0, 0, 0)));
@@ -409,8 +528,12 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
             .Add(c => c.StudioTenantId, TenantGuid)
             .Add(c => c.Side, side)
             .Add(c => c.GranteeActorId, granteeActorId)
-            .Add(c => c.OnResolved, (HostLeaseDto l) => onResolved?.Invoke(l)));
+            .Add(c => c.OnResolved, (HostLeaseDto l) => onResolved?.Invoke(l))
+            .Add(c => c.OnOpenClass, (Guid id) => onOpenClass?.Invoke(id)));
     }
+
+    private static LeaseClassDto Class(string title, int day, long? kopecks = null, string? status = null) =>
+        new(Guid.NewGuid(), title, StudioClock.FromWallClock(new DateTime(2026, 9, day, 18, 0, 0)), kopecks, status);
 
     private static HostLeaseDto Item(string status = "Proposed", long rateKopecks = 60000)
     {
@@ -480,8 +603,18 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
             => throw new NotSupportedException();
     }
 
-    private sealed class FakeHostLeaseClient(string? refusal = null) : IHostLeaseClient
+    private sealed class FakeHostLeaseClient(string? refusal = null, IReadOnlyList<LeaseClassDto>? classes = null, bool classesFail = false) : IHostLeaseClient
     {
+        public int ClassCalls { get; private set; }
+
+        public Task<IReadOnlyList<LeaseClassDto>> GetClassesAsync(HostLeaseDto lease, CancellationToken cancellationToken)
+        {
+            ClassCalls++;
+            return classesFail
+                ? Task.FromException<IReadOnlyList<LeaseClassDto>>(new TimeoutException("db down"))
+                : Task.FromResult(classes ?? []);
+        }
+
         public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken ct) => Task.FromResult(0);

@@ -4795,6 +4795,24 @@
   <data name="HostLease.UseLoadFailed" xml:space="preserve">
     <value>Не вдалося завантажити використання</value>
   </data>
+  <data name="HostLease.ClassesHeading" xml:space="preserve">
+    <value>Заняття за дозволом</value>
+  </data>
+  <data name="HostLease.ClassesLoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити заняття</value>
+  </data>
+  <data name="HostLease.ClassesMore" xml:space="preserve">
+    <value>ще {0}</value>
+  </data>
+  <data name="HostLease.ClassCharge.Settled" xml:space="preserve">
+    <value>сплачено</value>
+  </data>
+  <data name="HostLease.ClassCharge.Due" xml:space="preserve">
+    <value>очікує оплати</value>
+  </data>
+  <data name="HostLease.ClassCharge.Waived" xml:space="preserve">
+    <value>прощено</value>
+  </data>
   <data name="HostLeases.PageTitle" xml:space="preserve">
     <value>Оренда залів</value>
   </data>

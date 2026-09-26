@@ -46,6 +46,19 @@
     line-height: 1.15;
 }
 
+/* #6328 — EventDetail's hero-title-link (#4801): the name reads as the name, and says it is a link on
+   hover (pointer devices only — :hover latches on tap, component-canon §1a) and on keyboard focus. */
+.hld-hero-title-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+@media (hover: hover) {
+    .hld-hero-title-link:hover { text-decoration: underline; }
+}
+
+.hld-hero-title-link:focus-visible { text-decoration: underline; }
+
 .hld-hero-sub {
     font-size: 13px;
     color: var(--sumi-2);
@@ -83,7 +96,8 @@
     color: var(--sumi-3);
 }
 
-.hld-use {
+.hld-use,
+.hld-lease-classes {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -136,4 +150,87 @@
     font-size: 12px;
     line-height: 1.45;
     color: var(--sumi-3);
+}
+
+/* #6328 — the classes under the grant. PractitionerDetail's class-row grammar (#6316), re-declared here
+   because a scoped stylesheet does not reach another component's markup. A row is a NAVIGATION to the
+   class, hence the chevron; its rent charge is text in the sub-line, never a second target. */
+.hld-classes { display: flex; flex-direction: column; }
+
+.hld-class {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 2px;
+    position: relative;
+    width: 100%;
+    min-height: 48px;
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+}
+
+.hld-class::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.hld-class:last-child::after { display: none; }
+
+.hld-class:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+
+.hld-class-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
+
+.hld-class-tx {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.hld-class-title { font-size: 14px; color: var(--sumi); }
+
+.hld-class:focus-visible .hld-class-title { color: var(--take-ink); }
+
+@media (hover: hover) {
+    .hld-class:hover .hld-class-title { color: var(--take-ink); }
+}
+
+.hld-class-when { font-size: 12px; color: var(--sumi-3); }
+.hld-class-rt { font-family: var(--num); font-size: 13px; color: var(--sumi-2); white-space: nowrap; }
+.hld-class-go { color: var(--sumi-4); display: inline-flex; flex-shrink: 0; }
+
+.hld-classes-more {
+    display: block;
+    min-height: 44px;
+    width: 100%;
+    margin: 0;
+    padding: 10px 2px;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 13px;
+    color: var(--sumi-2);
+    text-align: left;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .hld-classes-more:hover { background: var(--key-press, rgba(42, 38, 32, .07)); }
+}
+
+.hld-classes-more:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
 }
