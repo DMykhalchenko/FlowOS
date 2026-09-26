@@ -6,12 +6,12 @@ namespace FlowOS.Web.Components;
 // the mapping lives in one place.
 public static class FacetRoutes
 {
-    public static string Home(AppFacet facet) => facet switch
-    {
-        AppFacet.Teacher => "/practitioner/profile",
-        AppFacet.Host => "/calendar",
-        _ => "/me/feed",
-    };
+    // The one home for every facet (#6318): the workspace renders per active facet, so a facet switch,
+    // a sign-in and a Host activation all land on the same route. The sign-in/activation endpoints read
+    // this constant rather than restating the literal.
+    public const string Workspace = "/me/workspace";
+
+    public static string Home(AppFacet facet) => Workspace;
 
     // The role-profile destination for a facet (page-canon §5a) — shared profile page for
     // Teacher/Host, the student projection otherwise. Used by the nav-dock's «Профіль» key so it

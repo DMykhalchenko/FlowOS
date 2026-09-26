@@ -552,8 +552,9 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
   key. `AccountRedirectTests` (guards `/` and post-login resolving to `/me/feed`) was deliberately
   **not** touched — replacing the actual landing route is the bigger, separately-scoped change this
   section originally flagged (mirroring #2230's own scope when it made the *opposite* change,
-  calendar→feed), and #5335's acceptance criteria named only the dock key. Whether Workspace should
-  also become the post-login landing is still open, for a future Feature.
+  calendar→feed), and #5335's acceptance criteria named only the dock key. **Resolved by #6318**
+  (owner ruling 2026-09-26): the workspace is now the post-login, `/`, facet-switch and Host-activation
+  landing (page-canon §4), and `AccountRedirectTests` asserts `/me/workspace`.
 - **Layout revised (#5387).** Page header removed, grid bottom-anchored and filled bottom-up,
   columns 4/6/8 on a fixed 74px track. See *Layout* above for the reasoning and the measurements.
   Three things this task deliberately did **not** do at the time, two of which #6138 later revisited:
@@ -593,6 +594,5 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
     sooner than before. Fixing it means either fewer tiles, a smaller row gap, or a scrollable grid —
     all three are design decisions rather than defects, so none was taken here.
 - Related: `../me/feed/spec.md` (the ring this now sits in front of), #2902/#2904 (ring fan-out),
-  #2230 (feed-is-home — the decision this page's dock-key change touches without revising; the
-  post-login landing #2230 ratified is still `/me/feed`, see Discrepancies above), #5330 (epic),
+  #2230 (feed-is-home — superseded as the landing by #6318 — the workspace is now the post-login home, see Discrepancies above), #5330 (epic),
   §0/§7 (`component-canon.md`).

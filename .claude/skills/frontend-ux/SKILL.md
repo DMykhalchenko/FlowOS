@@ -19,7 +19,7 @@ controls: role label, logout, language, gear, theme, bell — not section nav) a
 with a floating nav-dock at the bottom holding exactly three destinations: **Робочий простір ·
 Календар · Профіль** (`page-canon.md` §1 — Workspace is the dock's *home* key since #5335, and
 «Актуальне»/Стрічка is reached from it as an ordinary tile, **not** a dock destination of its own;
-signing in still lands on `/me/feed`, which is a different decision and unchanged). Almost everything
+since #6318 signing in, a facet switch and Host activation land on the workspace as well). Almost everything
 you build is one of three archetypes, and naming which one answers most of your placement questions
 before you ask them:
 
