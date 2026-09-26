@@ -2562,8 +2562,18 @@
 
     private void OpenRequestedItemIfAny(IReadOnlyList<IEventFeedItem> items)
     {
-        if (RequestedItem is not { } id || id == _requestedItemHonoured || _active?.Role is not (FeedRole.Orders or FeedRole.Memberships))
+        if (RequestedItem is not { } id || id == _requestedItemHonoured)
             return;
+
+        // A load that answers the request spends the link even when the cell it landed on cannot open rows
+        // (a Pro-gated «Замовлення» falls back to «Розблокувати Pro»). Left unspent, every later parameter
+        // pass would read the link as new and reload the whole ring for it.
+        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships))
+        {
+            if ((RequestedGroup, RequestedQuery, RequestedView) == _honouredRequest)
+                _requestedItemHonoured = id;
+            return;
+        }
 
         _requestedItemHonoured = id;
 
