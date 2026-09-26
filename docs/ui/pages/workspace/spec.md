@@ -17,7 +17,7 @@ A **role-aware app-launcher grid**: one squircle tile per destination the actor'
 reach, iOS-homescreen-style (4 tiles/row on mobile). Owner-requested (Danylo, 2026-09-07, iterated
 live as an Artifact preview before landing here) because the `/me/feed` ring's own scaling limit —
 Host resolves 19 cells, Teacher 19 (`FeedGroupPolicy.HostRankOrder`/`TeacherRankOrder`; counts as of
-#6136, see *Content* below) — doesn't
+#6136, see *Content* below — Teacher is 12 since #6299) — doesn't
 page well by swipe alone. The grid shows every reachable destination **at once**, zero gestures,
 instead of one-at-a-time by ratchet.
 
@@ -119,14 +119,24 @@ The owner's Host sketch, top to bottom:
 «Повідомлення» (#6266) is not in the sketch; the epic keeps it for Host, so it closes row 2. «Pro»
 (non-Pro tenant only) closes row 2 as well.
 
-**The same rule for the other facets** — work first, the consumer lenses last. Teacher is interim
-until the Teacher audit (#6273) rules on its cell set:
+**The same rule for the other facets** — work first, the consumer lenses last. The Teacher audit
+(#6273, owner ruling 2026-09-26) took the studio-business cells off Teacher (#6299, below); the
+Teacher rows stay interim until #6298 finalises them after #6293–#6296:
 
 | Row | Teacher | Student |
 |---|---|---|
 | 1 | Розклад · Простори · Бронювання · Навч. шляхи | Навчання · Досліджуйте · Дисципліни |
-| 2 | Учні · Клієнти · Запити · Оплати · Абонементи · Оренда залів · Товари · Замовлення | — |
+| 2 | Учні · Запити · Оплати · Оренда залів (+ «Досягнення», unnamed — see below) | — |
 | last | Актуальне · Обране · Сторінки | Актуальне · Обране |
+
+**#6299 — «Клієнти», «Абонементи», «Товари» and «Замовлення» are Host-only.** The owner ruled them
+studio business, not a teacher's job (#6273). In production a Teacher facet only ever bound them for
+a studio owner wearing the Teacher hat, because a tenant is provisioned together with the Host role.
+For that owner they ran the same studio-wide query as their own Host facet. So no tile becomes
+unreachable: each stays on the same account's Host grid, and a `?group=` link to one of them from the
+Teacher facet switches to Host (`FeedPage.SwitchToFacetOwningAsync`). No alias is added, because
+aliases are reserved for folds (component-canon §6a-subview). «Оплати» and «Бронювання» stay on
+Teacher: the owner ruled them facet-oriented, and #6293/#6294 re-scope them to the teacher.
 
 **Why the consumer row is last.** The block stays bottom-anchored (*Layout*), so the LAST row sits
 next to the dock, under the thumb — «Актуальне» is bottom-left for every facet.
@@ -136,7 +146,8 @@ second line before the next row starts; rows never merge. The row gap between ro
 row's own wrapped lines is the same 44px, so nothing marks a row boundary except that a new row
 starts at the left edge — deliberately, per «без груп».
 
-**A cell the grid order does not name** — «Навч. шляхи» and «Досягнення» on Host (#6270/#6274) — is
+**A cell the grid order does not name** — «Навч. шляхи» and «Досягнення» on Host, «Досягнення» on
+Teacher (#6270/#6274) — is
 appended to the end of the second-to-last row, never dropped, so an unfolded cell stays reachable.
 «Види абонементів» is no longer a cell: #6267 made it the «Види» sub-view of «Абонементи»
 (component-canon §6a-subview), reached from that tile. «Заняття» likewise: #6269 made it the «Чернетки»/«Усі»
@@ -330,7 +341,7 @@ so the grid is a second projection of the same destination set, not a competing 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
 | Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 2 |
-| Teacher | `TeacherRankOrder` (19 as of #6136 — includes «Учні»/`NewStudentsId`, restored by #4953) | — | 19 | 5 |
+| Teacher | `TeacherRankOrder` (12 as of #6299 — includes «Учні»/`NewStudentsId`, restored by #4953) | — | 12 | 3 |
 | Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
 
 **#6136 — Дослиджуй/Навчання are removed from the Teacher and Host tile sets, owner ruling
