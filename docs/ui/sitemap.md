@@ -208,7 +208,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/content` | `Admin/Content/ContentHubPage.razor` | redirect | → `/me/feed?group=content` — **folded into the «Контент» cell (#2510, epic #2473)** |
 | `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | `drill-in` | gate / auth |
 | `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | `drill-in` | gate / auth |
-| `/admin/learning-paths/new` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth — reachable from the «Шляхи» cell's create trigger and from `LearningPathDetail`'s «Редагувати» dock key; no legacy list route to redirect (spec-first, #5241, epic #4900) |
+| `/admin/learning-paths/new` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth — reachable from the «Плани навчання» cell's create trigger and from `LearningPathDetail`'s «Редагувати» dock key; no legacy list route to redirect (spec-first, #5241, epic #4900) |
 | `/admin/learning-paths/{Id:guid}` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth |
 | `/admin/settings` | `Admin/Settings/SettingsPage.razor` | `dock` (gear) | `MainLayout` / **staff** |
 | `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `redirect` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=studio`; verified in #2312, not a violation |
