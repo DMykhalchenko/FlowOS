@@ -456,6 +456,56 @@ the latter.
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: one no-show finalization per attendance record
 
+## Relationships
+
+Platform-scoped (`IPlatformOwned`): these events carry no TenantId. `StudioHintId` is an optional
+reference to a studio the student named — a reference, not ownership (ADR-0016). TRC-INTEREST-001.
+
+### SessionInterestRequested
+- Classification: Domain Event
+- Description: A student asked a practitioner for a session at a specific future day/time; no slot needs to exist.
+- Producer Context: Relationships
+- Consumer Contexts: Notifications (practitioner addressed as `actor:<PlatformActorId>`, #6232)
+- Required Data: SessionInterestRequestId, StudentId, PractitionerId, Window, Note (optional), StudioHintId (optional), OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by SessionInterestRequestId
+
+### SessionInterestAcknowledged
+- Classification: Domain Event
+- Description: The practitioner acknowledged an Open request.
+- Producer Context: Relationships
+- Consumer Contexts: none yet
+- Required Data: SessionInterestRequestId, StudentId, PractitionerId, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: raised once — every transition is legal only from Open
+
+### SessionInterestDeclined
+- Classification: Domain Event
+- Description: The practitioner declined an Open request.
+- Producer Context: Relationships
+- Consumer Contexts: none yet
+- Required Data: SessionInterestRequestId, StudentId, PractitionerId, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: raised once — every transition is legal only from Open
+
+### SessionInterestWithdrawn
+- Classification: Domain Event
+- Description: The student withdrew their own Open request.
+- Producer Context: Relationships
+- Consumer Contexts: none yet
+- Required Data: SessionInterestRequestId, StudentId, PractitionerId, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: raised once — every transition is legal only from Open
+
+### SessionInterestExpired
+- Classification: Domain Event
+- Description: The requested window arrived while the request was still Open.
+- Producer Context: Relationships
+- Consumer Contexts: none yet
+- Required Data: SessionInterestRequestId, StudentId, PractitionerId, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: raised once; refused before the window arrives
+
 ## Memberships
 
 ### MembershipCreated

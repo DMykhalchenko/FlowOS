@@ -106,6 +106,12 @@ public sealed class EmptinessProbeRegistryCoverageTests
     // there is no more "not yet probed; follow-up" work outstanding as of #6078.
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
+        // #6231 — the ONE row here that is pending rather than decided: the aggregate landed before its
+        // table, and a probe reads a table. #6232 adds the mapping and moves this row to Covered as
+        // "Relationships.SessionInterestRequest", next to its FollowEdge sibling.
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest"] =
+            "domain type only, not yet persisted — no table to probe until #6232, which moves it to Covered",
+
         // Attendance — TrustSubjectRef-carrying rows ARE probed by AttendanceOccurrenceEmptinessProbe
         // (occurrence_parts.subject, occurrence_issued_signals.signaller/subject,
         // occurrence_composed_ledger_edges.from_subject/to_subject); invisible to THIS scan because the

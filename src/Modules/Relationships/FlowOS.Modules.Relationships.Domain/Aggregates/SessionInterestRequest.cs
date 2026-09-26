@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Relationships.Domain.Events;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Relationships.Domain.Aggregates;
+
+// Platform-scoped, directed signal: student → practitioner, «I'd like a session at this time» (TRC-INTEREST-001).
+// Shaped like FollowEdge, not WaitlistEntry: no slot needs to exist, and a practitioner may teach at several
+// studios (DEC-031), so there is no tenant to anchor to. The student is the source actor and owns the request.
+//
+// INV-REL-008 (dedup) and INV-REL-010 (spam cap) span several requests, so no single instance can hold them —
+// they are enforced by the application layer and a database index (#6232), not here.
+public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
+{
+    private readonly List<object> _domainEvents = [];
+
+    public SessionInterestRequestId Id { get; private set; }
+    public PlatformActorId ActorId => StudentId;
+    public PlatformActorId StudentId { get; private set; }
+    public PlatformActorId PractitionerId { get; private set; }
+    public RequestedWindow Window { get; private set; }
+    public string? Note { get; private set; }
+
+    // The studio the student named, if any — a REFERENCE, not ownership (ADR-0016's FollowedRef precedent).
+    // Held as a Guid rather than a TenantId because a platform-owned aggregate carrying a TenantId-typed member
+    // is exactly what PlatformScopeInvariantTests forbids, whatever the member is called.
+    public Guid? StudioHintId { get; private set; }
+
+    public RequestStatus Status { get; private set; }
+    public DateTimeOffset RequestedAtUtc { get; private set; }
+    public DateTimeOffset? ResolvedAtUtc { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
+
+    private SessionInterestRequest() { }
+
+    private SessionInterestRequest(
+        SessionInterestRequestId id,
+        PlatformActorId student,
+        PlatformActorId practitioner,
+        RequestedWindow window,
+        string? note,
+        Guid? studioHintId,
+        DateTimeOffset now)
+    {
+        Id = id;
+        StudentId = student;
+        PractitionerId = practitioner;
+        Window = window;
+        Note = note;
+        StudioHintId = studioHintId;
+        Status = RequestStatus.Open;
+        RequestedAtUtc = now;
+    }
+
+    public static SessionInterestRequest Request(
+        PlatformActorId student,
+        PlatformActorId practitioner,
+        RequestedWindow window,
+        string? note,
+        TenantId? studioHint,
+        DateTimeOffset now)
+    {
+        if (student == practitioner)
+            throw new InvalidOperationException("relationships.self_request_forbidden");
+
+        // INV-REL-009
+        if (window.StartsAt <= now)
+            throw new InvalidOperationException("relationships.window_already_past");
+
+        var request = new SessionInterestRequest(
+            SessionInterestRequestId.New(),
+            student,
+            practitioner,
+            window,
+            string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
+            studioHint?.Value,
+            now);
+
+        request._domainEvents.Add(new SessionInterestRequested(
+            request.Id, student, practitioner, window, request.Note, request.StudioHintId, now));
+        return request;
+    }
+
+    public void Acknowledge(DateTimeOffset now)
+    {
+        Resolve(RequestStatus.Acknowledged, now);
+        _domainEvents.Add(new SessionInterestAcknowledged(Id, StudentId, PractitionerId, now));
+    }
+
+    public void Decline(DateTimeOffset now)
+    {
+        Resolve(RequestStatus.Declined, now);
+        _domainEvents.Add(new SessionInterestDeclined(Id, StudentId, PractitionerId, now));
+    }
+
+    public void Withdraw(DateTimeOffset now)
+    {
+        Resolve(RequestStatus.Withdrawn, now);
+        _domainEvents.Add(new SessionInterestWithdrawn(Id, StudentId, PractitionerId, now));
+    }
+
+    // Only a request whose window has actually arrived can expire — a sweep running early must not close a
+    // request the practitioner can still answer.
+    public void Expire(DateTimeOffset now)
+    {
+        EnsureOpen();
+        if (now < Window.StartsAt)
+            throw new InvalidOperationException("relationships.interest_request_not_yet_expirable");
+
+        Resolve(RequestStatus.Expired, now);
+        _domainEvents.Add(new SessionInterestExpired(Id, StudentId, PractitionerId, now));
+    }
+
+    private void Resolve(RequestStatus target, DateTimeOffset now)
+    {
+        EnsureOpen();
+        Status = target;
+        ResolvedAtUtc = now;
+    }
+
+    private void EnsureOpen()
+    {
+        if (Status != RequestStatus.Open)
+            throw new InvalidOperationException("relationships.interest_request_not_open");
+    }
+}

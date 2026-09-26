@@ -1,0 +1,172 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.Events;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Relationships.Domain;
+
+public sealed class SessionInterestRequestTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 9, 26, 10, 0, 0, TimeSpan.Zero);
+    private static readonly RequestedWindow Tomorrow = new(Now.AddDays(1));
+
+    private static PlatformActorId AnActor() => PlatformActorId.New();
+
+    private static SessionInterestRequest AnOpenRequest() =>
+        SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, note: null, studioHint: null, Now);
+
+    [Fact]
+    public void Request_OpensRequestAndRaisesRequested()
+    {
+        var student = AnActor();
+        var practitioner = AnActor();
+        var studio = new TenantId(Guid.NewGuid());
+
+        var request = SessionInterestRequest.Request(student, practitioner, Tomorrow, "  evenings  ", studio, Now);
+
+        Assert.Equal(RequestStatus.Open, request.Status);
+        Assert.Equal(student, request.ActorId);
+        Assert.Equal(practitioner, request.PractitionerId);
+        Assert.Equal("evenings", request.Note);
+        Assert.Equal(studio.Value, request.StudioHintId);
+        Assert.Null(request.ResolvedAtUtc);
+        var evt = Assert.Single(request.DomainEvents.OfType<SessionInterestRequested>());
+        Assert.Equal(request.Id, evt.RequestId);
+        Assert.Equal(student, evt.StudentId);
+        Assert.Equal(practitioner, evt.PractitionerId);
+        Assert.Equal(Tomorrow, evt.Window);
+        Assert.Equal(studio.Value, evt.StudioHintId);
+    }
+
+    [Fact]
+    public void Request_WhitespaceNote_IsStoredAsNoNote()
+    {
+        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, "   ", studioHint: null, Now);
+
+        Assert.Null(request.Note);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-60)]
+    public void Request_WindowNotStrictlyInTheFuture_Throws(int offsetMinutes)
+    {
+        var window = new RequestedWindow(Now.AddMinutes(offsetMinutes));
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => SessionInterestRequest.Request(AnActor(), AnActor(), window, note: null, studioHint: null, Now));
+        Assert.Equal("relationships.window_already_past", ex.Message);
+    }
+
+    [Fact]
+    public void Request_ToSelf_Throws()
+    {
+        var actor = AnActor();
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => SessionInterestRequest.Request(actor, actor, Tomorrow, note: null, studioHint: null, Now));
+        Assert.Equal("relationships.self_request_forbidden", ex.Message);
+    }
+
+    [Fact]
+    public void Acknowledge_FromOpen_ResolvesAndRaisesEvent()
+    {
+        var request = AnOpenRequest();
+        var at = Now.AddHours(1);
+
+        request.Acknowledge(at);
+
+        Assert.Equal(RequestStatus.Acknowledged, request.Status);
+        Assert.Equal(at, request.ResolvedAtUtc);
+        Assert.Single(request.DomainEvents.OfType<SessionInterestAcknowledged>());
+    }
+
+    [Fact]
+    public void Decline_FromOpen_ResolvesAndRaisesEvent()
+    {
+        var request = AnOpenRequest();
+
+        request.Decline(Now.AddHours(1));
+
+        Assert.Equal(RequestStatus.Declined, request.Status);
+        Assert.Single(request.DomainEvents.OfType<SessionInterestDeclined>());
+    }
+
+    [Fact]
+    public void Withdraw_FromOpen_ResolvesAndRaisesEvent()
+    {
+        var request = AnOpenRequest();
+
+        request.Withdraw(Now.AddHours(1));
+
+        Assert.Equal(RequestStatus.Withdrawn, request.Status);
+        Assert.Single(request.DomainEvents.OfType<SessionInterestWithdrawn>());
+    }
+
+    [Fact]
+    public void Expire_FromOpenOnceWindowHasArrived_ResolvesAndRaisesEvent()
+    {
+        var request = AnOpenRequest();
+
+        request.Expire(Tomorrow.StartsAt);
+
+        Assert.Equal(RequestStatus.Expired, request.Status);
+        Assert.Single(request.DomainEvents.OfType<SessionInterestExpired>());
+    }
+
+    [Fact]
+    public void Expire_BeforeWindowArrives_ThrowsAndStaysOpen()
+    {
+        var request = AnOpenRequest();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => request.Expire(Tomorrow.StartsAt.AddTicks(-1)));
+
+        Assert.Equal("relationships.interest_request_not_yet_expirable", ex.Message);
+        Assert.Equal(RequestStatus.Open, request.Status);
+        Assert.Empty(request.DomainEvents.OfType<SessionInterestExpired>());
+    }
+
+    public enum Transition
+    {
+        Acknowledge,
+        Decline,
+        Withdraw,
+        Expire,
+    }
+
+    private static void Apply(SessionInterestRequest request, Transition transition)
+    {
+        switch (transition)
+        {
+            case Transition.Acknowledge: request.Acknowledge(Now.AddHours(1)); break;
+            case Transition.Decline: request.Decline(Now.AddHours(1)); break;
+            case Transition.Withdraw: request.Withdraw(Now.AddHours(1)); break;
+            case Transition.Expire: request.Expire(Tomorrow.StartsAt); break;
+        }
+    }
+
+    // Every transition from every non-Open status: 4 resolutions × 4 follow-ups.
+    [Theory]
+    [InlineData(Transition.Acknowledge)]
+    [InlineData(Transition.Decline)]
+    [InlineData(Transition.Withdraw)]
+    [InlineData(Transition.Expire)]
+    public void AnyTransition_FromANonOpenStatus_Throws(Transition resolution)
+    {
+        foreach (var next in Enum.GetValues<Transition>())
+        {
+            var request = AnOpenRequest();
+            Apply(request, resolution);
+            var statusBefore = request.Status;
+            var eventsBefore = request.DomainEvents.Count;
+
+            var ex = Assert.Throws<InvalidOperationException>(() => Apply(request, next));
+
+            Assert.Equal("relationships.interest_request_not_open", ex.Message);
+            Assert.Equal(statusBefore, request.Status);
+            Assert.Equal(eventsBefore, request.DomainEvents.Count);
+        }
+    }
+}

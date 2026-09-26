@@ -169,6 +169,38 @@ This is a source of truth for:
   currently enforced by absence (the guard) rather than by a real consumer honoring it. DEC-124 records
   the minimal contract the eventual consumer must honor.
 
+### INV-REL-008
+- Context: Relationships
+- Aggregate: SessionInterestRequest (Relationships module, `IPlatformOwned`)
+- Rule: At most one Open request per (student, practitioner, requested window); a duplicate is rejected.
+- Severity: Medium
+- Error Code: `relationships.duplicate_interest_request`
+- Notes: **Application-enforced** (#6232), backed by a database index — a single aggregate instance cannot
+  see its siblings, so this cannot live in `SessionInterestRequest` itself. TRC-INTEREST-001.
+
+### INV-REL-009
+- Context: Relationships
+- Aggregate: SessionInterestRequest (Relationships module, `IPlatformOwned`)
+- Rule: The requested window must be strictly in the future at creation (a window equal to "now" is
+  already past). Enforced in `SessionInterestRequest.Request(...)` against the clock it is handed.
+- Severity: Medium
+- Error Code: `relationships.window_already_past`
+- Notes: Related in-aggregate refusals on the same type: `relationships.self_request_forbidden` (a student
+  cannot request themselves — same shape as `relationships.self_edge_forbidden`),
+  `relationships.interest_request_not_open` (Acknowledge/Decline/Withdraw/Expire are legal only from Open),
+  `relationships.interest_request_not_yet_expirable` (Expire before the window has arrived).
+  TRC-INTEREST-001.
+
+### INV-REL-010
+- Context: Relationships
+- Aggregate: SessionInterestRequest (Relationships module, `IPlatformOwned`)
+- Rule: Spam cap — at most N concurrent Open requests from one student to one practitioner (N is a small
+  single-digit default chosen in #6232).
+- Severity: Medium
+- Error Code: `relationships.too_many_open_requests`
+- Notes: **Application-enforced** (#6232) — it counts sibling requests, which a single aggregate instance
+  cannot do. TRC-INTEREST-001.
+
 ---
 
 ## Scheduling
