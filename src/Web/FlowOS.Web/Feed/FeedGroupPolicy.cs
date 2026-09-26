@@ -260,14 +260,15 @@ public static class FeedGroupPolicy
                 SubViews: ClassSubViews(StudioId, FeedRole.Host)));
 
         // «Оплати» — pending payments to collect, «Прийняти» as next-move (#2326). Both practitioner
-        // facets hold it (the owner ruled it facet-oriented on the #6273 audit — #6293 re-scopes the Teacher
-        // side to the teacher's own money; today it binds only where the actor has a tenant, which in
-        // production means a studio owner wearing the Teacher hat), so it's resolved once via a single OR conditional rather than duplicated inside each
-        // facet block above — FeedPage's own ResolveRoles never actually mixes Teacher+Host in one call,
-        // but FeedGroupPolicy.Resolve is a pure function callable with any role set (e.g. by a unit test
-        // resolving every facet at once), so a per-block Add would yield two "payments" descriptors for
-        // that combination. Only rendered when the actor has a resolvable tenant — see
-        // DefaultActiveFeedStore.GetGroups's tenantId guard.
+        // facets hold it (the owner ruled it facet-oriented on the #6273 audit), so it's resolved once
+        // via a single OR conditional rather than duplicated inside each facet block above — FeedPage's
+        // own ResolveRoles never actually mixes Teacher+Host in one call, but FeedGroupPolicy.Resolve is
+        // a pure function callable with any role set (e.g. by a unit test resolving every facet at
+        // once), so a per-block Add would yield two "payments" descriptors for that combination.
+        // WHOSE money it shows differs by facet (#6293): Host reads the tenant-scoped IHostPaymentClient
+        // (DefaultActiveFeedStore's tenantId guard, unchanged), Teacher reads the payee-scoped
+        // ITeacherPaymentClient with NO tenant guard — a hoteling teacher's rows span every studio
+        // they've taught at, not the one (if any) this page's ambient tenantId names.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments));
 

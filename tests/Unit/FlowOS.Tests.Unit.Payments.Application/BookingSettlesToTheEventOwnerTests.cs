@@ -248,6 +248,10 @@ internal sealed class SeededOrders : IOrderRepository
         => Task.FromResult<IReadOnlyList<Order>>([]);
     public Task<IReadOnlyList<Order>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.ClientId == clientId).ToList());
+    public Task<IReadOnlyList<Order>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.Payee == payee && o.CreatedAt >= from && o.CreatedAt <= to).ToList());
+    public Task<IReadOnlyList<Order>> GetByPayeeAsync(ConnectionOwner payee, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.Payee == payee).ToList());
     public Task AddAsync(Order order, CancellationToken ct) { _store.Add(order); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -270,6 +274,8 @@ internal sealed class SeededPayments : IPaymentRepository
     public Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken ct)
         => Task.FromResult<Payment?>(null);
     public Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
+    public Task<IReadOnlyList<Payment>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);

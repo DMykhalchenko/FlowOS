@@ -146,6 +146,12 @@ public interface IPaymentRepository
     // operator account merge has no tenant in context, and PlatformActorId is tenant-less (DEC-011).
     Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken cancellationToken);
 
+    // #6293 — the payee's analog of GetByTenantInWindowAsync, for the Teacher facet's «Оплати» cell.
+    // A Payment row carries no Payee of its own (only its order does), so this is a JOIN against
+    // orders — the same shape CountBlockingPendingForPayeeAsync already uses to ask a payee-scoped
+    // question of a table that only carries a tenant.
+    Task<IReadOnlyList<Payment>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
     Task AddAsync(Payment payment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 

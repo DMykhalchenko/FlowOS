@@ -33,6 +33,10 @@ internal sealed class SeedablePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>(
             _store.Where(p => p.TenantId == tenantId && p.CreatedAt >= from && p.CreatedAt <= to)
                   .OrderBy(p => p.CreatedAt).ToList());
+    // #6293 — Payment carries no Payee of its own and no test here seeds a payee-scoped fixture, so an
+    // empty span is the honest answer, matching GetUnattemptedAsync's own style below.
+    public Task<IReadOnlyList<Payment>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
     // #5084 — answered from the store rather than a flat empty list, for the same reason
     // CountBlockingPendingForPayeeAsync below is: a fake that always says "nothing matches" cannot fail
     // a filter test, so the filter it is supposed to exercise would pass with the filter deleted.
@@ -137,6 +141,11 @@ internal sealed class SeedableOrderRepository : IOrderRepository
     // returns empty cannot fail the merge handler's own repointing test.
     public Task<IReadOnlyList<Order>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.ClientId == clientId).ToList());
+
+    public Task<IReadOnlyList<Order>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.Payee == payee && o.CreatedAt >= from && o.CreatedAt <= to).ToList());
+    public Task<IReadOnlyList<Order>> GetByPayeeAsync(ConnectionOwner payee, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.Payee == payee).ToList());
 
     public Task AddAsync(Order order, CancellationToken ct) { _store.Add(order); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;

@@ -374,22 +374,31 @@
                        «Записати» records an offline payment in place (cash/POS/transfer already taken).
                        «Новий чек» is the retired /admin/payments screen's «New checkout» — a LiqPay
                        checkout link for a payment NOT yet taken. It routes to the checkout FORM, which
-                       stays a form (page-canon §6: a create surface is not a list and is not folded). *@
-                    <AssistRow Icon="plus"
-                               Title="@AdminLocalizer["Payments.Record"]"
-                               Detail="@AdminLocalizer["Payments.RecordHint"]"
-                               Menu="true"
-                               OnClick="OpenRecord" />
-                    @* #5175 — «Новий чек» is an ONLINE checkout link; it must not be offered when the
-                       studio has no rail to receive it through (same invariant BookingPage already
-                       enforces for the client-facing entry point, #5014). «Записати» above needs no
-                       rail — it records money already taken through any means. *@
-                    @if (_onlineProviderConnected)
+                       stays a form (page-canon §6: a create surface is not a list and is not folded).
+                       #6293 — BOTH are Host-only, same read-only boundary as the row-level actions. Before
+                       #6293 the Teacher cell showed no real data at all, so «Записати»'s OpenRecord's own
+                       `_tenantId is null` guard made it silently inert for every Teacher — a key offered
+                       and refused, page-canon §6b's named defect, just never REACHED because the cell was
+                       empty. Populating the cell for real made it reachable, so it must actually be hidden
+                       rather than rely on the guard alone. *@
+                    @if (_actualFacet != FeedRole.Teacher)
                     {
-                        <AssistRow Icon="payment"
-                                   Title="@AdminLocalizer["PaymentList.NewCheckout"]"
-                                   Detail="@AdminLocalizer["PaymentList.NewCheckoutHint"]"
-                                   Href="/admin/payments/checkout" />
+                        <AssistRow Icon="plus"
+                                   Title="@AdminLocalizer["Payments.Record"]"
+                                   Detail="@AdminLocalizer["Payments.RecordHint"]"
+                                   Menu="true"
+                                   OnClick="OpenRecord" />
+                        @* #5175 — «Новий чек» is an ONLINE checkout link; it must not be offered when the
+                           studio has no rail to receive it through (same invariant BookingPage already
+                           enforces for the client-facing entry point, #5014). «Записати» above needs no
+                           rail — it records money already taken through any means. *@
+                        @if (_onlineProviderConnected)
+                        {
+                            <AssistRow Icon="payment"
+                                       Title="@AdminLocalizer["PaymentList.NewCheckout"]"
+                                       Detail="@AdminLocalizer["PaymentList.NewCheckoutHint"]"
+                                       Href="/admin/payments/checkout" />
+                        }
                     }
                     @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or RentChargeFeedItem or CreditFeedItem).ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
@@ -430,7 +439,7 @@
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                                     @if (item is DebtFeedItem debt)
                                     {
-                                        <FlowCard Item="@debt" OnOpen="@(() => OpenDebt(debt))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                                        <FlowCard Item="@debt" OnOpen="@(PaymentsActionCallback(() => OpenDebt(debt)))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                     }
                                     else if (item is RentChargeFeedItem rentCharge)
                                     {
@@ -438,12 +447,12 @@
                                     }
                                     else if (item is CreditFeedItem credit)
                                     {
-                                        <FlowCard Item="@credit" OnOpen="@(() => OpenCredit(credit))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                                        <FlowCard Item="@credit" OnOpen="@(PaymentsActionCallback(() => OpenCredit(credit)))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                     }
                                     else
                                     {
                                         var payment = (PaymentFeedItem)item;
-                                        <FlowCard Item="@payment" OnOpen="@(() => OpenPayment(payment))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                                        <FlowCard Item="@payment" OnOpen="@(PaymentsActionCallback(() => OpenPayment(payment)))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                     }
                                 </div>
                             }
@@ -2368,6 +2377,17 @@
 
     // #2519 — Discover's item-open is the PERSON's detail (§6b: one detail per feed-item kind).
     private void OpenPractitioner(PractitionerFeedItemDto item) => _selectedPractitioner = item;
+
+    // #6293 — Payment/Debt/Credit rows stay READ-ONLY on the Teacher facet: no actor-scoped
+    // authorization rule exists yet for Accept/Refund (AcceptPaymentHandler/RefundPaymentHandler/
+    // SettleRefundHandler all check "does the caller hold this order's TenantId", the studio admin's
+    // own check — a guest teacher hoteling there has no such claim), and this page's ambient
+    // TenantId is one value for the whole page while a payee-scoped row's own TenantId varies row to
+    // row (one per studio hotelled at) — PaymentDetail/DebtDetail/CreditDetail have nothing to plug a
+    // per-row tenant into. Supplying no OnOpen is FlowCard's own read-only provision (see the
+    // Achievements branch's comment above): the row renders role="article", not role="button".
+    private EventCallback PaymentsActionCallback(Action action)
+        => _actualFacet == FeedRole.Teacher ? default : EventCallback.Factory.Create(this, action);
 
     // #2434 — Оплати rows open PaymentDetail (accept).
     private Task OpenPayment(PaymentFeedItem item)
