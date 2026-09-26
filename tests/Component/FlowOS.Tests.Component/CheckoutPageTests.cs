@@ -12,6 +12,7 @@ using FlowOS.Web.Components.Pages.Admin.Payments;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Presentation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -245,6 +246,12 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("a[href='https://pay.mbnk.biz/inv-1']"));
         Assert.Empty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
 
+        // #6360 — the QR is an ALTERNATIVE next to the link (asserted just above), and it encodes the minted
+        // PageUrl verbatim: the path drawn is exactly the one QrCodeSvg draws for that address, and
+        // QrCodeSvgTests holds QrCodeSvg to the encoder's own module matrix.
+        var qrPath = cut.Find("svg.checkout-qr-code path").GetAttribute("d");
+        Assert.Equal(QrCodeSvg.Encode("https://pay.mbnk.biz/inv-1").PathData, qrPath);
+
         // #5180 (review, Tesseract) — the COPY, which an href assertion cannot see. Before this the CTA
         // read "Pay via LiqPay" and the hint promised LiqPay's Apple Pay / Google Pay, both rendered
         // above a monobank link: the one studio this whole change exists for would have been told the
@@ -289,6 +296,8 @@ public sealed class CheckoutPageTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
         Assert.Empty(cut.FindAll("a[href='https://pay.mbnk.biz/inv-1']"));
+        // #6360 — LiqPay's handoff is a signed form POST, not an address a camera can carry.
+        Assert.Empty(cut.FindAll("svg.checkout-qr-code"));
 
         // #5180 (review, Tesseract) — the POSITIVE half, and it is what holds the negative half up. On
         // the LiqPay rail the page SHOULD name LiqPay and SHOULD promise the wallet methods, because

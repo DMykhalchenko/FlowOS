@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #6360 — the QR plate is dark-on-light in BOTH themes, deliberately off the theme tokens: an inverted
+   (light-on-dark) code is not read by every phone camera. The two values are the light theme's own
+   --paper-2 and --sumi, so in light mode the plate matches the page. The quiet zone is inside the
+   viewBox (QrCodeSvg.QuietZoneModules), so the background here IS that margin. */
+.checkout-qr {
+    margin: 1rem 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.checkout-qr-code {
+    display: block;
+    width: 12.5rem;
+    height: 12.5rem;
+    background: #f3ecdd;
+    border-radius: var(--r-sm);
+}
+
+.checkout-qr-code path {
+    fill: #2a2620;
+}
+
+.checkout-qr figcaption {
+    margin: 0;
+    max-width: 32ch;
+}
