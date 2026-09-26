@@ -274,7 +274,7 @@ The issue that asked for this assumed a row shows only «16:24 · Mon», so last
 - **Scope, stated because it differs on Teacher.** On Host all three sub-views are the studio's (tenant-scoped). On Teacher, «Відкриті» is the teacher's **own** led classes across studios (actor-scoped), while «Чернетки»/«Усі» are the classes of the teacher's **own tenant**, exactly what «Заняття» showed a Teacher. A teacher with no tenant of their own gets no «Чернетки»/«Усі» sub-views, the same silent drop the old cell had. So the parent never shows a sub-view it has no data source for.
 - **`?group=slots` redirects permanently** (§6a-subview alias): Host → `?group=studio&view=all`, Teacher → `?group=schedule&view=all`. The per-facet parent is the case §6a-subview names. The old link lands on exactly the set it used to show.
 - **Workspace:** the «Заняття» tile leaves the grid. Row 1 of the Host sketch becomes «Розклад · Викладачі · Клієнти · Бронювання» (`docs/ui/pages/workspace/spec.md` → Rows).
-- **Open for the owner, not decided here:** sub-view names «Відкриті · Чернетки · Усі», and whether «Скасовані» deserves its own sub-view rather than living only in «Усі».
+- **Owner ruling (2026-09-26, asked directly on #6269):** the label is «Розклад», and the sub-views are «Відкриті · Чернетки · Усі», with a cancelled class living in «Усі» and no «Скасовані» sub-view of its own.
 
 **«Бронювання»** (shipped #2536, epic #2473 — the eleventh `/admin/*` fold) — the studio's bookings. The retired screen showed nothing until a client was picked, **and its cancel form asked the operator to type the invariant.**
 
