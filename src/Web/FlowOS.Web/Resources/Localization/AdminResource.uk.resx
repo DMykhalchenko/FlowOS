@@ -362,16 +362,16 @@
     <value>Оплата</value>
   </data>
   <data name="ClientCard.ActionEnrol" xml:space="preserve">
-    <value>Записати на шлях</value>
+    <value>Записати на план навчання</value>
   </data>
   <data name="EnrolSheet.Title" xml:space="preserve">
-    <value>Записати на шлях</value>
+    <value>Записати на план навчання</value>
   </data>
   <data name="EnrolSheet.RecordShort" xml:space="preserve">
     <value>Записати</value>
   </data>
   <data name="EnrolSheet.NoPublishedPaths" xml:space="preserve">
-    <value>Ще немає опублікованих шляхів.</value>
+    <value>Ще немає опублікованих планів навчання.</value>
   </data>
   <data name="ClientCard.SectionActivity" xml:space="preserve">
     <value>Активність</value>
@@ -6695,25 +6695,25 @@
     <value>Закрити</value>
   </data>
   <data name="LearningPathEditor.ParentLabel" xml:space="preserve">
-    <value>Навчальні шляхи</value>
+    <value>Плани навчання</value>
   </data>
   <data name="LearningPathEditor.NewTitle" xml:space="preserve">
-    <value>Новий шлях</value>
+    <value>Новий план навчання</value>
   </data>
   <data name="LearningPathEditor.ForbiddenBody" xml:space="preserve">
-    <value>У вас немає доступу до навчальних шляхів цієї студії.</value>
+    <value>У вас немає доступу до планів навчання цієї студії.</value>
   </data>
   <data name="LearningPathEditor.Loading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
   <data name="LearningPathEditor.NotFoundTitle" xml:space="preserve">
-    <value>Навчальний шлях не знайдено</value>
+    <value>План навчання не знайдено</value>
   </data>
   <data name="LearningPathEditor.NotFoundBody" xml:space="preserve">
-    <value>Цей навчальний шлях не існує або був видалений.</value>
+    <value>Цей план навчання не існує або був видалений.</value>
   </data>
   <data name="LearningPathEditor.FormAria" xml:space="preserve">
-    <value>Редактор навчального шляху</value>
+    <value>Редактор плану навчання</value>
   </data>
   <data name="LearningPathEditor.FieldTitle" xml:space="preserve">
     <value>Назва</value>

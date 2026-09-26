@@ -185,6 +185,15 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Media.ContentTypeNotAllowed] = "Непідтримуваний формат файлу. Дозволені формати: JPEG, PNG, WebP.",
 
         [DomainErrorCodes.Relationships.FollowBlocked] = "Ви не можете підписатися на цього практика.",
+        [DomainErrorCodes.Relationships.SelfRequestForbidden] = "Не можна надіслати запит самому собі.",
+        [DomainErrorCodes.Relationships.WindowAlreadyPast] = "Цей час уже минув — оберіть майбутній.",
+        [DomainErrorCodes.Relationships.InterestRequestNotOpen] = "Цей запит уже закрито.",
+        [DomainErrorCodes.Relationships.InterestRequestNotYetExpirable] = "Час цього запиту ще не настав.",
+        [DomainErrorCodes.Relationships.InterestNoteTooLong] = "Примітка задовга — до 500 символів.",
+        [DomainErrorCodes.Relationships.DuplicateInterestRequest] = "Ви вже надіслали запит на цей час.",
+        [DomainErrorCodes.Relationships.TooManyOpenRequests] = "У вас уже забагато відкритих запитів до цього практика.",
+        [DomainErrorCodes.Relationships.InterestRequestUnavailable] = "Не вдалося надіслати запит цьому практику.",
+        [DomainErrorCodes.Relationships.InterestRequestNotFound] = "Запит не знайдено.",
 
         [DomainErrorCodes.StudioCollaboration.NotInvited] = "Ця співпраця вже не на етапі запрошення.",
         [DomainErrorCodes.StudioCollaboration.NotActive] = "Співпраця не активна.",
@@ -397,6 +406,15 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Media.ContentTypeNotAllowed] = "Unsupported file format. Allowed formats: JPEG, PNG, WebP.",
 
         [DomainErrorCodes.Relationships.FollowBlocked] = "You cannot follow this practitioner.",
+        [DomainErrorCodes.Relationships.SelfRequestForbidden] = "You cannot send a request to yourself.",
+        [DomainErrorCodes.Relationships.WindowAlreadyPast] = "That time has already passed — choose a future one.",
+        [DomainErrorCodes.Relationships.InterestRequestNotOpen] = "This request is already closed.",
+        [DomainErrorCodes.Relationships.InterestRequestNotYetExpirable] = "This request's time has not arrived yet.",
+        [DomainErrorCodes.Relationships.InterestNoteTooLong] = "The note is too long — up to 500 characters.",
+        [DomainErrorCodes.Relationships.DuplicateInterestRequest] = "You have already sent a request for this time.",
+        [DomainErrorCodes.Relationships.TooManyOpenRequests] = "You already have too many open requests to this practitioner.",
+        [DomainErrorCodes.Relationships.InterestRequestUnavailable] = "The request could not be sent to this practitioner.",
+        [DomainErrorCodes.Relationships.InterestRequestNotFound] = "Request not found.",
 
         [DomainErrorCodes.StudioCollaboration.NotInvited] = "Collaboration is not in invited state.",
         [DomainErrorCodes.StudioCollaboration.NotActive] = "Collaboration is not active.",
@@ -505,6 +523,7 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Practitioner.ProfileDeleted => 404,
         DomainErrorCodes.Student.ProfileNotFound => 404,
         DomainErrorCodes.Trust.LedgerNotFound => 404,
+        DomainErrorCodes.Relationships.InterestRequestNotFound => 404,
         // #5505 — a refusal about WHO is asking, not about the request being unprocessable: the caller is
         // neither party to this collaboration. 403, not the 422 default.
         DomainErrorCodes.StudioCollaboration.NotAParty => 403,

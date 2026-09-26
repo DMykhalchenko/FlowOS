@@ -60,6 +60,28 @@ public sealed class SessionInterestRequestTests
         Assert.Equal("relationships.window_already_past", ex.Message);
     }
 
+    // #6232 — the bound is on the TRIMMED note, so surrounding whitespace never counts against it.
+    [Fact]
+    public void Request_NoteAtTheLimit_IsAccepted_EvenWithSurroundingWhitespace()
+    {
+        var note = "  " + new string('a', SessionInterestRequest.MaxNoteLength) + "  ";
+
+        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, note, studioHint: null, Now);
+
+        Assert.Equal(SessionInterestRequest.MaxNoteLength, request.Note!.Length);
+    }
+
+    [Fact]
+    public void Request_NoteOverTheLimit_Throws()
+    {
+        var note = new string('a', SessionInterestRequest.MaxNoteLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, note, studioHint: null, Now));
+
+        Assert.Equal("relationships.interest_note_too_long", ex.Message);
+    }
+
     [Fact]
     public void Request_ToSelf_Throws()
     {

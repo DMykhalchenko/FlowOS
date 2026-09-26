@@ -15,6 +15,10 @@ namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 // they are enforced by the application layer and a database index (#6232), not here.
 public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
 {
+    // Free text sent from one person to another, copied into the outbox payload and shown in the practitioner's
+    // inbox — so it is bounded (#6232). Enough for "mornings suit me, beginner, bad knee"; not a letter.
+    public const int MaxNoteLength = 500;
+
     private readonly List<object> _domainEvents = [];
 
     public SessionInterestRequestId Id { get; private set; }
@@ -73,12 +77,16 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         if (window.StartsAt <= now)
             throw new InvalidOperationException("relationships.window_already_past");
 
+        var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        if (trimmedNote?.Length > MaxNoteLength)
+            throw new InvalidOperationException("relationships.interest_note_too_long");
+
         var request = new SessionInterestRequest(
             SessionInterestRequestId.New(),
             student,
             practitioner,
             window,
-            string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
+            trimmedNote,
             studioHint?.Value,
             now);
 

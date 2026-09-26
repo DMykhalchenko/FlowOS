@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Relationships.Application.Queries;
+
+public sealed record SessionInterestRequestDto(
+    Guid Id,
+    PlatformActorId StudentId,
+    PlatformActorId PractitionerId,
+    DateTimeOffset WindowStartsAt,
+    string? Note,
+    Guid? StudioHintId,
+    RequestStatus Status,
+    DateTimeOffset RequestedAtUtc,
+    DateTimeOffset? ResolvedAtUtc)
+{
+    public static SessionInterestRequestDto From(SessionInterestRequest request) => new(
+        request.Id.Value,
+        request.StudentId,
+        request.PractitionerId,
+        request.Window.StartsAt,
+        request.Note,
+        request.StudioHintId,
+        request.Status,
+        request.RequestedAtUtc,
+        request.ResolvedAtUtc);
+}

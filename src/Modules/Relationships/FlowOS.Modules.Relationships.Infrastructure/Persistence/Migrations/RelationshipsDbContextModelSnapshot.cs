@@ -69,6 +69,12 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<bool>("WasRequeued")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("was_requeued");
+
                     b.HasKey("Sequence");
 
                     b.HasIndex("Id")
@@ -258,6 +264,60 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("uq_follow_edges_pair");
 
                     b.ToTable("follow_edges", "relationships");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("PractitionerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("practitioner_actor_id");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<DateTimeOffset?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_actor_id");
+
+                    b.Property<Guid?>("StudioHintId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("studio_hint_id");
+
+                    b.Property<DateTimeOffset>("Window")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_starts_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PractitionerId", "Status")
+                        .HasDatabaseName("ix_session_interest_requests_practitioner_status");
+
+                    b.HasIndex("StudentId", "PractitionerId", "Window")
+                        .IsUnique()
+                        .HasDatabaseName("ux_session_interest_requests_open_window")
+                        .HasFilter("status = 'Open'");
+
+                    b.ToTable("session_interest_requests", "relationships");
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.StudentProfile", b =>

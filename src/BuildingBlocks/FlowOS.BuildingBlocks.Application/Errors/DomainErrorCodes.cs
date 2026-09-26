@@ -314,6 +314,25 @@ public static class DomainErrorCodes
         // #4907 — the followed actor's own block. Thrown by FollowActorHandler when the would-be
         // follower has been blocked by the actor they're trying to follow.
         public const string FollowBlocked = "follow.blocked";
+
+        // Session-interest requests (TRC-INTEREST-001). The first four are the aggregate's own invariants
+        // (#6231), registered here once the command made them reachable (#6232).
+        public const string SelfRequestForbidden = "relationships.self_request_forbidden";
+        public const string WindowAlreadyPast = "relationships.window_already_past";
+        public const string InterestRequestNotOpen = "relationships.interest_request_not_open";
+        public const string InterestRequestNotYetExpirable = "relationships.interest_request_not_yet_expirable";
+        public const string InterestNoteTooLong = "relationships.interest_note_too_long";
+
+        // INV-REL-008 — raised by the application check AND by the partial unique index, so a race answers
+        // the same way as the ordinary case.
+        public const string DuplicateInterestRequest = "relationships.duplicate_interest_request";
+        // INV-REL-010.
+        public const string TooManyOpenRequests = "relationships.too_many_open_requests";
+        // #6232 owner decision: a block and a non-practitioner target answer IDENTICALLY, so the student
+        // cannot tell that they have been blocked.
+        public const string InterestRequestUnavailable = "relationships.interest_request_unavailable";
+        // Missing, or not addressed to the acting actor. One code for both, so an id guess reveals nothing.
+        public const string InterestRequestNotFound = "relationships.interest_request_not_found";
     }
 
     public static class Media
