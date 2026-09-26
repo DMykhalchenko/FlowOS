@@ -122,29 +122,85 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.EndsWith($"/me/event/{slot.SlotId}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
-    // #6138 — Teacher/Host cross GroupingThreshold (7 cells; 19 each here as of #6136), so the grid sections into
-    // FeedGroupPolicy's own four (Money/People/Classes/Community), reusing the ring's own SectionId
-    // rather than a page-local grouping.
+    // #6264 — the owner's sketch: explicit rows read top-down, the consumer lenses last (next to the dock),
+    // and no section header or hairline for any facet. Read from the rendered DOM, not from
+    // FeedGroupPolicy.GridRowsFor alone — a page that ignored the policy would pass a policy test.
     [Fact]
-    public void Teacher_AboveGroupingThreshold_GroupsTilesIntoFourSections()
+    public void Host_Rows_FollowTheOwnersSketch()
+    {
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        var rows = RowIds(Render(parameters));
+
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(
+            [FeedGroupPolicy.StudioId, FeedGroupPolicy.SlotsId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ClientsId,
+             FeedGroupPolicy.BookingsId, FeedGroupPolicy.WaitlistId],
+            rows[0]);
+        Assert.Equal(
+            [FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.ProductsId,
+             FeedGroupPolicy.OrdersId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.ProUpgradeId],
+            rows[1][..7]);
+        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[2]);
+    }
+
+    // A cell the rows do not name (one still waiting for its fold) is appended to the second-to-last row,
+    // never dropped — so every resolved cell stays one tap away until its fold lands.
+    [Fact]
+    public void Host_UnnamedCells_StayReachable_InTheSecondToLastRow()
+    {
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        var rows = RowIds(Render(parameters));
+
+        Assert.Equal(19, rows.Sum(r => r.Length));
+        Assert.Contains(FeedGroupPolicy.MembershipPlansId, rows[1]);
+    }
+
+    [Fact]
+    public void Teacher_Rows_EndWithTheConsumerLenses()
     {
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
 
-        var cut = Render(parameters);
+        var rows = RowIds(Render(parameters));
 
-        var headers = cut.FindAll("span.ws-section-hdr").Select(h => h.TextContent).Distinct().ToList();
-        Assert.Equal(4, headers.Count);
+        Assert.Equal(FeedGroupPolicy.ScheduleId, rows[0][0]);
+        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
+        Assert.Equal(19, rows.Sum(r => r.Length));
     }
 
-    // Student never crosses GroupingThreshold (4 cells) — the grid stays one flat, unheaded run,
-    // unchanged by #6138.
     [Fact]
-    public void Student_BelowGroupingThreshold_RendersNoSectionHeaders()
+    public void Student_Rows_PutActualBottomLeft()
     {
-        var cut = Render(Student());
+        var rows = RowIds(Render(Student()));
 
-        Assert.Empty(cut.FindAll("span.ws-section-hdr"));
+        Assert.Equal(2, rows.Count);
+        Assert.Equal([FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.DisciplinesTileId], rows[0]);
+        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId], rows[1]);
+    }
+
+    [Theory]
+    [InlineData(AppFacet.Student)]
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Host)]
+    public void Grid_DrawsNoSectionHeaders(AppFacet facet)
+    {
+        var parameters = facet == AppFacet.Student
+            ? Student()
+            : TeacherOrHost(facet == AppFacet.Host
+                ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
+                : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        if (facet != AppFacet.Student)
+            Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+
+        var cut = Render(parameters);
+
+        Assert.NotEmpty(cut.FindAll("div.ws-row a.ws-tile"));
+        Assert.Empty(cut.FindAll(".ws-section-hdr"));
+        Assert.Empty(cut.FindAll("[role=group]"));
     }
 
     // #6138 — badges reuse the map IActiveFeedStore.GetRingCountsAsync returns, the one the Стрічка ring
@@ -178,40 +234,6 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         var clientsTile = cut.FindAll("a.ws-tile")
             .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.ClientsId}");
         Assert.Null(clientsTile.QuerySelector(".ws-badge"));
-    }
-
-    // #6257 — the ring's section cell carries the SUM of its cells' counts; the workspace used to badge only
-    // the tile, so «Оплати» had a number its section did not. The header now carries the same sum, and a
-    // section with nothing counted carries none.
-    [Fact]
-    public void ASectionHeader_CarriesTheSumOfItsTilesCounts()
-    {
-        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore(new Dictionary<string, int?>
-        {
-            [FeedGroupPolicy.PaymentsId] = 2,
-            [FeedGroupPolicy.MembershipsId] = 1,
-        }));
-        Services.AddScoped<IWorkspaceUpcomingSource>(_ => new FixedUpcomingSource([]));
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
-            new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host),
-        ], "test"));
-        Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> parameters = p => p
-            .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<WorkspacePage>();
-        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
-
-        var cut = Render(parameters);
-
-        var sections = cut.FindAll("div.ws-section[role=group]");
-        var money = sections.Single(sec => sec.QuerySelector($"a[href='/me/feed?group={FeedGroupPolicy.PaymentsId}']") is not null);
-        Assert.Equal("3", money.QuerySelector(".ws-section-hdr .ws-section-count")!.TextContent);
-
-        foreach (var other in sections.Where(sec => sec != money))
-            Assert.Null(other.QuerySelector(".ws-section-count"));
     }
 
     [Fact]
@@ -278,6 +300,18 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
         "Студія", "studio", "Олена", 12,
         AccentElementSlug: "wood", InstructorElement: null, InstructorAvatarRef: null);
+
+    // Each row's tile ids, read back from the rendered hrefs («Актуальне» links the bare feed route,
+    // Дисципліни its settings tab, every other cell `?group=<id>`).
+    private static List<string[]> RowIds(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        [.. cut.FindAll("div.ws-row").Select(row => row.QuerySelectorAll("a.ws-tile")
+            .Select(a => a.GetAttribute("href") switch
+            {
+                "/me/feed" => FeedGroupPolicy.ActualId,
+                "/me/settings?active=disciplines" => FeedGroupPolicy.DisciplinesTileId,
+                var href => href!["/me/feed?group=".Length..],
+            })
+            .ToArray())];
 
     private static IReadOnlyList<string?> TileHrefs(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>

@@ -15,37 +15,39 @@
     min-height: 100%;
 }
 
-/* Bottom-anchored, filled bottom-up (spec.md → Layout, #5387).
-   `wrap-reverse` reverses the cross axis, so the FIRST tile lands in the BOTTOM row next to
-   the dock and later rows stack upward; the last partial row ends up on top, still left-aligned
-   (`justify-content: flex-start` — a centred orphan row reads as a mistake).
+/* Bottom-anchored, rows read top-down (spec.md → Layout and Rows, #5387/#6264).
    `margin-top: auto` does the anchoring AND the short-viewport fallback in one: an auto margin
    resolves to 0 when there is no free space, so a grid too tall to fit lies top-aligned instead
-   of having its first rows pushed above the scroll origin, out of reach.
+   of having its first rows pushed above the scroll origin, out of reach. The LAST row — the consumer
+   lenses — therefore sits next to the dock.
    The track is a fixed 74px, not a stretched 1fr: with 1fr the declared gap is not the rendered
    one — a 54px tile centred in an ~86px column left ~36px between tiles horizontally against
    14px vertically, i.e. rows tighter than columns, the inverse of what a tile-with-label needs. */
 .ws-grid {
     --ws-cols: 4;
     display: flex;
-    flex-wrap: wrap-reverse;
-    justify-content: flex-start;
-    /* NOT the stretch default: a 2-line label (.ws-lbl below) makes its tile taller than its 1-line
-       neighbours in the same wrap line, and stretch would pad every shorter tile in that line to
-       match — this lets each tile size to its own content instead (#6164).
-       #6188 — flex-END, not flex-start: `flex-wrap: wrap-reverse` swaps the cross-axis start/end, so
-       `align-items: flex-start` resolved to BOTTOM-flush tiles within a row (measured: the 2-line
-       «Види абонементів» tile's icon rendered 13.75px higher than a 1-line sibling's, because a
-       bottom-flush taller box pushes its own top — and the icon at that top, since .ws-tile packs
-       from its own top — further from the shared row-bottom). `flex-end` resolves (after the same
-       swap) to TOP-flush, which is what canon's own "second label line is simply absorbed" claim
-       actually requires: every tile's icon sits at the row's top, and a 2-line label only extends
-       the box further down, past its 1-line neighbours, never disturbing the icon row. */
-    align-items: flex-end;
-    column-gap: 8px;
+    flex-direction: column;
     row-gap: 44px;
     width: calc(var(--ws-cols) * 74px + (var(--ws-cols) - 1) * 8px);
     margin: auto auto 0;
+}
+
+/* One explicit row of the owner's sketch (#6264) — no header, no hairline. A row longer than the
+   column count wraps inside itself, with the same 44px between its own lines as between rows, so
+   nothing but a fresh left edge marks where a row starts («без груп»). Left-aligned: a centred orphan
+   row reads as a mistake.
+   align-items: flex-start — NOT the stretch default: a 2-line label (.ws-lbl below) makes its tile
+   taller than its 1-line neighbours in the same wrap line, and stretch would pad every shorter tile to
+   match (#6164). With a plain `wrap` flex-start is top-flush, so every icon sits on the line's top and
+   a second label line only extends its own box downward (the #6188 flex-end swap was a wrap-reverse
+   artefact and went with it). */
+.ws-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    column-gap: 8px;
+    row-gap: 44px;
 }
 
 /* The tile never grows — the column COUNT does (spec.md → Layout). */
@@ -60,58 +62,6 @@
         --ws-cols: 8;
     }
 }
-
-/* A section is display:contents — it exists only for role="group"/aria-label, never as a box: its
-   header and tiles are direct flex items of .ws-grid, exactly as an ungrouped tile is. Below
-   GroupingThreshold (Student's grid) every block carries SectionId null and renders no header — this
-   rule changes nothing for that case. */
-.ws-section {
-    display: contents;
-}
-
-/* flex-basis:100% forces its own line, same trick the fixed 74px tile track relies on for the column
-   math elsewhere. It sits AFTER its section's tiles in DOM order — see the .razor file's own comment
-   — so under wrap-reverse (first DOM line = bottom) it draws on the line directly ABOVE its own tiles,
-   which is where a header belongs.
-
-   Reuses the Settings section-heading treatment (SettingsShell.razor.css .ss-section, #2908) — a
-   hairline above a small uppercase eyebrow — instead of a page-local text-only style (#6164 follow-
-   up). #6189 corrected the margins/padding after a live owner screenshot read this as chaotic:
-   the original padding-top:10px/margin-bottom:-38px measured live at 61/72px for the
-   different-section gap, not the "untouched 44px" the old comment claimed — a flex-wrap-reverse
-   margin leak past ~20-24px of combined margin. margin-top:-4px/padding-top:4px pairs the eyebrow
-   tight to its OWN hairline (was reading closer to the wrong tiles than to its own divider);
-   margin-bottom:-16px hugs its own tiles to 28px without crossing the leak threshold, leaving the
-   different-section gap at a real (measured) 45px. See spec.md → *Header pairing and the topmost
-   hairline (#6189)* for the full measurements. */
-.ws-section-hdr {
-    flex-basis: 100%;
-    margin-top: -4px;
-    padding-top: 4px;
-    border-top: 1px solid var(--line-1);
-    font: 700 10px/1 var(--sans);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
-    margin-bottom: -16px;
-}
-
-/* #6257 — the section's summed count: a quiet numeral after the eyebrow, not a second filled pill on the
-   same number the tiles below already badge (spec.md → Badges). */
-.ws-section-count {
-    margin-left: 6px;
-    color: var(--sumi-2);
-    letter-spacing: 0;
-}
-
-/* #6189 — no more topmost-only exception (was .ws-grid > .ws-section:last-child .ws-section-hdr
-   { border-top: none; padding-top: 0; }). The .ss-section:first-child analogy doesn't transfer here:
-   Settings' first heading sits at the literal top of a scrollable list with nothing above it;
-   Workspace's topmost section sits under the page's own top bar instead, so the missing rule read as
-   "one group is broken," not as a convention (live owner screenshot). Every section — including
-   whichever lands topmost under wrap-reverse — now gets the identical hairline + eyebrow. This also
-   closes an unrelated gap: a trailing unsectioned tile (no SectionId) landing above the old
-   borderless topmost header had nothing marking it at all. */
 
 .ws-tile {
     display: flex;
