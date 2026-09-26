@@ -28,7 +28,11 @@
     display: flex;
     flex-direction: column;
     row-gap: 44px;
-    width: calc(var(--ws-cols) * 74px + (var(--ws-cols) - 1) * 8px);
+    /* min(...,100%) — width floor (#6339): below the canon's documented 375px floor the fixed
+       column-count formula can exceed the available viewport, and being clipped by an ancestor's
+       overflow:hidden rather than shrinking. Bounding it costs nothing at any supported width (it
+       never wins there) and lets a narrower device wrap/shrink instead of losing content silently. */
+    width: min(calc(var(--ws-cols) * 74px + (var(--ws-cols) - 1) * 8px), 100%);
     margin: auto auto 0;
 }
 
@@ -168,7 +172,9 @@
    (Profile.razor.css .pf-list-eb / .pf-list-empty). */
 .ws-up {
     --ws-cols: 4;
-    width: calc(var(--ws-cols) * 74px + (var(--ws-cols) - 1) * 8px);
+    /* min(...,100%) — width floor (#6339), same reasoning as .ws-grid above: the two share this
+       formula so both get the bound. */
+    width: min(calc(var(--ws-cols) * 74px + (var(--ws-cols) - 1) * 8px), 100%);
     margin: 0 auto 24px;
 }
 

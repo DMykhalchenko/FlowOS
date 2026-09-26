@@ -408,6 +408,20 @@ grid cannot answer because every tile is a *door*, not content.
   bottom-anchoring already leaves free (*Layout* below: the per-facet difference moves to the top
   edge) — the widget occupies exactly that edge and nothing else moves. On a viewport too short for
   both, the grid's `margin-top: auto` resolves to 0 and the page scrolls top-down: widget, then grid.
+- **Width floor (#6339).** The 320px (4-col) formula assumes a viewport with enough side padding to
+  spare — true at the canon's own documented floor, 375px (`ux-foundation.md`'s device matrix,
+  "hardest case, lower bound"), verified live via `/verify` at 320/375/390/1440, both themes: the
+  eyebrow reads cleanly on one line at every one of those widths, contradicting the original report's
+  "unreadable / overflows" framing at face value. What **does** reproduce, measured via a live DOM
+  probe rather than a screenshot (a screenshot at exactly the clipping boundary can look fine by eye
+  while the box is already past the edge): below ~342px viewport width the fixed-width block's right
+  edge sits past the viewport edge, clipped invisibly by an ancestor's `overflow: hidden` — no
+  scrollbar, no wrap, the content is simply gone. That viewport is narrower than this app's own
+  documented floor, but the fix costs nothing at any supported width, so the formula is bounded rather
+  than left to clip on a device narrower than assumed: `width: min(calc(...), 100%)` on both this
+  widget and `.ws-grid` (the two share the formula, so both get the bound). Below the floor, this
+  degrades to the block shrinking to the viewport and the eyebrow/labels wrapping onto an extra line —
+  ordinary text reflow, not a redesign.
 - **What.** An eyebrow (`Workspace.UpcomingEyebrow` — «Найближче за вашими дисциплінами»), then **at
   most 3** upcoming classes in the next **14 days**, soonest first. The source is the same query
   Discover-by-slot uses — `GetPublicOpenSlotsQuery` with the student's `DisciplinePreferences` as the
