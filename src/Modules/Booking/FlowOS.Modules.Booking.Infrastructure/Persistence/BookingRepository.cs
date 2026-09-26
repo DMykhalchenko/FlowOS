@@ -28,12 +28,20 @@ public sealed class BookingRepository : IBookingRepository
     public async Task<IReadOnlyList<BookingAggregate>> GetByClientAsync(TenantId tenantId, ClientId clientId, int skip, int take, CancellationToken cancellationToken)
         => await _db.Bookings.Where(b => b.TenantIdOrNull == tenantId && b.SubjectId == clientId.Value).OrderBy(b => b.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<BookingAggregate>> GetInWindowAsync(
-        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-        => await _db.Bookings
-            .Where(b => b.TenantIdOrNull == tenantId && b.RequestedAtUtc >= from && b.RequestedAtUtc <= to)
+    // Cross-tenant by design (see IBookingRepository): the slot set is the scope.
+    public async Task<IReadOnlyList<BookingAggregate>> GetBySlotIdsAsync(
+        IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
+    {
+        if (slotIds.Count == 0)
+            return [];
+
+        var ids = slotIds.Distinct().ToList();
+        return await _db.Bookings
+            .Where(b => ids.Contains(b.SlotId))
             .OrderByDescending(b => b.RequestedAtUtc)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     public Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => _db.Bookings.CountAsync(b => b.TenantIdOrNull == tenantId && b.SubjectId == clientId.Value, cancellationToken);

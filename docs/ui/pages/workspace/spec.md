@@ -136,7 +136,9 @@ For that owner they ran the same studio-wide query as their own Host facet. So n
 unreachable: each stays on the same account's Host grid, and a `?group=` link to one of them from the
 Teacher facet switches to Host (`FeedPage.SwitchToFacetOwningAsync`). No alias is added, because
 aliases are reserved for folds (component-canon §6a-subview). «Оплати» and «Бронювання» stay on
-Teacher: the owner ruled them facet-oriented, and #6293/#6294 re-scope them to the teacher.
+Teacher: the owner ruled them facet-oriented, and #6293/#6294 re-scope them to the teacher. #6294
+shipped: Teacher «Бронювання» shows the bookings of the classes the teacher owns or leads, and binds
+with no tenant (`docs/ui/pages/me/feed/spec.md` → «Бронювання»).
 
 **Why the consumer row is last.** The block stays bottom-anchored (*Layout*), so the LAST row sits
 next to the dock, under the thumb — «Актуальне» is bottom-left for every facet.

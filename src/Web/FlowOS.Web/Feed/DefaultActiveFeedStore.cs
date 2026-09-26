@@ -365,8 +365,16 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Notifications when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("notifications", () => _notifications.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
                     break;
-                case FeedRole.Waitlist when tenantId.HasValue:
+                // #6294 — «Черга» and «Бронювання» below answer WHOSE bookings by the worn facet, the «Сторінки»
+                // split (#5013): Host reads the studio's, Teacher the classes the teacher owns or leads — with
+                // no tenant guard, because a teacher running venue-less classes has no tenant and is exactly
+                // who needs the cell. Before this the Teacher copy was the studio query and bound only for a
+                // studio owner.
+                case FeedRole.Waitlist when actualFacet == FeedRole.Host && tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("waitlist", () => _waitlist.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
+                    break;
+                case FeedRole.Waitlist when actualFacet == FeedRole.Teacher:
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("waitlist", () => _waitlist.GetForTeacherAsync(actorId, from, to, CancellationToken.None))));
                     break;
                 // #3181 — «Замовлення» is Shop too: absent for a non-Pro studio (same gate as «Товари»).
                 case FeedRole.Orders when tenantId.HasValue && isProSubject:
@@ -386,8 +394,11 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     var draftsOnly = d.ViewId == FeedGroupPolicy.ViewDrafts;
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("slots", () => _slots.GetAsync(tenantId.Value, from, to, CancellationToken.None, draftsOnly))));
                     break;
-                case FeedRole.Bookings when tenantId.HasValue:
+                case FeedRole.Bookings when actualFacet == FeedRole.Host && tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("bookings", () => _bookings.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
+                    break;
+                case FeedRole.Bookings when actualFacet == FeedRole.Teacher:
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("bookings", () => _bookings.GetForTeacherAsync(actorId, from, to, CancellationToken.None))));
                     break;
                 case FeedRole.Clients when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("clients", () => _clients.GetAsync(tenantId.Value, from, to, CancellationToken.None))));

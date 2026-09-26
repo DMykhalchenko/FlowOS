@@ -516,6 +516,8 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>> GetInWindowAsync(
             TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>>([]);
+        public Task<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>> GetForTeacherInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>>([]);
 
         public Task<FlowOS.Modules.Booking.Application.Queries.BookingDto> CancelBookingWithReasonAsync(
             TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
@@ -547,6 +549,8 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<IReadOnlyList<FlowOS.Web.Booking.WaitlistRowView>> GetInWindowAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.WaitlistRowView>>([]);
+        public Task<IReadOnlyList<FlowOS.Web.Booking.WaitlistRowView>> GetForTeacherInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.WaitlistRowView>>([]);
 
         public Task<FlowOS.Modules.Booking.Application.Queries.WaitlistDto> JoinAsync(

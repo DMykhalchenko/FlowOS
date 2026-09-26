@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -170,6 +171,36 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
             .ConfigureAwait(false);
         return candidates
             .Where(s => rawIds.Contains(s.InstructorId!.Value.Value))
+            .OrderBy(s => s.TimeRange.StartUtc)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(
+        PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var inWindow = _db.ScheduleSlots.Where(s => s.TimeRange.StartUtc >= from && s.TimeRange.StartUtc <= to);
+
+        var slots = await inWindow
+            .Where(s => s.Owner.Kind == SlotOwnerKind.Practitioner && s.Owner.Id == actorId.Value)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        // One query per roster entry (a teacher has a handful), each an equality that translates to SQL.
+        // The obvious single query does not: EF 10 translates neither Contains over a list of the nullable
+        // InstructorId value object (it fails building a JSON reader for nullable structs) nor over its
+        // .Value — measured, #6294. Filtering in memory instead, as GetByInstructorIdsAndDateRangeAsync
+        // does, would materialise every instructor-led slot of every studio across the feed's months-wide
+        // window.
+        foreach (var instructorId in instructorIds.Distinct())
+        {
+            slots.AddRange(await inWindow
+                .Where(s => s.InstructorId == instructorId)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false));
+        }
+
+        return slots
+            .DistinctBy(s => s.Id)
             .OrderBy(s => s.TimeRange.StartUtc)
             .ToList();
     }

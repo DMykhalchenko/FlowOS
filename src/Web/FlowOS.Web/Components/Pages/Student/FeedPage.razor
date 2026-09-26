@@ -750,10 +750,16 @@
                    one); promoted and removed ones are history below. Tap a row → WaitlistDetail, where
                    «Прибрати» is a dock key (family law, #2416), never a per-row button. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="plus"
-                               Title="@Localizer["Feed.WaitlistJoin"]"
-                               Menu="true"
-                               OnClick="OpenWaitlistJoin" />
+                    @* #6294 — Host only. Joining acts in the viewer's own studio, while the Teacher cell's rows
+                       come from every studio the teacher leads in and from venue-less classes; a teacher with no
+                       studio would get a key that does nothing. *@
+                    @if (_actualFacet == FeedRole.Host)
+                    {
+                        <AssistRow Icon="plus"
+                                   Title="@Localizer["Feed.WaitlistJoin"]"
+                                   Menu="true"
+                                   OnClick="OpenWaitlistJoin" />
+                    }
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -956,9 +962,14 @@
                    and nothing else: the retired form also made the operator type the class start and the
                    cancellation window — the two values the domain checks its deadline against. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="plus"
-                               Title="@Localizer["Feed.BookingsNew"]"
-                               Href="/admin/bookings/new" />
+                    @* #6294 — Host only, for the reason «Черга»'s join key is: /admin/bookings/new books into the
+                       viewer's studio, not into the classes the Teacher cell lists. *@
+                    @if (_actualFacet == FeedRole.Host)
+                    {
+                        <AssistRow Icon="plus"
+                                   Title="@Localizer["Feed.BookingsNew"]"
+                                   Href="/admin/bookings/new" />
+                    }
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -1349,7 +1360,7 @@
             }
             else if (_selectedWaitlist is { } waitlistEntry)
             {
-                <WaitlistDetail Entry="waitlistEntry" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                <WaitlistDetail Entry="waitlistEntry" TenantId="@(waitlistEntry.TenantId ?? _tenantId?.Value ?? Guid.Empty)"
                                 OnRemoved="WaitlistEntryRemoved" OnClose="ClearSelection" />
             }
             else if (_selectedClient is { } clientItem)

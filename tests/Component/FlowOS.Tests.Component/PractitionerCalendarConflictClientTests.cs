@@ -231,6 +231,7 @@ public sealed class PractitionerCalendarConflictClientTests
         // Mirrors the real repository's own filter (StartUtc >= from && StartUtc < to), see
         // ScheduleSlotRepository.GetByInstructorIdsAndDateRangeAsync — the exact boundary the callers
         // above rely on (passing [StartUtc, EndUtc) for a single session always includes it).
+        public Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<ScheduleSlot>>(seeded
                 .Where(s => s.InstructorId.HasValue && instructorIds.Contains(s.InstructorId.Value)

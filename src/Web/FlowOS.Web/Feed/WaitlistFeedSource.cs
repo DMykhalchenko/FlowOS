@@ -12,6 +12,7 @@ namespace FlowOS.Web.Feed;
 // «Черга» (#2517, epic #2473) — the studio's waitlist, replacing the retired /admin/bookings/waitlist
 // lookup form. A WINDOW over every status: status is what places a row (queued above «зараз», promoted and
 // removed below), so filtering by it here would throw away the fact the cell is built on.
+// #6294 — the Teacher facet reads the queues of the classes the teacher owns or leads (GetForTeacherAsync).
 internal sealed class WaitlistFeedSource
 {
     private readonly IWaitlistClient _waitlist;
@@ -30,7 +31,20 @@ internal sealed class WaitlistFeedSource
     {
         var entries = await _waitlist
             .GetInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
+        return await ProjectAsync(entries, cancellationToken).ConfigureAwait(false);
+    }
 
+    public async Task<IReadOnlyList<IEventFeedItem>> GetForTeacherAsync(
+        PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var entries = await _waitlist
+            .GetForTeacherInWindowAsync(teacherActorId, from, to, cancellationToken).ConfigureAwait(false);
+        return await ProjectAsync(entries, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<IEventFeedItem>> ProjectAsync(
+        IReadOnlyList<WaitlistRowView> entries, CancellationToken cancellationToken)
+    {
         var faces = await _personAvatar
             .GetManyAsync(
                 [.. entries.Where(e => e.ClientActorId.HasValue).Select(e => new PlatformActorId(e.ClientActorId!.Value)).Distinct()],

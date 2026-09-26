@@ -12,7 +12,10 @@ public sealed record WaitlistDto(
     DateTimeOffset JoinedAtUtc,
     DateTimeOffset? PromotedAtUtc,
     DateTimeOffset? RemovedAtUtc,
-    string? RemovalReasonCode)
+    string? RemovalReasonCode,
+    // #6294 — a teacher's queue spans studios, so a row must say which studio's queue it is in: that is
+    // the tenant «Прибрати» acts in. Always set — WaitlistEntry is ITenantOwned.
+    Guid TenantId)
 {
     public static WaitlistDto From(WaitlistEntry e) => new(
         e.Id.Value,
@@ -23,5 +26,6 @@ public sealed record WaitlistDto(
         e.JoinedAtUtc,
         e.PromotedAtUtc,
         e.RemovedAtUtc,
-        e.RemovalReasonCode);
+        e.RemovalReasonCode,
+        e.TenantId.Value);
 }
