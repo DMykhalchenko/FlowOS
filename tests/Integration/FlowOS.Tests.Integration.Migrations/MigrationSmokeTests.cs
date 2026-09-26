@@ -31,31 +31,47 @@ public sealed class MigrationSmokeTests(SharedPostgresContainer postgres)
     private DbContextOptions<T> Options<T>(string dbName) where T : DbContext
         => new DbContextOptionsBuilder<T>().UseNpgsql(postgres.GetConnectionString(dbName)).Options;
 
-    private DbContextOptions<T> OptionsWithHistory<T>(string dbName, string historySchema) where T : DbContext
+    // #6384: a database named after its module, not a fresh GUID, survives on the shared, reused
+    // container (SharedPostgresContainer.WithReuse(true)) across every later CI run on the same node —
+    // including runs of unrelated branches and main. A migration added on a branch, then rewritten or
+    // dropped on that same branch, leaves __EFMigrationsHistory pointing at an ID that exists on no
+    // branch while the column it created is still physically present, so the next run's real migration
+    // (a different ID, same column) collides with 42701. GUID-suffixed + EnsureDatabaseAsync (tracked
+    // and dropped in SharedPostgresContainer.DisposeAsync, #4236) gives every run a database that starts
+    // empty, exactly like SharedDatabase_CrmAttendanceNotifications_AllTablesMigrated already does.
+    private async Task<string> FreshDatabaseNameAsync(string module)
     {
-        return new DbContextOptionsBuilder<T>()
-            .UseNpgsql(postgres.GetConnectionString(dbName), npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", historySchema))
-            .Options;
+        var dbName = $"{module}_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(dbName);
+        return dbName;
     }
+
+    private async Task<DbContextOptions<T>> MigratedOptionsAsync<T>(string module) where T : DbContext
+        => new DbContextOptionsBuilder<T>().UseNpgsql(postgres.GetConnectionString(await FreshDatabaseNameAsync(module))).Options;
+
+    private async Task<DbContextOptions<T>> MigratedOptionsWithHistoryAsync<T>(string module, string historySchema) where T : DbContext
+        => new DbContextOptionsBuilder<T>()
+            .UseNpgsql(postgres.GetConnectionString(await FreshDatabaseNameAsync(module)), npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", historySchema))
+            .Options;
 
     [Fact]
     public async Task Platform_MigratesCleanly()
     {
-        await using var ctx = new PlatformDbContext(Options<PlatformDbContext>("platform"));
+        await using var ctx = new PlatformDbContext(await MigratedOptionsAsync<PlatformDbContext>("platform"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Integrations_MigratesCleanly()
     {
-        await using var ctx = new IntegrationsDbContext(Options<IntegrationsDbContext>("integrations"));
+        await using var ctx = new IntegrationsDbContext(await MigratedOptionsAsync<IntegrationsDbContext>("integrations"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Scheduling_MigratesCleanly()
     {
-        await using var ctx = new SchedulingDbContext(Options<SchedulingDbContext>("scheduling"));
+        await using var ctx = new SchedulingDbContext(await MigratedOptionsAsync<SchedulingDbContext>("scheduling"));
         await ctx.Database.MigrateAsync();
     }
 
@@ -64,7 +80,7 @@ public sealed class MigrationSmokeTests(SharedPostgresContainer postgres)
     [Fact]
     public async Task Relationships_MigratesCleanly()
     {
-        await using var ctx = new RelationshipsDbContext(Options<RelationshipsDbContext>("relationships"));
+        await using var ctx = new RelationshipsDbContext(await MigratedOptionsAsync<RelationshipsDbContext>("relationships"));
         await ctx.Database.MigrateAsync();
     }
 
@@ -73,36 +89,92 @@ public sealed class MigrationSmokeTests(SharedPostgresContainer postgres)
     [Fact]
     public async Task Compliance_MigratesCleanly()
     {
-        await using var ctx = new ComplianceDbContext(Options<ComplianceDbContext>("compliance"));
+        await using var ctx = new ComplianceDbContext(await MigratedOptionsAsync<ComplianceDbContext>("compliance"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Booking_MigratesCleanly()
     {
-        await using var ctx = new BookingDbContext(Options<BookingDbContext>("booking"));
+        await using var ctx = new BookingDbContext(await MigratedOptionsAsync<BookingDbContext>("booking"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task CRM_MigratesCleanly()
     {
-        await using var ctx = new CrmDbContext(OptionsWithHistory<CrmDbContext>("crm", "crm"));
+        await using var ctx = new CrmDbContext(await MigratedOptionsWithHistoryAsync<CrmDbContext>("crm", "crm"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Attendance_MigratesCleanly()
     {
-        await using var ctx = new AttendanceDbContext(OptionsWithHistory<AttendanceDbContext>("attendance", "attendance"));
+        await using var ctx = new AttendanceDbContext(await MigratedOptionsWithHistoryAsync<AttendanceDbContext>("attendance", "attendance"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Notifications_MigratesCleanly()
     {
-        await using var ctx = new NotificationsDbContext(OptionsWithHistory<NotificationsDbContext>("notifications", "notifications"));
+        await using var ctx = new NotificationsDbContext(await MigratedOptionsWithHistoryAsync<NotificationsDbContext>("notifications", "notifications"));
         await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task FixedNameDatabase_CarriesPoisonedHistoryAcrossRuns_ButMigratedOptionsAsyncDoesNot()
+    {
+        // Regression for #6384. Run e30fe1d7 failed with Npgsql 42701 (column already exists) because
+        // MigrationSmokeTests used a FIXED database name ("attendance") on the shared, reused container
+        // (SharedPostgresContainer.WithReuse(true)): a migration added on a branch, then replaced by a
+        // differently-named migration on the same branch, left __EFMigrationsHistory pointing at an ID
+        // that exists on no branch while the column it created was still physically present — so the
+        // next run's real migration (a different ID, same column) collided.
+        //
+        // Reproduce the mechanism directly: migrate a database, forge its history to "forget" the
+        // FIRST migration under a fake ID (simulating a rewritten migration). The first migration is
+        // deliberately the target rather than the last: it is the one that creates the module's base
+        // tables (see the InitialSchema remarks on SharedDatabase_CrmAttendanceNotifications_
+        // AllTablesMigrated above), so re-running it against a database that already has those tables
+        // collides on ANY schema shape — unlike the last migration, whose current content (an AddColumn
+        // today) is incidental and could one day be replaced by an idempotent operation that would let
+        // the poisoned re-migration succeed silently instead of failing.
+        var poisonedDbName = $"attendance_poisoned_regression_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(poisonedDbName);
+        var poisonedOptions = new DbContextOptionsBuilder<AttendanceDbContext>()
+            .UseNpgsql(postgres.GetConnectionString(poisonedDbName), npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance"))
+            .Options;
+
+        string firstMigrationId;
+        await using (var ctx = new AttendanceDbContext(poisonedOptions))
+        {
+            firstMigrationId = ctx.Database.GetMigrations().First();
+            await ctx.Database.MigrateAsync();
+        }
+
+        await using (var conn = new NpgsqlConnection(postgres.GetConnectionString(poisonedDbName)))
+        {
+            await conn.OpenAsync();
+
+            await using var delete = conn.CreateCommand();
+            delete.CommandText = """DELETE FROM attendance."__EFMigrationsHistory" WHERE "MigrationId" = $1""";
+            delete.Parameters.AddWithValue(firstMigrationId);
+            await delete.ExecuteNonQueryAsync();
+
+            await using var insert = conn.CreateCommand();
+            insert.CommandText = """
+                INSERT INTO attendance."__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+                VALUES ('99999999999999_RewrittenOnABranchThatNoLongerExists', '10.0.0')
+                """;
+            await insert.ExecuteNonQueryAsync();
+        }
+
+        await using (var ctx = new AttendanceDbContext(poisonedOptions))
+            await Assert.ThrowsAsync<PostgresException>(() => ctx.Database.MigrateAsync());
+
+        await using var freshCtx = new AttendanceDbContext(
+            await MigratedOptionsWithHistoryAsync<AttendanceDbContext>("attendance", "attendance"));
+        await freshCtx.Database.MigrateAsync();
     }
 
     [Fact]
@@ -279,49 +351,49 @@ public sealed class MigrationSmokeTests(SharedPostgresContainer postgres)
     [Fact]
     public async Task Memberships_MigratesCleanly()
     {
-        await using var ctx = new MembershipsDbContext(Options<MembershipsDbContext>("memberships"));
+        await using var ctx = new MembershipsDbContext(await MigratedOptionsAsync<MembershipsDbContext>("memberships"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Payments_MigratesCleanly()
     {
-        await using var ctx = new PaymentsDbContext(Options<PaymentsDbContext>("payments"));
+        await using var ctx = new PaymentsDbContext(await MigratedOptionsAsync<PaymentsDbContext>("payments"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Shop_MigratesCleanly()
     {
-        await using var ctx = new ShopDbContext(Options<ShopDbContext>("shop"));
+        await using var ctx = new ShopDbContext(await MigratedOptionsAsync<ShopDbContext>("shop"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Gamification_MigratesCleanly()
     {
-        await using var ctx = new GamificationDbContext(Options<GamificationDbContext>("gamification"));
+        await using var ctx = new GamificationDbContext(await MigratedOptionsAsync<GamificationDbContext>("gamification"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Practitioner_MigratesCleanly()
     {
-        await using var ctx = new PractitionerDbContext(Options<PractitionerDbContext>("practitioner"));
+        await using var ctx = new PractitionerDbContext(await MigratedOptionsAsync<PractitionerDbContext>("practitioner"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Telegram_MigratesCleanly()
     {
-        await using var ctx = new TelegramDbContext(Options<TelegramDbContext>("telegram"));
+        await using var ctx = new TelegramDbContext(await MigratedOptionsAsync<TelegramDbContext>("telegram"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task LearningPaths_MigratesCleanly()
     {
-        await using var ctx = new LearningPathsDbContext(Options<LearningPathsDbContext>("learning_paths"));
+        await using var ctx = new LearningPathsDbContext(await MigratedOptionsAsync<LearningPathsDbContext>("learning_paths"));
         await ctx.Database.MigrateAsync();
     }
 
