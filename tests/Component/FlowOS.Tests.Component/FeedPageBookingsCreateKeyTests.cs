@@ -63,6 +63,33 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
             Assert.Single(cut.FindComponents<BookingDetail>()).Instance.Booking.BookingId));
     }
 
+    // #6349 — the link opens the booking exactly as a tap does, so the notifications about it are read too:
+    // the bell card read only itself, and an email CTA read nothing. The control is the bare link, which
+    // opens no row and so must mark none.
+    [Fact]
+    public void Host_ItemLink_MarksTheNotificationsAboutThatBookingRead()
+    {
+        var readState = new RecordingFeedReadState();
+        Services.AddScoped<IFeedReadState>(_ => readState);
+
+        var cut = RenderFeedAs(AppFacet.Host, FlowOSRoles.Host, withTenant: true, item: BookingsOnlyFeedStore.BookingId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<BookingDetail>()));
+        cut.WaitForAssertion(() => Assert.Equal([BookingsOnlyFeedStore.BookingId], readState.MarkedRows));
+    }
+
+    [Fact]
+    public void Host_WithoutAnItemLink_MarksNothingRead()
+    {
+        var readState = new RecordingFeedReadState();
+        Services.AddScoped<IFeedReadState>(_ => readState);
+
+        var cut = RenderFeedAs(AppFacet.Host, FlowOSRoles.Host, withTenant: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-item")));
+        Assert.Empty(readState.MarkedRows);
+    }
+
     [Fact]
     public void Host_WithoutAnItemLink_OpensNoBooking()
     {
@@ -117,6 +144,24 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
                 new(FeedGroupPolicy.BookingsId, "Feed.GroupBookings", AllowsCreate: false, FeedRole.Bookings,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([Row])),
             ]);
+    }
+
+    private sealed class RecordingFeedReadState : IFeedReadState
+    {
+        public List<Guid> MarkedRows { get; } = [];
+
+        public Task<IReadOnlyDictionary<string, int?>> GetCountsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> cellIds, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<string, int?>>(new Dictionary<string, int?>());
+
+        public Task<bool> MarkCellReadAsync(PlatformActorId actorId, TenantId? tenantId, string cellId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
+        public Task<bool> MarkRowReadAsync(PlatformActorId actorId, Guid rowId, CancellationToken cancellationToken)
+        {
+            MarkedRows.Add(rowId);
+            return Task.FromResult(true);
+        }
     }
 
     private sealed class NullFeedAssistProvider : IFeedAssistProvider
