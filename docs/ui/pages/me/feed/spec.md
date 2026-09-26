@@ -402,6 +402,6 @@ The inventory covers every always-visible authored sentence on the practitioner 
 Tally over the 25 rows: 10 delete (the eyebrow row covers three keys), 2 retitle, 6 move, 7 keep.
 
 **Side findings, left out of #6271's scope and filed separately:**
-- `title=` attributes that carry information nothing else shows (`FlowDock.razor:27`, `PracticeSettingsBody.razor:31,39`, `SeoPreviewCard.razor:26`, `CollaborationsPage.razor:91`). These are §1a defects.
+- `title=` attributes that carry information nothing else shows (`FlowDock.razor:27`, `PracticeSettingsBody.razor:31,39`, `SeoPreviewCard.razor:26`, `CollaborationsPage.razor:91`). These are §1a defects, filed as #6289.
 - The orphan resx key `Feed.EmptyHint`.
 - `workspace/spec.md` quotes an upcoming-widget empty line that resx no longer has.
