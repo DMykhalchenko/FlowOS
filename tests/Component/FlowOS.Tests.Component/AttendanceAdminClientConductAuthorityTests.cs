@@ -6,6 +6,7 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
@@ -51,6 +52,42 @@ public sealed class AttendanceAdminClientConductAuthorityTests
 
         Assert.True(result.IsSuccess);
         Assert.Single(occ.Parts, p => p.Role == ActRole.Student);
+    }
+
+    // #6365 — the same conduct gate applies to the anonymous-visitor door, checked BEFORE the CRM write so a
+    // refusal never leaves an orphan Client record behind (flagged in review by Tesseract, #6372/#6373).
+    [Fact]
+    public async Task TheHost_CannotAddAnAnonymousVisitor_ToAClassTheTeacherConducts()
+    {
+        var host = PlatformActorId.New();
+        var teacher = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        var occ = h.Occurrence(host, conductor: teacher);
+
+        var result = await h.Client.AddAnonymousVisitorWalkInAsync(Tenant.Value, occ.Id.Value, "Гість 1", host.Value, CancellationToken.None);
+
+        Assert.Equal("act.not_conductor", result.ErrorCode);
+        Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student);
+        await h.CrmClient.DidNotReceive().CreateAnonymousVisitorAsync(Arg.Any<TenantId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TheTeacher_AddsAnAnonymousVisitor_ToTheClassTheyConduct()
+    {
+        var teacher = PlatformActorId.New();
+        var host = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        var occ = h.Occurrence(host, conductor: teacher);
+        var visitorClientId = Guid.NewGuid();
+        h.CrmClient.CreateAnonymousVisitorAsync(Tenant, "Гість 1", Arg.Any<CancellationToken>())
+            .Returns(new ClientDto(visitorClientId, "Гість 1", string.Empty, null, null, "Active", GdprConsentGiven: false, IsErased: false));
+
+        var result = await h.Client.AddAnonymousVisitorWalkInAsync(Tenant.Value, occ.Id.Value, "Гість 1", teacher.Value, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(visitorClientId, result.ClientId);
+        var part = Assert.Single(occ.Parts, p => p.Role == ActRole.Student);
+        Assert.False(part.Subject!.Value.IsPlatformRooted);
     }
 
     // The fallback, both halves. A class with no conductor named is conducted by a Host of the studio — and by
@@ -114,6 +151,7 @@ public sealed class AttendanceAdminClientConductAuthorityTests
         private readonly List<ActOccurrence> _store = [];
 
         public AttendanceAdminClient Client { get; }
+        public ICrmAdminClient CrmClient { get; }
 
         public Harness(IReadOnlyList<PlatformActorId> hosts)
         {
@@ -140,10 +178,11 @@ public sealed class AttendanceAdminClientConductAuthorityTests
                 .AddScoped<SealActOccurrenceHandler>()
                 .BuildServiceProvider();
 
+            CrmClient = Substitute.For<ICrmAdminClient>();
             Client = new AttendanceAdminClient(
                 services.GetRequiredService<IServiceScopeFactory>(),
                 Substitute.For<IBookingAdminClient>(),
-                Substitute.For<ICrmAdminClient>(),
+                CrmClient,
                 NullLogger<AttendanceAdminClient>.Instance);
         }
 
