@@ -29,6 +29,9 @@ public sealed class ActOccurrenceWalkInOwnPaymentTests
         return (occ, teacher, walkIn);
     }
 
+    private static ParticipantPartId PartOf(ActOccurrence occ, TrustSubjectRef subject)
+        => Assert.Single(occ.Parts, p => p.Subject == subject).Id;
+
     private static bool TeacherIsOfferedAReflectionToward(ActOccurrence occ, TrustSubjectRef teacher, TrustSubjectRef subject)
         => occ.PendingReflectionEdgesFor(teacher, DateTimeOffset.UtcNow).Any(e => e.Subject == subject);
 
@@ -37,7 +40,7 @@ public sealed class ActOccurrenceWalkInOwnPaymentTests
     {
         var (occ, teacher, walkIn) = WithPickerWalkIn();
 
-        occ.RecordOwnPaymentSettled(walkIn, PaidAt);
+        occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), PaidAt);
         occ.Seal(teacher, Assembled);
 
         Assert.True(TeacherIsOfferedAReflectionToward(occ, teacher, walkIn));
@@ -64,7 +67,7 @@ public sealed class ActOccurrenceWalkInOwnPaymentTests
         var confirmed = ASubject();
         occ.AttachConfirmedWalkIn(confirmed, teacher, PaidAt);
 
-        occ.RecordOwnPaymentSettled(walkIn, PaidAt);
+        occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), PaidAt);
 
         Assert.True(TeacherIsOfferedAReflectionToward(occ, teacher, confirmed));
         Assert.False(TeacherIsOfferedAReflectionToward(occ, teacher, walkIn));
@@ -79,7 +82,7 @@ public sealed class ActOccurrenceWalkInOwnPaymentTests
         occ.Seal(teacher, Assembled);
         Assert.False(TeacherIsOfferedAReflectionToward(occ, teacher, walkIn));
 
-        occ.RecordOwnPaymentSettled(walkIn, PaidAt);
+        occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), PaidAt);
 
         Assert.True(TeacherIsOfferedAReflectionToward(occ, teacher, walkIn));
     }
@@ -95,7 +98,7 @@ public sealed class ActOccurrenceWalkInOwnPaymentTests
         var (occ, teacher, walkIn) = WithPickerWalkIn();
         occ.HostResolvePresence(walkIn, PartFulfilment.NotFulfilled, teacher, DateTimeOffset.UtcNow);
 
-        occ.RecordOwnPaymentSettled(walkIn, PaidAt);
+        occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), PaidAt);
         occ.Seal(teacher, Assembled);
 
         var part = Assert.Single(occ.Parts, p => p.Subject == walkIn);
@@ -112,7 +115,7 @@ public sealed class ActOccurrenceWalkInOwnPaymentTests
         occ.Seal(teacher, Assembled);
         occ.ClearDomainEvents();
 
-        occ.RecordOwnPaymentSettled(walkIn, PaidAt);
+        occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), PaidAt);
 
         Assert.DoesNotContain(occ.DomainEvents, e => e is TrustEdgeEligibilityRaised);
     }
@@ -122,25 +125,72 @@ public sealed class ActOccurrenceWalkInOwnPaymentTests
     {
         var (occ, _, walkIn) = WithPickerWalkIn();
 
-        occ.RecordOwnPaymentSettled(walkIn, PaidAt);
-        occ.RecordOwnPaymentSettled(walkIn, PaidAt.AddHours(1));
+        occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), PaidAt);
+        occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), PaidAt.AddHours(1));
 
         Assert.Equal(PaidAt, Assert.Single(occ.Parts, p => p.Subject == walkIn).OwnPaymentSettledAt);
     }
 
-    // A paid walk-in is a fact of theirs: not hard-removable, like a self-corroborated one (#3932).
+    // Once payment was ASKED for, a checkout may exist and money can land at any later moment — so the part must
+    // outlive it. A mistake is retracted as an absence instead.
+    [Fact]
+    public void AWalkInAskedToPay_CannotBeRemoved()
+    {
+        var (occ, teacher, walkIn) = WithPickerWalkIn();
+        occ.RecordOwnPaymentRequested(PartOf(occ, walkIn), teacher, PaidAt);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.RemoveWalkInPart(walkIn, teacher));
+
+        Assert.Equal("act.walk_in_with_own_payment_not_removable", ex.Message);
+    }
+
+    // Belt and braces: a settlement stamp alone refuses too, whatever became of the request.
     [Fact]
     public void APaidWalkIn_CannotBeRemoved()
     {
         var (occ, teacher, walkIn) = WithPickerWalkIn();
-        occ.RecordOwnPaymentSettled(walkIn, PaidAt);
+        occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), PaidAt);
 
         var ex = Assert.Throws<InvalidOperationException>(() => occ.RemoveWalkInPart(walkIn, teacher));
 
-        Assert.Equal("act.paid_walk_in_not_removable", ex.Message);
+        Assert.Equal("act.walk_in_with_own_payment_not_removable", ex.Message);
     }
 
-    // The control: an unpaid picker walk-in is still removable, so the refusal above is the payment's doing.
+    // Asking wakes nothing — only a settlement does.
+    [Fact]
+    public void AskedButUnpaid_AtTheSeal_StaysDormant()
+    {
+        var (occ, teacher, walkIn) = WithPickerWalkIn();
+        occ.RecordOwnPaymentRequested(PartOf(occ, walkIn), teacher, PaidAt);
+
+        occ.Seal(teacher, Assembled);
+
+        Assert.False(TeacherIsOfferedAReflectionToward(occ, teacher, walkIn));
+    }
+
+    [Fact]
+    public void OnlyTheConductor_MayAskForPayment()
+    {
+        var (occ, _, walkIn) = WithPickerWalkIn();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.RecordOwnPaymentRequested(PartOf(occ, walkIn), ASubject(), PaidAt));
+
+        Assert.Equal("act.not_conductor", ex.Message);
+    }
+
+    // Payment is not a roster edit: it may be asked for after the seal.
+    [Fact]
+    public void PaymentMayBeAskedFor_AfterTheSeal()
+    {
+        var (occ, teacher, walkIn) = WithPickerWalkIn();
+        occ.Seal(teacher, Assembled);
+
+        occ.RecordOwnPaymentRequested(PartOf(occ, walkIn), teacher, PaidAt);
+
+        Assert.Equal(PaidAt, Assert.Single(occ.Parts, p => p.Subject == walkIn).OwnPaymentRequestedAt);
+    }
+
+    // The control: an unpaid, unasked picker walk-in is still removable, so the refusals above are the payment's.
     [Fact]
     public void AnUnpaidWalkIn_IsStillRemovable()
     {
@@ -160,17 +210,17 @@ public sealed class ActOccurrenceWalkInOwnPaymentTests
         occ.ExpectPart(ActRole.Student, booked);
         occ.RecordStudentPresent(booked, teacher, CommitKind.Booked);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.RecordOwnPaymentSettled(booked, PaidAt));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.RecordOwnPaymentSettled(PartOf(occ, booked), PaidAt));
 
         Assert.Equal("act.own_payment_only_for_walk_in", ex.Message);
     }
 
     [Fact]
-    public void ASubjectWithNoPart_IsRefused()
+    public void AnUnknownPart_IsRefused()
     {
         var (occ, _, _) = WithPickerWalkIn();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.RecordOwnPaymentSettled(ASubject(), PaidAt));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.RecordOwnPaymentSettled(ParticipantPartId.New(), PaidAt));
 
         Assert.Equal("act.no_expected_part_for_subject", ex.Message);
     }

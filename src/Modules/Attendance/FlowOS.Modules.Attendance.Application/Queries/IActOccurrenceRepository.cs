@@ -22,6 +22,10 @@ public interface IActOccurrenceRepository
     // tenancy, is what authorises a reflection.
     Task<TenantId?> FindTenantOfAsync(ActOccurrenceId id, CancellationToken cancellationToken);
     Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken cancellationToken);
+
+    // DEC-148 rule 2 — the occurrence holding this part. A walk-in's payment order is keyed by its part id, the
+    // one handle that survives an account merge (DEC-137 re-points the subject, never the part).
+    Task<ActOccurrence?> FindByPartAsync(ParticipantPartId partId, TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowAsync(TenantId tenantId, TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken);
 
     // The same window, across EVERY studio the person practises in (#2601) — no TenantId filter, for the

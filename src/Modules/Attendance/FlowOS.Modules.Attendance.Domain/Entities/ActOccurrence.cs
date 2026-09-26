@@ -291,14 +291,28 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         if (part.SelfAttestedAt.HasValue)
             throw new InvalidOperationException("act.corroborated_walk_in_not_removable");
 
-        // DEC-148 rule 2 — the person paid for this class out of their own pocket, through a provider. That
-        // is a fact of theirs, like their own word above; deleting the part would strand the money on an
-        // order for a participation that no longer exists. A mistake is retracted as an absence instead.
-        if (part.OwnPaymentSettledAt.HasValue)
-            throw new InvalidOperationException("act.paid_walk_in_not_removable");
+        // DEC-148 rule 2 — once the conductor has asked this walk-in to pay, a checkout may exist at a provider,
+        // and money can land on it at any later moment (a late callback settles even an expired attempt). Deleting
+        // the part would leave that money on an order for a participation that no longer exists. So the part
+        // stays, and a mistake is retracted as an absence — money for an absence is then an ordinary refund
+        // question, as for a booked no-show. Asking is enough: a settlement never arrives without a request.
+        if (part.OwnPaymentRequestedAt.HasValue || part.OwnPaymentSettledAt.HasValue)
+            throw new InvalidOperationException("act.walk_in_with_own_payment_not_removable");
 
         _parts.Remove(part);
         _domainEvents.Add(new WalkInPartRemoved(Id, subject, removedBy, DateTimeOffset.UtcNow));
+    }
+
+    /// <summary>
+    /// DEC-148 rule 2 — the conductor asks this walk-in to pay for the class. Laid BEFORE any checkout is minted,
+    /// so no money can move for a part that does not carry it; from here on the part is not hard-removable
+    /// (<see cref="RemoveWalkInPart"/>). Conduct, but not a roster edit: payment may be asked for while the class
+    /// runs, while it closes, and after it is sealed (canon, #6362), so there is no status gate. Idempotent.
+    /// </summary>
+    public void RecordOwnPaymentRequested(ParticipantPartId partId, TrustSubjectRef requestedBy, DateTimeOffset now)
+    {
+        EnsureConductor(requestedBy);
+        WalkInPart(partId).RecordOwnPaymentRequested(now);
     }
 
     /// <summary>
@@ -311,16 +325,22 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     /// be after the seal (owner: «Занятие может быть оплачено и по окончанию, и по закрытию»). Raises no
     /// <see cref="TrustEdgeEligibilityRaised"/> (rule 4): a woken walk-in's edges become OFFERABLE, and still
     /// need a person's signal. Idempotent: the first settlement's instant is kept.</para>
+    ///
+    /// <para>Addressed by PART, not subject: the order's reference carries the part id, the one handle an
+    /// account merge (DEC-137) does not re-point.</para>
     /// </summary>
-    public void RecordOwnPaymentSettled(TrustSubjectRef subject, DateTimeOffset settledAt)
+    public void RecordOwnPaymentSettled(ParticipantPartId partId, DateTimeOffset settledAt)
+        => WalkInPart(partId).RecordOwnPaymentSettled(settledAt);
+
+    private ParticipantPart WalkInPart(ParticipantPartId partId)
     {
-        var part = _parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == subject)
+        var part = _parts.FirstOrDefault(p => p.Id == partId)
             ?? throw new InvalidOperationException("act.no_expected_part_for_subject");
 
-        if (part.CommitKind != CommitKind.WalkIn)
+        if (part.Role != ActRole.Student || part.CommitKind != CommitKind.WalkIn)
             throw new InvalidOperationException("act.own_payment_only_for_walk_in");
 
-        part.RecordOwnPaymentSettled(settledAt);
+        return part;
     }
 
     // Contract non-fulfilment fact — a missing part is not a mystery failure (blueprint §2). A matching

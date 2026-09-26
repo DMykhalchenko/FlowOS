@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AttendanceDbContext))]
-    [Migration("20260926214553_AddParticipantPartOwnPaymentSettledAt")]
-    partial class AddParticipantPartOwnPaymentSettledAt
+    [Migration("20260926222316_AddParticipantPartOwnPayment")]
+    partial class AddParticipantPartOwnPayment
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -312,6 +312,10 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("OccurrenceId")
                         .HasColumnType("uuid")
                         .HasColumnName("occurrence_id");
+
+                    b.Property<DateTimeOffset?>("OwnPaymentRequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("own_payment_requested_at");
 
                     b.Property<DateTimeOffset?>("OwnPaymentSettledAt")
                         .HasColumnType("timestamp with time zone")

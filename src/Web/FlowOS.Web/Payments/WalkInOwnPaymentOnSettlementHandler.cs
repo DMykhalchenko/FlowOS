@@ -48,11 +48,11 @@ public abstract class WalkInOwnPaymentOnSettlementHandler : IOutboxEventHandler
         var payload = JsonSerializer.Deserialize<SettlementPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.payment_settlement_unreadable");
 
-        if (!WalkInPaymentOrderId.TryParse(payload.OrderId, out var slotId, out var actor))
+        if (!WalkInPaymentOrderId.TryParsePartId(payload.OrderId, out var partGuid))
             return;
 
         var tenantId = new TenantId(payload.TenantId.Value);
-        var subjectRef = WalkInPaymentOrderId.For(slotId, actor);
+        var subjectRef = WalkInPaymentOrderId.For(partGuid);
 
         var order = await _orders.FindBySubjectRefAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
         if (order is null || order.IsVoided)
@@ -63,26 +63,25 @@ public abstract class WalkInOwnPaymentOnSettlementHandler : IOutboxEventHandler
             return;
         }
 
-        var occurrence = await _occurrences.FindBySlotAsync(new SlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
-        var subject = TrustSubjectRef.From(actor);
-        var part = occurrence?.Parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == subject);
+        var partId = new ParticipantPartId(partGuid);
+        var occurrence = await _occurrences.FindByPartAsync(partId, tenantId, cancellationToken).ConfigureAwait(false);
 
-        // The part can be gone: an unpaid walk-in removed after the checkout was minted, whose payment then
-        // landed anyway. The money is on an order for a participation that no longer exists — a human has to
-        // look at it, and the warning says so rather than naming a path that would handle it.
-        if (occurrence is null || part is null || part.CommitKind != CommitKind.WalkIn)
+        // Unreachable by construction — RemoveWalkInPart refuses a part once its payment was requested, and the
+        // request is laid before any checkout exists — so reaching it means that ordering was broken. Warn, never
+        // throw: a throw jams the row for every other subscriber of the same event.
+        if (occurrence is null
+            || occurrence.Parts.FirstOrDefault(p => p.Id == partId) is not { Role: ActRole.Student, CommitKind: CommitKind.WalkIn })
         {
             _logger.LogWarning(
-                "{EventType} for walk-in order {SubjectRef} found no walk-in part on slot {SlotId} — the payment is on the books for a participation that does not exist; nothing stamped.",
-                EventType, subjectRef, slotId);
+                "{EventType} for walk-in order {SubjectRef} found no walk-in part {PartId} — money is on the books for a participation that does not exist; nothing stamped.",
+                EventType, subjectRef, partGuid);
             return;
         }
 
-        occurrence.RecordOwnPaymentSettled(subject, payload.OccurredAt);
+        occurrence.RecordOwnPaymentSettled(partId, payload.OccurredAt);
         await _occurrences.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        _logger.LogInformation(
-            "Walk-in {Actor} on slot {SlotId} stamped as paid by {EventType}.", actor.Value, slotId, EventType);
+        _logger.LogInformation("Walk-in part {PartId} stamped as paid by {EventType}.", partGuid, EventType);
     }
 
     private sealed record SettlementPayload(GuidValue TenantId, GuidValue PaymentId, string OrderId, DateTimeOffset OccurredAt);

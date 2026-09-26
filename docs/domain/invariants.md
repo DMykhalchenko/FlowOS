@@ -373,9 +373,9 @@ This is a source of truth for:
 ### INV-ACT-007
 - Context: Attendance — walk-ins (DEC-148 rule 2, proposed)
 - Aggregate: ActOccurrence
-- Rule: A walk-in added without a code (host-marked) stays dormant until it corroborates itself, **or** until both (a) an order minted for exactly that walk-in (`WalkInPaymentOrderId`) is settled by a provider — LiqPay, monobank or a POS terminal, never the desk/cash `PaymentAccepted`, which is the conductor's word — and (b) the part is `Present` when the occurrence is `Sealed`. Neither half alone wakes it. The settlement is a nullable `OwnPaymentSettledAt` stamp on the part, never a `PresenceEvidence` value; the wake is one-way (a refund does not re-sleep it) and raises no `TrustEdgeEligibilityRaised`. A walk-in whose own payment settled cannot be hard-removed.
+- Rule: A walk-in added without a code (host-marked) stays dormant until it corroborates itself, **or** until both (a) an order minted for exactly that walk-in part (`WalkInPaymentOrderId`, keyed by the part id) is settled by a provider — LiqPay, monobank or a POS terminal, never the desk/cash `PaymentAccepted`, which is the conductor's word — and (b) the part is `Present` when the occurrence is `Sealed`. Neither half alone wakes it. The settlement is a nullable `OwnPaymentSettledAt` stamp on the part, never a `PresenceEvidence` value; the wake is one-way (a refund does not re-sleep it) and raises no `TrustEdgeEligibilityRaised`. Once the conductor has asked a walk-in to pay (`OwnPaymentRequestedAt`, laid before any checkout exists), or its own payment settled, the part cannot be hard-removed: money may land on its order at any later moment, so a mistake is retracted as an absence.
 - Severity: High
-- Error Code: `act.paid_walk_in_not_removable`, `act.own_payment_only_for_walk_in`
+- Error Code: `act.walk_in_with_own_payment_not_removable`, `act.own_payment_only_for_walk_in`
 
 ---
 

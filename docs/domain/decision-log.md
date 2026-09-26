@@ -7541,10 +7541,15 @@ broken one (#4788).
   already possible through bookings. Revisit when a lease makes the teacher the payee (DEC-098 follow-up).
 - Consequences: rule 1 — a new `PhoneOtpPurpose.ConductorAddsParticipant` (string-persisted, so no
   ordinal risk), a per-teacher and per-number send limit in its own partition, and no sign-in on confirm.
-  Rule 2 — a nullable `own_payment_settled_at` column on `occurrence_parts`; a deterministic walk-in order
-  reference, `walk-in-<slot:N>-<actor:N>` (`WalkInPaymentOrderId`), deliberately outside the unattempted-order
-  sweep, since an unpaid walk-in order stays owed; `IOutboxEventHandler`s on `PaymentCompleted`,
-  `MonobankPaymentCompleted` and `PosChargeCompleted` only; `act.paid_walk_in_not_removable`.
+  Rule 2 — nullable `own_payment_requested_at` / `own_payment_settled_at` columns on `occurrence_parts`; a
+  deterministic walk-in order reference keyed by the PART, `walk-in-<part id>` (`WalkInPaymentOrderId`) — merge-
+  safe (DEC-137 re-points subjects, never part ids) and no longer than a booking reference, the longest monobank
+  has accepted from us (83 with a retry suffix, measured on staging 2026-09-27; monobank documents no limit);
+  deliberately outside the unattempted-order sweep, since an unpaid walk-in order stays owed;
+  `IOutboxEventHandler`s on `PaymentCompleted`, `MonobankPaymentCompleted` and `PosChargeCompleted` only. The
+  conductor's request to pay is stamped on the part BEFORE any checkout exists, and from then on the part cannot be
+  hard-removed (`act.walk_in_with_own_payment_not_removable`) — so a settlement can never arrive for a walk-in
+  that is no longer on the class.
 - Impacted Docs: `invariants.md` (Attendance), `docs/ui/components/EventDetail/spec.md` (#6370),
   `trust-mechanism-spec.md` (dormancy) with rule 2.
 - Next Action: owner ratifies; the phone-add PR ships rule 1; the payment PR ships rule 2.

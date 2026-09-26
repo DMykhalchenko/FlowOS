@@ -36,12 +36,15 @@ public sealed class WalkInOwnPaymentOnSettlementHandlerTests
     private Order OrderFor(string subjectRef)
         => Order.Create(_tenant, ConnectionOwner.Studio(_tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), subjectRef, 50000, "Клас", DateTimeOffset.UtcNow);
 
-    private (WalkInOwnPaymentOnPaymentCompletedHandler Handler, IActOccurrenceRepository Occurrences) Handler(ActOccurrence? occurrence, Order? order)
+    private static Guid PartIdOf(ActOccurrence occ, PlatformActorId actor)
+        => Assert.Single(occ.Parts, p => p.Subject == TrustSubjectRef.From(actor)).Id.Value;
+
+    private (WalkInOwnPaymentOnPaymentCompletedHandler Handler, IActOccurrenceRepository Occurrences) Handler(ActOccurrence? occurrence, Order? order, Guid partId)
     {
         var occurrences = Substitute.For<IActOccurrenceRepository>();
-        occurrences.FindBySlotAsync(new SlotId(_slotId), _tenant, Arg.Any<CancellationToken>()).Returns(occurrence);
+        occurrences.FindByPartAsync(new ParticipantPartId(partId), _tenant, Arg.Any<CancellationToken>()).Returns(occurrence);
         var orders = Substitute.For<IOrderRepository>();
-        orders.FindBySubjectRefAsync(_tenant, WalkInPaymentOrderId.For(_slotId, _walkIn), Arg.Any<CancellationToken>()).Returns(order);
+        orders.FindBySubjectRefAsync(_tenant, WalkInPaymentOrderId.For(partId), Arg.Any<CancellationToken>()).Returns(order);
         return (new WalkInOwnPaymentOnPaymentCompletedHandler(occurrences, orders, NullLogger<WalkInOwnPaymentOnPaymentCompletedHandler>.Instance), occurrences);
     }
 
@@ -54,8 +57,9 @@ public sealed class WalkInOwnPaymentOnSettlementHandlerTests
     public async Task ASettledWalkInOrder_StampsThePart_AndSaves()
     {
         var occ = OccurrenceWithWalkIn();
-        var subjectRef = WalkInPaymentOrderId.For(_slotId, _walkIn);
-        var (handler, occurrences) = Handler(occ, OrderFor(subjectRef));
+        var partId = PartIdOf(occ, _walkIn);
+        var subjectRef = WalkInPaymentOrderId.For(partId);
+        var (handler, occurrences) = Handler(occ, OrderFor(subjectRef), partId);
 
         await handler.HandleAsync(Message(subjectRef), CancellationToken.None);
 
@@ -67,8 +71,9 @@ public sealed class WalkInOwnPaymentOnSettlementHandlerTests
     public async Task ARetriedAttempt_StampsThePartToo()
     {
         var occ = OccurrenceWithWalkIn();
-        var subjectRef = WalkInPaymentOrderId.For(_slotId, _walkIn);
-        var (handler, _) = Handler(occ, OrderFor(subjectRef));
+        var partId = PartIdOf(occ, _walkIn);
+        var subjectRef = WalkInPaymentOrderId.For(partId);
+        var (handler, _) = Handler(occ, OrderFor(subjectRef), partId);
 
         await handler.HandleAsync(Message(LiqPayAttemptReference.NewRetryRef(subjectRef)), CancellationToken.None);
 
@@ -80,12 +85,13 @@ public sealed class WalkInOwnPaymentOnSettlementHandlerTests
     public async Task ABookingPayment_IsNotMine()
     {
         var occ = OccurrenceWithWalkIn();
-        var (handler, occurrences) = Handler(occ, OrderFor(WalkInPaymentOrderId.For(_slotId, _walkIn)));
+        var partId = PartIdOf(occ, _walkIn);
+        var (handler, occurrences) = Handler(occ, OrderFor(WalkInPaymentOrderId.For(partId)), partId);
 
-        await handler.HandleAsync(Message(BookingPaymentOrderId.For(Guid.NewGuid())), CancellationToken.None);
+        await handler.HandleAsync(Message(BookingPaymentOrderId.For(partId)), CancellationToken.None);
 
         Assert.Null(WalkInPart(occ).OwnPaymentSettledAt);
-        await occurrences.DidNotReceiveWithAnyArgs().FindBySlotAsync(default, default, default);
+        await occurrences.DidNotReceiveWithAnyArgs().FindByPartAsync(default, default, default);
     }
 
     // Money landing on a voided order is owed straight back — it is not payment for the class.
@@ -93,10 +99,11 @@ public sealed class WalkInOwnPaymentOnSettlementHandlerTests
     public async Task AVoidedOrder_StampsNothing()
     {
         var occ = OccurrenceWithWalkIn();
-        var subjectRef = WalkInPaymentOrderId.For(_slotId, _walkIn);
+        var partId = PartIdOf(occ, _walkIn);
+        var subjectRef = WalkInPaymentOrderId.For(partId);
         var order = OrderFor(subjectRef);
-        order.Void([], "walk-in removed", DateTimeOffset.UtcNow);
-        var (handler, occurrences) = Handler(occ, order);
+        order.Void([], "voided by the studio", DateTimeOffset.UtcNow);
+        var (handler, occurrences) = Handler(occ, order, partId);
 
         await handler.HandleAsync(Message(subjectRef), CancellationToken.None);
 
@@ -104,14 +111,29 @@ public sealed class WalkInOwnPaymentOnSettlementHandlerTests
         await occurrences.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
-    // The walk-in was removed before their payment landed: a warning, not a throw — a throw would jam the row
-    // for every other subscriber of PaymentCompleted.
+    // No such part (unreachable by construction, since a part asked to pay cannot be removed): a warning, not a
+    // throw — a throw would jam the row for every other subscriber of PaymentCompleted.
     [Fact]
-    public async Task AWalkInNoLongerOnTheClass_IsANoOp_NotAThrow()
+    public async Task NoSuchPart_IsANoOp_NotAThrow()
+    {
+        var partId = Guid.NewGuid();
+        var subjectRef = WalkInPaymentOrderId.For(partId);
+        var (handler, occurrences) = Handler(null, OrderFor(subjectRef), partId);
+
+        await handler.HandleAsync(Message(subjectRef), CancellationToken.None);
+
+        await occurrences.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // A part that is not a walk-in would make the aggregate throw; the handler must not get that far.
+    [Fact]
+    public async Task ABookedPart_IsANoOp_NotAThrow()
     {
         var occ = ActOccurrence.OpenOnSchedule(_tenant, new SlotId(_slotId), TrustSubjectRef.From(PlatformActorId.New()), DateTimeOffset.UtcNow, conductor: _teacher);
-        var subjectRef = WalkInPaymentOrderId.For(_slotId, _walkIn);
-        var (handler, occurrences) = Handler(occ, OrderFor(subjectRef));
+        occ.ExpectPart(ActRole.Student, TrustSubjectRef.From(_walkIn));
+        var partId = PartIdOf(occ, _walkIn);
+        var subjectRef = WalkInPaymentOrderId.For(partId);
+        var (handler, occurrences) = Handler(occ, OrderFor(subjectRef), partId);
 
         await handler.HandleAsync(Message(subjectRef), CancellationToken.None);
 

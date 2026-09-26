@@ -2532,10 +2532,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
     }
 
-    // DEC-148 rule 2 — a walk-in whose own provider payment settled is not removable either
-    // (act.paid_walk_in_not_removable). Same control: an unpaid walk-in alongside keeps its key.
+    // DEC-148 rule 2 — a walk-in the conductor has asked to pay is not removable either: money may land on its
+    // order at any moment (act.walk_in_with_own_payment_not_removable). Same control: an unasked walk-in alongside
+    // keeps its key.
     [Fact]
-    public void ConductSheet_PaidWalkIn_IsNotRemovable_WhileAnUnpaidOneStillIs()
+    public void ConductSheet_WalkInAskedToPay_IsNotRemovable_WhileAnUnaskedOneStillIs()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -2544,7 +2545,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         [
             new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Оксана Лисенко",
                 FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
-                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, OwnPaymentSettled: true),
+                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, OwnPaymentRequested: true),
             new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Богдан Лисак",
                 FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
                 FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn),

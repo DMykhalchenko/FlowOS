@@ -383,7 +383,8 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                     + "(missing or erased). Shown as an unnamed walk-in; the host can still remove it.",
                     slotId, actorId);
 
-            rows.Add(new RosterRowDto(ActRole.Student, actorId, displayName, part.Fulfilment, part.CommitKind, part.SelfAttested, part.OwnPaymentSettled));
+            rows.Add(new RosterRowDto(ActRole.Student, actorId, displayName, part.Fulfilment, part.CommitKind, part.SelfAttested,
+                part.PartId, part.OwnPaymentRequested, part.OwnPaymentSettled));
         }
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
@@ -721,11 +722,14 @@ public sealed record RosterRowDto(
     PartFulfilment Fulfilment,
     CommitKind CommitKind = CommitKind.Booked,
     bool SelfAttested = false,
+    Guid PartId = default,
+    bool OwnPaymentRequested = false,
     bool OwnPaymentSettled = false)
 {
-    // DEC-148 rule 2 — a walk-in who paid through a provider is a fact of theirs too
-    // (act.paid_walk_in_not_removable); the surface must not offer a key the aggregate refuses.
-    public bool IsRemovableWalkIn => CommitKind == CommitKind.WalkIn && !SelfAttested && !OwnPaymentSettled;
+    // DEC-148 rule 2 — once the conductor asked a walk-in to pay, money may land on its order at any moment, so
+    // the part is not removable (act.walk_in_with_own_payment_not_removable); the surface must not offer a key
+    // the aggregate refuses.
+    public bool IsRemovableWalkIn => CommitKind == CommitKind.WalkIn && !SelfAttested && !OwnPaymentRequested && !OwnPaymentSettled;
 }
 
 // A person the host may add as a walk-in. Carries the ACTOR id, not the client id: the roster records a

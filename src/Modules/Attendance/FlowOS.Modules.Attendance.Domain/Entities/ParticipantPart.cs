@@ -47,6 +47,12 @@ public sealed class ParticipantPart
     public DateTimeOffset? OwnPaymentSettledAt { get; private set; }
 
     /// <summary>
+    /// DEC-148 rule 2 — WHEN the conductor first asked this walk-in to pay (a checkout for exactly this part may
+    /// exist from then on), null if never. Decides removability only; it wakes nothing.
+    /// </summary>
+    public DateTimeOffset? OwnPaymentRequestedAt { get; private set; }
+
+    /// <summary>
     /// #3088 — derived, never stored: who stands behind this part. See <see cref="PresenceEvidence"/>.
     /// A Pending part has said nothing yet, so it is <see cref="PresenceEvidence.None"/> regardless of
     /// self-attestation — a person cannot corroborate a fact nobody has asserted.
@@ -178,6 +184,8 @@ public sealed class ParticipantPart
     // DEC-148 rule 2 — the first settlement wins: a second payment on the same order, or a redelivered
     // event, must not move the instant the walk-in's own money first landed.
     internal void RecordOwnPaymentSettled(DateTimeOffset settledAt) => OwnPaymentSettledAt ??= settledAt;
+
+    internal void RecordOwnPaymentRequested(DateTimeOffset requestedAt) => OwnPaymentRequestedAt ??= requestedAt;
 
     // Host arbitration (#3088). Records the host as the recorder — they are now the one asserting it —
     // while LEAVING SelfAttestedAt intact: the participant did say something, and a host disagreeing with
