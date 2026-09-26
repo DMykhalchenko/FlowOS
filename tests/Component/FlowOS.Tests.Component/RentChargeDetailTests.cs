@@ -127,11 +127,31 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         Assert.Single(dock.Current!.Keys!, k => k.IconName == "back-arrow");
     }
 
-    private static RentChargeFeedItem Item(string status = "Due") => new(new RentChargeDto(
+    [Fact]
+    public void Waived_ShowsATypedReason_AsWritten()
+    {
+        using var culture = UiCultureScope.Use("uk");
+
+        var cut = RenderDetail(new FakeRentChargeClient(), item: Item(status: "Waived", reason: "пов’язана особа"));
+
+        Assert.Equal("пов’язана особа", cut.Find(".rc-row-rt").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Waived_ShowsAKnownReasonCode_AsItsSentence()
+    {
+        using var culture = UiCultureScope.Use("uk");
+
+        var cut = RenderDetail(new FakeRentChargeClient(), item: Item(status: "Waived", reason: "scheduling.instructor_duplicate_placeholder_name"));
+
+        Assert.Equal("Викладач із таким іменем уже є в списку.", cut.Find(".rc-row-rt").TextContent.Trim());
+    }
+
+    private static RentChargeFeedItem Item(string status = "Due", string? reason = null) => new(new RentChargeDto(
         Guid.NewGuid(), TenantGuid, LandlordName: string.Empty, PayerKind: "Practitioner",
         PayerId: Guid.NewGuid(), PayerDisplayName: "Марта Дорошенко", OccurrenceRef: $"slot-{Guid.NewGuid():N}",
         AmountKopecks: 60000, Status: status, RecordedAt: DateTimeOffset.UtcNow,
-        SettledAt: null, WaivedAt: null, CancelledAt: null, TerminalReasonCode: null));
+        SettledAt: null, WaivedAt: null, CancelledAt: null, TerminalReasonCode: reason));
 
     private sealed class FakeRentChargeClient(Exception? settleException = null) : IRentChargeClient
     {
