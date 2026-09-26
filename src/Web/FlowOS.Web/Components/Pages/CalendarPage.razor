@@ -14,6 +14,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ActiveFacetRoles FacetRoles
 @inject ShellDockState Dock
+@inject NavigationManager Nav
 @implements IDisposable
 
 <PageTitle>@Localizer["Calendar.PageTitle"]</PageTitle>
@@ -74,7 +75,19 @@
     // signal presence, not availability), so there is no calendar reload on OnBookingChanged.
     private Guid? _selectedSlot;
 
-    private void SelectSlot(IEventFeedItem item) => _selectedSlot = item.Id;
+    // #6369 — the same item-open as FeedPage.OpenItem (the spec's parity rule): a trust-closing row's id is
+    // the ACT, not a slot, so EventDetail would load a slot that does not exist («event not found»). It opens
+    // the closing form instead.
+    private void SelectSlot(IEventFeedItem item)
+    {
+        if (item is TrustReflectionFeedItem reflection)
+        {
+            Nav.NavigateTo($"/me/close/{reflection.OccurrenceId}");
+            return;
+        }
+
+        _selectedSlot = item.Id;
+    }
 
     // Also the day-panel's reset (#3302): the drill-in is date → day-panel → EventDetail, so re-opening
     // the day-panel steps BACK to the middle rung and the detail below it is no longer what was picked.

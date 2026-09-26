@@ -118,6 +118,41 @@ public sealed class CalendarPageTests : FlowOSTestContext
         });
     }
 
+    // #6369 — reported on prod: the trust-closing row («Чи змінила ця подія вашу довіру?») opened EventDetail
+    // with «event not found». Its Id is the ACT (OccurrenceId), not a slot, so it must open the closing form
+    // the way the same row does in Стрічка (FeedPage.OpenItem, #2601) — the calendar spec's parity rule.
+    [Fact]
+    public async Task Calendar_TrustClosingRow_OpensTheClosingForm_NotEventDetail()
+    {
+        var today = StudioToday;
+        var sealedAt = new DateTimeOffset(today.Year, today.Month, today.Day, 10, 0, 0, TimeSpan.Zero);
+        var occurrenceId = Guid.NewGuid();
+
+        Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(
+            new TrustReflectionFeedItem(occurrenceId, Guid.NewGuid(), "Closed class", "Studio", sealedAt)));
+        UseEventDetailStubs();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CalendarPage>());
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .fc-open").Count > 0);
+        await cut.Find(".fcal-panel .fc-open").ClickAsync(new());
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.EndsWith($"/me/close/{occurrenceId}", nav.Uri);
+            Assert.Empty(cut.FindComponents<EventDetail>());
+        });
+    }
+
     // #6219 — reported live: open a class from the calendar, tap «Назад», and «Додати учасника» stayed
     // stuck on the dock, pointing at a detached EventDetail instance. Root cause: EventDetail used to
     // implement BOTH IDisposable and IAsyncDisposable, and ComponentState.DisposeAsync's own comment
