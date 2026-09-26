@@ -1238,6 +1238,21 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline"));   // throws if the Forbidden/onboarding gate rendered instead
     }
 
+    // #6313 — the create form opened with two always-on `.cs-mismatch` info notes (#6272) that restated
+    // what its own fields already say. `.cs-mismatch` stays reserved for the conditional mismatch notes
+    // (space mismatch, free-class prepay, trial-no-price), none of which applies to a fresh form.
+    [Theory]
+    [InlineData(FlowOSRoles.Teacher)]
+    [InlineData(FlowOSRoles.Host)]
+    public void CreateForm_RendersNoInfoNote_OnFirstRender(string role)
+    {
+        UseRealAuthorization();
+        var cut = RenderPageAs(role);
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline")));
+        Assert.Empty(cut.FindAll(".cs-mismatch"));
+    }
+
     // #2763 — series/masterclass stay Host-only: a Teacher hand-typing ?type=series must be coerced
     // back onto the single-slot form rather than served the recurrence section.
     [Fact]

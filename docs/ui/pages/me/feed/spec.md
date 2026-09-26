@@ -398,14 +398,14 @@ When the context eyebrow is identical on every row of the cell's loaded set (two
 
 The per-row verdicts for component-canon §4b → *Where a hint goes when it leaves the row*. The mechanism was ruled by the owner on 2026-09-26: delete a tautology, retitle within one line, move the rest to the form or sheet the row already opens, and keep only what choosing the row needs. #6272 applies these verdicts, and this table is its checklist.
 
-**Applied (#6272).** All 25 rows below are landed: `FeedPage.razor` (the 10 deletes + the eyebrow row's 3 keys), the 2 retitles (`Feed.PaymentsRecord` replaces the shared `Payments.Record` for this row only — `Payments.Record` itself is untouched, since `DebtDetail`/`RecordPaymentSheet` still use it; `PaymentList.NewCheckout`'s own value changes in place, since nothing else references that key), and the 6 moves — `CreateSlotPage` (create form head: `FeedAssist.Create.Detail` + Teacher-only `Feed.CreateHintTeacher`), `CollaborationsPage` (`.cl-subtitle`: `Roles.Collaborations.Detail`), `PlaceOrderPage`/`CreateBookingPage` (`FlowCreatePanel.Subtitle`: the «вручну» word only), and the schedule-import row (already stated at the destination, so purely a delete). `RoleBasedFeedAssistProvider`'s three `FeedAssist.Ctx.*` context eyebrows and `CreateClass`'s `DetailKey` resolve to `""` now, the same "absent" convention `PractitionerJoinStudio`/`CreateClass` already used for an empty `ContextKey`.
+**Applied (#6272).** All 25 rows below are landed: `FeedPage.razor` (the 10 deletes + the eyebrow row's 3 keys), the 2 retitles (`Feed.PaymentsRecord` replaces the shared `Payments.Record` for this row only — `Payments.Record` itself is untouched, since `DebtDetail`/`RecordPaymentSheet` still use it; `PaymentList.NewCheckout`'s own value changes in place, since nothing else references that key), and the moves — `CollaborationsPage` (`.cl-subtitle`: `Roles.Collaborations.Detail`), `PlaceOrderPage`/`CreateBookingPage` (`FlowCreatePanel.Subtitle`: the «вручну» word only), and the schedule-import row (already stated at the destination, so purely a delete). `RoleBasedFeedAssistProvider`'s three `FeedAssist.Ctx.*` context eyebrows and `CreateClass`'s `DetailKey` resolve to `""` now, the same "absent" convention `PractitionerJoinStudio`/`CreateClass` already used for an empty `ContextKey`.
 
 The inventory covers every always-visible authored sentence on the practitioner workspace and its feed cells, read from source at `13df7996`. The Workspace grid itself carries **none** for Host or Teacher: a tile label and a count badge only. Status words, count badges, empty-state messages and FlowCard data tiers are **not** secondary text (§4b), so they are not listed.
 
 | Where | Key | Text (uk) | Verdict |
 |---|---|---|---|
 | create menu, Host | `Feed.CreateHintHost` | Зал і викладач — у наступному кроці | **Delete.** It describes the form. Before deleting, check live that the flat §4a form has no "next step" any more, because a stale hint is worse than none |
-| create menu, Teacher | `Feed.CreateHintTeacher` | Ви — викладач цього заняття | **Move** to the create form head |
+| create menu, Teacher | `Feed.CreateHintTeacher` | Ви — викладач цього заняття | **Delete.** Moved to the create form head by #6272, then deleted there too (#6313): the Викладач field already says it |
 | Teacher cells, persistent row | `Roles.Collaborations.Detail` | Керуйте запрошеннями та співпрацею зі студіями | **Move** to the destination; the title «Колаборації» stays |
 | «Оплати» | `Payments.RecordHint` | Зафіксувати платіж, який уже отримано | **Retitle** «Записати отриманий платіж», then delete |
 | «Оплати» | `PaymentList.NewCheckoutHint` | Надіслати посилання на оплату | **Retitle** «Надіслати посилання на оплату», then delete |
@@ -425,7 +425,7 @@ The inventory covers every always-visible authored sentence on the practitioner 
 | «в календар» terminus | `Feed.ToCalendarSub` | далі — історія в календарі | **Delete** (`SubLabel` is optional) |
 | empty-cell assist eyebrows | `FeedAssist.Ctx.Start` / `.Team` / `.Relationships` | Почати / Команда / Зв’язки | **Delete** |
 | empty-cell assist eyebrow | `FeedAssist.Ctx.Upgrade` | Pro | **Keep**: a tier marker, i.e. state |
-| empty-cell assist | `FeedAssist.Create.Detail` | Тип, час, дні — учні зможуть бронювати. | **Move** to the create form head |
+| empty-cell assist | `FeedAssist.Create.Detail` | Тип, час, дні — учні зможуть бронювати. | **Delete.** Moved to the create form head by #6272, then deleted there too (#6313): the form's fields are the type, time and days |
 | empty-cell assist | `FeedAssist.Host.InviteDetail` | Додайте до команди зареєстрованого або позаштатного викладача. | **Keep**: «позаштатного» is non-obvious |
 | empty-cell assist | `FeedAssist.Practitioner.JoinDetail` | Прийняти запрошення або знайти простір як інструктор. | **Keep**: two paths behind one row |
 | empty «Викладачі» | `FeedAssist.Practitioners.EmptyDetail` | Тут видно лише викладачів тих дисциплін… | **Keep**: it explains an empty cell (a filter state) |
