@@ -39,6 +39,9 @@ public sealed record NotificationFeedItem(
     string IEventFeedItem.StudioName => RecipientName;
     string? IEventFeedItem.Location => $"{StatusLabel} · {Notification.Channel}";
 
+    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
+    string IEventFeedItem.MetaIcon => "send";
+
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

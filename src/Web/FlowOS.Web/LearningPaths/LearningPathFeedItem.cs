@@ -36,6 +36,9 @@ public sealed record LearningPathFeedItem(LearningPathListItemDto Path, string S
     string IEventFeedItem.StudioName => StatusLabel;
     string? IEventFeedItem.Location => StepCountLabel;
 
+    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
+    string IEventFeedItem.MetaIcon => "milestone-step";
+
     // #4046 / DEC-081 — StudioName carries the path's STATE (draft / published / archived), not a name.
     bool IEventFeedItem.StudioNameIsEntityName => false;
 

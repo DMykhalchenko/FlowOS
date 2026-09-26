@@ -34,6 +34,9 @@ public sealed record ContentPageFeedItem(ContentPageListItemDto Page, string Sta
     string IEventFeedItem.StudioName => StatusLabel;
     string? IEventFeedItem.Location => PublicUrl;
 
+    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
+    string IEventFeedItem.MetaIcon => "link";
+
     // #4046 / DEC-081 — StudioName carries the page's STATE (draft / published / archived), not a name.
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
