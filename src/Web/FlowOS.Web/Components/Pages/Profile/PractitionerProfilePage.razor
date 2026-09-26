@@ -101,19 +101,26 @@ else
                 }
                 else
                 {
-                    <div role="list">
-                        @foreach (var e in _hero.TaughtEvents)
-                        {
-                            <ProfileEventRow Focus="TaughtFocus"
-                                             Element="@e.DisciplineElement"
-                                             Initial="@RowInitial(RowEssence(e))"
-                                             AvatarRef="@RowAvatarRef(e)"
-                                             Context="@RowContext(e)"
-                                             Title="@RowEssence(e)"
-                                             Detail="@RowDate(e.StartUtc)"
-                                             Trailing="@RowTrailing(e.StartUtc)" />
-                        }
-                    </div>
+                    @* #6364 — a calendar, newest first (the query orders by class time), grouped under month
+                       eyebrows so a class is found by when it was; each row opens its class, whose past state
+                       shows who came. *@
+                    @foreach (var month in MonthGroups(_hero.TaughtEvents))
+                    {
+                        <p class="pf-list-month">@month.Label</p>
+                        <div role="list">
+                            @foreach (var e in month.Events)
+                            {
+                                <ProfileEventRow Focus="TaughtFocus"
+                                                 Element="@e.DisciplineElement"
+                                                 Initial="@RowInitial(RowEssence(e))"
+                                                 AvatarRef="@RowAvatarRef(e)"
+                                                 Context="@RowContext(e)"
+                                                 Title="@RowEssence(e)"
+                                                 Detail="@RowDetail(e)"
+                                                 Href="@($"/me/event/{e.SlotId}")" />
+                            }
+                        </div>
+                    }
                 }
             </section>
         </ListContent>
@@ -194,8 +201,28 @@ else
     }
 
     private static string RowInitial(string s) => string.IsNullOrEmpty(s) ? "?" : s[..1].ToUpperInvariant();
-    private string RowDate(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM");
-    private string RowTrailing(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("HH:mm");
+    // `d MMM · HH:mm · N/M присутні` — when, and how many came (#6364). M is dropped for a slot with no capacity.
+    private string RowDetail(ProfileEventItemDto e)
+    {
+        var local = StudioTime.ToDisplay(e.StartUtc);
+        var present = e.CapacityTotal > 0
+            ? Localizer["ProfileSocial.RowPresentOfCapacity", e.PresentCount, e.CapacityTotal].Value
+            : Localizer["ProfileSocial.RowPresent", e.PresentCount].Value;
+        return $"{local:d MMM} · {local:HH:mm} · {present}";
+    }
+
+    // The list arrives newest-first; grouping preserves that order, so months read newest-first too.
+    private IEnumerable<(string Label, List<ProfileEventItemDto> Events)> MonthGroups(IEnumerable<ProfileEventItemDto> events) =>
+        events
+            .GroupBy(e => { var d = StudioTime.ToDisplay(e.StartUtc); return new DateTime(d.Year, d.Month, 1); })
+            .Select(g => (MonthLabel(g.Key), g.ToList()));
+
+    // Standalone month name («вересень», not the genitive «вересня» a `d MMMM` pattern selects), capitalised.
+    private static string MonthLabel(DateTime month)
+    {
+        var name = month.ToString("MMMM yyyy");
+        return name.Length > 0 ? char.ToUpper(name[0]) + name[1..] : name;
+    }
 
     // The hero role follows the ACTIVE facet (#2057); role membership is the fallback only before the
     // facet resolves. A teacher-and-host active in the Teacher facet reads Teacher, not Host.

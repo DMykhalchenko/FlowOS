@@ -232,6 +232,16 @@
     margin: 12px 4px 4px;
 }
 
+/* #6364 — the month a group of taught classes fell in. Quieter than the list heading above it (sans,
+   small caps-spaced, sumi-3) so the heading still reads as the section and the month as a place in it. */
+.pf-list-wrap ::deep .pf-list-month {
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+    margin: 16px 4px 4px;
+}
+
 .pf-list-wrap ::deep .pf-list-empty {
     color: var(--sumi-3);
     font-size: var(--text-sm);

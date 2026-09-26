@@ -46,6 +46,8 @@ public sealed class ActOccurrenceRepositorySubjectListOrderTests(SharedPostgresC
         var rows = await new ActOccurrenceRepository(ctx).ListConductedBySubjectAsync(teacher, 10, CancellationToken.None);
 
         Assert.Equal([later.Value, earlier.Value], rows.Select(r => r.SlotId));
+        // Each class had one Present student; the teacher and host parts are not attendees.
+        Assert.All(rows, r => Assert.Equal(1, r.PresentCount));
     }
 
     [Fact]

@@ -4354,4 +4354,22 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="BookingCancelReason.payment_never_started" xml:space="preserve">
     <value>Payment never started</value>
   </data>
+  <data name="ProfileSocial.RowPresentOfCapacity" xml:space="preserve">
+    <value>{0}/{1} present</value>
+  </data>
+  <data name="ProfileSocial.RowPresent" xml:space="preserve">
+    <value>{0} present</value>
+  </data>
+  <data name="Detail.PresentOfCapacity" xml:space="preserve">
+    <value>Present {0} of {1}</value>
+  </data>
+  <data name="Detail.PresentCount" xml:space="preserve">
+    <value>Present · {0}</value>
+  </data>
+  <data name="Detail.PresentNobody" xml:space="preserve">
+    <value>Nobody came</value>
+  </data>
+  <data name="Detail.PresentAria" xml:space="preserve">
+    <value>Who came</value>
+  </data>
 </root>

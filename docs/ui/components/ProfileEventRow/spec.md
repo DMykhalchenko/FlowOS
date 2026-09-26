@@ -46,8 +46,8 @@ EventCallbacks: none. A row with `Href` is a **plain link**, not a callback. Slo
 | Profile list | `Focus` | `Completed` | Context | Title | Detail | Trailing |
 |---|---|---|---|---|---|---|
 | Student «Останні заняття» | `Teacher` | `true` | `studio — city · discipline` | teacher name | date · time | `✓ Відвідано` |
-| Teacher «Де викладає» | `Studio` | `false` | class name | studio name | `d MMM · HH:mm · присутні/місць` | — (chevron, `Href` → `/me/event/{SlotId}`) |
-| Host «Заняття в студії» | `Teacher` | `false` | `зал · class name` | teacher name | `d MMM · HH:mm · присутні/місць` | — (chevron, `Href` → `/me/event/{SlotId}`) |
+| Teacher «Де викладає» | `Studio` | `false` | class name | studio name | `d MMM · HH:mm · N/M присутні` | — (chevron, `Href` → `/me/event/{SlotId}`) |
+| Host «Заняття в студії» | `Teacher` | `false` | `зал · class name` | teacher name | `d MMM · HH:mm · N/M присутні` | — (chevron, `Href` → `/me/event/{SlotId}`) |
 
 ## States
 

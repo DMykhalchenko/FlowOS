@@ -42,6 +42,7 @@
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Scheduling.ISignUpListClient SignUps
+@inject FlowOS.Web.Profile.IPastClassClient PastClass
 @implements IAsyncDisposable
 
 <div class="ev-shell">
@@ -217,10 +218,14 @@
                digits beside it («Вільно 12 з 12» next to «0 / 12» for the same slot) — a second,
                differently-worded rendering of one number, not a second fact. The meter is the numeral
                face; the label is its words. *@
+            @* #6364 — once the class is sealed the block states ATTENDANCE: «Вільно» is a claim about the
+               future, and false after the fact. Same meter, filled by who came rather than who booked. *@
             <div class="ev-cap-head">
-                <span class="ev-cap-label">@(_model.IsFull ? Localizer["Detail.NoSpotsLeft"].Value : Localizer["Detail.SpotsAvailable", _model.Remaining, _model.Capacity].Value)</span>
+                <span class="ev-cap-label">@(_past is { } past
+                    ? Localizer["Detail.PresentOfCapacity", past.PresentCount, _model.Capacity].Value
+                    : _model.IsFull ? Localizer["Detail.NoSpotsLeft"].Value : Localizer["Detail.SpotsAvailable", _model.Remaining, _model.Capacity].Value)</span>
             </div>
-            <div class="ev-cap-track" role="progressbar" aria-valuenow="@_model.Booked" aria-valuemax="@_model.Capacity">
+            <div class="ev-cap-track" role="progressbar" aria-valuenow="@(_past?.PresentCount ?? _model.Booked)" aria-valuemax="@_model.Capacity">
                 <div class="ev-cap-fill ev-cap-fill--@FillBucket"></div>
             </div>
         </div>
@@ -412,7 +417,38 @@
            those act OUTSIDE the app — a tel:/mailto: hand-off competes with nothing, while a row control that
            mutated FlowOS state would be the per-row button §6b forbids. The platform has no sender (#1967),
            so reaching someone means handing off to the device rather than pretending to message them. *@
-        @if (_canSeeSignUps && _step == Step.None)
+        @* #6364 — «Присутні»: who came, for the person who TAUGHT this sealed class (a Present Teacher/Host
+           part — PastClassClient.CanSeeNames decides, server-side; everyone else gets Attendees == null and
+           sees only the count above). After the class the question is who came, not who booked, so this
+           replaces «Хто записався». Names only: the contact reach stays with the bookings list (#3128). *@
+        @if (_past?.Attendees is { } attendees && _step == Step.None)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.PresentAria"]">
+                <p class="ev-signup-label">@Localizer["Detail.PresentCount", attendees.Count]</p>
+                @if (attendees.Count == 0)
+                {
+                    <p class="ev-step-hint">@Localizer["Detail.PresentNobody"]</p>
+                }
+                else
+                {
+                    <ul class="ev-signup">
+                        @foreach (var person in attendees)
+                        {
+                            <li class="ev-signup-row">
+                                <span class="ev-signup-av">
+                                    <FlowAvatar FirstLetter="@(person.DisplayName.Length > 0 ? person.DisplayName[..1] : "?")"
+                                                ImageSrc="@(person.AvatarRef is { } face ? $"/media/{face}" : null)" Size="34" />
+                                </span>
+                                <span class="ev-signup-body">
+                                    <span class="ev-signup-name">@person.DisplayName</span>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
+        else if (_canSeeSignUps && _step == Step.None)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.SignUpsStepAria"]">
                 @* #3298 — a region heading now that the list is inline, not reached by a labelled dock key:
@@ -949,6 +985,8 @@
     // by _signUpsLoaded. Null also carries a refusal — the client returns null when the viewer lacks
     // standing, and the step then shows the refusal notice rather than any list.
     private FlowOS.Web.Scheduling.SignUpListView? _signUps;
+    // #6364 — the sealed class's attendance; null until the class has ended AND its occurrence is sealed.
+    private FlowOS.Web.Profile.PastClassDto? _past;
     private bool _signUpsLoaded;
     private bool _canSeeSignUps;
     private ClaimsPrincipal? _signUpViewer;
@@ -962,7 +1000,7 @@
     // hooks onto (ev-cap-fill--N).
     private int FillBucket => _model is null || _model.Capacity == 0
         ? 0
-        : Math.Clamp((int)Math.Round(_model.Booked * 10.0 / _model.Capacity) * 10, 0, 100);
+        : Math.Clamp((int)Math.Round((_past?.PresentCount ?? _model.Booked) * 10.0 / _model.Capacity) * 10, 0, 100);
 
     private Guid _loadedSlot;
     private int _gen;
@@ -1076,6 +1114,10 @@
                 && _actor is { } viewer && teachingActor == viewer.Value
                 ? await Client.GetCalendarConflictAsync(SlotId, new PlatformActorId(teachingActor), model.StartUtc, model.EndUtc, CancellationToken.None)
                 : null;
+            // #6364 — asked only once the class has ENDED; before that no occurrence can be sealed.
+            var past = model is not null && _actor is { } pastViewer && model.EndUtc <= DateTimeOffset.UtcNow
+                ? await PastClass.GetAsync(SlotId, pastViewer, CancellationToken.None)
+                : null;
 
             if (gen != _gen) return; // a newer load superseded this one
 
@@ -1089,6 +1131,7 @@
             _isFollowing = following;
             _isFollowingStudio = followingStudio;
             _calendarConflict = calendarConflict;
+            _past = past;
 
             var hasTeacher = model is not null && !string.IsNullOrEmpty(model.InstructorDisplayName);
             _who = hasTeacher ? model!.InstructorDisplayName : model?.Title ?? string.Empty;

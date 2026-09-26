@@ -402,6 +402,8 @@ a.ev-hero-studio:focus-visible,
 .ev-signup-row:last-child::after { display: none; }
 
 .ev-signup-body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+/* #6364 — the attendee face in «Присутні»; the booking rows carry none. */
+.ev-signup-av { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: flex; }
 .ev-signup-name { font-size: 14px; color: var(--sumi); }
 .ev-signup-sub { font-size: 12px; color: var(--sumi-3); }
 
