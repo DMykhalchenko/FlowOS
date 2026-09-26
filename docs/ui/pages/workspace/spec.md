@@ -100,7 +100,55 @@ The button-group-fill exception (§0, version 3's own reasoning above) still exp
 is the right tone for this surface's interaction feedback — it does not license a *permanent* fill,
 which was this task's actual finding.
 
+## Rows — the owner's sketch (#6264), no groups and no lines
+
+**Owner ruling, 2026-09-25/26 (epic #6263, live correction on #6264: «Порядок и вид как на скрине» —
+«Без груп и линий»).** The grid has **no section headers, no hairlines and no section counts** for
+any facet. It is a set of **explicit rows** read top-down, with nothing between them but the row gap.
+This supersedes *Grouping and count badges (#6138)* → *Sections* and *Header pairing* below for the
+grid; the ring keeps its sections (§6a-group) — only the grid stops drawing them.
+
+The owner's Host sketch, top to bottom:
+
+| Row | Host |
+|---|---|
+| 1 — the studio's day | Студія · Викладачі · Клієнти · Бронювання |
+| 2 — money and goods | Оплати · Абонементи · Оренда · Товари · Замовлення · Повідомлення |
+| 3 — the consumer lenses | Актуальне · Обране · Сторінки |
+
+«Повідомлення» (#6266) is not in the sketch; the epic keeps it for Host, so it closes row 2. «Pro»
+(non-Pro tenant only) closes row 2 as well.
+
+**The same rule for the other facets** — work first, the consumer lenses last. Teacher is interim
+until the Teacher audit (#6273) rules on its cell set:
+
+| Row | Teacher | Student |
+|---|---|---|
+| 1 | Розклад · Заняття · Простори · Бронювання · Черга · Навч. шляхи | Навчання · Досліджуйте · Дисципліни |
+| 2 | Учні · Клієнти · Запити · Оплати · Абонементи · Оренда залів · Товари · Замовлення | — |
+| last | Актуальне · Обране · Сторінки | Актуальне · Обране |
+
+**Why the consumer row is last.** The block stays bottom-anchored (*Layout*), so the LAST row sits
+next to the dock, under the thumb — «Актуальне» is bottom-left for every facet.
+
+**A row wraps inside itself.** A row longer than the column count (4 on a phone) wraps onto its own
+second line before the next row starts; rows never merge. The row gap between rows and between a
+row's own wrapped lines is the same 44px, so nothing marks a row boundary except that a new row
+starts at the left edge — deliberately, per «без груп».
+
+**Cells still waiting for their fold** sit next to their future parent until the fold removes them:
+«Заняття» after «Студія» (#6269), «Черга» after «Бронювання» (#6268). A cell the grid order does not
+name — «Види абонементів» (#6267 removes it), «Навч. шляхи» and «Досягнення» on Host (#6270/#6274) —
+is appended to the end of the second-to-last row, never dropped, so an unfolded cell stays reachable.
+
+Source of truth: `FeedGroupPolicy.GridRowsFor(ids, roles)`; pinned by `WorkspacePageTests` from the
+rendered DOM (not from the policy alone — a page that ignored the policy would pass a policy test).
+
 ## Grouping and count badges (#6138)
+
+> **Superseded for the grid by *Rows* above (#6264):** the grid draws no sections, headers,
+> hairlines or section counts. The rulings below are kept as the record of why they existed; the
+> tile badges (*Badges*) still apply, the section-header sum does not.
 
 Two asks from a live tester (2026-09-23 ~20:45): tiles should be structured/grouped with a counter
 like the feed ring's, and should carry a fill like the dock's. The `flowos-ux-designer` agent's
@@ -399,21 +447,12 @@ computed; where a figure appears it is a rendered measurement at the stated view
   "widening the grid on desktop is open follow-up" question the previous revision left open, and it
   does mean the desktop no longer holds the 4-per-row phone rhythm the original reference named —
   a deliberate trade, not an oversight.
-- **The grid is anchored to the BOTTOM of the content field and fills bottom-up.** The first tile in
-  DOM order sits in the **bottom-left**, next to the dock; rows stack upward; the last partial row
-  ends up at the **top** and is **left-aligned**. Implemented with
-  `flex-wrap: wrap-reverse`, which reverses the cross axis so the first line lands at the bottom.
-  Reading order within a row is unchanged (left→right).
-  - **Why bottom-up and not merely bottom-anchored.** The facet that suffers most is Student, which
-    resolves 4 tiles: top-aligned, all four sit in the corner hardest to reach one-handed and
-    farthest from the dock the actor's thumb is already on. Bottom-up puts the FIRST tiles under the
-    thumb for every facet.
-  - **But "first" is not "most frequent" today — see the ordering finding below.** This bullet
-    originally claimed «Актуальне» (rank 0) lands bottom-left. Measured live on 2026-09-08 it does
-    not: the bottom row came back `Досліджуй · Актуальне · Обране · Дисципліни`. The grid receives
-    the RING's fan-out order, not the rank order, so the thumb-nearest tile is whatever the fan-out
-    happens to place first. The layout law above is unaffected; the ergonomic pay-off is only
-    partly collected until the ordering question is settled.
+- **The grid is anchored to the BOTTOM of the content field; its rows read top-down (#6264).** The
+  block sits on the dock edge (`margin-top: auto`), and inside it the rows run top to bottom in the
+  order *Rows* above gives, each a left-aligned wrap line of its own. Until #6264 the grid filled
+  bottom-up (`flex-wrap: wrap-reverse`, #5387) so the FIRST tile landed bottom-left; with explicit rows
+  the same reach is bought by putting the most-used row LAST, which also lets the page read top-down
+  the way the owner's sketch does.
   - **What this buys, measured.** The bottom row — the one the thumb reaches — sits at an *identical*
     offset for a 4-tile facet and a 19-tile facet: **0px apart, against 467px when top-aligned**
     (390×852). The per-facet difference does not vanish; it moves to the **top** edge, which is the
@@ -441,7 +480,9 @@ computed; where a figure appears it is a rendered measurement at the stated view
   space to wrap on (`Feed.GroupMembershipPlans` → "Види" / "абонементів"); no production label is a
   single unbroken word wider than the track at this font, so the line-3 ellipsis is a documented
   fallback, not something any label hits today. `.ws-grid` additionally sets `align-items: flex-start`
-  so a 2-line tile sharing a row with 1-line tiles does not stretch its neighbours' boxes.
+  so a 2-line tile sharing a row with 1-line tiles does not stretch its neighbours' boxes (a plain
+  `wrap` since #6264, so `flex-start` is top-flush again — the #6188 `flex-end` swap was a
+  `wrap-reverse` artefact).
 - No search, no toolbar — this is a scan-and-tap surface, not a filtered list.
 
 ## States
@@ -520,21 +561,11 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
   `EXTRA_IDS` in the same file was reduced to `disciplines` alone. #5381 corrected the *data* in that
   file and left the *prose* beside it untouched — the same class of drift #5381 itself caught in
   `FEED_IDS`.
-- **The grid inherits the RING's fan-out order, which a grid cannot use (#5387, measured, NOT
-  fixed here).** `DefaultActiveFeedStore.GetGroupsAsync` returns `FeedGroupPolicy.Arrange(...)` — and
-  `Arrange` is documented in that file as *the ring layout*: centre anchor first, remaining cells
-  alternating outward (`FanOutFromCentre`), which is what makes a **swipe** reach the nearest cells
-  first. A grid has no centre and no swipe, so the fan-out only scrambles the frequency order the
-  rank list encodes. Measured at 390px, Student: DOM order `Досліджуй · Актуальне · Обране ·
-  Дисципліни` against `StudentRankOrder`'s `Актуальне · Обране · Досліджуй`.
-  **This is pre-existing (#5335), not introduced here** — the shipped grid had the same order, where
-  it decided the *top-left* tile instead of the bottom-left one. It matters more now only because the
-  bottom-anchoring above is justified by reach, and reach is worth having for the *most-used*
-  destination rather than an arbitrary one. Fixing it is a one-line re-sort in `WorkspacePage` by
-  `FeedGroupPolicy`'s rank; it was left out of #5387 because it changes what every actor sees first
-  and is therefore an owner call, not a refactor.
+- **FIXED (#6264) — the grid inherited the RING's fan-out order (#5387).** The grid rendered
+  `FeedGroupPolicy.Arrange`'s ring order (centre anchor, alternating fan-out), which a grid without a
+  centre or a swipe can only scramble — measured at 390px, Student: `Досліджуй · Актуальне · Обране ·
+  Дисципліни`. The grid now takes its own row order (*Rows* above); the ring is untouched.
 - **Open questions for the owner:**
-  - Should the grid drop the ring's fan-out and use the rank order directly (see the finding above)?
   - The consent sheet is bottom-anchored too, so on a first visit it now sits **on top of** the grid
     rather than below it as it did when the grid was top-aligned. It is transient (one dismissal, and
     it is gone for good), so nothing was changed for it here — but it is the one place this layout

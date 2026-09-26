@@ -51,18 +51,12 @@
     @if (_tiles.Count > 0)
     {
         <div class="ws-grid" role="list">
-            @* Tiles group into FeedGroupPolicy's own sections above GroupingThreshold (spec.md →
-               Grouping, #6138) — the same SectionId the ring already sections itself by above 7 cells.
-               Below the threshold (Student's 4-tile grid) every tile carries a null SectionId, so this
-               renders exactly as one flat run, unchanged. Each block's header comes AFTER its own tiles
-               in DOM order: `.ws-grid` is `wrap-reverse` (spec.md → Layout, #5387 — the first DOM line
-               lands at the BOTTOM), so a header placed before its tiles would draw below them instead
-               of above. *@
-            @foreach (var block in _blocks)
+            @* Explicit rows, read top-down (spec.md → Rows, #6264): no section header, no hairline — the
+               owner's sketch. The block is bottom-anchored, so the last row sits next to the dock. *@
+            @foreach (var row in _rows)
             {
-                var sectionLabel = block.SectionId is null ? null : Localizer[FeedGroupPolicy.SectionLabelKey(block.SectionId)].Value;
-                <div class="ws-section" role="@(sectionLabel is null ? "presentation" : "group")" aria-label="@sectionLabel">
-                    @foreach (var tile in block.Tiles)
+                <div class="ws-row" role="presentation">
+                    @foreach (var tile in row)
                     {
                         <a class="ws-tile" role="listitem" href="@tile.Href">
                             <span class="ws-sq" aria-hidden="true">
@@ -74,15 +68,6 @@
                             </span>
                             <span class="ws-lbl">@tile.Label</span>
                         </a>
-                    }
-                    @if (sectionLabel is not null)
-                    {
-                        @* #6257 — the section's sum, the number the ring's section cell shows for the same
-                           cells (§6a-group). Without it «Оплати» carried a count its section «Фінанси» did
-                           not, while the ring showed it on both. *@
-                        var sectionCount = block.Tiles.Sum(t => t.Count ?? 0);
-                        <span class="ws-section-hdr" aria-hidden="true">@sectionLabel@if (sectionCount > 0)
-                        {<span class="ws-section-count">@sectionCount</span>}</span>
                     }
                 </div>
             }
@@ -97,20 +82,12 @@
     [Inject]
     private IStringLocalizer<PublicResource> Localizer { get; set; } = null!;
 
-    // SectionId mirrors FeedGroupPolicy's own section for this cell (null below GroupingThreshold, or
-    // for a cell — like «Актуальне» — that stands alone even above it). Count is the §6a-group badge
-    // number (null = no badge), read via IActiveFeedStore.GetRingCountsAsync — the map the Стрічка ring
-    // reads, so the two surfaces cannot count differently (#6138, #6257).
-    private sealed record Tile(string IconId, string Label, string Href, string? SectionId, int? Count = null);
-
-    // A block is a maximal run of consecutive tiles sharing one SectionId (including a run of
-    // SectionId == null — every tile below GroupingThreshold, or a lone unsectioned cell). Computed
-    // once per load rather than in the markup so the wrap-reverse header-ordering reasoning (see the
-    // .razor file) has one place to live.
-    private sealed record TileBlock(string? SectionId, IReadOnlyList<Tile> Tiles);
+    // Count is the §6a-group badge number (null = no badge), read via IActiveFeedStore.GetRingCountsAsync —
+    // the map the Стрічка ring reads, so the two surfaces cannot count differently (#6138, #6257).
+    private sealed record Tile(string IconId, string Label, string Href, int? Count = null);
 
     private IReadOnlyList<Tile> _tiles = [];
-    private IReadOnlyList<TileBlock> _blocks = [];
+    private IReadOnlyList<IReadOnlyList<Tile>> _rows = [];
     // null = not loaded, or not the Student facet — the widget renders nothing.
     private IReadOnlyList<IEventFeedItem>? _upcoming;
 
@@ -142,7 +119,7 @@
                 return;
 
             _tiles = [];
-            _blocks = [];
+            _rows = [];
             _upcoming = null;
             return;
         }
@@ -160,8 +137,7 @@
             .Select(g => new Tile(
                 g.Id,
                 Localizer[g.LabelKey].Value,
-                g.Id == FeedGroupPolicy.ActualId ? "/me/feed" : $"/me/feed?group={g.Id}",
-                g.SectionId))
+                g.Id == FeedGroupPolicy.ActualId ? "/me/feed" : $"/me/feed?group={g.Id}"))
             .ToList();
 
         // Student is the only sparse role (3 feed cells) — its own genuinely-unsurfaced page
@@ -176,14 +152,13 @@
         if (isStudent)
         {
             tiles.Add(new Tile(
-                "disciplines",
+                FeedGroupPolicy.DisciplinesTileId,
                 Localizer["Workspace.ExtraDisciplines"].Value,
                 // NOT /me/settings/disciplines — that route renders the onboarding DisciplineGate
                 // (full-screen chip picker + Close/Guide/Save dock), reserved for the first-run hard
                 // gate. An already-onboarded student belongs on the settings-ring Disciplines tab
                 // (RoleBasedFeedAssistProvider.Routes.StudentDisciplines uses the same route).
-                "/me/settings?active=disciplines",
-                SectionId: null));
+                "/me/settings?active=disciplines"));
         }
 
         // §6a-group's own badge law — the same map the Стрічка ring reads (#6138): since #6257, per cell,
@@ -205,24 +180,10 @@
             return;
 
         _tiles = tiles;
-        _blocks = GroupConsecutive(tiles);
+        var byId = tiles.ToDictionary(t => t.IconId);
+        _rows = [.. FeedGroupPolicy.GridRowsFor([.. tiles.Select(t => t.IconId)], roles)
+            .Select(row => (IReadOnlyList<Tile>)[.. row.Select(id => byId[id])])];
         _upcoming = upcoming;
-    }
-
-    // FeedGroupPolicy.Arrange already lays a section's cells out contiguously (§6a-group) — this only
-    // needs to notice where SectionId CHANGES, not re-derive the grouping itself.
-    private static IReadOnlyList<TileBlock> GroupConsecutive(IReadOnlyList<Tile> tiles)
-    {
-        var blocks = new List<(string? SectionId, List<Tile> Tiles)>();
-        foreach (var tile in tiles)
-        {
-            if (blocks.Count > 0 && blocks[^1].SectionId == tile.SectionId)
-                blocks[^1].Tiles.Add(tile);
-            else
-                blocks.Add((tile.SectionId, [tile]));
-        }
-
-        return [.. blocks.Select(b => new TileBlock(b.SectionId, b.Tiles))];
     }
 
     private void OnFacetChanged() => _ = InvokeAsync(async () =>

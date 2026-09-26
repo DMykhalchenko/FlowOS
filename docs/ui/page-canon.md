@@ -190,7 +190,7 @@ Thirteen more cells is a real crowding problem, and it is **not a gate**. Fold a
 - **A — one cell per JOB of the facet.** A facet shows a cell only if that work is the facet's job, not merely because it could read the data. A Host provides space; it does not teach (so learning plans are a Teacher cell, not a Host one).
 - **B — a sub-view is a FILTER inside its parent cell, never a sibling cell.** A status or a catalogue of the same subject (issued memberships vs. plans, bookings vs. waitlist, classes vs. drafts) lives on the parent's plate as a sub-view axis — component-canon §6a-subview. A retired cell id keeps working as `?group=<parent>&view=<sub-view>`.
 
-The ring is ordered by **rank**, not by the ring's centre-out fan-out, in the workspace grid (#6264).
+The **workspace grid is not the ring** (#6264, owner sketch 2026-09-25 — «без груп и линий»): it takes explicit rows read top-down, work first and the consumer lenses (Актуальне · Обране · Сторінки) last, with no section headers or hairlines — `docs/ui/pages/workspace/spec.md` → *Rows*. The ring keeps its fan-out and its sections.
 
 ### Practitioner orphan-route resolutions (#2311 audit → #2315 canon decision)
 

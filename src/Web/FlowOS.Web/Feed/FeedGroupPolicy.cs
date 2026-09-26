@@ -439,6 +439,62 @@ public static class FeedGroupPolicy
     // Досліджуй) that follow it.
     private static readonly string[] StudentRankOrder = [ActualId, EnrollmentsId, FavoritesId, DiscoverId];
 
+    // The workspace grid's own tile id for Student's one non-feed destination (DisciplinesSettingsPage).
+    // Named here only so GridRowsFor can place it; it is never a ring cell.
+    public const string DisciplinesTileId = "disciplines";
+
+    // GridRowsFor(ids, roles) — the workspace grid's rows, top-down (#6264, owner sketch 2026-09-25:
+    // «без груп и линий»). The grid is not the ring: it has no centre, no swipe and no sections, so it
+    // takes neither Arrange's fan-out nor its SectionIds. Each facet reads work first and the consumer
+    // lenses LAST, because the grid is bottom-anchored and the last row is the one under the thumb.
+    //
+    // Only ids present in `ids` are emitted, and an empty row is dropped. An id the facet's rows do not
+    // name is appended to the second-to-last row in input order — never dropped — which is where a cell
+    // still waiting for its fold (#6267/#6270/#6274) stays reachable until the fold removes it.
+    public static IReadOnlyList<IReadOnlyList<string>> GridRowsFor(
+        IReadOnlyList<string> ids, IReadOnlyCollection<string> roles)
+    {
+        var template = GridRowsTemplateFor(roles);
+        var present = ids.ToHashSet();
+        var rows = template.Select(row => row.Where(present.Contains).ToList()).ToList();
+
+        var named = template.SelectMany(row => row).ToHashSet();
+        var unnamed = ids.Where(id => !named.Contains(id)).Distinct().ToList();
+        if (unnamed.Count > 0)
+            rows[Math.Max(0, rows.Count - 2)].AddRange(unnamed);
+
+        return [.. rows.Where(row => row.Count > 0).Select(row => (IReadOnlyList<string>)row)];
+    }
+
+    // Host is the owner's sketch verbatim. «Заняття» and «Черга» sit beside the parent their fold moves
+    // them into (#6269 → «Студія», #6268 → «Бронювання»); «Повідомлення» (#6266) is not in the sketch
+    // and the epic keeps it, so it closes the money row, as «Pro» does for a non-Pro studio.
+    private static readonly string[][] HostGridRows =
+    [
+        [StudioId, SlotsId, PractitionersId, ClientsId, BookingsId, WaitlistId],
+        [PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId, ProUpgradeId],
+        [ActualId, FavoritesId, ContentId],
+    ];
+
+    // Interim, by the same rule as Host, until the Teacher-facet audit (#6273) rules on the cell set.
+    private static readonly string[][] TeacherGridRows =
+    [
+        [ScheduleId, SlotsId, SpacesId, BookingsId, WaitlistId, LearningPathsId],
+        [NewStudentsId, ClientsId, CollaborationRequestsId, PaymentsId, MembershipsId, LeasedHallsId, ProductsId, OrdersId],
+        [ActualId, FavoritesId, ContentId],
+    ];
+
+    private static readonly string[][] StudentGridRows =
+    [
+        [EnrollmentsId, DiscoverId, DisciplinesTileId],
+        [ActualId, FavoritesId],
+    ];
+
+    private static string[][] GridRowsTemplateFor(IReadOnlyCollection<string> roles) =>
+        roles.Contains(FlowOSRoles.Host) ? HostGridRows
+        : roles.Contains(FlowOSRoles.Teacher) ? TeacherGridRows
+        : StudentGridRows;
+
     private static string[] RankOrderFor(IReadOnlyCollection<string> roles) =>
         roles.Contains(FlowOSRoles.Host) ? HostRankOrder
         : roles.Contains(FlowOSRoles.Teacher) ? TeacherRankOrder
