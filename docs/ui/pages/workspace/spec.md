@@ -124,7 +124,7 @@ until the Teacher audit (#6273) rules on its cell set:
 
 | Row | Teacher | Student |
 |---|---|---|
-| 1 | Розклад · Простори · Бронювання · Черга · Навч. шляхи | Навчання · Досліджуйте · Дисципліни |
+| 1 | Розклад · Простори · Бронювання · Навч. шляхи | Навчання · Досліджуйте · Дисципліни |
 | 2 | Учні · Клієнти · Запити · Оплати · Абонементи · Оренда залів · Товари · Замовлення | — |
 | last | Актуальне · Обране · Сторінки | Актуальне · Обране |
 
@@ -136,12 +136,12 @@ second line before the next row starts; rows never merge. The row gap between ro
 row's own wrapped lines is the same 44px, so nothing marks a row boundary except that a new row
 starts at the left edge — deliberately, per «без груп».
 
-**Cells still waiting for their fold** sit next to their future parent until the fold removes them:
-«Черга» after «Бронювання» (#6268). A cell the grid order does not
-name — «Навч. шляхи» and «Досягнення» on Host (#6270/#6274) — is appended to the end of the second-to-last row, never dropped, so an unfolded cell stays reachable.
+**A cell the grid order does not name** — «Навч. шляхи» and «Досягнення» on Host (#6270/#6274) — is
+appended to the end of the second-to-last row, never dropped, so an unfolded cell stays reachable.
 «Види абонементів» is no longer a cell: #6267 made it the «Види» sub-view of «Абонементи»
 (component-canon §6a-subview), reached from that tile. «Заняття» likewise: #6269 made it the «Чернетки»/«Усі»
-sub-views of «Розклад».
+sub-views of «Розклад». «Черга» likewise: #6268 made it the «Черга» sub-view of «Бронювання», reached from
+that tile — the grid carries no waitlist tile at all now, on Host or Teacher.
 
 Source of truth: `FeedGroupPolicy.GridRowsFor(ids, roles)`; pinned by `WorkspacePageTests` from the
 rendered DOM (not from the policy alone — a page that ignored the policy would pass a policy test).

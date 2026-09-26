@@ -28,6 +28,7 @@ public static class FeedGroupPolicy
     public const string ContentId = "content";
     public const string ProductsId = "products";
     public const string NotificationsId = "notifications";
+    // Retired as a cell by #6268 — now the «Черга» sub-view of «Бронювання». Kept only as an alias key.
     public const string WaitlistId = "waitlist";
     public const string OrdersId = "orders";
     public const string MembershipsId = "memberships";
@@ -59,6 +60,7 @@ public static class FeedGroupPolicy
     public const string ViewOpen = "open";
     public const string ViewDrafts = "drafts";
     public const string ViewAll = "all";
+    public const string ViewQueue = "queue";
 
     // A retired cell id → the parent cell(s) and sub-view that absorbed it. PERMANENT: old links, bookmarks
     // and redirect pages outlive the fold, so an entry is never removed (component-canon §6a-subview).
@@ -71,6 +73,7 @@ public static class FeedGroupPolicy
     {
         [MembershipPlansId] = [(MembershipsId, ViewPlans)],
         [SlotsId] = [(StudioId, ViewAll), (ScheduleId, ViewAll)],
+        [WaitlistId] = [(BookingsId, ViewQueue)],
     };
 
     // Every cell and sub-view a requested ?group=/?view= pair may name, in preference order — the pair
@@ -121,7 +124,6 @@ public static class FeedGroupPolicy
         [ProUpgradeId] = SectionMoney,
 
         [ClientsId] = SectionPeople,
-        [WaitlistId] = SectionPeople,
         [NewStudentsId] = SectionPeople,
         [PractitionersId] = SectionPeople,
         [NotificationsId] = SectionPeople,
@@ -308,11 +310,6 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(NotificationsId, "Feed.GroupNotifications", AllowsCreate: false, FeedRole.Notifications));
 
-        // «Черга» — the studio's waitlist (#2517), replacing the retired /admin/bookings/waitlist lookup
-        // form. Both practitioner facets: a teacher running a full class needs to see who is waiting for it.
-        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(WaitlistId, "Feed.GroupWaitlist", AllowsCreate: false, FeedRole.Waitlist));
-
         // «Замовлення» — the studio's shop orders (#2520), replacing the retired /admin/shop/orders screen.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(OrdersId, "Feed.GroupOrders", AllowsCreate: false, FeedRole.Orders));
@@ -342,8 +339,17 @@ public static class FeedGroupPolicy
             groups.Add(new FeedGroupDescriptor(PractitionersId, "Feed.GroupPractitioners", AllowsCreate: false, FeedRole.Practitioners));
 
         // «Бронювання» — the studio's bookings (#2536), replacing the retired /admin/bookings screen.
+        // #6268 — «Черга» (the retired waitlist cell) folds in as its second sub-view (#6263 Principle B,
+        // component-canon §6a-subview): a queued client is a status of this studio's demand for a class,
+        // not a job of its own. Both sub-views share Bookings' own guard — a waitlist entry always names a
+        // slot this same guard already covers.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(BookingsId, "Feed.GroupBookings", AllowsCreate: false, FeedRole.Bookings));
+            groups.Add(new FeedGroupDescriptor(BookingsId, "Feed.GroupBookings", AllowsCreate: false, FeedRole.Bookings,
+                SubViews:
+                [
+                    new(BookingsId, "Feed.ViewBookingsAll", AllowsCreate: false, FeedRole.Bookings, ViewId: ViewAll),
+                    new(BookingsId, "Feed.ViewBookingsQueue", AllowsCreate: false, FeedRole.Waitlist, ViewId: ViewQueue),
+                ]));
 
         // «Клієнти» — the studio's roster (#2540), replacing the retired /admin/crm screen. AllowsCreate is
         // FALSE (#3223): the feed's only create affordance is FeedPage's CreateMenu «Додати подію», whose
@@ -426,7 +432,7 @@ public static class FeedGroupPolicy
     // catalogue/settings-ish cells, then the consumer relationship feeds it shares with the student facet.
     private static readonly string[] HostRankOrder =
     [
-        ActualId, PaymentsId, ClientsId, StudioId, BookingsId, WaitlistId,
+        ActualId, PaymentsId, ClientsId, StudioId, BookingsId,
         OrdersId, ProductsId, MembershipsId, ContentId,
         // #5243 — inserted directly after «Сторінки», its nearest neighbour by subject (both a
         // document-with-status cell, page-canon §6), rather than appended at the back: a studio that
@@ -462,7 +468,7 @@ public static class FeedGroupPolicy
     private static readonly string[] TeacherRankOrder =
     [
         ActualId, ScheduleId, NewStudentsId, SpacesId, PaymentsId, ClientsId,
-        BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, ContentId,
+        BookingsId, OrdersId, ProductsId, MembershipsId, ContentId,
         // #5243 — same insertion, same reasoning as HostRankOrder above.
         LearningPathsId,
         // #5246 ranked «Навчання» here too; #6136 removes EnrollmentsId/DiscoverId from this list for the
@@ -515,12 +521,13 @@ public static class FeedGroupPolicy
         return [.. rows.Where(row => row.Count > 0).Select(row => (IReadOnlyList<string>)row)];
     }
 
-    // Host is the owner's sketch verbatim. «Черга» sits beside the parent its fold moves it into
-    // (#6268 → «Бронювання»); «Повідомлення» (#6266) is not in the sketch
-    // and the epic keeps it, so it closes the money row, as «Pro» does for a non-Pro studio.
+    // Host is the owner's sketch verbatim. «Черга» is gone from the grid entirely — #6268 folds it into
+    // «Бронювання» as a sub-view, not a sibling tile (the same treatment #6269 gave «Заняття»);
+    // «Повідомлення» (#6266) is not in the sketch and the epic keeps it, so it closes the money row, as
+    // «Pro» does for a non-Pro studio.
     private static readonly string[][] HostGridRows =
     [
-        [StudioId, PractitionersId, ClientsId, BookingsId, WaitlistId],
+        [StudioId, PractitionersId, ClientsId, BookingsId],
         [PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId, ProUpgradeId],
         [ActualId, FavoritesId, ContentId],
     ];
@@ -528,7 +535,7 @@ public static class FeedGroupPolicy
     // Interim, by the same rule as Host, until the Teacher-facet audit (#6273) rules on the cell set.
     private static readonly string[][] TeacherGridRows =
     [
-        [ScheduleId, SpacesId, BookingsId, WaitlistId, LearningPathsId],
+        [ScheduleId, SpacesId, BookingsId, LearningPathsId],
         [NewStudentsId, ClientsId, CollaborationRequestsId, PaymentsId, MembershipsId, LeasedHallsId, ProductsId, OrdersId],
         [ActualId, FavoritesId, ContentId],
     ];
