@@ -970,6 +970,7 @@ public sealed class EventDetailClientTests
         public Task<IReadOnlyList<ScheduleSlot>> GetPublishedForFeedByTenantIdsAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlySet<TenantId>> ListTenantIdsWithBookingOpenSlotAsync(IReadOnlyCollection<TenantId> candidateTenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetActiveByTenantAndDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
@@ -1049,6 +1050,7 @@ public sealed class EventDetailClientTests
         public Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<IReadOnlyList<WaitlistEntry>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<WaitlistEntry>> GetBySlotIdsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct) => throw new NotSupportedException();
         public Task<WaitlistEntry?> FindAsync(WaitlistEntryId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<WaitlistEntry>> GetQueuedBySlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
@@ -1123,7 +1125,7 @@ public sealed class EventDetailClientTests
 
     private sealed class FakeBookingRepository : IBookingRepository
     {
-        public Task<IReadOnlyList<Booking>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        public Task<IReadOnlyList<Booking>> GetBySlotIdsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<Booking>>([]);
 
         public List<Booking> Added { get; } = [];

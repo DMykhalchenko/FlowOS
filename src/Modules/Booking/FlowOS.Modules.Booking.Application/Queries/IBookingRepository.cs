@@ -10,10 +10,14 @@ public interface IBookingRepository
 {
     Task<BookingAggregate?> FindAsync(BookingId id, TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<BookingAggregate>> GetByClientAsync(TenantId tenantId, ClientId clientId, int skip, int take, CancellationToken cancellationToken);
-    // The «Бронювання» cell's window (#2536): every booking of the tenant REQUESTED in [from, to], any
-    // status. Status marks the row (and decides whether it can still be cancelled); it does not select
-    // which rows exist.
-    Task<IReadOnlyList<BookingAggregate>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+    // The «Бронювання» cell (#2536, #6294): every booking of the given slots, any status, either subject
+    // kind. Status marks the row (and decides whether it can still be cancelled); it does not select which
+    // rows exist. The cell windows on the CLASS time, which Booking cannot see — Scheduling picks the slots
+    // (the studio's, or the ones a teacher owns or leads) and this reads their bookings.
+    // Cross-tenant BY DESIGN, like CountConfirmedForSlotsAsync below: a SlotId is globally unique, so the
+    // caller's slot set IS the scope. A teacher's slots span studios and venue-less classes, which have no
+    // tenant to filter on. Never pass ids the caller has not already scoped to the viewer.
+    Task<IReadOnlyList<BookingAggregate>> GetBySlotIdsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken);
 
     Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
 

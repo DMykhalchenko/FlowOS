@@ -93,6 +93,26 @@ public sealed class BookingsFeedSourceTests
         Assert.Null(item.InstructorPhotoUrl);
     }
 
+    // #6294 — the Teacher facet asks for the TEACHER's classes (by actor), and a venue-less row — no CRM
+    // client, the participant's own actor instead — renders with that actor's face and name.
+    [Fact]
+    public async Task GetForTeacherAsync_AsksForTheTeachersClasses_AndRendersAVenuelessRow()
+    {
+        var teacher = new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid());
+        var participant = Guid.NewGuid();
+        var venueless = new TenantBookingView(Guid.NewGuid(), ClientId: null, Guid.NewGuid(), "Марко Бондар", "Йога у парку",
+            Now.AddDays(2), "Confirmed", Now.AddDays(-1), ClientActorId: participant, TenantId: null);
+        var client = new FakeBookingAdminClient([venueless]);
+        var source = new BookingsFeedSource(client, Localizer(), new FakePersonAvatarClient(new Dictionary<Guid, string> { [participant] = "avatars/marko.webp" }));
+
+        var item = Assert.Single(await source.GetForTeacherAsync(teacher, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Equal(teacher, client.TeacherAsked);
+        Assert.Equal("Йога у парку", item.Title);
+        Assert.Contains("Марко Бондар", item.StudioName);
+        Assert.Equal("avatars/marko.webp", item.InstructorPhotoUrl);
+    }
+
     private static TenantBookingView View(string? client, string? classTitle, string status, DateTimeOffset? classStart = null, Guid? clientActorId = null) =>
         new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), client, classTitle,
             classStart ?? DateTimeOffset.UtcNow.AddDays(2), status, DateTimeOffset.UtcNow.AddDays(-1), ClassEndUtc: null, ClientActorId: clientActorId);
@@ -123,6 +143,14 @@ public sealed class BookingsFeedSourceTests
 
         public Task<IReadOnlyList<TenantBookingView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult(_views);
+
+        public FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId? TeacherAsked { get; private set; }
+
+        public Task<IReadOnlyList<TenantBookingView>> GetForTeacherInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        {
+            TeacherAsked = teacherActorId;
+            return Task.FromResult(_views);
+        }
 
         // The point of the fold, as a signature: cancelling takes the REASON and nothing else. The class
         // start and the cancellation window are resolved by the client, never handed to it by a caller who

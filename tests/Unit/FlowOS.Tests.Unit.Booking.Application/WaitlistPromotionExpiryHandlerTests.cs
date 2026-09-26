@@ -123,6 +123,9 @@ public sealed class WaitlistPromotionExpiryHandlerTests
         public Task<IReadOnlyList<WaitlistEntry>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => throw new NotSupportedException();
 
+        public Task<IReadOnlyList<WaitlistEntry>> GetBySlotIdsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task<int> CountQueuedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken ct)
             => throw new NotSupportedException();
 

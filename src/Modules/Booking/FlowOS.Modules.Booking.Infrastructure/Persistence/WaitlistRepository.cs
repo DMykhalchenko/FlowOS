@@ -43,6 +43,21 @@ public sealed class WaitlistRepository : IWaitlistRepository
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
+    // Cross-tenant by design (see IWaitlistRepository): the slot set is the scope.
+    public async Task<IReadOnlyList<WaitlistEntry>> GetBySlotIdsAsync(
+        IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
+    {
+        if (slotIds.Count == 0)
+            return [];
+
+        var ids = slotIds.Distinct().ToList();
+        return await _db.WaitlistEntries
+            .Where(e => ids.Contains(e.SlotId))
+            .OrderBy(e => e.Position)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     // #2602 — every lapsed offer, across all tenants: the caller is a background job, which belongs to no
     // studio. Ordered so a slot's lapsed offers are handled together and the result is deterministic.
     public async Task<IReadOnlyList<WaitlistEntry>> GetExpiredPromotionsAsync(DateTimeOffset now, CancellationToken cancellationToken)
