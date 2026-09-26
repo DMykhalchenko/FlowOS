@@ -90,14 +90,13 @@ internal sealed class PaymentsFeedSource
 
     // HostPaymentView (the Web-layer client's own view) deliberately doesn't carry ClientId — the only
     // PaymentDto field PaymentFeedItem never reads is ClientId, so a placeholder Guid.Empty here is
-    // inert, not a lossy conversion. FailedAt/FailureCode still have no HostPaymentView equivalent; the
-    // view carries AcceptedAt/CompletedAt/RefundedAt, which cover every settled row PaymentDetail renders
-    // today (#5388). When a failed payment's own timestamp is needed on the row, widen HostPaymentView
-    // rather than reaching past it (#2479).
+    // inert, not a lossy conversion. FailureCode still has no HostPaymentView equivalent;
+    // FailedAt and Provider do since #6317, which renders them on PaymentDetail's record rows. Widen
+    // HostPaymentView rather than reaching past it (#2479).
     private static PaymentDto ToDto(HostPaymentView view) => new(
         view.PaymentId, view.OrderId, ClientId: Guid.Empty, view.AmountKopecks,
         view.Description, view.Status, view.CreatedAt,
-        view.CompletedAt, FailedAt: null, FailureCode: null,
+        view.CompletedAt, view.FailedAt, FailureCode: null,
         view.ClientDisplayName, view.AcceptedAt, view.AcceptedMethod,
-        view.RefundedAt, view.RefundReason, view.RefundOwedAt, view.Kind);
+        view.RefundedAt, view.RefundReason, view.RefundOwedAt, view.Kind, view.Provider);
 }

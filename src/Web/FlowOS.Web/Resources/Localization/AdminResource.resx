@@ -3217,6 +3217,48 @@
   <data name="Payments.RefundOwedOn" xml:space="preserve">
     <value>Refund owed since</value>
   </data>
+  <data name="Payments.MethodLabel" xml:space="preserve">
+    <value>Method</value>
+  </data>
+  <data name="Payments.CreatedOn" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Payments.FailedOn" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Payments.MethodComp" xml:space="preserve">
+    <value>Complimentary</value>
+  </data>
+  <data name="Payments.MethodMonobank" xml:space="preserve">
+    <value>Online · monobank</value>
+  </data>
+  <data name="Payments.MethodLiqPay" xml:space="preserve">
+    <value>Online · LiqPay</value>
+  </data>
+  <data name="Payments.MethodPrivatBankTerminal" xml:space="preserve">
+    <value>Terminal · PrivatBank</value>
+  </data>
+  <data name="Payments.RefundReason.BookingCancelled" xml:space="preserve">
+    <value>booking cancelled</value>
+  </data>
+  <data name="Payments.RefundReason.ShopOrderCancelled" xml:space="preserve">
+    <value>order cancelled</value>
+  </data>
+  <data name="Payments.RefundReason.OrderVoided" xml:space="preserve">
+    <value>order voided after payment</value>
+  </data>
+  <data name="Payments.RefundReason.LateSettlement" xml:space="preserve">
+    <value>payment arrived after it had failed</value>
+  </data>
+  <data name="Payments.RefundReason.ReversedByProvider" xml:space="preserve">
+    <value>reversed by the payment provider</value>
+  </data>
+  <data name="Payments.RefundReason.AmountMismatch" xml:space="preserve">
+    <value>amount did not match</value>
+  </data>
+  <data name="Payments.RefundReason.HostSettled" xml:space="preserve">
+    <value>returned by the studio</value>
+  </data>
   <data name="Payments.Confirm" xml:space="preserve">
     <value>Confirm</value>
   </data>
