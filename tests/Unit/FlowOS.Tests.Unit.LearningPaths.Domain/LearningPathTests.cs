@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.Events;
@@ -12,7 +13,7 @@ public class LearningPathTests
     private static readonly DateTimeOffset Now = new(2026, 6, 9, 12, 0, 0, TimeSpan.Zero);
 
     private static LearningPath NewDraft()
-        => LearningPath.Create(Tenant, "intro-yoga", "Intro to Yoga", Now);
+        => LearningPath.Create(PlanOwner.Studio(Tenant), "intro-yoga", "Intro to Yoga", Now);
 
     private static LearningPath DraftWithStep()
     {
@@ -36,7 +37,7 @@ public class LearningPathTests
     [Fact]
     public void Create_NormalizesSlugToLower()
     {
-        var path = LearningPath.Create(Tenant, "Intro-Yoga", "Title", Now);
+        var path = LearningPath.Create(PlanOwner.Studio(Tenant), "Intro-Yoga", "Title", Now);
 
         Assert.Equal("intro-yoga", path.Slug);
     }
@@ -193,11 +194,73 @@ public class LearningPathTests
     {
         var tenant1 = TenantId.New();
         var tenant2 = TenantId.New();
-        var path1 = LearningPath.Create(tenant1, "slug-a", "Title A", Now);
-        var path2 = LearningPath.Create(tenant2, "slug-a", "Title A", Now);
+        var path1 = LearningPath.Create(PlanOwner.Studio(tenant1), "slug-a", "Title A", Now);
+        var path2 = LearningPath.Create(PlanOwner.Studio(tenant2), "slug-a", "Title A", Now);
 
         Assert.NotEqual(path1.TenantId, path2.TenantId);
         Assert.Equal(tenant1, path1.TenantId);
         Assert.Equal(tenant2, path2.TenantId);
+    }
+
+    [Fact]
+    public void Create_WithoutAnOwner_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => LearningPath.Create(default, "slug", "Title", Now));
+        Assert.Equal("learning_path.owner_required", ex.Message);
+    }
+
+    [Fact]
+    public void Create_StudioOwner_DerivesTheTenantFromTheOwner()
+    {
+        var path = NewDraft();
+
+        Assert.Equal(PlanOwner.Studio(Tenant), path.Owner);
+        Assert.Equal(Tenant, path.TenantId);
+        var ev = Assert.Single(path.DomainEvents.OfType<LearningPathCreated>());
+        Assert.Equal(PlanOwner.Studio(Tenant), ev.Owner);
+        Assert.Equal(Tenant, ev.TenantId);
+    }
+
+    [Fact]
+    public void Create_PractitionerOwner_HasNoTenant()
+    {
+        var owner = PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid()));
+
+        var path = LearningPath.Create(owner, "my-plan", "My plan", Now);
+
+        Assert.Equal(owner, path.Owner);
+        Assert.Null(path.TenantId);
+        Assert.Null(Assert.Single(path.DomainEvents.OfType<LearningPathCreated>()).TenantId);
+    }
+
+    [Fact]
+    public void AddStep_ClassTypeOnATeacherPlan_Throws()
+    {
+        var path = LearningPath.Create(PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid())), "p", "P", Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => path.AddStep("Class", null, Guid.NewGuid(), isRequired: true, Now));
+        Assert.Equal("learning_path.class_type_requires_studio_owner", ex.Message);
+    }
+
+    [Fact]
+    public void AddStep_ContentOnlyStepOnATeacherPlan_IsAllowed()
+    {
+        var path = LearningPath.Create(PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid())), "p", "P", Now);
+
+        var step = path.AddStep("Lesson", Guid.NewGuid(), null, isRequired: true, Now);
+
+        Assert.Single(path.Steps);
+        Assert.Null(step.ClassTypeId);
+    }
+
+    [Fact]
+    public void AddStep_ClassTypeOnAStudioPlan_IsAllowed()
+    {
+        var path = NewDraft();
+
+        var step = path.AddStep("Class", null, Guid.NewGuid(), isRequired: true, Now);
+
+        Assert.NotNull(step.ClassTypeId);
     }
 }

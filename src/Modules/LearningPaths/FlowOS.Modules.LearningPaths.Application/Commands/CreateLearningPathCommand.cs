@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 
 namespace FlowOS.Modules.LearningPaths.Application.Commands;
 
-public sealed record CreateLearningPathCommand(TenantId TenantId, string Slug, string Title);
+public sealed record CreateLearningPathCommand(PlanOwner Owner, string Slug, string Title);
 
 public sealed class CreateLearningPathHandler
 {
@@ -15,10 +15,10 @@ public sealed class CreateLearningPathHandler
     public async Task<LearningPathDetailDto> HandleAsync(CreateLearningPathCommand command, CancellationToken cancellationToken)
     {
         var slug = command.Slug.Trim().ToLowerInvariant();
-        if (await _repository.SlugExistsAsync(command.TenantId, slug, cancellationToken).ConfigureAwait(false))
+        if (await _repository.SlugExistsAsync(command.Owner, slug, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException("learning_path.slug_taken");
 
-        var path = LearningPath.Create(command.TenantId, slug, command.Title, DateTimeOffset.UtcNow);
+        var path = LearningPath.Create(command.Owner, slug, command.Title, DateTimeOffset.UtcNow);
         await _repository.AddAsync(path, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return LearningPathDetailDto.From(path);

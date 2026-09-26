@@ -134,7 +134,6 @@
             {
                 <AssistRow Icon="plus"
                            Title="@Localizer["Feed.AddEvent"]"
-                           Detail="@(_active?.Role == FeedRole.Host ? Localizer["Feed.CreateHintHost"] : Localizer["Feed.CreateHintTeacher"])"
                            Href="/admin/schedule/new" />
             }
             @* #2890 — the teacher «Колаборації» working link, re-homed here from the retired «Роль і студії»
@@ -145,7 +144,6 @@
             {
                 <AssistRow Icon="studio-collaboration"
                            Title="@Shared["Roles.Collaborations.Title"]"
-                           Detail="@Shared["Roles.Collaborations.Detail"]"
                            Href="/practitioner/collaborations" />
             }
             @if (ResolveAssist(FeedAssistContext.Empty) is { } assist)
@@ -172,7 +170,6 @@
             {
                 <AssistRow Icon="plus"
                            Title="@Localizer["Feed.AddEvent"]"
-                           Detail="@(_active?.Role == FeedRole.Host ? Localizer["Feed.CreateHintHost"] : Localizer["Feed.CreateHintTeacher"])"
                            Href="/admin/schedule/new" />
             }
 
@@ -181,7 +178,6 @@
             {
                 <AssistRow Icon="studio-collaboration"
                            Title="@Shared["Roles.Collaborations.Title"]"
-                           Detail="@Shared["Roles.Collaborations.Detail"]"
                            Href="/practitioner/collaborations" />
             }
 
@@ -384,8 +380,7 @@
                     @if (_actualFacet != FeedRole.Teacher)
                     {
                         <AssistRow Icon="plus"
-                                   Title="@AdminLocalizer["Payments.Record"]"
-                                   Detail="@AdminLocalizer["Payments.RecordHint"]"
+                                   Title="@AdminLocalizer["Feed.PaymentsRecord"]"
                                    Menu="true"
                                    OnClick="OpenRecord" />
                         @* #5175 — «Новий чек» is an ONLINE checkout link; it must not be offered when the
@@ -396,7 +391,6 @@
                         {
                             <AssistRow Icon="payment"
                                        Title="@AdminLocalizer["PaymentList.NewCheckout"]"
-                                       Detail="@AdminLocalizer["PaymentList.NewCheckoutHint"]"
                                        Href="/admin/payments/checkout" />
                         }
                     }
@@ -523,7 +517,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.ContentCreate"]"
-                               Detail="@Localizer[ContentCreateHintKey]"
                                Href="@($"{ContentEditorBase}/new")" />
                     @{ var rows = Visible.OfType<ContentPageFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
@@ -580,7 +573,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.LearningPathsCreate"]"
-                               Detail="@Localizer["Feed.LearningPathsCreateHint"]"
                                Href="/admin/learning-paths/new" />
                     @{ var rows = Visible.OfType<LearningPathFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
@@ -670,7 +662,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.ProductsCreate"]"
-                               Detail="@Localizer["Feed.ProductsCreateHint"]"
                                Href="/admin/shop/products/new" />
                     @if (_items.Count == 0)
                     {
@@ -761,7 +752,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.WaitlistJoin"]"
-                               Detail="@Localizer["Feed.WaitlistJoinHint"]"
                                Menu="true"
                                OnClick="OpenWaitlistJoin" />
                     @if (_items.Count == 0)
@@ -800,7 +790,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.OrdersPlace"]"
-                               Detail="@Localizer["Feed.OrdersPlaceHint"]"
                                Href="/admin/shop/orders/new" />
                     @{ var rows = Visible.OfType<OrderFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
@@ -849,7 +838,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.MembershipsNew"]"
-                               Detail="@Localizer["Feed.MembershipsNewHint"]"
                                Href="/admin/memberships/new" />
                     @if (_items.Count == 0)
                     {
@@ -887,7 +875,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.MembershipPlansCreate"]"
-                               Detail="@Localizer["Feed.MembershipPlansCreateHint"]"
                                Href="/admin/memberships/plans/new" />
                     @if (_items.Count == 0)
                     {
@@ -934,7 +921,6 @@
                        where a host already goes to see and add classes. *@
                     <AssistRow Icon="content"
                                Title="@Localizer["Feed.SlotsImport"]"
-                               Detail="@Localizer["Feed.SlotsImportHint"]"
                                Href="/admin/schedule/import" />
                     @if (_items.Count == 0)
                     {
@@ -972,7 +958,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.BookingsNew"]"
-                               Detail="@Localizer["Feed.BookingsNewHint"]"
                                Href="/admin/bookings/new" />
                     @if (_items.Count == 0)
                     {
@@ -1013,7 +998,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.ClientsNew"]"
-                               Detail="@Localizer["Feed.ClientsNewHint"]"
                                Href="/admin/crm/new" />
                     @{ var rows = Visible.OfType<ClientFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
@@ -1255,7 +1239,6 @@
                 @if (!Searching && _items.Count >= CalendarTerminusThreshold)
                 {
                     <FlowFeedTerminus Label="@Localizer["Feed.ToCalendar"]"
-                                      SubLabel="@Localizer["Feed.ToCalendarSub"]"
                                       Href="/calendar" />
                 }
             }
@@ -2581,14 +2564,6 @@
     // that can hold this cell is editing the studio's.
     private string ContentEditorBase =>
         _actualFacet == FeedRole.Teacher ? "/practitioner/content" : "/admin/content";
-
-    // #5013 — the hint has to follow the facet for the same reason the route does. It reads "…сторінку
-    // студії" / "on your studio site", which is a false statement to a teacher: wearing Teacher this
-    // trigger files the page in the practitioner's OWN hub, published at /p/{slug}/pages/{slug}. The
-    // route was made facet-aware and the copy was not, so the cell said one thing and did another —
-    // caught by reading the rendered screenshot, not by a test, because both strings render fine.
-    private string ContentCreateHintKey =>
-        _actualFacet == FeedRole.Teacher ? "Feed.ContentCreateHintOwn" : "Feed.ContentCreateHint";
 
     private void OpenContentPage(ContentPageFeedItem item) =>
         Nav.NavigateTo($"{ContentEditorBase}/{item.Page.Id}");

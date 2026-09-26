@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Queries;
@@ -9,7 +8,7 @@ namespace FlowOS.Modules.LearningPaths.Application.Queries;
 // carries no rule against an existing enrollment continuing). GetPublishedLearningPathQuery cannot serve
 // this — it takes a SLUG, not an id, and refuses anything but Published. Reuses PublishedStepDto's shape;
 // same fields, a different filter.
-public sealed record GetLearningPathStepsQuery(TenantId TenantId, LearningPathId LearningPathId);
+public sealed record GetLearningPathStepsQuery(PlanOwner Owner, LearningPathId LearningPathId);
 
 public sealed class GetLearningPathStepsQueryHandler
 {
@@ -20,7 +19,7 @@ public sealed class GetLearningPathStepsQueryHandler
         GetLearningPathStepsQuery query, CancellationToken cancellationToken)
     {
         var path = await _repository
-            .FindAsync(query.LearningPathId, query.TenantId, cancellationToken)
+            .FindAsync(query.LearningPathId, query.Owner, cancellationToken)
             .ConfigureAwait(false);
 
         return path?.Steps

@@ -33,7 +33,7 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<PublishLearningPathHandler>();
         services.AddScoped<UnpublishLearningPathHandler>();
         services.AddScoped<ArchiveLearningPathHandler>();
-        services.AddScoped<GetTenantLearningPathsQueryHandler>();
+        services.AddScoped<GetOwnedLearningPathsQueryHandler>();
         services.AddScoped<GetPublishedLearningPathQueryHandler>();
         services.AddScoped<GetLearningPathQueryHandler>();
         services.AddScoped<GetLearningPathStepsQueryHandler>();

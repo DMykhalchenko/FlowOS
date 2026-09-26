@@ -134,4 +134,18 @@ public sealed class SeoPreviewCardTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".seopv-placeholder"));
         Assert.Contains("jane-doe", cut.Find(".seopv-serp-url").TextContent);
     }
+
+    // #6289 — the placeholder's meaning lived in a title=, invisible on touch. The token names itself.
+    [Fact]
+    public void Placeholder_NamesItselfInText_NotInATitle()
+    {
+        var cut = Render<SeoPreviewCard>(p => p
+            .Add(c => c.Title, "About us")
+            .Add(c => c.Slug, "about-us")
+            .Add(c => c.Host, "flowos.app"));
+
+        var placeholder = cut.Find(".seopv-placeholder");
+        Assert.Null(placeholder.GetAttribute("title"));
+        Assert.Contains("slug", placeholder.TextContent, StringComparison.OrdinalIgnoreCase);
+    }
 }

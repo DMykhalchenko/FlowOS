@@ -7,7 +7,7 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Commands;
 
-public sealed record EnrolStudentCommand(TenantId TenantId, LearningPathId LearningPathId, Guid ClientId);
+public sealed record EnrolStudentCommand(PlanOwner Owner, LearningPathId LearningPathId, EnrollmentSubject Subject);
 
 public sealed class EnrolStudentHandler
 {
@@ -27,23 +27,28 @@ public sealed class EnrolStudentHandler
 
     public async Task<StudentEnrollmentView> HandleAsync(EnrolStudentCommand command, CancellationToken cancellationToken)
     {
-        var path = await _pathRepository.FindAsync(command.LearningPathId, command.TenantId, cancellationToken).ConfigureAwait(false);
-        if (path is null || path.Status != LearningPathStatus.Published)
-            throw new InvalidOperationException("enrollment.path_not_published");
+        // A plan another owner holds reads as absent, and absent keeps the key it always had. Whether a
+        // FOUND plan is enrollable (Published, subject kind, own plan) is the domain's call, in Enrol.
+        var path = await _pathRepository.FindAsync(command.LearningPathId, command.Owner, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("enrollment.path_not_published");
 
+        // Enrol runs BEFORE the duplicate lookup so an unpublished plan reports path_not_published even to
+        // a client who already holds an enrolment in it — the order this handler had before DEC-146.
+        var enrollment = Enrollment.Enrol(path, command.Subject, DateTimeOffset.UtcNow);
         var existing = await _enrollmentRepository
-            .FindActiveAsync(command.TenantId, command.LearningPathId, command.ClientId, cancellationToken)
+            .FindActiveAsync(command.LearningPathId, command.Subject, cancellationToken)
             .ConfigureAwait(false);
         if (existing is not null)
             throw new InvalidOperationException("enrollment.already_enrolled");
 
-        var enrollment = Enrollment.Enrol(command.TenantId, command.LearningPathId, command.ClientId, path.Steps, DateTimeOffset.UtcNow);
         await _enrollmentRepository.AddAsync(enrollment, cancellationToken).ConfigureAwait(false);
         await _enrollmentRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // #5246 — correlation key is the new enrollment's own id, never a bare "enrolled" label (see
         // IPointsPort's own doc: a fixed label collides with every other award under the same tenant).
-        await _points.AwardAsync(command.TenantId, command.ClientId, 10, $"enrolled:{enrollment.Id}", "enrolled", cancellationToken).ConfigureAwait(false);
+        // DEC-146 rule 5 — points only on a studio plan (see MarkStepCompleteHandler).
+        if (enrollment.TenantId is { } tenantId)
+            await _points.AwardAsync(tenantId, enrollment.ClientId, 10, $"enrolled:{enrollment.Id}", "enrolled", cancellationToken).ConfigureAwait(false);
 
         return StudentEnrollmentView.From(enrollment);
     }

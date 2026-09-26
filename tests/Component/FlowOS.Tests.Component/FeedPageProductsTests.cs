@@ -85,15 +85,18 @@ public sealed class FeedPageProductsTests : FlowOSTestContext
         Assert.Contains("No products yet", cut.Find(".fd-empty-msg").TextContent);
     }
 
-    // #4799/component-canon §4b — the create trigger was title-only until this ruling made a Detail
-    // hint mandatory for an action not self-evident from icon+title alone.
+    // #4799/component-canon §4b made a Detail hint mandatory for a create trigger not self-evident
+    // from icon+title alone. #6271/#6272 (epic #6263) narrowed that rule: rung 1 of the "where a hint
+    // goes when it leaves the row" ladder deletes a hint that restates the title outright, which
+    // «Додати товар до магазину» did against «Додати товар» — this is the #4799 exemption applied,
+    // not a relaxation of it. No Detail renders here any more.
     [Fact]
-    public void ProductsCell_CreateTrigger_CarriesAMandatoryHint()
+    public void ProductsCell_CreateTrigger_CarriesNoHint()
     {
         var cut = RenderFeed(new ProductsOnlyFeedStore([]));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-ct .asr-detail")));
-        Assert.NotEmpty(cut.Find(".fd-ct .asr-detail").TextContent.Trim());
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-ct a.asr")));
+        Assert.Empty(cut.FindAll(".fd-ct .asr-detail"));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(ProductsOnlyFeedStore store)

@@ -59,7 +59,7 @@ public sealed class EnrollmentClientScopeIsolationTests
     {
         var repository = Substitute.For<IEnrollmentRepository>();
         var gate = new ConcurrencyGate(probe);
-        repository.GetByClientAsync(default, default, default)
+        repository.GetBySubjectAsync(default, default, default)
             .ReturnsForAnyArgs(_ => gate.EnterAsync<Enrollment>());
         return repository;
     }

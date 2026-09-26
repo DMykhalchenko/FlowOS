@@ -22,22 +22,29 @@ else if (_qualities is null || _qualities.Disciplines.Count == 0)
 }
 else
 {
+    @* #6289 — the two meters are named by a visible legend and by each meter's accessible name. Their
+       names used to live only in a title= on the channel, which a touch device never shows and a
+       screen reader never reached (every step inside it is aria-hidden). *@
+    <div class="pq-legend" aria-hidden="true">
+        <span class="pq-legend-label">@Localizer["Profile.PracticeQualitiesDepth"]</span>
+        <span class="pq-legend-label">@Localizer["Profile.PracticeQualitiesPractice"]</span>
+    </div>
     <div class="pq-list" role="list">
         @foreach (var q in _qualities.Disciplines)
         {
             var elem = _disciplineElements.GetValueOrDefault(q.DisciplineName, "earth");
             <div class="pq-row pq-row--@elem" role="listitem">
                 <span class="pq-name">@q.DisciplineName</span>
-                <div class="pq-channel" title="@Localizer["Profile.PracticeQualitiesDepth"]">
-                    @for (var i = 1; i <= 5; i++)
+                <div class="pq-channel" role="img" aria-label="@MeterLabel("Profile.PracticeQualitiesDepth", q.SaturationStep)">
+                    @for (var i = 1; i <= MeterSteps; i++)
                     {
                         var stepCls = i <= q.SaturationStep ? "pq-step--filled"
                                       : (i == 1 && q.HasPartialBalance ? "pq-step--partial" : "");
                         <span class="pq-step @stepCls" aria-hidden="true"></span>
                     }
                 </div>
-                <div class="pq-channel" title="@Localizer["Profile.PracticeQualitiesPractice"]">
-                    @for (var i = 1; i <= 5; i++)
+                <div class="pq-channel" role="img" aria-label="@MeterLabel("Profile.PracticeQualitiesPractice", q.GlowStep)">
+                    @for (var i = 1; i <= MeterSteps; i++)
                     {
                         <span class="pq-dot @(i <= q.GlowStep ? "pq-dot--filled" : "")" aria-hidden="true"></span>
                     }
@@ -54,6 +61,7 @@ else
     private bool _loading = true;
     private PracticeQualitiesDto? _qualities;
     private Dictionary<string, string> _disciplineElements = new(StringComparer.Ordinal);
+    private const int MeterSteps = 5;
 
     protected override async Task OnInitializedAsync()
     {
@@ -72,4 +80,7 @@ else
         _qualities = await PractitionerClient.GetPracticeQualitiesAsync(actorId, CancellationToken.None);
         _loading = false;
     }
+
+    private string MeterLabel(string nameKey, int step) =>
+        Localizer["Profile.PracticeQualitiesMeter", Localizer[nameKey].Value, step, MeterSteps].Value;
 }

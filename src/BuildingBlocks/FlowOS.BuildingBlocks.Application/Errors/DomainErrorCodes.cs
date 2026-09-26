@@ -476,6 +476,12 @@ public static class DomainErrorCodes
         // already holds an open enrollment in this curriculum from another tab.
         public const string PathNotPublished = "enrollment.path_not_published";
         public const string AlreadyEnrolled = "enrollment.already_enrolled";
+
+        // DEC-146 (#6304) — Enrollment.Enrol's owner rules. Unreachable from any surface until a teacher
+        // can enrol students into their own plans (#6306); registered with the rule so that surface
+        // cannot ship them untranslated.
+        public const string SubjectKindMismatch = "enrollment.subject_kind_mismatch";
+        public const string CannotEnrolInOwnPlan = "enrollment.cannot_enrol_in_own_plan";
     }
 
     public static class Platform

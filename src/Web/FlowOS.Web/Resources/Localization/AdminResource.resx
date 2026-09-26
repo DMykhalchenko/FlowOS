@@ -520,6 +520,9 @@
   <data name="CreateBooking.Title" xml:space="preserve">
     <value>New booking</value>
   </data>
+  <data name="CreateBooking.Subtitle" xml:space="preserve">
+    <value>Manually</value>
+  </data>
   <data name="CreateBooking.BackToBookings" xml:space="preserve">
     <value>Back to bookings</value>
   </data>
@@ -1225,6 +1228,9 @@
   <data name="PlaceOrder.Title" xml:space="preserve">
     <value>Place Order</value>
   </data>
+  <data name="PlaceOrder.Subtitle" xml:space="preserve">
+    <value>Manually</value>
+  </data>
   <data name="PlaceOrder.BackToOrders" xml:space="preserve">
     <value>Back to orders</value>
   </data>
@@ -1256,10 +1262,7 @@
     <value>Payments</value>
   </data>
   <data name="PaymentList.NewCheckout" xml:space="preserve">
-    <value>New checkout</value>
-  </data>
-  <data name="PaymentList.NewCheckoutHint" xml:space="preserve">
-    <value>Send a payment link to collect one</value>
+    <value>Send a payment link</value>
   </data>
   <data name="PaymentList.ForbiddenBody" xml:space="preserve">
     <value>Payment management requires a selected studio context.</value>
@@ -1760,10 +1763,7 @@
     <value>Share card</value>
   </data>
   <data name="EditContent.SeoPreviewSlugPlaceholder" xml:space="preserve">
-    <value>studio</value>
-  </data>
-  <data name="EditContent.SeoPreviewSlugPlaceholderTooltip" xml:space="preserve">
-    <value>Studio slug not available in this preview yet</value>
+    <value>‹studio slug›</value>
   </data>
   <data name="EditContent.Saving" xml:space="preserve">
     <value>Saving...</value>
@@ -3103,6 +3103,9 @@
   <data name="Profile.PracticeQualitiesPractice" xml:space="preserve">
     <value>Practice</value>
   </data>
+  <data name="Profile.PracticeQualitiesMeter" xml:space="preserve">
+    <value>{0}: {1} of {2}</value>
+  </data>
   <data name="Payments.Title" xml:space="preserve">
     <value>Payments</value>
   </data>
@@ -3190,8 +3193,8 @@
   <data name="Payments.Record" xml:space="preserve">
     <value>Record payment</value>
   </data>
-  <data name="Payments.RecordHint" xml:space="preserve">
-    <value>Log a payment already received</value>
+  <data name="Feed.PaymentsRecord" xml:space="preserve">
+    <value>Record a payment already received</value>
   </data>
   <data name="Payments.AcceptDialogLabel" xml:space="preserve">
     <value>Confirm payment</value>

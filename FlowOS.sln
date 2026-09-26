@@ -321,6 +321,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Modules.Compliance.I
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Compliance.Domain", "tests\Unit\FlowOS.Tests.Unit.Compliance.Domain\FlowOS.Tests.Unit.Compliance.Domain.csproj", "{2B258149-7DBC-43F5-A667-DA6879D46FEC}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Integration.LearningPaths.Domain", "tests\Integration\FlowOS.Tests.Integration.LearningPaths.Domain\FlowOS.Tests.Integration.LearningPaths.Domain.csproj", "{7BAB4852-994A-4A08-A3C3-49F222164E5B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1843,6 +1845,18 @@ Global
 		{2B258149-7DBC-43F5-A667-DA6879D46FEC}.Release|x64.Build.0 = Release|Any CPU
 		{2B258149-7DBC-43F5-A667-DA6879D46FEC}.Release|x86.ActiveCfg = Release|Any CPU
 		{2B258149-7DBC-43F5-A667-DA6879D46FEC}.Release|x86.Build.0 = Release|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Debug|x64.Build.0 = Debug|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Debug|x86.Build.0 = Debug|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Release|x64.ActiveCfg = Release|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Release|x64.Build.0 = Release|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Release|x86.ActiveCfg = Release|Any CPU
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -2003,5 +2017,6 @@ Global
 		{CFEE86D7-FBDB-4584-AAB8-D2A8B2359BFD} = {29EBD2C8-3642-53BD-C1A2-E5F6F718BE75}
 		{6579F183-3D05-4BAB-86D8-B12CCEACB869} = {29EBD2C8-3642-53BD-C1A2-E5F6F718BE75}
 		{2B258149-7DBC-43F5-A667-DA6879D46FEC} = {29EBD2C8-3642-53BD-C1A2-E5F6F718BE75}
+		{7BAB4852-994A-4A08-A3C3-49F222164E5B} = {7FE459BC-C936-DDF7-F97E-DEA2697C6998}
 	EndGlobalSection
 EndGlobal

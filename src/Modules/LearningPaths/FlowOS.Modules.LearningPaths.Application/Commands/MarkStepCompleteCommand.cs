@@ -8,7 +8,7 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Commands;
 
-public sealed record MarkStepCompleteCommand(TenantId TenantId, EnrollmentId EnrollmentId, StepId StepId);
+public sealed record MarkStepCompleteCommand(PlanOwner Owner, EnrollmentId EnrollmentId, StepId StepId);
 
 public sealed class MarkStepCompleteHandler
 {
@@ -23,7 +23,7 @@ public sealed class MarkStepCompleteHandler
 
     public async Task<EnrollmentProgressView> HandleAsync(MarkStepCompleteCommand command, CancellationToken cancellationToken)
     {
-        var enrollment = await _repository.FindAsync(command.EnrollmentId, command.TenantId, cancellationToken).ConfigureAwait(false)
+        var enrollment = await _repository.FindAsync(command.EnrollmentId, command.Owner, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("enrollment.not_found");
 
         enrollment.MarkStepComplete(command.StepId, DateTimeOffset.UtcNow);
@@ -39,12 +39,14 @@ public sealed class MarkStepCompleteHandler
         var events = enrollment.DomainEvents.ToList();
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+        // DEC-146 rule 5 — points stay on studio plans: Gamification is tenant-scoped, and a teacher plan
+        // has no tenant to award in. A tenant-less event is simply not awarded.
         foreach (var ev in events)
         {
-            if (ev is StepCompleted sc)
-                await _points.AwardAsync(sc.TenantId, sc.ClientId, 5, $"step:{sc.EnrollmentId}:{sc.StepId}", "step_completed", cancellationToken).ConfigureAwait(false);
-            else if (ev is EnrollmentCompleted ec)
-                await _points.AwardAsync(ec.TenantId, ec.ClientId, 50, $"completed:{ec.EnrollmentId}", "path_completed", cancellationToken).ConfigureAwait(false);
+            if (ev is StepCompleted { TenantId: { } stepTenantId } sc)
+                await _points.AwardAsync(stepTenantId, sc.Subject.AsClientId(), 5, $"step:{sc.EnrollmentId}:{sc.StepId}", "step_completed", cancellationToken).ConfigureAwait(false);
+            else if (ev is EnrollmentCompleted { TenantId: { } completedTenantId } ec)
+                await _points.AwardAsync(completedTenantId, ec.Subject.AsClientId(), 50, $"completed:{ec.EnrollmentId}", "path_completed", cancellationToken).ConfigureAwait(false);
         }
 
         return EnrollmentProgressView.From(enrollment);
