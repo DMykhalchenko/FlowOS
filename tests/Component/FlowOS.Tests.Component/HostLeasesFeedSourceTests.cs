@@ -2,6 +2,8 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Leasing;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
 using NSubstitute;
 using Xunit;
 
@@ -13,6 +15,7 @@ public sealed class HostLeasesFeedSourceTests
 {
     private static readonly TenantId TenantId = new(Guid.NewGuid());
     private static readonly TimeProvider Clock = TimeProvider.System;
+    private static readonly StudioTime StudioClock = new(new ConfigurationBuilder().Build());
 
     [Fact]
     public async Task GetAsync_AGranteeWithAFace_CarriesItOnTheRow()
@@ -49,6 +52,6 @@ public sealed class HostLeasesFeedSourceTests
     {
         var client = Substitute.For<IHostLeaseClient>();
         client.GetForStudioAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(leases);
-        return new HostLeasesFeedSource(client, Clock, new FakePersonAvatarClient(faces));
+        return new HostLeasesFeedSource(client, Clock, new FakePersonAvatarClient(faces), StudioClock);
     }
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Leasing;
 
@@ -13,7 +14,7 @@ namespace FlowOS.Web.Leasing;
 // Same no-time shape as HostLeaseFeedItem: a lease carries a WINDOW, and neither end of it is the moment
 // the lease happens, so HasTime is false and the window is written into the detail line. ATTENTION orders
 // the cell — an unanswered offer is what the practitioner owes an answer to.
-public sealed record LeasedHallFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc) : IEventFeedItem
+public sealed record LeasedHallFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc, StudioTime StudioTime) : IEventFeedItem
 {
     public bool NeedsAttention => string.Equals(Lease.Status, "Proposed", StringComparison.Ordinal);
 
@@ -54,7 +55,7 @@ public sealed record LeasedHallFeedItem(HostLeaseDto Lease, DateTimeOffset NowUt
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
     string? IEventFeedItem.Location =>
-        $"{HostLeaseStateFormatter.Scope(Lease)} · {HostLeaseStateFormatter.Window(Lease)} · {HostLeaseStateFormatter.Rate(Lease)}";
+        $"{HostLeaseStateFormatter.Scope(Lease)} · {HostLeaseStateFormatter.Window(Lease, StudioTime)} · {HostLeaseStateFormatter.Rate(Lease)}";
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;

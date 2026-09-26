@@ -43,6 +43,7 @@ public sealed class HostPaymentClientContactDisclosureScenario
         services.AddDbContext<ComplianceDbContext>(o => o.UseNpgsql(connectionString));
 
         services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<GetClientQueryHandler>();
         services.AddScoped<ICrmAdminClient, CrmAdminClient>();

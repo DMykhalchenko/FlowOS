@@ -3220,6 +3220,21 @@
   <data name="Payments.MethodLabel" xml:space="preserve">
     <value>Спосіб</value>
   </data>
+  <data name="Payments.SubjectLabel" xml:space="preserve">
+    <value>За що</value>
+  </data>
+  <data name="Payments.SubjectClass" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Payments.SubjectShopOrder" xml:space="preserve">
+    <value>Замовлення</value>
+  </data>
+  <data name="Payments.SubjectMembership" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="Payments.OpenSubject" xml:space="preserve">
+    <value>Відкрити, за що ця оплата: {0}</value>
+  </data>
   <data name="Payments.CreatedOn" xml:space="preserve">
     <value>Створено</value>
   </data>

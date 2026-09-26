@@ -365,6 +365,45 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Equal(viewer, paymentClient.LastContactViewer); // the fetch did run, with the real viewer
     }
 
+    // #6322 — «За що»: the sheet's own fetch names what the payment settled, and the row goes there.
+    [Theory]
+    [InlineData(PaymentSubjectKind.Class, "/me/event/5d0c3a52-8f1e-4b7a-9d8e-2f3c4b5a6d7e", "Payments.SubjectClass")]
+    [InlineData(PaymentSubjectKind.ShopOrder, "/me/feed?group=orders&item=5d0c3a52-8f1e-4b7a-9d8e-2f3c4b5a6d7e", "Payments.SubjectShopOrder")]
+    [InlineData(PaymentSubjectKind.Membership, "/me/feed?group=memberships&item=5d0c3a52-8f1e-4b7a-9d8e-2f3c4b5a6d7e", "Payments.SubjectMembership")]
+    public void SubjectResolved_RendersForWhatRow_LinkingToItsSurface(PaymentSubjectKind kind, string href, string labelKey)
+    {
+        var view = new HostPaymentView(
+            Guid.NewGuid(), "order-1", 15000, "Vinyasa drop-in", "Pending", "Daria Koval",
+            DateTimeOffset.UtcNow, null, null, null, null, null, "Charge", null,
+            Subject: new PaymentSubjectLink(kind, href));
+        var (cut, _) = RenderDetailWithViewer(new FakePaymentClient(contactView: view));
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("a.pd-row--link")));
+        var row = cut.Find("a.pd-row--link");
+        Assert.Equal(href, row.GetAttribute("href"));
+        Assert.Equal(AdminText.Get("Payments.SubjectLabel"), row.QuerySelector(".pd-row-tx")!.TextContent.Trim());
+        Assert.Equal(AdminText.Get(labelKey), row.QuerySelector(".pd-row-rt")!.TextContent.Trim());
+        // The first record row: what it was for, before how and when.
+        Assert.True(cut.Find(".pd-rows").FirstElementChild!.ClassList.Contains("pd-row--link"));
+        // No reach row came back, and that stays independent of the subject.
+        Assert.Empty(cut.FindAll(".pd-reach"));
+    }
+
+    // Omit, never a dead link: the fetch resolved the payment but not what it paid for.
+    [Fact]
+    public void SubjectUnresolvable_RendersNoForWhatRow()
+    {
+        var view = new HostPaymentView(
+            Guid.NewGuid(), "order-1", 15000, "Vinyasa drop-in", "Pending", "Daria Koval",
+            DateTimeOffset.UtcNow, null, null, null, null, null, "Charge", null);
+        var paymentClient = new FakePaymentClient(contactView: view);
+        var (cut, _) = RenderDetailWithViewer(paymentClient);
+
+        cut.WaitForState(() => paymentClient.LastContactViewer is not null);
+        Assert.Empty(cut.FindAll("a.pd-row--link"));
+        Assert.Empty(cut.FindAll("a[href^='/me/']"));
+    }
+
     private static IReadOnlyList<string> RowLabels(IRenderedComponent<PaymentDetail> cut) =>
         cut.FindAll(".pd-row").Select(r => r.QuerySelector(".pd-row-tx")!.ChildNodes[0].TextContent.Trim()).ToList();
 

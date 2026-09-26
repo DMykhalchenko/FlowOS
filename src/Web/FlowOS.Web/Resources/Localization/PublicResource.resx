@@ -1938,9 +1938,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.ScrollFree" xml:space="preserve">
     <value>Free scroll</value>
   </data>
-  <data name="Feed.CreateHintTeacher" xml:space="preserve">
-    <value>You are the instructor of this class</value>
-  </data>
   <data name="Feed.EventTypeClass" xml:space="preserve">
     <value>Class</value>
   </data>
@@ -2213,9 +2210,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Create a class</value>
-  </data>
-  <data name="FeedAssist.Create.Detail" xml:space="preserve">
-    <value>Type, time, days — students can book.</value>
   </data>
   <data name="FeedAssist.NewStudents.Headline" xml:space="preserve">
     <value>No new students yet</value>
