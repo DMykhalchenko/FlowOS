@@ -4705,6 +4705,39 @@
   <data name="HostLease.OutcomeEnded" xml:space="preserve">
     <value>Ended</value>
   </data>
+  <data name="HostLease.RatePerClass" xml:space="preserve">
+    <value>{0} per class</value>
+  </data>
+  <data name="HostLease.ProposedOn" xml:space="preserve">
+    <value>Proposed</value>
+  </data>
+  <data name="HostLease.AcceptedOn" xml:space="preserve">
+    <value>Accepted</value>
+  </data>
+  <data name="HostLease.UseHeading" xml:space="preserve">
+    <value>Use</value>
+  </data>
+  <data name="HostLease.UseClasses" xml:space="preserve">
+    <value>Classes under this lease</value>
+  </data>
+  <data name="HostLease.UseNone" xml:space="preserve">
+    <value>No classes yet</value>
+  </data>
+  <data name="HostLease.UseBilled" xml:space="preserve">
+    <value>Billed</value>
+  </data>
+  <data name="HostLease.UseSettled" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="HostLease.UseDue" xml:space="preserve">
+    <value>Awaiting payment</value>
+  </data>
+  <data name="HostLease.UseWaived" xml:space="preserve">
+    <value>Waived</value>
+  </data>
+  <data name="HostLease.UseLoadFailed" xml:space="preserve">
+    <value>Could not load the use</value>
+  </data>
   <data name="HostLeases.PageTitle" xml:space="preserve">
     <value>Hall leases</value>
   </data>

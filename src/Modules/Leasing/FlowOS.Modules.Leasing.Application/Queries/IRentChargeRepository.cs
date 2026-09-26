@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
 
 namespace FlowOS.Modules.Leasing.Application.Queries;
@@ -20,6 +21,11 @@ public interface IRentChargeRepository
     // plus the clock rather than a stored fact (DEC-096), so a count that tried to apply it would be
     // inventing a state the module refuses to store. Settled, Waived and Cancelled are all answered.
     Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken);
+
+    // #6315 — every charge raised under ONE lease, for the lease sheet's «use» block. Scoped by the
+    // landlord's tenant as well as the lease id: a lease id alone is a Guid a caller supplies, and the
+    // tenant is what keeps one studio from reading another's receivables by guessing one.
+    Task<IReadOnlyList<RentCharge>> ListForLeaseAsync(TenantId landlordTenantId, HostLeaseId leaseId, CancellationToken cancellationToken);
 
     // The PAYER's side of the same rows. Kind and Id are both matched: a TenantId and a PlatformActorId
     // are both Guids, so matching the value while ignoring the kind would let one subject read the

@@ -21,7 +21,10 @@
 @using FlowOS.Modules.Leasing.Domain.HostLeases
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
 @inject IHostLeaseClient HostLeases
+@inject IRentChargeClient RentCharges
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
@@ -36,31 +39,53 @@
            hall to, the grantee at whose venue it is. GetForGranteeAsync populates StudioName and leaves
            GranteeDisplayName empty (and vice versa), so naming the wrong one renders the fallback label. *@
         <h1 class="hld-hero-title">@CounterpartyName</h1>
-        <div class="hld-hero-sub">@HostLeaseStateFormatter.Window(Lease)</div>
+        <div class="hld-hero-sub">@HostLeaseStateFormatter.Window(Lease, StudioTime)</div>
     </header>
 
+    @* #6315 — the lease's RECORD: the rate with its unit, then one row per instant the aggregate
+       recorded, each omitted when it did not happen. Before this the pane held the rate and one state row,
+       and that row paired «Строк минув» with the ACCEPTANCE date — a contradiction of the hero's window. *@
     <div class="hld-rows">
         <div class="hld-row">
             <span class="hld-row-tx">@AdminLocalizer["HostLease.RateLabel"]</span>
-            <span class="hld-row-rt">@HostLeaseStateFormatter.Rate(Lease)</span>
+            <span class="hld-row-rt">@HostLeaseStateFormatter.RateWithUnit(Lease)</span>
         </div>
         <div class="hld-row">
-            <span class="hld-row-tx">@StateLabel</span>
-            <span class="hld-row-rt">@StateDate</span>
+            <span class="hld-row-tx">@AdminLocalizer["HostLease.ProposedOn"]</span>
+            <span class="hld-row-rt">@Day(Lease.ProposedAt)</span>
         </div>
+        @if (Lease.AcceptedAt is { } acceptedAt)
+        {
+            <div class="hld-row">
+                <span class="hld-row-tx">@AdminLocalizer["HostLease.AcceptedOn"]</span>
+                <span class="hld-row-rt">@Day(acceptedAt)</span>
+            </div>
+        }
+        @if (IsTerminal)
+        {
+            <div class="hld-row">
+                <span class="hld-row-tx">
+                    @OutcomeLabel
+                    @if (EndReasonLabel is { } reason)
+                    {
+                        <span class="hld-row-sub">@reason</span>
+                    }
+                </span>
+                <span class="hld-row-rt">@Day(Lease.TerminatedAt ?? Lease.ProposedAt)</span>
+            </div>
+        }
+        else if (IsExpired)
+        {
+            @* Expiry is a READ (DEC-098) — no instant is stored, so the row carries the window's own last
+               day: the same day the hero's window ends on, which is the only date that cannot contradict it. *@
+            <div class="hld-row">
+                <span class="hld-row-tx">@AdminLocalizer["State.HostLease.Expired"]</span>
+                <span class="hld-row-rt">@HostLeaseStateFormatter.LastDay(Lease, StudioTime)</span>
+            </div>
+        }
     </div>
 
-    @if (IsTerminal)
-    {
-        <p class="hld-outcome">
-            @OutcomeLabel
-            @if (!string.IsNullOrWhiteSpace(Lease.EndReasonCode))
-            {
-                <span> · @DomainErrorLocalizer.Localize(Lease.EndReasonCode!)</span>
-            }
-        </p>
-    }
-    else if (_ending && !IsGrantee)
+    @if (_ending && !IsTerminal && !IsGrantee)
     {
         <div class="hld-field">
             <label class="hld-label" for="host-lease-end-reason">@AdminLocalizer["HostLease.EndReasonLabel"]</label>
@@ -73,6 +98,41 @@
                ending a lease unwinds a month of classes already on the schedule. *@
             <p class="hld-note">@AdminLocalizer["HostLease.EndNote"]</p>
         </div>
+    }
+
+    @if (ShowsUse)
+    {
+        <section class="hld-use" aria-label="@AdminLocalizer["HostLease.UseHeading"]">
+            <h2 class="hld-use-heading">@AdminLocalizer["HostLease.UseHeading"]</h2>
+            @if (_useFailed)
+            {
+                <p class="hld-use-note">@AdminLocalizer["HostLease.UseLoadFailed"]</p>
+            }
+            else if (_use is { Classes: 0 })
+            {
+                <p class="hld-use-note">@AdminLocalizer["HostLease.UseNone"]</p>
+            }
+            else if (_use is { } use)
+            {
+                <div class="hld-rows">
+                    <div class="hld-row">
+                        <span class="hld-row-tx">@AdminLocalizer["HostLease.UseClasses"]</span>
+                        <span class="hld-row-rt">@use.Classes</span>
+                    </div>
+                    <div class="hld-row">
+                        <span class="hld-row-tx">@AdminLocalizer["HostLease.UseBilled"]</span>
+                        <span class="hld-row-rt">@AdminMoneyDisplay.Format(use.BilledKopecks)</span>
+                    </div>
+                    @foreach (var (key, kopecks) in UseShares(use))
+                    {
+                        <div class="hld-row">
+                            <span class="hld-row-tx">@AdminLocalizer[key]</span>
+                            <span class="hld-row-rt">@AdminMoneyDisplay.Format(kopecks)</span>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
     }
 
     @if (_notice is not null)
@@ -133,13 +193,38 @@
             ? HostLeaseStateFormatter.GranteeFallback()
             : Lease.GranteeDisplayName);
 
-    private string StateLabel => HostLeaseStateFormatter.StatusLabel(Lease, NowUtc);
+    // Same boundary as HostLeaseStateFormatter.StatusLabel and HostLease.AuthorisesAt: the window's end is
+    // exclusive, so the lease is expired AT EffectiveToUtc, not a second after it.
+    private bool IsExpired => IsActive && NowUtc >= Lease.EffectiveToUtc;
 
-    // The instant that state was reached — proposed, accepted, or terminated. A lease's own dates are
-    // already the hero's sub-line, so this row answers "since when", not "for how long".
-    private string StateDate => (IsProposed ? Lease.ProposedAt
-        : IsActive ? Lease.AcceptedAt ?? Lease.ProposedAt
-        : Lease.TerminatedAt ?? Lease.ProposedAt).LocalDateTime.ToString("dd.MM.yyyy");
+    // A lease that was never accepted authorised nothing, and a free one raises no charges by design
+    // (DEC-096 — the absence of a charge IS the record of a free grant): either way the charges cannot say
+    // what it was used for, and a row of zeros would read as "unused" rather than "not measured this way".
+    private bool ShowsUse => Lease.AcceptedAt is not null && Lease.RateKopecks > 0;
+
+    private RentUseSummary? _use;
+    private bool _useFailed;
+
+    // The lease whose use read is in flight. The feed re-renders the sheet (dock refreshes, its own loads)
+    // while that read is awaiting, and each re-render re-enters OnParametersSetAsync — without this a second
+    // identical query starts, and a failure in one with success in the other showed «failed» over figures.
+    private Guid? _useLoadingFor;
+
+    // The end reason is what the landlord TYPED into the field below, far more often than a code — and
+    // Localize() answers an unknown string with «Error: <text>», which put "Error:" in front of every
+    // ended lease's reason. A known code gets its sentence; anything else is shown as written (#6315).
+    private string? EndReasonLabel => string.IsNullOrWhiteSpace(Lease.EndReasonCode)
+        ? null
+        : DomainErrorLocalizer.TryLocalize(Lease.EndReasonCode, out var sentence) ? sentence : Lease.EndReasonCode;
+
+    private string Day(DateTimeOffset utc) => HostLeaseStateFormatter.Day(utc, StudioTime);
+
+    private static IEnumerable<(string Key, long Kopecks)> UseShares(RentUseSummary use)
+    {
+        if (use.SettledKopecks > 0) yield return ("HostLease.UseSettled", use.SettledKopecks);
+        if (use.DueKopecks > 0) yield return ("HostLease.UseDue", use.DueKopecks);
+        if (use.WaivedKopecks > 0) yield return ("HostLease.UseWaived", use.WaivedKopecks);
+    }
 
     private string OutcomeLabel => Lease.Status switch
     {
@@ -161,7 +246,38 @@
         _reason = null;
         _notice = null;
         _busy = false;
+        _use = null;
+        _useFailed = false;
         RefreshDock();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ShowsUse || _use is not null || _useFailed || _useLoadingFor == Lease.Id)
+            return;
+
+        // Read against the lease id captured BEFORE the await: a selection that changes while this read is
+        // in flight must not have the previous lease's figures written into the new one's sheet.
+        var leaseId = Lease.Id;
+        _useLoadingFor = leaseId;
+        try
+        {
+            var use = await RentCharges.GetUseForLeaseAsync(
+                new TenantId(StudioTenantId), HostLeaseId.From(leaseId), CancellationToken.None);
+            if (Lease.Id == leaseId)
+                _use = use;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the use of host lease {HostLeaseId} failed", leaseId);
+            if (Lease.Id == leaseId)
+                _useFailed = true;
+        }
+        finally
+        {
+            if (_useLoadingFor == leaseId)
+                _useLoadingFor = null;
+        }
     }
 
     private void RefreshDock()

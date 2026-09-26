@@ -4705,6 +4705,39 @@
   <data name="HostLease.OutcomeEnded" xml:space="preserve">
     <value>Завершено</value>
   </data>
+  <data name="HostLease.RatePerClass" xml:space="preserve">
+    <value>{0} за заняття</value>
+  </data>
+  <data name="HostLease.ProposedOn" xml:space="preserve">
+    <value>Запропоновано</value>
+  </data>
+  <data name="HostLease.AcceptedOn" xml:space="preserve">
+    <value>Прийнято</value>
+  </data>
+  <data name="HostLease.UseHeading" xml:space="preserve">
+    <value>Використання</value>
+  </data>
+  <data name="HostLease.UseClasses" xml:space="preserve">
+    <value>Занять за дозволом</value>
+  </data>
+  <data name="HostLease.UseNone" xml:space="preserve">
+    <value>Занять ще не було</value>
+  </data>
+  <data name="HostLease.UseBilled" xml:space="preserve">
+    <value>Нараховано</value>
+  </data>
+  <data name="HostLease.UseSettled" xml:space="preserve">
+    <value>Сплачено</value>
+  </data>
+  <data name="HostLease.UseDue" xml:space="preserve">
+    <value>Очікує оплати</value>
+  </data>
+  <data name="HostLease.UseWaived" xml:space="preserve">
+    <value>Прощено</value>
+  </data>
+  <data name="HostLease.UseLoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити використання</value>
+  </data>
   <data name="HostLeases.PageTitle" xml:space="preserve">
     <value>Оренда залів</value>
   </data>
