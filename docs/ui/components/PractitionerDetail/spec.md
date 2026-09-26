@@ -93,17 +93,18 @@ this section is the same content, reusing its wording and visual pattern (not it
 "no fetch" law, below, still holds), for the signed-in student's in-feed sheet.
 
 Order, each block absent entirely (no empty heading) when its data is: bio → disciplines (only when
-the eyebrow already had to truncate, see below) → social links → where they teach → gallery → link to
-the full public profile. The bounded classes list (next section) stays last, unchanged in position.
+the eyebrow already had to truncate, see below) → social links → where they teach → gallery. The link
+to the full public profile lives in the hero instead (#6337, table below). The bounded classes list
+(next section) stays last, unchanged in position.
 
 | element | source | rule |
 |---|---|---|
 | **Bio** | `Bio` | a single paragraph, same copy and styling family as `pub-bio` on the public page. Absent when blank. |
 | **Disciplines (full list)** | `Disciplines` | rendered **only when `Disciplines.Count > DisciplineSelectionLimit.Max`** — i.e. only when the hero's own eyebrow (`.prd-hero-ctx`) had something left to truncate. A profile whose disciplines already fit the eyebrow gains nothing from repeating them below it. |
 | **Social links** | `SocialLinks` | one link-button per network, same shape as the public page's `pub-ak-social` (brand icon + localized network label, `rel="me noopener noreferrer"`, opens in a new tab). Body content, not a dock key — see *Body handoffs are not dock keys* in [the family spec](../DetailSheet/spec.md#body-handoffs-are-not-dock-keys-4805): each link navigates to a destination outside this sheet's own aggregate, the same reasoning that already lets `ClientDetail`'s quick actions live in the body. |
-| **Where they teach** | roster linkage (`IStudioInstructorRepository.GetByLinkedActorIdsAsync`, DEC-032 consent) | the same data the feed ROW's own sub-line already reads (`Feed.Practitioner.NowTeachesAt`) — not a second, parallel "active collaboration" read. One row per studio, linking to `/s/{TenantSlug}`. Absent when the practitioner has no linked roster entry anywhere. |
+| **Where they teach** | roster linkage (`IStudioInstructorRepository.GetByLinkedActorIdsAsync`, DEC-032 consent) | the same data the feed ROW's own sub-line already reads (`Feed.Practitioner.NowTeachesAt`) — not a second, parallel "active collaboration" read. One **identity chip** per studio, linking to `/s/{TenantSlug}`: the studio's own logo (`Tenant.LogoRef`, a squircle `FlowAvatar` at 24px — squircle = place, component-canon §6; the name's initial when no logo is set) beside its name. Chips wrap inline, the same compact link shape as the social links above (no fill, no border, a tonal plane on hover only — §0), not one full-width bulleted row per studio (#6337). Absent when the practitioner has no linked roster entry anywhere. |
 | **Gallery** | `Gallery`/`DefaultGalleryItem` | the canonical `<Gallery>` drum (component-canon §6a), read-only, opening on the default photo when one is set. Absent when empty. |
-| **Link to full profile** | `Slug` | a single row/link to `/p/{Slug}` — the same destination `EventDetail`'s teacher-name link and the studio home page already use. Always present when the profile has a slug (every practitioner profile does). |
+| **Link to full profile** | `Slug` | an **icon-only** link (`profile` glyph, 44px hit area, the localized «Переглянути повний профіль» as `aria-label` and `title`) at the trailing edge of the **hero**, beside the identity it expands, to `/p/{Slug}` — the same destination `EventDetail`'s teacher-name link and the studio home page already use. Not a full-sentence row at the foot of the sheet (#6337): it carries one piece of information, "there is more about this person", and the hero is where that question is asked. It is navigation, not an action, so the icon-system's "never icon-alone for actions" rule does not apply; the accessible name carries the words. Always present when the profile has a slug (every practitioner profile does). |
 
 ### Where the data comes from — extends the existing rule, does not relax it
 
@@ -111,7 +112,8 @@ The family's law (above, *Where the data comes from — and where it must not*) 
 sheet does not fetch.** Every field above is threaded onto `PractitionerFeedItemDto` in the feed
 source that already assembles the row (`PractitionerDiscoveryFeedSource`, `FollowedPeopleFeedSource`)
 — `Bio`/`SocialLinks`/`GalleryRefs`/`DefaultGalleryRef`/`Slug` read straight off the
-`PractitionerProfileDto` already loaded there (no new query), and `Studios` from the same
+`PractitionerProfileDto` already loaded there (no new query), each studio's name/slug/`LogoRef` off
+the `Tenant` the source already loads once per distinct studio (#6337, no new query), and `Studios` from the same
 `IStudioInstructorRepository.GetByLinkedActorIdsAsync` batch call the row's own sub-line already
 depends on (`FollowedPeopleFeedSource`) or a new equivalent call added to Discover's own source
 (which did not previously consult it at all).

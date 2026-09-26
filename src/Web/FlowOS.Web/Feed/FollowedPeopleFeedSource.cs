@@ -116,12 +116,14 @@ internal sealed class FollowedPeopleFeedSource
         // which the sub-line's plain name never needed.
         var studioNames = new Dictionary<Guid, string>();
         var studioSlugs = new Dictionary<Guid, string>();
+        var studioLogos = new Dictionary<Guid, string?>();
         foreach (var tenantId in eligible.Select(s => s.TenantId!.Value).Concat(linkedTenantsByActor.Values.SelectMany(t => t)).Distinct())
         {
             var t = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (t is null) continue;
             studioNames[tenantId] = t.Name;
             studioSlugs[tenantId] = t.Slug;
+            studioLogos[tenantId] = t.LogoRef;
         }
 
         var upcoming = new Dictionary<Guid, List<PractitionerClassDto>>();
@@ -163,7 +165,7 @@ internal sealed class FollowedPeopleFeedSource
                 var studios = linkedTenantsByActor.TryGetValue(p.ActorId, out var teachingTenantIds)
                     ? teachingTenantIds
                         .Where(studioNames.ContainsKey)
-                        .Select(id => new PractitionerStudioDto(id, studioNames[id], studioSlugs.GetValueOrDefault(id, "")))
+                        .Select(id => new PractitionerStudioDto(id, studioNames[id], studioSlugs.GetValueOrDefault(id, ""), studioLogos.GetValueOrDefault(id)))
                         .ToList()
                     : (IReadOnlyList<PractitionerStudioDto>)[];
 

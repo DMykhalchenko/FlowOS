@@ -67,14 +67,35 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Studios_Present_RenderRowsLinkingToStudioSlug()
+    public void Studios_Present_RenderChipsLinkingToStudioSlug()
     {
         IReadOnlyList<PractitionerStudioDto> studios = [new PractitionerStudioDto(Guid.NewGuid(), "Синтез", "syntez")];
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(studios: studios)));
 
-        var row = cut.Find(".prd-studio-row");
-        Assert.Equal("/s/syntez", row.GetAttribute("href"));
+        var chip = cut.Find(".prd-studio");
+        Assert.Equal("/s/syntez", chip.GetAttribute("href"));
         Assert.Contains("Синтез", cut.Find(".prd-studio-title").TextContent);
+    }
+
+    [Fact]
+    public void Studio_WithLogo_ChipCarriesTheStudiosOwnLogo()
+    {
+        IReadOnlyList<PractitionerStudioDto> studios = [new PractitionerStudioDto(Guid.NewGuid(), "Синтез", "syntez", "logo-key")];
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(studios: studios)));
+
+        var logo = cut.Find(".prd-studio .prd-studio-logo");
+        Assert.Contains("/media/logo-key", logo.InnerHtml);
+    }
+
+    [Fact]
+    public void Studio_WithoutLogo_ChipFallsBackToTheInitial()
+    {
+        IReadOnlyList<PractitionerStudioDto> studios = [new PractitionerStudioDto(Guid.NewGuid(), "Синтез", "syntez")];
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(studios: studios)));
+
+        var logo = cut.Find(".prd-studio .prd-studio-logo");
+        Assert.DoesNotContain("/media/", logo.InnerHtml);
+        Assert.Contains("С", logo.TextContent);
     }
 
     [Fact]
@@ -106,8 +127,18 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
     {
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(slug: "olena-teacher")));
 
-        var link = cut.Find(".prd-profile-link");
+        var link = cut.Find(".prd-hero .prd-profile-link");
         Assert.Equal("/p/olena-teacher", link.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void ProfileLink_IsIconOnly_WithAnAccessibleName()
+    {
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(slug: "olena-teacher")));
+
+        var link = cut.Find(".prd-profile-link");
+        Assert.Equal(string.Empty, link.TextContent.Trim());
+        Assert.False(string.IsNullOrWhiteSpace(link.GetAttribute("aria-label")));
     }
 
     [Fact]

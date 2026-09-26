@@ -172,6 +172,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         // "where they teach" list.
         var studioNames = new Dictionary<Guid, string>();
         var studioSlugs = new Dictionary<Guid, string>();
+        var studioLogos = new Dictionary<Guid, string?>();
         foreach (var tenantId in eligible.Select(s => s.TenantId!.Value)
             .Concat(linkedTenantsByActor.Values.SelectMany(t => t))
             .Distinct())
@@ -180,6 +181,7 @@ internal sealed class PractitionerDiscoveryFeedSource
             if (t is null) continue;
             studioNames[tenantId] = t.Name;
             studioSlugs[tenantId] = t.Slug;
+            studioLogos[tenantId] = t.LogoRef;
         }
 
         var upcoming = new Dictionary<Guid, List<PractitionerClassDto>>();
@@ -222,7 +224,7 @@ internal sealed class PractitionerDiscoveryFeedSource
                 var studios = linkedTenantsByActor.TryGetValue(p.ActorId, out var tenantIds)
                     ? tenantIds
                         .Where(studioNames.ContainsKey)
-                        .Select(id => new PractitionerStudioDto(id, studioNames[id], studioSlugs.GetValueOrDefault(id, "")))
+                        .Select(id => new PractitionerStudioDto(id, studioNames[id], studioSlugs.GetValueOrDefault(id, ""), studioLogos.GetValueOrDefault(id)))
                         .ToList()
                     : (IReadOnlyList<PractitionerStudioDto>)[];
 
@@ -360,5 +362,6 @@ public sealed record PractitionerClassDto(
 
 // A studio the practitioner currently teaches at (roster linkage, DEC-032), carried on the row for the
 // sheet's "where they teach" list (#6316) — the same data the row's own sub-line already reads
-// (Feed.Practitioner.NowTeachesAt), never a second query.
-public sealed record PractitionerStudioDto(Guid TenantId, string Name, string Slug);
+// (Feed.Practitioner.NowTeachesAt), never a second query. LogoRef (#6337) is an opaque media key off
+// the same Tenant load, never a URL.
+public sealed record PractitionerStudioDto(Guid TenantId, string Name, string Slug, string? LogoRef = null);
