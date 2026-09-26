@@ -11,7 +11,11 @@ public sealed record GetActOccurrenceQuery(TenantId TenantId, ActOccurrenceId Oc
 // SelfAttested (#3932) mirrors the exact field RemoveWalkInPart guards on, rather than the derived
 // Evidence: a surface deciding whether to OFFER removal must ask the same question the aggregate will,
 // or the two drift and the host gets a key that throws.
-public sealed record ParticipantPartDto(ActRole Role, Guid? Subject, PartFulfilment Fulfilment, CommitKind CommitKind, bool SelfAttested = false);
+// DEC-148 rule 2 — PartId keys a walk-in's payment order (WalkInPaymentOrderId); OwnPaymentRequested/Settled are
+// the two stamps RemoveWalkInPart also refuses on, carried for the same reason as SelfAttested.
+public sealed record ParticipantPartDto(
+    ActRole Role, Guid? Subject, PartFulfilment Fulfilment, CommitKind CommitKind, bool SelfAttested = false,
+    Guid PartId = default, bool OwnPaymentRequested = false, bool OwnPaymentSettled = false);
 
 public sealed record ActOccurrenceDto(
     Guid OccurrenceId,
@@ -38,7 +42,8 @@ public sealed class GetActOccurrenceQueryHandler
             return null;
 
         var parts = occurrence.Parts
-            .Select(p => new ParticipantPartDto(p.Role, p.Subject?.Opaque, p.Fulfilment, p.CommitKind, p.SelfAttestedAt.HasValue))
+            .Select(p => new ParticipantPartDto(p.Role, p.Subject?.Opaque, p.Fulfilment, p.CommitKind, p.SelfAttestedAt.HasValue,
+                p.Id.Value, p.OwnPaymentRequestedAt.HasValue, p.OwnPaymentSettledAt.HasValue))
             .ToList();
 
         return new ActOccurrenceDto(

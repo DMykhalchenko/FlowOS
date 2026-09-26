@@ -38,6 +38,12 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .OrderBy(o => o.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<ActOccurrence?> FindByPartAsync(ParticipantPartId partId, TenantId tenantId, CancellationToken cancellationToken)
+        => Aggregates
+            .Where(o => o.TenantId == tenantId && o.Parts.Any(p => p.Id == partId))
+            .OrderBy(o => o.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
     // Self-scoped: only acts where the caller was present reach the result, so the inbox load grows
     // with the caller's own attendance, not total studio throughput. Owned _issuedSignals load
     // automatically; only _parts needs an explicit Include. The window and per-edge eligibility are

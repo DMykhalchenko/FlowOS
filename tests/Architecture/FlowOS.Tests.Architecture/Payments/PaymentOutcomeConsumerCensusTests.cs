@@ -26,23 +26,23 @@ namespace FlowOS.Tests.Architecture.Payments;
 /// <para><b>The matrix, as classified today</b> (✓ = Consumer, ⊙ = OrderLevelConsumer/defensive,
 /// — = justified absence, # = tracked gap with its own issue):</para>
 /// <code>
-///                          Booking          MembershipPurchase   Shop
-/// PaymentFailed            — (grace)        ✓                    — (no reservation, #6088)
-/// MonobankPaymentFailed    — (grace)        ✓                    — (no reservation, #6088)
-/// PosChargeFailed          — (grace)        ✓                    — (no reservation, #6088)
-/// PaymentExpired           ✓                ✓                    — (no reservation, #6088)
-/// PaymentAbandonmentLapsed ✓                — (no grace needed)  — (no reservation, #6088)
-/// PaymentCompleted         ⊙ (#3910)        ✓                    ⊙ (#3910)
-/// PaymentAccepted          ⊙ (#3910)        ✓                    ⊙ (#3910)
-/// MonobankPaymentCompleted ⊙ (#3910)        ✓                    ⊙ (#3910)
-/// PosChargeCompleted       ⊙ (#3910)        ✓                    ⊙ (#3910)
-/// PaymentRefundOwed        — (read direct)  — (read direct)      — (read direct)
-/// PaymentRefunded          — (read direct)  — (read direct)      — (read direct)
-/// PaymentRefundedManually  — (read direct)  — (read direct)      — (read direct)
-/// PaymentRefundConfirmed   — (not a fund)   — (not a fund)       — (not a fund)
-/// PaymentRefundRejected    — (read direct)  — (read direct)      — (read direct)
-/// MonobankPaymentSettledAfterFailure — (read direct, #5060) — (read direct, #5060) — (read direct, #5060)
-/// LiqPayPaymentSettledAfterFailure — (read direct, #5886) — (read direct, #5886) — (read direct, #5886)
+///                          Booking          MembershipPurchase   Shop                     WalkIn (#6362)
+/// PaymentFailed            — (grace)        ✓                    — (no reservation, #6088) — (nothing held)
+/// MonobankPaymentFailed    — (grace)        ✓                    — (no reservation, #6088) — (nothing held)
+/// PosChargeFailed          — (grace)        ✓                    — (no reservation, #6088) — (nothing held)
+/// PaymentExpired           ✓                ✓                    — (no reservation, #6088) — (nothing held)
+/// PaymentAbandonmentLapsed ✓                — (no grace needed)  — (no reservation, #6088) — (nothing held)
+/// PaymentCompleted         ⊙ (#3910)        ✓                    ⊙ (#3910)               ✓
+/// PaymentAccepted          ⊙ (#3910)        ✓                    ⊙ (#3910)               ⊙ (desk: not a wake)
+/// MonobankPaymentCompleted ⊙ (#3910)        ✓                    ⊙ (#3910)               ✓
+/// PosChargeCompleted       ⊙ (#3910)        ✓                    ⊙ (#3910)               ✓
+/// PaymentRefundOwed        — (read direct)  — (read direct)      — (read direct)         — (read direct)
+/// PaymentRefunded          — (read direct)  — (read direct)      — (read direct)         — (read direct)
+/// PaymentRefundedManually  — (read direct)  — (read direct)      — (read direct)         — (read direct)
+/// PaymentRefundConfirmed   — (not a fund)   — (not a fund)       — (not a fund)          — (not a fund)
+/// PaymentRefundRejected    — (read direct)  — (read direct)      — (read direct)         — (read direct)
+/// MonobankPaymentSettledAfterFailure — (read direct, #5060) — (read direct, #5060) — (read direct, #5060) — (owed back)
+/// LiqPayPaymentSettledAfterFailure — (read direct, #5886) — (read direct, #5886) — (read direct, #5886) — (owed back)
 /// </code>
 ///
 /// <para>This issue is the census only — it does not add missing consumers. #3910 (booking/order guard) is
@@ -78,9 +78,10 @@ public sealed class PaymentOutcomeConsumerCensusTests
     private const string Booking = "Booking";
     private const string Membership = "MembershipPurchase";
     private const string Shop = "Shop";
+    private const string WalkIn = "WalkIn";
     private const string OrderLevel = "Order"; // subject-agnostic; covers all three subjects defensively
 
-    private static readonly string[] Subjects = [Booking, Membership, Shop];
+    private static readonly string[] Subjects = [Booking, Membership, Shop, WalkIn];
 
     private static readonly string RepoRoot = FindRepoRoot();
 
@@ -170,6 +171,23 @@ public sealed class PaymentOutcomeConsumerCensusTests
         [("MonobankPaymentSettledAfterFailure", Booking)] = "#5060 — read directly off Payment, same RefundOwed read path",
         [("MonobankPaymentSettledAfterFailure", Membership)] = "#5060 — read directly off Payment, same RefundOwed read path",
         [("MonobankPaymentSettledAfterFailure", Shop)] = "#5060 — read directly off Payment, same RefundOwed read path",
+
+        // DEC-148 rule 2 (#6362) — a walk-in is ON the class already; nothing is held behind the payment, so a
+        // refused, expired or lapsed attempt has nothing to release — the order simply stays owed, and the class
+        // may be paid after it ends. PaymentAccepted is absent on purpose: the desk marker is covered by the
+        // order-level family and deliberately NOT by the walk-in consumer (the conductor's word wakes nobody).
+        [("PaymentFailed", WalkIn)] = "nothing held to release — a walk-in is on the class already, #6362",
+        [("MonobankPaymentFailed", WalkIn)] = "nothing held to release — a walk-in is on the class already, #6362",
+        [("PosChargeFailed", WalkIn)] = "nothing held to release — a walk-in is on the class already, #6362",
+        [("PaymentExpired", WalkIn)] = "nothing held to release — a walk-in is on the class already, #6362",
+        [("PaymentAbandonmentLapsed", WalkIn)] = "nothing held to release — a walk-in is on the class already, #6362",
+        [("PaymentRefundOwed", WalkIn)] = "#3913 — read directly off Payment (PaymentDetail.razor); a wake is one-way, #6362",
+        [("PaymentRefunded", WalkIn)] = "#3913 — read directly off Payment; a refund does not re-sleep a walk-in, #6362",
+        [("PaymentRefundedManually", WalkIn)] = "#3913 — same RefundedAt read path as PaymentRefunded",
+        [("PaymentRefundConfirmed", WalkIn)] = "reversal of an earlier charge, not a subject-funding event",
+        [("PaymentRefundRejected", WalkIn)] = "#3913 — charge row stays RefundOwed, same read path re-surfaces it",
+        [("MonobankPaymentSettledAfterFailure", WalkIn)] = "#5060 — lands RefundOwed: money owed back is not the walk-in's payment",
+        [("LiqPayPaymentSettledAfterFailure", WalkIn)] = "#5886 — lands RefundOwed: money owed back is not the walk-in's payment",
 
         // #5886 — the LiqPay mirror of the three entries directly above (same reasoning, other rail).
         [("LiqPayPaymentSettledAfterFailure", Booking)] = "#5886 — read directly off Payment, same RefundOwed read path",
@@ -331,6 +349,7 @@ public sealed class PaymentOutcomeConsumerCensusTests
         Assert.NotEmpty(consumers);
         Assert.Contains(consumers, c => c.Subject == Booking);
         Assert.Contains(consumers, c => c.Subject == Membership);
+        Assert.Contains(consumers, c => c.Subject == WalkIn);
         Assert.Contains(consumers, c => c.Subject == OrderLevel);
 
         // The other half of the control, since #6088: Shop DOES now have a subject-reference convention
@@ -432,6 +451,9 @@ public sealed class PaymentOutcomeConsumerCensusTests
 
         if (handler.Contains("Membership", StringComparison.Ordinal))
             return Membership;
+
+        if (handler.StartsWith("WalkIn", StringComparison.Ordinal))
+            return WalkIn;
 
         // PaymentCompletedOnVoidedOrderHandler and its three siblings react to money landing AFTER their
         // order was already voided — subject-agnostic by construction (they key off the Order, not off

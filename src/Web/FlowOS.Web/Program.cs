@@ -854,6 +854,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOn
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnMonobankPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPaymentAcceptedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPosChargeCompletedHandler>();
+// DEC-148 rule 2 (#6362) — a walk-in's own provider-settled payment stamps their part. THREE registrations, not
+// four: PaymentAccepted is the desk marker (cash/comp), the conductor's word, and never wakes a walk-in.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.WalkInOwnPaymentOnPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.WalkInOwnPaymentOnMonobankPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.WalkInOwnPaymentOnPosChargeCompletedHandler>();
 // #4631 — the subscription subject's own lifecycle notices, the identical defect shape as #3871/#3872
 // (Booking/Payments) found a month later in Platform: until this, the only place a subject learned their
 // charge failed, they entered the PastDue grace, or they were suspended was by opening Settings and reading

@@ -240,6 +240,19 @@ is a documented variant in the act taxonomy (Epic #452 authoring), not a violati
 No "broken Намір" is possible for a walk-in (they promised nothing in advance); only the
 post-act optional weighted signal applies.
 
+**Dormancy (#3241/#3254/#3089, amended by DEC-148, ratified 2026-09-27).** A walk-in the host marks is
+dormant: the marker is both the only source and the beneficiary, so its reflection edges are
+not offered. It wakes in one of three ways, each of which is the walk-in's own act:
+- their own word — `ConfirmOwnPresence` before the seal, `CorroborateWalkInAfterSeal` after it;
+- a code sent to their own phone, confirmed as they are added (rule 1, `AttachConfirmedWalkIn`);
+- their own provider-settled payment for this class **and** the conductor's Present mark standing
+  at the seal (rule 2). Cash at the desk is the conductor's word and does not count; payment
+  alone, or the mark alone, never wakes.
+
+Waking only makes the reflection edges offerable — each still needs a person's signal — so
+money never becomes Довіра (`trust-economy.md` §4). Neither a code nor a payment proves identity;
+that limit is accepted under RES-010 (DEC-148).
+
 ---
 
 ## Group class structure (K5 — closed)

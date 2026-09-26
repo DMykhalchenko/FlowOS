@@ -186,6 +186,10 @@ public sealed class AttendanceDbContext : DbContext
             // #3155 — provenance of a not-fulfilled part (nullable: null unless NotFulfilled). Stored as
             // the enum ordinal, like Fulfilment/CommitKind above; NonFulfilmentSource is append-only.
             b.Property(p => p.NonFulfilmentSource).HasColumnName("non_fulfilment_source");
+            // DEC-148 rule 2 — nullable: every existing part, and every part that was never a paid walk-in,
+            // reads as "no own payment", which is what it was.
+            b.Property(p => p.OwnPaymentSettledAt).HasColumnName("own_payment_settled_at");
+            b.Property(p => p.OwnPaymentRequestedAt).HasColumnName("own_payment_requested_at");
             // #3088 — Evidence is DERIVED from RecordedBy + SelfAttestedAt. Ignored explicitly: EF maps
             // get-only properties by default, and a stored copy would be a second source of the same
             // truth — which drifts, and whose stored version always wins the argument. Its own doc-comment

@@ -7503,8 +7503,9 @@ broken one (#4788).
 ## DEC-148
 - Title: Two ways a walk-in stops sleeping — the person's own code at the moment they are added, or their
   own settled payment together with the conductor's Present mark at the close; payment alone never
-- Status: **Proposed — awaiting owner ratification.** Rule 1 is implemented by #6362's phone-add PR; rule 2
-  by its payment PR. The rulings are the owner's (2026-09-26); the shape is the implementer's.
+- Status: **Ratified by the owner, 2026-09-27** («я ратифицирую предложения по DEC-148», on #6362). Rule 1 is implemented by #6362's phone-add PR (#6374);
+  rule 2 in two parts — the domain rule and its settlement consumers first, then the payment step that mints a
+  walk-in's order. The rulings are the owner's (2026-09-26); the shape is the implementer's.
 - Priority: P1
 - Owner: Danylo (rulings 2026-09-26 on #6362: «Да, отп вполне хорошо»; «Только при условии что учитель
   при закрытии занятия указал присутствие»); design by `flowos-domain-designer`
@@ -7540,7 +7541,15 @@ broken one (#4788).
   already possible through bookings. Revisit when a lease makes the teacher the payee (DEC-098 follow-up).
 - Consequences: rule 1 — a new `PhoneOtpPurpose.ConductorAddsParticipant` (string-persisted, so no
   ordinal risk), a per-teacher and per-number send limit in its own partition, and no sign-in on confirm.
-  Rule 2 — a nullable column on `occurrence_parts` and a deterministic walk-in order reference.
+  Rule 2 — nullable `own_payment_requested_at` / `own_payment_settled_at` columns on `occurrence_parts`; a
+  deterministic walk-in order reference keyed by the PART, `walk-in-<part id>` (`WalkInPaymentOrderId`) — merge-
+  safe (DEC-137 re-points subjects, never part ids) and no longer than a booking reference, the longest monobank
+  has accepted from us (83 with a retry suffix, measured on staging 2026-09-27; monobank documents no limit);
+  deliberately outside the unattempted-order sweep, since an unpaid walk-in order stays owed;
+  `IOutboxEventHandler`s on `PaymentCompleted`, `MonobankPaymentCompleted` and `PosChargeCompleted` only. The
+  conductor's request to pay is stamped on the part BEFORE any checkout exists, and from then on the part cannot be
+  hard-removed (`act.walk_in_with_own_payment_not_removable`) — so a settlement can never arrive for a walk-in
+  that is no longer on the class.
 - Impacted Docs: `invariants.md` (Attendance), `docs/ui/components/EventDetail/spec.md` (#6370),
   `trust-mechanism-spec.md` (dormancy) with rule 2.
-- Next Action: owner ratifies; the phone-add PR ships rule 1; the payment PR ships rule 2.
+- Next Action: none for the decision; the payment step (#6362 PR 4b) is what first mints a walk-in order, so rule 2 is inert until it ships.

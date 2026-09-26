@@ -2532,6 +2532,32 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
     }
 
+    // DEC-148 rule 2 — a walk-in the conductor has asked to pay is not removable either: money may land on its
+    // order at any moment (act.walk_in_with_own_payment_not_removable). Same control: an unasked walk-in alongside
+    // keeps its key.
+    [Fact]
+    public void ConductSheet_WalkInAskedToPay_IsNotRemovable_WhileAnUnaskedOneStillIs()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Оксана Лисенко",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
+                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, OwnPaymentRequested: true),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Богдан Лисак",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
+                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
+        Assert.Equal(2, cut.FindAll(".ev-roster-badge--walkin").Count);
+        Assert.Single(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
+    }
+
     // The host's own row is laid with a NULL ActorId, so a row-derived exclusion set cannot see them —
     // and a host who is also a client of their own studio would find themselves in their own picker,
     // where the aggregate refuses the tap (act.subject_already_holds_role).
