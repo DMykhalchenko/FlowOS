@@ -248,14 +248,14 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Host_RedirectsToAdminCrm_WizardAlreadyComplete()
+    public void Host_RedirectsToWorkspace_WizardAlreadyComplete()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         var authState = BuildAuthState(FlowOSRoles.Host, tenantId: Guid.NewGuid().ToString());
 
         var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
 
-        cut.WaitForAssertion(() => Assert.EndsWith("/admin/crm", nav.Uri));
+        cut.WaitForAssertion(() => Assert.EndsWith("/me/workspace", nav.Uri));
     }
 
     // #4732 — every string on all four steps was hardcoded English, so a Ukrainian host walked a
