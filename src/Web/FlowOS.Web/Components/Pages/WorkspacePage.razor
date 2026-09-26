@@ -58,7 +58,14 @@
                 <div class="ws-row" role="presentation">
                     @foreach (var tile in row)
                     {
-                        <a class="ws-tile" role="listitem" href="@tile.Href">
+                        @* #6275 — epic #6263's before/after baseline (facet + tile), consent-gated via
+                           gtm-loader.js's data-track-click (fires on every open, not just the first —
+                           see that file for why [data-track-event]'s once-per-element dedup is wrong
+                           here). Removed once the epic's baseline/comparison window closes. *@
+                        <a class="ws-tile" role="listitem" href="@tile.Href"
+                           data-track-click="workspace_tile_open"
+                           data-track-click-facet="@_activeFacetName"
+                           data-track-click-tile="@tile.IconId">
                             <span class="ws-sq" aria-hidden="true">
                                 @WorkspaceTileIcons.For(tile.IconId)
                                 @if (tile.Count is > 0)
@@ -88,6 +95,7 @@
 
     private IReadOnlyList<Tile> _tiles = [];
     private IReadOnlyList<IReadOnlyList<Tile>> _rows = [];
+    private string _activeFacetName = "student";
     // null = not loaded, or not the Student facet — the widget renders nothing.
     private IReadOnlyList<IEventFeedItem>? _upcoming;
 
@@ -149,6 +157,11 @@
         // ACTIVE right now, not which roles are held — Facets.Active null means unresolved, which
         // reads as the consumer/Student view, same convention EffectiveRolesAsync itself uses.
         var isStudent = Facets.Active is null or AppFacet.Student;
+        // #6275 — null (unresolved) reads as the consumer/Student view, same convention `isStudent`
+        // above already uses; lowercased to match GA4's own snake_case parameter-value convention.
+        // Committed alongside _tiles/_blocks below, behind the same generation guard — not here,
+        // where a superseded run could still overwrite it ahead of a newer run's own commit.
+        var activeFacetName = (Facets.Active ?? AppFacet.Student).ToString().ToLowerInvariant();
         if (isStudent)
         {
             tiles.Add(new Tile(
@@ -184,6 +197,7 @@
         _rows = [.. FeedGroupPolicy.GridRowsFor([.. tiles.Select(t => t.IconId)], roles)
             .Select(row => (IReadOnlyList<Tile>)[.. row.Select(id => byId[id])])];
         _upcoming = upcoming;
+        _activeFacetName = activeFacetName;
     }
 
     private void OnFacetChanged() => _ = InvokeAsync(async () =>

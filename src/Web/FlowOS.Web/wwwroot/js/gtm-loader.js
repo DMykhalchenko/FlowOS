@@ -78,22 +78,44 @@
     // re-render doesn't double-count. An initial scan covers static-SSR pages; a MutationObserver covers
     // interactive Blazor states that appear after a circuit update without a page load (e.g. booking
     // success). Structural, not text-based — survives localization.
-    function emitFrom(el) {
-        if (!el || el.hasAttribute('data-tracked')) return;
-        el.setAttribute('data-tracked', '');
+    // Shared by both triggers below: collects every data-<prefix><name> attribute on el into
+    // { name: value }, skipping the marker attribute itself when it happens to share the prefix.
+    function paramsFromPrefix(el, prefix, markerName) {
         var params = {};
         for (var i = 0; i < el.attributes.length; i++) {
             var a = el.attributes[i];
-            if (a.name.indexOf('data-track-') === 0 && a.name !== 'data-track-event') {
-                params[a.name.slice('data-track-'.length)] = a.value;
+            if (a.name.indexOf(prefix) === 0 && a.name !== markerName) {
+                params[a.name.slice(prefix.length)] = a.value;
             }
         }
+        return params;
+    }
+
+    function emitFrom(el) {
+        if (!el || el.hasAttribute('data-tracked')) return;
+        el.setAttribute('data-tracked', '');
+        var params = paramsFromPrefix(el, 'data-track-', 'data-track-event');
         window.flowosAnalytics.track(el.getAttribute('data-track-event'), params);
     }
 
     function scan(root) {
         (root || document).querySelectorAll('[data-track-event]:not([data-tracked])').forEach(emitFrom);
     }
+
+    // #6275 — a THIRD trigger, for a repeatable interaction rather than a one-time state marker.
+    // [data-track-event] intentionally fires once per element (a rendered state, e.g. "booking
+    // succeeded") — wrong for "this tile was opened", which must count every click, including two
+    // clicks on the same tile in one visit. Delegated on document (capture phase, so it still sees
+    // the click even if the tile's own href/navigation stops propagation later) rather than bound
+    // per-tile, so it needs no MutationObserver wiring for Blazor-rendered tiles: a new tile just
+    // needs the attribute, nothing needs to notice it arrived. Never calls preventDefault — the
+    // element's own href/onclick still does whatever it already does.
+    document.addEventListener('click', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest('[data-track-click]') : null;
+        if (!el) return;
+        var params = paramsFromPrefix(el, 'data-track-click-', 'data-track-click');
+        window.flowosAnalytics.track(el.getAttribute('data-track-click'), params);
+    }, true);
 
     // Route-agnostic one-shot for server-side redirects that can't render a marker on the landing page
     // (e.g. registration → the disciplines gate, a shared page): ?fos_evt=<name> fires once and is
