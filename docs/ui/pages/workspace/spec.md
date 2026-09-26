@@ -341,7 +341,7 @@ so the grid is a second projection of the same destination set, not a competing 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
 | Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 2 |
-| Teacher | `TeacherRankOrder` (12 as of #6299 — includes «Учні»/`NewStudentsId`, restored by #4953) | — | 12 | 3 |
+| Teacher | `TeacherRankOrder` (12 as of #6299 — includes «Учні»/`NewStudentsId`, restored by #4953; «Досягнення» is Pro-gated, so a non-Pro studio owner sees 11 — measured live on `s7.host` wearing Teacher) | — | 12 | 3 |
 | Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
 
 **#6136 — Дослиджуй/Навчання are removed from the Teacher and Host tile sets, owner ruling
