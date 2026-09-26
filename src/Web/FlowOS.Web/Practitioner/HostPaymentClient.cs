@@ -9,6 +9,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
 using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 
@@ -79,7 +80,11 @@ public sealed record HostPaymentView(
     Guid ClientId = default, string? ClientPhone = null, string? ClientEmail = null,
     // #6317 — PaymentDetail's record rows: when a checkout failed, and which rail took the money when no
     // host recorded a method. Both read straight off the aggregate; the window batch carries them too.
-    DateTimeOffset? FailedAt = null, string? Provider = null);
+    DateTimeOffset? FailedAt = null, string? Provider = null,
+    // #6322 — what the payment paid for, as a surface to go to. Resolved ONLY by GetAsync (the sheet's own
+    // fetch), from the ORDER's current subject ref — never the payment's ProviderOrderRef, which still names
+    // the old booking after a reschedule repointed the order. Null when the subject cannot be resolved.
+    PaymentSubjectLink? Subject = null);
 
 public interface IHostPaymentClient
 {
@@ -246,6 +251,17 @@ public sealed class HostPaymentClient : IHostPaymentClient
         if (payment is null) return null;
 
         var view = ToView(PaymentDto.From(payment));
+
+        var order = await scope.ServiceProvider.GetRequiredService<IOrderRepository>()
+            .FindAsync(payment.OrderId, tenant, cancellationToken).ConfigureAwait(false);
+        if (order is not null)
+        {
+            view = view with
+            {
+                Subject = await PaymentSubjectLinkResolver.ResolveAsync(
+                    scope.ServiceProvider, tenant, order.CurrentSubjectRef, cancellationToken).ConfigureAwait(false),
+            };
+        }
 
         // #6142 — only a CRM-kind payer has a CRM record to show; a PlatformActor-kind payer degrades the
         // same way an unresolvable client does (acceptance criteria: omit, never a broken link).

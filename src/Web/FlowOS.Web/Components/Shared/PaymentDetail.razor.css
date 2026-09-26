@@ -135,3 +135,20 @@
 
 /* #6317 — the refund reason under its row: context for the date, never its own row. */
 .pd-row-sub { display: block; font-size: 12px; color: var(--sumi-3); }
+
+/* #6322 — «За що»: the one record row that navigates (to the class / order / membership paid for). Same
+   line-row, the whole row one ≥ 44px link, a chevron where the other rows carry a date. */
+.pd-row--link {
+    min-height: 44px;
+    box-sizing: border-box;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 10px;
+}
+.pd-row--link .pd-row-rt { display: inline-flex; align-items: center; gap: 4px; color: var(--sumi); font-weight: 600; }
+.pd-row--link .pd-row-rt ::deep svg { color: var(--sumi-3); }
+@media (hover: hover) {
+    .pd-row--link:hover { background: var(--paper-2); }
+}
+.pd-row--link:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.pd-row--link:active { background: var(--paper-deep); }

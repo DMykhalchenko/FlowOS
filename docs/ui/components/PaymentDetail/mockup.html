@@ -80,6 +80,10 @@
   .rrow-tx{flex:1;font-size:14px;color:var(--sumi)}
   .rrow-sub{display:block;font-size:12px;color:var(--sumi-3)}
   .rrow-rt{font-size:13px;color:var(--sumi-3);white-space:nowrap}
+  /* #6322 — «За що»: the one row that navigates. Same line-row, whole row one link, a chevron instead of a date. */
+  .rrow.link{min-height:44px;align-items:center;text-decoration:none;cursor:pointer}
+  .rrow.link .rrow-rt{color:var(--sumi);font-weight:600}
+  .rrow.link .rrow-rt::after{content:' ›';color:var(--sumi-3);font-weight:400}
 </style>
 </head>
 <body>
@@ -208,6 +212,7 @@
         <div class="reach"><span class="reach-btn">☎</span><span class="reach-btn">✉</span><span class="reach-btn">👤</span></div>
       </div>
       <div class="rows">
+        <a class="rrow link"><span class="rrow-tx">За що</span><span class="rrow-rt">Заняття</span></a>
         <div class="rrow"><span class="rrow-tx">Спосіб</span><span class="rrow-rt">Онлайн · monobank</span></div>
         <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">25 вер., 13:13</span></div>
         <div class="rrow"><span class="rrow-tx">Оплачено</span><span class="rrow-rt">25 вер., 13:14</span></div>
@@ -217,7 +222,7 @@
       <span class="key"><i>←</i>Назад</span>
     </div>
   </div>
-  <p class="note">Before #6317 this sheet was the hero and the «Оплачено» row alone. Method is the host's recorded choice (cash / terminal / online / comp) or, for a payment settled without a host, the rail that took it. Every row is omitted when the payment does not know it.</p>
+  <p class="note">Before #6317 this sheet was the hero and the «Оплачено» row alone. Method is the host's recorded choice (cash / terminal / online / comp) or, for a payment settled without a host, the rail that took it. Every row is omitted when the payment does not know it. «За що» (#6322) is the row that navigates: a class opens its event page, a shop order and a membership open their own sheet in their own cell — never a sheet over this one — and it is omitted when the subject cannot be resolved.</p>
 </div>
 
 <div class="frame dark">
@@ -233,6 +238,7 @@
         <div class="hero-sub">Хатха-йога, вт 19:00</div>
       </div>
       <div class="rows">
+        <a class="rrow link"><span class="rrow-tx">За що</span><span class="rrow-rt">Абонемент</span></a>
         <div class="rrow"><span class="rrow-tx">Спосіб</span><span class="rrow-rt">Онлайн · LiqPay</span></div>
         <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">28 лип., 10:02</span></div>
         <div class="rrow"><span class="rrow-tx">Оплачено</span><span class="rrow-rt">28 лип., 10:03</span></div>
@@ -243,7 +249,7 @@
       <span class="key"><i>←</i>Назад</span>
     </div>
   </div>
-  <p class="note">The reason is a stored CODE, translated; an unrecognised one is omitted, never printed raw. No reach row here: a payer CRM cannot resolve renders none (#6142). What was paid for is not a link yet — see the spec's backlog.</p>
+  <p class="note">The reason is a stored CODE, translated; an unrecognised one is omitted, never printed raw. No reach row here: a payer CRM cannot resolve renders none (#6142). «За що» leads to what was paid for (#6322) — here the membership the purchase granted, opened in «Абонементи» via <code>?item=</code>.</p>
 </div>
 
 </body>

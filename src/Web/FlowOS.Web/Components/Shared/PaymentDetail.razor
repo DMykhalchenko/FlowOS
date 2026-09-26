@@ -3,7 +3,8 @@
    used to open directly. Mirrors EventDetail/SpaceDetail: no per-detail button row, «Прийняти»/«Закрити»
    live on the ALWAYS-PRESENT contextual nav-dock (ShellDockState). The method choice stays in the body
    (it is the accept's input, not its trigger) and the dock's primary key only enables once one is picked.
-   Like SpaceDetail, everything shown is already on the loaded feed row — no separate fetch. *@
+   Everything but the contact reach (#6142) and «За що» (#6322) is already on the loaded feed row; those
+   two come from the sheet's own by-id fetch. *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Localization
@@ -58,6 +59,17 @@
     @* #6317 — the record: every state gets the rows the payment actually knows, each omitted when it does
        not. Before this the settled half rendered one date row, and a failed payment rendered nothing. *@
     <div class="pd-rows">
+        @* #6322 — «За що»: what the payment settled, as a way there. It navigates to that thing's own
+           surface and opens nothing over this sheet (component-canon §6b). Resolved by this sheet's own
+           fetch from the ORDER's current subject; absent until then, and omitted for good when the
+           subject cannot be resolved — never a dead link. *@
+        @if (_subject is { } subject && SubjectLabel(subject.Kind) is { } subjectLabel)
+        {
+            <a class="pd-row pd-row--link" href="@subject.Href" aria-label="@AdminLocalizer["Payments.OpenSubject", subjectLabel]">
+                <span class="pd-row-tx">@AdminLocalizer["Payments.SubjectLabel"]</span>
+                <span class="pd-row-rt">@subjectLabel<FlowIcon Name="chevron-right" Size="16" /></span>
+            </a>
+        }
         @if (MethodLabel is { } method)
         {
             <div class="pd-row">
@@ -211,6 +223,17 @@
     private string? _contactPhone;
     private string? _contactEmail;
 
+    // #6322 — what the payment paid for, from the same fetch. Null until resolved or when unresolvable.
+    private PaymentSubjectLink? _subject;
+
+    private string? SubjectLabel(PaymentSubjectKind kind) => kind switch
+    {
+        PaymentSubjectKind.Class => AdminLocalizer["Payments.SubjectClass"].Value,
+        PaymentSubjectKind.ShopOrder => AdminLocalizer["Payments.SubjectShopOrder"].Value,
+        PaymentSubjectKind.Membership => AdminLocalizer["Payments.SubjectMembership"].Value,
+        _ => null,
+    };
+
     private (string Id, string Label, string Sub)[] PaymentMethods =>
     [
         ("cash",   AdminLocalizer["Payments.MethodCash"],   AdminLocalizer["Payments.MethodCashSub"]),
@@ -240,6 +263,7 @@
         _contactClientId = null;
         _contactPhone = null;
         _contactEmail = null;
+        _subject = null;
         var paymentId = Payment.Payment.Id;
         var viewer = await ResolveViewerAsync();
         if (viewer is null || paymentId != _loadedPaymentId) return; // superseded by a newer selection
@@ -247,13 +271,16 @@
         var view = await PaymentClient.GetAsync(TenantId, paymentId, viewer.Value, CancellationToken.None);
         if (paymentId != _loadedPaymentId) return; // superseded by a newer selection
 
-        if (view is not null && view.ClientId != Guid.Empty)
+        if (view is null) return;
+
+        _subject = view.Subject;
+        if (view.ClientId != Guid.Empty)
         {
             _contactClientId = view.ClientId;
             _contactPhone = view.ClientPhone;
             _contactEmail = view.ClientEmail;
-            StateHasChanged();
         }
+        StateHasChanged();
     }
 
     private async Task<PlatformActorId?> ResolveViewerAsync()

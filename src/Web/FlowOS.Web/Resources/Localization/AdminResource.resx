@@ -3220,6 +3220,21 @@
   <data name="Payments.MethodLabel" xml:space="preserve">
     <value>Method</value>
   </data>
+  <data name="Payments.SubjectLabel" xml:space="preserve">
+    <value>For</value>
+  </data>
+  <data name="Payments.SubjectClass" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Payments.SubjectShopOrder" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Payments.SubjectMembership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="Payments.OpenSubject" xml:space="preserve">
+    <value>Open what this payment was for: {0}</value>
+  </data>
   <data name="Payments.CreatedOn" xml:space="preserve">
     <value>Created</value>
   </data>
