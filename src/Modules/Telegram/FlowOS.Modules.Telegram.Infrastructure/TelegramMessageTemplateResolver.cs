@@ -19,6 +19,9 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.PaymentHostRefundOwed] = ["Name", "Price"],
         // #4514 — the adoption code a still-Pending binding's /start reply carries.
         [TelegramTemplateKeys.StartOnboardingPrompt] = ["Code"],
+        // #6336 — the booking reply that carries the online checkout.
+        [TelegramTemplateKeys.BookingPaymentRequired] = ["PayUrl"],
+        [TelegramTemplateKeys.BookingPaymentOffered] = ["PayUrl"],
     };
 
     private readonly ILogger<TelegramMessageTemplateResolver> _logger;
@@ -110,6 +113,20 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "Your booking is confirmed!",
             ["uk"] = "Ваш запис підтверджено!",
             ["uk-UA"] = "Ваш запис підтверджено!",
+        },
+        // #6336 — static fallbacks for the two checkout replies: never a raw {PayUrl}, and still true
+        // without the link, since the same checkout is reachable from the class page in FlowOS.
+        [TelegramTemplateKeys.BookingPaymentRequired] = new()
+        {
+            ["en"] = "Your booking is confirmed. This studio asks for payment in advance — you can pay online for this class in FlowOS.",
+            ["uk"] = "Ваш запис підтверджено. Студія просить оплатити заняття заздалегідь — оплатити онлайн можна у FlowOS.",
+            ["uk-UA"] = "Ваш запис підтверджено. Студія просить оплатити заняття заздалегідь — оплатити онлайн можна у FlowOS.",
+        },
+        [TelegramTemplateKeys.BookingPaymentOffered] = new()
+        {
+            ["en"] = "Your booking is confirmed! You can pay online in FlowOS or at the studio.",
+            ["uk"] = "Ваш запис підтверджено! Оплатити можна онлайн у FlowOS або на місці, у студії.",
+            ["uk-UA"] = "Ваш запис підтверджено! Оплатити можна онлайн у FlowOS або на місці, у студії.",
         },
         // The seat is NOT held for them (owner ruling 2026-07-12): whoever books first takes it. The
         // wording says so plainly rather than promising a reservation the domain does not make.
@@ -260,6 +277,18 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "A payment of {Price} from {Name} is owed back to them. See the details in FlowOS.",
             ["uk"] = "Потрібно повернути оплату {Price}. Платник: {Name}. Деталі — у FlowOS.",
             ["uk-UA"] = "Потрібно повернути оплату {Price}. Платник: {Name}. Деталі — у FlowOS.",
+        },
+        [TelegramTemplateKeys.BookingPaymentRequired] = new()
+        {
+            ["en"] = "Your booking is confirmed. This studio asks for payment in advance — pay online here: {PayUrl}",
+            ["uk"] = "Ваш запис підтверджено. Студія просить оплатити заняття заздалегідь — оплатити онлайн: {PayUrl}",
+            ["uk-UA"] = "Ваш запис підтверджено. Студія просить оплатити заняття заздалегідь — оплатити онлайн: {PayUrl}",
+        },
+        [TelegramTemplateKeys.BookingPaymentOffered] = new()
+        {
+            ["en"] = "Your booking is confirmed! Pay online now: {PayUrl} — or pay at the studio.",
+            ["uk"] = "Ваш запис підтверджено! Оплатити онлайн зараз: {PayUrl} — або на місці, у студії.",
+            ["uk-UA"] = "Ваш запис підтверджено! Оплатити онлайн зараз: {PayUrl} — або на місці, у студії.",
         },
         // #4514 — the parameterized companion of StartOnboardingPrompt above: this binding is Pending, and
         // this code is how the signed-in person names it from Notifications settings without a fresh deep

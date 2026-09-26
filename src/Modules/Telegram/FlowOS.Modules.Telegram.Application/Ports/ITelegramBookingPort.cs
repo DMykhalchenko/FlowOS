@@ -30,7 +30,13 @@ public enum TelegramBookingOutcome
     Refused,
 }
 
-public sealed record TelegramBookingResult(TelegramBookingOutcome Outcome, Guid? BookingId = null);
+public sealed record TelegramBookingResult(TelegramBookingOutcome Outcome, Guid? BookingId = null, TelegramBookingPayment? Payment = null);
+
+// #6336 — a confirmed booking that the studio's payment-timing policy routes to an online checkout. Null on
+// the result means nothing is owed online (a free class, a membership seat, policy Off, no rail) OR the
+// checkout could not be opened — the booking stands either way, book-then-pay. `Required` distinguishes the
+// studio's prepay policy from an offered choice, because the two are worded differently to the person.
+public sealed record TelegramBookingPayment(string CheckoutUrl, bool Required);
 
 public sealed record TelegramBookingDto(
     Guid BookingId,

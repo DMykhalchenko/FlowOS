@@ -120,6 +120,37 @@ public sealed class TelegramScheduleAndBookingHandlerTests
         await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.BookingConfirmed, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
+    // #6336 — a booking the studio's policy routes to a checkout gets the link IN the booking reply,
+    // worded by the policy: prepay for Required, a choice for Optional.
+    [Theory]
+    [InlineData(true, TelegramTemplateKeys.BookingPaymentRequired)]
+    [InlineData(false, TelegramTemplateKeys.BookingPaymentOffered)]
+    public async Task CreateBookingHandler_PaymentOwed_SendsTheCheckoutLinkWithTheConfirmation(bool required, string expectedKey)
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var bind = new BindTelegramIdentityHandler(repo);
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        await bind.HandleAsync(new BindTelegramIdentityCommand(Tenant, UserId, ChatId, actorId, null, null), CancellationToken.None);
+
+        const string checkoutUrl = "https://pay.example/checkout/abc";
+        var slotId = Guid.NewGuid();
+        var bookingPort = Substitute.For<ITelegramBookingPort>();
+        bookingPort.RequestBookingAsync(Tenant, actorId, slotId, Arg.Any<CancellationToken>())
+            .Returns(new TelegramBookingResult(TelegramBookingOutcome.Confirmed, Guid.NewGuid(), new TelegramBookingPayment(checkoutUrl, required)));
+
+        var sender = Substitute.For<INotificationSender>();
+        var h = BuildCreateBookingHandler(repo, sender, bookingPort);
+
+        await h.HandleAsync(Tenant, new TelegramUpdate(1, "callback_query", null, UserId, ChatId, "cbq", $"booking:create:{slotId}"), CancellationToken.None);
+
+        await sender.Received(1).SendAsync(
+            Tenant, ChatId, expectedKey, Arg.Any<string>(), Arg.Any<CancellationToken>(),
+            Arg.Is<IReadOnlyDictionary<string, string>>(p => p["PayUrl"] == checkoutUrl));
+        await sender.DidNotReceive().SendAsync(
+            Tenant, ChatId, TelegramTemplateKeys.BookingConfirmed, Arg.Any<string>(), Arg.Any<CancellationToken>(),
+            Arg.Any<IReadOnlyDictionary<string, string>?>());
+    }
+
     // ─── Class full ───────────────────────────────────────────────────────────
 
     [Fact]

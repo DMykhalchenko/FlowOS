@@ -161,7 +161,7 @@ Message rules:
 | View today's own schedule | Allowed for client/instructor roles after authorization. |
 | Confirm booking attendance/reminder | Allowed where current booking state permits. |
 | Cancel booking | Allowed only when cancellation policy permits and confirmation is accepted. |
-| Pay invoice/order | Web UI handoff. |
+| Pay invoice/order | Web UI handoff. A booking the studio's payment-timing policy routes online is answered with the provider's hosted-checkout link in the booking reply itself (#6336, INV-PAY-022); the payment happens on the provider's page, never in chat. |
 | Manage payment methods/refunds | Web UI only. |
 | Change roles/permissions | Web UI only. |
 | Configure tenant settings/integrations | Web UI only. |

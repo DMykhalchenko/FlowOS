@@ -60,6 +60,9 @@ public sealed class TelegramCreateBookingHandler : ITelegramUpdateHandler
 
         var templateKey = result.Outcome switch
         {
+            // #6336 — the checkout link is part of the booking reply itself, not a step the person must find.
+            TelegramBookingOutcome.Confirmed when result.Payment is { Required: true } => TelegramTemplateKeys.BookingPaymentRequired,
+            TelegramBookingOutcome.Confirmed when result.Payment is not null => TelegramTemplateKeys.BookingPaymentOffered,
             TelegramBookingOutcome.Confirmed => TelegramTemplateKeys.BookingConfirmed,
             TelegramBookingOutcome.ClassFull => TelegramTemplateKeys.BookingClassFull,
             TelegramBookingOutcome.AlreadyBooked => TelegramTemplateKeys.BookingAlreadyBooked,
@@ -69,7 +72,11 @@ public sealed class TelegramCreateBookingHandler : ITelegramUpdateHandler
             _ => TelegramTemplateKeys.BookingFailed,
         };
 
-        await _sender.SendAsync(tenantId, chatId, templateKey, locale, cancellationToken);
+        var parameters = result.Payment is { } payment
+            ? new Dictionary<string, string> { ["PayUrl"] = payment.CheckoutUrl }
+            : null;
+
+        await _sender.SendAsync(tenantId, chatId, templateKey, locale, cancellationToken, parameters);
         await _updateLastSeen.HandleAsync(new UpdateLastSeenCommand(tenantId, userId), cancellationToken);
     }
 }

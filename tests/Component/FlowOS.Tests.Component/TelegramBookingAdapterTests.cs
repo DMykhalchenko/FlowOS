@@ -69,7 +69,9 @@ public sealed class TelegramBookingAdapterTests
             students: null!,
             practitioners: null!,
             usableMembership: null!,
-            tenantStatus: tenantStatus);
+            tenantStatus: tenantStatus,
+            checkout: null!,
+            configuration: null!);
 
         var result = await adapter.CancelBookingAsync(Tenant, bookingId, CancellationToken.None);
 

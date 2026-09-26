@@ -13,6 +13,7 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
@@ -100,8 +101,10 @@ internal static class PublicBookingEndpoints
             string tenantSlug,
             Guid slotId,
             ClaimsPrincipal user,
+            HttpRequest request,
             ITenantRepository tenantRepo,
             ITenantStatusQuery tenantStatus,
+            SelfServiceBookingCheckout checkout,
             IScheduleSlotRepository slotRepo,
             ResolveOrCreateLinkedClientHandler resolveClient,
             CreateBookingHandler bookingHandler,
@@ -157,11 +160,8 @@ internal static class PublicBookingEndpoints
                         phone),
                     ct).ConfigureAwait(false);
 
-                // #3096 — null means pay-per-class, not a failure.
-                // #5569 — this door does NOT charge: a JSON API has nothing to redirect a `Required`
-                // policy to, unlike the storefront page that fronts the same slots. Stated rather than
-                // inferred from the absence of a checkout here — see the door register in
-                // FlowOS.Web.Payments.BookingPaymentFlow, and #2951/#5566 for the residual gap.
+                // #3096 — null means pay-per-class, not a failure. Whether the booking then owes an online
+                // payment is asked after it commits (#6336, below).
                 var membershipId = await usableMembership
                     .FindForAsync(tenant.Id, crmClientId.Value, ct).ConfigureAwait(false);
 
@@ -198,7 +198,18 @@ internal static class PublicBookingEndpoints
                         BookerHasVerifiedPhone: await phoneConfirmation.HasVerifiedPhoneAsync(actorGuid, ct).ConfigureAwait(false)),
                     ct).ConfigureAwait(false);
 
-                return Results.Ok(new BookingConfirmedResponse(booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc));
+                // #6336 — this door CHARGES now: the caller is handed the checkout the studio's policy routes
+                // this booking to, the same one the storefront page would render (door register in
+                // BookingPaymentFlow.cs). Null when nothing is owed online. The return lands on the
+                // storefront booking page, which resumes an unfinished checkout on its own (#3637).
+                var baseUrl = $"{request.Scheme}://{request.Host}{request.PathBase}";
+                var offer = await checkout.OfferAsync(
+                    tenant.Id.Value, slotId, booking.Id, actorId, baseUrl,
+                    returnUrl: $"{baseUrl}/s/{tenantSlug}/book/{slotId}?booked={booking.Id}", ct).ConfigureAwait(false);
+
+                return Results.Ok(new BookingConfirmedResponse(
+                    booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
+                    offer is null ? null : new BookingPaymentResponse(offer.CheckoutUrl, offer.Required)));
             }
             catch (InvalidOperationException ex)
             {
@@ -217,7 +228,8 @@ internal static class PublicBookingEndpoints
     }
 }
 
-internal sealed record BookingConfirmedResponse(Guid BookingId, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc);
+internal sealed record BookingConfirmedResponse(Guid BookingId, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, BookingPaymentResponse? Payment);
+internal sealed record BookingPaymentResponse(string CheckoutUrl, bool Required);
 internal sealed record SlotDetailDto(
     Guid Id,
     string Title,

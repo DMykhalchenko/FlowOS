@@ -57,7 +57,10 @@ public sealed class CheckoutRefusalGuardTests
             var lines = File.ReadAllLines(path);
             for (var i = 0; i < lines.Length; i++)
             {
-                if (lines[i].Contains(ThrowingCall, StringComparison.Ordinal))
+                // #6336 — a comment NAMING the call is not a call, and SelfServiceBookingCheckout's header
+                // comment (which explains that it reuses this call) was reported as an unguarded site.
+                if (lines[i].Contains(ThrowingCall, StringComparison.Ordinal)
+                    && !lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal))
                     sites.Add((Path.GetRelativePath(root, path).Replace('\\', '/'), i + 1, lines));
             }
         }
