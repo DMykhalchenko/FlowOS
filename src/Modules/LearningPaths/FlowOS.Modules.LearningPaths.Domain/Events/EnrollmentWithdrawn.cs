@@ -5,8 +5,9 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 namespace FlowOS.Modules.LearningPaths.Domain.Events;
 
 public sealed record EnrollmentWithdrawn(
-    TenantId TenantId,
+    TenantId? TenantId,
+    PlanOwner PlanOwner,
     EnrollmentId EnrollmentId,
     LearningPathId LearningPathId,
-    Guid ClientId,
+    EnrollmentSubject Subject,
     DateTimeOffset OccurredAt);

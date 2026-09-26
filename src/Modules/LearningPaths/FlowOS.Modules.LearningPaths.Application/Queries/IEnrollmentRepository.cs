@@ -5,22 +5,25 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Queries;
 
+// DEC-146 — every predicate matches Kind AND Id (the plan owner snapshot, the subject): a CRM ClientId
+// and a PlatformActorId share one Guid column, the ADR-0019 collision case.
 public interface IEnrollmentRepository
 {
-    Task<Enrollment?> FindAsync(EnrollmentId id, TenantId tenantId, CancellationToken cancellationToken);
-    Task<Enrollment?> FindActiveAsync(TenantId tenantId, LearningPathId learningPathId, Guid clientId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<Enrollment>> GetByClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
+    Task<Enrollment?> FindAsync(EnrollmentId id, PlanOwner owner, CancellationToken cancellationToken);
+    Task<Enrollment?> FindActiveAsync(LearningPathId learningPathId, EnrollmentSubject subject, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Enrollment>> GetBySubjectAsync(PlanOwner owner, EnrollmentSubject subject, CancellationToken cancellationToken);
 
     // Cross-tenant on purpose (#5246), the same shape as CRM's GetByLinkedActorAcrossTenantsAsync and
     // Memberships' GetByClientsAcrossTenantsAsync: a student's own «Навчання» cell spans every studio
     // they hold a client relationship with, and ClientIds is a SET because a CRM ClientId is minted per
-    // tenant — one id answers for one studio. No TenantId filter, deliberately.
+    // tenant — one id answers for one studio. No TenantId filter, deliberately — but a Client-KIND filter
+    // (DEC-146): a platform actor's id can equal a client's id in the shared subject_id column.
     Task<IReadOnlyList<Enrollment>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken);
 
     // The studio's own read: everyone enrolled in ONE path, any status — LearningPathDetail's progress
-    // section (component-canon §6b's read-only region). Distinct from GetByClientAsync, which is the
+    // section (component-canon §6b's read-only region). Distinct from GetBySubjectAsync, which is the
     // opposite axis (one client, every path they hold).
-    Task<IReadOnlyList<Enrollment>> GetByLearningPathAsync(TenantId tenantId, LearningPathId learningPathId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Enrollment>> GetByLearningPathAsync(PlanOwner owner, LearningPathId learningPathId, CancellationToken cancellationToken);
     Task AddAsync(Enrollment enrollment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -5,4 +5,4 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 namespace FlowOS.Modules.LearningPaths.Domain.Events;
 
 public sealed record LearningPathArchived(
-    TenantId TenantId, LearningPathId PathId, DateTimeOffset OccurredAt);
+    TenantId? TenantId, PlanOwner Owner, LearningPathId PathId, DateTimeOffset OccurredAt);

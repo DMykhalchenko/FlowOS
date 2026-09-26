@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 
 namespace FlowOS.Modules.LearningPaths.Application.Queries;
@@ -13,7 +13,7 @@ public sealed record PublishedLearningPathDto(
     DateTimeOffset PublishedAt,
     IReadOnlyList<PublishedStepDto> Steps);
 
-public sealed record GetPublishedLearningPathQuery(TenantId TenantId, string Slug);
+public sealed record GetPublishedLearningPathQuery(PlanOwner Owner, string Slug);
 
 public sealed class GetPublishedLearningPathQueryHandler
 {
@@ -24,7 +24,7 @@ public sealed class GetPublishedLearningPathQueryHandler
         GetPublishedLearningPathQuery query, CancellationToken cancellationToken)
     {
         var path = await _repository
-            .FindBySlugAsync(query.TenantId, query.Slug, cancellationToken)
+            .FindBySlugAsync(query.Owner, query.Slug, cancellationToken)
             .ConfigureAwait(false);
 
         if (path is null || path.Status != LearningPathStatus.Published)

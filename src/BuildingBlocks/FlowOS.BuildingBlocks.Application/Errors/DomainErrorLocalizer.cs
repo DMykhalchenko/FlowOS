@@ -233,6 +233,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Enrollment.NotFound] = "Запис не знайдено.",
         [DomainErrorCodes.Enrollment.PathNotPublished] = "Цей шлях більше не опубліковано.",
         [DomainErrorCodes.Enrollment.AlreadyEnrolled] = "Цей клієнт уже записаний на цей шлях.",
+        [DomainErrorCodes.Enrollment.SubjectKindMismatch] = "На цей план навчання не можна записати цю людину.",
+        [DomainErrorCodes.Enrollment.CannotEnrolInOwnPlan] = "Не можна записатися на власний план навчання.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -454,6 +456,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Enrollment.NotFound] = "Enrollment not found.",
         [DomainErrorCodes.Enrollment.PathNotPublished] = "This path is no longer published.",
         [DomainErrorCodes.Enrollment.AlreadyEnrolled] = "This client is already enrolled in this path.",
+        [DomainErrorCodes.Enrollment.SubjectKindMismatch] = "This person cannot be enrolled in this learning plan.",
+        [DomainErrorCodes.Enrollment.CannotEnrolInOwnPlan] = "You cannot enrol in your own learning plan.",
     };
 
     public static string Localize(string errorCode, string? culture = null)

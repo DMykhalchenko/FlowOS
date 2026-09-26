@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Application.Commands;
 using FlowOS.Modules.LearningPaths.Application.Queries;
@@ -14,7 +15,7 @@ public class LearningPathHandlerTests
 
     private static LearningPath PathWithStep(TenantId tenantId, string slug = "intro")
     {
-        var path = LearningPath.Create(tenantId, slug, "Intro", DateTimeOffset.UtcNow);
+        var path = LearningPath.Create(PlanOwner.Studio(tenantId), slug, "Intro", DateTimeOffset.UtcNow);
         path.AddStep("Step 1", null, null, true, DateTimeOffset.UtcNow);
         return path;
     }
@@ -28,7 +29,7 @@ public class LearningPathHandlerTests
         var handler = new CreateLearningPathHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new CreateLearningPathCommand(Tenant, "intro-yoga", "Intro to Yoga"),
+            new CreateLearningPathCommand(PlanOwner.Studio(Tenant), "intro-yoga", "Intro to Yoga"),
             CancellationToken.None);
 
         Assert.Equal("intro-yoga", dto.Slug);
@@ -40,13 +41,13 @@ public class LearningPathHandlerTests
     public async Task CreateLearningPath_SlugTaken_Throws()
     {
         var repo = new FakeLearningPathRepository();
-        repo.Add(LearningPath.Create(Tenant, "intro-yoga", "Old", DateTimeOffset.UtcNow));
+        repo.Add(LearningPath.Create(PlanOwner.Studio(Tenant), "intro-yoga", "Old", DateTimeOffset.UtcNow));
 
         var handler = new CreateLearningPathHandler(repo);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new CreateLearningPathCommand(Tenant, "intro-yoga", "New"),
+                new CreateLearningPathCommand(PlanOwner.Studio(Tenant), "intro-yoga", "New"),
                 CancellationToken.None));
         Assert.Equal("learning_path.slug_taken", ex.Message);
     }
@@ -61,7 +62,7 @@ public class LearningPathHandlerTests
         var handler = new PublishLearningPathHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new PublishLearningPathCommand(Tenant, path.Id),
+            new PublishLearningPathCommand(PlanOwner.Studio(Tenant), path.Id),
             CancellationToken.None);
 
         Assert.Equal("Published", dto.Status);
@@ -75,7 +76,7 @@ public class LearningPathHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new PublishLearningPathCommand(Tenant, LearningPathId.New()),
+                new PublishLearningPathCommand(PlanOwner.Studio(Tenant), LearningPathId.New()),
                 CancellationToken.None));
         Assert.Equal("learning_path.not_found", ex.Message);
     }
@@ -85,12 +86,12 @@ public class LearningPathHandlerTests
     [Fact]
     public async Task AddStep_AppendsStepToPath()
     {
-        var path = LearningPath.Create(Tenant, "path", "Path", DateTimeOffset.UtcNow);
+        var path = LearningPath.Create(PlanOwner.Studio(Tenant), "path", "Path", DateTimeOffset.UtcNow);
         var repo = new FakeLearningPathRepository(path);
         var handler = new AddStepHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new AddStepCommand(Tenant, path.Id, "Step 1", null, null, true),
+            new AddStepCommand(PlanOwner.Studio(Tenant), path.Id, "Step 1", null, null, true),
             CancellationToken.None);
 
         Assert.Single(dto.Steps);
@@ -103,10 +104,10 @@ public class LearningPathHandlerTests
     {
         var owner = TenantId.New();
         var other = TenantId.New();
-        var path = LearningPath.Create(owner, "slug", "Title", DateTimeOffset.UtcNow);
+        var path = LearningPath.Create(PlanOwner.Studio(owner), "slug", "Title", DateTimeOffset.UtcNow);
         var repo = new FakeLearningPathRepository(path);
 
-        var result = await repo.FindAsync(path.Id, other, CancellationToken.None);
+        var result = await repo.FindAsync(path.Id, PlanOwner.Studio(other), CancellationToken.None);
 
         Assert.Null(result);
     }
@@ -121,7 +122,7 @@ public class LearningPathHandlerTests
         var handler = new GetLearningPathQueryHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new GetLearningPathQuery(Tenant, path.Id), CancellationToken.None);
+            new GetLearningPathQuery(PlanOwner.Studio(Tenant), path.Id), CancellationToken.None);
 
         Assert.NotNull(dto);
         Assert.Equal(path.Id.Value, dto!.Id);
@@ -137,7 +138,7 @@ public class LearningPathHandlerTests
         var handler = new GetLearningPathQueryHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new GetLearningPathQuery(TenantId.New(), path.Id), CancellationToken.None);
+            new GetLearningPathQuery(PlanOwner.Studio(TenantId.New()), path.Id), CancellationToken.None);
 
         Assert.Null(dto);
     }
@@ -149,7 +150,7 @@ public class LearningPathHandlerTests
         var handler = new GetLearningPathQueryHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new GetLearningPathQuery(Tenant, LearningPathId.New()), CancellationToken.None);
+            new GetLearningPathQuery(PlanOwner.Studio(Tenant), LearningPathId.New()), CancellationToken.None);
 
         Assert.Null(dto);
     }
@@ -165,7 +166,7 @@ public class LearningPathHandlerTests
         var handler = new GetPublishedLearningPathQueryHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new GetPublishedLearningPathQuery(Tenant, "intro"),
+            new GetPublishedLearningPathQuery(PlanOwner.Studio(Tenant), "intro"),
             CancellationToken.None);
 
         Assert.NotNull(dto);
@@ -181,7 +182,7 @@ public class LearningPathHandlerTests
         var handler = new GetPublishedLearningPathQueryHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new GetPublishedLearningPathQuery(Tenant, "draft-path"),
+            new GetPublishedLearningPathQuery(PlanOwner.Studio(Tenant), "draft-path"),
             CancellationToken.None);
 
         Assert.Null(dto);
@@ -194,7 +195,7 @@ public class LearningPathHandlerTests
         var handler = new GetPublishedLearningPathQueryHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new GetPublishedLearningPathQuery(Tenant, "nonexistent"),
+            new GetPublishedLearningPathQuery(PlanOwner.Studio(Tenant), "nonexistent"),
             CancellationToken.None);
 
         Assert.Null(dto);
@@ -209,10 +210,24 @@ public class LearningPathHandlerTests
         var handler = new GetPublishedLearningPathQueryHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new GetPublishedLearningPathQuery(TenantId.New(), "path"),
+            new GetPublishedLearningPathQuery(PlanOwner.Studio(TenantId.New()), "path"),
             CancellationToken.None);
 
         Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task CreateLearningPath_SameSlugUnderAnotherOwner_IsAllowed()
+    {
+        // DEC-146 — the slug is unique per OWNER: a teacher's "intro" does not collide with a studio's.
+        var repo = new FakeLearningPathRepository(LearningPath.Create(PlanOwner.Studio(Tenant), "intro", "Studio intro", DateTimeOffset.UtcNow));
+        var teacher = PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid()));
+
+        var dto = await new CreateLearningPathHandler(repo).HandleAsync(
+            new CreateLearningPathCommand(teacher, "intro", "My intro"), CancellationToken.None);
+
+        Assert.Equal("intro", dto.Slug);
+        Assert.Equal(2, repo.All.Count);
     }
 }
 
@@ -229,19 +244,19 @@ internal sealed class FakeLearningPathRepository : ILearningPathRepository
 
     public void Add(LearningPath path) => _store.Add(path);
 
-    public Task<LearningPath?> FindAsync(LearningPathId id, TenantId tenantId, CancellationToken cancellationToken)
-        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    public Task<LearningPath?> FindAsync(LearningPathId id, PlanOwner owner, CancellationToken cancellationToken)
+        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.Owner == owner));
 
-    public Task<LearningPath?> FindBySlugAsync(TenantId tenantId, string slug, CancellationToken cancellationToken)
-        => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.Slug == slug));
+    public Task<LearningPath?> FindBySlugAsync(PlanOwner owner, string slug, CancellationToken cancellationToken)
+        => Task.FromResult(_store.FirstOrDefault(p => p.Owner == owner && p.Slug == slug));
 
-    public Task<bool> SlugExistsAsync(TenantId tenantId, string slug, CancellationToken cancellationToken)
-        => Task.FromResult(_store.Any(p => p.TenantId == tenantId && p.Slug == slug));
+    public Task<bool> SlugExistsAsync(PlanOwner owner, string slug, CancellationToken cancellationToken)
+        => Task.FromResult(_store.Any(p => p.Owner == owner && p.Slug == slug));
 
     public Task<(IReadOnlyList<LearningPath> Items, int Total)> GetPagedAsync(
-        TenantId tenantId, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
+        PlanOwner owner, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
     {
-        var q = _store.Where(p => p.TenantId == tenantId);
+        var q = _store.Where(p => p.Owner == owner);
         if (statusFilter.HasValue)
             q = q.Where(p => p.Status == statusFilter.Value);
         var list = q.ToList();
