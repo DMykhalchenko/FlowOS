@@ -452,12 +452,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Done");
     }
 
-    // A number that already has an account asks no name — the account carries one.
+    // A number that already has an account asks no name — the account carries one — and the step does not
+    // say whose it is until the person has given their code (a name before consent is a phone→name lookup).
     [Fact]
-    public async Task PhoneAdd_ForAnExistingAccount_NamesWhomItWillAdd_AndAsksNoName()
+    public async Task PhoneAdd_ForAnExistingAccount_AsksNoName()
     {
         var (cut, phoneAdd) = RenderHostOnFutureClass();
-        phoneAdd.NextSend = new FlowOS.Web.Attendance.PhoneAddSendResult(FlowOS.Web.Attendance.PhoneAddSendKind.CodeSent, AccountName: "Тарас Бондар");
+        phoneAdd.NextSend = new FlowOS.Web.Attendance.PhoneAddSendResult(FlowOS.Web.Attendance.PhoneAddSendKind.CodeSent);
         await OpenPhoneAddAsync(cut);
 
         cut.Find("input[name='pa-phone']").Change("+380 67 123 45 67");
@@ -465,7 +466,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='pa-code']")));
         Assert.Empty(cut.FindAll("input[name='pa-name']"));
-        Assert.Contains("Тарас Бондар", cut.Markup);
+        Assert.Contains("Ask the person to tell you the code", cut.Markup);
     }
 
     // A refusal is its own sentence (#3408's notice law), and the step stays where it was — no code phase

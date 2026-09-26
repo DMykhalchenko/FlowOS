@@ -2779,9 +2779,6 @@
   <data name="Detail.PhoneAdd.CodeSentTo" xml:space="preserve">
     <value>Код надіслано на {0}</value>
   </data>
-  <data name="Detail.PhoneAdd.WillAdd" xml:space="preserve">
-    <value>Після підтвердження на заняття буде додано {0}.</value>
-  </data>
   <data name="Detail.PhoneAdd.AskCode" xml:space="preserve">
     <value>Попросіть людину назвати код.</value>
   </data>

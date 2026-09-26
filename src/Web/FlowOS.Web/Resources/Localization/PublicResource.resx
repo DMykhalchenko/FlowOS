@@ -2776,9 +2776,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.PhoneAdd.CodeSentTo" xml:space="preserve">
     <value>Code sent to {0}</value>
   </data>
-  <data name="Detail.PhoneAdd.WillAdd" xml:space="preserve">
-    <value>Once confirmed, {0} will be added to the class.</value>
-  </data>
   <data name="Detail.PhoneAdd.AskCode" xml:space="preserve">
     <value>Ask the person to tell you the code.</value>
   </data>

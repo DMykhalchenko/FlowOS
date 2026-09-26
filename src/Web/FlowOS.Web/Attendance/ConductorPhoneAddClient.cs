@@ -38,9 +38,10 @@ public interface IConductorPhoneAddClient
 public enum PhoneAddSendKind { CodeSent, Refused }
 
 // NeedsName: the number has no account, so the confirm step also asks the person's name and creates one.
-// AccountName: whose account the code will add, when one exists — the reader is a teacher standing next to
-// the person, not an anonymous visitor probing numbers (the public page's enumeration posture, #6246).
-public sealed record PhoneAddSendResult(PhoneAddSendKind Kind, bool NeedsName = false, string? AccountName = null, string? ErrorCode = null)
+// Whose account the number belongs to is deliberately NOT returned here: anyone can open a studio and so pass
+// the gate above, and a name shown before the person gives their code would be a phone→name lookup for any
+// number (security review of #6362). The name arrives with ConfirmAsync, once the person has consented.
+public sealed record PhoneAddSendResult(PhoneAddSendKind Kind, bool NeedsName = false, string? ErrorCode = null)
 {
     public static PhoneAddSendResult Refused(string code) => new(PhoneAddSendKind.Refused, ErrorCode: code);
 }
@@ -104,16 +105,9 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
         if (PublicBookingPhoneStandingLookup.RefusalCode(standing) is { } held)
             return PhoneAddSendResult.Refused(held);
 
-        string? accountName = null;
-        if (standing == PublicBookingPhoneStanding.SignIn && await users.FindByNameAsync(phoneKey.Value).ConfigureAwait(false) is { } holder)
-        {
-            accountName = (await sp.GetRequiredService<IStudentClient>()
-                .GetOwnProfileAsync(PlatformActorId.From(holder.Id), cancellationToken).ConfigureAwait(false))?.DisplayName;
-        }
-
         try
         {
-            await SendAsync(sp, phoneKey, detail.Title, cancellationToken).ConfigureAwait(false);
+            await SendAsync(sp, phoneKey, cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex) when (ex.Message.StartsWith("auth.", StringComparison.Ordinal))
         {
@@ -121,7 +115,7 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
             return PhoneAddSendResult.Refused(ex.Message);
         }
 
-        return new PhoneAddSendResult(PhoneAddSendKind.CodeSent, NeedsName: standing == PublicBookingPhoneStanding.NoAccount, AccountName: accountName);
+        return new PhoneAddSendResult(PhoneAddSendKind.CodeSent, NeedsName: standing == PublicBookingPhoneStanding.NoAccount);
     }
 
     public async Task<PhoneAddConfirmResult> ConfirmAsync(
@@ -282,14 +276,16 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
         => sp.GetRequiredService<GetEventDetailHandler>().HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken);
 
     // Telegram first where an active binding proves it works for this number, SMS otherwise — the channel
-    // every phone door uses (PublicBookingPhoneOtpChannel). The message names the class, so an unexpected
-    // code can be recognised for what it is and ignored.
-    private static async Task SendAsync(IServiceProvider sp, AccountPhoneKey phoneKey, string classTitle, CancellationToken cancellationToken)
+    // every phone door uses (PublicBookingPhoneOtpChannel). The message says why the code came, so an
+    // unexpected one can be ignored — in FIXED words only: a class title is free text any studio owner writes,
+    // and splicing it into a FlowOS-branded message to a number they typed would hand them the platform's
+    // sender for their own text (security review of #6362).
+    private static async Task SendAsync(IServiceProvider sp, AccountPhoneKey phoneKey, CancellationToken cancellationToken)
     {
         var send = sp.GetRequiredService<SendPhoneVerificationCodeHandler>();
         var telegram = sp.GetRequiredService<IPlatformTelegramBotSender>();
-        string Compose(string code) =>
-            $"FlowOS: {code} — код, щоб вас додали до заняття «{classTitle}». Назвіть його викладачу. Якщо ви не на занятті — просто проігноруйте.";
+        static string Compose(string code) =>
+            $"FlowOS: {code} — код, щоб вас додали до заняття. Назвіть його викладачу. Якщо ви не на занятті — просто проігноруйте.";
 
         var chatId = await PhoneDoorChannel.ResolveActiveTelegramChatIdAsync(
             phoneKey, sp.GetRequiredService<UserManager<FlowOSUser>>(), sp.GetRequiredService<IPlatformTelegramBindingRepository>(),

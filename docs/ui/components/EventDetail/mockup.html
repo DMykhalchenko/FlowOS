@@ -438,7 +438,7 @@
       <button class="dk"><span class="g">←</span>Назад</button>
       <button class="dk primary"><span class="g">✓</span>Підтвердити</button>
     </div>
-    <p class="note">The name field appears <b>only</b> when the number has no account — an account is created for the person on confirm, and nobody is signed in: the teacher's session is untouched. For a number that has an account the heading names whose it is («…буде додано Олену Коваль»). The code field carries <code>inputmode="numeric"</code> but <b>no</b> <code>autocomplete="one-time-code"</code>: the code arrives on the <i>other</i> person's phone, and the teacher's device must not offer to fill it from its own messages. The channel is Telegram when the number has a binding, otherwise SMS.</p>
+    <p class="note">The name field appears <b>only</b> when the number has no account — an account is created for the person on confirm, and nobody is signed in: the teacher's session is untouched. For a number that has an account the step does <b>not</b> say whose it is until the person has given their code — anyone can open a studio, and a name before consent would be a phone→name lookup (#6362 security review). The code field carries <code>inputmode="numeric"</code> but <b>no</b> <code>autocomplete="one-time-code"</code>: the code arrives on the <i>other</i> person's phone, and the teacher's device must not offer to fill it from its own messages. The channel is Telegram when the number has a binding, otherwise SMS.</p>
   </div>
 
   <div class="frame">

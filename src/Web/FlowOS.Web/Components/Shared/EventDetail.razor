@@ -430,9 +430,7 @@
                         break;
                     case PhoneAddPhase.Code:
                         <p class="ev-step-title">@string.Format(Localizer["Detail.PhoneAdd.CodeSentTo"].Value, MaskPhone(_phoneAddPhone))</p>
-                        <p class="ev-step-hint">@(_phoneAddAccountName is { } holder
-                            ? string.Format(Localizer["Detail.PhoneAdd.WillAdd"].Value, holder)
-                            : Localizer["Detail.PhoneAdd.AskCode"].Value)</p>
+                        <p class="ev-step-hint">@Localizer["Detail.PhoneAdd.AskCode"]</p>
                         @if (_phoneAddNeedsName)
                         {
                             <FlowLineField Label="@Localizer["Detail.PhoneAdd.NameLabel"]" Name="pa-name" Autocomplete="off"
@@ -1820,7 +1818,6 @@
     private string? _phoneAddCode;
     private string? _phoneAddName;
     private bool _phoneAddNeedsName;
-    private string? _phoneAddAccountName;
     private string? _phoneAddAddedName;
     private bool _phoneAddAlreadyOnClass;
     private string? _phoneAddError;
@@ -1846,14 +1843,14 @@
     private void ResetPhoneAdd()
     {
         _phoneAddPhase = PhoneAddPhase.Phone;
-        _phoneAddPhone = _phoneAddCode = _phoneAddName = _phoneAddAccountName = _phoneAddAddedName = _phoneAddError = null;
+        _phoneAddPhone = _phoneAddCode = _phoneAddName = _phoneAddAddedName = _phoneAddError = null;
         _phoneAddNeedsName = _phoneAddAlreadyOnClass = false;
     }
 
     private void PhoneAddOtherNumber()
     {
         _phoneAddPhase = PhoneAddPhase.Phone;
-        _phoneAddCode = _phoneAddName = _phoneAddAccountName = _phoneAddError = null;
+        _phoneAddCode = _phoneAddName = _phoneAddError = null;
         _phoneAddNeedsName = false;
         RefreshDock();
     }
@@ -1872,7 +1869,6 @@
         {
             _phoneAddPhase = PhoneAddPhase.Code;
             _phoneAddNeedsName = result.NeedsName;
-            _phoneAddAccountName = result.AccountName;
             _phoneAddCode = null;
         }
         else
