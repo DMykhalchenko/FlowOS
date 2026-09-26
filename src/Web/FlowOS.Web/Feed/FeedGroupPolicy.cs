@@ -31,6 +31,7 @@ public static class FeedGroupPolicy
     public const string WaitlistId = "waitlist";
     public const string OrdersId = "orders";
     public const string MembershipsId = "memberships";
+    // Retired as a cell by #6267 — now the «Види» sub-view of «Абонементи». Kept only as an alias key.
     public const string MembershipPlansId = "membership-plans";
     public const string PractitionersId = "practitioners";
     public const string SlotsId = "slots";
@@ -49,6 +50,23 @@ public static class FeedGroupPolicy
     // can tell "gated" from "garbage" and fall back to the #3183 «Розблокувати Pro» cell instead of the
     // ring's default (#4325) — the next fold of a Pro-gated cell inherits the fallback by adding its id here.
     public static readonly IReadOnlySet<string> ProGatedIds = new HashSet<string> { ProductsId, OrdersId, AchievementsId };
+
+    // ---- §6a-subview (#6263 Principle B) -------------------------------------------------------
+
+    public const string ViewIssued = "issued";
+    public const string ViewPlans = "plans";
+
+    // A retired cell id → the parent cell and sub-view that absorbed it. PERMANENT: old links, bookmarks and
+    // redirect pages outlive the fold, so an entry is never removed (component-canon §6a-subview). Resolved
+    // before the facet switch, so the facet that owns the parent is the one activated (#2479).
+    private static readonly Dictionary<string, (string GroupId, string ViewId)> RetiredCellAliases = new()
+    {
+        [MembershipPlansId] = (MembershipsId, ViewPlans),
+    };
+
+    // The cell and sub-view a requested ?group=/?view= pair actually names.
+    public static (string GroupId, string? ViewId) ResolveAlias(string groupId, string? viewId) =>
+        RetiredCellAliases.TryGetValue(groupId, out var alias) ? alias : (groupId, viewId);
 
     // ---- §6a-group sections (#4800) -----------------------------------------------------------
     //
@@ -73,7 +91,6 @@ public static class FeedGroupPolicy
         [PaymentsId] = SectionMoney,
         [OrdersId] = SectionMoney,
         [MembershipsId] = SectionMoney,
-        [MembershipPlansId] = SectionMoney,
         [ProductsId] = SectionMoney,
         [ProUpgradeId] = SectionMoney,
 
@@ -267,14 +284,18 @@ public static class FeedGroupPolicy
             groups.Add(new FeedGroupDescriptor(OrdersId, "Feed.GroupOrders", AllowsCreate: false, FeedRole.Orders));
 
         // «Абонементи» — the studio's memberships (#2529), replacing the retired /admin/memberships screen.
+        // #6267 — the sellable MembershipPlan catalog (#3731, the former «Види абонементів» cell) is its
+        // second SUB-VIEW, not a sibling cell: a plan is the offer, a membership one purchase of it, so they
+        // are one subject (#6263 Principle B, component-canon §6a-subview). AllowsCreate stays FALSE on both
+        // for the same reason as «Товари»: each sub-view's own create trigger routes to its FORM, not to the
+        // CreateMenu's event-creation sheet.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(MembershipsId, "Feed.GroupMemberships", AllowsCreate: false, FeedRole.Memberships));
-
-        // «Види абонементів» — the sellable MembershipPlan catalog (#3731), new (there was no admin screen to
-        // retire). AllowsCreate stays FALSE for the same reason as «Товари»: the cell's own create trigger
-        // routes to the plan FORM, not to the CreateMenu's event-creation sheet.
-        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(MembershipPlansId, "Feed.GroupMembershipPlans", AllowsCreate: false, FeedRole.MembershipPlans));
+            groups.Add(new FeedGroupDescriptor(MembershipsId, "Feed.GroupMemberships", AllowsCreate: false, FeedRole.Memberships,
+                SubViews:
+                [
+                    new(MembershipsId, "Feed.ViewMembershipsIssued", AllowsCreate: false, FeedRole.Memberships, ViewId: ViewIssued),
+                    new(MembershipsId, "Feed.ViewMembershipPlans", AllowsCreate: false, FeedRole.MembershipPlans, ViewId: ViewPlans),
+                ]));
 
         // «Практики» — the practitioners whose disciplines the studio welcomes (#2543), replacing the
         // retired /admin/practitioners browse. HOST ONLY, like «Повідомлення» and like the page it replaces:
@@ -378,7 +399,7 @@ public static class FeedGroupPolicy
     private static readonly string[] HostRankOrder =
     [
         ActualId, PaymentsId, ClientsId, SlotsId, StudioId, BookingsId, WaitlistId,
-        OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId,
+        OrdersId, ProductsId, MembershipsId, ContentId,
         // #5243 — inserted directly after «Сторінки», its nearest neighbour by subject (both a
         // document-with-status cell, page-canon §6), rather than appended at the back: a studio that
         // authors curricula reads this on the same occasion it reads its content pages.
@@ -413,7 +434,7 @@ public static class FeedGroupPolicy
     private static readonly string[] TeacherRankOrder =
     [
         ActualId, ScheduleId, NewStudentsId, SpacesId, PaymentsId, ClientsId, SlotsId,
-        BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, MembershipPlansId, ContentId,
+        BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, ContentId,
         // #5243 — same insertion, same reasoning as HostRankOrder above.
         LearningPathsId,
         // #5246 ranked «Навчання» here too; #6136 removes EnrollmentsId/DiscoverId from this list for the

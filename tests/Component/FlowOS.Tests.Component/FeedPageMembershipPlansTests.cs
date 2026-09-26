@@ -197,7 +197,51 @@ public sealed class FeedPageMembershipPlansTests : FlowOSTestContext
         public Guid? BookingId => null;
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(MembershipPlansOnlyFeedStore store)
+    // #6267 — the retired cell's link (the /admin/memberships/plans redirect used to write it) lands on
+    // «Абонементи» with its «Plans» sub-view open: the fold keeps the promise the old id made.
+    [Fact]
+    public void RetiredMembershipPlansLink_OpensTheMembershipsCell_OnItsPlansView()
+    {
+        var cut = RenderFeed(new FoldedMembershipsFeedStore([Item("8 visits a month")]),
+            $"/me/feed?group={FeedGroupPolicy.MembershipPlansId}");
+
+        cut.WaitForAssertion(() => Assert.Contains("8 visits a month", cut.Markup));
+        var views = cut.FindAll(".ftb-views .seg-item");
+        Assert.Equal(["Issued", "Plans"], views.Select(e => e.TextContent.Trim()));
+        Assert.Equal("true", views[1].GetAttribute("aria-checked"));
+        // The plan catalogue is timeless, so its plate carries no period key (§6a-subview).
+        Assert.Empty(cut.FindAll(".ftb-period-key"));
+        // Its own create trigger survives the fold (#6267 AC: the plan FORM, not the CreateMenu).
+        Assert.Contains("/admin/memberships/plans/new", cut.Markup);
+        // The address bar takes the cell's live name, not the alias.
+        var uri = Services.GetRequiredService<NavigationManager>().Uri;
+        Assert.Contains($"group={FeedGroupPolicy.MembershipsId}", uri);
+        Assert.Contains($"view={FeedGroupPolicy.ViewPlans}", uri);
+        Assert.DoesNotContain(FeedGroupPolicy.MembershipPlansId, uri);
+    }
+
+    // Switching back to the default view writes the cell with NO ?view= (a bare ?group= means the default),
+    // leaves the plans' rows behind, and — «Issued» being dated — brings the period key back.
+    [Fact]
+    public void SwitchingToTheIssuedView_RewritesTheUrl_AndBringsThePeriodKeyBack()
+    {
+        var cut = RenderFeed(new FoldedMembershipsFeedStore([Item("8 visits a month")]),
+            $"/me/feed?group={FeedGroupPolicy.MembershipsId}&view={FeedGroupPolicy.ViewPlans}");
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.Contains("8 visits a month", cut.Markup));
+
+        cut.FindAll(".ftb-views .seg-item")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("8 visits a month", cut.Markup));
+        Assert.Contains($"group={FeedGroupPolicy.MembershipsId}", nav.Uri);
+        Assert.DoesNotContain("view=", nav.Uri);
+        Assert.Single(cut.FindAll(".ftb-period-key"));
+        Assert.Equal("true", cut.FindAll(".ftb-views .seg-item")[0].GetAttribute("aria-checked"));
+    }
+
+    // A ?group=/?view= is supplied by navigating the NavigationManager (bUnit contract) — and only after
+    // every service is registered, because the first lookup seals the container.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(IActiveFeedStore store, string? url = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => store);
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -208,6 +252,9 @@ public sealed class FeedPageMembershipPlansTests : FlowOSTestContext
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
             new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
         ], "test"));
+
+        if (url is not null)
+            Services.GetRequiredService<NavigationManager>().NavigateTo(url);
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -232,6 +279,29 @@ public sealed class FeedPageMembershipPlansTests : FlowOSTestContext
                 new(FeedGroupPolicy.MembershipPlansId, "Feed.GroupMembershipPlans", AllowsCreate: false, FeedRole.MembershipPlans,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
             ]);
+    }
+
+    // «Абонементи» as the store folds it (§6a-subview): the cell is its default «Issued» view, with the plan
+    // catalogue as its second sub-view — same Id, its own Role and loader.
+    private sealed class FoldedMembershipsFeedStore(IReadOnlyList<MembershipPlanFeedItem> plans) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        {
+            FeedGroup issued = new(FeedGroupPolicy.MembershipsId, "Feed.ViewMembershipsIssued", AllowsCreate: false, FeedRole.Memberships,
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]), ViewId: FeedGroupPolicy.ViewIssued);
+            FeedGroup catalogue = new(FeedGroupPolicy.MembershipsId, "Feed.ViewMembershipPlans", AllowsCreate: false, FeedRole.MembershipPlans,
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. plans]), ViewId: FeedGroupPolicy.ViewPlans);
+            return Task.FromResult<IReadOnlyList<FeedGroup>>([
+                issued with { LabelKey = "Feed.GroupMemberships", ViewId = null, SubViews = [issued, catalogue] },
+            ]);
+        }
     }
 
     private sealed class NullFeedAssistProvider : IFeedAssistProvider

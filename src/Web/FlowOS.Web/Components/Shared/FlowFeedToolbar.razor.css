@@ -58,8 +58,50 @@
 
 .ftb-read-all:active { background: var(--paper-2); }
 
-/* The segments are the plate's only targets: 44px tall (the hit-area floor), inside the 48px plate. */
+/* The segments are 44px tall (the hit-area floor), inside the 48px plate. */
 .ftb ::deep .ftb-period .seg-item {
     min-height: 44px;
     min-width: 76px;
+}
+
+/* §6a-subview (#6267) — the sub-view axis takes the centre the period holds on a plain cell; two segments
+   at 88px span 107–283px at 390px, three at 76px span 81–309px. */
+.ftb ::deep .ftb-views .seg-item {
+    min-height: 44px;
+    min-width: 76px;
+}
+
+.ftb ::deep .ftb-views--two .seg-item {
+    min-width: 88px;
+}
+
+/* The collapsed period — a 44px key at the LEFT end, mirroring «Прочитати все» at the right, out of flow so
+   the centred axis never shifts (spans 12–56px at 390px). */
+.ftb-period-key {
+    position: absolute;
+    left: 12px;
+    top: 2px;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .ftb-period-key:hover { color: var(--sumi); background: var(--paper-2); }
+}
+
+.ftb-period-key[aria-expanded="true"],
+.ftb-period-key:active { color: var(--sumi); background: var(--paper-2); }
+
+.ftb-period-key:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
 }

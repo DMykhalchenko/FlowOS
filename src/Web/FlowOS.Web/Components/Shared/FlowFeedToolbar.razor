@@ -15,7 +15,30 @@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="ftb">
-    @if (HasTimelineAxis)
+    @if (HasSubViews)
+    {
+        @* §6a-subview (#6267) — ONE axis at a time. The sub-view axis holds the centre; the period collapses
+           into a 44px key at the left end and, opened, takes that same centre slot until a period is picked.
+           A timeless sub-view has no period at all, so no key. The plate's height never changes (#3332). *@
+        @if (HasTimelineAxis)
+        {
+            <button type="button" class="ftb-period-key" @onclick="TogglePeriod" aria-expanded="@(_periodOpen ? "true" : "false")"
+                    aria-label="@PeriodKeyLabel" title="@PeriodKeyLabel">
+                <FlowIcon Name="calendar" Size="20" />
+            </button>
+        }
+        @if (_periodOpen && HasTimelineAxis)
+        {
+            <FlowSegmented Items="_labels" ActiveIndex="@((int)Period)" ActiveIndexChanged="OnSegment"
+                           Class="ftb-period" AriaLabel="@Localizer["Feed.Period"]" />
+        }
+        else
+        {
+            <FlowSegmented Items="_viewLabels" ActiveIndex="@ActiveViewIndex" ActiveIndexChanged="OnView"
+                           Class="@(SubViews.Count == 2 ? "ftb-views ftb-views--two" : "ftb-views")" AriaLabel="@SubViewsLabel" />
+        }
+    }
+    else if (HasTimelineAxis)
     {
         <FlowSegmented Items="_labels" ActiveIndex="@((int)Period)" ActiveIndexChanged="OnSegment"
                        Class="ftb-period" AriaLabel="@Localizer["Feed.Period"]" />
@@ -43,11 +66,42 @@
     [Parameter] public int? UnreadCount { get; set; }
     [Parameter] public EventCallback OnMarkAllRead { get; set; }
 
+    // §6a-subview (#6267) — the active cell's sub-views, default first; fewer than two → no axis.
+    [Parameter] public IReadOnlyList<FeedSubViewTab> SubViews { get; set; } = [];
+    [Parameter] public string? ActiveSubView { get; set; }
+    [Parameter] public EventCallback<string> OnSubViewChanged { get; set; }
+    // The axis's accessible name — the cell's own name («Абонементи»); the segments name themselves.
+    [Parameter] public string? SubViewsLabel { get; set; }
+
     private string[] _labels = [];
+    private string[] _viewLabels = [];
+    private bool _periodOpen;
+    private string? _viewsOf;
+
+    private bool HasSubViews => SubViews.Count > 1;
+
+    private int ActiveViewIndex => Math.Max(0, SubViews.ToList().FindIndex(v => v.Id == ActiveSubView));
+
+    private string PeriodKeyLabel => Localizer["Feed.PeriodKey", _labels[(int)Period]];
 
     // Index order IS FeedPeriod's order — the enum is declared in on-screen segment order for this.
-    protected override void OnParametersSet() =>
+    protected override void OnParametersSet()
+    {
         _labels = [Localizer["Feed.PeriodToday"], Localizer["Feed.PeriodWeek"], Localizer["Feed.PeriodAll"]];
+        _viewLabels = [.. SubViews.Select(v => v.Label)];
+        // An open period key belongs to the cell it was opened on; another cell starts on its sub-view axis.
+        if (_viewsOf != SubViewsLabel)
+            _periodOpen = false;
+        _viewsOf = SubViewsLabel;
+    }
 
-    private Task OnSegment(int index) => OnPeriodChanged.InvokeAsync((FeedPeriod)index);
+    private async Task OnSegment(int index)
+    {
+        _periodOpen = false;
+        await OnPeriodChanged.InvokeAsync((FeedPeriod)index);
+    }
+
+    private void TogglePeriod() => _periodOpen = !_periodOpen;
+
+    private Task OnView(int index) => OnSubViewChanged.InvokeAsync(SubViews[index].Id);
 }

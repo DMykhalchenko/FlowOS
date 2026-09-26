@@ -44,8 +44,6 @@ public static class WorkspaceTileIcons
         [FeedGroupPolicy.OrdersId] = "<path d=\"M4 7h16l-1.5 11.5a1.6 1.6 0 01-1.6 1.4H7.1a1.6 1.6 0 01-1.6-1.4L4 7z\"/><path d=\"M8.5 7V5.5a3.5 3.5 0 017 0V7\"/>",
         [FeedGroupPolicy.ProductsId] = "<path d=\"M12 3l8 4.4v9.2L12 21l-8-4.4V7.4L12 3z\"/><path d=\"M4.4 7.6L12 12l7.6-4.4M12 12v9\"/>",
         [FeedGroupPolicy.MembershipsId] = "<rect x=\"3.5\" y=\"6.5\" width=\"17\" height=\"12\" rx=\"2\"/><path d=\"M3.5 10.5h17\"/><circle cx=\"7.5\" cy=\"14.5\" r=\"1\"/>",
-        // lucide: tag
-        [FeedGroupPolicy.MembershipPlansId] = "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>",
         // lucide: file-text
         [FeedGroupPolicy.ContentId] = "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>",
         // lucide: route — Teacher/Host-facing «Шляхи», right after «Сторінки» matching FeedGroupPolicy's

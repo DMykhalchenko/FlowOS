@@ -50,8 +50,11 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         // also inserted «Навчання» here — a teacher is always also a student underneath — but #6136
         // removed it (and «Досліджуй») from the Teacher/Host tile sets, owner ruling: those two are
         // now student-facet-only).
+        // #6267 folded «Види абонементів» into «Абонементи» as a sub-view (§6a-subview): 19 → 18, no tile.
         var hrefs = TileHrefs(cut);
-        Assert.Equal(19, hrefs.Count);
+        Assert.Equal(18, hrefs.Count);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
+        Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", hrefs);
@@ -70,8 +73,11 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         // «Навчання» here — a host is always also a student underneath — but #6136 removed it (and
         // «Досліджуй») from the Teacher/Host tile sets, owner ruling: those two are now
         // student-facet-only).
+        // #6267 folded «Види абонементів» into «Абонементи» as a sub-view (§6a-subview): 19 → 18, no tile.
         var hrefs = TileHrefs(cut);
-        Assert.Equal(19, hrefs.Count);
+        Assert.Equal(18, hrefs.Count);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
+        Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
         Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
@@ -155,8 +161,11 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         var rows = RowIds(Render(parameters));
 
-        Assert.Equal(19, rows.Sum(r => r.Length));
-        Assert.Contains(FeedGroupPolicy.MembershipPlansId, rows[1]);
+        // #6267 folded «Види абонементів» into «Абонементи» (§6a-subview): 19 → 18, and it is no cell at all
+        // now. «Навч. шляхи» is still an unnamed Host cell until #6270 moves it to Teacher only.
+        Assert.Equal(18, rows.Sum(r => r.Length));
+        Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
+        Assert.Contains(FeedGroupPolicy.LearningPathsId, rows[1]);
     }
 
     [Fact]
@@ -169,7 +178,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         Assert.Equal(FeedGroupPolicy.ScheduleId, rows[0][0]);
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
-        Assert.Equal(19, rows.Sum(r => r.Length));
+        Assert.Equal(18, rows.Sum(r => r.Length));
     }
 
     [Fact]
@@ -236,6 +245,35 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Null(clientsTile.QuerySelector(".ws-badge"));
     }
 
+    // #6275 — epic #6263's before/after GA4 baseline: every tile carries the active facet and its
+    // own tile id as data-track-click-* params, picked up by gtm-loader.js's click-delegation
+    // trigger (fires on every open, unlike the once-per-element data-track-event).
+    [Fact]
+    public void Student_TileCarriesTrackingAttributes_WithTheActiveFacetAndTileId()
+    {
+        var cut = Render(Student());
+
+        var favorites = cut.FindAll("a.ws-tile")
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.FavoritesId}");
+
+        Assert.Equal("workspace_tile_open", favorites.GetAttribute("data-track-click"));
+        Assert.Equal("student", favorites.GetAttribute("data-track-click-facet"));
+        Assert.Equal(FeedGroupPolicy.FavoritesId, favorites.GetAttribute("data-track-click-tile"));
+    }
+
+    [Fact]
+    public void Host_TileTrackingAttributeCarries_HostAsTheFacet()
+    {
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        var cut = Render(parameters);
+
+        var studio = cut.FindAll("a.ws-tile")
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.StudioId}");
+        Assert.Equal("host", studio.GetAttribute("data-track-click-facet"));
+    }
+
     [Fact]
     public void Teacher_RendersNoUpcomingWidget()
     {
@@ -284,7 +322,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         // The second run resolves Teacher (isStudent = false) and — never touching
         // Upcoming.GetAsync — completes synchronously: still only the one call recorded above.
-        cut.WaitForAssertion(() => Assert.Equal(19, TileHrefs(cut).Count), Liveness);
+        cut.WaitForAssertion(() => Assert.Equal(18, TileHrefs(cut).Count), Liveness);
         Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Equal(1, gated.CallCount);
 
@@ -293,7 +331,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         await cut.InvokeAsync(() => gated.Complete([Slot("Хатха")]));
 
         Assert.Empty(cut.FindAll("section.ws-up"));
-        Assert.Equal(19, TileHrefs(cut).Count);
+        Assert.Equal(18, TileHrefs(cut).Count);
     }
 
     private static DiscoverySlotFeedItemDto Slot(string title) => new(

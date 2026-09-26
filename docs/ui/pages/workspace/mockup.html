@@ -187,7 +187,8 @@ const LABEL = {
 };
 // #6264 — mirrors FeedGroupPolicy.GridRowsFor (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs): the
 // owner's sketch, rows top-down, consumer lenses last. Host's cells still awaiting a fold («Заняття»
-// → Студія #6269, «Черга» → Бронювання #6268, «Види абонементів» #6267) are left out here — the
+// → Студія #6269, «Черга» → Бронювання #6268) are left out here («Види абонементів» is no cell since
+// #6267 — the «Види» sub-view of «Абонементи») — the
 // mockup shows the target; the spec (Rows) says where they sit until their fold lands.
 const ROWS = {
   student: [['enrollments','discover','disciplines'], ['actual','favorites']],

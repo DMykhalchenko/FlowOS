@@ -4,7 +4,7 @@
 @inject NavigationManager Nav
 
 @* /admin/memberships/plans is not a screen (#3731) — same law as every other admin list (page-canon §6,
-   "one design, one experience"). The MembershipPlan catalog is a FEED CELL: «Види абонементів» in the Стрічка ring.
+   "one design, one experience"). The MembershipPlan catalog is the «Види» SUB-VIEW of the «Абонементи» feed cell (#6267; a sibling cell «Види абонементів» until then).
    This route survives only as a redirect. There is no retired screen to replace — the catalog (#3729) is
    new — so this is the first PR to build both the domain wiring's caller AND its cell at once.
 
@@ -25,6 +25,7 @@
      · «Новий вид абонемента»   → a group-level trigger on the cell → /admin/memberships/plans/new. *@
 
 @code {
+    // #6267 — the catalogue is the «Види» sub-view of «Абонементи» now (component-canon §6a-subview).
     protected override void OnInitialized() =>
-        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", replace: true);
+        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipsId}&view={FeedGroupPolicy.ViewPlans}", replace: true);
 }
