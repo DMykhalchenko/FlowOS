@@ -220,6 +220,15 @@ Primary chain:
 - Milestone: M7 - Acts & Proof of Participation
 - Notes: the ADR-0012 aggregate (`ActOccurrence`/`ParticipantPart`), superseding the pre-ADR-0012 shape TRC-006 documents (`AttendanceRecord`-only marking). `docs/architecture/domain/act-and-presence-blueprint.md` already carries this Trace ID (`docs/trace-map.md`); this row is what makes that reference real. Added alongside Feature #6124 (DEC-057), which is also the first thing to populate INV-ACT-001..003 — zero invariant rows existed for `ActOccurrence`/`ParticipantPart` before it.
 
+### TRC-INTEREST-001
+- Workflow: Student → practitioner session-interest request (a day/time, with no slot required), with notification delivery
+- Invariants: INV-REL-008 (application-enforced), INV-REL-009, INV-REL-010 (application-enforced)
+- Commands / Queries: RequestSessionInterestCommand, AcknowledgeSessionInterestCommand, DeclineSessionInterestCommand, WithdrawSessionInterestCommand, GetPractitionerOpenInterestRequestsQuery, GetStudentInterestRequestsQuery (all #6232)
+- Events: SessionInterestRequested, SessionInterestAcknowledged, SessionInterestDeclined, SessionInterestWithdrawn, SessionInterestExpired
+- Test Focus: past/present window refused; self-request refused; each transition legal only from Open; Expire refused before the window arrives; `PlatformScopeInvariantTests` sees the aggregate (no TenantId-typed member — the studio hint is a Guid reference); dedup and spam cap at the application layer (#6232)
+- Milestone: M5 - Practitioner Platform
+- Notes: Feature #6226. `SessionInterestRequest` is `IPlatformOwned`, shaped like `FollowEdge` rather than `WaitlistEntry`: no slot has to exist, and a practitioner may teach at several studios (DEC-031). The domain slice is #6231; persistence, commands/queries and delivery are #6232.
+
 ### TRC-INT-001
 - Workflow: Provider Adapter Boundary and Registry
 - Invariants: INV-INT-001, INV-INT-002, INV-X-001
