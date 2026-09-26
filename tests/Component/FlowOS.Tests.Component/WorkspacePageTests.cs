@@ -108,13 +108,27 @@ public sealed class WorkspacePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Student_WithUpcomingClasses_RendersOneFlowCardEach_UnderTheEyebrow()
+    public void Student_WithUpcomingClasses_RendersOneFlowCardEach()
     {
         var cut = Render(Student(Slot("Хатха"), Slot("Цигун")));
 
         var widget = cut.Find("section.ws-up");
         Assert.Equal(2, widget.QuerySelectorAll(".fc-card--clickable").Length);
         Assert.Empty(widget.QuerySelectorAll(".ws-up-empty"));
+    }
+
+    // #6351 — no drawn heading (the string survives only as the section's accessible name), and no row
+    // renders as the «зараз» focus: every standalone row at Depth 0 used to draw the same lit line.
+    [Fact]
+    public void Student_Upcoming_DrawsNoHeading_AndNoRowAsTheFocus()
+    {
+        var cut = Render(Student(Slot("Хатха"), Slot("Цигун")));
+
+        var widget = cut.Find("section.ws-up");
+        Assert.False(string.IsNullOrWhiteSpace(widget.GetAttribute("aria-label")));
+        Assert.Empty(widget.QuerySelectorAll("p:not(.ws-up-empty), h1, h2, h3"));
+        Assert.Equal(2, widget.QuerySelectorAll(".fc-card").Length);
+        Assert.Empty(widget.QuerySelectorAll(".fc-focus"));
     }
 
     [Fact]
@@ -200,13 +214,19 @@ public sealed class WorkspacePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Student_Rows_PutActualBottomLeft()
+    public void Student_Rows_AreOneLine_InTheOwnersOrder()
     {
-        var rows = RowIds(Render(Student()));
+        var cut = Render(Student());
+        var rows = RowIds(cut);
 
-        Assert.Equal(2, rows.Count);
-        Assert.Equal([FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.DisciplinesTileId], rows[0]);
-        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId], rows[1]);
+        // #6351 — Актуальне · Досліджуйте · Дисципліни · Навчання · Обране, on one line, «Актуальне»
+        // bottom-left. The line fits a phone only on the Student track the shell class switches on.
+        var row = Assert.Single(rows);
+        Assert.Equal(
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.DisciplinesTileId,
+             FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.FavoritesId],
+            row);
+        Assert.Single(cut.FindAll("div.ws-shell.ws-shell--student"));
     }
 
     [Theory]
@@ -227,6 +247,8 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll("div.ws-row a.ws-tile"));
         Assert.Empty(cut.FindAll(".ws-section-hdr"));
+        // #6351 — the narrower phone track is the Student's alone; Teacher and Host keep 74px/8px.
+        Assert.Equal(facet == AppFacet.Student, cut.FindAll(".ws-shell--student").Count == 1);
         Assert.Empty(cut.FindAll("[role=group]"));
     }
 

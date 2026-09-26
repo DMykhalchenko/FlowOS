@@ -59,7 +59,7 @@ internal sealed class WorkspaceUpcomingSource : IWorkspaceUpcomingSource
                 .GetAsync(now, now + Window, cancellationToken, disciplineFilter: profile.DisciplinePreferences, viewerTenantId: viewerTenantId)
                 .ConfigureAwait(false);
 
-            var upcoming = slots.Where(s => s.StartUtc >= now).OrderBy(s => s.StartUtc).Take(MaxItems).ToList();
+            var upcoming = NearestPerTeacher(slots.Where(s => s.StartUtc >= now), MaxItems);
             return await EnrichBookedCountsAsync(upcoming, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -69,6 +69,17 @@ internal sealed class WorkspaceUpcomingSource : IWorkspaceUpcomingSource
             return [];
         }
     }
+
+    // #6351 — one row per teacher: that teacher's soonest slot, then the cap. Deduping BEFORE the cap is
+    // what keeps a teacher with a weekly class from filling every row with the same class on different
+    // days and pushing a second teacher off the list. A slot with no named instructor has no teacher to
+    // repeat, so it keys on itself and is never merged.
+    internal static IReadOnlyList<DiscoverySlotFeedItemDto> NearestPerTeacher(
+        IEnumerable<DiscoverySlotFeedItemDto> slots, int max) =>
+        [.. slots
+            .OrderBy(s => s.StartUtc)
+            .DistinctBy(s => s.InstructorActorId ?? s.SlotId)
+            .Take(max)];
 
     // #5794 — same shape as DefaultActiveFeedStore.EnrichBookedCountsAsync: DiscoveryFeedSource itself
     // carries no booking read (ADR-0014 — it stays a pure slot-discovery join), so this widget was

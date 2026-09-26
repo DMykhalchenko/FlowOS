@@ -160,7 +160,8 @@ internal sealed class DiscoveryFeedSource
                     instructorElement,
                     avatarRef,
                     FeedSlotMapper.Place(s.HallId, hallNames, city),
-                    isGuest);
+                    isGuest,
+                    InstructorActorId: s.InstructorActorId);
             })
             .ToList();
     }
@@ -188,7 +189,10 @@ public sealed record DiscoverySlotFeedItemDto(
     // #5794 — batch-filled by WorkspaceUpcomingSource after this source returns (same shape as
     // DefaultActiveFeedStore.EnrichBookedCountsAsync); every other caller of DiscoveryFeedSource leaves
     // this null and FlowCard falls back to the total-only "N місць" reading.
-    int? CapacityBooked = null) : IEventFeedItem
+    int? CapacityBooked = null,
+    // #6351 — who teaches the slot, so WorkspaceUpcomingSource can keep one row per teacher. Null when
+    // the slot names no instructor.
+    Guid? InstructorActorId = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

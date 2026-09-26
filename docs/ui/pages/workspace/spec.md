@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — SHELL-tier, sibling of [`../me/feed/spec.md`](../me/feed/spec.md) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
-| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189) |
+| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189); Student: one upcoming row per teacher, no heading, five tiles on one line (#6351) |
 
 ## What this is
 
@@ -125,9 +125,15 @@ Teacher rows stay interim until #6298 finalises them after #6293–#6296:
 
 | Row | Teacher | Student |
 |---|---|---|
-| 1 | Розклад · Простори · Бронювання · Навч. плани | Навчання · Досліджуйте · Дисципліни |
+| 1 | Розклад · Простори · Бронювання · Навч. плани | — |
 | 2 | Учні · Запити · Оплати · Оренда залів (+ «Досягнення», unnamed — see below) | — |
-| last | Актуальне · Обране · Сторінки | Актуальне · Обране |
+| last | Актуальне · Обране · Сторінки | Актуальне · Досліджуйте · Дисципліни · Навчання · Обране |
+
+**#6351 — the Student grid is ONE row** (owner ruling 2026-09-26). Five tiles on two rows (3 + 2) read
+as a half-filled screen. The Student grid is now one line in the owner's order, **Актуальне · Досліджуйте ·
+Дисципліни · Навчання · Обране**. «Актуальне» stays bottom-left, next to the dock. The row fits on a phone
+only because the Student facet gets a narrower track there (*Layout* → *Student phone track*). The
+general rule that a row wraps inside itself still holds; the Student row simply no longer needs to wrap.
 
 **#6299 — «Клієнти», «Абонементи», «Товари» and «Замовлення» are Host-only.** The owner ruled them
 studio business, not a teacher's job (#6273). In production a Teacher facet only ever bound them for
@@ -342,7 +348,7 @@ so the grid is a second projection of the same destination set, not a competing 
 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
-| Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 2 |
+| Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 1 (5 columns on a phone, #6351) |
 | Teacher | `TeacherRankOrder` (12 as of #6299 — includes «Учні»/`NewStudentsId`, restored by #4953; «Досягнення» is Pro-gated, so a non-Pro studio owner sees 11 — measured live on `s7.host` wearing Teacher) | — | 12 | 3 |
 | Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
 
@@ -404,7 +410,8 @@ grid cannot answer because every tile is a *door*, not content.
   extra uses). Teacher and Host are not sparse — their grids fill the field — and a
   discipline-filtered discovery list means nothing for a facet that has no student disciplines.
 - **Where.** The **top** of the content field, above the bottom-anchored grid, at the **grid's own
-  width** (320 / 476 / 648px) so the two blocks share one left edge. This is the space the
+  width** (320 / 476 / 648px; 341px for the Student phone track, #6351) so the two blocks share one
+  left edge. This is the space the
   bottom-anchoring already leaves free (*Layout* below: the per-facet difference moves to the top
   edge) — the widget occupies exactly that edge and nothing else moves. On a viewport too short for
   both, the grid's `margin-top: auto` resolves to 0 and the page scrolls top-down: widget, then grid.
@@ -422,21 +429,44 @@ grid cannot answer because every tile is a *door*, not content.
   widget and `.ws-grid` (the two share the formula, so both get the bound). Below the floor, this
   degrades to the block shrinking to the viewport and the eyebrow/labels wrapping onto an extra line —
   ordinary text reflow, not a redesign.
-- **What.** An eyebrow (`Workspace.UpcomingEyebrow` — «Найближче за вашими дисциплінами»), then **at
-  most 3** upcoming classes in the next **14 days**, soonest first. The source is the same query
+- **What.** **At most 3** upcoming classes in the next **14 days**, soonest first, and **at most one
+  per teacher** (#6351, below). The source is the same query
   Discover-by-slot uses — `GetPublicOpenSlotsQuery` with the student's `DisciplinePreferences` as the
   HARD filter (page-canon §6c A, #2500), via `DiscoveryFeedSource`.
+- **One row per teacher (#6351, owner ruling 2026-09-26).** Staging showed one teacher's weekly class
+  as three identical rows on three different days: the same eyebrow, avatar, title and place, so the
+  three rows read as one row printed three times. The widget now keeps only **each teacher's nearest
+  matching class**, then applies the cap of 3. So one teacher is one row, and three rows are three
+  teachers. The key is the slot's `InstructorActorId`. A slot with no named instructor has no teacher
+  to repeat, so it is never merged with another slot. The dedupe runs **before** the cap, so a busy
+  teacher cannot push a second teacher off the list. The window and the discipline filter are
+  unchanged. Source: `WorkspaceUpcomingSource.NearestPerTeacher`.
+- **No heading (#6351, owner ruling 2026-09-26).** The block has **no eyebrow and no heading**. The
+  old eyebrow («Найближче за вашими дисциплінами», 13px serif in `--sumi-2`) was the only heading on
+  the screen and was too small to read. The owner chose to remove it rather than enlarge it: each row
+  already carries the class, the teacher, the time and the place, so a caption adds nothing a row does
+  not already say. The string stays as the `<section>`'s `aria-label`, so a screen reader still hears
+  what the block is. It is no longer drawn.
 - **Row.** `FlowCard` — the live event row (component-canon §6), already used standalone outside the
   feed drum by `FlowCalendar`. Not `ProfileEventRow`: that row is **static by its own spec** («a
   record, not a next-move»), and an upcoming class is precisely a next-move. Tapping a row opens
   `/me/event/{slotId}`, the event detail deep-link.
+- **No lit line under every row (#6351).** A standalone `FlowCard` with no `Depth` renders as the
+  «зараз» focus (`fc-focus`), which draws a full-width 2px `--take` line with a glow. With every row at
+  Depth 0, every row claimed to be «зараз», so three rows showed three identical bright rules. That is
+  decoration, not information, and it breaks §0, where emphasis must mean something. The widget renders
+  its rows `BeltManaged`, which emits no depth or focus class, so each row keeps only the quiet `--line`
+  hairline every row carries. The row's `--fd-row` view-timeline is unresolved outside the feed belt,
+  so the belt animation does not apply here (see the `FlowCard.razor.css` belt-path note). The one
+  accent left is the hover and press line (`.fc-card--clickable:hover/:active::after`). It carries
+  meaning, because it marks the row under the pointer or finger.
 - **Guest marker.** The row is `FlowCard`, so it inherits `IEventFeedItem.IsGuestInstructor` from
   `DiscoveryFeedSource` — but per DEC-131 (#5740) the eyebrow's `" · гість"` append is suppressed
   when the slot's tenant equals the viewer's own operating tenant (`FlowClaimTypes.TenantIdSnakeCase`,
   already resolved into `TenantId? tenantId` on this page). A host viewing their own upcoming class
   must never read it as a guest class at a studio they run.
-- **Empty.** When nothing matches — or the student has chosen **no** disciplines — the eyebrow stays
-  and one quiet line says so: `Workspace.UpcomingEmpty` — «Ми в пошуку відповідних подій за обраними
+- **Empty.** When nothing matches — or the student has chosen **no** disciplines — one quiet line
+  says so (it needs no heading above it, #6351): `Workspace.UpcomingEmpty` — «Ми в пошуку відповідних подій за обраними
   дисциплінами.» (owner's wording). The no-disciplines case must **not** reach the query: an empty
   filter there means *unfiltered* (it backs the followed cells too), which would show every class on
   the platform under a heading that promises the student's own.
@@ -445,6 +475,10 @@ grid cannot answer because every tile is a *door*, not content.
 - **Error.** Degrades to the empty line and logs; a launcher must not fail because a preview did.
 - **Not added:** a «see all» link (Досліджуй is now person-projected, #2519, so it is not "more of
   this list"; the tile is one row below), counts, a per-discipline split, and any Teacher/Host variant.
+- **Next for this space: learning plans and achievements.** The owner asked to use the space that
+  #6351 frees to show the student's plan progress and/or recent achievements. That depends on #6305
+  (teacher-authored plans) and #6274 (gamification linked to plans), so it is its own Feature, #6353,
+  and nothing is built here ahead of its data.
 
 ## Layout
 
@@ -476,6 +510,35 @@ computed; where a figure appears it is a rendered measurement at the stated view
   "widening the grid on desktop is open follow-up" question the previous revision left open, and it
   does mean the desktop no longer holds the 4-per-row phone rhythm the original reference named —
   a deliberate trade, not an oversight.
+- **Student phone track: 5 columns of 65px, 4px gap (#6351, owner ruling 2026-09-26).** The Student
+  grid is one row of five (*Rows*), and five tiles do not fit a phone on the standard track:
+  5·74 + 4·8 = **402px**, which is wider than a 390px screen before any padding. Below 600px the
+  Student facet alone therefore uses a **65px** track with a **4px** column gap, giving
+  5·65 + 4·4 = **341px**.
+  - **Why 65 and not the 66 first ruled.** The owner approved 66px (5·66 + 4·4 = 346px). Measured
+    live at 375px, the canon's documented floor, `.flow-content`'s 16px side padding leaves **343px**,
+    so a 346px row did not fit: the width floor (`min(…, 100%)`) shrank it to 343px and the fifth tile
+    wrapped onto a second line. 65px is the widest track that holds one line at 375px, with 2px to
+    spare.
+  - **The tile does not change.** It stays 54×54, per the law above. Only the track around it narrows,
+    so the gap between squircles is 11px + 4px = 15px instead of 20px + 8px = 28px.
+  - **The label box is the track plus the gap (69px), not the track.** Measured live in the app's
+    font (Zen Kaku Gothic New, 11px), the longest Student label, «Досліджуйте», is **67.8px** wide. It
+    is one unbreakable word, so it cannot wrap, and a 65px label box clipped it to «Досліджуйт» (the
+    2-line clamp's `overflow: hidden` clips sideways as well). The Student label box therefore spans
+    the track plus the 4px gap, centred on the tile, so the word overhangs into the gap between
+    columns instead of being cut. Its neighbour «Дисципліни» is **60.9px**, so the two words sit about
+    4.6px apart. That is legible, but it is the limit. A longer Student label or translation needs
+    this rule revisited, not a smaller font. Before the web font loads, a wider fallback font can
+    still clip a label. That was seen on a cold headless run, and it applies to every facet's grid,
+    not only this one.
+  - **Scope.** Student only, and phones only. At ≥600px the Student grid returns to the standard
+    74px/8px track with 6 or 8 columns, so its five tiles already sit on one line. Teacher and Host keep
+    74px/8px everywhere. The upcoming widget shares the grid's width formula, so it follows the grid to
+    341px.
+  - **Rejected.** A 74px track with no gap (370px) does not fit 375px once the page has side padding.
+    A horizontal strip would hide the fifth tile off the edge, which defeats the point of the grid,
+    where every destination is visible at once.
 - **The grid is anchored to the BOTTOM of the content field; its rows read top-down (#6264).** The
   block sits on the dock edge (`margin-top: auto`), and inside it the rows run top to bottom in the
   order *Rows* above gives, each a left-aligned wrap line of its own. Until #6264 the grid filled

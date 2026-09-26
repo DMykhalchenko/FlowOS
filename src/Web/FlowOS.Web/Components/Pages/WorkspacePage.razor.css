@@ -10,9 +10,38 @@
    --dock-fade-h, and this page reserved it a SECOND time until #5387 — which floated the
    grid roughly a band-height above the band it was already clear of. */
 .ws-shell {
+    --ws-track: 74px;
+    --ws-gap: 8px;
     display: flex;
     flex-direction: column;
     min-height: 100%;
+}
+
+/* #6351 — the Student grid is ONE row of five (spec.md → Rows). On the standard track that is
+   5·74 + 4·8 = 402px, wider than a 390px phone, so below 600px the Student facet alone narrows the
+   TRACK (never the 54px tile) and the gap: 5·65 + 4·4 = 341px. The 375px floor leaves 343px inside
+   .flow-content's 16px padding — measured: 66px (346) wrapped the fifth tile onto a second line there.
+   From 600px the standard 6/8-column track already holds five tiles on one line. .ws-up shares the
+   width formula, so it follows to 341px. */
+@media (max-width: 599.98px) {
+    .ws-shell--student {
+        --ws-track: 65px;
+        --ws-gap: 4px;
+    }
+
+    .ws-shell--student .ws-grid,
+    .ws-shell--student .ws-up {
+        --ws-cols: 5;
+    }
+
+    /* «Досліджуйте» renders 67.8px wide (measured) — one unbreakable word wider than the 65px track, so
+       the label's overflow:hidden (the 2-line clamp below) cut it to «Досліджуйт». The label box takes
+       the track plus the gap (69px), centred by .ws-tile's align-items, so the word overhangs into the
+       gap between columns instead of being clipped. The widest neighbour, «Дисципліни», is 60.9px, so
+       the two words still sit ~4.6px apart. */
+    .ws-shell--student .ws-lbl {
+        width: calc(100% + var(--ws-gap));
+    }
 }
 
 /* Bottom-anchored, rows read top-down (spec.md → Layout and Rows, #5387/#6264).
@@ -32,7 +61,7 @@
        column-count formula can exceed the available viewport, and being clipped by an ancestor's
        overflow:hidden rather than shrinking. Bounding it costs nothing at any supported width (it
        never wins there) and lets a narrower device wrap/shrink instead of losing content silently. */
-    width: min(calc(var(--ws-cols) * 74px + (var(--ws-cols) - 1) * 8px), 100%);
+    width: min(calc(var(--ws-cols) * var(--ws-track) + (var(--ws-cols) - 1) * var(--ws-gap)), 100%);
     margin: auto auto 0;
 }
 
@@ -50,7 +79,7 @@
     flex-wrap: wrap;
     justify-content: flex-start;
     align-items: flex-start;
-    column-gap: 8px;
+    column-gap: var(--ws-gap);
     row-gap: 44px;
 }
 
@@ -72,8 +101,8 @@
     flex-direction: column;
     align-items: center;
     gap: 5px;
-    width: 74px;
-    flex: 0 0 74px;
+    width: var(--ws-track);
+    flex: 0 0 var(--ws-track);
     text-decoration: none;
     color: inherit;
 }
@@ -168,13 +197,13 @@
 /* Student upcoming widget (spec.md → Upcoming widget, #5605). Same width formula as .ws-grid so
    both blocks share one left edge; the grid's own `margin-top: auto` keeps it bottom-anchored
    below, and resolves to 0 on a short viewport so the page simply scrolls widget-then-grid.
-   Rows are FlowCard; the eyebrow and the empty line reuse the profile-list treatment
-   (Profile.razor.css .pf-list-eb / .pf-list-empty). */
+   Rows are FlowCard; the empty line reuses the profile-list treatment (Profile.razor.css
+   .pf-list-empty). No drawn heading since #6351. */
 .ws-up {
     --ws-cols: 4;
     /* min(...,100%) — width floor (#6339), same reasoning as .ws-grid above: the two share this
        formula so both get the bound. */
-    width: min(calc(var(--ws-cols) * 74px + (var(--ws-cols) - 1) * 8px), 100%);
+    width: min(calc(var(--ws-cols) * var(--ws-track) + (var(--ws-cols) - 1) * var(--ws-gap)), 100%);
     margin: 0 auto 24px;
 }
 
@@ -188,13 +217,6 @@
     .ws-up {
         --ws-cols: 8;
     }
-}
-
-.ws-up-eb {
-    font-family: var(--serif);
-    font-size: 13px;
-    color: var(--sumi-2);
-    margin: 12px 4px 4px;
 }
 
 .ws-up-empty {

@@ -15,6 +15,8 @@
      Nav-dock: Робочий простір replaces Стрічка as the home key (owner correction — Workspace exists BECAUSE
      the ring doesn't page well at 16-19 cells, so keeping both defeats the point).
      Student upcoming widget (#5605): top of the field, grid width, ≤3 FlowCard rows or one empty line.
+     #6351: at most one row per teacher, no heading, a quiet hairline under each row (no lit line);
+     the Student grid is ONE row of five on a 65px/4px phone track (spec.md → Layout).
      Icons (#5381): 13 of 21 glyphs are verbatim Lucide (lucide.dev, MIT) path data, re-stroked to
      1.6px — see ICONS below for per-glyph source comments.
      Rows (#6264, owner sketch 2026-09-25 — «без груп и линий»): no section headers, no hairlines,
@@ -65,13 +67,16 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
    narrower-than-assumed viewport shrinks/wraps instead of clipping past the edge. */
 .grid,.up{
   display:flex;flex-direction:column;row-gap:44px;
-  width:min(calc(var(--cols) * 74px + (var(--cols) - 1) * 8px), 100%);
+  width:min(calc(var(--cols) * var(--track) + (var(--cols) - 1) * var(--gap)), 100%);
   margin:0 auto;
 }
+.stage{--track:74px;--gap:8px}
+/* #6351 — Student, phone only: five tiles on one line. 5·65 + 4·4 = 341px (fits 375 − 2·16); the tile stays 54px. */
+@media (max-width:599.98px){ .stage[data-role="student"]{--cols:5;--track:65px;--gap:4px} .stage[data-role="student"] .lbl{width:calc(100% + var(--gap))} }
 /* #6264 — one explicit row per line of the owner's sketch, read top-down; no header, no hairline
    between rows. A row longer than --cols wraps inside itself before the next row starts. */
-.grid .row{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:8px;row-gap:44px;}
-.grid .tile{width:74px;flex:0 0 74px;}
+.grid .row{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:var(--gap);row-gap:44px;}
+.grid .tile{width:var(--track);flex:0 0 var(--track);}
 .tile{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;padding:0;font:inherit;cursor:pointer;color:inherit;}
 @media (hover:hover){ .tile:hover .sq{box-shadow:inset 0 0 0 1px var(--sumi-3);} }
 .tile:active .sq{background:var(--paper-1);box-shadow:none;}
@@ -108,7 +113,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 
 .up-when{font:600 12px var(--num);color:var(--sumi-2);text-align:right;white-space:pre-line}
-.up-eb{font-family:var(--serif);font-size:13px;color:var(--sumi-2);margin:12px 4px 4px}
+/* #6351 — no heading; each row keeps only the quiet hairline (no lit «зараз» line on every row). */
+.up{row-gap:0}
+.up-row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
 .up-empty{color:var(--sumi-3);font-size:var(--text-sm);padding:8px 4px 16px;margin:0}
 .stage{justify-content:flex-start}
 .stage .grid{margin-top:auto}
@@ -196,7 +203,7 @@ const LABEL = {
 // sub-view of its new parent (component-canon §6a-subview) — so the mockup shows the target and it
 // is also the live state.
 const ROWS = {
-  student: [['enrollments','discover','disciplines'], ['actual','favorites']],
+  student: [['actual','discover','disciplines','enrollments','favorites']], // #6351 — one line
   teacher: [['schedule','spaces','bookings','learning-paths'],
             ['new-students','requests','payments','leased-halls'],
             ['actual','favorites','content']],
@@ -231,7 +238,7 @@ function render(role){
     `${total} напрямів · ${rows.length} ряди за ескізом @ ${cols}/ряд · читаються згори вниз`;
 }
 
-// #5605 — Student-only upcoming widget: ≤3 classes, next 14 days, the student's disciplines as a
+// #5605 — Student-only upcoming widget: ≤3 classes, one per teacher (#6351), next 14 days, the student's disciplines as a
 // HARD filter (GetPublicOpenSlotsQuery). Illustrative rows only.
 const UPCOMING = [
   {i:'О', ctx:'Йога · Студія «Сінтез» — Київ', title:'Олена Коваль', det:'Хатха для початківців', when:'сьогодні\n19:00'},
@@ -243,12 +250,13 @@ function renderUp(role){
   if(role!=='student'){up.hidden=true;up.innerHTML='';return;}
   up.hidden=false;
   const empty=document.getElementById('upEmpty').checked;
-  up.innerHTML='<p class="up-eb">Найближче за вашими дисциплінами</p>' + (empty
+  up.innerHTML=(empty
     ? '<p class="up-empty">Ми в пошуку відповідних подій за обраними дисциплінами.</p>'
     : UPCOMING.map(u=>`<div class="up-row" role="button" tabindex="0"><span class="up-av">${u.i}</span><div class="up-body"><div class="up-ctx">${u.ctx}</div><div class="up-title">${u.title}</div><div class="up-det">${u.det}</div></div><span class="up-when">${u.when}</span></div>`).join(''));
 }
 function setRole(r){
   document.querySelectorAll('.roletabs button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.role===r));
+  document.querySelector('.stage').dataset.role=r;
   render(r);
   renderUp(r);
 }
