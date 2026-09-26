@@ -16,7 +16,7 @@
      the ring doesn't page well at 16-19 cells, so keeping both defeats the point).
      Student upcoming widget (#5605): top of the field, grid width, ≤3 FlowCard rows or one empty line.
      #6351: at most one row per teacher, no heading, a quiet hairline under each row (no lit line);
-     the Student grid is ONE row of five on a 65px/4px phone track (spec.md → Layout).
+     the Student tiles are ONE sequence, filled left to right on the unchanged grid (4 + 1 on a phone).
      Icons (#5381): 13 of 21 glyphs are verbatim Lucide (lucide.dev, MIT) path data, re-stroked to
      1.6px — see ICONS below for per-glyph source comments.
      Rows (#6264, owner sketch 2026-09-25 — «без груп и линий»): no section headers, no hairlines,
@@ -67,16 +67,14 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
    narrower-than-assumed viewport shrinks/wraps instead of clipping past the edge. */
 .grid,.up{
   display:flex;flex-direction:column;row-gap:44px;
-  width:min(calc(var(--cols) * var(--track) + (var(--cols) - 1) * var(--gap)), 100%);
+  width:min(calc(var(--cols) * 74px + (var(--cols) - 1) * 8px), 100%);
   margin:0 auto;
 }
-.stage{--track:74px;--gap:8px}
-/* #6351 — Student, phone only: five tiles on one line. 5·65 + 4·4 = 341px (fits 375 − 2·16); the tile stays 54px. */
-@media (max-width:599.98px){ .stage[data-role="student"]{--cols:5;--track:65px;--gap:4px} .stage[data-role="student"] .lbl{width:calc(100% + var(--gap))} }
+
 /* #6264 — one explicit row per line of the owner's sketch, read top-down; no header, no hairline
    between rows. A row longer than --cols wraps inside itself before the next row starts. */
-.grid .row{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:var(--gap);row-gap:44px;}
-.grid .tile{width:var(--track);flex:0 0 var(--track);}
+.grid .row{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:8px;row-gap:44px;}
+.grid .tile{width:74px;flex:0 0 74px;}
 .tile{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;padding:0;font:inherit;cursor:pointer;color:inherit;}
 @media (hover:hover){ .tile:hover .sq{box-shadow:inset 0 0 0 1px var(--sumi-3);} }
 .tile:active .sq{background:var(--paper-1);box-shadow:none;}
@@ -203,7 +201,7 @@ const LABEL = {
 // sub-view of its new parent (component-canon §6a-subview) — so the mockup shows the target and it
 // is also the live state.
 const ROWS = {
-  student: [['actual','discover','disciplines','enrollments','favorites']], // #6351 — one line
+  student: [['actual','discover','disciplines','enrollments','favorites']], // #6351 — one sequence, wraps 4 + 1 on a phone
   teacher: [['schedule','spaces','bookings','learning-paths'],
             ['new-students','requests','payments','leased-halls'],
             ['actual','favorites','content']],
@@ -256,7 +254,6 @@ function renderUp(role){
 }
 function setRole(r){
   document.querySelectorAll('.roletabs button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.role===r));
-  document.querySelector('.stage').dataset.role=r;
   render(r);
   renderUp(r);
 }

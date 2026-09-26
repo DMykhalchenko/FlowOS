@@ -214,19 +214,18 @@ public sealed class WorkspacePageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Student_Rows_AreOneLine_InTheOwnersOrder()
+    public void Student_Tiles_AreOneSequence_InTheOwnersOrder()
     {
         var cut = Render(Student());
         var rows = RowIds(cut);
 
-        // #6351 — Актуальне · Досліджуйте · Дисципліни · Навчання · Обране, on one line, «Актуальне»
-        // bottom-left. The line fits a phone only on the Student track the shell class switches on.
+        // #6351 — Актуальне · Досліджуйте · Дисципліни · Навчання · Обране as ONE sequence, filled left to
+        // right on the unchanged grid (4 + 1 on a phone, one line from 600px — the wrap is CSS, not rows).
         var row = Assert.Single(rows);
         Assert.Equal(
             [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.DisciplinesTileId,
              FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.FavoritesId],
             row);
-        Assert.Single(cut.FindAll("div.ws-shell.ws-shell--student"));
     }
 
     [Theory]
@@ -247,8 +246,6 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll("div.ws-row a.ws-tile"));
         Assert.Empty(cut.FindAll(".ws-section-hdr"));
-        // #6351 — the narrower phone track is the Student's alone; Teacher and Host keep 74px/8px.
-        Assert.Equal(facet == AppFacet.Student, cut.FindAll(".ws-shell--student").Count == 1);
         Assert.Empty(cut.FindAll("[role=group]"));
     }
 

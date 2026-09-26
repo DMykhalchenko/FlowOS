@@ -554,8 +554,8 @@ public static class FeedGroupPolicy
         [ActualId, FavoritesId, ContentId],
     ];
 
-    // #6351 — one line in the owner's order; «Актуальне» stays bottom-left, next to the dock. It fits a
-    // phone only on the Student track (WorkspacePage.razor.css, spec.md → Layout).
+    // #6351 — one sequence in the owner's order, filled left to right on the unchanged grid: 4 + 1 on a
+    // phone, one line from 600px.
     private static readonly string[][] StudentGridRows =
     [
         [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId, FavoritesId],

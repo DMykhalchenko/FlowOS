@@ -26,7 +26,7 @@
 @* No page header (spec.md → Layout, #5387): a home screen does not caption itself, and the dock key
    naming this surface is already lit while the actor stands on it. Workspace.Eyebrow/Workspace.Title
    were removed from PublicResource with it; Workspace.PageTitle stays — that one is the browser tab. *@
-<div class="@(_isStudent ? "ws-shell ws-shell--student" : "ws-shell")">
+<div class="ws-shell">
     @* Student-only upcoming widget (spec.md → Upcoming widget, #5605): the top of the field the
        bottom-anchored grid leaves free, at the grid's own width. Nothing renders until the read
        returns — the grid is anchored to the bottom, so content arriving above it shifts nothing. *@
@@ -101,8 +101,6 @@
     private IReadOnlyList<Tile> _tiles = [];
     private IReadOnlyList<IReadOnlyList<Tile>> _rows = [];
     private string _activeFacetName = "student";
-    // #6351 — the Student grid is one row of five, which fits a phone only on its own narrower track.
-    private bool _isStudent;
     // null = not loaded, or not the Student facet — the widget renders nothing.
     private IReadOnlyList<IEventFeedItem>? _upcoming;
 
@@ -204,7 +202,6 @@
         _rows = [.. FeedGroupPolicy.GridRowsFor([.. tiles.Select(t => t.IconId)], roles)
             .Select(row => (IReadOnlyList<Tile>)[.. row.Select(id => byId[id])])];
         _upcoming = upcoming;
-        _isStudent = isStudent;
         _activeFacetName = activeFacetName;
     }
 

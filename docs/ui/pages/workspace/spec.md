@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — SHELL-tier, sibling of [`../me/feed/spec.md`](../me/feed/spec.md) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
-| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189); Student: one upcoming row per teacher, no heading, five tiles on one line (#6351) |
+| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189); Student: one upcoming row per teacher, no heading, tiles as one sequence (#6351) |
 
 ## What this is
 
@@ -129,11 +129,17 @@ Teacher rows stay interim until #6298 finalises them after #6293–#6296:
 | 2 | Учні · Запити · Оплати · Оренда залів (+ «Досягнення», unnamed — see below) | — |
 | last | Актуальне · Обране · Сторінки | Актуальне · Досліджуйте · Дисципліни · Навчання · Обране |
 
-**#6351 — the Student grid is ONE row** (owner ruling 2026-09-26). Five tiles on two rows (3 + 2) read
-as a half-filled screen. The Student grid is now one line in the owner's order, **Актуальне · Досліджуйте ·
-Дисципліни · Навчання · Обране**. «Актуальне» stays bottom-left, next to the dock. The row fits on a phone
-only because the Student facet gets a narrower track there (*Layout* → *Student phone track*). The
-general rule that a row wraps inside itself still holds; the Student row simply no longer needs to wrap.
+**#6351 — the Student tiles are ONE sequence** (owner ruling 2026-09-26). The Student grid is a
+single row in the owner's order, **Актуальне · Досліджуйте · Дисципліни · Навчання · Обране**, filled
+left to right. **The grid geometry does not change** (owner ruling 2026-09-26): the row wraps inside
+itself on the normal grid, so a 4-column phone shows **4 + 1** (Обране alone on the second line), and
+the 6- and 8-column widths show all five on one line. A one-line phone row was considered and rejected
+by the owner: five tiles need 5·74 + 4·8 = 402px on the standard track, and making them fit would
+have meant a Student-only narrower track, which changes the ratified *Layout*. One consequence is
+stated rather than hidden: on a phone the second line holds only «Обране», so «Актуальне» sits
+**top-left**, not bottom-left next to the dock as *Why the consumer row is last* below describes for
+the other facets. The owner's order puts «Актуальне» first; the bottom-left promise holds for the
+Student facet only from 600px, where the sequence is one line.
 
 **#6299 — «Клієнти», «Абонементи», «Товари» and «Замовлення» are Host-only.** The owner ruled them
 studio business, not a teacher's job (#6273). In production a Teacher facet only ever bound them for
@@ -348,7 +354,7 @@ so the grid is a second projection of the same destination set, not a competing 
 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
-| Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 1 (5 columns on a phone, #6351) |
+| Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 1 row, wrapping 4 + 1 (#6351) |
 | Teacher | `TeacherRankOrder` (12 as of #6299 — includes «Учні»/`NewStudentsId`, restored by #4953; «Досягнення» is Pro-gated, so a non-Pro studio owner sees 11 — measured live on `s7.host` wearing Teacher) | — | 12 | 3 |
 | Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
 
@@ -410,8 +416,7 @@ grid cannot answer because every tile is a *door*, not content.
   extra uses). Teacher and Host are not sparse — their grids fill the field — and a
   discipline-filtered discovery list means nothing for a facet that has no student disciplines.
 - **Where.** The **top** of the content field, above the bottom-anchored grid, at the **grid's own
-  width** (320 / 476 / 648px; 341px for the Student phone track, #6351) so the two blocks share one
-  left edge. This is the space the
+  width** (320 / 476 / 648px) so the two blocks share one left edge. This is the space the
   bottom-anchoring already leaves free (*Layout* below: the per-facet difference moves to the top
   edge) — the widget occupies exactly that edge and nothing else moves. On a viewport too short for
   both, the grid's `margin-top: auto` resolves to 0 and the page scrolls top-down: widget, then grid.
@@ -475,10 +480,10 @@ grid cannot answer because every tile is a *door*, not content.
 - **Error.** Degrades to the empty line and logs; a launcher must not fail because a preview did.
 - **Not added:** a «see all» link (Досліджуй is now person-projected, #2519, so it is not "more of
   this list"; the tile is one row below), counts, a per-discipline split, and any Teacher/Host variant.
-- **Next for this space: learning plans and achievements.** The owner asked to use the space that
-  #6351 frees to show the student's plan progress and/or recent achievements. That depends on #6305
-  (teacher-authored plans) and #6274 (gamification linked to plans), so it is its own Feature, #6353,
-  and nothing is built here ahead of its data.
+- **Future work, not this widget: learning plans and achievements.** Showing the student's plan
+  progress or recent achievements on the workspace is planned for later (owner, 2026-09-26). It
+  depends on #6305 (teacher-authored plans) and #6274 (gamification linked to plans), and is tracked
+  as its own Feature, #6353. #6351 neither builds it nor reserves space for it.
 
 ## Layout
 
@@ -510,35 +515,6 @@ computed; where a figure appears it is a rendered measurement at the stated view
   "widening the grid on desktop is open follow-up" question the previous revision left open, and it
   does mean the desktop no longer holds the 4-per-row phone rhythm the original reference named —
   a deliberate trade, not an oversight.
-- **Student phone track: 5 columns of 65px, 4px gap (#6351, owner ruling 2026-09-26).** The Student
-  grid is one row of five (*Rows*), and five tiles do not fit a phone on the standard track:
-  5·74 + 4·8 = **402px**, which is wider than a 390px screen before any padding. Below 600px the
-  Student facet alone therefore uses a **65px** track with a **4px** column gap, giving
-  5·65 + 4·4 = **341px**.
-  - **Why 65 and not the 66 first ruled.** The owner approved 66px (5·66 + 4·4 = 346px). Measured
-    live at 375px, the canon's documented floor, `.flow-content`'s 16px side padding leaves **343px**,
-    so a 346px row did not fit: the width floor (`min(…, 100%)`) shrank it to 343px and the fifth tile
-    wrapped onto a second line. 65px is the widest track that holds one line at 375px, with 2px to
-    spare.
-  - **The tile does not change.** It stays 54×54, per the law above. Only the track around it narrows,
-    so the gap between squircles is 11px + 4px = 15px instead of 20px + 8px = 28px.
-  - **The label box is the track plus the gap (69px), not the track.** Measured live in the app's
-    font (Zen Kaku Gothic New, 11px), the longest Student label, «Досліджуйте», is **67.8px** wide. It
-    is one unbreakable word, so it cannot wrap, and a 65px label box clipped it to «Досліджуйт» (the
-    2-line clamp's `overflow: hidden` clips sideways as well). The Student label box therefore spans
-    the track plus the 4px gap, centred on the tile, so the word overhangs into the gap between
-    columns instead of being cut. Its neighbour «Дисципліни» is **60.9px**, so the two words sit about
-    4.6px apart. That is legible, but it is the limit. A longer Student label or translation needs
-    this rule revisited, not a smaller font. Before the web font loads, a wider fallback font can
-    still clip a label. That was seen on a cold headless run, and it applies to every facet's grid,
-    not only this one.
-  - **Scope.** Student only, and phones only. At ≥600px the Student grid returns to the standard
-    74px/8px track with 6 or 8 columns, so its five tiles already sit on one line. Teacher and Host keep
-    74px/8px everywhere. The upcoming widget shares the grid's width formula, so it follows the grid to
-    341px.
-  - **Rejected.** A 74px track with no gap (370px) does not fit 375px once the page has side padding.
-    A horizontal strip would hide the fifth tile off the edge, which defeats the point of the grid,
-    where every destination is visible at once.
 - **The grid is anchored to the BOTTOM of the content field; its rows read top-down (#6264).** The
   block sits on the dock edge (`margin-top: auto`), and inside it the rows run top to bottom in the
   order *Rows* above gives, each a left-aligned wrap line of its own. Until #6264 the grid filled

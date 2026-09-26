@@ -1,5 +1,5 @@
 // One-off probe for #6351 — the Student workspace: one upcoming row per teacher, no drawn heading, no
-// lit «зараз» line under every row, and five tiles on ONE line inside the viewport. Measured from the
+// lit «зараз» line under every row, and the five tiles in the owner's order (4 + 1 on a phone, one line from 600px). Measured from the
 // DOM (not a screenshot), then a screenshot per viewport/theme, then a real click on an upcoming row.
 // Usage: node probe-6351-student-workspace.js <port> <base> <email> <pass> <outDir> <WxH> <light|dark> [click]
 const fs = require('fs');
