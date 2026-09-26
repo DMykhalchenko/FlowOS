@@ -310,6 +310,9 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
                 UsableMemberships: [], RecentActivity: []));
         }
 
+        public Task<ClientDto> CreateAnonymousVisitorAsync(TenantId tenantId, string? displayLabel, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 

@@ -31,6 +31,10 @@ public interface ICrmAdminClient
     // #6245 — email is optional here (unlike the full Create-client admin page), so a picker's inline
     // create can honour #6123's name-only minimal-contact rule without forcing an email prompt mid-pick.
     Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken cancellationToken);
+    // #6365 — a visitor who gives no personal data at all, not even a name. `displayLabel` is an
+    // optional, non-identifying roster tag (e.g. "Гість 1"); unlike CreateClientAsync above, no
+    // first/last name is collected or required.
+    Task<ClientDto> CreateAnonymousVisitorAsync(TenantId tenantId, string? displayLabel, CancellationToken cancellationToken);
     Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken);
     Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
     Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken);
@@ -246,6 +250,16 @@ public sealed class CrmAdminClient : ICrmAdminClient
 
         return await create
             .HandleAsync(new CreateClientCommand(tenantId, firstName, lastName, email, phone, GdprConsentGiven: true), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<ClientDto> CreateAnonymousVisitorAsync(TenantId tenantId, string? displayLabel, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var create = scope.ServiceProvider.GetRequiredService<CreateAnonymousVisitorHandler>();
+
+        return await create
+            .HandleAsync(new CreateAnonymousVisitorCommand(tenantId, displayLabel), cancellationToken)
             .ConfigureAwait(false);
     }
 

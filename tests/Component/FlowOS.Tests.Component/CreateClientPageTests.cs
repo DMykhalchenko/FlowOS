@@ -162,6 +162,9 @@ public sealed class CreateClientPageTests : FlowOSTestContext
                 GdprConsentGiven: true, IsErased: false));
         }
 
+        public Task<ClientDto> CreateAnonymousVisitorAsync(TenantId tenantId, string? displayLabel, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<ClientDto>([], 0, page, pageSize));
 

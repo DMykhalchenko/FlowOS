@@ -47,6 +47,14 @@ public interface IAttendanceAdminClient
     // real prior fact and is retracted via RecordPartNotFulfilledAsync instead — never removed.
     Task<RosterActionResult> RemoveWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid removedByActorId, CancellationToken cancellationToken);
 
+    // #6365 — a visitor who gives no personal data at all: no phone, no account, not even a name. Creates
+    // a tenant-local, contact-less CRM client (CrmAdminClient.CreateAnonymousVisitorAsync) and attaches it
+    // as a walk-in via DEC-057's surrogate TrustSubjectRef.From(TenantId, ClientId) — the same suppressed-
+    // trust path an unlinked walk-in already takes, since this client can never carry a LinkedActorId.
+    // Two module writes (CRM then Attendance), not one transaction: consistent with the existing
+    // create-new-person picker (#6245), which also creates its Client and attaches it as separate steps.
+    Task<AnonymousVisitorResult> AddAnonymousVisitorWalkInAsync(Guid tenantId, Guid occurrenceId, string? displayLabel, Guid recordedByActorId, CancellationToken cancellationToken);
+
     // Candidates for the add-walk-in picker: the tenant's CRM clients that carry a platform identity, are
     // not erased, and do not already hold a row on this roster. Excluding the first two is not a filter for
     // tidiness — a person with no LinkedActorId cannot be a TrustSubjectRef at all (DEC-057's surrogate is
@@ -415,6 +423,34 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         }
     }
 
+    public async Task<AnonymousVisitorResult> AddAnonymousVisitorWalkInAsync(
+        Guid tenantId, Guid occurrenceId, string? displayLabel, Guid recordedByActorId, CancellationToken cancellationToken)
+    {
+        var visitor = await _crmClient
+            .CreateAnonymousVisitorAsync(new TenantId(tenantId), displayLabel, cancellationToken)
+            .ConfigureAwait(false);
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var recordStudentPresent = scope.ServiceProvider.GetRequiredService<RecordStudentPresentHandler>();
+
+        try
+        {
+            await recordStudentPresent.HandleAsync(
+                new RecordStudentPresentCommand(
+                    new TenantId(tenantId),
+                    new ActOccurrenceId(occurrenceId),
+                    TrustSubjectRef.From(new TenantId(tenantId), new ClientId(visitor.Id)),
+                    TrustSubjectRef.From(new PlatformActorId(recordedByActorId)),
+                    CommitKind.WalkIn),
+                cancellationToken).ConfigureAwait(false);
+            return AnonymousVisitorResult.Success(visitor.Id);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return AnonymousVisitorResult.Failed(ex.Message);
+        }
+    }
+
     public async Task<RosterActionResult> RemoveWalkInAsync(
         Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid removedByActorId, CancellationToken cancellationToken)
     {
@@ -625,4 +661,12 @@ public sealed record RosterActionResult(bool IsSuccess, string? ErrorCode = null
 {
     public static RosterActionResult Success() => new(true);
     public static RosterActionResult Failed(string errorCode) => new(false, errorCode);
+}
+
+// #6365 — carries the newly-created anonymous visitor's ClientId back to the caller (needed for the
+// booking/payment step that follows), unlike RosterActionResult which has nothing to hand back.
+public sealed record AnonymousVisitorResult(bool IsSuccess, Guid? ClientId = null, string? ErrorCode = null)
+{
+    public static AnonymousVisitorResult Success(Guid clientId) => new(true, clientId);
+    public static AnonymousVisitorResult Failed(string errorCode) => new(false, ErrorCode: errorCode);
 }

@@ -34,6 +34,7 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<AcceptClientInvitationHandler>();
         services.AddScoped<GetInvitationByTokenQuery>();
         services.AddScoped<CreateClientHandler>();
+        services.AddScoped<CreateAnonymousVisitorHandler>();
         services.AddScoped<InactivateClientHandler>();
         services.AddScoped<UpdateClientProfileHandler>();
         services.AddScoped<SetClientNoteHandler>();
