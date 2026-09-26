@@ -28,10 +28,29 @@ public sealed class FlowClientPickerTests : FlowOSTestContext
     private IRenderedComponent<FlowClientPicker> RenderPicker(ClientDto? selectedChanged = null) =>
         Render<FlowClientPicker>(p => p
             .Add(x => x.TenantId, _tenantId)
-            .Add(x => x.Label, "Client"));
+            .Add(x => x.Label, "Client")
+            .Add(x => x.AllowCreate, true));
 
     private static void Search(IRenderedComponent<FlowClientPicker> cut) =>
         cut.Find("button.flow-button-secondary").Click();
+
+    // #6283 review (Tesseract) — AllowCreate defaults to false so the other 7 FlowClientPicker
+    // callers (CreateSlotPage, CheckoutPage, PlaceOrderPage, JoinWaitlistSheet, RecordPaymentSheet,
+    // SendNotificationSheet, CreateBookingPage) keep their pre-#6245 no-match state byte-identical.
+    [Fact]
+    public void AllowCreateDefaultFalse_NeverShowsCreateTrigger_EvenAfterNoMatchSearch()
+    {
+        var cut = Render<FlowClientPicker>(p => p
+            .Add(x => x.TenantId, _tenantId)
+            .Add(x => x.Label, "Client"));
+
+        Search(cut);
+
+        // The empty MESSAGE ("p.flow-muted", FlowEntityPicker.razor) still renders — proving the
+        // no-match branch was actually reached, not just that the trigger's selector never matched.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("p.flow-muted")));
+        Assert.Empty(cut.FindAll(".fcp-create-trigger"));
+    }
 
     [Fact]
     public void NoMatch_ShowsCreateTrigger_NotBeforeSearchRuns()
@@ -69,6 +88,7 @@ public sealed class FlowClientPickerTests : FlowOSTestContext
         var cut = Render<FlowClientPicker>(p => p
             .Add(x => x.TenantId, _tenantId)
             .Add(x => x.Label, "Client")
+            .Add(x => x.AllowCreate, true)
             .Add(x => x.SelectedChanged, (ClientDto? c) => selected = c));
 
         Search(cut);

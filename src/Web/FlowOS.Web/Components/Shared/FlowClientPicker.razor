@@ -37,15 +37,18 @@
         <span class="fep-result-name">@client.FirstName @client.LastName</span>
         <span class="fep-result-contact">@(string.IsNullOrWhiteSpace(client.Email) ? client.Phone : client.Email)</span>
     </ItemTemplate>
+    @* Named child-content sections must be an immediate child of the component tag — a Razor
+       compiler restriction (RZ9996), not a stylistic choice — so <EmptyActions> is always present
+       and AllowCreate instead gates what it renders, down to nothing. *@
     <EmptyActions>
-        @if (!_creatingNew)
+        @if (AllowCreate && !_creatingNew)
         {
             <button type="button" class="fcp-create-trigger" @onclick="@(() => _creatingNew = true)">
                 <FlowIcon Name="plus" Size="16" />
                 <span>@Shared["ClientPicker.CreateNew"]</span>
             </button>
         }
-        else
+        else if (AllowCreate)
         {
             <div class="fcp-create-form">
                 <EditForm EditContext="_createContext" OnValidSubmit="CreateInlineAsync">
@@ -96,6 +99,13 @@
     [Parameter] public EventCallback<ClientDto?> SelectedChanged { get; set; }
 
     [Parameter] public string Label { get; set; } = "Client";
+
+    // #6283 review (Tesseract) — this wrapper is used by 8 callers (EventDetail, CreateSlotPage,
+    // CheckoutPage, PlaceOrderPage, JoinWaitlistSheet, RecordPaymentSheet, SendNotificationSheet,
+    // CreateBookingPage), and the inline-create affordance below was gated on none of them. Default
+    // false keeps every caller's pre-#6245 behaviour byte-identical; EventDetail is the only caller
+    // that opts in, since it is the only one specced/canon-checked/verified for it.
+    [Parameter] public bool AllowCreate { get; set; }
 
     private IReadOnlyList<FlowDataGridColumn<ClientDto>> DisplayColumns => _columns ??= BuildColumns();
     private IReadOnlyList<FlowDataGridColumn<ClientDto>>? _columns;
