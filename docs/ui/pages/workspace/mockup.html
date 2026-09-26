@@ -15,6 +15,8 @@
      Nav-dock: Робочий простір replaces Стрічка as the home key (owner correction — Workspace exists BECAUSE
      the ring doesn't page well at 16-19 cells, so keeping both defeats the point).
      Student upcoming widget (#5605): top of the field, grid width, ≤3 FlowCard rows or one empty line.
+     #6351: at most one row per teacher, no heading, a quiet hairline under each row (no lit line);
+     the Student tiles are ONE sequence, filled left to right on the unchanged grid (4 + 1 on a phone).
      Icons (#5381): 13 of 21 glyphs are verbatim Lucide (lucide.dev, MIT) path data, re-stroked to
      1.6px — see ICONS below for per-glyph source comments.
      Rows (#6264, owner sketch 2026-09-25 — «без груп и линий»): no section headers, no hairlines,
@@ -68,6 +70,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   width:min(calc(var(--cols) * 74px + (var(--cols) - 1) * 8px), 100%);
   margin:0 auto;
 }
+
 /* #6264 — one explicit row per line of the owner's sketch, read top-down; no header, no hairline
    between rows. A row longer than --cols wraps inside itself before the next row starts. */
 .grid .row{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:8px;row-gap:44px;}
@@ -108,7 +111,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 
 .up-when{font:600 12px var(--num);color:var(--sumi-2);text-align:right;white-space:pre-line}
-.up-eb{font-family:var(--serif);font-size:13px;color:var(--sumi-2);margin:12px 4px 4px}
+/* #6351 — no heading; each row keeps only the quiet hairline (no lit «зараз» line on every row). */
+.up{row-gap:0}
+.up-row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
 .up-empty{color:var(--sumi-3);font-size:var(--text-sm);padding:8px 4px 16px;margin:0}
 .stage{justify-content:flex-start}
 .stage .grid{margin-top:auto}
@@ -196,7 +201,7 @@ const LABEL = {
 // sub-view of its new parent (component-canon §6a-subview) — so the mockup shows the target and it
 // is also the live state.
 const ROWS = {
-  student: [['enrollments','discover','disciplines'], ['actual','favorites']],
+  student: [['actual','discover','disciplines','enrollments','favorites']], // #6351 — one sequence, wraps 4 + 1 on a phone
   teacher: [['schedule','spaces','bookings','learning-paths'],
             ['new-students','requests','payments','leased-halls'],
             ['actual','favorites','content']],
@@ -231,7 +236,7 @@ function render(role){
     `${total} напрямів · ${rows.length} ряди за ескізом @ ${cols}/ряд · читаються згори вниз`;
 }
 
-// #5605 — Student-only upcoming widget: ≤3 classes, next 14 days, the student's disciplines as a
+// #5605 — Student-only upcoming widget: ≤3 classes, one per teacher (#6351), next 14 days, the student's disciplines as a
 // HARD filter (GetPublicOpenSlotsQuery). Illustrative rows only.
 const UPCOMING = [
   {i:'О', ctx:'Йога · Студія «Сінтез» — Київ', title:'Олена Коваль', det:'Хатха для початківців', when:'сьогодні\n19:00'},
@@ -243,7 +248,7 @@ function renderUp(role){
   if(role!=='student'){up.hidden=true;up.innerHTML='';return;}
   up.hidden=false;
   const empty=document.getElementById('upEmpty').checked;
-  up.innerHTML='<p class="up-eb">Найближче за вашими дисциплінами</p>' + (empty
+  up.innerHTML=(empty
     ? '<p class="up-empty">Ми в пошуку відповідних подій за обраними дисциплінами.</p>'
     : UPCOMING.map(u=>`<div class="up-row" role="button" tabindex="0"><span class="up-av">${u.i}</span><div class="up-body"><div class="up-ctx">${u.ctx}</div><div class="up-title">${u.title}</div><div class="up-det">${u.det}</div></div><span class="up-when">${u.when}</span></div>`).join(''));
 }
