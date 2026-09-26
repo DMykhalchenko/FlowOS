@@ -27,6 +27,6 @@ public sealed class GetNotificationsByRecipientQueryHandler
         var notifications = await _repository
             .GetByRecipientRefsAsync(query.RecipientRefs, cancellationToken)
             .ConfigureAwait(false);
-        return notifications.Select(NotificationDto.From).ToList();
+        return NotificationEvents.Group(notifications);
     }
 }

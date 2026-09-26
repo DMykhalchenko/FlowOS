@@ -29,8 +29,14 @@ public sealed record NotificationDto(
     // «Хтось»/"Someone" — mirrors the email/messenger resolvers, which already substitute from this same
     // bag. RecipientAddress and TargetRoute are excluded: one is personal data scoped to the delivery
     // window (#3915), the other is not template data at all (#4139) — this is everything ELSE.
-    IReadOnlyDictionary<string, string>? LabelParameters = null)
+    IReadOnlyDictionary<string, string>? LabelParameters = null,
+    // #6279 — every channel copy of this event, when the row stands for an event rather than one row
+    // (GetNotificationsByRecipientQuery). Null means this row is its own only delivery.
+    IReadOnlyList<NotificationDeliveryDto>? Deliveries = null)
 {
+    public IReadOnlyList<NotificationDeliveryDto> AllDeliveries
+        => Deliveries ?? [new NotificationDeliveryDto(Channel, Status, WillRetry, FailureCode)];
+
     // #3672 — the question a surface actually has: is this delivery over, and did it fail?
     //
     // NOT `Status == "Failed"`, which is the trap: MarkFailed sets Failed on EVERY failed attempt, so a

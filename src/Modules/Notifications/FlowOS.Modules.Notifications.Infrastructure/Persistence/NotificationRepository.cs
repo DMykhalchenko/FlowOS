@@ -123,11 +123,27 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
               .ToListAsync(cancellationToken)
               .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
 
-    public Task<int> GetUnreadCountByRecipientRefsAsync(
+    // #6279 — counts EVENTS, not rows. A notification is written once per channel, so one event sent on
+    // three channels is three rows; the event is (tenant, template, CorrelationKey), deliberately without
+    // RecipientRef because one person is addressed by several refs (actor: + client:). A row with an empty
+    // key has no subject to share with another and counts on its own.
+    public async Task<int> GetUnreadCountByRecipientRefsAsync(
         IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken)
-        => _db.Notifications.CountAsync(
-            n => !n.IsRead && recipientRefs.Contains(n.RecipientRef),
-            cancellationToken);
+    {
+        var unread = _db.Notifications.Where(n => !n.IsRead && recipientRefs.Contains(n.RecipientRef));
+
+        var keyedEvents = await unread
+            .Where(n => n.CorrelationKey != "")
+            .Select(n => new { n.TenantId, n.TemplateKey, n.CorrelationKey })
+            .Distinct()
+            .CountAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var keyless = await unread
+            .CountAsync(n => n.CorrelationKey == "", cancellationToken)
+            .ConfigureAwait(false);
+
+        return keyedEvents + keyless;
+    }
 
     public Task MarkReadByRecipientRefsAsync(
         IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
@@ -139,17 +155,36 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
                   cancellationToken);
 
     // The id is filtered TOGETHER with the recipient-ref set, so an id that is not this person's touches
-    // nothing (the isolation is the Where, exactly as in the mark-all above). ExecuteUpdate for parity with
-    // the bulk mark-all — the entity's MarkRead guard is redundant here since the Where already excludes
-    // already-read rows.
-    public Task<int> MarkReadByIdForRecipientRefsAsync(
+    // nothing (the isolation is the Where, exactly as in the mark-all above).
+    //
+    // #6279 — reading one card reads the EVENT: the row and every unread channel copy of it (same tenant,
+    // template and CorrelationKey, still within the reader's refs). The row itself is resolved regardless
+    // of IsRead, because the card's representative copy may already be read while a sibling is not. An
+    // empty key has no siblings, so it marks the row alone.
+    public async Task<int> MarkReadByIdForRecipientRefsAsync(
         NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
-        => _db.Notifications
-              .Where(n => n.Id == id && !n.IsRead && recipientRefs.Contains(n.RecipientRef))
-              .ExecuteUpdateAsync(s => s
-                  .SetProperty(n => n.IsRead, true)
-                  .SetProperty(n => n.ReadAtUtc, readAtUtc),
-                  cancellationToken);
+    {
+        var row = await _db.Notifications
+            .Where(n => n.Id == id && recipientRefs.Contains(n.RecipientRef))
+            .Select(n => new { n.TenantId, n.TemplateKey, n.CorrelationKey })
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (row is null)
+            return 0;
+
+        var copies = row.CorrelationKey == ""
+            ? _db.Notifications.Where(n => n.Id == id)
+            : _db.Notifications.Where(n =>
+                n.TenantId == row.TenantId && n.TemplateKey == row.TemplateKey && n.CorrelationKey == row.CorrelationKey);
+
+        return await copies
+            .Where(n => !n.IsRead && recipientRefs.Contains(n.RecipientRef))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(n => n.IsRead, true)
+                .SetProperty(n => n.ReadAtUtc, readAtUtc),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     // #6257 — projected in SQL to the four columns the feed needs plus the parameter bag (jsonb, read whole
     // because a key inside it cannot be selected through the value converter); the route is lifted out here.

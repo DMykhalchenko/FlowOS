@@ -57,8 +57,9 @@ public interface INotificationRepository
     Task MarkReadByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
     // Marks ONE notification read — but only if it belongs to the recipient (its RecipientRef is in the
     // set the caller derived from the authenticated identity), the same isolation as the mark-all above:
-    // a person cannot dismiss a notification that was never theirs. Returns the rows touched (0 or 1) so
-    // the caller knows whether it was in fact the recipient's (and not already read).
+    // a person cannot dismiss a notification that was never theirs. #6279: it also marks the row's unread
+    // channel copies (same tenant, template and CorrelationKey), because one event is one notification.
+    // Returns the rows touched, so the caller knows whether anything of the recipient's was still unread.
     Task<int> MarkReadByIdForRecipientRefsAsync(NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
     // Persists a newly-created NotificationRequest, returning false (instead of throwing) if it
     // violates the DB's filtered unique index on pending (Requested) correlations — the real guard
