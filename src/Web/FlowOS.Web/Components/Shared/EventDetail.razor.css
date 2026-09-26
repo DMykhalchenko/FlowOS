@@ -402,8 +402,11 @@ a.ev-hero-studio:focus-visible,
 .ev-signup-row:last-child::after { display: none; }
 
 .ev-signup-body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
-/* #6364 — the attendee face in «Присутні»; the booking rows carry none. */
-.ev-signup-av { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: flex; }
+/* #6364 — the attendee face in «Присутні»; the booking rows carry none. The wrapper draws the circle's
+   boundary, as ProfileEventRow's .per-av does (#5487): with no discipline, FlowAvatar paints only a small
+   neutral core, and without a border the row shows a floating letter. 36px, not 34: below 36 FlowAvatar
+   switches to its icon core (0.30 of the radius) and the initial shrinks to a speck. */
+.ev-signup-av { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: flex; border: 1.5px solid var(--sumi-4); }
 .ev-signup-name { font-size: 14px; color: var(--sumi); }
 .ev-signup-sub { font-size: 12px; color: var(--sumi-3); }
 
