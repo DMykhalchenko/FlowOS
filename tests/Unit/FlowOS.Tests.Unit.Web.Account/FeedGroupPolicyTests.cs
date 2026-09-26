@@ -66,14 +66,15 @@ public sealed class FeedGroupPolicyTests
         // subject), which is a WORSE rank than «Заняття»'s other cells but still better than the appended
         // «Оренда залів», so within «Графік» it lands here, last before «Оренда залів».
         // #6269 −1 «Заняття» (folded into «Розклад» as «Чернетки»/«Усі», §6a-subview), 16 → 15.
-        Assert.Equal(15, groups.Count);
+        // #6268 −1 «Черга» (folded into «Бронювання» as a sub-view, §6a-subview), 15 → 14.
+        Assert.Equal(14, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId,
                 FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId,
                 FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.LeasedHallsId,
-                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId,
+                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ClientsId,
                 FeedGroupPolicy.CollaborationRequestsId,
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
             ],
@@ -133,7 +134,8 @@ public sealed class FeedGroupPolicyTests
         // #5243 +1 «Шляхи» — inserted directly after «Сторінки» in HostRankOrder (its nearest neighbour
         // by subject), one place before «Оренда» (FeedGroupOrderTests pins the same insertion).
         // #6269 −1 «Заняття» (folded into «Розклад» as «Чернетки»/«Усі», §6a-subview), 16 → 15.
-        Assert.Equal(15, groups.Count);
+        // #6268 −1 «Черга» (folded into «Бронювання» as a sub-view, §6a-subview), 15 → 14.
+        Assert.Equal(14, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
@@ -141,7 +143,7 @@ public sealed class FeedGroupPolicyTests
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId,
                 FeedGroupPolicy.ProUpgradeId,
-                FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.NotificationsId,
+                FeedGroupPolicy.ClientsId, FeedGroupPolicy.NotificationsId,
                 FeedGroupPolicy.PractitionersId,
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
             ],
@@ -189,11 +191,13 @@ public sealed class FeedGroupPolicyTests
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.ContentId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.ProductsId);
-        Assert.Single(groups, g => g.Id == FeedGroupPolicy.WaitlistId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.OrdersId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.MembershipsId);
         // #6269 — «Заняття» is no longer a cell: its statuses are sub-views of «Розклад» on both facets.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.SlotsId);
+        // #6268 — «Черга» is no longer a cell either: it is the «Черга» sub-view of «Бронювання», resolved
+        // once through the same single OR conditional as «Оплати»/«Досягнення» above.
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.WaitlistId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.BookingsId);
     }
 
@@ -221,8 +225,9 @@ public sealed class FeedGroupPolicyTests
         // back down to 24.
         // #6267 folds «Види абонементів» into «Абонементи» as a sub-view (§6a-subview), 24 → 23.
         // #6269 folds «Заняття» into both «Розклад» cells as sub-views, 23 → 22.
-        Assert.Equal(22, ids.Count);
-        Assert.Equal(22, ids.Distinct().Count());
+        // #6268 folds «Черга» into «Бронювання» as a sub-view, 22 → 21.
+        Assert.Equal(21, ids.Count);
+        Assert.Equal(21, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
 
@@ -286,6 +291,23 @@ public sealed class FeedGroupPolicyTests
         Assert.All(cell.SubViews!, v => Assert.Equal(cellId, v.Id));
     }
 
+    // #6268 — «Черга» folds into «Бронювання» as a sub-view (#6263 Principle B): one parent for both
+    // facets, unlike «Заняття»'s two — a queued client is the same demand-for-a-class fact whoever is
+    // reading it, so there is no Host/Teacher split to carry.
+    [Theory]
+    [InlineData(FlowOSRoles.Host)]
+    [InlineData(FlowOSRoles.Teacher)]
+    public void Resolve_Bookings_CarriesTheQueueSubView(string role)
+    {
+        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, role]), g => g.Id == FeedGroupPolicy.BookingsId);
+
+        Assert.NotNull(cell.SubViews);
+        Assert.Equal([FeedGroupPolicy.ViewAll, FeedGroupPolicy.ViewQueue], cell.SubViews!.Select(v => v.ViewId));
+        Assert.Equal([FeedRole.Bookings, FeedRole.Waitlist], cell.SubViews!.Select(v => v.Role));
+        Assert.All(cell.SubViews!, v => Assert.Equal(FeedGroupPolicy.BookingsId, v.Id));
+        Assert.All(cell.SubViews!, v => Assert.False(v.AllowsCreate));
+    }
+
     // The retired id resolves to the Host's «Розклад» first and the Teacher's second; FeedPage takes the first
     // one the actor reaches, and the preferred one is what ResolveAlias names.
     [Fact]
@@ -295,5 +317,15 @@ public sealed class FeedGroupPolicyTests
             [(FeedGroupPolicy.StudioId, FeedGroupPolicy.ViewAll), (FeedGroupPolicy.ScheduleId, FeedGroupPolicy.ViewAll)],
             FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.SlotsId, null));
         Assert.Equal((FeedGroupPolicy.StudioId, FeedGroupPolicy.ViewAll), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.SlotsId, null));
+    }
+
+    // #6268 — one parent, so ResolveAlias is a single-candidate case, unlike Slots' two above.
+    [Fact]
+    public void ResolveAlias_Waitlist_NamesBookingsQueue()
+    {
+        Assert.Equal(
+            [(FeedGroupPolicy.BookingsId, FeedGroupPolicy.ViewQueue)],
+            FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.WaitlistId, null));
+        Assert.Equal((FeedGroupPolicy.BookingsId, FeedGroupPolicy.ViewQueue), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.WaitlistId, null));
     }
 }

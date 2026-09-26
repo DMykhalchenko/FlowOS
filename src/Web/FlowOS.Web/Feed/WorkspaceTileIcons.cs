@@ -38,8 +38,6 @@ public static class WorkspaceTileIcons
         // lucide: calendar-clock
         // lucide: calendar-check
         [FeedGroupPolicy.BookingsId] = "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><path d=\"M3 9h18\"/><path d=\"m9 15 2 2 4-4\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>",
-        // lucide: list
-        [FeedGroupPolicy.WaitlistId] = "<path d=\"M3 5h.01\"/><path d=\"M3 12h.01\"/><path d=\"M3 19h.01\"/><path d=\"M8 5h13\"/><path d=\"M8 12h13\"/><path d=\"M8 19h13\"/>",
         [FeedGroupPolicy.OrdersId] = "<path d=\"M4 7h16l-1.5 11.5a1.6 1.6 0 01-1.6 1.4H7.1a1.6 1.6 0 01-1.6-1.4L4 7z\"/><path d=\"M8.5 7V5.5a3.5 3.5 0 017 0V7\"/>",
         [FeedGroupPolicy.ProductsId] = "<path d=\"M12 3l8 4.4v9.2L12 21l-8-4.4V7.4L12 3z\"/><path d=\"M4.4 7.6L12 12l7.6-4.4M12 12v9\"/>",
         [FeedGroupPolicy.MembershipsId] = "<rect x=\"3.5\" y=\"6.5\" width=\"17\" height=\"12\" rx=\"2\"/><path d=\"M3.5 10.5h17\"/><circle cx=\"7.5\" cy=\"14.5\" r=\"1\"/>",

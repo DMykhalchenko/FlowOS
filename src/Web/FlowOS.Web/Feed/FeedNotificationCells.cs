@@ -47,10 +47,21 @@ public static class FeedNotificationCells
         HostLeaseProposedNotificationHandler.TemplateKey,
     };
 
-    public static string? CellOf(UnreadNotificationRef notification) =>
-        !CountedTemplateKeys.Contains(notification.TemplateKey) ? null
-        : BookingSubjects.Contains(notification.TemplateKey) ? FeedGroupPolicy.BookingsId
-        : NotificationTarget.FeedGroupOf(NotificationTarget.Resolve(notification.TemplateKey, notification.TargetRoute));
+    // #6268 — the resolved id is run through ResolveAlias before it is trusted: a route (stored or the
+    // catch-all in NotificationTarget.Resolve) can still name a cell a later fold retired (e.g. «waitlist»,
+    // now a sub-view of «Бронювання»), and an alias-blind id would count on a cell that no longer exists,
+    // silently dropping the badge (the same class of bug #6267/#6269's own redirects already guard against
+    // at the ?group= layer).
+    public static string? CellOf(UnreadNotificationRef notification)
+    {
+        if (!CountedTemplateKeys.Contains(notification.TemplateKey))
+            return null;
+        if (BookingSubjects.Contains(notification.TemplateKey))
+            return FeedGroupPolicy.BookingsId;
+
+        var groupId = NotificationTarget.FeedGroupOf(NotificationTarget.Resolve(notification.TemplateKey, notification.TargetRoute));
+        return groupId is null ? null : FeedGroupPolicy.ResolveAlias(groupId, null).GroupId;
+    }
 
     // The unread notifications that count on one cell for a reader standing in `tenantId` (null = a facet
     // with no tenant, which can only see actor-scoped cells).
