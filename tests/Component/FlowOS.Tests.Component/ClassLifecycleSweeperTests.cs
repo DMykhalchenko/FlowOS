@@ -51,6 +51,37 @@ public sealed class ClassLifecycleSweeperTests
         Assert.Equal(PartFulfilment.Pending, Assert.Single(occ.Parts, p => p.Role == ActRole.Host).Fulfilment);
     }
 
+    // DEC-147 (#6362) — the sweep runs once the class has begun, so the teacher it reads IS the teacher at the
+    // start, and it becomes the class's conductor. The unlinked-instructor case below is the control: same
+    // sweep, a teacher with no platform account, and nobody is named — the host conducts.
+    [Fact]
+    public async Task StartedClass_WithALinkedTeacher_NamesThatTeacherAsConductor()
+    {
+        var teacher = AnActor();
+        var slot = SlotStartedAt(Now.AddMinutes(-10));
+        var instructor = StudioInstructor.Create(slot.TenantId!.Value, "Олена Марчук");
+        instructor.LinkActor(teacher);
+        slot.AssignInstructor(instructor.Id);
+        var h = new Harness(enabled: true, candidates: [slot], host: AnActor(), instructors: [instructor]);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(TrustSubjectRef.From(teacher), Assert.Single(h.Store).Conductor);
+    }
+
+    [Fact]
+    public async Task StartedClass_WithAnUnlinkedTeacher_NamesNoConductor()
+    {
+        var slot = SlotStartedAt(Now.AddMinutes(-10));
+        var instructor = StudioInstructor.Create(slot.TenantId!.Value, "Олена Марчук");
+        slot.AssignInstructor(instructor.Id);
+        var h = new Harness(enabled: true, candidates: [slot], host: AnActor(), instructors: [instructor]);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Null(Assert.Single(h.Store).Conductor);
+    }
+
     [Fact]
     public async Task ClassAlreadyOpened_IsNotReopened()
     {
@@ -103,8 +134,13 @@ public sealed class ClassLifecycleSweeperTests
         public ClassLifecycleSweeper Sweeper { get; }
         public IScheduleSlotRepository Slots { get; }
 
-        public Harness(bool enabled, IReadOnlyList<ScheduleSlot> candidates, PlatformActorId? host)
+        public Harness(bool enabled, IReadOnlyList<ScheduleSlot> candidates, PlatformActorId? host, IReadOnlyList<StudioInstructor>? instructors = null)
         {
+            var instructorRepository = Substitute.For<IStudioInstructorRepository>();
+            instructorRepository.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>())
+                .Returns(ci => (IReadOnlyList<StudioInstructor>)(instructors ?? [])
+                    .Where(i => ci.Arg<IReadOnlyList<StudioInstructorId>>().Contains(i.Id)).ToList());
+
             var slots = Substitute.For<IScheduleSlotRepository>();
             slots.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
                 .Returns(candidates);
@@ -128,7 +164,7 @@ public sealed class ClassLifecycleSweeperTests
             });
 
             Sweeper = new ClassLifecycleSweeper(
-                slots, occurrences, hostResolver, new OpenOccurrenceOnScheduleHandler(occurrences),
+                slots, instructorRepository, occurrences, hostResolver, new OpenOccurrenceOnScheduleHandler(occurrences),
                 options, NullLogger<ClassLifecycleSweeper>.Instance);
         }
     }

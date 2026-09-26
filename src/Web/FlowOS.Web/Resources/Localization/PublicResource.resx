@@ -2749,6 +2749,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.RosterClientNotFound" xml:space="preserve">
     <value>client data not found</value>
   </data>
+  <data name="Detail.RosterHostSelf" xml:space="preserve">
+    <value>You (host)</value>
+  </data>
+  <data name="Detail.RosterHostNamed" xml:space="preserve">
+    <value>{0} (host)</value>
+  </data>
+  <data name="Detail.RosterHostUnnamed" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="Detail.RosterTeacherSelf" xml:space="preserve">
+    <value>You (teacher)</value>
+  </data>
   <data name="Detail.RosterWalkIn" xml:space="preserve">
     <value>No booking</value>
   </data>

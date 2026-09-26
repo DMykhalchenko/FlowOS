@@ -2752,6 +2752,18 @@
   <data name="Detail.RosterClientNotFound" xml:space="preserve">
     <value>дані клієнта не знайдено</value>
   </data>
+  <data name="Detail.RosterHostSelf" xml:space="preserve">
+    <value>Ви (організатор)</value>
+  </data>
+  <data name="Detail.RosterHostNamed" xml:space="preserve">
+    <value>{0} (організатор)</value>
+  </data>
+  <data name="Detail.RosterHostUnnamed" xml:space="preserve">
+    <value>Організатор</value>
+  </data>
+  <data name="Detail.RosterTeacherSelf" xml:space="preserve">
+    <value>Ви (викладач)</value>
+  </data>
   <data name="Detail.RosterWalkIn" xml:space="preserve">
     <value>Без запису</value>
   </data>

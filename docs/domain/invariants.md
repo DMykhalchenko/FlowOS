@@ -349,6 +349,20 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `act.subject_not_platform_registered`
 
+### INV-ACT-004
+- Context: Attendance — conduct (DEC-147, proposed)
+- Aggregate: ActOccurrence
+- Rule: When a conductor is named (`Conductor` — the class's teacher at the start, with a platform account), every conduct write — `RecordStudentPresent`, `RecordTeacherPresent`, `RecordPartNotFulfilled`, `HostResolvePresence`, `RemoveWalkInPart`, `Seal(sealedBy, …)` — refuses any other actor, the host included. With none named the aggregate refuses nobody and the Web client restricts conduct to a Host of the studio. The participant's own acts and the clock's `SealOnTimeout` are not conduct.
+- Severity: Critical
+- Error Code: `act.not_conductor`
+
+### INV-ACT-005
+- Context: Attendance — conduct (DEC-147, proposed)
+- Aggregate: ActOccurrence
+- Rule: A teacher who conducts never rules on the host's part, either way; a host part still `Pending` when the teacher seals is closed as `NotFulfilled` with `Timeout` provenance, so the host may still self-attest after the seal.
+- Severity: High
+- Error Code: `act.host_part_not_rulable_by_teacher`
+
 ---
 
 ## Memberships

@@ -45,7 +45,7 @@ public sealed class TrustReflectionFeedSourceJoinableTests
             occ.ExpectPart(ActRole.Student, student);
             occ.RecordStudentPresent(student, host, CommitKind.Booked);
         }
-        occ.Seal(Assembled);
+        occ.SealOnTimeout(Assembled);
         return occ;
     }
 

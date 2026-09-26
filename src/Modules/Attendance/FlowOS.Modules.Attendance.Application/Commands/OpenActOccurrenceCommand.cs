@@ -21,7 +21,12 @@ public sealed record OpenActOccurrenceCommand(
     DateTimeOffset ExpectedEndAt,
     string? Discipline = null,
     TrustSubjectRef? ExpectedTeacher = null,
-    IReadOnlyList<TrustSubjectRef>? ExpectedStudents = null);
+    IReadOnlyList<TrustSubjectRef>? ExpectedStudents = null,
+    // DEC-147 (#6362) — the class's teacher at the start, who alone may conduct it; null = no teacher with a
+    // platform account, and the host conducts. HostPresent is false when the teacher, not the host, is the
+    // one opening the roster: that is no proof the host is in the room, so the host's part rests Pending.
+    TrustSubjectRef? Conductor = null,
+    bool HostPresent = true);
 
 public sealed record OpenActOccurrenceResult(Guid OccurrenceId);
 
@@ -37,7 +42,9 @@ public sealed class OpenActOccurrenceHandler
         if (existing is not null)
             throw new InvalidOperationException("act.occurrence_already_open");
 
-        var occurrence = ActOccurrence.Open(command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline);
+        var occurrence = command.HostPresent
+            ? ActOccurrence.Open(command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline, command.Conductor)
+            : ActOccurrence.OpenOnSchedule(command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline, command.Conductor);
 
         if (command.ExpectedTeacher is { } teacher)
             occurrence.ExpectPart(ActRole.Teacher, teacher);

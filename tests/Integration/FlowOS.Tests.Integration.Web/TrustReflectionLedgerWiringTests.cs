@@ -129,7 +129,7 @@ public sealed class TrustReflectionLedgerWiringTests(TrustReflectionWebFactory f
         occurrence.RecordStudentPresent(first, host, CommitKind.Booked);
         occurrence.RecordStudentPresent(second, host, CommitKind.Booked);
 
-        occurrence.Seal(services.GetRequiredService<IPresenceProof>());
+        occurrence.SealOnTimeout(services.GetRequiredService<IPresenceProof>());
 
         var occurrences = services.GetRequiredService<IActOccurrenceRepository>();
         await occurrences.AddAsync(occurrence, CancellationToken.None);
@@ -151,7 +151,7 @@ public sealed class TrustReflectionLedgerWiringTests(TrustReflectionWebFactory f
         occurrence.RecordStudentPresent(student, host, CommitKind.Booked);
 
         var proof = services.GetRequiredService<IPresenceProof>();
-        occurrence.Seal(proof);
+        occurrence.SealOnTimeout(proof);
 
         var occurrences = services.GetRequiredService<IActOccurrenceRepository>();
         await occurrences.AddAsync(occurrence, CancellationToken.None);

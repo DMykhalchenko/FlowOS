@@ -1395,9 +1395,10 @@ public sealed class FeedPageTests : FlowOSTestContext
     // never exercises it (no host-role user in these tests), so every call is unreachable here.
     private sealed class NullAttendanceAdminClient : FlowOS.Web.Attendance.IAttendanceAdminClient
     {
+        public Task<bool> MayConductAsync(Guid tenantId, Guid slotId, Guid actorId, CancellationToken ct) => Task.FromResult(false);
         public Task<FlowOS.Web.Attendance.OpenOccurrenceResult> OpenOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid sealedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct)
             => throw new NotSupportedException();
@@ -1405,7 +1406,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();

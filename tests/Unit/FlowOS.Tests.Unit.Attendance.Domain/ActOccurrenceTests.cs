@@ -11,6 +11,9 @@ namespace FlowOS.Tests.Unit.Attendance.Domain;
 public sealed class ActOccurrenceTests
 {
     private static TrustSubjectRef ASubject() => TrustSubjectRef.From(PlatformActorId.New());
+
+    // DEC-147 — the conduct methods take the acting person; with no conductor named, the host conducts.
+    private static TrustSubjectRef HostOf(ActOccurrence occurrence) => occurrence.Parts.First(p => p.Role == ActRole.Host).Subject!.Value;
     private static TenantId ATenant() => TenantId.New();
     private static SlotId ASlot() => SlotId.New();
 
@@ -50,7 +53,7 @@ public sealed class ActOccurrenceTests
         var student = ASubject();
         occ.ExpectPart(ActRole.Student, student);
 
-        occ.RecordPartNotFulfilled(ActRole.Student, student);
+        occ.RecordPartNotFulfilled(HostOf(occ), ActRole.Student, student);
 
         var part = occ.Parts.Single(p => p.Role == ActRole.Student);
         Assert.Equal(NonFulfilmentSource.Host, part.NonFulfilmentSource);
@@ -267,7 +270,7 @@ public sealed class ActOccurrenceTests
     {
         var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
 
-        occ.RecordPartNotFulfilled(ActRole.Teacher);
+        occ.RecordPartNotFulfilled(HostOf(occ), ActRole.Teacher);
 
         Assert.Single(occ.Parts, p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.NotFulfilled);
         Assert.Single(occ.DomainEvents.OfType<PartNotFulfilled>());
@@ -313,7 +316,7 @@ public sealed class ActOccurrenceTests
         var student = ASubject();
         occ.ExpectPart(ActRole.Student, student);
 
-        occ.RecordPartNotFulfilled(ActRole.Student, student);
+        occ.RecordPartNotFulfilled(HostOf(occ), ActRole.Student, student);
 
         Assert.Single(occ.Parts, p => p.Role == ActRole.Student && p.Subject == student);
         Assert.Equal(PartFulfilment.NotFulfilled, occ.Parts.Single(p => p.Role == ActRole.Student).Fulfilment);
@@ -329,7 +332,7 @@ public sealed class ActOccurrenceTests
         occ.ExpectPart(ActRole.Student, student);
         occ.RecordStudentPresent(student, ASubject(), CommitKind.Booked);
 
-        occ.Seal(new NeverAssembledStub());
+        occ.SealOnTimeout(new NeverAssembledStub());
 
         Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
     }
@@ -346,7 +349,7 @@ public sealed class ActOccurrenceTests
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
 
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var sealed_ = Assert.Single(occ.DomainEvents.OfType<OccurrenceSealed>());
         Assert.True(sealed_.PresenceKeyAssembled);
@@ -361,7 +364,7 @@ public sealed class ActOccurrenceTests
     {
         var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
 
-        occ.Seal(NeverAssembled);
+        occ.SealOnTimeout(NeverAssembled);
 
         var sealed_ = Assert.Single(occ.DomainEvents.OfType<OccurrenceSealed>());
         Assert.False(sealed_.PresenceKeyAssembled);
@@ -379,7 +382,7 @@ public sealed class ActOccurrenceTests
         var students = Enumerable.Range(0, 4).Select(_ => ASubject()).ToList();
         foreach (var s in students) occ.RecordStudentPresent(s, host, CommitKind.Booked);
 
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var edges = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
         // 4 × (student→teacher + student→host) + 1 × (teacher→host) = 9
@@ -390,9 +393,9 @@ public sealed class ActOccurrenceTests
     public void Seal_AlreadySealed_Throws()
     {
         var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.Seal(AlwaysAssembled));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.SealOnTimeout(AlwaysAssembled));
         Assert.Equal("act.occurrence_already_sealed", ex.Message);
     }
 
@@ -415,7 +418,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
         occ.ExpectPart(ActRole.Student, ASubject());
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.Seal(AlwaysAssembled));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.SealOnTimeout(AlwaysAssembled));
         Assert.Equal("act.cannot_seal_with_pending_parts", ex.Message);
     }
 
@@ -440,7 +443,7 @@ public sealed class ActOccurrenceTests
         occ.ExpectPart(ActRole.Student, ASubject());
 
         occ.ResolvePendingPartsAsNotFulfilled();
-        occ.Seal(NeverAssembled);
+        occ.SealOnTimeout(NeverAssembled);
 
         Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
     }
@@ -457,7 +460,7 @@ public sealed class ActOccurrenceTests
         occ.ExpectPart(ActRole.Student, ASubject());   // never checked in
 
         occ.ResolvePendingPartsAsNotFulfilled();
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         // Only the teacher→host edge — the never-checked-in student raises nothing.
         var edges = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
@@ -470,7 +473,7 @@ public sealed class ActOccurrenceTests
     public void ExpectPart_OnSealedOccurrence_Throws()
     {
         var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
-        occ.Seal(NeverAssembled);
+        occ.SealOnTimeout(NeverAssembled);
 
         var ex = Assert.Throws<InvalidOperationException>(() => occ.ExpectPart(ActRole.Student));
         Assert.Equal("act.occurrence_already_sealed", ex.Message);
@@ -494,7 +497,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordStudentPresent(student1, host, CommitKind.Booked);
         occ.RecordStudentPresent(student2, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student1, student2, ActRole.Student, TrustSentiment.Strengthened, occ.SealedAt!.Value));
         Assert.Equal("act.student_student_edge_forbidden", ex.Message);
@@ -506,7 +509,7 @@ public sealed class ActOccurrenceTests
         var host = ASubject();
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordStudentPresent(ASubject(), host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(ASubject(), host, ActRole.Host, TrustSentiment.Strengthened, occ.SealedAt!.Value));
         Assert.Equal("act.signaller_not_participant", ex.Message);
@@ -519,7 +522,7 @@ public sealed class ActOccurrenceTests
         var student = ASubject();
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         // Signaller (student) IS present; subject (an absent teacher) is not — the error must point at the subject.
         var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student, ASubject(), ActRole.Teacher, TrustSentiment.Strengthened, occ.SealedAt!.Value));
@@ -535,7 +538,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         // Student signals towards teacher but claims edgeKind = Host (mismatch)
         var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student, teacher, ActRole.Host, TrustSentiment.Strengthened, occ.SealedAt!.Value));
@@ -551,7 +554,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         occ.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Weakened, occ.SealedAt!.Value);
 
@@ -576,7 +579,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
         occ.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Strengthened, occ.SealedAt!.Value);
 
         var ex = Assert.Throws<InvalidOperationException>(
@@ -592,7 +595,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var afterWindow = occ.SealedAt!.Value + ActOccurrence.ReflectionWindow + TimeSpan.FromMinutes(1);
 
@@ -608,7 +611,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var edges = occ.PendingReflectionEdgesFor(student, occ.SealedAt!.Value);
 
@@ -624,7 +627,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
         occ.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Strengthened, occ.SealedAt!.Value);
 
         var edges = occ.PendingReflectionEdgesFor(student, occ.SealedAt!.Value);
@@ -639,7 +642,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordStudentPresent(student1, host, CommitKind.Booked);
         occ.RecordStudentPresent(student2, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var edges = occ.PendingReflectionEdgesFor(student1, occ.SealedAt!.Value);
 
@@ -653,7 +656,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var edges = occ.PendingReflectionEdgesFor(student, occ.SealedAt!.Value + ActOccurrence.ReflectionWindow + TimeSpan.FromMinutes(1));
 
@@ -667,7 +670,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var edges = occ.PendingReflectionEdgesFor(ASubject(), occ.SealedAt!.Value);
 
@@ -678,9 +681,9 @@ public sealed class ActOccurrenceTests
     public void RecordPartNotFulfilled_OnSealedOccurrence_Throws()
     {
         var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.RecordPartNotFulfilled(ActRole.Teacher));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.RecordPartNotFulfilled(HostOf(occ), ActRole.Teacher));
         Assert.Equal("act.occurrence_already_sealed", ex.Message);
     }
 
@@ -804,7 +807,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         var student = ASubject();
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             occ.HostResolvePresence(student, PartFulfilment.NotFulfilled, host, DateTimeOffset.UtcNow));
@@ -823,7 +826,7 @@ public sealed class ActOccurrenceTests
         occ.ExpectPart(ActRole.Student, student);
 
         occ.ConfirmOwnPresence(student, DateTimeOffset.UtcNow);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
     }
@@ -934,7 +937,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(tenant, ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordStudentPresent(ASurrogateSubject(tenant), host, CommitKind.WalkIn);
 
-        occ.Seal(Mutual);
+        occ.SealOnTimeout(Mutual);
 
         var sealed_ = Assert.Single(occ.DomainEvents.OfType<OccurrenceSealed>());
         Assert.True(sealed_.PresenceKeyAssembled);
@@ -951,7 +954,7 @@ public sealed class ActOccurrenceTests
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(surrogate, host, CommitKind.WalkIn);
 
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var edges = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
         // Only the teacher<->host edge — the surrogate raises and receives nothing.
@@ -967,7 +970,7 @@ public sealed class ActOccurrenceTests
         var surrogate = ASurrogateSubject(tenant);
         var occ = ActOccurrence.Open(tenant, ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordStudentPresent(surrogate, host, CommitKind.WalkIn);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             occ.IssueTrustSignal(host, surrogate, ActRole.Student, TrustSentiment.Strengthened, occ.SealedAt!.Value));
@@ -990,7 +993,7 @@ public sealed class ActOccurrenceTests
         occ.ExpectPart(ActRole.Student, present);
         occ.RecordStudentPresent(present, host, CommitKind.Booked);
         occ.ResolvePendingPartsAsNotFulfilled(); // timedOut → Timeout NotFulfilled
-        occ.Seal(Mutual);                        // host + present student → assembled at seal
+        occ.SealOnTimeout(Mutual);                        // host + present student → assembled at seal
         return occ;
     }
 
@@ -1020,8 +1023,8 @@ public sealed class ActOccurrenceTests
         occ.ExpectPart(ActRole.Student, student);
         occ.ExpectPart(ActRole.Student, present);
         occ.RecordStudentPresent(present, host, CommitKind.Booked);
-        occ.RecordPartNotFulfilled(ActRole.Student, student); // HOST no-show → Host provenance
-        occ.Seal(Mutual);
+        occ.RecordPartNotFulfilled(HostOf(occ), ActRole.Student, student); // HOST no-show → Host provenance
+        occ.SealOnTimeout(Mutual);
 
         var ex = Assert.Throws<InvalidOperationException>(() => occ.SelfAttestAfterSeal(student, Mutual, DateTimeOffset.UtcNow));
         Assert.Equal("act.non_fulfilment_not_self_correctable", ex.Message);
@@ -1038,7 +1041,7 @@ public sealed class ActOccurrenceTests
         occ.ExpectPart(ActRole.Student, present);
         occ.RecordStudentPresent(present, host, CommitKind.Booked);
         occ.HostResolvePresence(student, PartFulfilment.NotFulfilled, host, DateTimeOffset.UtcNow); // arbiter → Host
-        occ.Seal(Mutual);
+        occ.SealOnTimeout(Mutual);
 
         var ex = Assert.Throws<InvalidOperationException>(() => occ.SelfAttestAfterSeal(student, Mutual, DateTimeOffset.UtcNow));
         Assert.Equal("act.non_fulfilment_not_self_correctable", ex.Message);
@@ -1109,8 +1112,8 @@ public sealed class ActOccurrenceTests
         occ.ExpectPart(ActRole.Student, student);
         occ.ExpectPart(ActRole.Student, present);
         occ.RecordStudentPresent(present, host, CommitKind.Booked);
-        occ.RecordPartNotFulfilled(ActRole.Student, student); // HOST provenance
-        occ.Seal(Mutual);
+        occ.RecordPartNotFulfilled(HostOf(occ), ActRole.Student, student); // HOST provenance
+        occ.SealOnTimeout(Mutual);
 
         Assert.False(occ.IsSelfAttestableBy(student, DateTimeOffset.UtcNow));
     }
@@ -1128,7 +1131,7 @@ public sealed class ActOccurrenceTests
         occ.ExpectPart(ActRole.Student, present);
         occ.RecordStudentPresent(present, host, CommitKind.Booked);
         occ.DeclineOwnPresence(student, DateTimeOffset.UtcNow); // SelfDeclared provenance
-        occ.Seal(Mutual);
+        occ.SealOnTimeout(Mutual);
 
         Assert.False(occ.IsSelfAttestableBy(student, DateTimeOffset.UtcNow));
     }
@@ -1192,7 +1195,7 @@ public sealed class ActOccurrenceTests
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         occ.ResolvePendingPartsAsNotFulfilled(); // host → Timeout NotFulfilled
-        occ.Seal(Mutual);                        // host absent → NOT assembled → zero edges
+        occ.SealOnTimeout(Mutual);                        // host absent → NOT assembled → zero edges
         Assert.Empty(occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>());
 
         occ.SelfAttestAfterSeal(host, Mutual, DateTimeOffset.UtcNow); // first assembly
@@ -1223,7 +1226,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         var walkIn = ASubject();
         occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
         return (occ, host, walkIn);
     }
 
@@ -1293,7 +1296,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         var booked = ASubject();
         occ.RecordStudentPresent(booked, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         var ex = Assert.Throws<InvalidOperationException>(
             () => occ.CorroborateWalkInAfterSeal(booked, occ.SealedAt!.Value));
@@ -1342,7 +1345,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         var booked = ASubject();
         occ.RecordStudentPresent(booked, host, CommitKind.Booked);
-        occ.Seal(AlwaysAssembled);
+        occ.SealOnTimeout(AlwaysAssembled);
 
         Assert.False(occ.IsWalkInCorroborableBy(booked, occ.SealedAt!.Value));
     }
@@ -1360,7 +1363,7 @@ public sealed class ActOccurrenceTests
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow); // host Present
         occ.RecordTeacherPresent(teacher, host);
         occ.ResolvePendingPartsAsNotFulfilled(); // no pending parts here, but mirrors the timeout path
-        occ.Seal(Mutual); // host + teacher present → assembles → raises Teacher<->Host, uncomposed
+        occ.SealOnTimeout(Mutual); // host + teacher present → assembles → raises Teacher<->Host, uncomposed
 
         var raisedAtSeal = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
         Assert.Single(raisedAtSeal, e => e.From == teacher && e.To == host && e.EdgeKind == ActRole.Host);
@@ -1395,7 +1398,7 @@ public sealed class ActOccurrenceTests
         var host = ASubject();
         var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), host, DateTimeOffset.UtcNow); // host Pending
         occ.ResolvePendingPartsAsNotFulfilled(); // host → Timeout NotFulfilled
-        occ.Seal(Mutual); // not assembled → nothing raised
+        occ.SealOnTimeout(Mutual); // not assembled → nothing raised
 
         Assert.Empty(occ.PendingLedgerEdges(Mutual));
         Assert.Empty(occ.ReconcileLedgerEligibilities(Mutual));
@@ -1411,7 +1414,7 @@ public sealed class ActOccurrenceTests
         var teacher = ASubject();
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
-        occ.Seal(Mutual);
+        occ.SealOnTimeout(Mutual);
 
         var raisedAtSeal = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
         occ.MarkLedgerEdgesComposed(raisedAtSeal); // what SealActOccurrenceHandler does

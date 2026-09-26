@@ -22,6 +22,7 @@ namespace FlowOS.Web.Attendance;
 public sealed class ClassLifecycleSweeper
 {
     private readonly IScheduleSlotRepository _slots;
+    private readonly IStudioInstructorRepository _instructors;
     private readonly IActOccurrenceRepository _occurrences;
     private readonly ITenantHostResolver _hostResolver;
     private readonly OpenOccurrenceOnScheduleHandler _open;
@@ -30,6 +31,7 @@ public sealed class ClassLifecycleSweeper
 
     public ClassLifecycleSweeper(
         IScheduleSlotRepository slots,
+        IStudioInstructorRepository instructors,
         IActOccurrenceRepository occurrences,
         ITenantHostResolver hostResolver,
         OpenOccurrenceOnScheduleHandler open,
@@ -37,6 +39,7 @@ public sealed class ClassLifecycleSweeper
         ILogger<ClassLifecycleSweeper> logger)
     {
         _slots = slots;
+        _instructors = instructors;
         _occurrences = occurrences;
         _hostResolver = hostResolver;
         _open = open;
@@ -91,9 +94,18 @@ public sealed class ClassLifecycleSweeper
                 continue;
             }
 
+            // DEC-147 (#6362) — the class's teacher at the start conducts it. This sweep runs once the start has
+            // passed, so the teacher read now IS the teacher at the start. An instructor with no linked platform
+            // account (DEC-032) names nobody, and the host conducts.
+            var conductor = slot.InstructorId is { } instructorId
+                ? (await _instructors.GetByIdsAsync([instructorId], cancellationToken).ConfigureAwait(false))
+                    .FirstOrDefault()?.LinkedActorId
+                : null;
+
             await _open.HandleAsync(
                 new OpenOccurrenceOnScheduleCommand(
-                    slotTenantId, slotId, TrustSubjectRef.From(host.Value), slot.TimeRange.EndUtc, slot.Discipline),
+                    slotTenantId, slotId, TrustSubjectRef.From(host.Value), slot.TimeRange.EndUtc, slot.Discipline,
+                    Conductor: conductor is { } c ? TrustSubjectRef.From(c) : null),
                 cancellationToken).ConfigureAwait(false);
             opened++;
         }

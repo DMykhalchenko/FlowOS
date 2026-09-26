@@ -49,6 +49,13 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     // is a different fact from when the class finished.
     public DateTimeOffset ExpectedEndAt { get; private set; }
 
+    // DEC-147 (#6362) — who conducts this class: the class's teacher as it stood when the occurrence opened.
+    // An occurrence opens only once the class has begun (the clock sweep and the conduct key both fire from
+    // StartUtc), so the value fixed here IS the teacher at the start, and it does not follow a later change
+    // to the slot. Null when the class has no teacher with a platform account (DEC-032) and on rows written
+    // before this existed: then no single person is named and the host conducts — see EnsureConductor.
+    public TrustSubjectRef? Conductor { get; private set; }
+
     public IReadOnlyList<ParticipantPart> Parts => _parts.AsReadOnly();
     public IReadOnlyList<IssuedTrustSignal> IssuedSignals => _issuedSignals.AsReadOnly();
     public IReadOnlyList<ComposedTrustLedgerEdge> ComposedLedgerEdges => _composedLedgerEdges.AsReadOnly();
@@ -58,13 +65,15 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
     private ActOccurrence() { }
 
-    private ActOccurrence(ActOccurrenceId id, TenantId tenantId, SlotId slotId, DateTimeOffset expectedEndAt, string? discipline)
+    private ActOccurrence(
+        ActOccurrenceId id, TenantId tenantId, SlotId slotId, DateTimeOffset expectedEndAt, string? discipline, TrustSubjectRef? conductor)
     {
         Id = id;
         TenantId = tenantId;
         SlotId = slotId;
         Discipline = discipline;
         ExpectedEndAt = expectedEndAt;
+        Conductor = conductor;
         OpenedAt = DateTimeOffset.UtcNow;
     }
 
@@ -77,9 +86,10 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     // is the failure mode this whole epic exists to remove. The compiler naming every call site is the
     // cheapest possible review.
     public static ActOccurrence Open(
-        TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null)
+        TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null,
+        TrustSubjectRef? conductor = null)
     {
-        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline);
+        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline, conductor);
         occurrence._parts.Add(ParticipantPart.Create(
             ParticipantPartId.New(), ActRole.Host, hostSubject, CommitKind.HostAnchor, hostSubject));
         occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, expectedEndAt, DateTimeOffset.UtcNow));
@@ -93,10 +103,14 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     // participant uses — so a Pending Host part is the normal resting state of an auto-opened occurrence,
     // exactly as Pending student/teacher parts already are. Open() stays the manual path, where the host
     // IS present by the act of opening the roster.
+    //
+    // DEC-147 (#6362) — also the path when the class's TEACHER opens the roster: the teacher's act of opening
+    // is no proof the host was in the room either, so the host's part rests Pending exactly as it does here.
     public static ActOccurrence OpenOnSchedule(
-        TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null)
+        TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null,
+        TrustSubjectRef? conductor = null)
     {
-        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline);
+        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline, conductor);
         occurrence._parts.Add(ParticipantPart.CreatePending(
             ParticipantPartId.New(), ActRole.Host, hostSubject, CommitKind.HostAnchor));
         occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, expectedEndAt, DateTimeOffset.UtcNow));
@@ -158,6 +172,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     public void RecordTeacherPresent(TrustSubjectRef teacher, TrustSubjectRef recordedBy)
     {
         EnsureOpen();
+        EnsureConductor(recordedBy);
         EnsureSubjectNotInDifferentRole(teacher, ActRole.Teacher);
 
         // #3098 — THIS TEACHER MAY ALREADY BE PRESENT, and until self-attestation (#3088) nothing could
@@ -195,6 +210,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     public void RecordStudentPresent(TrustSubjectRef student, TrustSubjectRef recordedBy, CommitKind commitKind)
     {
         EnsureOpen();
+        EnsureConductor(recordedBy);
         EnsureSubjectNotInDifferentRole(student, ActRole.Student);
 
         var pending = _parts.FirstOrDefault(p =>
@@ -221,6 +237,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     public void RemoveWalkInPart(TrustSubjectRef subject, TrustSubjectRef removedBy)
     {
         EnsureOpen();
+        EnsureConductor(removedBy);
 
         var part = _parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == subject)
             ?? throw new InvalidOperationException("act.no_expected_part_for_subject");
@@ -246,9 +263,12 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     // Pending placeholder (#2278) is converted in place rather than duplicated, same reasoning as
     // RecordTeacherPresent above; RecordPartNotFulfilledCommand's own no-show window gate (attendance
     // window policy) already ensures this is only called once class start has passed.
-    public void RecordPartNotFulfilled(ActRole role, TrustSubjectRef? subject = null)
+    public void RecordPartNotFulfilled(TrustSubjectRef recordedBy, ActRole role, TrustSubjectRef? subject = null)
     {
         EnsureOpen();
+        EnsureConductor(recordedBy);
+        if (role == ActRole.Host)
+            EnsureMayRuleOnHost(recordedBy);
 
         var pending = _parts.FirstOrDefault(p => p.Role == role && p.Fulfilment == PartFulfilment.Pending
             && (subject is null ? p.Subject is null : p.Subject == subject));
@@ -472,7 +492,10 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("act.cannot_resolve_to_pending");
 
         EnsureOpen();
+        EnsureConductor(host);
         var part = OwnPartOf(subject);
+        if (part.Role == ActRole.Host)
+            EnsureMayRuleOnHost(host);
         var selfSaid = part.SelfAttestedAt.HasValue ? part.Fulfilment : (PartFulfilment?)null;
 
         part.HostResolve(resolution, host);
@@ -525,7 +548,11 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
         var owned = _parts.Where(p => p.Subject == retiredSubject).ToList();
         if (owned.Count == 0)
+        {
+            if (Conductor == retiredSubject)
+                Conductor = survivorSubject;
             return;
+        }
 
         if (_parts.Any(p => p.Subject == survivorSubject))
             throw new InvalidOperationException("act.participant_conflict_on_merge");
@@ -539,13 +566,44 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         foreach (var part in _parts.Where(p => p.RecordedBy == retiredSubject))
             part.ReassignRecordedByOnMerge(survivorSubject);
 
+        // DEC-147 — the conductor is the same person under their surviving identity; left on the retired one,
+        // nobody could conduct this class any more.
+        if (Conductor == retiredSubject)
+            Conductor = survivorSubject;
+
         _domainEvents.Add(new ParticipantSubjectReassignedOnMerge(
             Id, TenantId, PlatformActorId.From(survivorSubject.Opaque), PlatformActorId.From(retiredSubject.Opaque), DateTimeOffset.UtcNow));
     }
 
+    // DEC-147 (#6362) — the conductor closes the class («Завершити заняття»). Refused for anyone else.
+    //
+    // When the conductor is not the host (the teacher runs the class), a host part still Pending is closed as
+    // not fulfilled BY TIMEOUT, not left to block the seal and not ruled on by the teacher (owner ruling
+    // 2026-09-26): the teacher may not mark the host present — that would hand the host Space edges on the
+    // teacher's word — and a Timeout provenance is exactly what lets the host supply their own word afterwards
+    // (SelfAttestAfterSeal), whose re-assembly then raises the edges this seal could not.
+    public void Seal(TrustSubjectRef sealedBy, IPresenceProof proof)
+    {
+        EnsureOpen();
+        EnsureConductor(sealedBy);
+
+        var host = HostPart;
+        if (Conductor is not null && host is { Fulfilment: PartFulfilment.Pending } && host.Subject != sealedBy)
+        {
+            host.MarkNotFulfilled(NonFulfilmentSource.Timeout);
+            _domainEvents.Add(new PartNotFulfilled(Id, ActRole.Host, host.Subject, DateTimeOffset.UtcNow));
+        }
+
+        SealCore(proof);
+    }
+
+    // DEC-059 — the clock closes the class (TimeoutSealActOccurrenceHandler), after resolving every Pending part
+    // as not fulfilled. No actor: nobody conducted this close, so there is nobody to check.
+    public void SealOnTimeout(IPresenceProof proof) => SealCore(proof);
+
     // Seals the occurrence. Runs IPresenceProof, then emits OccurrenceSealed +
     // per-edge eligibilities + republishes AttendanceMarked (DEC-040 backward compat).
-    public void Seal(IPresenceProof proof)
+    private void SealCore(IPresenceProof proof)
     {
         if (Status == OccurrenceStatus.Sealed)
             throw new InvalidOperationException("act.occurrence_already_sealed");
@@ -841,6 +899,39 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     // evening class is still reachable two evenings later, which the old 24h-from-seal was not.
     private bool IsReflectionWindowOpen(DateTimeOffset now)
         => Status != OccurrenceStatus.Abandoned && now <= ExpectedEndAt + ReflectionWindow;
+
+    /// <summary>
+    /// DEC-147 — may <paramref name="actor"/> conduct this class. A surface asks this to OFFER a conduct key;
+    /// the conduct methods themselves enforce it (<see cref="EnsureConductor"/>), so the answer is a
+    /// courtesy, never the gate.
+    /// </summary>
+    /// <remarks>
+    /// With no conductor named (no teacher with a platform account, or a row older than DEC-147) this answers
+    /// true for anyone: the host fallback — any Host of the studio, of whom there may be several — is a fact
+    /// about Identity roles that this aggregate cannot see, so the composing layer enforces it.
+    /// </remarks>
+    public bool IsConductor(TrustSubjectRef actor) => Conductor is not { } conductor || conductor == actor;
+
+    // DEC-147 (#6362) — conduct belongs to the class's teacher at the start, and is refused to anyone else,
+    // the host included. Enforced HERE rather than in each handler because a predicate every handler must
+    // remember to ask is a predicate the next handler forgets (#3067).
+    private void EnsureConductor(TrustSubjectRef actor)
+    {
+        if (!IsConductor(actor))
+            throw new InvalidOperationException("act.not_conductor");
+    }
+
+    // DEC-147 — a teacher who conducts may not rule on the HOST's part, either way: marking the host present
+    // would hand the host Space edges on the teacher's word, and marking them absent would be the teacher's
+    // word against the person who runs the studio. The host speaks for their own part (ConfirmOwnPresence
+    // before seal, SelfAttestAfterSeal after it); only a host conducting their own class rules on it.
+    private void EnsureMayRuleOnHost(TrustSubjectRef actor)
+    {
+        if (Conductor is { } conductor && HostPart?.Subject != conductor && actor == conductor)
+            throw new InvalidOperationException("act.host_part_not_rulable_by_teacher");
+    }
+
+    private ParticipantPart? HostPart => _parts.FirstOrDefault(p => p.Role == ActRole.Host);
 
     // Note what this does NOT reject: `Closing`. A class being over is exactly when the roster is still
     // being reconciled — refusing presence there would make the closing form impossible (#3087).

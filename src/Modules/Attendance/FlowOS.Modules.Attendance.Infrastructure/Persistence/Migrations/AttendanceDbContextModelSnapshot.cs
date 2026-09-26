@@ -208,6 +208,11 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Conductor")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("conductor");
+
                     b.Property<string>("Discipline")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")

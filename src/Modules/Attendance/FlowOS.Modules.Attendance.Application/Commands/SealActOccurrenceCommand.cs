@@ -7,7 +7,8 @@ using FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Attendance.Application.Commands;
 
-public sealed record SealActOccurrenceCommand(TenantId TenantId, ActOccurrenceId OccurrenceId);
+// DEC-147 (#6362) — SealedBy is the person pressing «Завершити заняття»; the aggregate refuses anyone but the conductor.
+public sealed record SealActOccurrenceCommand(TenantId TenantId, ActOccurrenceId OccurrenceId, TrustSubjectRef SealedBy);
 
 // #4378 — the TrustEdgeEligibilityRaised events this seal raised, captured off the aggregate BEFORE
 // SaveChangesAsync (DomainEventOutboxInterceptor.Drain clears them inside SaveChanges). The Web-layer
@@ -48,7 +49,7 @@ public sealed class SealActOccurrenceHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.Seal(_presenceProof);
+        occurrence.Seal(command.SealedBy, _presenceProof);
 
         // Captured before SaveChangesAsync, which clears the aggregate's DomainEvents as it drains them
         // to the outbox (#4378 — see SealActOccurrenceResult).

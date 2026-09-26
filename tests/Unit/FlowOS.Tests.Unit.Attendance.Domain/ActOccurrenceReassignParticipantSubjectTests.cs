@@ -81,7 +81,7 @@ public sealed class ActOccurrenceReassignParticipantSubjectTests
     {
         var host = ASubject();
         var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
-        occ.Seal(new AlwaysAssembledStub());
+        occ.SealOnTimeout(new AlwaysAssembledStub());
 
         var ex = Assert.Throws<InvalidOperationException>(() => occ.ReassignParticipantSubject(host, ASubject()));
 

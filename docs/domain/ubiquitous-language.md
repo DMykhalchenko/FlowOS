@@ -161,6 +161,13 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Must not be confused with: Booking.
 - Example: "Attendance marked as Present."
 
+## Conductor
+- Meaning: the person who runs a class — its teacher as it stood when the class began, when that teacher has a platform account; otherwise any Host of the studio. Only the conductor marks the roster, adds or removes walk-ins, rules on presence and closes the class (DEC-147, proposed).
+- Context: Attendance.
+- Related terms: Instructor, Attendance, Host.
+- Must not be confused with: Host (the studio's account, which conducts only when the class has no teacher with a platform account), or the slot's current Instructor (which may be changed later without moving conduct).
+- Example: "The teacher is the class's conductor, so the host sees the roster but cannot close it."
+
 ## Membership
 - Meaning: entitlement product governing access/usage over time or visits.
 - Context: Memberships.

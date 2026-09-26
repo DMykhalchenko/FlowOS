@@ -85,7 +85,7 @@ public sealed class ConductedAttendedCountPersistenceTests(SharedPostgresContain
     private static ActOccurrence SealedClass(TenantId tenant, TrustSubjectRef teacher, TrustSubjectRef student)
     {
         var occ = OpenClass(tenant, teacher, student);
-        occ.Seal(new AlwaysAssembled());
+        occ.SealOnTimeout(new AlwaysAssembled());
         return occ;
     }
 

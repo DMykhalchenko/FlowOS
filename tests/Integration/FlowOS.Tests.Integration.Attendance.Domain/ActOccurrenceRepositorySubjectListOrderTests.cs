@@ -79,7 +79,7 @@ public sealed class ActOccurrenceRepositorySubjectListOrderTests(SharedPostgresC
             var occurrence = ActOccurrence.Open(tenantId, slot, host, end, discipline: "yoga");
             occurrence.RecordTeacherPresent(teacher, host);
             occurrence.RecordStudentPresent(student, host, CommitKind.Booked);
-            occurrence.Seal(new AlwaysAssembled());
+            occurrence.SealOnTimeout(new AlwaysAssembled());
             ctx.ActOccurrences.Add(occurrence);
             await ctx.SaveChangesAsync();
             await Task.Delay(5);

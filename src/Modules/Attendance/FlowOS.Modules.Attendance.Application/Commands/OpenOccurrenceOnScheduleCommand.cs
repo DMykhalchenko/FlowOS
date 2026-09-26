@@ -22,7 +22,9 @@ public sealed record OpenOccurrenceOnScheduleCommand(
     DateTimeOffset ExpectedEndAt,
     string? Discipline = null,
     TrustSubjectRef? ExpectedTeacher = null,
-    IReadOnlyList<TrustSubjectRef>? ExpectedStudents = null);
+    IReadOnlyList<TrustSubjectRef>? ExpectedStudents = null,
+    // DEC-147 (#6362) — see OpenActOccurrenceCommand.Conductor.
+    TrustSubjectRef? Conductor = null);
 
 public sealed record OpenOccurrenceOnScheduleResult(Guid OccurrenceId, bool AlreadyOpen);
 
@@ -40,7 +42,7 @@ public sealed class OpenOccurrenceOnScheduleHandler
             return new OpenOccurrenceOnScheduleResult(existing.Id.Value, AlreadyOpen: true);
 
         var occurrence = ActOccurrence.OpenOnSchedule(
-            command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline);
+            command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline, command.Conductor);
 
         if (command.ExpectedTeacher is { } teacher)
             occurrence.ExpectPart(ActRole.Teacher, teacher);
