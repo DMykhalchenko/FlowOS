@@ -161,8 +161,11 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         var rows = RowIds(Render(parameters));
 
-        Assert.Equal(19, rows.Sum(r => r.Length));
-        Assert.Contains(FeedGroupPolicy.MembershipPlansId, rows[1]);
+        // #6267 folded «Види абонементів» into «Абонементи» (§6a-subview): 19 → 18, and it is no cell at all
+        // now. «Навч. шляхи» is still an unnamed Host cell until #6270 moves it to Teacher only.
+        Assert.Equal(18, rows.Sum(r => r.Length));
+        Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
+        Assert.Contains(FeedGroupPolicy.LearningPathsId, rows[1]);
     }
 
     [Fact]
@@ -175,7 +178,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
 
         Assert.Equal(FeedGroupPolicy.ScheduleId, rows[0][0]);
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
-        Assert.Equal(19, rows.Sum(r => r.Length));
+        Assert.Equal(18, rows.Sum(r => r.Length));
     }
 
     [Fact]
