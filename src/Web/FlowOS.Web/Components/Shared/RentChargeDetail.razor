@@ -33,9 +33,9 @@
         <div class="rc-rows">
             <div class="rc-row">
                 <span class="rc-row-tx">@OutcomeLabel</span>
-                @if (!string.IsNullOrWhiteSpace(Charge.Charge.TerminalReasonCode))
+                @if (ReasonLabel is not null)
                 {
-                    <span class="rc-row-rt">@DomainErrorLocalizer.Localize(Charge.Charge.TerminalReasonCode!)</span>
+                    <span class="rc-row-rt">@ReasonLabel</span>
                 }
             </div>
         </div>
@@ -88,6 +88,12 @@
         "Cancelled" => AdminLocalizer["RentCharge.OutcomeCancelled"].Value,
         _ => Charge.Charge.Status,
     };
+
+    // A waive reason is typed by the landlord, so it is rarely a domain code — and Localize() would render an
+    // unknown one as «Error: <text>». A known code gets its sentence; anything else is shown as written (#6329).
+    private string? ReasonLabel => string.IsNullOrWhiteSpace(Charge.Charge.TerminalReasonCode)
+        ? null
+        : DomainErrorLocalizer.TryLocalize(Charge.Charge.TerminalReasonCode, out var sentence) ? sentence : Charge.Charge.TerminalReasonCode;
 
     protected override void OnParametersSet()
     {
