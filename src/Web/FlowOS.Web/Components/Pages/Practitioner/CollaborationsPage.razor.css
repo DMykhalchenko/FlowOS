@@ -126,8 +126,14 @@
     }
 
     .cl-poruka-badge {
-        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        font-weight: 600;
         line-height: 1;
+        color: var(--sumi-2);
     }
 
     .cl-status-pill {

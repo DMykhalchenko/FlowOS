@@ -16,7 +16,7 @@ The floating bottom pill — the shell's single nav/action surface. A `FlowPlate
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `Locked` | `bool` | `false` | Hard-gate: keys non-navigable, dock dims + lock glyph (page-canon §5). |
-| `LockedHint` | `string` | "Спочатку завершіть налаштування" | Tooltip on the lock. |
+| `LockedHint` | `string` | "Спочатку завершіть налаштування" | Accessible name of the lock glyph (`role="img"`), never a `title=` (#6289). Sighted users read the reason on the gate surface itself (page-canon §5). |
 
 Mode & actions come from `ShellDockState` (injected): `ContextActive`, `Current` (`CloseLabel`/`CloseEnabled`/`OnClose`, `GuideLabel`/`OnGuide`, `SaveLabel`/`OnSave`), `GuideOpen`, `CanSave`. Subscribes to `Dock.Changed` + `Nav.LocationChanged` to re-render.
 

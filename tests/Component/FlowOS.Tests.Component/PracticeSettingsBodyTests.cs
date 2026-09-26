@@ -52,6 +52,34 @@ public sealed class PracticeSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".flow-state-panel"));
     }
 
+    // #6289 — each meter's name lived only in a title= on its channel, and every step inside is
+    // aria-hidden: invisible on touch, and a screen reader got nothing at all.
+    [Fact]
+    public void Meters_AreNamedByAVisibleLegend_AndByAnAccessibleName_NotATitle()
+    {
+        _client.Qualities = new PracticeQualitiesDto(
+        [
+            new DisciplineQualityDto("Vinyasa", SaturationStep: 3, HasPartialBalance: false, GlowStep: 2)
+        ]);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pq-row")));
+        var legend = cut.Find(".pq-legend").TextContent;
+        Assert.Contains("Depth", legend);
+        Assert.Contains("Practice", legend);
+
+        var channels = cut.FindAll(".pq-channel");
+        Assert.Equal(2, channels.Count);
+        Assert.All(channels, c =>
+        {
+            Assert.Equal("img", c.GetAttribute("role"));
+            Assert.Null(c.GetAttribute("title"));
+        });
+        Assert.Equal("Depth: 3 of 5", channels[0].GetAttribute("aria-label"));
+        Assert.Equal("Practice: 2 of 5", channels[1].GetAttribute("aria-label"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(

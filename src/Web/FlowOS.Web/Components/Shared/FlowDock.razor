@@ -24,8 +24,11 @@
 <nav class="dock-wrap flow-bottom-bar @(IsLocked ? "is-locked" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
     @if (IsLocked)
     {
-        <span class="dock-lock" aria-hidden="true" title="@EffectiveLockedHint">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+        @* #6289 — the hint is an accessible name, not a title=: a title on an aria-hidden node reached
+           nobody on touch and nobody on a screen reader. Sighted users read the reason on the gate
+           surface itself (page-canon §5), so the glyph needs no visible caption. *@
+        <span class="dock-lock" role="img" aria-label="@EffectiveLockedHint">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
             </svg>
         </span>
