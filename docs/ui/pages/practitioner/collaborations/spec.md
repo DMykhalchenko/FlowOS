@@ -25,6 +25,16 @@ This route was **genuinely orphaned** (zero inbound links from any nav/shell/rin
 
 Entirely hand-rolled: `.cl-card` per collaboration, `.cl-status-pill` status badge (colour+text only, no background), `.cl-btn` primary/secondary/ghost/danger variants grouped on `FlowPlate`, an inline `.cl-end-form` reason-code text input for the destructive "end" flow. No canon components composed for the list/card itself; `FlowPlate` is used for action grouping.
 
+**#6272 (epic #6263) — `.cl-title-group` (title + `.cl-subtitle`).** Component-canon §4b rung 3: the
+teacher-feed persistent assist row that links here («Колаборації», `Roles.Collaborations.Title`/
+`.Detail`, `SharedResource`) used to carry its own Detail line; that fact — «Керуйте запрошеннями та
+співпрацею зі студіями» — matters at the moment of arriving here, not at the moment of choosing the
+row, so it moved to this page's own header as a quiet subtitle under `<h1>`. The row keeps only its
+title. Wrapped in `.cl-title-group` rather than left a direct child of `.cl-header` so the title and
+subtitle stack as ONE flex item beside the header's three link chips, instead of the subtitle becoming
+its own wrapping chip. `Roles.Collaborations.Detail` is unchanged — the same key, now read here via
+`IStringLocalizer<SharedResource>` instead of the feed row's `AssistRow`.
+
 ## Required states (page-canon §8)
 
 | State | Handling |

@@ -11,13 +11,21 @@
 @inject NavigationManager Navigation
 @inject ActiveFacetRoles FacetRoles
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 @implements IDisposable
 
 <PageTitle>@Localizer["Collaborations.PageTitle"] — FlowOS</PageTitle>
 
 <div class="cl-shell">
     <header class="cl-header">
-        <h1 class="cl-title">@Localizer["Collaborations.Title"]</h1>
+        @* #6272 (epic #6263) — component-canon §4b rung 3: the feed row's own Detail
+           («Керуйте запрошеннями та співпрацею зі студіями») moved here, the destination it opens; the
+           row keeps only its title. Grouped with the title so the two stack as one flex item inside
+           `.cl-header`'s row of chips, instead of becoming a fifth wrapping chip of its own. *@
+        <div class="cl-title-group">
+            <h1 class="cl-title">@Localizer["Collaborations.Title"]</h1>
+            <p class="cl-subtitle">@Shared["Roles.Collaborations.Detail"]</p>
+        </div>
         @* «Запросити» opens the «Практики» cell (#2552/#2543) — the HOST-only browse where a studio invites
            a practitioner. Inviting is a Host act (studio → practitioner is the only invite direction the
            domain models; a practitioner only accepts, owner ruling 2026-07-15), so this is gated on the

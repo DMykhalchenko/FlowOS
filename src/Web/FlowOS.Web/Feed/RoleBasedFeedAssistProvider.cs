@@ -28,29 +28,33 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     }
 
     // Cards reused across empty barrels and end-of-feed slots.
+    // #6272 — no context eyebrow: it restated the card's own context (§4b's "no obvious section
+    // eyebrows" clause), so it is deleted rather than resolved to a key.
     private static readonly FeedAssistCard StudentDiscover = new(
-        "search", "FeedAssist.Ctx.Start", "FeedAssist.Student.FindTitle", "FeedAssist.Student.FindDetail", Routes.Discover);
+        "search", "", "FeedAssist.Student.FindTitle", "FeedAssist.Student.FindDetail", Routes.Discover);
 
     // #2781 — an empty «Обране» when the student DOES follow people: the ones they follow simply have
     // nothing open right now. The move is NOT "find more" (StudentDiscover, which is only right when they
     // follow no one) — it is to look wider meanwhile, so it points at Discover with an honest "they're
     // quiet" message rather than telling a subscribed student to go subscribe again.
     private static readonly FeedAssistCard FavoritesQuiet = new(
-        "search", "FeedAssist.Ctx.Start", "FeedAssist.Favorites.QuietTitle", "FeedAssist.Favorites.QuietDetail", Routes.Discover);
+        "search", "", "FeedAssist.Favorites.QuietTitle", "FeedAssist.Favorites.QuietDetail", Routes.Discover);
 
     // #4757 — no kicker eyebrow above these two: the owner asked for the title + one-line detail
     // alone on the Schedule feed tab's quick-action cards, without "Дія" / "Співпраця" above them.
     private static readonly FeedAssistCard PractitionerJoinStudio = new(
         "studio-collaboration", "", "FeedAssist.Practitioner.JoinTitle", "FeedAssist.Practitioner.JoinDetail", Routes.FindSpace);
 
+    // #6272 — the detail ("Тип, час, дні — учні зможуть бронювати.") moved to the create form's own
+    // head (CreateSlotPage), the destination this card already opens — component-canon §4b rung 3.
     private static readonly FeedAssistCard CreateClass = new(
-        "add", "", "FeedAssist.Create.Title", "FeedAssist.Create.Detail", Routes.CreateClass);
+        "add", "", "FeedAssist.Create.Title", "", Routes.CreateClass);
 
     private static readonly FeedAssistCard HostInviteTeacher = new(
-        "clients", "FeedAssist.Ctx.Team", "FeedAssist.Host.InviteTitle", "FeedAssist.Host.InviteDetail", Routes.Practitioners);
+        "clients", "", "FeedAssist.Host.InviteTitle", "FeedAssist.Host.InviteDetail", Routes.Practitioners);
 
     private static readonly FeedAssistCard NewStudentsCrm = new(
-        "clients", "FeedAssist.Ctx.Relationships", "FeedAssist.NewStudents.CrmTitle", "FeedAssist.NewStudents.CrmDetail", Routes.Crm);
+        "clients", "", "FeedAssist.NewStudents.CrmTitle", "FeedAssist.NewStudents.CrmDetail", Routes.Crm);
 
     private static readonly FeedAssistLink ChangeDisciplines = new(
         "FeedAssist.Student.ChangeDisciplines", Routes.StudentDisciplines);
@@ -60,7 +64,7 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     // says both. A hard filter with a silent empty state would be the worst of both worlds — the feed
     // would look broken rather than filtered, and the student would have no way to tell the difference.
     private static readonly FeedAssistCard DiscoverWidenDisciplines = new(
-        "search", "FeedAssist.Ctx.Start", "FeedAssist.Discover.EmptyTitle", "FeedAssist.Discover.EmptyDetail", Routes.StudentDisciplines);
+        "search", "", "FeedAssist.Discover.EmptyTitle", "FeedAssist.Discover.EmptyDetail", Routes.StudentDisciplines);
 
     // #2724 — the studio's «Практики» cell is hard-filtered by the practices the STUDIO welcomes, exactly
     // as Discover is by the student's. Same reasoning, one cell over: a filtered cell with a generic empty
@@ -70,7 +74,7 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     // cannot reach this cell. A studio with none is held at the disciplines hard-gate and never renders a
     // feed — checked live, not assumed. A card for it would be a key behind a door nobody can open.
     private static readonly FeedAssistCard StudioWidenDisciplines = new(
-        "search", "FeedAssist.Ctx.Team", "FeedAssist.Practitioners.EmptyTitle", "FeedAssist.Practitioners.EmptyDetail", Routes.StudioDisciplines);
+        "search", "", "FeedAssist.Practitioners.EmptyTitle", "FeedAssist.Practitioners.EmptyDetail", Routes.StudioDisciplines);
 
     // #3183 — the whole content of the non-Pro «Розблокувати Pro» cell (its loader is always empty). It
     // NAMES the Pro features (Магазин · Досягнення …) so the value is concrete, and routes to the plan
