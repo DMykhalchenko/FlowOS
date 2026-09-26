@@ -260,8 +260,9 @@ public static class FeedGroupPolicy
                 SubViews: ClassSubViews(StudioId, FeedRole.Host)));
 
         // «Оплати» — pending payments to collect, «Прийняти» as next-move (#2326). Both practitioner
-        // facets can hold it (an independent teacher acting under their own tenant, or a studio-owning
-        // host), so it's resolved once via a single OR conditional rather than duplicated inside each
+        // facets hold it (the owner ruled it facet-oriented on the #6273 audit — #6293 re-scopes the Teacher
+        // side to the teacher's own money; today it binds only where the actor has a tenant, which in
+        // production means a studio owner wearing the Teacher hat), so it's resolved once via a single OR conditional rather than duplicated inside each
         // facet block above — FeedPage's own ResolveRoles never actually mixes Teacher+Host in one call,
         // but FeedGroupPolicy.Resolve is a pure function callable with any role set (e.g. by a unit test
         // resolving every facet at once), so a per-block Add would yield two "payments" descriptors for
@@ -298,20 +299,22 @@ public static class FeedGroupPolicy
 
         // «Товари» — the studio's shop catalogue (#2512), replacing the retired /admin/shop/products screen.
         // AllowsCreate stays FALSE for the same reason as «Сторінки»: the cell's own create trigger routes to
-        // the product FORM, not to the CreateMenu's event-creation sheet.
-        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+        // the product FORM, not to the CreateMenu's event-creation sheet. HOST ONLY since #6299, with
+        // «Замовлення», «Абонементи» and «Клієнти»: see the #6299 note on «Клієнти» below.
+        if (roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(ProductsId, "Feed.GroupProducts", AllowsCreate: false, FeedRole.Products));
 
         // «Повідомлення» — the studio's notification requests (#2514; renamed from «Сповіщення» #6266, so
         // it stops sharing a word and a bell glyph with the header bell while naming the opposite
-        // direction — this cell is OUTBOUND, the bell is INCOMING). HOST ONLY, unlike the three cells
-        // above: the retired /admin/notifications page gated on FlowOSRoles.Host, and the fold must not
+        // direction — this cell is OUTBOUND, the bell is INCOMING). HOST ONLY, unlike «Сторінки» and
+        // «Шляхи» above: the retired /admin/notifications page gated on FlowOSRoles.Host, and the fold must not
         // quietly widen who can see (or send) a studio's client notifications.
         if (roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(NotificationsId, "Feed.GroupNotifications", AllowsCreate: false, FeedRole.Notifications));
 
         // «Замовлення» — the studio's shop orders (#2520), replacing the retired /admin/shop/orders screen.
-        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+        // HOST ONLY since #6299.
+        if (roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(OrdersId, "Feed.GroupOrders", AllowsCreate: false, FeedRole.Orders));
 
         // «Абонементи» — the studio's memberships (#2529), replacing the retired /admin/memberships screen.
@@ -319,8 +322,8 @@ public static class FeedGroupPolicy
         // second SUB-VIEW, not a sibling cell: a plan is the offer, a membership one purchase of it, so they
         // are one subject (#6263 Principle B, component-canon §6a-subview). AllowsCreate stays FALSE on both
         // for the same reason as «Товари»: each sub-view's own create trigger routes to its FORM, not to the
-        // CreateMenu's event-creation sheet.
-        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+        // CreateMenu's event-creation sheet. HOST ONLY since #6299.
+        if (roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(MembershipsId, "Feed.GroupMemberships", AllowsCreate: false, FeedRole.Memberships,
                 SubViews:
                 [
@@ -358,7 +361,13 @@ public static class FeedGroupPolicy
         // the client list. A create affordance must open the thing its cell is about; this one never could,
         // so it is removed rather than left asserting an action it does not perform. (Adding a real "add
         // client" path — /admin/crm/new — is separate work, not this event-only menu.)
-        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+        //
+        // HOST ONLY since #6299 (owner ruling on the #6273 audit, 2026-09-26), together with «Товари»,
+        // «Замовлення» and «Абонементи»: all four are studio business, not a teacher's job. A Teacher facet
+        // only ever bound them for a studio owner wearing the Teacher hat (a tenant is provisioned together
+        // with the Host role, AccountEndpoints), where they ran the same studio-wide query as that owner's
+        // own Host facet — so nothing becomes unreachable, and a `?group=` for one of them switches to Host.
+        if (roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients));
 
         // «Оренда» (#4646) — the studio's host leases. HOST ONLY, like «Повідомлення» and «Практики»:
@@ -461,14 +470,17 @@ public static class FeedGroupPolicy
     ];
 
     // Teacher lives in their own teaching first (Розклад/Простори), then the shared studio
-    // operational cells, then the consumer relationship feeds. No Студія/Повідомлення/Практики (host-only).
+    // operational cells, then the consumer relationship feeds. No Студія/Повідомлення/Практики, and since
+    // #6299 no Клієнти/Замовлення/Товари/Абонементи (host-only).
     // NewStudentsId held rank 2 («Учні», right after «Розклад») until #4908 stopped resolving that cell
     // for a teacher at all (it never had a writer then); #4953 restores it to that exact rank now that
     // both writers to relationships.teacher_student_edges are reachable — see FeedGroupOrderTests.
     private static readonly string[] TeacherRankOrder =
     [
-        ActualId, ScheduleId, NewStudentsId, SpacesId, PaymentsId, ClientsId,
-        BookingsId, OrdersId, ProductsId, MembershipsId, ContentId,
+        ActualId, ScheduleId, NewStudentsId, SpacesId, PaymentsId,
+        // #6299 removed «Клієнти», «Замовлення», «Товари» and «Абонементи» (Host only now); every cell
+        // behind them moves up, and no new cell takes a vacated rank.
+        BookingsId, ContentId,
         // #5243 — same insertion, same reasoning as HostRankOrder above.
         LearningPathsId,
         // #5246 ranked «Навчання» here too; #6136 removes EnrollmentsId/DiscoverId from this list for the
@@ -532,11 +544,12 @@ public static class FeedGroupPolicy
         [ActualId, FavoritesId, ContentId],
     ];
 
-    // Interim, by the same rule as Host, until the Teacher-facet audit (#6273) rules on the cell set.
+    // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); the rows stay
+    // interim until #6298 finalises them after the remaining Teacher Features (#6293–#6296) land.
     private static readonly string[][] TeacherGridRows =
     [
         [ScheduleId, SpacesId, BookingsId, LearningPathsId],
-        [NewStudentsId, ClientsId, CollaborationRequestsId, PaymentsId, MembershipsId, LeasedHallsId, ProductsId, OrdersId],
+        [NewStudentsId, CollaborationRequestsId, PaymentsId, LeasedHallsId],
         [ActualId, FavoritesId, ContentId],
     ];
 

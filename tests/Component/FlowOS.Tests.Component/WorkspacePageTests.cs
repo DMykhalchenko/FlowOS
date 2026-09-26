@@ -54,10 +54,14 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         var hrefs = TileHrefs(cut);
         // #6269 folded «Заняття» into «Розклад» (§6a-subview): 18 → 17.
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
-        Assert.Equal(16, hrefs.Count);
+        // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only (studio business): 16 → 12.
+        Assert.Equal(12, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ClientsId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ProductsId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.OrdersId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", hrefs);
@@ -186,7 +190,13 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.Equal(FeedGroupPolicy.ScheduleId, rows[0][0]);
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
-        Assert.Equal(16, rows.Sum(r => r.Length));
+        // #6299 made the four studio-business cells Host-only: 16 → 12.
+        Assert.Equal(12, rows.Sum(r => r.Length));
+        // «Досягнення» is named by no Teacher row, so GridRowsFor appends it here, never drops it (#6274).
+        Assert.Equal(
+            [FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.CollaborationRequestsId, FeedGroupPolicy.PaymentsId,
+             FeedGroupPolicy.LeasedHallsId, FeedGroupPolicy.AchievementsId],
+            rows[1]);
     }
 
     [Fact]
@@ -248,9 +258,9 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         Assert.NotNull(bookingsTile.QuerySelector(".ws-badge"));
         Assert.Equal("3", bookingsTile.QuerySelector(".ws-badge")!.TextContent);
 
-        var clientsTile = cut.FindAll("a.ws-tile")
-            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.ClientsId}");
-        Assert.Null(clientsTile.QuerySelector(".ws-badge"));
+        var spacesTile = cut.FindAll("a.ws-tile")
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.SpacesId}");
+        Assert.Null(spacesTile.QuerySelector(".ws-badge"));
     }
 
     // #6275 — epic #6263's before/after GA4 baseline: every tile carries the active facet and its
@@ -331,7 +341,8 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         // The second run resolves Teacher (isStudent = false) and — never touching
         // Upcoming.GetAsync — completes synchronously: still only the one call recorded above.
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
-        cut.WaitForAssertion(() => Assert.Equal(16, TileHrefs(cut).Count), Liveness);
+        // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only: 16 → 12.
+        cut.WaitForAssertion(() => Assert.Equal(12, TileHrefs(cut).Count), Liveness);
         Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Equal(1, gated.CallCount);
 
@@ -340,7 +351,7 @@ public sealed class WorkspacePageTests : FlowOSTestContext
         await cut.InvokeAsync(() => gated.Complete([Slot("Хатха")]));
 
         Assert.Empty(cut.FindAll("section.ws-up"));
-        Assert.Equal(16, TileHrefs(cut).Count);
+        Assert.Equal(12, TileHrefs(cut).Count);
     }
 
     private static DiscoverySlotFeedItemDto Slot(string title) => new(

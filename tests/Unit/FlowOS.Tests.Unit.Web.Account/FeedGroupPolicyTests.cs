@@ -67,14 +67,16 @@ public sealed class FeedGroupPolicyTests
         // «Оренда залів», so within «Графік» it lands here, last before «Оренда залів».
         // #6269 −1 «Заняття» (folded into «Розклад» as «Чернетки»/«Усі», §6a-subview), 16 → 15.
         // #6268 −1 «Черга» (folded into «Бронювання» as a sub-view, §6a-subview), 15 → 14.
-        Assert.Equal(14, groups.Count);
+        // #6299 −4 «Клієнти»/«Замовлення»/«Товари»/«Абонементи» (Host only now: studio business, not a
+        // teacher's job — the #6273 ruling), 14 → 10. Every section keeps its best cell, so the units and
+        // their sides do not move: «Фінанси» is «Оплати» alone, «Люди» keeps «Учні» at rank 2.
+        Assert.Equal(10, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
-                FeedGroupPolicy.MembershipsId,
+                FeedGroupPolicy.PaymentsId,
                 FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId,
                 FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.LeasedHallsId,
-                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ClientsId,
+                FeedGroupPolicy.NewStudentsId,
                 FeedGroupPolicy.CollaborationRequestsId,
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
             ],
@@ -83,14 +85,10 @@ public sealed class FeedGroupPolicyTests
         // The law that replaced the flat centre: on the TOP ring, the anchor section is centred.
         Assert.Equal(FeedGroupPolicy.SectionClasses, TopRingCentre(groups));
 
-        // Create affordances: «Розклад» allows create (the CreateMenu's event types). «Клієнти» does NOT
-        // (#3223): the feed's only create trigger is «Додати подію», which creates a CLASS — never a client —
-        // so a roster must not carry it.
+        // Create affordances: «Розклад» allows create (the CreateMenu's event types).
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ScheduleId).AllowsCreate);
-        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.SpacesId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ContentId).AllowsCreate);
-        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ProductsId).AllowsCreate);
 
         // «Повідомлення»/«Практики» stay HOST-only — a teacher never sees them (#2514/#2543).
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
@@ -199,6 +197,19 @@ public sealed class FeedGroupPolicyTests
         // once through the same single OR conditional as «Оплати»/«Досягнення» above.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.WaitlistId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.BookingsId);
+    }
+
+    // #6299 — studio business, not a teacher's job (the #6273 ruling). The four leave the Teacher facet
+    // and stay exactly as they were on Host, so no cell becomes unreachable for the account that had it.
+    [Theory]
+    [InlineData(FeedGroupPolicy.ClientsId)]
+    [InlineData(FeedGroupPolicy.MembershipsId)]
+    [InlineData(FeedGroupPolicy.ProductsId)]
+    [InlineData(FeedGroupPolicy.OrdersId)]
+    public void Resolve_StudioBusinessCell_IsHostOnly(string id)
+    {
+        Assert.DoesNotContain(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]), g => g.Id == id);
+        Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]), g => g.Id == id);
     }
 
     [Fact]
