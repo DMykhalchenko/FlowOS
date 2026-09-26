@@ -168,6 +168,37 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // #6279 — one event carried on three channels is ONE card: channels sharing a state join into one
+    // sentence, and a failed channel keeps its own line, first, with its reason under it.
+    [Fact]
+    public void OneEventOnThreeChannels_IsOneCard_WithChannelsSharingAStateJoinedIntoOneSentence()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.InApp.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Sent", DateTimeOffset.UtcNow, IsRead: false,
+                Deliveries:
+                [
+                    new NotificationDeliveryDto(NotificationChannel.Telegram.ToString(), "Sent", WillRetry: false, FailureCode: null),
+                    new NotificationDeliveryDto(NotificationChannel.Messenger.ToString(), "Failed", WillRetry: false, FailureCode: "messenger.page_not_connected"),
+                    new NotificationDeliveryDto(NotificationChannel.Email.ToString(), "Sent", WillRetry: false, FailureCode: null),
+                ])
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".mn-card"));
+            var lines = cut.FindAll(".mn-delivery").Select(e => e.TextContent.Trim()).ToList();
+            Assert.Equal(["Not delivered via Messenger", "Sent via Telegram, Email"], lines);
+            Assert.Single(cut.FindAll(".mn-delivery-reason"));
+            Assert.Single(cut.FindAll(".mn-time"));
+        });
+    }
+
     // #4771 — the page used to render @notification.RequestedAtUtc.ToLocalTime(), which in Blazor Server
     // answers in the SERVER's zone, not the studio's. Both stands run UTC, so every practitioner saw the
     // host container's clock — three hours behind for Kyiv. Assert against the SAME StudioTime the page

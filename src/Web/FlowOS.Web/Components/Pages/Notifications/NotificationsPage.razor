@@ -65,41 +65,32 @@
                                booking.confirmed notifications sat here unnoticed because there was nothing
                                here to notice them with. The caption now says what happened to the delivery,
                                and names the channel INSIDE that sentence rather than beside it. *@
-                            <span class="mn-card-meta">
-                                @if (notification.DeliveryFailedForGood)
-                                {
-                                    <span class="mn-delivery mn-delivery--failed" role="status">
-                                        @Localizer["MyNotifications.Delivery.Failed", notification.Channel]
-                                    </span>
-                                }
-                                else if (notification.DeliveryRetrying)
-                                {
-                                    <span class="mn-delivery mn-delivery--retrying">
-                                        @Localizer["MyNotifications.Delivery.Retrying", notification.Channel]
-                                    </span>
-                                }
-                                else if (notification.DeliveryConfirmed)
-                                {
-                                    <span class="mn-delivery">@Localizer["MyNotifications.Delivery.Sent", notification.Channel]</span>
-                                }
-                                else
-                                {
-                                    @* Requested: the record exists and no dispatcher has reported yet. Said as
-                                       pending rather than as delivered — the whole defect was a surface that
-                                       answered an unknown with a confident one. *@
-                                    <span class="mn-delivery">@Localizer["MyNotifications.Delivery.Pending", notification.Channel]</span>
-                                }
-                                <span class="mn-time">@StudioTime.ToDisplay(notification.RequestedAtUtc).ToString("t", CultureInfo.CurrentCulture)</span>
-                            </span>
-                            @* #3711 — WHY, not just that. A raw FailureCode never reaches the UI (§8): only a
-                               code that actually localizes to a sentence is shown; an unmapped one (e.g.
-                               SmtpEmailSender's pre-DomainErrorCodes "smtp_transient") renders no reason line
-                               rather than "Error: <code>". Shown for both failed-for-good AND still-retrying —
-                               the cause is worth knowing whichever bucket WillRetry puts the row in. *@
-                            @if ((notification.DeliveryFailedForGood || notification.DeliveryRetrying)
-                                && FailureReason(notification.FailureCode) is { } reason)
+                            @* #6279 — one card is one event, and each channel that carried it gets its
+                               delivery stated: channels sharing a state join into ONE sentence («Надіслано
+                               через Telegram, Email»), each other state has its own line, failed first. The
+                               time rides on the first line only. *@
+                            @{ var lines = DeliveryLines(notification); }
+                            @for (var i = 0; i < lines.Count; i++)
                             {
-                                <span class="mn-delivery-reason">@reason</span>
+                                var line = lines[i];
+                                <span class="mn-card-meta">
+                                    @if (line.Kind == DeliveryKind.Failed)
+                                    {
+                                        <span class="mn-delivery mn-delivery--failed" role="status">@line.Text</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="mn-delivery @(line.Kind == DeliveryKind.Retrying ? "mn-delivery--retrying" : "")">@line.Text</span>
+                                    }
+                                    @if (i == 0)
+                                    {
+                                        <span class="mn-time">@StudioTime.ToDisplay(notification.RequestedAtUtc).ToString("t", CultureInfo.CurrentCulture)</span>
+                                    }
+                                </span>
+                                @foreach (var reason in line.Reasons)
+                                {
+                                    <span class="mn-delivery-reason">@reason</span>
+                                }
                             }
                         </button>
                         @if (!notification.IsRead)
@@ -223,6 +214,40 @@
             .Select(g => new DayGroup(DayLabel(g.Key, today), g.OrderByDescending(n => n.RequestedAtUtc).ToList()))
             .ToList();
     }
+
+    private enum DeliveryKind { Failed, Retrying, Sent, Pending }
+
+    private sealed record DeliveryLine(DeliveryKind Kind, string Text, IReadOnlyList<string> Reasons);
+
+    // #3672 — the delivery state, stated: a caption that only NAMED the channel read as «we sent you this on
+    // Telegram» even when Telegram was precisely what had failed. Pending (Requested, no dispatcher verdict
+    // yet) is said as pending rather than as delivered. #3711 — a failed or retrying line carries WHY, as
+    // many distinct reasons as its channels localize to.
+    private IReadOnlyList<DeliveryLine> DeliveryLines(NotificationDto n) =>
+        [.. n.AllDeliveries
+            .GroupBy(d => d switch
+            {
+                { DeliveryFailedForGood: true } => DeliveryKind.Failed,
+                { DeliveryRetrying: true } => DeliveryKind.Retrying,
+                { DeliveryConfirmed: true } => DeliveryKind.Sent,
+                _ => DeliveryKind.Pending,
+            })
+            .OrderBy(g => g.Key)
+            .Select(g =>
+            {
+                var channels = string.Join(", ", g.Select(d => d.Channel).Distinct());
+                var text = g.Key switch
+                {
+                    DeliveryKind.Failed => Localizer["MyNotifications.Delivery.Failed", channels],
+                    DeliveryKind.Retrying => Localizer["MyNotifications.Delivery.Retrying", channels],
+                    DeliveryKind.Sent => Localizer["MyNotifications.Delivery.Sent", channels],
+                    _ => Localizer["MyNotifications.Delivery.Pending", channels],
+                };
+                IReadOnlyList<string> reasons = g.Key is DeliveryKind.Failed or DeliveryKind.Retrying
+                    ? [.. g.Select(d => FailureReason(d.FailureCode)).OfType<string>().Distinct()]
+                    : [];
+                return new DeliveryLine(g.Key, text, reasons);
+            })];
 
     // #3711 — a sentence when the code has one, nothing when it doesn't. `TryLocalize` is the honest
     // half: a code that isn't a registered domain error (or is null) returns false, and that renders no
