@@ -318,7 +318,13 @@ else if (_state == BookState.Returned)
                 @DescriptionBlock
                 @DirectionsAction
             </div>
-            <p class="bk-pay-status" role="status">@PaymentStatusText</p>
+            <p class="bk-pay-status" role="status">
+                @PaymentStatusText
+                @if (OffersPayRetry)
+                {
+                    @(" ")<a class="bk-pay-retry" href="@PayRetryUrl">@Localizer["Booking.Pay.RetryLink"]</a>
+                }
+            </p>
             <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
         </div>
     </div>
@@ -683,7 +689,7 @@ else
         // slot in the URL. A receipt line must report what was actually paid; sourcing it from the page's
         // own route would let the two disagree, and the line would state the wrong one with confidence.
         PaymentStatus.Completed or PaymentStatus.Accepted => Localizer["Booking.Pay.Completed", PaidDisplay],
-        PaymentStatus.Failed => Localizer["Booking.Pay.Failed"],
+        PaymentStatus.Failed => OffersPayRetry ? Localizer["Booking.Pay.FailedRetry"] : Localizer["Booking.Pay.Failed"],
         PaymentStatus.Refunded => Localizer["Booking.Pay.Refunded"],
         PaymentStatus.Pending => Localizer["Booking.Pay.Pending"],
         // #3417 — Expired collapses into NotPaid DELIBERATELY, which #2982 otherwise forbids. The rule
@@ -691,9 +697,22 @@ else
         // paid" and "your checkout lapsed" say the same thing to the person reading it — no money left
         // your account, book again — and differ only in FlowOS's internal bookkeeping. Named here rather
         // than left to the fallback so the collapse is a decision on the page, not an oversight.
-        PaymentStatus.Expired => Localizer["Booking.Pay.NotPaid"],
-        _ => Localizer["Booking.Pay.NotPaid"],
+        PaymentStatus.Expired => OffersPayRetry ? Localizer["Booking.Pay.NotPaidRetry"] : Localizer["Booking.Pay.NotPaid"],
+        _ => OffersPayRetry ? Localizer["Booking.Pay.NotPaidRetry"] : Localizer["Booking.Pay.NotPaid"],
     };
+
+    // #6354 — an unpaid seat on a class that CAN be paid online points at the class's own page, where the
+    // student signs in (if needed) and is shown whichever ways to pay are actually open — rather than being
+    // told «оплатіть у студії» as if the studio were the only option. Pay-at-studio stays the answer only
+    // where no online rail can take the money — or where opening the checkout was just refused (`_errorKey`):
+    // the class page asks the same InitiateBookingPaymentAsync and would refuse again.
+    private bool OffersPayRetry =>
+        IsPriced
+        && _errorKey is null
+        && PayFlow != BookingPayFlow.StudioOnly
+        && _payment?.Status is null or PaymentStatus.Failed or PaymentStatus.Expired;
+
+    private string PayRetryUrl => $"/me/event/{SlotId}";
 
     private string? ErrorMessage => ErrorMessageFor(_errorKey);
 
@@ -900,6 +919,31 @@ else
         {
             _payment = await PaymentStatusQuery.HandleAsync(
                 new GetPaymentStatusByOrderIdQuery(Slot.TenantId, BookingPaymentOrderId.For(bookingId)), CancellationToken.None);
+
+            // #6354 — no payment row means no checkout was ever opened for this booking, so this is not a
+            // return from one: the phone-code door (PublicBookingGuestRegisterEndpoints) books and lands here
+            // with `?booked=` and leaves the money to this page. Reporting "not completed" there told a student
+            // who was never offered payment to pay at the studio; resume the owed checkout instead.
+            // Nothing owed online and nothing refused (a free, membership or pay-at-studio booking) is a plain
+            // confirmation, exactly what ConfirmAsync lands the signed-in door on; anything else stays in
+            // Returned, where the unpaid seat is reported.
+            if (_payment.Status is null)
+            {
+                if (await TryResumeOwedPaymentAsync())
+                    return;
+
+                // Only a provable "nothing owed online": a free class, a class this studio takes at the desk
+                // (StudioOnly — the money is owed, but never online, so "not completed" would be false), or an
+                // order that says zero. A MISSING order on an online-payable class (the drain missed it) is
+                // "may be owed" and stays in Returned, which names the unpaid seat.
+                if (_errorKey is null
+                    && (!IsPriced || PayFlow == BookingPayFlow.StudioOnly || _payment.OutstandingKopecks is <= 0))
+                {
+                    _state = BookState.Success;
+                    return;
+                }
+            }
+
             _state = BookState.Returned;
             return;
         }

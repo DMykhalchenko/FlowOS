@@ -355,6 +355,9 @@
         color: var(--sumi-2, #574f43);
     }
 
+    /* #6354 — the way to pay an unpaid seat online; the same take-ink link as the sign-in hint below. */
+    .bk-pay-retry { color: var(--take-ink, #4b6132); }
+
     /* #6215 — the unauthenticated booking form (phone/name/email + registration checkbox + OTP step). */
     .bk-guest-form {
         display: flex;

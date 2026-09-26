@@ -103,11 +103,13 @@ public sealed class BookingPageTests : FlowOSTestContext
     // resolved by DI at construction; a NotFound/AlreadyStarted/redirect render never calls any of the
     // Ready-state handlers, so NotSupportedException-throwing fakes are enough to prove they're never hit.
     private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderWithLookup(
-        PublicSlotLookup lookup, ClaimsPrincipal user, string? startUri = null)
+        PublicSlotLookup lookup, ClaimsPrincipal user, string? startUri = null,
+        IEventDetailClient? eventDetail = null, IPaymentProviderConnectionsClient? payments = null,
+        IClientRepository? clientRepository = null, IBookingRepository? bookingLookup = null)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FixedLookupScheduleClient(lookup));
-        Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOptionalPayments());
+        Services.AddScoped<IEventDetailClient>(_ => eventDetail ?? new NoResumeEventDetailClient());
+        Services.AddSingleton(payments ?? new ConnectedOptionalPayments());
         Services.AddScoped<ITenantStatusQuery>(_ => Substitute.For<ITenantStatusQuery>());
 
         var policies = Substitute.For<ITenantTrialPolicyRepository>();
@@ -115,7 +117,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var slots = Substitute.For<IScheduleSlotRepository>();
         Services.AddScoped(_ => new TrialEligibilityLookup(new GetTrialClassPolicyQueryHandler(policies), bookings, slots));
 
-        var clients = Substitute.For<IClientRepository>();
+        var clients = clientRepository ?? Substitute.For<IClientRepository>();
         Services.AddScoped(_ => clients);
         Services.AddScoped<IPaymentPayerResolver>(_ => new PaymentPayerResolver(clients));
         Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
@@ -169,7 +171,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
         Services.AddScoped(_ => new GetPaymentStatusByOrderIdQueryHandler(
             Substitute.For<IPaymentRepository>(), Substitute.For<IOrderRepository>()));
-        Services.AddScoped(_ => new GetBookingByIdQueryHandler(Substitute.For<IBookingRepository>()));
+        Services.AddScoped(_ => new GetBookingByIdQueryHandler(bookingLookup ?? Substitute.For<IBookingRepository>()));
         Services.AddScoped(_ => new UsableMembershipLookup(
             new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Substitute.For<IMembershipRepository>())),
             Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>()));
@@ -971,6 +973,126 @@ public sealed class BookingPageTests : FlowOSTestContext
         var cut = RenderReady(trialPolicy: null, providerConnected: false);
 
         Assert.False(cut.Find(".bk-confirm-btn").HasAttribute("disabled"));
+    }
+
+    // #6354 — the production repro. The phone-code door books, signs the visitor in and lands here with
+    // `?booked=` before any checkout exists. That marker is also the return-from-checkout one, and the Returned
+    // branch used to answer it first: no payment row → «Оплату не завершено … оплатіть у студії», while the
+    // owed-payment resume that would have offered the checkout was never reached.
+    [Fact]
+    public void LandedWithBookedButNoPaymentRow_AndMoneyOwed_OffersTheCheckout_NotANotPaidLine()
+    {
+        var bookingId = Guid.NewGuid();
+        var eventDetail = OwnedBookingEventDetail(bookingId, owes: true);
+        eventDetail.InitiateBookingPaymentAsync(
+                SlotId, bookingId, Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/invoice"));
+
+        var cut = RenderLandedWithBooked(bookingId, eventDetail);
+
+        cut.WaitForAssertion(() => Assert.Equal("https://pay.example/invoice", cut.Find("a.bk-confirm-btn").GetAttribute("href")));
+        Assert.Empty(cut.FindAll(".bk-pay-status"));
+    }
+
+    // A FREE class through the same door is a plain confirmation — no payment line at all, since no payment
+    // was ever in question.
+    [Fact]
+    public void LandedWithBookedOnAFreeClass_IsAPlainConfirmation()
+    {
+        var bookingId = Guid.NewGuid();
+
+        var cut = RenderLandedWithBooked(bookingId, OwnedBookingEventDetail(bookingId, owes: false), priceKopecks: null);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.Empty(cut.FindAll(".bk-pay-status"));
+        Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+    }
+
+    // A priced class whose order has not been provisioned yet (the inline drain missed it) is "may be owed",
+    // not "nothing owed": the unpaid seat is named, and where an online rail exists, with the way to pay it —
+    // the class's own page, not «оплатіть у студії».
+    [Fact]
+    public void UnpaidSeat_WithNoOrderYet_OnAClassPayableOnline_LinksToTheClassPage()
+    {
+        var bookingId = Guid.NewGuid();
+
+        var cut = RenderLandedWithBooked(bookingId, OwnedBookingEventDetail(bookingId, owes: false));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-status")));
+        var status = cut.Find(".bk-pay-status");
+        Assert.Equal($"/me/event/{SlotId}", status.QuerySelector("a.bk-pay-retry")?.GetAttribute("href"));
+        Assert.DoesNotContain("studio", status.TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // A refused checkout would be refused again on the class page (same InitiateBookingPaymentAsync), so the
+    // one way left to pay — at the studio — is what the student is told, with no link to a dead end.
+    [Fact]
+    public void UnpaidSeat_WhenOpeningTheCheckoutWasRefused_SaysPayAtTheStudio_WithNoLink()
+    {
+        var bookingId = Guid.NewGuid();
+        var eventDetail = OwnedBookingEventDetail(bookingId, owes: true);
+        eventDetail.InitiateBookingPaymentAsync(
+                SlotId, bookingId, Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task<OnlineCheckoutResult?>>(_ => throw new InvalidOperationException("payment.provider_not_connected"));
+
+        var cut = RenderLandedWithBooked(bookingId, eventDetail);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-status")));
+        var status = cut.Find(".bk-pay-status");
+        Assert.Null(status.QuerySelector("a.bk-pay-retry"));
+        Assert.Contains("studio", status.TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Review of #6357 — a priced class whose studio takes the money at the desk (StudioOnly) owes, but never
+    // online: «Оплату не завершено» would be the #6354 symptom under another policy. The order is provisioned
+    // with a real debt here, so only the flow — not the balance — can tell this booking apart.
+    [Fact]
+    public void LandedWithBookedOnAPayAtStudioClass_IsAPlainConfirmation_NotANotPaidLine()
+    {
+        var bookingId = Guid.NewGuid();
+
+        var cut = RenderLandedWithBooked(bookingId, OwnedBookingEventDetail(bookingId, owes: false), payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.Empty(cut.FindAll(".bk-pay-status"));
+    }
+
+    private static IEventDetailClient OwnedBookingEventDetail(Guid bookingId, bool owes)
+    {
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        eventDetail.GetMyBookingIdAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns((Guid?)bookingId);
+        eventDetail.GetBookingPaymentStateAsync(SlotId, bookingId, Arg.Any<CancellationToken>())
+            .Returns(new BookingPaymentState(BookingPayFlow.Choice, FullPriceKopecks, CanPay: owes, HasOutstandingDebt: owes));
+        return eventDetail;
+    }
+
+    // Signed in, owning a booking for this slot, with no order behind it — what the phone-code door leaves.
+    private IRenderedComponent<BookingPage> RenderLandedWithBooked(
+        Guid bookingId, IEventDetailClient eventDetail, IPaymentProviderConnectionsClient? payments = null,
+        long? priceKopecks = FullPriceKopecks)
+    {
+        var linkedClient = Client.CreateLinked(Tenant, new PlatformActorId(ActorId), "student@example.com");
+        var clients = Substitute.For<IClientRepository>();
+        clients.FindByLinkedActorAsync(Tenant, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(linkedClient);
+
+        var booking = FlowOS.Modules.Booking.Domain.Entities.Booking.Create(
+            Tenant, new FlowOS.Modules.Booking.Domain.ValueObjects.ClientId(linkedClient.Id.Value),
+            new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(SlotId),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UtcNow.AddDays(1), nowUtc: DateTimeOffset.UtcNow);
+        var bookingLookup = Substitute.For<IBookingRepository>();
+        bookingLookup.FindAsync(Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.BookingId>(), Tenant, Arg.Any<CancellationToken>())
+            .Returns(booking);
+
+        var lookup = new PublicSlotLookup(new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), priceKopecks, Discipline), AlreadyStarted: false);
+
+        var (cut, _) = RenderWithLookup(
+            lookup, StudentUser(), startUri: $"/s/demo-studio/book/{SlotId}?booked={bookingId}",
+            eventDetail: eventDetail, payments: payments, clientRepository: clients, bookingLookup: bookingLookup);
+        return cut;
     }
 
     private sealed class FakePublicScheduleClient : IPublicScheduleClient

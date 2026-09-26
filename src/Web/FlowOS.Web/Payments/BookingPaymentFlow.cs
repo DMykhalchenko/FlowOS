@@ -66,8 +66,8 @@ public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, Book
         || (Reason == BookingPayUnavailableReason.NoProvider && Priced);
 }
 
-// #5569 — WHICH DOORS CHARGE. Five call sites in `src/Web` reach `CreateBookingCommand`, and the answer
-// used to be inferable only by opening each file and noticing whether a checkout appeared anywhere in it.
+// #5569 — WHICH DOORS CHARGE. Eight files in `src/Web` reach `CreateBookingCommand` (counted at #6354 —
+// recount rather than trust the number), and the answer used to be inferable only by opening each file and noticing whether a checkout appeared anywhere in it.
 // It is written here, once, because the failure it prevents is silent: a door that does not consult the
 // policy looks exactly like a door that consulted it and found nothing owed.
 //
@@ -80,6 +80,11 @@ public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, Book
 //   both honour `PayNow`, and both treat `OnlineRequired` as prepay whatever the student picked. #5569
 //   is the issue where the second one stopped merely accepting the pay-timing argument and started
 //   reading it.
+//
+//   CHARGES THROUGH THE PAGE — `PublicBookingGuestRegisterEndpoints`' POST /public/book/register (the
+//   phone-code door, #6215). It books, signs the visitor in and redirects to `BookingPage` with `?booked=`,
+//   which resumes the owed checkout there. Missing from this register until #6354, and not by coincidence:
+//   the resume it relied on never ran, and a door absent from the list is exactly the silent case above.
 //
 //   CHARGES BY LINK — `TelegramBookingAdapter` (the bot) and `PublicBookingEndpoints`' POST
 //   /public/{slug}/book/{slotId} (a JSON API). Neither can render a checkout, so both hand back the
