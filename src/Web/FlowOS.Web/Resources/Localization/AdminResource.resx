@@ -6811,6 +6811,9 @@
   <data name="LearningPathEditor.NewTitle" xml:space="preserve">
     <value>New path</value>
   </data>
+  <data name="LearningPathEditor.TeacherForbiddenBody" xml:space="preserve">
+    <value>Sign in as a teacher to author your own learning plans.</value>
+  </data>
   <data name="LearningPathEditor.ForbiddenBody" xml:space="preserve">
     <value>You don't have access to this studio's learning paths.</value>
   </data>

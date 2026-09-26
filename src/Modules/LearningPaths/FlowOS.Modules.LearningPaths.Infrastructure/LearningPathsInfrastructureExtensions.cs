@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.LearningPaths.Application.Commands;
 using FlowOS.Modules.LearningPaths.Application.Ports;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Infrastructure.Adapters;
 using FlowOS.Modules.LearningPaths.Infrastructure.Persistence;
+using FlowOS.Modules.LearningPaths.Infrastructure.PlatformAdmin;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,6 +49,11 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<GetEnrollmentProgressQueryHandler>();
         services.AddScoped<GetEnrollmentsForLearningPathQueryHandler>();
         services.AddScoped<GetEnrollmentsAcrossTenantsQueryHandler>();
+
+        // #6305, DEC-146 — the module holds person references of its own (teacher plans, actor enrolments),
+        // so it now takes part in the account merge and the emptiness indicator.
+        services.AddScoped<MoveLearningPathsOnMergeHandler>();
+        services.AddScoped<IEmptinessProbe, LearningPathsActorEmptinessProbe>();
 
         return services;
     }

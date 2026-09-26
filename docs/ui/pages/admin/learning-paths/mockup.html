@@ -12,6 +12,9 @@
   segmented field like «Види абонементів» — Publish is ABSENT (not disabled) on a zero-step Draft.
   Слаг (#6198): no field in create mode (frame 1) — derived from Назва silently. Shown read-only,
   edit mode only (frames 2–3), as the URL the path already publishes under.
+  Frame 4 (DEC-146, #6305): the SAME form on the teacher route /practitioner/learning-paths/{Id} — a
+  plan owned by the teacher as a person, no studio needed. Only the lesson picker's source differs: the
+  teacher's OWN published pages («Сторінки»), never a studio's. Nothing on the form says "teacher".
 -->
 <style>
   :root{
@@ -42,6 +45,8 @@
   .step .title{flex:1;color:var(--sumi)}
   .step .req{font-size:11px;color:var(--sumi-3);border:1px solid var(--line-1);border-radius:999px;padding:1px 7px}
   .step .rm{color:var(--danger-ink);font-size:13px}
+  .lesson{font-size:12px;color:var(--sumi-2);padding:0 0 9px 22px}
+  .lesson b{font-weight:400;color:var(--sumi)}
   .empty-steps{font-size:13px;color:var(--sumi-3);padding:14px 0;border-top:1px solid var(--line)}
   .hint{font-size:12px;color:var(--sumi-3);margin-top:10px}
   .presets{display:flex;flex-direction:column;padding:10px 0 0}
@@ -113,6 +118,26 @@
       <button class="key">Зберегти</button>
       <button class="key">Зняти з публікації</button>
       <button class="key danger">Архівувати</button>
+    </div>
+  </div>
+</div>
+
+<div class="frame">
+  <p class="cap">4 · /practitioner/learning-paths/{Id} — teacher plan (DEC-146): same form, lesson picker = own «Сторінки» only</p>
+  <div class="page">
+    <a class="back">← Плани навчання</a>
+    <div class="h1">Дихання щодня <span class="pill">Чернетка</span></div>
+    <div class="f"><span class="lbl">Назва</span><span class="val">Дихання щодня</span></div>
+    <div class="f"><span class="lbl">Слаг</span><span class="val">dykhannia-shchodnia</span></div>
+    <div class="steps-h"><span class="lbl">Кроки</span><span class="add">+ Додати крок</span></div>
+    <div class="step"><span class="ord">▲▼</span><span class="title">Повне дихання</span><span class="req">обов'язковий</span><span class="rm">✕</span></div>
+    <div class="lesson">Урок · <b>Повне йогівське дихання</b></div>
+    <div class="step"><span class="ord">▲▼</span><span class="title">Вечірня практика</span><span class="req">необов'язковий</span><span class="rm">✕</span></div>
+    <div class="lesson">Урок · <span class="val ph">не обрано</span></div>
+    <div class="dock">
+      <button class="key">Назад</button>
+      <button class="key">Зберегти</button>
+      <button class="key primary">Опублікувати</button>
     </div>
   </div>
 </div>

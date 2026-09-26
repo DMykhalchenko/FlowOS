@@ -463,6 +463,11 @@ internal sealed class FakeEnrollmentRepository : IEnrollmentRepository
     public async Task<IReadOnlyList<Enrollment>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken)
         => await Task.FromResult(_store.Where(e => e.SubjectKind == EnrollmentSubjectKind.Client && clientIds.Contains(e.SubjectId)).ToList());
 
+    public Task<IReadOnlyList<Enrollment>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Enrollment>>(_store.Where(e =>
+            (e.PlanOwnerKind == PlanOwnerKind.Practitioner && e.PlanOwnerId == actorId.Value)
+            || (e.SubjectKind == EnrollmentSubjectKind.PlatformActor && e.SubjectId == actorId.Value)).ToList());
+
     public Task AddAsync(Enrollment enrollment, CancellationToken cancellationToken)
     {
         _store.Add(enrollment);

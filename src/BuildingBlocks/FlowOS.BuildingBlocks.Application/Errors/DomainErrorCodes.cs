@@ -484,6 +484,14 @@ public static class DomainErrorCodes
         public const string CannotEnrolInOwnPlan = "enrollment.cannot_enrol_in_own_plan";
     }
 
+    public static class LearningPath
+    {
+        // DEC-146 rule 3 (#6305) — a step's lesson must belong to the plan's owner: the studio's page for a
+        // studio plan, the teacher's own page for a teacher plan. The picker offers only those, so this is
+        // reached from a stale tab or a page id the picker never listed — localized all the same.
+        public const string StepContentOutOfScope = "learning_path.step_content_out_of_scope";
+    }
+
     public static class Platform
     {
         // #6173 — DEC-094 rule 3/7: an online checkout link may only be OPENED (not merely held) by a

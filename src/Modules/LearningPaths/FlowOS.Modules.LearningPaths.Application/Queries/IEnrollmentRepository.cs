@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -24,6 +25,9 @@ public interface IEnrollmentRepository
     // section (component-canon §6b's read-only region). Distinct from GetBySubjectAsync, which is the
     // opposite axis (one client, every path they hold).
     Task<IReadOnlyList<Enrollment>> GetByLearningPathAsync(PlanOwner owner, LearningPathId learningPathId, CancellationToken cancellationToken);
+    // The account-merge step (#6305): every enrolment naming this actor as the teacher-plan owner OR as the
+    // subject. Kind-qualified on both sides — a client whose id equals the actor's is not matched.
+    Task<IReadOnlyList<Enrollment>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task AddAsync(Enrollment enrollment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

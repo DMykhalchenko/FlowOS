@@ -6811,6 +6811,9 @@
   <data name="LearningPathEditor.NewTitle" xml:space="preserve">
     <value>Новий план навчання</value>
   </data>
+  <data name="LearningPathEditor.TeacherForbiddenBody" xml:space="preserve">
+    <value>Увійдіть як викладач, щоб створювати власні плани навчання.</value>
+  </data>
   <data name="LearningPathEditor.ForbiddenBody" xml:space="preserve">
     <value>У вас немає доступу до планів навчання цієї студії.</value>
   </data>

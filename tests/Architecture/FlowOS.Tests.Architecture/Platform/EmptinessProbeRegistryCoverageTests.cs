@@ -120,6 +120,15 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Attendance.Domain.Entities.ComposedTrustLedgerEdge"] =
             "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
 
+        // LearningPaths (#6305, DEC-146) — a teacher plan's owner and an actor enrolment's subject are
+        // (Kind, Guid) pairs, PlanOwner/EnrollmentSubject, so this scan does not see them. Both ARE probed
+        // by LearningPathsActorEmptinessProbe ("LearningPaths.LearningPath"). Listed so the next reader
+        // does not conclude the module holds no person reference, which was true before DEC-146.
+        ["FlowOS.Modules.LearningPaths.Domain.Aggregates.LearningPath"] =
+            "covered by LearningPaths.LearningPath probe via PlanOwner (Practitioner kind), not PlatformActorId — invisible to this scan's member-type filter, not a gap",
+        ["FlowOS.Modules.LearningPaths.Domain.Aggregates.Enrollment"] =
+            "covered by LearningPaths.LearningPath probe via EnrollmentSubject (PlatformActor kind), not PlatformActorId — invisible to this scan's member-type filter, not a gap",
+
         // Platform — OpenIddictToken is covered (as a non-domain source, named explicitly rather than
         // found by this scan); these Platform.Domain aggregates are not yet probed.
         ["FlowOS.Modules.Platform.Domain.Audit.OperatorAuditEntry"] =

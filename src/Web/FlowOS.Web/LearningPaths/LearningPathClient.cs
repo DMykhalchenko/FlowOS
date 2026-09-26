@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -42,18 +43,19 @@ public interface ILearningPathClient
     // LearningPathDetailDto (steps included) so the page re-renders from one consistent shape after any
     // action, exactly like GetAsync's own return. This client is the ONLY write path to the aggregate —
     // LearningPathAdminEndpoints.cs (an HTTP surface with no caller) was retired alongside it, per
-    // docs/ui/pages/admin/learning-paths/spec.md's Discrepancies.
-    Task<LearningPathDetailDto?> GetAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken);
-    Task<LearningPathDetailDto> CreateAsync(TenantId tenantId, string slug, string title, CancellationToken cancellationToken);
+    // docs/ui/pages/admin/learning-paths/spec.md's Discrepancies. Addressed by the plan's OWNER (DEC-146,
+    // #6305): the studio route passes PlanOwner.Studio(tenant), the teacher route PlanOwner.Practitioner(actor).
+    Task<LearningPathDetailDto?> GetAsync(PlanOwner owner, Guid id, CancellationToken cancellationToken);
+    Task<LearningPathDetailDto> CreateAsync(PlanOwner owner, string slug, string title, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> AddStepAsync(
-        TenantId tenantId, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
         CancellationToken cancellationToken);
-    Task<LearningPathDetailDto> RemoveStepAsync(TenantId tenantId, Guid pathId, Guid stepId, CancellationToken cancellationToken);
+    Task<LearningPathDetailDto> RemoveStepAsync(PlanOwner owner, Guid pathId, Guid stepId, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> ReorderStepsAsync(
-        TenantId tenantId, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken cancellationToken);
-    Task<LearningPathDetailDto> PublishAsync(TenantId tenantId, Guid pathId, CancellationToken cancellationToken);
-    Task<LearningPathDetailDto> UnpublishAsync(TenantId tenantId, Guid pathId, CancellationToken cancellationToken);
-    Task<LearningPathDetailDto> ArchiveAsync(TenantId tenantId, Guid pathId, CancellationToken cancellationToken);
+        PlanOwner owner, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken cancellationToken);
+    Task<LearningPathDetailDto> PublishAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken);
+    Task<LearningPathDetailDto> UnpublishAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken);
+    Task<LearningPathDetailDto> ArchiveAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken);
 
     // EnrollmentDetail's step list (#5246) — steps BY ID, any status, so an archived path's existing
     // enrollments keep their progress view. Null when the path itself no longer exists.
@@ -121,74 +123,81 @@ public sealed class LearningPathClient : ILearningPathClient
             .ToList();
     }
 
-    public async Task<LearningPathDetailDto?> GetAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
+    public async Task<LearningPathDetailDto?> GetAsync(PlanOwner owner, Guid id, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<GetLearningPathQueryHandler>()
-            .HandleAsync(new GetLearningPathQuery(PlanOwner.Studio(tenantId), new LearningPathId(id)), cancellationToken)
+            .HandleAsync(new GetLearningPathQuery(owner, new LearningPathId(id)), cancellationToken)
             .ConfigureAwait(false);
     }
 
     public async Task<LearningPathDetailDto> CreateAsync(
-        TenantId tenantId, string slug, string title, CancellationToken cancellationToken)
+        PlanOwner owner, string slug, string title, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<CreateLearningPathHandler>()
-            .HandleAsync(new CreateLearningPathCommand(PlanOwner.Studio(tenantId), slug, title), cancellationToken)
+            .HandleAsync(new CreateLearningPathCommand(owner, slug, title), cancellationToken)
             .ConfigureAwait(false);
     }
 
     public async Task<LearningPathDetailDto> AddStepAsync(
-        TenantId tenantId, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+
+        // DEC-146 rule 3 — the lesson must be the plan owner's own page, not merely one the picker offered.
+        if (contentPageId is { } pageId
+            && !await scope.ServiceProvider.GetRequiredService<ILearningPathStepContent>()
+                   .IsInScopeAsync(owner, pageId, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.LearningPath.StepContentOutOfScope);
+
         return await scope.ServiceProvider.GetRequiredService<AddStepHandler>()
             .HandleAsync(
-                new AddStepCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId), title, contentPageId, classTypeId, isRequired),
+                new AddStepCommand(owner, new LearningPathId(pathId), title, contentPageId, classTypeId, isRequired),
                 cancellationToken)
             .ConfigureAwait(false);
     }
 
     public async Task<LearningPathDetailDto> RemoveStepAsync(
-        TenantId tenantId, Guid pathId, Guid stepId, CancellationToken cancellationToken)
+        PlanOwner owner, Guid pathId, Guid stepId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<RemoveStepHandler>()
-            .HandleAsync(new RemoveStepCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId), new StepId(stepId)), cancellationToken)
+            .HandleAsync(new RemoveStepCommand(owner, new LearningPathId(pathId), new StepId(stepId)), cancellationToken)
             .ConfigureAwait(false);
     }
 
     public async Task<LearningPathDetailDto> ReorderStepsAsync(
-        TenantId tenantId, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken cancellationToken)
+        PlanOwner owner, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<ReorderStepsHandler>()
-            .HandleAsync(new ReorderStepsCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId), orderedStepIds), cancellationToken)
+            .HandleAsync(new ReorderStepsCommand(owner, new LearningPathId(pathId), orderedStepIds), cancellationToken)
             .ConfigureAwait(false);
     }
 
-    public async Task<LearningPathDetailDto> PublishAsync(TenantId tenantId, Guid pathId, CancellationToken cancellationToken)
+    public async Task<LearningPathDetailDto> PublishAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<PublishLearningPathHandler>()
-            .HandleAsync(new PublishLearningPathCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId)), cancellationToken)
+            .HandleAsync(new PublishLearningPathCommand(owner, new LearningPathId(pathId)), cancellationToken)
             .ConfigureAwait(false);
     }
 
-    public async Task<LearningPathDetailDto> UnpublishAsync(TenantId tenantId, Guid pathId, CancellationToken cancellationToken)
+    public async Task<LearningPathDetailDto> UnpublishAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<UnpublishLearningPathHandler>()
-            .HandleAsync(new UnpublishLearningPathCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId)), cancellationToken)
+            .HandleAsync(new UnpublishLearningPathCommand(owner, new LearningPathId(pathId)), cancellationToken)
             .ConfigureAwait(false);
     }
 
-    public async Task<LearningPathDetailDto> ArchiveAsync(TenantId tenantId, Guid pathId, CancellationToken cancellationToken)
+    public async Task<LearningPathDetailDto> ArchiveAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<ArchiveLearningPathHandler>()
-            .HandleAsync(new ArchiveLearningPathCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId)), cancellationToken)
+            .HandleAsync(new ArchiveLearningPathCommand(owner, new LearningPathId(pathId)), cancellationToken)
             .ConfigureAwait(false);
     }
 

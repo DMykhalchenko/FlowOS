@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Domain.Events;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -142,6 +143,22 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
         Status = LearningPathStatus.Archived;
         UpdatedAt = now;
         _events.Add(new LearningPathArchived(TenantId, Owner, Id, now));
+    }
+
+    // DEC-137 — a merge repairs one person's duplicate identity, so the survivor IS the teacher who wrote
+    // this plan; DEC-146 rule 3's "never transferred" is about two different people and is not engaged.
+    // The caller passes the slug to keep: this one, or a re-slug when the survivor already holds it.
+    public void MoveOwnerOnMerge(PlatformActorId retiredActorId, PlatformActorId survivorActorId, string slug, DateTimeOffset now)
+    {
+        if (OwnerKind != PlanOwnerKind.Practitioner || OwnerId != retiredActorId.Value)
+            throw new InvalidOperationException("learning_path.owner_not_merged_actor");
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(slug);
+
+        OwnerId = survivorActorId.Value;
+        Slug = slug.Trim().ToLowerInvariant();
+        UpdatedAt = now;
+        _events.Add(new LearningPathOwnerMovedOnMerge(Id, survivorActorId, retiredActorId, Slug, now));
     }
 
     private void RenumberSteps()

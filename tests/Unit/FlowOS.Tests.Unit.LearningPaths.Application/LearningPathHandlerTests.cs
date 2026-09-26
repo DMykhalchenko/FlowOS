@@ -263,6 +263,9 @@ internal sealed class FakeLearningPathRepository : ILearningPathRepository
         return Task.FromResult<(IReadOnlyList<LearningPath>, int)>((list, list.Count));
     }
 
+    public Task<IReadOnlyList<LearningPath>> GetAllByOwnerAsync(PlanOwner owner, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<LearningPath>>(_store.Where(p => p.Owner == owner).ToList());
+
     public Task AddAsync(LearningPath path, CancellationToken cancellationToken)
     {
         _store.Add(path);

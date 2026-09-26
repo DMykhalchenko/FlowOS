@@ -1,0 +1,15 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/learning-paths/new"
+@page "/practitioner/learning-paths/{Id:guid}"
+@* A TEACHER's own plan (DEC-146, #6305): no studio needed, the owner is the signed-in account's own
+   platform actor — never an id from the URL (DEC-046). Re-narrows the folder's PractitionerOrHost default
+   to Teacher, as every teacher-only sibling does. The form is LearningPathEditor, shared with the studio
+   route (docs/ui/pages/admin/learning-paths/spec.md → Two owners, one form). *@
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using FlowOS.Modules.LearningPaths.Domain.ValueObjects
+
+<LearningPathEditor Id="Id" OwnerKind="PlanOwnerKind.Practitioner" />
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+}

@@ -1,14 +1,14 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
-using FlowOS.Modules.ContentHub.Application.Commands;
-using FlowOS.Modules.ContentHub.Application.Queries;
-using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Web.Components.Pages.Practitioner.LearningPaths;
+using FlowOS.Web.Components;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Admin.LearningPaths;
-using FlowOS.Web.ContentHub;
 using FlowOS.Web.LearningPaths;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -19,12 +19,12 @@ namespace FlowOS.Tests.Component;
 public sealed class CreateLearningPathPageTests : FlowOSTestContext
 {
     private readonly FakeLearningPathClient _learningPathClient = new();
-    private readonly FakeContentAdminClientForPicker _contentClient = new();
+    private readonly FakeStepContent _stepContent = new();
 
     public CreateLearningPathPageTests()
     {
         Services.AddSingleton<ILearningPathClient>(_learningPathClient);
-        Services.AddSingleton<IContentAdminClient>(_contentClient);
+        Services.AddSingleton<ILearningPathStepContent>(_stepContent);
     }
 
     [Fact]
@@ -207,6 +207,100 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.DoesNotContain(keptStep.Id, _learningPathClient.RemovedStepIds);
     }
 
+    // #6305, DEC-146 — the teacher route authors a plan owned by the signed-in actor, with no studio at all.
+    [Fact]
+    public void TeacherRoute_Creates_A_Plan_Owned_By_The_Signed_In_Actor_And_Stays_On_Its_Own_Route()
+    {
+        var actorId = Guid.NewGuid();
+        var cut = RenderTeacherPage(actorId);
+
+        cut.Find("input[name=lp-title]").Change("Breath daily");
+        cut.Find("form").Submit();
+
+        Assert.Equal(PlanOwner.Practitioner(PlatformActorId.From(actorId)), _learningPathClient.LastCreatedOwner);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.Contains($"/practitioner/learning-paths/{_learningPathClient.LastCreatedId}", nav.Uri);
+    }
+
+    [Fact]
+    public void TeacherRoute_Lesson_Picker_Lists_Only_The_Teachers_Own_Pages()
+    {
+        // Two per owner: with a single option the picker renders as a static fact, not a list of labels.
+        _stepContent.StudioPages.AddRange([new(Guid.NewGuid(), "Studio timetable page"), new(Guid.NewGuid(), "Studio prices page")]);
+        _stepContent.TeacherPages.AddRange([new(Guid.NewGuid(), "My breathing lesson"), new(Guid.NewGuid(), "My posture lesson")]);
+        var actorId = Guid.NewGuid();
+        var cut = RenderTeacherPage(actorId);
+
+        cut.Find("button:contains('Add step')").Click();
+
+        Assert.Equal(PlanOwner.Practitioner(PlatformActorId.From(actorId)), _stepContent.AskedFor);
+        Assert.Contains("My breathing lesson", cut.Markup);
+        Assert.DoesNotContain("Studio timetable page", cut.Markup);
+    }
+
+    [Fact]
+    public void StudioRoute_Lesson_Picker_Asks_For_The_Studios_Pages()
+    {
+        // Two per owner: with a single option the picker renders as a static fact, not a list of labels.
+        _stepContent.StudioPages.AddRange([new(Guid.NewGuid(), "Studio timetable page"), new(Guid.NewGuid(), "Studio prices page")]);
+        _stepContent.TeacherPages.AddRange([new(Guid.NewGuid(), "My breathing lesson"), new(Guid.NewGuid(), "My posture lesson")]);
+        var cut = RenderPage();
+
+        cut.Find("button:contains('Add step')").Click();
+
+        Assert.Equal(PlanOwnerKind.Studio, _stepContent.AskedFor?.Kind);
+        Assert.Contains("Studio timetable page", cut.Markup);
+        Assert.DoesNotContain("My breathing lesson", cut.Markup);
+    }
+
+    // A teacher with no studio is the case this slice exists for: the tenant claim is absent, and the
+    // teacher route must not read that as forbidden the way the studio route does.
+    [Fact]
+    public void TeacherRoute_Without_An_Actor_Claim_Is_Forbidden()
+    {
+        var cut = RenderTeacherPage(actorId: null);
+
+        Assert.Contains("Sign in as a teacher", cut.Markup);
+    }
+
+    // Review of #6305: the create landed and the first step with it, then the second step was refused (a
+    // lesson outside the owner's scope). Fixing that step and saving again must not add the first twice.
+    [Fact]
+    public void A_Step_Refused_After_Create_Does_Not_Duplicate_The_Steps_That_Landed_On_The_Next_Save()
+    {
+        _learningPathClient.RefuseStepTitled = "Bad lesson";
+        var cut = RenderPage();
+
+        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
+        cut.Find("button:contains('Add step')").Click();
+        cut.Find("input[name=lpe-step-title-0]").Change("Intro class");
+        cut.Find("button:contains('Add step')").Click();
+        cut.Find("input[name=lpe-step-title-1]").Change("Bad lesson");
+        cut.Find("form").Submit();
+
+        Assert.Contains("not one of your pages", cut.Markup);
+        _learningPathClient.RefuseStepTitled = null;
+        cut.Find("form").Submit();
+
+        Assert.Equal(["Intro class", "Bad lesson"], _learningPathClient.AddedSteps.Select(s => s.Title));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTeacherPage(Guid? actorId)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.Name, "Teacher"),
+            new(ClaimTypes.Role, FlowOSRoles.Teacher),
+        };
+        if (actorId is not null)
+            claims.Add(new Claim(FlowClaimTypes.PlatformActorId, actorId.Value.ToString()));
+        var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(claims, "test"))));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<PractitionerLearningPathPage>());
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEditPage(Guid id)
     {
         var claims = new List<Claim>
@@ -241,52 +335,32 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
             .AddChildContent<CreateLearningPathPage>());
     }
 
-    // Only what the picker reads (published pages); every write throws — this page never calls them.
-    private sealed class FakeContentAdminClientForPicker : IContentAdminClient
+    // The owner-scoped lesson source (#6305): records which owner the editor asked for, and serves a
+    // different page list per owner kind so a test can tell whose pages the picker shows.
+    private sealed class FakeStepContent : ILearningPathStepContent
     {
-        public Task<IReadOnlyList<ContentPageListItemDto>> GetAllPagesAsync(TenantId tenantId, CancellationToken ct)
-            => Task.FromResult<IReadOnlyList<ContentPageListItemDto>>([]);
+        public PlanOwner? AskedFor { get; private set; }
+        public List<StepContentOption> StudioPages { get; } = [];
+        public List<StepContentOption> TeacherPages { get; } = [];
 
-        public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(
-            TenantId tenantId, ContentPageStatus? status, int page, int pageSize, CancellationToken cancellationToken)
-            => Task.FromResult(new PagedResult<ContentPageListItemDto>([], 0, page, pageSize));
+        public Task<IReadOnlyList<StepContentOption>> GetPublishedAsync(PlanOwner owner, CancellationToken cancellationToken)
+        {
+            AskedFor = owner;
+            return Task.FromResult<IReadOnlyList<StepContentOption>>(
+                owner.Kind == PlanOwnerKind.Studio ? StudioPages : TeacherPages);
+        }
 
-        public Task<ContentPageDto?> GetPageAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<ContentPageDto> CreatePageAsync(TenantId tenantId, string slug, string title, string body, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<ContentPageDto> CreatePageWithBlocksAsync(TenantId tenantId, string slug, string title, IReadOnlyList<ContentBlockRequest> blocks, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<ContentPageDto> UpdatePageAsync(TenantId tenantId, Guid id, string title, string body, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<ContentPageDto> UpdatePageWithBlocksAsync(TenantId tenantId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<string> UploadOgImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<ContentPageDto> PublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<ContentPageDto> UnpublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
-        public Task<ContentPageDto> ArchiveAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        public Task<bool> IsInScopeAsync(PlanOwner owner, Guid contentPageId, CancellationToken cancellationToken)
+            => Task.FromResult(true);
     }
 
     private sealed class FakeLearningPathClient : ILearningPathClient
     {
         public bool ThrowOnCreate { get; set; }
+        public string? RefuseStepTitled { get; set; }
         public bool Created { get; private set; }
         public Guid LastCreatedId { get; private set; }
+        public FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner? LastCreatedOwner { get; private set; }
         public string? LastCreatedSlug { get; private set; }
         public List<(string Title, Guid? ContentPageId, Guid? ClassTypeId, bool IsRequired)> AddedSteps { get; } = [];
         public List<Guid> RemovedStepIds { get; } = [];
@@ -313,7 +387,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
             TenantId tenantId, Guid learningPathId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<LearningPathDetailDto?> GetAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
+        public Task<LearningPathDetailDto?> GetAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid id, CancellationToken cancellationToken)
         {
             if (SeededPathId != id) return Task.FromResult<LearningPathDetailDto?>(null);
             return Task.FromResult<LearningPathDetailDto?>(new LearningPathDetailDto(
@@ -321,10 +395,11 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
                 DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, _steps));
         }
 
-        public Task<LearningPathDetailDto> CreateAsync(TenantId tenantId, string slug, string title, CancellationToken cancellationToken)
+        public Task<LearningPathDetailDto> CreateAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, CancellationToken cancellationToken)
         {
             if (ThrowOnCreate) throw new InvalidOperationException("Unexpected error occurred.");
             Created = true;
+            LastCreatedOwner = owner;
             LastCreatedId = Guid.NewGuid();
             LastCreatedSlug = slug;
             return Task.FromResult(new LearningPathDetailDto(
@@ -332,9 +407,11 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         }
 
         public Task<LearningPathDetailDto> AddStepAsync(
-            TenantId tenantId, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
             CancellationToken cancellationToken)
         {
+            if (title == RefuseStepTitled)
+                throw new InvalidOperationException("learning_path.step_content_out_of_scope");
             AddedSteps.Add((title, contentPageId, classTypeId, isRequired));
             _steps.Add(new PathStepDto(Guid.NewGuid(), _steps.Count + 1, title, contentPageId, classTypeId, isRequired));
             return Task.FromResult(new LearningPathDetailDto(
@@ -342,7 +419,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
                 DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, _steps));
         }
 
-        public Task<LearningPathDetailDto> RemoveStepAsync(TenantId tenantId, Guid pathId, Guid stepId, CancellationToken cancellationToken)
+        public Task<LearningPathDetailDto> RemoveStepAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, Guid stepId, CancellationToken cancellationToken)
         {
             RemovedStepIds.Add(stepId);
             _steps = [.. _steps.Where(s => s.Id != stepId)];
@@ -352,7 +429,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         }
 
         public Task<LearningPathDetailDto> ReorderStepsAsync(
-            TenantId tenantId, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken cancellationToken)
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken cancellationToken)
         {
             ReorderCalls.Add(orderedStepIds);
             _steps = [.. orderedStepIds.Select((id, i) => _steps.First(s => s.Id == id) with { Order = i + 1 })];
@@ -361,13 +438,13 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
                 DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, _steps));
         }
 
-        public Task<LearningPathDetailDto> PublishAsync(TenantId tenantId, Guid pathId, CancellationToken cancellationToken)
+        public Task<LearningPathDetailDto> PublishAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<LearningPathDetailDto> UnpublishAsync(TenantId tenantId, Guid pathId, CancellationToken cancellationToken)
+        public Task<LearningPathDetailDto> UnpublishAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<LearningPathDetailDto> ArchiveAsync(TenantId tenantId, Guid pathId, CancellationToken cancellationToken)
+        public Task<LearningPathDetailDto> ArchiveAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         // #5246 — EnrollmentDetail's read-only step list; not exercised by this editor-focused fake.

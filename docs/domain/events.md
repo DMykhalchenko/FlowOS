@@ -1103,6 +1103,24 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: withdrawal is terminal; a new enrollment creates a distinct EnrollmentId
 
+### LearningPathOwnerMovedOnMerge
+- Classification: Domain Event
+- Description: A teacher-owned plan moved onto the surviving account of a DEC-137 merge (#6305).
+- Producer Context: Learning Paths
+- Consumer Contexts: none yet
+- Required Data: PathId, SurvivorActorId, RetiredActorId, Slug (re-slugged on a collision), OccurredAt
+- Tenant Requirements: none — a teacher plan has no tenant (DEC-146)
+- Idempotency Considerations: the merge step reads the retired actor's plans fresh, so a redelivered merge finds none and raises nothing
+
+### EnrollmentMovedOnMerge
+- Classification: Domain Event
+- Description: An enrolment's platform-actor references (teacher-plan owner snapshot, actor subject) moved onto the surviving account of a DEC-137 merge (#6305).
+- Producer Context: Learning Paths
+- Consumer Contexts: none yet
+- Required Data: EnrollmentId, LearningPathId, PlanOwner, Subject (both after the move), SurvivorActorId, RetiredActorId, OccurredAt
+- Tenant Requirements: none — only teacher-plan owners and actor subjects move, and neither carries a tenant
+- Idempotency Considerations: as LearningPathOwnerMovedOnMerge
+
 ## Automation
 
 ### WorkflowTriggered

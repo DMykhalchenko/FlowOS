@@ -42,6 +42,13 @@ public sealed class LearningPathRepository : ILearningPathRepository
         return (items, total);
     }
 
+    public async Task<IReadOnlyList<LearningPath>> GetAllByOwnerAsync(PlanOwner owner, CancellationToken cancellationToken)
+        => await _db.LearningPaths
+             .Include(p => p.Steps)
+             .Where(p => p.OwnerKind == owner.Kind && p.OwnerId == owner.Id)
+             .ToListAsync(cancellationToken)
+             .ConfigureAwait(false);
+
     public Task AddAsync(LearningPath path, CancellationToken cancellationToken)
     {
         _db.LearningPaths.Add(path);
