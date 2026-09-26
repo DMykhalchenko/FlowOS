@@ -15,7 +15,12 @@ public sealed record SlotBookingDto(
     Guid SubjectId,
     Guid SlotId,
     string Status,
-    DateTimeOffset RequestedAtUtc)
+    DateTimeOffset RequestedAtUtc,
+    // #6314 — the booking's own timeline, which the «Бронювання» detail sheet renders: stored on the
+    // aggregate all along and simply never projected, so a cancelled booking could not say when or why.
+    DateTimeOffset? ConfirmedAtUtc = null,
+    DateTimeOffset? CancelledAtUtc = null,
+    string? CancellationReasonCode = null)
 {
     public static SlotBookingDto From(BookingAggregate b) => new(
         b.Id.Value,
@@ -24,5 +29,8 @@ public sealed record SlotBookingDto(
         b.SubjectId,
         b.SlotId.Value,
         b.Status.ToString(),
-        b.RequestedAtUtc);
+        b.RequestedAtUtc,
+        b.ConfirmedAtUtc,
+        b.CancelledAtUtc,
+        b.CancellationReasonCode);
 }

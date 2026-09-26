@@ -4300,4 +4300,52 @@
   <data name="HeaderSearch.Failed" xml:space="preserve">
     <value>Пошук не вдався. Спробуйте ще раз.</value>
   </data>
+  <data name="BookingDetail.Group.Class" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="BookingDetail.Group.Client" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="BookingDetail.Group.Booking" xml:space="preserve">
+    <value>Бронювання</value>
+  </data>
+  <data name="BookingDetail.OpenClass" xml:space="preserve">
+    <value>Відкрити заняття</value>
+  </data>
+  <data name="BookingDetail.DurationMinutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="BookingDetail.RequestedAt" xml:space="preserve">
+    <value>Заявка</value>
+  </data>
+  <data name="BookingDetail.ConfirmedAt" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="BookingDetail.CancelledAt" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="BookingDetail.Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="BookingCancelReason.client_request" xml:space="preserve">
+    <value>На прохання клієнта</value>
+  </data>
+  <data name="BookingCancelReason.reschedule" xml:space="preserve">
+    <value>Перенесено на інше заняття</value>
+  </data>
+  <data name="BookingCancelReason.host_transfer" xml:space="preserve">
+    <value>Перенесено студією</value>
+  </data>
+  <data name="BookingCancelReason.host_added_in_error" xml:space="preserve">
+    <value>Додано помилково</value>
+  </data>
+  <data name="BookingCancelReason.payment_expired" xml:space="preserve">
+    <value>Час на оплату минув</value>
+  </data>
+  <data name="BookingCancelReason.payment_failed" xml:space="preserve">
+    <value>Оплата не пройшла</value>
+  </data>
+  <data name="BookingCancelReason.payment_never_started" xml:space="preserve">
+    <value>Оплату не розпочато</value>
+  </data>
 </root>

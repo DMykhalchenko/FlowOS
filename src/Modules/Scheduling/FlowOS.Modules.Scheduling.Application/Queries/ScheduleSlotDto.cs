@@ -28,7 +28,10 @@ public sealed record ScheduleSlotDto(
     // the caller, not the entity) — only a caller with the instructor repository in hand can populate them,
     // the same way GetHostFeedHandler does for FeedSlotDto.
     string InstructorDisplayName = "",
-    Guid? InstructorActorId = null)
+    Guid? InstructorActorId = null,
+    // #6314 — the class's stated price, so the «Бронювання» detail sheet can show what the booking is for
+    // without a second slot read. Null = no price set, 0 = free (ScheduleSlot.PriceKopecks' own meaning).
+    long? PriceKopecks = null)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -43,5 +46,6 @@ public sealed record ScheduleSlotDto(
         slot.Description,
         slot.UpdatedAt,
         slot.Sequence,
-        slot.IncludeInPublicFeed);
+        slot.IncludeInPublicFeed,
+        PriceKopecks: slot.PriceKopecks);
 }

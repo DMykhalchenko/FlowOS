@@ -112,6 +112,110 @@ public sealed class BookingDetailTests : FlowOSTestContext
         Assert.Equal([otherStudio], _client.WindowAskedFor.Distinct());
     }
 
+    // #6314 — the sheet rendered only its hero: the read model never carried the booking's own timeline, so
+    // a cancelled booking could not say when or why. A system code is localized; typed text is verbatim.
+    [Theory]
+    [InlineData("client_request", "Client's request")]
+    [InlineData("не встигаю з роботи", "не встигаю з роботи")]
+    public void CancelledBooking_RendersWhenItWasCancelled_AndWhy(string reasonCode, string expectedReason)
+    {
+        var cancelledAt = DateTimeOffset.UtcNow.AddDays(-2);
+
+        var cut = RenderContent(Booking(DateTimeOffset.UtcNow.AddDays(1), nameof(BookingStatus.Cancelled)) with
+        {
+            CancelledAtUtc = cancelledAt,
+            CancellationReasonCode = reasonCode,
+        });
+
+        Assert.Contains("Cancelled", cut.Find("[data-testid=bkd-cancelled-at]").TextContent);
+        Assert.Contains(expectedReason, cut.Find("[data-testid=bkd-cancel-reason]").TextContent);
+    }
+
+    // The control for the test above: a live booking renders neither row, so their presence there is the
+    // cancellation's doing and not a row the sheet always draws.
+    [Fact]
+    public void ConfirmedBooking_HasNoCancellationRows()
+    {
+        var cut = RenderContent(Booking(DateTimeOffset.UtcNow.AddDays(1)));
+
+        Assert.Empty(cut.FindAll("[data-testid=bkd-cancelled-at]"));
+        Assert.Empty(cut.FindAll("[data-testid=bkd-cancel-reason]"));
+    }
+
+    [Fact]
+    public void ClassRows_RenderHallInstructorPrice_AndOpenTheClass()
+    {
+        Guid? opened = null;
+        var booking = Booking(DateTimeOffset.UtcNow.AddDays(1)) with
+        {
+            HallName = "Зал Сонце",
+            InstructorDisplayName = "Олена Мирна",
+            PriceKopecks = 0,
+        };
+
+        var cut = RenderContent(booking, onOpenClass: id => opened = id);
+
+        Assert.Contains("Зал Сонце", cut.Markup);
+        Assert.Contains("Олена Мирна", cut.Markup);
+        Assert.Contains("Free", cut.Markup);
+        cut.FindAll("button.bkd-row--link").Single(b => b.TextContent.Contains("Open class")).Click();
+        Assert.Equal(booking.SlotId, opened);
+    }
+
+    [Fact]
+    public void ClientRows_OnTheOwnStudio_LinkTheCard_AndTheContact()
+    {
+        var opened = false;
+
+        var cut = RenderContent(Booking(DateTimeOffset.UtcNow.AddDays(1)), showClientCard: true, onOpenClient: () => opened = true);
+
+        Assert.NotNull(cut.Find("a[href='tel:+380501112233']"));
+        Assert.NotNull(cut.Find("a[href='mailto:daria@example.com']"));
+        cut.FindAll("button.bkd-row--link").Single(b => b.TextContent.Contains("Дарія Коваль")).Click();
+        Assert.True(opened);
+    }
+
+    // Another studio's client (the Teacher facet) — the name, never the studio's CRM contact or card.
+    [Fact]
+    public void ClientRows_WithoutTheClientCard_ShowTheNameOnly()
+    {
+        var cut = RenderContent(Booking(DateTimeOffset.UtcNow.AddDays(1)), showClientCard: false, onOpenClient: () => { });
+
+        Assert.Contains("Дарія Коваль", cut.Markup);
+        Assert.Empty(cut.FindAll("a[href^='tel:']"));
+        Assert.Empty(cut.FindAll("a[href^='mailto:']"));
+        Assert.DoesNotContain(cut.FindAll("button.bkd-row--link"), b => b.TextContent.Contains("Дарія Коваль"));
+    }
+
+    private static TenantBookingView Booking(DateTimeOffset classStartUtc, string status = nameof(BookingStatus.Confirmed))
+    {
+        var clientId = Guid.NewGuid();
+        return new TenantBookingView(
+            Guid.NewGuid(), clientId, Guid.NewGuid(), "Дарія Коваль", "Ранкова Hatha",
+            classStartUtc, status, DateTimeOffset.UtcNow.AddDays(-3),
+            ClassEndUtc: classStartUtc.AddMinutes(75), TenantId: TenantGuid,
+            Client: new FlowOS.Modules.CRM.Application.Queries.ClientDto(
+                clientId, "Дарія", "Коваль", "daria@example.com", "+380501112233", "Active",
+                GdprConsentGiven: true, IsErased: false));
+    }
+
+    private IRenderedComponent<BookingDetail> RenderContent(
+        TenantBookingView booking, bool showClientCard = false, Action<Guid>? onOpenClass = null, Action? onOpenClient = null)
+    {
+        Services.AddScoped<IBookingAdminClient>(_ => _client);
+
+        return Render<BookingDetail>(p =>
+        {
+            p.Add(c => c.Booking, booking)
+             .Add(c => c.TenantId, TenantGuid)
+             .Add(c => c.ContextLine, "Дарія Коваль")
+             .Add(c => c.ClassTitle, "Ранкова Hatha")
+             .Add(c => c.ShowClientCard, showClientCard);
+            if (onOpenClass is not null) p.Add(c => c.OnOpenClass, onOpenClass);
+            if (onOpenClient is not null) p.Add(c => c.OnOpenClient, onOpenClient);
+        });
+    }
+
     private sealed class FakeBookingAdminClient : IBookingAdminClient
     {
         public List<Guid> WindowAskedFor { get; } = [];

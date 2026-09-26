@@ -77,3 +77,64 @@
 .bkd-input::placeholder { color: var(--sumi-3); }
 
 .bkd-input:focus { border-bottom-color: var(--take); }
+
+/* #6314 — the content rows: WaitlistDetail's icon · text · value grammar, in three labelled groups. */
+.bkd-group { display: flex; flex-direction: column; gap: 2px; }
+
+.bkd-group-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+    margin: 0;
+}
+
+.bkd-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 11px 2px;
+    position: relative;
+    box-sizing: border-box;
+}
+
+.bkd-row::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.bkd-row:last-child::after { display: none; }
+
+.bkd-row-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
+.bkd-row-tx { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); overflow-wrap: anywhere; }
+.bkd-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
+.bkd-row-rt--wrap { white-space: normal; text-align: right; max-width: 60%; overflow-wrap: anywhere; }
+
+/* A row that goes somewhere — the class, the client, a phone or mail link. Same row, plus the states. */
+.bkd-row--link {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .bkd-row--link:hover .bkd-row-tx { text-decoration: underline; }
+}
+
+.bkd-row--link:active .bkd-row-tx { text-decoration: underline; }
+
+.bkd-row--link:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}

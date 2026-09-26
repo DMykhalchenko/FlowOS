@@ -1369,7 +1369,10 @@
             {
                 <BookingDetail Booking="bookingItem.Booking" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                ContextLine="@bookingItem.ContextLine" ClassTitle="@bookingItem.ClassTitle"
-                               OnCancelled="BookingCancelled" OnClose="ClearSelection" />
+                               OnCancelled="BookingCancelled" OnClose="ClearSelection"
+                               OnOpenClass="OpenClassFromBooking"
+                               ShowClientCard="@IsOwnStudioBooking(bookingItem)"
+                               OnOpenClient="@(() => OpenClientFromBooking(bookingItem))" />
             }
             else if (_selectedSlotItem is { } slotItem)
             {
@@ -2576,6 +2579,32 @@
     {
         _selectedBooking = item;
         return MarkOpenedReadAsync(item.Booking.BookingId);
+    }
+
+    // #6314 — the booking sheet's class and client rows. Each REPLACES the sheet rather than stacking on it
+    // (family law: a detail never opens a sheet of its own), exactly as tapping that row in its own cell
+    // would — so «Назад» from there returns to the list.
+    private void OpenClassFromBooking(Guid slotId)
+    {
+        ClearSelection();
+        _selectedSlot = slotId;
+    }
+
+    // The client card and the contact are the STUDIO's CRM record: shown only while wearing that studio's
+    // own facet. On the Teacher facet a row may be another studio's client, and a teacher who leads a class
+    // there is not thereby given that studio's client contact.
+    private bool IsOwnStudioBooking(BookingFeedItem item) =>
+        _actualFacet == FeedRole.Host
+        && item.Booking.Client is not null
+        && item.Booking.TenantId is { } tenant && _tenantId?.Value == tenant;
+
+    private void OpenClientFromBooking(BookingFeedItem item)
+    {
+        if (!IsOwnStudioBooking(item) || item.Booking.Client is not { } client)
+            return;
+
+        ClearSelection();
+        _selectedClient = new ClientFeedItem(client, item.Booking.ClientDisplayName ?? string.Empty, string.Empty);
     }
 
     private async Task BookingCancelled()
