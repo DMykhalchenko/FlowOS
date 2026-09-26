@@ -37,6 +37,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .per-when { font:600 12px var(--num); color:var(--sumi-2); flex:0 0 auto; text-align:right; }
 .per-status { font-size:11px; color:var(--sumi-3); flex:0 0 auto; text-align:right; }
 .per-status::before { content:'✓ '; }
+a.per--link { color:inherit; text-decoration:none; min-height:44px; }
+a.per--link:focus-visible { outline:2px solid var(--take); outline-offset:2px; }
+.per-chev { color:var(--sumi-3); flex:0 0 auto; font-size:18px; line-height:1; }
 .note { max-width:460px; margin:0 auto; padding:0 16px; font-size:11px; color:var(--sumi-3); }
 </style>
 </head>
@@ -67,38 +70,38 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <span class="per-status">Відвідано</span>
   </div>
 
-  <p class="eb">Studio-focus — teacher «Де викладає»</p>
-  <div class="per" role="listitem">
+  <p class="eb">Studio-focus — teacher «Де викладає» · navigable (#6364)</p>
+  <a class="per per--link" role="listitem" href="#event">
     <div class="per-av per-av--sq per-av--wood">S</div>
     <div class="per-body">
-      <div class="per-ctx">Йога · Київ</div>
+      <div class="per-ctx">Вечірня Виньяса</div>
       <div class="per-title">Sunrise Yoga</div>
-      <div class="per-det">Вечірня Виньяса</div>
+      <div class="per-det">16 вер · 18:30 · 7/12 присутні</div>
     </div>
-    <span class="per-when">завтра<br>09:00</span>
-  </div>
-  <div class="per" role="listitem">
+    <span class="per-chev" aria-hidden="true">›</span>
+  </a>
+  <a class="per per--link" role="listitem" href="#event">
     <div class="per-av per-av--sq per-av--water">P</div>
     <div class="per-body">
-      <div class="per-ctx">Пілатес · Львів</div>
+      <div class="per-ctx">Ранкова Хатха</div>
       <div class="per-title">Prana Pilates</div>
-      <div class="per-det">Ранкова Хатха</div>
+      <div class="per-det">9 вер · 09:00 · 5/10 присутні</div>
     </div>
-    <span class="per-when">пт<br>18:00</span>
-  </div>
+    <span class="per-chev" aria-hidden="true">›</span>
+  </a>
 
-  <p class="eb">Teacher-focus — host «Заняття в студії»</p>
-  <div class="per" role="listitem">
+  <p class="eb">Teacher-focus — host «Заняття в студії» · navigable (#6364)</p>
+  <a class="per per--link" role="listitem" href="#event">
     <div class="per-av per-av--fire">Х</div>
     <div class="per-body">
       <div class="per-ctx">Зал А · Вечірня Виньяса</div>
       <div class="per-title">Харитина Мамій</div>
-      <div class="per-det">четвер, 5 червня</div>
+      <div class="per-det">5 чер · 18:00 · 11/12 присутні</div>
     </div>
-    <span class="per-when">18:00</span>
-  </div>
+    <span class="per-chev" aria-hidden="true">›</span>
+  </a>
 </div>
-<p class="note">36px avatar · no capacity dots · no chevron · no perspective drum — the deliberately-lighter §6 sibling of fc-card. Retrospective rows sit at reduced opacity.</p>
+<p class="note">36px avatar · no capacity dots · no perspective drum — the deliberately-lighter §6 sibling of fc-card. Retrospective rows sit at reduced opacity. A row with <code>Href</code> (#6364) is one link to the class's event detail, with a chevron and a ≥44px hit area; a row without it stays static.</p>
 
 <script>
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}

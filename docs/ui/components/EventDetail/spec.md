@@ -266,6 +266,17 @@ Raising the z-index would not have fixed it, and portaling out would have preser
 
 This replaces #2276/#2277's two dock-key stopgap outright (not a fourth surface beside it).
 
+## A class that has happened — «Присутні» (#6364)
+
+Once the class's act occurrence is **sealed**, the detail describes what happened rather than what can be booked. The source is `IPastClassClient.GetAsync(slotId, viewer)`. That is a read of the sealed occurrence, deliberately **not** the conduct roster: the conduct roster is tenant-scoped, settles ledger edges on read (#4385), and is gated to the host.
+
+- **The capacity block states attendance instead of availability.** It reads «Присутні N з M», and the meter fills to N/M. «Вільно N з M» is a statement about the future and is false once the class is over. N counts **Present Student parts**, so a no-show booking is not counted.
+- **«Присутні» names, for the person who taught the class.** A read-only region in the sign-up list's row grammar (avatar · name), sorted by name, under a «Присутні · N» label. For a sealed class it **replaces** «Хто записався»: after the class, the question is who came, not who booked. It has no contact reach: the bookings list above owns contacts, and a past class is not a reason to widen that disclosure (#3128).
+- **Who sees the names.** Only a viewer holding a **Present Teacher or Host part on this occurrence**. The check is server-side in `PastClassClient.CanSeeNames`, and every other viewer gets `Attendees: null`, which renders the count alone. Keying on the part rather than tenant membership is what lets a **guest teacher** who taught in another studio see their own class, and it is also what keeps a co-attending student to the count: another student's attendance is not theirs to read.
+- **Names are the person's own** (their `StudentProfile.DisplayName`), never the studio's CRM record. A guest teacher is not the studio, and a client row is not a person (ADR-0016).
+- **No dock change.** The dock already withholds every booking key once a class has begun, and the time-state line «Заняття відбулося» already says why.
+- **An empty list is an answer.** For a teacher, «Присутні · 0» with a quiet «Ніхто не прийшов» line; that is distinct from a refusal, which renders nothing. A class that ended but is **not yet sealed** keeps its ordinary state: until the host or the timeout seals it, attendance is not settled, and a count taken then could still change.
+
 ## Accessibility
 
 Hero is an `<h1>`; capacity meter is `role="progressbar"` with `aria-valuenow/max`; sheets are `role="dialog"` with `aria-label`; the booked banner and notices are `role="status"`, errors `role="alert"`. Follow toggles expose `aria-pressed`.

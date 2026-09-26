@@ -287,7 +287,8 @@ public sealed class ProfileHeroClient : IProfileHeroClient
                 // Bare media refs, not URLs — the avatar builds /media/{ref} itself (#3328).
                 InstructorPhotoUrl: face,
                 StudioPhotoUrl: studio.LogoRef,
-                DisciplineElement: element));
+                DisciplineElement: element,
+                PresentCount: r.PresentCount));
         }
 
         return items;

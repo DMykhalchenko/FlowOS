@@ -4357,4 +4357,22 @@
   <data name="BookingCancelReason.payment_never_started" xml:space="preserve">
     <value>Оплату не розпочато</value>
   </data>
+  <data name="ProfileSocial.RowPresentOfCapacity" xml:space="preserve">
+    <value>{0}/{1} присутні</value>
+  </data>
+  <data name="ProfileSocial.RowPresent" xml:space="preserve">
+    <value>{0} присутні</value>
+  </data>
+  <data name="Detail.PresentOfCapacity" xml:space="preserve">
+    <value>Присутні {0} з {1}</value>
+  </data>
+  <data name="Detail.PresentCount" xml:space="preserve">
+    <value>Присутні · {0}</value>
+  </data>
+  <data name="Detail.PresentNobody" xml:space="preserve">
+    <value>Ніхто не прийшов</value>
+  </data>
+  <data name="Detail.PresentAria" xml:space="preserve">
+    <value>Хто прийшов</value>
+  </data>
 </root>

@@ -1142,6 +1142,82 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("The space opens", cut.Markup);
     }
 
+    // ── «Присутні» — a class that has happened (#6364) ──────────────────────────
+
+    private sealed class FakePastClassClient(FlowOS.Web.Profile.PastClassDto? dto) : FlowOS.Web.Profile.IPastClassClient
+    {
+        public int Calls { get; private set; }
+
+        public Task<FlowOS.Web.Profile.PastClassDto?> GetAsync(
+            Guid slotId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId viewer, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(dto);
+        }
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEndedClass(
+        FlowOS.Web.Profile.PastClassDto? past, DateTimeOffset? start = null)
+    {
+        var id = Guid.NewGuid();
+        var begins = start ?? DateTimeOffset.UtcNow.AddHours(-48);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", begins, begins.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+        _pastClient = new FakePastClassClient(past);
+        Services.AddScoped<FlowOS.Web.Profile.IPastClassClient>(_ => _pastClient);
+        return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+    }
+
+    private FakePastClassClient? _pastClient;
+
+    [Fact]
+    public void SealedClass_TheTeacherSeesAttendanceAndTheNamesOfWhoCame()
+    {
+        var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(2,
+        [
+            new(Guid.NewGuid(), "Ігор Мельник", null),
+            new(Guid.NewGuid(), "Олена Коваль", null),
+        ]));
+
+        cut.WaitForAssertion(() => Assert.Contains("Present 2 of 8", cut.Markup));
+        Assert.DoesNotContain("of 8 available", cut.Markup);
+        var names = cut.FindAll(".ev-signup-name").Select(n => n.TextContent).ToList();
+        Assert.Equal(["Ігор Мельник", "Олена Коваль"], names);
+        Assert.Contains("Present · 2", cut.Markup);
+    }
+
+    [Fact]
+    public void SealedClass_AViewerWhoDidNotTeachIt_SeesTheCountButNoNames()
+    {
+        // Attendees == null is the server's refusal (PastClassClient.CanSeeNames) — it must render as the
+        // count alone, never as «nobody came», which would be a false statement about the class.
+        var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(5, null));
+
+        cut.WaitForAssertion(() => Assert.Contains("Present 5 of 8", cut.Markup));
+        Assert.Empty(cut.FindAll(".ev-signup-name"));
+        Assert.DoesNotContain("Nobody came", cut.Markup);
+    }
+
+    [Fact]
+    public void SealedClass_TaughtToAnEmptyRoom_SaysNobodyCame()
+    {
+        var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(0, []));
+
+        cut.WaitForAssertion(() => Assert.Contains("Nobody came", cut.Markup));
+        Assert.Contains("Present 0 of 8", cut.Markup);
+    }
+
+    [Fact]
+    public void AClassThatHasNotEnded_NeverAsksForAttendance()
+    {
+        var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(3, []), start: DateTimeOffset.UtcNow.AddHours(24));
+
+        cut.WaitForAssertion(() => Assert.Contains("4 of 8 available", cut.Markup));
+        Assert.Equal(0, _pastClient!.Calls);
+        Assert.DoesNotContain("Present 3", cut.Markup);
+    }
+
     // ── «Хто записався» (#3111) ──────────────────────────────────────────────
 
     private void UseSignUps(params FlowOS.Web.Scheduling.SignUpEntry[] entries)

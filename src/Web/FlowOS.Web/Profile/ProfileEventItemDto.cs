@@ -25,7 +25,10 @@ public sealed record ProfileEventItemDto(
     string? StudioPhotoUrl = null,
     string? Location = null,
     Guid? BookingId = null,
-    string? DisciplineElement = null) : IEventFeedItem
+    string? DisciplineElement = null,
+    // #6364 — how many came (Present Student parts on the sealed occurrence). Not CapacityBooked: a
+    // booking is a promise, this is the fact, and a no-show is in one and not the other.
+    int PresentCount = 0) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

@@ -255,6 +255,9 @@ public abstract class FlowOSTestContext : BunitContext
         // REFUSES (null = no standing) is the safe one: a test that means to show the step registers its
         // own fake deliberately, rather than the step appearing everywhere by default.
         Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient, NullSignUpListClient>();
+        // #6364 — EventDetail asks this once a class has ended. Default: no sealed record (null), so every
+        // suite keeps the ordinary past state; a test about «Присутні» registers its own fake.
+        Services.AddScoped<FlowOS.Web.Profile.IPastClassClient, NullPastClassClient>();
 
         // FeedPage injects IHostPaymentClient for the «Оплати» Accept/Record sheets (#2326); register
         // a no-op stub so any test rendering FeedPage doesn't need the full Payments client chain.
@@ -571,6 +574,13 @@ public abstract class FlowOSTestContext : BunitContext
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId,
             FlowOS.Modules.Booking.Domain.ValueObjects.WaitlistEntryId entryId, CancellationToken ct)
             => throw new NotSupportedException();
+    }
+
+    private sealed class NullPastClassClient : FlowOS.Web.Profile.IPastClassClient
+    {
+        public Task<FlowOS.Web.Profile.PastClassDto?> GetAsync(
+            Guid slotId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId viewer, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Web.Profile.PastClassDto?>(null);
     }
 
     private sealed class NullSignUpListClient : FlowOS.Web.Scheduling.ISignUpListClient

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* ProfileEventRow — the light static sibling of FlowFeedItem (fc-card), component-canon §6.
    Shares the element-tint tokens + hairline row law; deliberately lighter — 36px avatar,
-   no capacity dots, no chevron, no perspective. Retrospective rows recede in opacity. */
+   no capacity dots, no perspective; a chevron only on a linked row (#6364). Retrospective rows recede in opacity. */
 
 .per {
     display: flex;
@@ -10,6 +10,29 @@
     border-bottom: 1px solid var(--line-1);
     padding: 12px 4px;
     min-height: 44px; /* touch-target row height (canon §1) even though the row itself is static */
+}
+
+/* #6364 — the linked form: the whole row is the hit area (AssistRow's press/focus conventions). */
+.per--link {
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.per--link:active {
+    background: var(--key-press);
+}
+
+.per--link:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+    border-radius: 12px;
+}
+
+.per-chev {
+    flex: 0 0 auto;
+    display: flex;
+    color: var(--sumi-3);
 }
 
 .per--completed {

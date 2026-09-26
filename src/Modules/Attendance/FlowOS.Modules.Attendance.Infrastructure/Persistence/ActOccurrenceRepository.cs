@@ -145,6 +145,10 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    // Both subject lists below order by ExpectedEndAt — when the class HAPPENED — not SealedAt (#6364).
+    // A seal lands whenever the sweep, the host or the timeout gets to it, so seal order put a late-sealed
+    // class ahead of every class held after it and the profile read as unordered.
+    //
     // Newest sealed occurrences the subject attended as Student. Cross-tenant (#1753), capped to limit.
     // Projects the VO-typed columns, then unwraps to raw Guids in memory (the value-converters don't
     // translate a .Value access into SQL) — Scheduling joins the display detail per SlotId in Web.
@@ -155,13 +159,19 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
                 && o.Parts.Any(p => p.Subject == subject
                     && p.Fulfilment == PartFulfilment.Present
                     && p.Role == ActRole.Student))
-            .OrderByDescending(o => o.SealedAt)
+            .OrderByDescending(o => o.ExpectedEndAt)
             .Take(limit)
-            .Select(o => new { o.SlotId, o.TenantId, o.SealedAt })
+            .Select(o => new
+            {
+                o.SlotId,
+                o.TenantId,
+                o.SealedAt,
+                PresentCount = o.Parts.Count(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present),
+            })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantId.Value, r.SealedAt!.Value)).ToList();
+        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantId.Value, r.SealedAt!.Value, r.PresentCount)).ToList();
     }
 
     // Newest sealed occurrences the subject conducted as Teacher or Host. Mirrors CountConducted.
@@ -172,13 +182,19 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
                 && o.Parts.Any(p => p.Subject == subject
                     && p.Fulfilment == PartFulfilment.Present
                     && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)))
-            .OrderByDescending(o => o.SealedAt)
+            .OrderByDescending(o => o.ExpectedEndAt)
             .Take(limit)
-            .Select(o => new { o.SlotId, o.TenantId, o.SealedAt })
+            .Select(o => new
+            {
+                o.SlotId,
+                o.TenantId,
+                o.SealedAt,
+                PresentCount = o.Parts.Count(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present),
+            })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantId.Value, r.SealedAt!.Value)).ToList();
+        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantId.Value, r.SealedAt!.Value, r.PresentCount)).ToList();
     }
 
     // DEC-059 — feeds OccurrenceTimeoutService. System-wide (no TenantId filter — the sweep runs once

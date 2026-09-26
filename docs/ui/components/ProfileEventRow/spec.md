@@ -27,15 +27,18 @@ The **retrospective profile-list row** — a deliberately **lighter, static** re
 | `Detail` | `string?` | — | Secondary line under the title (`fd-det`) — date/time, or the class name (studio-focus). |
 | `Trailing` | `string?` | — | Right-edge text (`fd-when`) — a relative day/time. Ignored when `Completed` (see below). |
 | `Completed` | `bool` | `false` | Retrospective (attended/taught) row: **grayscales** the avatar and renders a **`✓ CompletedLabel`** marker on the right edge (`fd-status`) instead of `Trailing`. |
+| `Href` | `string?` | — | **Opens the class (#6364).** When set, the row renders as an `<a>` to the class's event detail (`/me/event/{SlotId}`) with a trailing chevron; absent → the original static row. |
 | `CompletedLabel` | `string` | `"Відвідано"` | `Completed` only — the text after the `✓`. Callers pass the localized value (`StudentProfilePage.razor:68` → `ProfileSocial.AttendedMark`); the default is the Ukrainian fallback. |
 
-EventCallbacks: none — the row is **static** (no open action; the profile list is a record, not a navigation surface). Slots: none — fully data-driven.
+EventCallbacks: none. A row with `Href` is a **plain link**, not a callback. Slots: none; the row is fully data-driven.
+
+**Static → navigable (#6364, owner request 2026-09-26).** The row was static by design: "a record, not a navigation surface". In use, that made every past class a dead end. A teacher could see that a class happened but not who came, so the record could not be read. The row now opens the class's own event detail, which gained a past state (`components/EventDetail/spec.md` → *A class that has happened*). It still has no `Depth`, no capacity dots and no «зараз» focus; it gains only a link and the chevron that announces one.
 
 ## Composition & law
 
 - **Composes** `FlowAvatar` (thin ring + discipline aura; the same identity primitive `FlowCard` uses) at **36px**, grayscaled when `Completed`. `Focus="Studio"` renders the squircle (`--sq`) form.
 - **Row law (§6):** icon/avatar · body (`Context` eyebrow · `Title` essence · `Detail`) · trailing (`Trailing` / `✓ Відвідано`), a **hairline bottom border** only — no card fill, frame, or shadow. Retrospective rows sit at reduced opacity (`~.7`) — they have receded into the past.
-- **No** `Depth`/perspective, **no** capacity dots, **no** open chevron — the three things that make `FlowCard` a live-feed object and that this row deliberately drops.
+- **No** `Depth`/perspective and **no** capacity dots: the things that make `FlowCard` a live-feed object and that this row deliberately drops. A **chevron** appears only when `Href` is set (#6364). A link must look like one, and the whole row is its ≥44px hit area.
 - **Focus = the person** stays the default (§6, #2097): teacher-focus is the norm; `Focus="Studio"` is the owner-context inversion (a teacher's own «Де викладає» list, where the person is constant — the profile owner — so the *studio* becomes the varying subject).
 
 ## Per-lens usage (from the эталон)
@@ -43,8 +46,8 @@ EventCallbacks: none — the row is **static** (no open action; the profile list
 | Profile list | `Focus` | `Completed` | Context | Title | Detail | Trailing |
 |---|---|---|---|---|---|---|
 | Student «Останні заняття» | `Teacher` | `true` | `studio — city · discipline` | teacher name | date · time | `✓ Відвідано` |
-| Teacher «Де викладає» | `Studio` | `false` | `discipline · city` | studio name | class name | day / time |
-| Host «Заняття в студії» | `Teacher` | `false` | `зал · discipline` | teacher name | date | time |
+| Teacher «Де викладає» | `Studio` | `false` | class name | studio name | `d MMM · HH:mm · N/M присутні` | — (chevron, `Href` → `/me/event/{SlotId}`) |
+| Host «Заняття в студії» | `Teacher` | `false` | `зал · class name` | teacher name | `d MMM · HH:mm · N/M присутні` | — (chevron, `Href` → `/me/event/{SlotId}`) |
 
 ## States
 
@@ -52,7 +55,7 @@ EventCallbacks: none — the row is **static** (no open action; the profile list
 
 ## Accessibility
 
-- Static row: `role="listitem"` inside the list's `role="list"`; no interactive control (nothing to tab to).
+- `role="listitem"` inside the list's `role="list"`. A static row has nothing to tab to. An `Href` row is one `<a>` whose accessible name is the title and detail; focus-visible uses the washi focus ring, and there is no hover-only affordance, because the chevron is always drawn.
 - Colour is never the only signal — the `✓` glyph accompanies «Відвідано»; the element aura is decorative. AA contrast on title/context in both themes.
 - `prefers-reduced-motion` / `prefers-contrast` respected (static; deepen tone, no added lines).
 
