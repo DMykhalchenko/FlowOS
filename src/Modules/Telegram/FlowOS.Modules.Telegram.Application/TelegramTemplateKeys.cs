@@ -26,6 +26,10 @@ public static class TelegramTemplateKeys
     public const string ScheduleNoSlots = "telegram.schedule.no_slots";
 
     public const string BookingConfirmed = "telegram.booking.confirmed";
+    // #6336 — the same confirmation carrying the online checkout link, split by the studio's policy:
+    // Required (prepay) versus Optional (pay now or at the studio).
+    public const string BookingPaymentRequired = "telegram.booking.payment_required";
+    public const string BookingPaymentOffered = "telegram.booking.payment_offered";
     // #3645 — the studio side of the same event: addressed to the instructor/host, not the client.
     public const string BookingHostNotified = "telegram.booking.host_notified";
     // #3871 — the studio side of BookingCancelled, split by what actually happened. Distinct from

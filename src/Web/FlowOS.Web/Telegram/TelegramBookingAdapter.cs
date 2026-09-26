@@ -15,9 +15,11 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 
 namespace FlowOS.Web.Telegram;
 
@@ -36,6 +38,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     private readonly IPractitionerClient _practitioners;
     private readonly FlowOS.Web.Booking.UsableMembershipLookup _usableMembership;
     private readonly ITenantStatusQuery _tenantStatus;
+    private readonly SelfServiceBookingCheckout _checkout;
+    private readonly IConfiguration _configuration;
 
     public TelegramBookingAdapter(
         CreateBookingHandler createBooking,
@@ -50,7 +54,9 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         IStudentClient students,
         IPractitionerClient practitioners,
         FlowOS.Web.Booking.UsableMembershipLookup usableMembership,
-        ITenantStatusQuery tenantStatus)
+        ITenantStatusQuery tenantStatus,
+        SelfServiceBookingCheckout checkout,
+        IConfiguration configuration)
     {
         _createBooking = createBooking;
         _cancelBooking = cancelBooking;
@@ -65,6 +71,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         _practitioners = practitioners;
         _usableMembership = usableMembership;
         _tenantStatus = tenantStatus;
+        _checkout = checkout;
+        _configuration = configuration;
     }
 
     public async Task<TelegramBookingResult> RequestBookingAsync(
@@ -101,12 +109,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         if (client is null)
             return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
 
-        // #3096 — null means pay-per-class, not a failure.
-        // #5569 — and this door does NOT charge: the bot has no checkout surface to route a `Required`
-        // policy to, so a booking made here leaves a debt the studio collects like any other. Stated
-        // rather than left to be inferred from the absence of a checkout in this file; the register of
-        // which doors charge, and why this gap is #2951/#5566's rather than this file's, is in
-        // FlowOS.Web.Payments.BookingPaymentFlow.
+        // #3096 — null means pay-per-class, not a failure. Whether the booking then owes an online payment
+        // is asked after it commits (#6336, below).
         var membershipId = await _usableMembership
             .FindForAsync(tenantId, client.Value, cancellationToken).ConfigureAwait(false);
 
@@ -123,7 +127,10 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                     SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen,
                     MembershipId: membershipId),
                 cancellationToken);
-            return new TelegramBookingResult(TelegramBookingOutcome.Confirmed, dto.Id);
+            // #6336 — this door CHARGES now: the studio's payment-timing policy is honoured by handing the
+            // checkout link back with the confirmation (see the door register in BookingPaymentFlow.cs).
+            var payment = await OfferCheckoutAsync(tenantId, slotId, dto.Id, actorId, cancellationToken).ConfigureAwait(false);
+            return new TelegramBookingResult(TelegramBookingOutcome.Confirmed, dto.Id, payment);
         }
         catch (InvalidOperationException ex) when (ex.Message == "booking.class_is_full")
         {
@@ -211,6 +218,23 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         }
 
         return enriched;
+    }
+
+    // The bot answers a webhook, so there is no request origin that is the product's own: the checkout's
+    // callback and return URLs come from the same configured public origin the email letters use.
+    // Whitespace-guarded for the same reason EmailLetterComposer is (an empty compose default is "", not null).
+    private async Task<TelegramBookingPayment?> OfferCheckoutAsync(
+        TenantId tenantId, Guid slotId, Guid bookingId, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        var baseUrl = new[] { _configuration["Account:BaseUrl"], _configuration["Seo:BaseUrl"] }
+            .FirstOrDefault(candidate => !string.IsNullOrWhiteSpace(candidate))?.Trim().TrimEnd('/');
+        if (baseUrl is null)
+            return null;
+
+        var offer = await _checkout.OfferAsync(
+            tenantId.Value, slotId, bookingId, actorId, baseUrl, returnUrl: $"{baseUrl}/me/event/{slotId}",
+            cancellationToken).ConfigureAwait(false);
+        return offer is null ? null : new TelegramBookingPayment(offer.CheckoutUrl, offer.Required);
     }
 
     // Null only when the account is missing. DEC-133 (#5894) — an account with no email books too: the CRM

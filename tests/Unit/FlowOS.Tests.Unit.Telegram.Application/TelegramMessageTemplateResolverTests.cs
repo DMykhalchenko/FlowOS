@@ -79,4 +79,32 @@ public sealed class TelegramMessageTemplateResolverTests
         => Assert.Equal(
             _resolver.Resolve("booking.confirmed", "uk"),
             _resolver.Resolve("booking.confirmed", "uk", new Dictionary<string, string> { ["Name"] = "Olena" }));
+
+    // #6336 — the checkout link rides the booking reply itself, in both policy shapes and both languages.
+    [Theory]
+    [InlineData(TelegramTemplateKeys.BookingPaymentRequired, "uk")]
+    [InlineData(TelegramTemplateKeys.BookingPaymentRequired, "en")]
+    [InlineData(TelegramTemplateKeys.BookingPaymentOffered, "uk")]
+    [InlineData(TelegramTemplateKeys.BookingPaymentOffered, "en")]
+    public void Resolve_PaymentReply_CarriesTheCheckoutLink(string key, string locale)
+    {
+        const string url = "https://pay.example/checkout?x=1";
+
+        var text = _resolver.Resolve(key, locale, new Dictionary<string, string> { ["PayUrl"] = url });
+
+        Assert.Contains(url, text);
+        Assert.DoesNotContain('{', text!);
+    }
+
+    // #6336 — without the link the reply degrades to text that is still true, never a raw {PayUrl}.
+    [Theory]
+    [InlineData(TelegramTemplateKeys.BookingPaymentRequired)]
+    [InlineData(TelegramTemplateKeys.BookingPaymentOffered)]
+    public void Resolve_PaymentReply_WithoutTheLink_DegradesWithNoRawPlaceholder(string key)
+    {
+        var text = _resolver.Resolve(key, "uk");
+
+        Assert.NotNull(text);
+        Assert.DoesNotContain('{', text);
+    }
 }

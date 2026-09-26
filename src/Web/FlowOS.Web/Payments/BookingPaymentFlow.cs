@@ -81,11 +81,19 @@ public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, Book
 //   is the issue where the second one stopped merely accepting the pay-timing argument and started
 //   reading it.
 //
-//   DOES NOT CHARGE, and cannot — `TelegramBookingAdapter` (the bot has no checkout surface) and
-//   `PublicBookingEndpoints`' POST /public/{slug}/book/{slotId} (a JSON API, nothing to redirect). A
-//   booking made through either follows the same book-then-pay path and leaves a debt the studio collects
-//   like any other. That is a REAL residual gap under `Required`, not a designed exemption: it is the
-//   unreleased-unpaid-hold problem, #2951 / #5566, and it is theirs rather than this file's.
+//   CHARGES BY LINK — `TelegramBookingAdapter` (the bot) and `PublicBookingEndpoints`' POST
+//   /public/{slug}/book/{slotId} (a JSON API). Neither can render a checkout, so both hand back the
+//   provider's hosted checkout as a URL through `SelfServiceBookingCheckout`, which asks the same two
+//   `IEventDetailClient` questions the in-app door asks — so the policy, rail and exemptions are decided in
+//   one place. Until #6336 these two were listed here as "DOES NOT CHARGE, and cannot", which was never
+//   true of the "cannot": a link was always a surface. The unpaid-hold release is still #2951 / #5566's, on
+//   every door alike.
+//
+//   NO POLICY TO CONSULT — and not one of the five, since it reaches `CreateVenuelessBookingCommand`:
+//   `VenuelessBookingEndpoints`' POST /venueless-events/{slotId}/book (#5159). The
+//   timing policy is the VENUE's (#4544) and a venue-less slot has none, so there is nothing for it to
+//   honour; whether a priced venue-less class should charge its owner's rail anyway is a product question
+//   this register does not answer.
 //
 //   DOES NOT CHARGE, by design — `BookingAdminClient` and `BookingEndpoints`' POST /bookings (a host or
 //   admin recording a booking for a named client, at the studio's own desk: the money question is already

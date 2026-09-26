@@ -570,6 +570,13 @@ This is a source of truth for:
 - Note: Bounded by the replay sweep's own `MaxAge`, independent of `PaymentExpiryWorker`'s TTL — a payee that never reconnects accumulates no more than one queued row per callback kind, aged out as `Expired` rather than retried forever (mirrors INV-PAY-016's `ReconcileMonobankInvoicesCommand` bounding, #5073). The clock is set once, at first capture, and is never reset by a redelivery.
 - Note (#5887 review): a queued row is marked `Replayed` only once its payment write actually commits — a lost concurrency race on both the first attempt and its one bounded retry leaves the row `Pending` for the next sweep tick rather than recording a false success, because unlike the live handler's equivalent branch (where monobank's own redelivery or the independent status sweep is still coming) this callback is the only place the fact is held.
 
+### INV-PAY-022
+- Context: Payments (enforced in the Web composition layer — `SelfServiceBookingCheckout`, `EventDetailClient`, `BookingPage.razor`; door register in `src/Web/FlowOS.Web/Payments/BookingPaymentFlow.cs`, #6336)
+- Rule: Every **self-service** booking door honours the studio's `PaymentTimingPolicy`. A booking the policy routes online (`OnlineRequired`, or `Choice` where the door offers it) is handed a checkout for the owner's connected rail — rendered on a page, or returned as the provider's hosted-checkout link on a door that cannot render one (the Telegram bot, `POST /public/{slug}/book/{slotId}`). Booking stays book-then-pay: the policy never refuses the seat, it routes it. Host/admin-recorded bookings and reschedules are exempt by design; a venue-less slot has no venue and so no policy.
+- Severity: High
+- Error Code: n/a (a checkout that cannot be opened degrades to a confirmed, unpaid booking and is logged — never a failed booking)
+- Note: Written as an invariant because it had lived only in code comments twice — #5569 fixed the in-app door and named the bot and the JSON API as out of scope; #6336 closed them.
+
 ---
 
 ## Notifications

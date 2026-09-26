@@ -335,6 +335,8 @@ builder.Services.AddScoped<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>();
 // DEC-133 (#5894) — the CRM client a booking resolves is built from the account, not from claims.
 builder.Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup, FlowOS.Web.Booking.LinkedClientCommandLookup>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
+// #6336 — the checkout step for the Telegram bot and the public JSON booking API.
+builder.Services.AddScoped<FlowOS.Web.Payments.SelfServiceBookingCheckout>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();
 // #3741 — the storefront membership-purchase surface (/s/{Slug}/buy/{PlanId}). Composes Platform, Memberships,
