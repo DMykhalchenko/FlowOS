@@ -364,6 +364,9 @@ builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leas
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
+// #6362 — add a person to a class by their phone + a code they say aloud (canon: EventDetail → Adding a person by phone).
+builder.Services.AddScoped<FlowOS.Web.Attendance.IConductorPhoneAddClient, FlowOS.Web.Attendance.ConductorPhoneAddClient>();
+builder.Services.AddSingleton<FlowOS.Web.Attendance.ConductorPhoneAddRateLimiter>();
 // #3110 — projects a sealed class's outcome into the feed (viewer's own mark / host's count). Scope-
 // isolated (ADR-0014): it opens fresh child scopes, so it never shares the circuit's DbContext.
 builder.Services.AddScoped<FlowOS.Web.Attendance.ISlotAttendanceProjectionClient, FlowOS.Web.Attendance.SlotAttendanceProjectionClient>();

@@ -58,6 +58,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         });
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
     }
 
     // #3172 — a plain student viewer (a linked actor, no host/tenant), so the Book key appears and the
@@ -373,6 +374,159 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Ірина", cut.Find(".flow-client-picker").TextContent));
     }
 
+    // ── #6362 — add a person by phone + the code they say aloud ─────────────────────────────────────
+
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, FakePhoneAddClient PhoneAdd) RenderHostOnFutureClass()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        Services.AddScoped<FlowOS.Web.CRM.ICrmAdminClient>(_ => new FakeCrmAdminClient());
+        Services.AddScoped<FlowOS.Web.Booking.IBookingAdminClient>(_ => new FakeBookingAdminClient());
+        var phoneAdd = new FakePhoneAddClient();
+        Services.AddScoped<FlowOS.Web.Attendance.IConductorPhoneAddClient>(_ => phoneAdd);
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        return (cut, phoneAdd);
+    }
+
+    private async Task PressDockKeyAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string label)
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == label && k.Enabled));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == label).OnClick.InvokeAsync());
+    }
+
+    private async Task OpenPhoneAddAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        await PressDockKeyAsync(cut, "Add participant");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-phone-line")));
+        await cut.InvokeAsync(() => cut.Find(".ev-phone-line").Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='pa-phone']")));
+    }
+
+    // The door is below the picker in the pre-class add step, and it opens a STEP (§6b), never a sheet. Its
+    // first confirm waits for a number: an empty field cannot send a code.
+    [Fact]
+    public async Task AddParticipantStep_OffersThePhoneDoor_WhichWaitsForANumber()
+    {
+        var (cut, _) = RenderHostOnFutureClass();
+
+        await OpenPhoneAddAsync(cut);
+
+        Assert.Empty(cut.FindAll(".ev-sheet"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Send code" && !k.Enabled);
+    }
+
+    // The whole happy path through the real component: the number sends a code; a number with no account also
+    // asks for the person's name; the code and the name confirm; the result names the person added.
+    [Fact]
+    public async Task PhoneAdd_SendsTheCode_AsksTheName_AndConfirms()
+    {
+        var (cut, phoneAdd) = RenderHostOnFutureClass();
+        phoneAdd.NextSend = new FlowOS.Web.Attendance.PhoneAddSendResult(FlowOS.Web.Attendance.PhoneAddSendKind.CodeSent, NeedsName: true);
+        phoneAdd.NextConfirm = new FlowOS.Web.Attendance.PhoneAddConfirmResult(FlowOS.Web.Attendance.PhoneAddConfirmKind.Added, "Олена Коваль", AsBooking: true);
+        await OpenPhoneAddAsync(cut);
+
+        cut.Find("input[name='pa-phone']").Change("+380 67 123 45 67");
+        await PressDockKeyAsync(cut, "Send code");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='pa-name']")));
+        // FlowLineField's tel backstop normalises the typed number on commit; the client receives that form.
+        Assert.Equal("+380671234567", phoneAdd.SentTo);
+        Assert.Contains("+380 •• ••• 45 67", cut.Find(".ev-step-title").TextContent);
+        // No autofill from THIS device's messages: the code arrives on the other person's phone.
+        Assert.Equal("off", cut.Find("input[name='pa-code']").GetAttribute("autocomplete"));
+
+        cut.Find("input[name='pa-name']").Change("Олена Коваль");
+        cut.Find("input[name='pa-code']").Change("481207");
+        await PressDockKeyAsync(cut, "Confirm");
+
+        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Find(".ev-phone-done").TextContent));
+        Assert.Equal(("481207", "Олена Коваль"), (phoneAdd.ConfirmedCode, phoneAdd.ConfirmedName));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Done");
+    }
+
+    // A number that already has an account asks no name — the account carries one.
+    [Fact]
+    public async Task PhoneAdd_ForAnExistingAccount_NamesWhomItWillAdd_AndAsksNoName()
+    {
+        var (cut, phoneAdd) = RenderHostOnFutureClass();
+        phoneAdd.NextSend = new FlowOS.Web.Attendance.PhoneAddSendResult(FlowOS.Web.Attendance.PhoneAddSendKind.CodeSent, AccountName: "Тарас Бондар");
+        await OpenPhoneAddAsync(cut);
+
+        cut.Find("input[name='pa-phone']").Change("+380 67 123 45 67");
+        await PressDockKeyAsync(cut, "Send code");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='pa-code']")));
+        Assert.Empty(cut.FindAll("input[name='pa-name']"));
+        Assert.Contains("Тарас Бондар", cut.Markup);
+    }
+
+    // A refusal is its own sentence (#3408's notice law), and the step stays where it was — no code phase
+    // for a number no code was sent to.
+    [Fact]
+    public async Task PhoneAdd_ANumberHeldElsewhere_IsNamedAsSuch_AndNoCodePhaseOpens()
+    {
+        var (cut, phoneAdd) = RenderHostOnFutureClass();
+        phoneAdd.NextSend = FlowOS.Web.Attendance.PhoneAddSendResult.Refused("phone_held_by_another_sign_in");
+        await OpenPhoneAddAsync(cut);
+
+        cut.Find("input[name='pa-phone']").Change("+380 67 123 45 67");
+        await PressDockKeyAsync(cut, "Send code");
+
+        cut.WaitForAssertion(() => Assert.Contains("signs in another way", cut.Find(".ev-phone-error").TextContent));
+        Assert.Empty(cut.FindAll("input[name='pa-code']"));
+    }
+
+    [Fact]
+    public async Task PhoneAdd_AWrongCode_SaysSo_AndKeepsTheCodePhase()
+    {
+        var (cut, phoneAdd) = RenderHostOnFutureClass();
+        phoneAdd.NextSend = new FlowOS.Web.Attendance.PhoneAddSendResult(FlowOS.Web.Attendance.PhoneAddSendKind.CodeSent);
+        phoneAdd.NextConfirm = FlowOS.Web.Attendance.PhoneAddConfirmResult.Refused("auth.phone_otp_incorrect");
+        await OpenPhoneAddAsync(cut);
+        cut.Find("input[name='pa-phone']").Change("+380 67 123 45 67");
+        await PressDockKeyAsync(cut, "Send code");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='pa-code']")));
+
+        cut.Find("input[name='pa-code']").Change("000000");
+        await PressDockKeyAsync(cut, "Confirm");
+
+        cut.WaitForAssertion(() => Assert.Contains("wrong or no longer valid", cut.Find(".ev-phone-error").TextContent));
+        Assert.NotEmpty(cut.FindAll("input[name='pa-code']"));
+    }
+
+    private sealed class FakePhoneAddClient : FlowOS.Web.Attendance.IConductorPhoneAddClient
+    {
+        public FlowOS.Web.Attendance.PhoneAddSendResult NextSend { get; set; } =
+            new(FlowOS.Web.Attendance.PhoneAddSendKind.CodeSent);
+        public FlowOS.Web.Attendance.PhoneAddConfirmResult NextConfirm { get; set; } =
+            new(FlowOS.Web.Attendance.PhoneAddConfirmKind.Added, "Учасник");
+        public string? SentTo { get; private set; }
+        public string? ConfirmedCode { get; private set; }
+        public string? ConfirmedName { get; private set; }
+
+        public Task<FlowOS.Web.Attendance.PhoneAddSendResult> SendCodeAsync(Guid slotId, PlatformActorId actor, string phone, CancellationToken cancellationToken)
+        {
+            SentTo = phone;
+            return Task.FromResult(NextSend);
+        }
+
+        public Task<FlowOS.Web.Attendance.PhoneAddConfirmResult> ConfirmAsync(
+            Guid slotId, PlatformActorId actor, string phone, string code, string? fullName, CancellationToken cancellationToken)
+        {
+            ConfirmedCode = code;
+            ConfirmedName = fullName;
+            return Task.FromResult(NextConfirm);
+        }
+    }
+
     // #6184 — AddParticipantFromClient used to leave `_model` untouched after a successful booking, so
     // «Вільно X з N» kept showing the pre-add count until an unrelated reload happened to run. It must
     // re-fetch (LoadAsync) the same way every other mutation in EventDetail already does.
@@ -394,6 +548,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => fakeClient);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var client = new ClientDto(Guid.NewGuid(), "Ірина", "Коваль", "irina@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
         var crmClient = new FakeCrmAdminClient();
@@ -644,6 +799,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -674,6 +830,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -709,6 +866,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -741,6 +899,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -779,6 +938,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -1789,6 +1949,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => new DelayedEventDetailClient(tcs.Task));
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => new FakeAttendanceAdminClient());
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -2783,6 +2944,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -2819,6 +2981,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -2851,6 +3014,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -2885,6 +3049,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -2917,6 +3082,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))

@@ -25,4 +25,9 @@ public enum PhoneOtpPurpose
     PhoneOwnership,
     AccountKeyPhoneChange,
     UnauthenticatedBooking,
+
+    // #6362 — a class's conductor adds a person to it by their phone, and the person says the code aloud. A
+    // fourth question: the code is typed on SOMEONE ELSE's device, by someone who is signed in as themselves,
+    // and it must never be redeemable by any other door for the same number (nor they by this one).
+    ConductorAddsParticipant,
 }

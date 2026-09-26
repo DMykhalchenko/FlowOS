@@ -229,6 +229,42 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, commitKind, DateTimeOffset.UtcNow));
     }
 
+    // DEC-148 rule 1 (#6362, proposed) — a person the conductor adds by phone, who CONFIRMED the code sent to
+    // that phone. The code is theirs to give, not the conductor's: saying it aloud is the person's own act, the
+    // same standing ConfirmOwnPresence gives, so the part is stamped self-attested at the moment they confirmed
+    // (Evidence → Corroborated, with the conductor as recorder) and is NOT the dormant host-marked walk-in
+    // #3241 describes. The composing layer verifies the code first — as JoinBySelfAttest trusts a verified
+    // booking — and the aggregate receives a subject already established by the person's own act.
+    //
+    // Idempotent per subject: re-adding the same person resolves the part they already hold rather than
+    // laying a second one. A Pending booked part becomes Present and stays a booking; a walk-in the picker
+    // added (no code) is corroborated; one already corroborated is left as it is.
+    public void AttachConfirmedWalkIn(TrustSubjectRef student, TrustSubjectRef recordedBy, DateTimeOffset confirmedAt)
+    {
+        EnsureOpen();
+        EnsureConductor(recordedBy);
+        if (!student.IsPlatformRooted)
+            throw new InvalidOperationException("act.walk_in_requires_platform_subject");
+        EnsureSubjectNotInDifferentRole(student, ActRole.Student);
+
+        var part = _parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == student);
+        if (part is { Fulfilment: PartFulfilment.Present, SelfAttestedAt: not null })
+            return;
+
+        if (part is null)
+        {
+            part = ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, CommitKind.WalkIn, recordedBy);
+            _parts.Add(part);
+        }
+        else if (part.Fulfilment != PartFulfilment.Present)
+        {
+            part.MarkPresent(student, part.CommitKind, recordedBy);
+        }
+
+        part.SelfAttestPresent(confirmedAt);
+        _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, part.CommitKind, confirmedAt));
+    }
+
     // #3241 — a walk-in the host added by mistake, hard-removed. Only a WALK-IN student part is removable this
     // way (act.only_walk_in_removable): a Booked or self-attested part is a real prior fact (a booking, the
     // person's own word) and is retracted via HostResolvePresence → NotFulfilled, never deleted. A walk-in was

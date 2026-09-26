@@ -44,6 +44,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<OpenOccurrenceOnScheduleHandler>();
         services.AddScoped<RecordTeacherPresentHandler>();
         services.AddScoped<RecordStudentPresentHandler>();
+        services.AddScoped<AttachConfirmedWalkInHandler>();
         // #3932 — slice c finally landed, so this is registered in the same commit that consumes it (#3096
         // rule). The comment that stood here promised exactly that and was kept by nothing for three weeks:
         // #3241 closed with only its domain slices done, and «прибрати» had no route to a user.

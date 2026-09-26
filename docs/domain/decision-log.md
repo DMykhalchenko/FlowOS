@@ -7499,3 +7499,48 @@ broken one (#4788).
 - Impacted Docs: `docs/ui/components/EventDetail/spec.md` (conduct, via #6370), `invariants.md`
   (Attendance), `ubiquitous-language.md` (Conductor).
 - Next Action: owner ratifies; #6362's conduct PR merges; the phone-add and payment PRs build on it.
+
+## DEC-148
+- Title: Two ways a walk-in stops sleeping — the person's own code at the moment they are added, or their
+  own settled payment together with the conductor's Present mark at the close; payment alone never
+- Status: **Proposed — awaiting owner ratification.** Rule 1 is implemented by #6362's phone-add PR; rule 2
+  by its payment PR. The rulings are the owner's (2026-09-26); the shape is the implementer's.
+- Priority: P1
+- Owner: Danylo (rulings 2026-09-26 on #6362: «Да, отп вполне хорошо»; «Только при условии что учитель
+  при закрытии занятия указал присутствие»); design by `flowos-domain-designer`
+- Amends: the #3241/#3254/#3089 dormancy rule (`IsUncorroboratedHostMarkedWalkIn`).
+- Related: #6362, #6365, #6366, #3089, #3241, #3254, #3256, #3932; DEC-057, DEC-071, DEC-147; ADR-0017;
+  `trust-economy.md` §4 (non-convertibility); `trust-mechanism-spec.md` RES-010
+- Context: a walk-in the host marks is dormant because the marker is both the only source and the
+  beneficiary; only the walk-in's own word (`ConfirmOwnPresence`, `CorroborateWalkInAfterSeal`) wakes it.
+  #6362 adds latecomers by a phone code and settles their order afterwards, possibly after the class.
+- Decision:
+  1. **A code confirmed at the moment of adding is the person's own act.** The code reaches the person's
+     phone and only they can give it, so `ActOccurrence.AttachConfirmedWalkIn` lays the walk-in with the
+     conductor as recorder and stamps it self-attested at the moment of confirmation: its evidence is
+     Corroborated and it is never dormant — the standing a booking gives. The code is verified by the
+     composing layer (a `PhoneOtpPurpose` of its own, so no other door's code can stand in for it), as
+     `JoinBySelfAttest` trusts a verified booking. It cannot be hard-removed; a mistake is retracted as an
+     absence.
+  2. **Payment plus the Present mark at the close** *(payment PR)*. A walk-in added without a code wakes
+     iff (a) an order minted for exactly that walk-in is **provider-settled** — online or POS, never the
+     desk/cash marker, which is the teacher's word — and (b) the part is Present when the occurrence
+     seals. Recorded as a nullable settlement stamp on the part, not as a `PresenceEvidence` value:
+     payment is evidence of intent, not of presence. Driven by `IOutboxEventHandler`s on the settlement
+     events; no module references another.
+  3. Payment alone never wakes a walk-in, and neither does a Present mark alone. A wake is one-way: a later
+     refund does not put the walk-in back to sleep.
+  4. Waking raises no `TrustEdgeEligibilityRaised` and appends nothing to a ledger. It only makes the
+     reflection edges offerable, and those still need a human signal — which keeps non-convertibility
+     (§4): money never becomes Довіра.
+  5. An anonymous visitor (DEC-057 surrogate, #6365) has no platform identity and is untouched by both.
+- Limit, stated: neither a code nor a payment proves identity. A second SIM, or paying one's own QR,
+  fabricates at the cost of the price (≈ the acquiring fee when the payee is the teacher). Accepted under
+  RES-010 — inflated trust is worthless and ≥2 real people is the floor; the same two-account farm is
+  already possible through bookings. Revisit when a lease makes the teacher the payee (DEC-098 follow-up).
+- Consequences: rule 1 — a new `PhoneOtpPurpose.ConductorAddsParticipant` (string-persisted, so no
+  ordinal risk), a per-teacher and per-number send limit in its own partition, and no sign-in on confirm.
+  Rule 2 — a nullable column on `occurrence_parts` and a deterministic walk-in order reference.
+- Impacted Docs: `invariants.md` (Attendance), `docs/ui/components/EventDetail/spec.md` (#6370),
+  `trust-mechanism-spec.md` (dormancy) with rule 2.
+- Next Action: owner ratifies; the phone-add PR ships rule 1; the payment PR ships rule 2.

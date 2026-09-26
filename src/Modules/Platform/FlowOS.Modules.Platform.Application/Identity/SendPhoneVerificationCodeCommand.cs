@@ -50,7 +50,13 @@ public sealed class SendPhoneVerificationCodeHandler
     /// other reason: there the check protects the ORDERING (never mint what cannot be sent), here the
     /// code already exists and the check simply sits next to the send it guards.
     /// </summary>
-    public async Task SendIssuedAsync(PhoneVerificationCode otp, CancellationToken cancellationToken)
+    public Task SendIssuedAsync(PhoneVerificationCode otp, CancellationToken cancellationToken)
+        => SendIssuedAsync(otp, BuildMessage, cancellationToken);
+
+    // #6362 — a caller whose recipient did not ask for a code (a teacher typed their number) names WHY it
+    // arrived, so an unexpected one can be recognised and ignored. The code itself is still minted here.
+    public async Task SendIssuedAsync(
+        PhoneVerificationCode otp, Func<string, string> composeMessage, CancellationToken cancellationToken)
     {
         // Whether the code is still usable is checked HERE rather than left to the caller, for the same
         // reason PhoneVerificationCode.Verify refuses a spent code instead of trusting the caller to
@@ -65,7 +71,7 @@ public sealed class SendPhoneVerificationCodeHandler
             throw new InvalidOperationException("auth.sms_provider_not_configured");
 
         var sent = await _sender
-            .SendAsync(new SmsMessage(otp.Phone.Value, BuildMessage(otp.Code)), cancellationToken)
+            .SendAsync(new SmsMessage(otp.Phone.Value, composeMessage(otp.Code)), cancellationToken)
             .ConfigureAwait(false);
 
         if (!sent)
