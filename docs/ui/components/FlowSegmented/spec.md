@@ -9,7 +9,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
 
-Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides to the active item (spring)** — **never a filled pill**. Optional centred vertical hairline divider.
+Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides to the active item (spring)** — **never a filled pill**. Active label text is `--take-ink` bold + minimal glow (component-canon §2, #6340). Optional centred vertical hairline divider.
 
 ## API
 
@@ -27,7 +27,7 @@ Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides 
 
 ## States
 
-- **Active:** label in `--take`; the **underline bar slides** to it with a spring (`transform`+`width` transition), + minimal glow. Inactive = `--sumi-2` (was `--sumi-3`, under AA in both themes — 2.96:1 light / ~3.25:1 dark; fixed #3493). Hover = `--sumi`, one step darker than the resting `--sumi-2` so the hover state still reads as a change.
+- **Active:** label in **`--take-ink`, bold (600) + `text-shadow: 0 0 8px var(--take-glow)`** — not plain `--take` (that line was already wrong against the shipped CSS, which was `--sumi` bold with no glow at all; #6340 fixes the mismatch and layers in the reconciliation with `FlowRing`'s active-cell language, §6a, in one move). The **underline bar still slides** to the active item with a spring (`transform`+`width` transition, `--take`, unaffected) as the control's positional/non-colour state cue — kept deliberately: unlike `FlowRing`'s centred active cell, a segment does not reposition on selection, so the line is what a non-colour eye tracks, and it is why the line is not retired now that the label also carries colour (WCAG 1.4.1). Inactive = `--sumi-2` (was `--sumi-3`, under AA in both themes — 2.96:1 light / ~3.25:1 dark; fixed #3493). Hover = `--sumi`, one step darker than the resting `--sumi-2` so the hover state still reads as a change. **The Filled variant (§4a) is unchanged** — it already ships `--take-ink` text on a `--take-lo` plane with a `--take` border, which is the treatment this reconciliation generalizes to the default variant; adding a glow on top of an already-bordered, already-tonal chip would be a fourth signal for no gain, so Filled stays as-is.
 - No fill, no pill. `Divided` adds a centred `--line-1` hairline; when the divider is on the semantic axis (page centre) use `grid:1fr auto 1fr`.
 - **Locked** (`LockedIndex`): the option renders at reduced opacity with a `not-allowed` cursor and a rounded `LockedHint` badge; clicks are ignored (`disabled`) so selection never moves to it. Used for a deferred option (e.g. CreateClient «Запросити як учня», gated on #2168).
 - `prefers-reduced-motion` → the bar jumps (no slide).

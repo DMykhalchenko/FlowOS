@@ -42,7 +42,10 @@
     .seg-item:hover { color: var(--sumi); }
 }
 
-.seg-item.seg-on { color: var(--sumi); font-weight: 600; }
+/* #6340 — reconciled with FlowRing's active-cell language (§6a): take-ink bold + minimal glow,
+   not plain --sumi. The sliding underline below is unaffected and stays the positional cue
+   (WCAG 1.4.1) — a segment doesn't recentre on selection the way the ring does. */
+.seg-item.seg-on { color: var(--take-ink); font-weight: 600; text-shadow: 0 0 8px var(--take-glow); }
 
 /* Moving underline — slides to the active item.
    Width (segment count) and offset (active index) are derived CSP-safely via :has() + :nth-of-type()
