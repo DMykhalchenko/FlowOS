@@ -12,7 +12,11 @@ public sealed record PaymentDto(
     DateTimeOffset? CompletedAt, DateTimeOffset? FailedAt, string? FailureCode,
     string? ClientDisplayName, DateTimeOffset? AcceptedAt, string? AcceptedMethod,
     DateTimeOffset? RefundedAt, string? RefundReason, DateTimeOffset? RefundOwedAt,
-    string Kind)
+    string Kind,
+    // #6317 — the rail that took the money, for PaymentDetail's «Спосіб» row on a payment settled without a
+    // host present (online/POS carry no AcceptedMethod). Trailing + defaulted so positional callers that
+    // do not know it are unchanged.
+    string? Provider = null)
 {
     public static PaymentDto From(Payment p) => new(
         p.Id.Value, p.ProviderOrderRef, p.ClientId.Value, p.AmountKopecks,
@@ -20,5 +24,5 @@ public sealed record PaymentDto(
         p.CompletedAt, p.FailedAt, p.FailureCode,
         p.ClientDisplayName, p.AcceptedAt, p.AcceptedMethod,
         p.RefundedAt, p.RefundReason, p.RefundOwedAt,
-        p.Kind.ToString());
+        p.Kind.ToString(), p.Provider?.ToString());
 }

@@ -137,6 +137,10 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
     {
         public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken ct) => Task.FromResult(0);
 
+        public Task<RentUseSummary> GetUseForLeaseAsync(
+            TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId leaseId, CancellationToken ct)
+            => Task.FromResult(new RentUseSummary(0, 0, 0, 0, 0));
+
         public bool SettleCalled { get; private set; }
         public bool WaiveCalled { get; private set; }
         public TenantId? LastLandlordTenantId { get; private set; }

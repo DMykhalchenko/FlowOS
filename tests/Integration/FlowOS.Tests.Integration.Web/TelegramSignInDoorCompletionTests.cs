@@ -87,8 +87,9 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
 
         var finished = await client.GetAsync(complete);
 
+        // #6318 — an existing account's Telegram sign-in lands on the workspace home.
         Assert.Equal(HttpStatusCode.Redirect, finished.StatusCode);
-        Assert.DoesNotContain("error=", finished.Headers.Location!.OriginalString, StringComparison.Ordinal);
+        Assert.Equal("/me/workspace", finished.Headers.Location!.OriginalString);
         Assert.Contains(finished.Headers.GetValues("Set-Cookie"),
             cookie => cookie.StartsWith(".AspNetCore.Identity.Application", StringComparison.Ordinal));
 

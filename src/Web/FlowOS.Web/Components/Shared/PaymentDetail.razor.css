@@ -132,3 +132,6 @@
 
 .pd-row-tx { flex: 1; color: var(--sumi); }
 .pd-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
+
+/* #6317 — the refund reason under its row: context for the date, never its own row. */
+.pd-row-sub { display: block; font-size: 12px; color: var(--sumi-3); }

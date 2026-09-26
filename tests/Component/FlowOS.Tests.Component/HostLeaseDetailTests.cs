@@ -104,7 +104,6 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
 
         var key = Assert.Single(dock.Current!.Keys!);
         Assert.Equal("back-arrow", key.IconName);
-        Assert.Single(cut.FindAll(".hld-outcome"));
     }
 
     [Fact]
@@ -128,6 +127,166 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
 
         Assert.Contains("безкоштовно", cut.Markup);
         Assert.DoesNotContain("0.00 UAH", cut.Markup);
+    }
+
+    // ---- #6315 — the record rows, the rate's unit, and the «use» block ------------------------------
+
+    // The owner's screenshot: a lease for 07.09–14.09 (Kyiv), accepted 07.09, opened after it lapsed. The
+    // state row read «Строк минув · 07.09.2026» — the ACCEPTANCE date under a window running to 14.09.
+    [Fact]
+    public void ExpiredActive_StateRowCarriesTheWindowsLastDay_NotTheAcceptanceDate()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var lease = KyivWindowLease(accepted: true);
+
+        var cut = RenderDetail(new FakeHostLeaseClient(), lease, nowUtc: lease.EffectiveToUtc.AddDays(3));
+
+        var expired = RowRight(cut, "Строк минув");
+        Assert.Equal("14.09.2026", expired);
+        Assert.EndsWith("14.09.2026", cut.Find(".hld-hero-sub").TextContent.Trim());
+        Assert.Equal("07.09.2026", RowRight(cut, "Прийнято"));
+    }
+
+    // The spec keeps «Завершити» on an expired-but-Active lease: the domain still permits ending it, and
+    // ending is what records WHY. Pinned so the key is not "fixed" away as a bug.
+    [Fact]
+    public void ExpiredActive_KeepsTheEndKey()
+    {
+        var lease = KyivWindowLease(accepted: true);
+        RenderDetail(new FakeHostLeaseClient(), lease, nowUtc: lease.EffectiveToUtc.AddDays(3));
+
+        var end = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        Assert.Equal("End", end.Label);
+    }
+
+    // Exactly AT EffectiveToUtc the lease is expired — the same exclusive boundary as HostLease.AuthorisesAt.
+    [Fact]
+    public void ActiveAtItsLastLiveSecond_IsNotExpired_AndAtTheBoundaryIs()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var lease = KyivWindowLease(accepted: true);
+
+        var live = RenderDetail(new FakeHostLeaseClient(), lease, nowUtc: lease.EffectiveToUtc.AddSeconds(-1));
+        Assert.Null(RowRight(live, "Строк минув"));
+
+        var lapsed = Render<HostLeaseDetail>(p => p
+            .Add(c => c.Lease, lease)
+            .Add(c => c.NowUtc, lease.EffectiveToUtc)
+            .Add(c => c.StudioTenantId, TenantGuid));
+        Assert.NotNull(RowRight(lapsed, "Строк минув"));
+    }
+
+    // A window stored as Kyiv midnight is 21:00Z the day before; `.LocalDateTime` on a UTC host rendered it
+    // a day early. The hero now reads the studio's clock.
+    [Fact]
+    public void HeroWindow_IsOnTheStudioClock()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(), KyivWindowLease(accepted: true));
+
+        Assert.Equal("07.09.2026 – 14.09.2026", cut.Find(".hld-hero-sub").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Rate_CarriesItsUnit()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item("Active"));
+
+        Assert.Contains("за заняття", RowRight(cut, "Ціна"));
+    }
+
+    [Fact]
+    public void Ended_RecordsTheEndDayAndItsReason_AsOneRow()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var lease = Item("Ended") with { AcceptedAt = DateTimeOffset.UtcNow.AddDays(-5), EndReasonCode = "зал на ремонті" };
+
+        var cut = RenderDetail(new FakeHostLeaseClient(), lease);
+
+        var row = Assert.Single(cut.FindAll(".hld-row"), r => r.TextContent.Contains("Завершено"));
+        Assert.Equal("зал на ремонті", row.QuerySelector(".hld-row-sub")!.TextContent.Trim());
+        Assert.NotNull(RowRight(cut, "Запропоновано"));
+        Assert.NotNull(RowRight(cut, "Прийнято"));
+    }
+
+    [Fact]
+    public void Proposed_HasNoAcceptedRow_AndNoUseBlock_AndReadsNoCharges()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var charges = new FakeRentChargeClient(new RentUseSummary(3, 30000, 30000, 0, 0));
+
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item("Proposed"), charges: charges);
+
+        Assert.Null(RowRight(cut, "Прийнято"));
+        Assert.Empty(cut.FindAll(".hld-use"));
+        Assert.Equal(0, charges.Calls);
+    }
+
+    [Fact]
+    public void AcceptedPaidLease_ShowsItsUse_FromTheChargesRaisedUnderIt_ScopedToTheStudio()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var charges = new FakeRentChargeClient(new RentUseSummary(Classes: 6, BilledKopecks: 240000, SettledKopecks: 200000, DueKopecks: 40000, WaivedKopecks: 0));
+        var lease = Item("Active");
+
+        var cut = RenderDetail(new FakeHostLeaseClient(), lease, charges: charges);
+
+        cut.WaitForAssertion(() => Assert.Equal("6", RowRight(cut, "Занять за дозволом")));
+        Assert.NotNull(RowRight(cut, "Нараховано"));
+        Assert.NotNull(RowRight(cut, "Сплачено"));
+        Assert.NotNull(RowRight(cut, "Очікує оплати"));
+        // A zero share is omitted, never a «0,00 ₴» row.
+        Assert.Null(RowRight(cut, "Прощено"));
+        Assert.Equal(TenantGuid, charges.LastTenant?.Value);
+        Assert.Equal(lease.Id, charges.LastLease?.Value);
+    }
+
+    [Fact]
+    public void AcceptedLease_WithNoChargesYet_SaysSo_RatherThanARowOfZeros()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item("Active"), charges: new FakeRentChargeClient(new RentUseSummary(0, 0, 0, 0, 0)));
+
+        cut.WaitForAssertion(() => Assert.Contains("Занять ще не було", cut.Find(".hld-use").TextContent));
+        Assert.Null(RowRight(cut, "Нараховано"));
+    }
+
+    // DEC-096: a free lease raises no charges by design, so charges cannot say what it was used for.
+    [Fact]
+    public void FreeLease_HasNoUseBlock()
+    {
+        var charges = new FakeRentChargeClient(new RentUseSummary(0, 0, 0, 0, 0));
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item("Active", rateKopecks: 0), charges: charges);
+
+        Assert.Empty(cut.FindAll(".hld-use"));
+        Assert.Equal(0, charges.Calls);
+    }
+
+    // A re-render while the use read is in flight must not start a second query for the same lease.
+    [Fact]
+    public async Task UseRead_IsIssuedOnce_EvenWhenTheSheetReRendersMidFlight()
+    {
+        var gate = new TaskCompletionSource<RentUseSummary>();
+        var charges = new FakeRentChargeClient(pending: gate.Task);
+        var lease = Item("Active");
+        var cut = RenderDetail(new FakeHostLeaseClient(), lease, charges: charges);
+
+        cut.Render(p => p.Add(c => c.Lease, lease));
+        cut.Render(p => p.Add(c => c.Lease, lease));
+        await cut.InvokeAsync(() => gate.SetResult(new RentUseSummary(2, 20000, 20000, 0, 0)));
+
+        cut.WaitForAssertion(() => Assert.Contains("2", cut.Find(".hld-use").TextContent));
+        Assert.Equal(1, charges.Calls);
+    }
+
+    [Fact]
+    public void UseLoadFailure_SaysSo_AndLeavesTheDockUsable()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item("Active"), charges: new FakeRentChargeClient(fail: true));
+
+        cut.WaitForAssertion(() => Assert.Contains("Не вдалося завантажити", cut.Find(".hld-use").TextContent));
+        Assert.True(Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.Kind == DockKeyKind.Primary).Enabled);
     }
 
     // ---- the GRANTEE's side (#5953) ------------------------------------------------------------------
@@ -237,13 +396,16 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         HostLeaseDto? lease = null,
         Action<HostLeaseDto>? onResolved = null,
         HostLeaseSide side = HostLeaseSide.Landlord,
-        Guid? granteeActorId = null)
+        Guid? granteeActorId = null,
+        DateTimeOffset? nowUtc = null,
+        FakeRentChargeClient? charges = null)
     {
         Services.AddScoped<IHostLeaseClient>(_ => client);
+        Services.AddScoped<IRentChargeClient>(_ => charges ?? new FakeRentChargeClient(new RentUseSummary(0, 0, 0, 0, 0)));
 
         return Render<HostLeaseDetail>(p => p
             .Add(c => c.Lease, lease ?? Item("Proposed"))
-            .Add(c => c.NowUtc, DateTimeOffset.UtcNow)
+            .Add(c => c.NowUtc, nowUtc ?? DateTimeOffset.UtcNow)
             .Add(c => c.StudioTenantId, TenantGuid)
             .Add(c => c.Side, side)
             .Add(c => c.GranteeActorId, granteeActorId)
@@ -261,6 +423,61 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
                 AcceptedAt: status == "Active" ? now : null,
                 TerminatedAt: status is "Declined" or "Withdrawn" or "Ended" ? now : null,
                 EndReasonCode: null);
+    }
+
+    // The right-hand value of the record row whose label reads `label`, or null when no such row exists.
+    private static string? RowRight(IRenderedComponent<HostLeaseDetail> cut, string label) =>
+        cut.FindAll(".hld-row")
+            .FirstOrDefault(r => r.QuerySelector(".hld-row-tx")!.TextContent.Trim().StartsWith(label, StringComparison.Ordinal))
+            ?.QuerySelector(".hld-row-rt")!.TextContent.Trim();
+
+    // Boundaries exactly as ProposeHostLeasePage writes them: the studio's midnight on the first day, and
+    // the studio's midnight AFTER the last one (EffectiveToUtc is exclusive).
+    private static HostLeaseDto KyivWindowLease(bool accepted)
+    {
+        var from = StudioClock.StartOfDay(new DateTime(2026, 9, 7));
+        var to = StudioClock.StartOfDay(new DateTime(2026, 9, 15));
+        return Item("Active") with
+        {
+            EffectiveFromUtc = from,
+            EffectiveToUtc = to,
+            ProposedAt = StudioClock.FromWallClock(new DateTime(2026, 9, 6, 18, 0, 0)),
+            AcceptedAt = accepted ? StudioClock.FromWallClock(new DateTime(2026, 9, 7, 9, 0, 0)) : null,
+        };
+    }
+
+    private sealed class FakeRentChargeClient(RentUseSummary? use = null, bool fail = false, Task<RentUseSummary>? pending = null) : IRentChargeClient
+    {
+        public int Calls { get; private set; }
+
+        public TenantId? LastTenant { get; private set; }
+
+        public HostLeaseId? LastLease { get; private set; }
+
+        public Task<RentUseSummary> GetUseForLeaseAsync(TenantId landlordTenantId, HostLeaseId leaseId, CancellationToken ct)
+        {
+            Calls++;
+            LastTenant = landlordTenantId;
+            LastLease = leaseId;
+            return pending
+                ?? (fail
+                    ? Task.FromException<RentUseSummary>(new TimeoutException("db down"))
+                    : Task.FromResult(use!));
+        }
+
+        public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken ct) => Task.FromResult(0);
+
+        public Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<RentChargeDto> SettleAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId id, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<RentChargeDto> WaiveAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId id, string reasonCode, CancellationToken ct)
+            => throw new NotSupportedException();
     }
 
     private sealed class FakeHostLeaseClient(string? refusal = null) : IHostLeaseClient

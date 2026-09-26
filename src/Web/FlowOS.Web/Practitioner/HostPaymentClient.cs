@@ -76,7 +76,10 @@ public sealed record HostPaymentView(
     // (PaymentsFeedSource.ToDto, #5698). ClientId is Guid.Empty for a payer with no resolvable CRM record
     // (a PlatformActor-kind payer, an erased client, or a missing one) — the same "omit, never a broken
     // link" degradation as an absent phone/email.
-    Guid ClientId = default, string? ClientPhone = null, string? ClientEmail = null);
+    Guid ClientId = default, string? ClientPhone = null, string? ClientEmail = null,
+    // #6317 — PaymentDetail's record rows: when a checkout failed, and which rail took the money when no
+    // host recorded a method. Both read straight off the aggregate; the window batch carries them too.
+    DateTimeOffset? FailedAt = null, string? Provider = null);
 
 public interface IHostPaymentClient
 {
@@ -353,5 +356,6 @@ public sealed class HostPaymentClient : IHostPaymentClient
     private static HostPaymentView ToView(PaymentDto dto) => new(
         dto.Id, dto.OrderId, dto.AmountKopecks, dto.Description, dto.Status,
         dto.ClientDisplayName, dto.CreatedAt, dto.AcceptedAt, dto.AcceptedMethod,
-        dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt, dto.Kind, dto.CompletedAt);
+        dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt, dto.Kind, dto.CompletedAt,
+        FailedAt: dto.FailedAt, Provider: dto.Provider);
 }

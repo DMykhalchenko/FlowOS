@@ -2,8 +2,10 @@ using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Components;
@@ -197,12 +199,108 @@ public sealed class PaymentDetailTests : FlowOSTestContext
 
     // #5388 — an online (Monobank/LiqPay) payment settles via MarkCompleted*, never Accept, so its record
     // row must key off CompletedAt, not AcceptedAt — before this fix the settled sheet rendered nothing.
+    // #6317 — and the record names how it was paid (the rail, since no host recorded a method) and when
+    // the payment was created, not only when it settled.
     [Fact]
-    public void SettledOnlinePayment_ShowsCompletedOnRow()
+    public void SettledOnlinePayment_ShowsMethodCreatedAndCompletedRows()
     {
         var cut = RenderDetail(new FakePaymentClient(), item: CompletedOnlineItem());
 
-        Assert.NotEmpty(cut.FindAll(".pd-row"));
+        Assert.Equal(
+            [AdminText.Get("Payments.MethodLabel"), AdminText.Get("Payments.CreatedOn"), AdminText.Get("Payments.CompletedOn")],
+            RowLabels(cut));
+        Assert.Equal(AdminText.Get("Payments.MethodMonobank"), cut.Find(".pd-row .pd-row-rt").TextContent.Trim());
+    }
+
+    [Fact]
+    public void AcceptedPayment_ShowsTheHostRecordedMethod_NotTheRail()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: With(CompletedOnlineItem(), p => p with
+        {
+            Status = "Accepted",
+            CompletedAt = null,
+            AcceptedAt = DateTimeOffset.UtcNow,
+            AcceptedMethod = "cash",
+        }));
+
+        Assert.Equal(AdminText.Get("Payments.MethodCash"), cut.Find(".pd-row .pd-row-rt").TextContent.Trim());
+        Assert.Contains(AdminText.Get("Payments.AcceptedOn"), RowLabels(cut));
+    }
+
+    [Fact]
+    public void UnrecognisedMethod_AndNoRail_OmitsTheMethodRow()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: With(CompletedOnlineItem(), p => p with
+        {
+            Status = "Accepted",
+            AcceptedAt = DateTimeOffset.UtcNow,
+            AcceptedMethod = "reschedule-credit",
+            Provider = null,
+        }));
+
+        Assert.DoesNotContain(AdminText.Get("Payments.MethodLabel"), RowLabels(cut));
+        Assert.DoesNotContain("reschedule-credit", cut.Markup);
+    }
+
+    // Before #6317 a failed checkout opened onto the hero and an empty pane.
+    [Fact]
+    public void FailedPayment_ShowsFailedRow()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: With(CompletedOnlineItem(), p => p with
+        {
+            Status = "Failed",
+            CompletedAt = null,
+            FailedAt = DateTimeOffset.UtcNow,
+        }));
+
+        Assert.Contains(AdminText.Get("Payments.FailedOn"), RowLabels(cut));
+    }
+
+    [Fact]
+    public void RefundedPayment_ShowsItsReason_UnderTheRefundedRow()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: With(CompletedOnlineItem(), p => p with
+        {
+            Status = "Refunded",
+            RefundOwedAt = DateTimeOffset.UtcNow.AddHours(-1),
+            RefundedAt = DateTimeOffset.UtcNow,
+            RefundReason = "host_settled",
+        }));
+
+        var sub = Assert.Single(cut.FindAll(".pd-row-sub"));
+        Assert.Equal(AdminText.Get("Payments.RefundReason.HostSettled"), sub.TextContent.Trim());
+        Assert.StartsWith(AdminText.Get("Payments.RefundedOn"), sub.ParentElement!.TextContent.Trim());
+    }
+
+    [Fact]
+    public void RefundOwedPayment_ShowsItsReason_UnderTheOwedRow()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: RefundOwedItem());
+
+        var sub = Assert.Single(cut.FindAll(".pd-row-sub"));
+        Assert.Equal(AdminText.Get("Payments.RefundReason.BookingCancelled"), sub.TextContent.Trim());
+    }
+
+    [Fact]
+    public void UnrecognisedRefundReason_IsOmitted_NeverPrintedRaw()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: With(RefundOwedItem(), p => p with
+        {
+            RefundReason = "support ticket 4411: client asked",
+        }));
+
+        Assert.Empty(cut.FindAll(".pd-row-sub"));
+        Assert.DoesNotContain("support ticket", cut.Markup);
+    }
+
+    // A new RefundOwedReason without a label would silently drop off this sheet — the omission rule above
+    // is for free text, not for a code the domain itself writes.
+    [Fact]
+    public void EveryDomainRefundReason_HasALabel()
+    {
+        Assert.All(
+            [.. RefundOwedReason.All, RefundOwedReason.ReversedByProvider],
+            code => Assert.NotNull(PaymentRecordFormatter.RefundReason(code)));
     }
 
     [Fact]
@@ -267,6 +365,12 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Equal(viewer, paymentClient.LastContactViewer); // the fetch did run, with the real viewer
     }
 
+    private static IReadOnlyList<string> RowLabels(IRenderedComponent<PaymentDetail> cut) =>
+        cut.FindAll(".pd-row").Select(r => r.QuerySelector(".pd-row-tx")!.ChildNodes[0].TextContent.Trim()).ToList();
+
+    private static PaymentFeedItem With(PaymentFeedItem item, Func<PaymentDto, PaymentDto> change) =>
+        new(change(item.Payment));
+
     private static PaymentFeedItem Item() => new(
         new PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
@@ -279,7 +383,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         new PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 35000,
             "Хатха-йога", "Completed", DateTimeOffset.UtcNow,
-            DateTimeOffset.UtcNow, null, null, "Марта Дорошенко", null, null, null, null, null, "Charge"));
+            DateTimeOffset.UtcNow, null, null, "Марта Дорошенко", null, null, null, null, null, "Charge", "Monobank"));
 
     // #3444 — the one settled state with a next move: the obligation still needs a human to settle it.
     private static PaymentFeedItem RefundOwedItem() => new(

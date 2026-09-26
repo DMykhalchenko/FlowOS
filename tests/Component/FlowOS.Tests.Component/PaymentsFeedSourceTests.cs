@@ -250,6 +250,10 @@ public sealed class PaymentsFeedSourceTests
     {
         public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken ct) => Task.FromResult(0);
 
+        public Task<RentUseSummary> GetUseForLeaseAsync(
+            TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId leaseId, CancellationToken ct)
+            => Task.FromResult(new RentUseSummary(0, 0, 0, 0, 0));
+
         public TenantId? LastLandlordTenantId { get; private set; }
         public DateTimeOffset? LastFrom { get; private set; }
         public DateTimeOffset? LastTo { get; private set; }

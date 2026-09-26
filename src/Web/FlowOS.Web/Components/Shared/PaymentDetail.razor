@@ -55,6 +55,80 @@
         }
     </header>
 
+    @* #6317 — the record: every state gets the rows the payment actually knows, each omitted when it does
+       not. Before this the settled half rendered one date row, and a failed payment rendered nothing. *@
+    <div class="pd-rows">
+        @if (MethodLabel is { } method)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">@AdminLocalizer["Payments.MethodLabel"]</span>
+                <span class="pd-row-rt">@method</span>
+            </div>
+        }
+        <div class="pd-row">
+            <span class="pd-row-tx">@AdminLocalizer["Payments.CreatedOn"]</span>
+            <span class="pd-row-rt">@FormatWhen(Payment.Payment.CreatedAt)</span>
+        </div>
+        @if (Payment.Payment.AcceptedAt is { } acceptedAt)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">@AdminLocalizer["Payments.AcceptedOn"]</span>
+                <span class="pd-row-rt">@FormatWhen(acceptedAt)</span>
+            </div>
+        }
+        @* #5388 — a charge settled without a host present — online (Monobank/LiqPay,
+           MarkCompletedByMonobank/MarkCompleted) or in-person POS terminal (MarkPosChargeCompleted,
+           #2872) — carries CompletedAt and no AcceptedAt; only the manual host Accept(method, now)
+           path (cash/POS-without-a-terminal) sets AcceptedAt. Mutually exclusive with the row above:
+           one payment settles through exactly one of the two paths. *@
+        @if (Payment.Payment.CompletedAt is { } completedAt)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">@AdminLocalizer["Payments.CompletedOn"]</span>
+                <span class="pd-row-rt">@FormatWhen(completedAt)</span>
+            </div>
+        }
+        @if (Payment.Payment.FailedAt is { } failedAt)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">@AdminLocalizer["Payments.FailedOn"]</span>
+                <span class="pd-row-rt">@FormatWhen(failedAt)</span>
+            </div>
+        }
+        @* The reason is ONE stored field that a settle overwrites (MarkRefunded), so it belongs to the
+           latest of the two refund rows: the owed row while the obligation is open, the refunded row once
+           it has been met. *@
+        @if (Payment.Payment.RefundOwedAt is { } refundOwedAt)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">
+                    @AdminLocalizer["Payments.RefundOwedOn"]
+                    @if (Payment.Payment.RefundedAt is null && RefundReasonLabel is { } owedReason)
+                    {
+                        <span class="pd-row-sub">@owedReason</span>
+                    }
+                </span>
+                <span class="pd-row-rt">@FormatWhen(refundOwedAt)</span>
+            </div>
+        }
+        @if (Payment.Payment.RefundedAt is { } refundedAt)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">
+                    @AdminLocalizer["Payments.RefundedOn"]
+                    @if (RefundReasonLabel is { } refundReason)
+                    {
+                        <span class="pd-row-sub">@refundReason</span>
+                    }
+                </span>
+                <span class="pd-row-rt">@FormatWhen(refundedAt)</span>
+            </div>
+        }
+    </div>
+
+    @* Settled (#2479): the history half of the cell. There is nothing to accept, so there is no method to
+       choose and no dock key — the rows above are the record of what happened. A key that acts on state
+       which no longer applies is exactly what the detail-sheet family law forbids (component-canon §6b). *@
     @if (IsPending)
     {
     <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
@@ -72,48 +146,6 @@
             </button>
         }
     </div>
-    }
-    else
-    {
-        @* Settled (#2479): the history half of the cell. There is nothing to accept, so there is no
-           method to choose and no dock key — the sheet is the record of what happened, and the row's
-           own context line already carries the outcome. A key that acts on state which no longer
-           applies is exactly what the detail-sheet family law forbids (component-canon §6b). *@
-        <div class="pd-rows">
-            @if (Payment.Payment.AcceptedAt is { } acceptedAt)
-            {
-                <div class="pd-row">
-                    <span class="pd-row-tx">@AdminLocalizer["Payments.AcceptedOn"]</span>
-                    <span class="pd-row-rt">@StudioTime.ToDisplay(acceptedAt).ToString("d MMM, HH:mm")</span>
-                </div>
-            }
-            @* #5388 — a charge settled without a host present — online (Monobank/LiqPay,
-               MarkCompletedByMonobank/MarkCompleted) or in-person POS terminal (MarkPosChargeCompleted,
-               #2872) — carries CompletedAt and no AcceptedAt; only the manual host Accept(method, now)
-               path (cash/POS-without-a-terminal) sets AcceptedAt. Mutually exclusive with the row above:
-               one payment settles through exactly one of the two paths. *@
-            @if (Payment.Payment.CompletedAt is { } completedAt)
-            {
-                <div class="pd-row">
-                    <span class="pd-row-tx">@AdminLocalizer["Payments.CompletedOn"]</span>
-                    <span class="pd-row-rt">@StudioTime.ToDisplay(completedAt).ToString("d MMM, HH:mm")</span>
-                </div>
-            }
-            @if (Payment.Payment.RefundedAt is { } refundedAt)
-            {
-                <div class="pd-row">
-                    <span class="pd-row-tx">@AdminLocalizer["Payments.RefundedOn"]</span>
-                    <span class="pd-row-rt">@StudioTime.ToDisplay(refundedAt).ToString("d MMM, HH:mm")</span>
-                </div>
-            }
-            @if (Payment.Payment.RefundOwedAt is { } refundOwedAt)
-            {
-                <div class="pd-row">
-                    <span class="pd-row-tx">@AdminLocalizer["Payments.RefundOwedOn"]</span>
-                    <span class="pd-row-rt">@StudioTime.ToDisplay(refundOwedAt).ToString("d MMM, HH:mm")</span>
-                </div>
-            }
-        </div>
     }
 
     @* #3419 — a timeout or an ambiguous provider response is never shown as success OR failure; this is
@@ -159,6 +191,10 @@
     // it. Superseding DEC-069/#3415's read-only shape, now that RefundPaymentHandler has somewhere to be
     // called from.
     private bool IsRefundOwed => string.Equals(Payment.Payment.Status, "RefundOwed", StringComparison.OrdinalIgnoreCase);
+
+    private string? MethodLabel => PaymentRecordFormatter.Method(Payment.Payment.AcceptedMethod, Payment.Payment.Provider);
+    private string? RefundReasonLabel => PaymentRecordFormatter.RefundReason(Payment.Payment.RefundReason);
+    private string FormatWhen(DateTimeOffset at) => StudioTime.ToDisplay(at).ToString("d MMM, HH:mm");
 
     private string? _method;
     private bool _busy;

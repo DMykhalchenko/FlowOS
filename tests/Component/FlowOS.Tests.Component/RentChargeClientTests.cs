@@ -43,6 +43,32 @@ public sealed class RentChargeClientTests
             Landlord, RentPayer.Practitioner(new PlatformActorId(payerActorId)), HostLeaseId.New(),
             $"slot-{Guid.NewGuid():N}", amountKopecks, recordedAt);
 
+    // #6315 — the lease sheet's «use» block. A cancelled charge's occurrence never happened (DEC-096), so it
+    // counts as neither a class nor money; another lease's charges never leak into this one's figures.
+    [Fact]
+    public async Task GetUseForLeaseAsync_SumsThisLeasesCharges_ByState_ExcludingCancelled()
+    {
+        var lease = HostLeaseId.New();
+        RentCharge Under(HostLeaseId id, long kopecks) => RentCharge.Record(
+            Landlord, RentPayer.Practitioner(new PlatformActorId(Guid.NewGuid())), id,
+            $"slot-{Guid.NewGuid():N}", kopecks, To);
+
+        var due = Under(lease, 10000);
+        var settled = Under(lease, 20000);
+        settled.Settle(To);
+        var waived = Under(lease, 40000);
+        waived.Waive("related_party", To);
+        var cancelled = Under(lease, 80000);
+        cancelled.Cancel("class_cancelled", To);
+        var otherLease = Under(HostLeaseId.New(), 160000);
+
+        var client = BuildClient(new FakeRentChargeRepository([due, settled, waived, cancelled, otherLease]), new FakeProfileRepository());
+
+        var use = await client.GetUseForLeaseAsync(Landlord, lease, CancellationToken.None);
+
+        Assert.Equal(new RentUseSummary(Classes: 3, BilledKopecks: 70000, SettledKopecks: 20000, DueKopecks: 10000, WaivedKopecks: 40000), use);
+    }
+
     [Fact]
     public async Task GetForLandlordAsync_ExcludesChargesRecordedOutsideTheWindow()
     {
@@ -133,6 +159,10 @@ public sealed class RentChargeClientTests
 
         public Task<IReadOnlyList<RentCharge>> ListForPayerAsync(RentPayer payer, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<RentCharge>> ListForLeaseAsync(TenantId landlordTenantId, HostLeaseId leaseId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<RentCharge>>(
+                [.. charges.Where(c => c.TenantId == landlordTenantId && c.LeaseId == leaseId)]);
 
         public Task AddAsync(RentCharge charge, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();

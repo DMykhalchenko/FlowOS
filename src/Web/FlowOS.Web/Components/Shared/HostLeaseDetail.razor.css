@@ -73,9 +73,32 @@
 .hld-row:last-child::after { display: none; }
 
 .hld-row-tx { flex: 1; color: var(--sumi); }
-.hld-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
+.hld-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.hld-outcome {
+/* #6315 — the end reason under the terminal row's label, the same sub-line shape PaymentDetail's
+   refund reason takes. */
+.hld-row-sub {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.hld-use {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.hld-use-heading {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.hld-use-note {
     margin: 0;
     font-size: 13px;
     color: var(--sumi-3);

@@ -18,6 +18,7 @@ using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Web.Components;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Studios;
 using FlowOS.Web.Telegram;
@@ -33,12 +34,9 @@ namespace FlowOS.Web.Account;
 
 public static class AccountEndpoints
 {
-    // Стрічка («Актуальне») is the canonical home landing for every facet (page-canon.md §4/§6,
-    // owner decision #2230) — never the calendar and never a role-specific dashboard page.
-    private const string AuthenticatedHome = "/me/feed";
-
-    // Host activation lands on the studio admin workspace, not the generic dashboard.
-    private const string StudioWorkspaceHome = "/admin/crm";
+    // The workspace is the canonical home landing for every facet (page-canon.md §4, owner ruling
+    // #6318, superseding #2230's Стрічка) — sign-in, the returnUrl fallback and Host activation alike.
+    private const string AuthenticatedHome = FacetRoutes.Workspace;
 
     // Mirrors FlowOS.Web.Components.FlowClaimTypes; surfaced in the workspace header.
     internal const string StudioNameClaimType = "studio_name";
@@ -2720,7 +2718,7 @@ public static class AccountEndpoints
 
         // Already provisioned — idempotent.
         if (user.TenantId is not null)
-            return Results.Redirect(StudioWorkspaceHome);
+            return Results.Redirect(AuthenticatedHome);
 
         // No role precondition (#2562). The "role progression model" this used to enforce was asserted on
         // two doors and on none of the act — complete-host-onboarding provisions a tenant with no role check
@@ -2748,7 +2746,7 @@ public static class AccountEndpoints
 
         // Idempotent: already provisioned.
         if (user.TenantId is not null)
-            return Results.Redirect(StudioWorkspaceHome);
+            return Results.Redirect(AuthenticatedHome);
 
         var email = user.Email ?? user.UserName ?? string.Empty;
         var placeName = request.PlaceName?.Trim();
@@ -2801,7 +2799,7 @@ public static class AccountEndpoints
         }
 
         await signInManager.RefreshSignInAsync(user);
-        return Results.Redirect(StudioWorkspaceHome);
+        return Results.Redirect(AuthenticatedHome);
     }
 
     private static async Task<IResult> HandleLogout(

@@ -2151,6 +2151,12 @@
   <data name="Feed.Practitioner.NowTeachesAt" xml:space="preserve">
     <value>Тепер веде в {0}</value>
   </data>
+  <data name="Feed.Practitioner.ViewProfile" xml:space="preserve">
+    <value>Переглянути повний профіль</value>
+  </data>
+  <data name="Feed.Practitioner.ShowMoreClasses" xml:space="preserve">
+    <value>ще {0}</value>
+  </data>
   <data name="FeedAssist.Practitioners.EmptyTitle" xml:space="preserve">
     <value>Поки ніхто не веде заняття з ваших дисциплін</value>
   </data>

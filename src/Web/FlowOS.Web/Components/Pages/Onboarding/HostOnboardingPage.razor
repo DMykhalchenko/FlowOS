@@ -210,11 +210,11 @@ else
         }
 
         // Already provisioned — wizard complete. A tenant_id claim alone isn't proof of that: a Teacher
-        // collaborating inside another tenant carries one too (#4743), and /admin/crm's StudioStaff
-        // policy would 403 them right back out. Only the Host role means "this wizard already ran".
+        // collaborating inside another tenant carries one too (#4743). Only the Host role means "this
+        // wizard already ran"; it lands on the workspace like every Host activation (#6318).
         if (await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff))
         {
-            Navigation.NavigateTo("/admin/crm");
+            Navigation.NavigateTo(FacetRoutes.Workspace);
             return;
         }
 

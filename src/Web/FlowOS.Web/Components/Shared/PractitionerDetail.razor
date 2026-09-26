@@ -81,6 +81,73 @@
         </div>
     </header>
 
+    @* #6316 — the content the hero alone cannot answer: who this person is beyond the identity line,
+       and how to reach or follow their work. Canon: spec.md → "Content below the hero". Order: bio →
+       disciplines (only when the eyebrow above already had to truncate) → social links (outbound,
+       body per the family spec's "Body handoffs are not dock keys" — these navigate to a destination
+       OUTSIDE this sheet's own aggregate) → where they teach → gallery → the full public profile link.
+       Every field here arrives on Practitioner already (no fetch — the family's law). *@
+    @if (!string.IsNullOrWhiteSpace(Practitioner.Bio))
+    {
+        <p class="prd-bio">@Practitioner.Bio</p>
+    }
+
+    @if (Practitioner.Disciplines.Count > DisciplineSelectionLimit.Max)
+    {
+        <p class="prd-disciplines">@string.Join(" · ", Practitioner.Disciplines)</p>
+    }
+
+    @if (Practitioner.SocialLinks is { Count: > 0 } socials)
+    {
+        <div class="prd-socials">
+            @foreach (var social in socials)
+            {
+                var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
+                <a class="prd-social" href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                   aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Practitioner.DisplayName, networkLabel]">
+                    <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
+                    <span>@networkLabel</span>
+                </a>
+            }
+        </div>
+    }
+
+    @if (Practitioner.Studios.Count > 0)
+    {
+        <section class="prd-studios" aria-label="@Localizer["PractitionerPublic.ActionStudios"]">
+            <h2 class="prd-studios-heading">@Localizer["PractitionerPublic.ActionStudios"]</h2>
+            <ul class="prd-studio-list">
+                @foreach (var studio in Practitioner.Studios)
+                {
+                    <li>
+                        <a class="prd-studio-row" href="@($"/s/{studio.Slug}")">
+                            <span class="prd-studio-title">@studio.Name</span>
+                            <FlowIcon Name="chevron-right" Size="16" />
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Practitioner.GalleryRefs.Count > 0)
+    {
+        <section class="prd-gallery" aria-label="@Localizer["PractitionerPublic.Gallery"]">
+            <Gallery Items="@GalleryImageSrcs"
+                     Label="@Localizer["PractitionerPublic.Gallery"]"
+                     Alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Practitioner.DisplayName]"
+                     FocusRef="@(Practitioner.DefaultGalleryRef is null ? null : $"/media/{Practitioner.DefaultGalleryRef}")" />
+        </section>
+    }
+
+    @if (!string.IsNullOrEmpty(Practitioner.Slug))
+    {
+        <a class="prd-profile-link" href="@($"/p/{Practitioner.Slug}")">
+            @Localizer["Feed.Practitioner.ViewProfile"]
+            <FlowIcon Name="chevron-right" Size="16" />
+        </a>
+    }
+
     @* #4468 — split out of #4456: if the host already pre-created this person as an unlinked
        StudioInstructor placeholder (freelance-instructor flow), inviting them without saying so
        creates a duplicate roster row on accept. Shown only when the roster actually has a candidate
@@ -111,7 +178,7 @@
     else
     {
         <div class="prd-rows">
-            @foreach (var c in Practitioner.Classes)
+            @foreach (var c in VisibleClasses)
             {
                 var slot = c;
                 <button type="button" class="prd-row" @onclick="@(() => OpenClass(slot.SlotId))">
@@ -125,6 +192,16 @@
                 </button>
             }
         </div>
+        @* #6316 — unbounded before this: a daily-recurring class produced 7+ identical rows, pushing
+           the identity content above out of view. The read stays unbounded (a feed-window concern, not
+           this sheet's); only the RENDER caps to the nearest class, same cap-plus-expand shape as
+           PractitionerPublicProfilePage's Sessions region (spec.md → "Upcoming classes — bounded"). *@
+        @if (!_classesExpanded && Practitioner.Classes.Count > ClassesInitialCap)
+        {
+            <button type="button" class="prd-classes-more" @onclick="() => _classesExpanded = true">
+                @Localizer["Feed.Practitioner.ShowMoreClasses", Practitioner.Classes.Count - ClassesInitialCap]
+            </button>
+        }
     }
 </div>
 
@@ -164,6 +241,18 @@
             ? string.Join(" · ", Practitioner.Disciplines)
             : string.Join(" · ", Practitioner.Disciplines.Take(DisciplineSelectionLimit.Max))
                 + $" +{Practitioner.Disciplines.Count - DisciplineSelectionLimit.Max}";
+
+    // #6316 — gallery srcs, same resolution FlowCard/the public page use for a media KEY (never a URL).
+    private IReadOnlyList<string> GalleryImageSrcs =>
+        [.. Practitioner.GalleryRefs.Select(r => $"/media/{r}")];
+
+    // #6316 — the nearest class only, plus «ще N» for the rest (spec.md → "Upcoming classes — bounded").
+    // Sized to ONE row, unlike PractitionerPublicProfilePage's SessionsInitialCap (5): the ask here is
+    // the soonest class, not a second short list.
+    private const int ClassesInitialCap = 1;
+    private bool _classesExpanded;
+    private IEnumerable<PractitionerClassDto> VisibleClasses =>
+        _classesExpanded ? Practitioner.Classes : Practitioner.Classes.Take(ClassesInitialCap);
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -205,6 +294,7 @@
         _busy = false;
         _selectedInstructorId = null;
         _unlinkedInstructors = [];
+        _classesExpanded = false;
         BuildFace();
         await ResolveIdentityAsync();
         if (!IsStudio)

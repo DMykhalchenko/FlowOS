@@ -41,7 +41,7 @@ public sealed class MeFoldRedirectTests : FlowOSTestContext
     public void Admin_RedirectsToHostHome()
     {
         Render<AdminIndexPage>();
-        Assert.EndsWith("/calendar", Nav().Uri);
+        Assert.EndsWith("/me/workspace", Nav().Uri);
     }
 
     private NavigationManager Nav() => Services.GetRequiredService<NavigationManager>();
