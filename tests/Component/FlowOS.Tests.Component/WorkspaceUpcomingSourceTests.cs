@@ -87,3 +87,60 @@ public sealed class WorkspaceUpcomingSourceApplyBookedCountsTests
         id, "Хатха-йога", When, When.AddHours(1), "Демо-стенд", "demo-stand", "Демо Викладач", capacity,
         AccentElementSlug: null, InstructorElement: null, InstructorAvatarRef: null);
 }
+
+// #6351 — one teacher's weekly class filled all three rows as the same class on three days. The widget
+// keeps each teacher's nearest slot, and dedupes BEFORE the cap so a busy teacher cannot push another off.
+public sealed class WorkspaceUpcomingSourceNearestPerTeacherTests
+{
+    private static readonly DateTimeOffset Monday = new(2026, 9, 28, 18, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void OneTeacher_ManySlots_YieldsExactlyOneRow_TheirSoonest()
+    {
+        var teacher = Guid.NewGuid();
+        var soonest = Slot(teacher, Monday);
+
+        var rows = WorkspaceUpcomingSource.NearestPerTeacher(
+            [Slot(teacher, Monday.AddDays(7)), soonest, Slot(teacher, Monday.AddDays(2))],
+            WorkspaceUpcomingSource.MaxItems);
+
+        Assert.Equal(soonest.SlotId, Assert.Single(rows).SlotId);
+    }
+
+    [Fact]
+    public void DedupesBeforeTheCap_SoABusyTeacherDoesNotCrowdOutOthers()
+    {
+        var busy = Guid.NewGuid();
+        var other = Guid.NewGuid();
+
+        var rows = WorkspaceUpcomingSource.NearestPerTeacher(
+            [Slot(busy, Monday), Slot(busy, Monday.AddDays(1)), Slot(busy, Monday.AddDays(2)), Slot(other, Monday.AddDays(3))],
+            WorkspaceUpcomingSource.MaxItems);
+
+        Assert.Equal([busy, other], rows.Select(r => r.InstructorActorId!.Value));
+    }
+
+    [Fact]
+    public void KeepsTheCap_AcrossDistinctTeachers()
+    {
+        var rows = WorkspaceUpcomingSource.NearestPerTeacher(
+            [.. Enumerable.Range(0, 5).Select(i => Slot(Guid.NewGuid(), Monday.AddDays(i)))],
+            WorkspaceUpcomingSource.MaxItems);
+
+        Assert.Equal(WorkspaceUpcomingSource.MaxItems, rows.Count);
+    }
+
+    [Fact]
+    public void SlotsWithNoNamedInstructor_AreNeverMerged()
+    {
+        var rows = WorkspaceUpcomingSource.NearestPerTeacher(
+            [Slot(null, Monday), Slot(null, Monday.AddDays(1))],
+            WorkspaceUpcomingSource.MaxItems);
+
+        Assert.Equal(2, rows.Count);
+    }
+
+    private static DiscoverySlotFeedItemDto Slot(Guid? instructor, DateTimeOffset start) => new(
+        Guid.NewGuid(), "Хатха-йога", start, start.AddHours(1), "Демо-стенд", "demo-stand", "Демо Викладач", 12,
+        AccentElementSlug: null, InstructorElement: null, InstructorAvatarRef: null, InstructorActorId: instructor);
+}

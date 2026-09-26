@@ -554,10 +554,11 @@ public static class FeedGroupPolicy
         [ActualId, FavoritesId, ContentId],
     ];
 
+    // #6351 — one sequence in the owner's order, filled left to right on the unchanged grid: 4 + 1 on a
+    // phone, one line from 600px.
     private static readonly string[][] StudentGridRows =
     [
-        [EnrollmentsId, DiscoverId, DisciplinesTileId],
-        [ActualId, FavoritesId],
+        [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId, FavoritesId],
     ];
 
     private static string[][] GridRowsTemplateFor(IReadOnlyCollection<string> roles) =>

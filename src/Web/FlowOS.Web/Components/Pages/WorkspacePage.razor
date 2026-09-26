@@ -32,8 +32,10 @@
        returns — the grid is anchored to the bottom, so content arriving above it shifts nothing. *@
     @if (_upcoming is not null)
     {
+        @* #6351 — no drawn heading (owner ruling): each row carries the class, the teacher, the time
+           and the place, so the caption said nothing a row did not. The string stays as the section's
+           accessible name. *@
         <section class="ws-up" aria-label="@Localizer["Workspace.UpcomingEyebrow"]">
-            <p class="ws-up-eb">@Localizer["Workspace.UpcomingEyebrow"]</p>
             @if (_upcoming.Count == 0)
             {
                 <p class="ws-up-empty">@Localizer["Workspace.UpcomingEmpty"]</p>
@@ -43,7 +45,10 @@
                 @foreach (var item in _upcoming)
                 {
                     var it = item;
-                    <FlowCard Item="@it" OnOpen="@(() => Nav.NavigateTo($"/me/event/{it.Id}"))" />
+                    @* BeltManaged (#6351): a standalone FlowCard with no Depth renders as the «зараз» focus,
+                       so every row drew the same lit full-width line. No row here is «зараз»; each keeps
+                       the quiet hairline, and hover/press still light it. *@
+                    <FlowCard Item="@it" BeltManaged="true" OnOpen="@(() => Nav.NavigateTo($"/me/event/{it.Id}"))" />
                 }
             }
         </section>

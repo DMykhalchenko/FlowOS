@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — SHELL-tier, sibling of [`../me/feed/spec.md`](../me/feed/spec.md) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (destination naming) |
-| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189) |
+| **Status** | shipped (#5335); layout revised (#5387); Student upcoming widget (#5605); grouped + count badges (#6138); header pairing + topmost hairline corrected (#6189); Student: one upcoming row per teacher, no heading, tiles as one sequence (#6351) |
 
 ## What this is
 
@@ -125,9 +125,21 @@ Teacher rows stay interim until #6298 finalises them after #6293–#6296:
 
 | Row | Teacher | Student |
 |---|---|---|
-| 1 | Розклад · Простори · Бронювання · Навч. плани | Навчання · Досліджуйте · Дисципліни |
+| 1 | Розклад · Простори · Бронювання · Навч. плани | — |
 | 2 | Учні · Запити · Оплати · Оренда залів (+ «Досягнення», unnamed — see below) | — |
-| last | Актуальне · Обране · Сторінки | Актуальне · Обране |
+| last | Актуальне · Обране · Сторінки | Актуальне · Досліджуйте · Дисципліни · Навчання · Обране |
+
+**#6351 — the Student tiles are ONE sequence** (owner ruling 2026-09-26). The Student grid is a
+single row in the owner's order, **Актуальне · Досліджуйте · Дисципліни · Навчання · Обране**, filled
+left to right. **The grid geometry does not change** (owner ruling 2026-09-26): the row wraps inside
+itself on the normal grid, so a 4-column phone shows **4 + 1** (Обране alone on the second line), and
+the 6- and 8-column widths show all five on one line. A one-line phone row was considered and rejected
+by the owner: five tiles need 5·74 + 4·8 = 402px on the standard track, and making them fit would
+have meant a Student-only narrower track, which changes the ratified *Layout*. One consequence is
+stated rather than hidden: on a phone the second line holds only «Обране», so «Актуальне» sits
+**top-left**, not bottom-left next to the dock as *Why the consumer row is last* below describes for
+the other facets. The owner's order puts «Актуальне» first; the bottom-left promise holds for the
+Student facet only from 600px, where the sequence is one line.
 
 **#6299 — «Клієнти», «Абонементи», «Товари» and «Замовлення» are Host-only.** The owner ruled them
 studio business, not a teacher's job (#6273). In production a Teacher facet only ever bound them for
@@ -342,7 +354,7 @@ so the grid is a second projection of the same destination set, not a competing 
 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
-| Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 2 |
+| Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 1 row, wrapping 4 + 1 (#6351) |
 | Teacher | `TeacherRankOrder` (12 as of #6299 — includes «Учні»/`NewStudentsId`, restored by #4953; «Досягнення» is Pro-gated, so a non-Pro studio owner sees 11 — measured live on `s7.host` wearing Teacher) | — | 12 | 3 |
 | Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
 
@@ -422,21 +434,44 @@ grid cannot answer because every tile is a *door*, not content.
   widget and `.ws-grid` (the two share the formula, so both get the bound). Below the floor, this
   degrades to the block shrinking to the viewport and the eyebrow/labels wrapping onto an extra line —
   ordinary text reflow, not a redesign.
-- **What.** An eyebrow (`Workspace.UpcomingEyebrow` — «Найближче за вашими дисциплінами»), then **at
-  most 3** upcoming classes in the next **14 days**, soonest first. The source is the same query
+- **What.** **At most 3** upcoming classes in the next **14 days**, soonest first, and **at most one
+  per teacher** (#6351, below). The source is the same query
   Discover-by-slot uses — `GetPublicOpenSlotsQuery` with the student's `DisciplinePreferences` as the
   HARD filter (page-canon §6c A, #2500), via `DiscoveryFeedSource`.
+- **One row per teacher (#6351, owner ruling 2026-09-26).** Staging showed one teacher's weekly class
+  as three identical rows on three different days: the same eyebrow, avatar, title and place, so the
+  three rows read as one row printed three times. The widget now keeps only **each teacher's nearest
+  matching class**, then applies the cap of 3. So one teacher is one row, and three rows are three
+  teachers. The key is the slot's `InstructorActorId`. A slot with no named instructor has no teacher
+  to repeat, so it is never merged with another slot. The dedupe runs **before** the cap, so a busy
+  teacher cannot push a second teacher off the list. The window and the discipline filter are
+  unchanged. Source: `WorkspaceUpcomingSource.NearestPerTeacher`.
+- **No heading (#6351, owner ruling 2026-09-26).** The block has **no eyebrow and no heading**. The
+  old eyebrow («Найближче за вашими дисциплінами», 13px serif in `--sumi-2`) was the only heading on
+  the screen and was too small to read. The owner chose to remove it rather than enlarge it: each row
+  already carries the class, the teacher, the time and the place, so a caption adds nothing a row does
+  not already say. The string stays as the `<section>`'s `aria-label`, so a screen reader still hears
+  what the block is. It is no longer drawn.
 - **Row.** `FlowCard` — the live event row (component-canon §6), already used standalone outside the
   feed drum by `FlowCalendar`. Not `ProfileEventRow`: that row is **static by its own spec** («a
   record, not a next-move»), and an upcoming class is precisely a next-move. Tapping a row opens
   `/me/event/{slotId}`, the event detail deep-link.
+- **No lit line under every row (#6351).** A standalone `FlowCard` with no `Depth` renders as the
+  «зараз» focus (`fc-focus`), which draws a full-width 2px `--take` line with a glow. With every row at
+  Depth 0, every row claimed to be «зараз», so three rows showed three identical bright rules. That is
+  decoration, not information, and it breaks §0, where emphasis must mean something. The widget renders
+  its rows `BeltManaged`, which emits no depth or focus class, so each row keeps only the quiet `--line`
+  hairline every row carries. The row's `--fd-row` view-timeline is unresolved outside the feed belt,
+  so the belt animation does not apply here (see the `FlowCard.razor.css` belt-path note). The one
+  accent left is the hover and press line (`.fc-card--clickable:hover/:active::after`). It carries
+  meaning, because it marks the row under the pointer or finger.
 - **Guest marker.** The row is `FlowCard`, so it inherits `IEventFeedItem.IsGuestInstructor` from
   `DiscoveryFeedSource` — but per DEC-131 (#5740) the eyebrow's `" · гість"` append is suppressed
   when the slot's tenant equals the viewer's own operating tenant (`FlowClaimTypes.TenantIdSnakeCase`,
   already resolved into `TenantId? tenantId` on this page). A host viewing their own upcoming class
   must never read it as a guest class at a studio they run.
-- **Empty.** When nothing matches — or the student has chosen **no** disciplines — the eyebrow stays
-  and one quiet line says so: `Workspace.UpcomingEmpty` — «Ми в пошуку відповідних подій за обраними
+- **Empty.** When nothing matches — or the student has chosen **no** disciplines — one quiet line
+  says so (it needs no heading above it, #6351): `Workspace.UpcomingEmpty` — «Ми в пошуку відповідних подій за обраними
   дисциплінами.» (owner's wording). The no-disciplines case must **not** reach the query: an empty
   filter there means *unfiltered* (it backs the followed cells too), which would show every class on
   the platform under a heading that promises the student's own.
@@ -445,6 +480,10 @@ grid cannot answer because every tile is a *door*, not content.
 - **Error.** Degrades to the empty line and logs; a launcher must not fail because a preview did.
 - **Not added:** a «see all» link (Досліджуй is now person-projected, #2519, so it is not "more of
   this list"; the tile is one row below), counts, a per-discipline split, and any Teacher/Host variant.
+- **Future work, not this widget: learning plans and achievements.** Showing the student's plan
+  progress or recent achievements on the workspace is planned for later (owner, 2026-09-26). It
+  depends on #6305 (teacher-authored plans) and #6274 (gamification linked to plans), and is tracked
+  as its own Feature, #6353. #6351 neither builds it nor reserves space for it.
 
 ## Layout
 
