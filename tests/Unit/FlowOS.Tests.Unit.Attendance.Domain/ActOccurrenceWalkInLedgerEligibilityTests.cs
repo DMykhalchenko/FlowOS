@@ -27,6 +27,8 @@ public sealed class ActOccurrenceWalkInLedgerEligibilityTests
         return (occ, host, teacher);
     }
 
+    private static ParticipantPartId PartOf(ActOccurrence occ, TrustSubjectRef subject) => occ.Parts.Single(p => p.Subject == subject).Id;
+
     private static List<TrustEdgeEligibilityRaised> RaisedAtSeal(ActOccurrence occ, TrustSubjectRef sealedBy)
     {
         occ.ClearDomainEvents();
@@ -103,7 +105,7 @@ public sealed class ActOccurrenceWalkInLedgerEligibilityTests
         var (occ, host, teacher) = HostOpenedWithTeacher();
         var walkIn = ASubject();
         occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
-        occ.RecordOwnPaymentSettled(walkIn, DateTimeOffset.UtcNow);
+        occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), DateTimeOffset.UtcNow);
 
         AssertBothLedgerEdgesFrom(RaisedAtSeal(occ, host), walkIn, host, teacher);
     }
@@ -119,7 +121,7 @@ public sealed class ActOccurrenceWalkInLedgerEligibilityTests
         occ.Seal(host, Assembled);
         occ.ClearDomainEvents();
 
-        occ.RecordOwnPaymentSettled(walkIn, DateTimeOffset.UtcNow);
+        occ.RecordOwnPaymentSettled(PartOf(occ, walkIn), DateTimeOffset.UtcNow);
 
         Assert.Empty(occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>());
         AssertBothLedgerEdgesFrom(occ.ReconcileLedgerEligibilities(Assembled), walkIn, host, teacher);
