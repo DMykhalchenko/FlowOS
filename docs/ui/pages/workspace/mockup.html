@@ -58,10 +58,14 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 /* Fixed 74px track (label field, 20px wider than the tile) rather than a stretched
    1fr — with 1fr the declared gap is not the gap you see. The block is bottom-anchored
-   (.stage .grid margin-top:auto); its rows read top-down. */
-.grid{
+   (.stage .grid margin-top:auto); its rows read top-down.
+   min(...,100%) — width floor (#6339): this mockup never modelled the constraint at all before
+   this fix (the .up section below rendered full-bleed, not grid-width, until now) — that gap is
+   exactly why the mismatch this task exists to fix was never seen in a live preview. Bounded so a
+   narrower-than-assumed viewport shrinks/wraps instead of clipping past the edge. */
+.grid,.up{
   display:flex;flex-direction:column;row-gap:44px;
-  width:calc(var(--cols) * 74px + (var(--cols) - 1) * 8px);
+  width:min(calc(var(--cols) * 74px + (var(--cols) - 1) * 8px), 100%);
   margin:0 auto;
 }
 /* #6264 — one explicit row per line of the owner's sketch, read top-down; no header, no hairline
@@ -104,6 +108,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 
 .up-when{font:600 12px var(--num);color:var(--sumi-2);text-align:right;white-space:pre-line}
+.up-eb{font-family:var(--serif);font-size:13px;color:var(--sumi-2);margin:12px 4px 4px}
 .up-empty{color:var(--sumi-3);font-size:var(--text-sm);padding:8px 4px 16px;margin:0}
 .stage{justify-content:flex-start}
 .stage .grid{margin-top:auto}
