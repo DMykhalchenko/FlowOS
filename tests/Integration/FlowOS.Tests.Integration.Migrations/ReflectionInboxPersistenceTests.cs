@@ -53,7 +53,7 @@ public sealed class ReflectionInboxPersistenceTests(SharedPostgresContainer post
             var occ = ActOccurrence.Open(tenant, slot, host, DateTimeOffset.UtcNow);
             occ.RecordTeacherPresent(teacher, host);
             occ.RecordStudentPresent(student, host, CommitKind.Booked);
-            occ.Seal(new AlwaysAssembled());
+            occ.SealOnTimeout(new AlwaysAssembled());
             occurrenceId = occ.Id;
             sealedAt = occ.SealedAt!.Value;
             ctx.ActOccurrences.Add(occ);

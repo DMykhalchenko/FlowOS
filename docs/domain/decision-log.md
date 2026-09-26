@@ -7432,3 +7432,70 @@ broken one (#4788).
   table — each updated by the slice that changes the behaviour it describes.
 - Next Action: S1 domain + migration (studio behaviour unchanged); S2 teacher authoring + facet
   split (#6270); S3 teacher-plan enrolment + the student union; then #6274.
+
+## DEC-147
+- Title: Conduct belongs to the class's teacher at the moment it starts — a conductor recorded on
+  `ActOccurrence`, refused to anyone else by the aggregate, with the studio's hosts as the fallback
+  when the class has no teacher with a platform account
+- Status: **Proposed — awaiting owner ratification before #6362's conduct PR merges.** The ruling is
+  the owner's (2026-09-26); the shape below is the implementer's and is what needs ratifying.
+- Priority: P1
+- Owner: Danylo (ruling 2026-09-26 on #6362: «Проводит занятие тот, кто указан преподавателем в
+  момент начала занятия»; host fallback and host-at-seal answered the same day); design by
+  `flowos-domain-designer`
+- Supersedes: the Host-facet conduct gate (`EventDetail.razor` `_canEdit` on «Провести заняття»);
+  #3088's "host as arbiter" for any class whose conductor is its teacher.
+- Related: #6362, #6122, #6370, #3088, #3142, #2595, #2762, #3067; DEC-032, DEC-043, DEC-059, DEC-094,
+  DEC-098, DEC-137
+- Context: conduct — the roster, walk-ins, presence rulings, closing the class — was gated only by the
+  UI, on the ACTIVE Host facet plus the tenant claim. `ActOccurrence` checked no actor:
+  `RecordStudentPresent`/`RemoveWalkInPart`/`HostResolvePresence` received `recordedBy`/`removedBy`/
+  `host` unchecked, `Seal` received none, and no Web client method checked the caller at all. Under
+  hoteling (DEC-094) the person running a class is its teacher, who may hold no Host facet and no
+  tenant claim (#2595), and who therefore could not conduct their own class. The manual open also
+  anchored the Host part on whoever opened the roster.
+- Options:
+  - A: a conductor recorded on the occurrence, refused by the aggregate (selected).
+  - B: an authorization policy each Application handler asks.
+  - C: keep the Host facet and add the teacher beside it.
+- Decision:
+  1. **`ActOccurrence.Conductor` (`TrustSubjectRef?`)** is fixed when the occurrence opens, from the
+     slot's instructor's `LinkedActorId`. An occurrence opens only once the class has begun (the clock
+     sweep and the conduct key both fire from `StartUtc`), so that value IS the teacher at the start,
+     and it does not follow a later change to the slot.
+  2. **Every conduct write refuses anyone but the conductor** (`act.not_conductor`):
+     `RecordStudentPresent`, `RecordTeacherPresent`, `RecordPartNotFulfilled` (now takes the actor),
+     `HostResolvePresence`, `RemoveWalkInPart`, and `Seal(sealedBy, proof)`. The participant's own acts
+     (`ConfirmOwnPresence`, `DeclineOwnPresence`, `SelfAttestAfterSeal`, `JoinBySelfAttest`,
+     `CorroborateWalkInAfterSeal`, `IssueTrustSignal`) are not conduct and are untouched. The clock's
+     close is `SealOnTimeout(proof)` and has no actor.
+  3. **No conductor named** — the class's teacher has no platform account (DEC-032), or the row predates
+     this decision — means the aggregate refuses nobody, and **any Host of the studio conducts**. A
+     studio may have several Host accounts, and which of them is a host is an Identity fact the
+     aggregate cannot see, so the Web client checks it (`ITenantHostResolver.IsHostOfTenantAsync`),
+     server-side, before every conduct action. The UI additionally keeps #2762's active-facet rule for
+     this fallback.
+  4. **The host's part is the host's, never the opener's.** A host opening the roster lays it Present
+     (as before); the teacher opening it lays the tenant's host Pending, as the clock does (#3142).
+  5. **A teacher who conducts may not rule on the host's part**, either way
+     (`act.host_part_not_rulable_by_teacher`). When the teacher closes the class, a host part still
+     Pending is closed as not fulfilled **by timeout** (owner ruling 2026-09-26), so the host may
+     supply their own word afterwards (`SelfAttestAfterSeal`), whose re-assembly raises the edges the
+     seal could not. With no conductor named, a Pending host part still blocks the seal, as before.
+  6. An account merge (DEC-137) re-points the conductor with the rest of the retired identity.
+- Why not B: a predicate each handler must remember to ask is the #3067 failure; the next handler
+  forgets it. Only the host fallback lives outside the aggregate, and only because the aggregate
+  cannot answer it.
+- Why not C: two people ruling on one roster is the ambiguity the ruling removes.
+- Limit, stated: the teacher is read when the occurrence opens, not at the start instant. A slot's
+  instructor can still be changed in the minutes between the start and the first open (the sweep's
+  interval); a change made then becomes the conductor. Closing that needs either an
+  instructor-locked-after-start rule in Scheduling or a re-point handler, and neither is built.
+- Consequences: a nullable `attendance.act_occurrences.conductor` column (every existing row reads as
+  "host conducts", which is what it was); `SealActOccurrenceCommand` and
+  `RecordPartNotFulfilledCommand` carry the actor; `IAttendanceAdminClient` gains `MayConductAsync`
+  and every conduct method checks it; the roster names the host (and «Ви» for the viewer) instead of a
+  constant «Ви (організатор)». Lease terms deciding conduct and payee (DEC-098) are a follow-up.
+- Impacted Docs: `docs/ui/components/EventDetail/spec.md` (conduct, via #6370), `invariants.md`
+  (Attendance), `ubiquitous-language.md` (Conductor).
+- Next Action: owner ratifies; #6362's conduct PR merges; the phone-add and payment PRs build on it.

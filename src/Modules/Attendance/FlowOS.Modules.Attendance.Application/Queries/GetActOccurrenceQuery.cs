@@ -21,7 +21,9 @@ public sealed record ActOccurrenceDto(
     IReadOnlyList<ParticipantPartDto> Parts,
     // Denormalized on the occurrence at Open() (#2093). Nullable: a slot authored before that carries
     // none, and the mastery consumer skips such an occurrence rather than guessing a discipline.
-    string? Discipline = null);
+    string? Discipline = null,
+    // DEC-147 (#6362) — who conducts this class; null = no teacher with a platform account, the host conducts.
+    Guid? Conductor = null);
 
 public sealed class GetActOccurrenceQueryHandler
 {
@@ -40,6 +42,6 @@ public sealed class GetActOccurrenceQueryHandler
             .ToList();
 
         return new ActOccurrenceDto(
-            occurrence.Id.Value, occurrence.Status, occurrence.OpenedAt, occurrence.SealedAt, parts, occurrence.Discipline);
+            occurrence.Id.Value, occurrence.Status, occurrence.OpenedAt, occurrence.SealedAt, parts, occurrence.Discipline, occurrence.Conductor?.Opaque);
     }
 }

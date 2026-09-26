@@ -15,6 +15,9 @@ public sealed class ConductedAttendedCountFilterTests
 {
     private static TrustSubjectRef Subject() => TrustSubjectRef.From(PlatformActorId.New());
 
+    // DEC-147 — the conduct methods take the acting person; with no conductor named, the host conducts.
+    private static TrustSubjectRef HostOf(ActOccurrence occurrence) => occurrence.Parts.First(p => p.Role == ActRole.Host).Subject!.Value;
+
     // Mirrors ActOccurrenceRepository.CountConductedBySubjectAsync.
     private static int CountConducted(IEnumerable<ActOccurrence> set, TrustSubjectRef subject)
         => set.Count(o => o.Status == OccurrenceStatus.Sealed
@@ -79,7 +82,7 @@ public sealed class ConductedAttendedCountFilterTests
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(studentA, host, CommitKind.Booked);
         occ.RecordStudentPresent(studentB, host, CommitKind.Booked);
-        occ.Seal(new AlwaysAssembled());
+        occ.SealOnTimeout(new AlwaysAssembled());
 
         var set = new[] { occ };
         Assert.Equal(1, CountConducted(set, teacher));
@@ -98,7 +101,7 @@ public sealed class ConductedAttendedCountFilterTests
     private static ActOccurrence Sealed(TrustSubjectRef host, TrustSubjectRef teacher, TrustSubjectRef student)
     {
         var occ = Open(host, teacher, student);
-        occ.Seal(new AlwaysAssembled());
+        occ.SealOnTimeout(new AlwaysAssembled());
         return occ;
     }
 
@@ -107,8 +110,8 @@ public sealed class ConductedAttendedCountFilterTests
         var occ = ActOccurrence.Open(TenantId.New(), SlotId.New(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.RecordPartNotFulfilled(ActRole.Student, absent);
-        occ.Seal(new AlwaysAssembled());
+        occ.RecordPartNotFulfilled(HostOf(occ), ActRole.Student, absent);
+        occ.SealOnTimeout(new AlwaysAssembled());
         return occ;
     }
 

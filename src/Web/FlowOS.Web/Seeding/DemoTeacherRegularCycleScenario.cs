@@ -292,7 +292,7 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
         // every expected part above must have been recorded present first — the guard is the point, not an
         // obstacle: an act is sealed only when it is a complete account of who was there.
         await services.GetRequiredService<SealActOccurrenceHandler>()
-            .HandleAsync(new SealActOccurrenceCommand(tenantId, occurrenceId), cancellationToken)
+            .HandleAsync(new SealActOccurrenceCommand(tenantId, occurrenceId, hostSubject), cancellationToken)
             .ConfigureAwait(false);
     }
 

@@ -14,6 +14,11 @@ public interface ITenantHostResolver
     // The tenant's host actor, or null when the studio has no Host account (in which case the sweep must
     // skip the slot rather than anchor the class on nobody).
     Task<PlatformActorId?> ResolveHostActorAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // DEC-147 (#6362) — is this person one of the studio's Host accounts. A studio may have several, and when a
+    // class has no teacher with a platform account ANY of them may conduct it, which the occurrence cannot tell
+    // (it holds subjects, not roles) — so this is where the host fallback is checked, server-side.
+    Task<bool> IsHostOfTenantAsync(TenantId tenantId, PlatformActorId actor, CancellationToken cancellationToken);
 }
 
 internal sealed class IdentityTenantHostResolver : ITenantHostResolver
@@ -36,5 +41,13 @@ internal sealed class IdentityTenantHostResolver : ITenantHostResolver
             .FirstOrDefault();
 
         return hostUser is null ? null : new PlatformActorId(hostUser.Id);
+    }
+
+    public async Task<bool> IsHostOfTenantAsync(TenantId tenantId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        var user = await _users.FindByIdAsync(actor.Value.ToString()).ConfigureAwait(false);
+        return user is not null
+            && user.TenantId == tenantId
+            && await _users.IsInRoleAsync(user, FlowOSRoles.Host).ConfigureAwait(false);
     }
 }

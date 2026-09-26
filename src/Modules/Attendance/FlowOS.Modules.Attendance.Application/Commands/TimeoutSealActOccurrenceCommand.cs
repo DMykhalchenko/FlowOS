@@ -42,7 +42,7 @@ public sealed class TimeoutSealActOccurrenceHandler
         // Decomposed transactionally within one handler (DEC-059 variant C) — resolve Pending→NotFulfilled
         // (a recorded fact, never a trust evaluation — invariant 3), then seal, then a single SaveChanges.
         occurrence.ResolvePendingPartsAsNotFulfilled();
-        occurrence.Seal(_presenceProof);
+        occurrence.SealOnTimeout(_presenceProof);
 
         // #4385 — deliberately NOT occurrence.MarkLedgerEdgesComposed(...) here. This handler has no
         // sanctioned path to compose Seal()'s raised TrustEdgeEligibilityRaised events into

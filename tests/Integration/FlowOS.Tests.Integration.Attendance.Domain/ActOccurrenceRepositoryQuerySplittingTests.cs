@@ -57,7 +57,7 @@ public sealed class ActOccurrenceRepositoryQuerySplittingTests(SharedPostgresCon
             var occurrence = ActOccurrence.Open(tenantId, slotId, host, DateTimeOffset.UtcNow, discipline: "yoga");
             occurrence.RecordTeacherPresent(teacher, host);
             occurrence.RecordStudentPresent(student, host, CommitKind.Booked);
-            occurrence.Seal(new AlwaysAssembled());
+            occurrence.SealOnTimeout(new AlwaysAssembled());
             occurrence.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Strengthened, occurrence.SealedAt!.Value);
             occurrence.ReconcileLedgerEligibilities(new AlwaysAssembled());
             Assert.NotEmpty(occurrence.ComposedLedgerEdges);

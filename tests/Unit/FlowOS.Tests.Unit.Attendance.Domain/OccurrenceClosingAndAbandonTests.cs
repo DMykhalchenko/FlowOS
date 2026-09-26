@@ -102,7 +102,7 @@ public sealed class OccurrenceClosingAndAbandonTests
         Assert.Equal("act.occurrence_abandoned",
             Assert.Throws<InvalidOperationException>(() => occurrence.AdvanceToClosing(ClassEnd)).Message);
         Assert.Equal("act.occurrence_abandoned",
-            Assert.Throws<InvalidOperationException>(() => occurrence.Seal(new AlwaysAssembles())).Message);
+            Assert.Throws<InvalidOperationException>(() => occurrence.SealOnTimeout(new AlwaysAssembles())).Message);
     }
 
     // A class being over is exactly WHEN the roster is still being reconciled — the closing form's whole

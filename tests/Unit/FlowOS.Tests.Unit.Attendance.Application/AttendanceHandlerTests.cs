@@ -5,6 +5,7 @@ using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using Xunit;
+using static FlowOS.Tests.Unit.Attendance.Application.ConductTestSupport;
 
 namespace FlowOS.Tests.Unit.Attendance.Application;
 
@@ -163,7 +164,7 @@ public sealed class GetOccurrencesBySubjectQueryHandlerTests
         var occ = ActOccurrence.Open(tenant ?? Tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(Assembled);
+        occ.SealOnTimeout(Assembled);
         return occ;
     }
 
@@ -255,7 +256,7 @@ public sealed class RecordPartNotFulfilledHandlerTests
         var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
         await repo.AddAsync(occ, CancellationToken.None);
 
-        var command = new RecordPartNotFulfilledCommand(Tenant, occ.Id, ActRole.Teacher, PastStart);
+        var command = new RecordPartNotFulfilledCommand(Tenant, occ.Id, HostOf(occ), ActRole.Teacher, PastStart);
         await new RecordPartNotFulfilledHandler(repo).HandleAsync(command, CancellationToken.None);
 
         Assert.Single(occ.Parts, p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.NotFulfilled);
@@ -268,7 +269,7 @@ public sealed class RecordPartNotFulfilledHandlerTests
         var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
         await repo.AddAsync(occ, CancellationToken.None);
 
-        var command = new RecordPartNotFulfilledCommand(Tenant, occ.Id, ActRole.Teacher, FutureStart);
+        var command = new RecordPartNotFulfilledCommand(Tenant, occ.Id, HostOf(occ), ActRole.Teacher, FutureStart);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new RecordPartNotFulfilledHandler(repo).HandleAsync(command, CancellationToken.None));
 
@@ -407,7 +408,7 @@ public sealed class FindAllSealedWithDisciplineAsyncTests
         var occ = ActOccurrence.Open(Tenant, SlotId.New(), host, DateTimeOffset.UtcNow, discipline);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(Assembled);
+        occ.SealOnTimeout(Assembled);
         return occ;
     }
 
@@ -560,7 +561,7 @@ public sealed class FindOpenPastGraceAsyncTests
     {
         var repo = new FakeActOccurrenceRepository();
         var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
-        occ.Seal(new NeverAssembledStub());
+        occ.SealOnTimeout(new NeverAssembledStub());
         await repo.AddAsync(occ, CancellationToken.None);
 
         var results = await repo.FindOpenPastGraceAsync(DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
@@ -651,7 +652,7 @@ public sealed class GetPendingReflectionsForSubjectQueryHandlerTests
         var occ = ActOccurrence.Open(tenant, SlotId.New(), host, DateTimeOffset.UtcNow, "Pilates");
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
-        occ.Seal(Assembled);
+        occ.SealOnTimeout(Assembled);
         return occ;
     }
 
@@ -729,7 +730,7 @@ public sealed class GetPendingReflectionsForSubjectQueryHandlerTests
         occ.ExpectPart(ActRole.Student, present);
         occ.RecordStudentPresent(present, host, CommitKind.Booked);
         occ.ResolvePendingPartsAsNotFulfilled(); // timedOut → Timeout NotFulfilled
-        occ.Seal(Assembled);
+        occ.SealOnTimeout(Assembled);
         return occ;
     }
 
@@ -763,8 +764,8 @@ public sealed class GetPendingReflectionsForSubjectQueryHandlerTests
         occ.ExpectPart(ActRole.Student, noShow);
         occ.ExpectPart(ActRole.Student, present);
         occ.RecordStudentPresent(present, host, CommitKind.Booked);
-        occ.RecordPartNotFulfilled(ActRole.Student, noShow); // HOST provenance — final
-        occ.Seal(Assembled);
+        occ.RecordPartNotFulfilled(HostOf(occ), ActRole.Student, noShow); // HOST provenance — final
+        occ.SealOnTimeout(Assembled);
         await repo.AddAsync(occ, CancellationToken.None);
 
         var pending = await new GetPendingReflectionsForSubjectQueryHandler(repo).HandleAsync(
@@ -832,7 +833,7 @@ public sealed class SealedVisitConsumptionTests
         var consumption = new RecordingConsumptionPort();
 
         await new SealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
-            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id, HostOf(occurrence)), CancellationToken.None);
 
         Assert.Equal(1, consumption.Calls);
         Assert.Equal(slot.Value, consumption.SlotId);
@@ -851,7 +852,7 @@ public sealed class SealedVisitConsumptionTests
         var notifications = new RecordingClosedNotificationPort();
 
         await new SealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort(), notifications)
-            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id, HostOf(occurrence)), CancellationToken.None);
 
         Assert.Equal(1, notifications.Calls);
         Assert.Contains(student.Opaque, notifications.ParticipantActorIds); // the student
@@ -887,7 +888,7 @@ public sealed class SealedVisitConsumptionTests
         var consumption = new RecordingConsumptionPort();
 
         await new SealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
-            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id, HostOf(occurrence)), CancellationToken.None);
 
         var expected = occurrence.Parts.Single(p => p.Subject == student).Id.Value;
         Assert.Equal(expected, Assert.Single(consumption.Present).AttendanceId);
@@ -925,7 +926,7 @@ public sealed class SealedVisitConsumptionTests
         var consumption = new RecordingConsumptionPort();
 
         await new SealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
-            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id, HostOf(occurrence)), CancellationToken.None);
 
         Assert.Empty(consumption.Present);
     }
@@ -964,7 +965,7 @@ public sealed class SealActOccurrenceHandlerTrustEligibilityTests
 
         var result = await new SealActOccurrenceHandler(
                 repo, Assembled, new RecordingConsumptionPort(), new RecordingClosedNotificationPort())
-            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id, HostOf(occurrence)), CancellationToken.None);
 
         Assert.Equal(3, result.RaisedEligibilities.Count);
         Assert.Contains(result.RaisedEligibilities, e => e.From == student && e.To == teacher && e.EdgeKind == ActRole.Teacher);
@@ -1068,7 +1069,7 @@ public sealed class PostSealSelfAttestHandlerTests
         var occ = ActOccurrence.Open(Tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
         occ.ExpectPart(ActRole.Student, student);
         occ.ResolvePendingPartsAsNotFulfilled();
-        occ.Seal(Assembled);
+        occ.SealOnTimeout(Assembled);
         return occ;
     }
 
@@ -1160,7 +1161,7 @@ public sealed class CorroborateWalkInAfterSealHandlerTests
         var occ = ActOccurrence.Open(Tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
         var walkIn = ASubject();
         occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
-        occ.Seal(Assembled);
+        occ.SealOnTimeout(Assembled);
         await repo.AddAsync(occ, CancellationToken.None);
 
         // Dormant before the handler runs — the whole reason #4068 exists.
@@ -1178,4 +1179,10 @@ public sealed class CorroborateWalkInAfterSealHandlerTests
     {
         public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
     }
+}
+
+// DEC-147 — the conduct methods take the acting person; with no conductor named, the host conducts.
+internal static class ConductTestSupport
+{
+    public static TrustSubjectRef HostOf(ActOccurrence occurrence) => occurrence.Parts.First(p => p.Role == ActRole.Host).Subject!.Value;
 }

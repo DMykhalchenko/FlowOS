@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Commands;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain;
+using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Booking;
+using FlowOS.Web.CRM;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+using AttSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
+
+namespace FlowOS.Tests.Component;
+
+// DEC-147 (#6362) — "enforced server-side, not only by hiding the key": the REAL AttendanceAdminClient, which
+// is what every conduct key calls. A named conductor is also refused by the aggregate itself
+// (ActOccurrenceConductorTests); the host fallback — ANY Host of the studio when the class has no teacher with a
+// platform account — is an Identity fact the aggregate cannot see, and this client is the only place it is checked.
+public sealed class AttendanceAdminClientConductAuthorityTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+
+    [Fact]
+    public async Task TheHost_CannotAddAWalkIn_ToAClassTheTeacherConducts()
+    {
+        var host = PlatformActorId.New();
+        var teacher = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        var occ = h.Occurrence(host, conductor: teacher);
+
+        var result = await h.Client.AddWalkInAsync(Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, host.Value, CancellationToken.None);
+
+        Assert.Equal("act.not_conductor", result.ErrorCode);
+        Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student);
+    }
+
+    [Fact]
+    public async Task TheTeacher_AddsAWalkIn_ToTheClassTheyConduct()
+    {
+        var host = PlatformActorId.New();
+        var teacher = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        var occ = h.Occurrence(host, conductor: teacher);
+
+        var result = await h.Client.AddWalkInAsync(Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, teacher.Value, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Student);
+    }
+
+    // The fallback, both halves. A class with no conductor named is conducted by a Host of the studio — and by
+    // nobody else. Before DEC-147 this client checked nothing: only the component's key visibility stood
+    // between any signed-in person and this roster.
+    [Fact]
+    public async Task WithNoConductor_AHostOfTheStudio_Conducts()
+    {
+        var anchoredHost = PlatformActorId.New();
+        var otherHost = PlatformActorId.New();
+        var h = new Harness(hosts: [anchoredHost, otherHost]);
+        var occ = h.Occurrence(anchoredHost, conductor: null);
+
+        var result = await h.Client.AddWalkInAsync(Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, otherHost.Value, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task WithNoConductor_SomeoneWhoIsNotAHost_IsRefused()
+    {
+        var host = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        var occ = h.Occurrence(host, conductor: null);
+
+        var result = await h.Client.AddWalkInAsync(Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, PlatformActorId.New().Value, CancellationToken.None);
+
+        Assert.Equal("act.not_conductor", result.ErrorCode);
+        Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student);
+    }
+
+    [Fact]
+    public async Task TheHost_CannotClose_AClassTheTeacherConducts()
+    {
+        var host = PlatformActorId.New();
+        var teacher = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        var occ = h.Occurrence(host, conductor: teacher);
+
+        var result = await h.Client.SealOccurrenceForSlotAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None);
+
+        Assert.Equal(SealOccurrenceResultKind.Refused, result.Kind);
+        Assert.Equal("act.not_conductor", result.ErrorCode);
+        Assert.NotEqual(OccurrenceStatus.Sealed, occ.Status);
+    }
+
+    [Fact]
+    public async Task MayConduct_AnswersForTheTeacher_AndNotForTheHost()
+    {
+        var host = PlatformActorId.New();
+        var teacher = PlatformActorId.New();
+        var h = new Harness(hosts: [host]);
+        var occ = h.Occurrence(host, conductor: teacher);
+
+        Assert.True(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, teacher.Value, CancellationToken.None));
+        Assert.False(await h.Client.MayConductAsync(Tenant.Value, occ.SlotId.Value, host.Value, CancellationToken.None));
+    }
+
+    private sealed class Harness
+    {
+        private readonly List<ActOccurrence> _store = [];
+
+        public AttendanceAdminClient Client { get; }
+
+        public Harness(IReadOnlyList<PlatformActorId> hosts)
+        {
+            var repository = Substitute.For<IActOccurrenceRepository>();
+            repository.FindAsync(Arg.Any<ActOccurrenceId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(ci => _store.FirstOrDefault(o => o.Id == ci.Arg<ActOccurrenceId>() && o.TenantId == ci.Arg<TenantId>()));
+            repository.FindBySlotAsync(Arg.Any<AttSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(ci => _store.FirstOrDefault(o => o.SlotId == ci.Arg<AttSlotId>() && o.TenantId == ci.Arg<TenantId>()));
+            repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+
+            var hostResolver = Substitute.For<ITenantHostResolver>();
+            hostResolver.IsHostOfTenantAsync(Tenant, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+                .Returns(ci => hosts.Contains(ci.Arg<PlatformActorId>()));
+
+            var services = new ServiceCollection()
+                .AddSingleton(repository)
+                .AddSingleton(hostResolver)
+                .AddSingleton(Substitute.For<IPresenceProof>())
+                .AddSingleton(Substitute.For<ISealedVisitConsumptionPort>())
+                .AddSingleton(Substitute.For<IClassClosedNotificationPort>())
+                .AddScoped<FindOccurrenceBySlotQueryHandler>()
+                .AddScoped<GetActOccurrenceQueryHandler>()
+                .AddScoped<RecordStudentPresentHandler>()
+                .AddScoped<SealActOccurrenceHandler>()
+                .BuildServiceProvider();
+
+            Client = new AttendanceAdminClient(
+                services.GetRequiredService<IServiceScopeFactory>(),
+                Substitute.For<IBookingAdminClient>(),
+                Substitute.For<ICrmAdminClient>(),
+                NullLogger<AttendanceAdminClient>.Instance);
+        }
+
+        public ActOccurrence Occurrence(PlatformActorId host, PlatformActorId? conductor)
+        {
+            var occ = ActOccurrence.Open(
+                Tenant, AttSlotId.New(), TrustSubjectRef.From(host), DateTimeOffset.UtcNow.AddHours(1),
+                conductor: conductor is { } c ? TrustSubjectRef.From(c) : null);
+            _store.Add(occ);
+            return occ;
+        }
+    }
+}

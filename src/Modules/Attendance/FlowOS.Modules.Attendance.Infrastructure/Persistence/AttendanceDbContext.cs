@@ -70,6 +70,16 @@ public sealed class AttendanceDbContext : DbContext
             // over" that history holds. It is an approximation, and it only ever applies to rows written
             // before this column existed.
             b.Property(o => o.ExpectedEndAt).HasColumnName("expected_end_at");
+            // DEC-147 (#6362) — who conducts the class. Null for rows written before it existed and for a class
+            // with no teacher with a platform account: both mean "the host conducts", which is what every
+            // existing row did. Same "Kind:Guid" string encoding as ParticipantPart.Subject, for the reason
+            // given there (a nullable TrustSubjectRef on the single-column conversion path).
+            b.Property(o => o.Conductor)
+             .HasConversion(
+                 sub => sub.HasValue ? FormatSubject(sub.Value) : null,
+                 raw => raw == null ? (TrustSubjectRef?)null : ParseSubject(raw))
+             .HasColumnName("conductor")
+             .HasMaxLength(64);
             b.Ignore(o => o.DomainEvents);
 
             b.HasMany<ParticipantPart>(o => o.Parts)

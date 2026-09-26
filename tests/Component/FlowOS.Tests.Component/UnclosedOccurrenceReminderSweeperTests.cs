@@ -158,7 +158,7 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
         // Sealed between sweeps (a host closed it, or OccurrenceTimeoutService won the race) — bounded
         // automatically because FindOpenPastGraceAsync only ever returns Open/Closing occurrences.
         occurrence.ResolvePendingPartsAsNotFulfilled();
-        occurrence.Seal(new AlwaysAssemblesProof());
+        occurrence.SealOnTimeout(new AlwaysAssemblesProof());
 
         var sent = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
 

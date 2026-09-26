@@ -216,7 +216,7 @@ internal sealed class DemoMembershipConsumptionScenario : ISeedScenario
         }
 
         await services.GetRequiredService<SealActOccurrenceHandler>()
-            .HandleAsync(new SealActOccurrenceCommand(tenantId, occurrenceId), cancellationToken)
+            .HandleAsync(new SealActOccurrenceCommand(tenantId, occurrenceId, hostSubject), cancellationToken)
             .ConfigureAwait(false);
     }
 

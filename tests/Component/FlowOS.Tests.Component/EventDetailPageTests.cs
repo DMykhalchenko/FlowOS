@@ -1960,6 +1960,17 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public FlowOS.Web.Attendance.OpenOccurrenceResultKind NextResult { get; set; } = FlowOS.Web.Attendance.OpenOccurrenceResultKind.Opened;
         public int OpenCalls { get; private set; }
 
+        // DEC-147 (#6362) — who may conduct; true keeps every pre-existing host test on the path it always
+        // took (the component additionally requires the active Host facet or being the class's teacher).
+        public bool MayConduct { get; set; } = true;
+        public List<Guid> MayConductAskedFor { get; } = [];
+
+        public Task<bool> MayConductAsync(Guid tenantId, Guid slotId, Guid actorId, CancellationToken ct)
+        {
+            MayConductAskedFor.Add(actorId);
+            return Task.FromResult(MayConduct);
+        }
+
         public Task<FlowOS.Web.Attendance.OpenOccurrenceResult> OpenOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken ct)
         {
             OpenCalls++;
@@ -1975,7 +1986,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public FlowOS.Web.Attendance.SealOccurrenceResultKind NextSealResult { get; set; } = FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed;
         public int SealCalls { get; private set; }
 
-        public Task<FlowOS.Web.Attendance.SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid sealedByActorId, CancellationToken ct)
         {
             SealCalls++;
             return Task.FromResult(NextSealResult switch
@@ -2014,7 +2025,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             return Task.FromResult(NextActionResult);
         }
 
-        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, Guid recordedByActorId, CancellationToken ct)
         {
             RecordPartNotFulfilledCalls++;
             return Task.FromResult(NextActionResult);

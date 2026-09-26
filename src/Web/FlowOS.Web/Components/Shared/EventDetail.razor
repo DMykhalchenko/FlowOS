@@ -662,7 +662,7 @@
                                 @* #3932 — a walk-in whose CRM record does not resolve keeps its row and its
                                    name-substitute, exactly as #3126's unresolvable booking does: the part is
                                    in the aggregate, and dropping the row would take «Прибрати» with it. *@
-                                <span class="ev-roster-name">@(string.IsNullOrEmpty(row.DisplayName) ? Localizer["Detail.RosterUnknownParticipant"].Value : row.DisplayName)</span>
+                                <span class="ev-roster-name">@RosterRowName(row)</span>
                                 <span class="ev-roster-badge ev-roster-badge--@RosterBadgeClass(row.Fulfilment)">@RosterBadgeLabel(row.Fulfilment)</span>
                                 @* #3932 — outlined, after the fulfilment badge, never instead of it: every row
                                    in this list answers «did they come» first. This one adds «without a
@@ -826,6 +826,8 @@
     private bool _isHost;
     private TenantId? _hostTenantId;
     private bool _canEdit;
+    private bool _mayConduct;
+    private bool _canConduct;
 
     // True when the viewer RUNS this class (host of its tenant, or its instructor) — see #2523.
     private bool _ownsThisClass;
@@ -1118,6 +1120,11 @@
             var past = model is not null && _actor is { } pastViewer && model.EndUtc <= DateTimeOffset.UtcNow
                 ? await PastClass.GetAsync(SlotId, pastViewer, CancellationToken.None)
                 : null;
+            // DEC-147 (#6362) — conduct belongs to the class's teacher at the start, or, when it has no teacher
+            // with a platform account, to a Host of the studio. Asked only once the class has begun: before
+            // that there is nothing to conduct. The client asks again on every conduct action.
+            var mayConduct = model is not null && _actor is { } conductViewer && DateTimeOffset.UtcNow >= model.StartUtc
+                && await AttendanceClient.MayConductAsync(model.TenantId, SlotId, conductViewer.Value, CancellationToken.None);
 
             if (gen != _gen) return; // a newer load superseded this one
 
@@ -1132,6 +1139,7 @@
             _isFollowingStudio = followingStudio;
             _calendarConflict = calendarConflict;
             _past = past;
+            _mayConduct = mayConduct;
 
             var hasTeacher = model is not null && !string.IsNullOrEmpty(model.InstructorDisplayName);
             _who = hasTeacher ? model!.InstructorDisplayName : model?.Title ?? string.Empty;
@@ -1286,7 +1294,7 @@
             // host marks people as they walk in) and afterwards (a finished class carries its unfinished
             // business) — «not before», which is what the owner's ruling actually says; «only after it
             // ends» would have quietly taken the in-room check-in away.
-            if (_canEdit && _model.Status != "Cancelled" && DateTimeOffset.UtcNow >= _model.StartUtc)
+            if (_canConduct && _model.Status != "Cancelled" && DateTimeOffset.UtcNow >= _model.StartUtc)
             {
                 keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), Enabled: !_busy));
             }
@@ -1840,7 +1848,7 @@
     // (#3298 — the read-only «Хто записався» list is no longer a dock step; it auto-loads in LoadAsync.)
     private async Task OpenConductFromDock()
     {
-        if (_busy || _model is null || _actor is null) return;
+        if (_busy || _model is null || _actor is null || !_canConduct) return;
 
         _step = Step.Conduct;
         _notice = null;
@@ -1858,6 +1866,24 @@
 
         RefreshDock();
         StateHasChanged();
+    }
+
+    // DEC-147 (#6362) — the host and the teacher are named relative to the viewer: «Ви» for whichever of them
+    // is looking, their name for the other. The host row was a constant «Ви (організатор)» while only the
+    // host could open this step; a teacher conducting would have been told they are the host.
+    private string RosterRowName(FlowOS.Web.Attendance.RosterRowDto row)
+    {
+        var isViewer = row.ActorId is { } rowActor && _actor is { } viewer && rowActor == viewer.Value;
+        var name = string.IsNullOrEmpty(row.DisplayName) ? null : row.DisplayName;
+        return row.Role switch
+        {
+            FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host when isViewer => Localizer["Detail.RosterHostSelf"].Value,
+            FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host => name is null
+                ? Localizer["Detail.RosterHostUnnamed"].Value
+                : string.Format(Localizer["Detail.RosterHostNamed"].Value, name),
+            FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher when isViewer => Localizer["Detail.RosterTeacherSelf"].Value,
+            _ => name ?? Localizer["Detail.RosterUnknownParticipant"].Value,
+        };
     }
 
     private async Task LoadRosterAsync()
@@ -1895,7 +1921,8 @@
         if (_model is null || _conductBusy || _roster?.OccurrenceId is not { } occurrenceId) return;
         _conductBusy = true;
         StateHasChanged();
-        var result = await AttendanceClient.RecordPartNotFulfilledAsync(_model.TenantId, occurrenceId, row.Role, row.ActorId, _model.StartUtc, CancellationToken.None);
+        if (_actor is null) return;
+        var result = await AttendanceClient.RecordPartNotFulfilledAsync(_model.TenantId, occurrenceId, row.Role, row.ActorId, _model.StartUtc, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess && result.ErrorCode == "attendance.window_not_expired")
             _notice = Localizer["Detail.MarkAbsentTooEarly"];
@@ -1906,10 +1933,10 @@
     // non-success case (already sealed, or the pending-parts guard) — never an unhandled error.
     private async Task SealFromConductAsync()
     {
-        if (_model is null || _conductBusy) return;
+        if (_model is null || _actor is null || _conductBusy) return;
         _conductBusy = true;
         StateHasChanged();
-        var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId, SlotId, CancellationToken.None);
+        var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId, SlotId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (result.Kind == FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts)
             _notice = Localizer["Detail.PendingParticipants"];
@@ -2140,6 +2167,12 @@
     private void RecomputeIdentityDerived(EventDetailViewModel? model)
     {
         _canEdit = model is not null && _isHost && _hostTenantId is { } t && model.TenantId == t.Value;
+
+        // DEC-147 (#6362) — the conduct key rides on the class, not on the Host facet: its teacher sees it
+        // with no facet and no tenant claim (#2595). The host fallback keeps #2762's ACTIVE-facet rule — a
+        // host browsing their student feed is not offered their studio's roster.
+        _canConduct = model is not null && _mayConduct
+            && (_canEdit || (model.InstructorActorId is { } conductingActor && _actor is { } conductViewer && conductingActor == conductViewer.Value));
 
         // #3111 — the SAME rule the client enforces, asked here only to decide whether to offer the key.
         // The host half rides on _canEdit — the ACTIVE Host facet, not mere Host membership (#2762).

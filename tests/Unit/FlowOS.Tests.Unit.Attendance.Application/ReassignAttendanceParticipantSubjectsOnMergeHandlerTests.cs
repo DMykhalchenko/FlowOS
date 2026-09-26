@@ -63,7 +63,7 @@ public sealed class ReassignAttendanceParticipantSubjectsOnMergeHandlerTests
     {
         var repository = new FakeActOccurrenceRepository();
         var occurrence = ActOccurrence.Open(TenantId.New(), SlotId.New(), Retired, DateTimeOffset.UtcNow);
-        occurrence.Seal(new AlwaysAssembledStub());
+        occurrence.SealOnTimeout(new AlwaysAssembledStub());
         await repository.AddAsync(occurrence, CancellationToken.None);
         var handler = new ReassignAttendanceParticipantSubjectsOnMergeHandler(repository);
 
