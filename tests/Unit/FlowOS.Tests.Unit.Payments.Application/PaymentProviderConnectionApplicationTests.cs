@@ -45,6 +45,8 @@ file sealed class FakePaymentRepository : IPaymentRepository
     // #2479 — the «Оплати» cell's window; this fake holds no payments, so an empty span is the honest answer.
     public Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
+    public Task<IReadOnlyList<Payment>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
 
     public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);

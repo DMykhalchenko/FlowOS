@@ -153,6 +153,21 @@ public sealed class PaymentRepository : IPaymentRepository
             .Where(p => p.ClientId == clientId)
             .ToListAsync(cancellationToken);
 
+    // #6293 — same join shape as CountBlockingPendingForPayeeAsync above: a Payment row carries only a
+    // tenant, so "this payee's payments" has to be asked through the order it settles. Fluent Join, not
+    // query syntax: this method's own parameters are named `from`/`to`, and `from` is also the query
+    // syntax keyword that opens a clause — a nested `from` there parses as a new query, not this
+    // parameter.
+    public async Task<IReadOnlyList<Payment>> GetByPayeeInWindowAsync(
+        ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await _db.Payments
+            .Join(_db.Orders, payment => payment.OrderId, order => order.Id, (payment, order) => new { payment, order })
+            .Where(x => x.payment.CreatedAt >= from && x.payment.CreatedAt <= to
+                     && x.order.Payee.Kind == payee.Kind && x.order.Payee.Id == payee.Id)
+            .OrderByDescending(x => x.payment.CreatedAt)
+            .Select(x => x.payment)
+            .ToListAsync(cancellationToken);
+
     public Task AddAsync(Payment payment, CancellationToken cancellationToken)
     {
         _db.Payments.Add(payment);

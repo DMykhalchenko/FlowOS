@@ -350,6 +350,7 @@ builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient, FlowOS.Web.Profile.PersonAvatarClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IProfileHeroClient, FlowOS.Web.Profile.ProfileHeroClient>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IHostPaymentClient, FlowOS.Web.Practitioner.HostPaymentClient>();
+builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherPaymentClient, FlowOS.Web.Practitioner.TeacherPaymentClient>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IHostCalendarClient, FlowOS.Web.Practitioner.HostCalendarClient>();
 builder.Services.AddScoped<IDiscoverClient, DiscoverClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
@@ -896,6 +897,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.HostFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.NewStudentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SpacesFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.PaymentsFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.TeacherPaymentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.AchievementsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.ContentPagesFeedSource>();
 // #5013 — the same cell wearing the Teacher facet: the actor's own Content Hub pages.

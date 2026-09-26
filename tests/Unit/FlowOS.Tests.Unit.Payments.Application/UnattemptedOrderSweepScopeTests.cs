@@ -108,6 +108,10 @@ file sealed class RecordingOrderRepository : IOrderRepository
         => Task.FromResult<IReadOnlyList<Order>>([]);
     public Task<IReadOnlyList<Order>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Order>>([]);
+    public Task<IReadOnlyList<Order>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>([]);
+    public Task<IReadOnlyList<Order>> GetByPayeeAsync(ConnectionOwner payee, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>([]);
     public Task AddAsync(Order order, CancellationToken ct) => Task.CompletedTask;
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }

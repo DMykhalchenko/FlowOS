@@ -24,6 +24,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly NewStudentsFeedSource _newStudents;
     private readonly SpacesFeedSource _spaces;
     private readonly PaymentsFeedSource _payments;
+    private readonly TeacherPaymentsFeedSource _teacherPayments;
     private readonly AchievementsFeedSource _achievements;
     private readonly ContentPagesFeedSource _contentPages;
     private readonly PlatformContentPagesFeedSource _platformContentPages;
@@ -71,6 +72,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         NewStudentsFeedSource newStudents,
         SpacesFeedSource spaces,
         PaymentsFeedSource payments,
+        TeacherPaymentsFeedSource teacherPayments,
         AchievementsFeedSource achievements,
         ContentPagesFeedSource contentPages,
         PlatformContentPagesFeedSource platformContentPages,
@@ -109,6 +111,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _newStudents = newStudents;
         _spaces = spaces;
         _payments = payments;
+        _teacherPayments = teacherPayments;
         _achievements = achievements;
         _contentPages = contentPages;
         _platformContentPages = platformContentPages;
@@ -276,16 +279,23 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Host when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => _host.GetAsync(tenantId.Value, from, to)));
                     break;
-                // Tenant-scoped (IHostPaymentClient, not actor-scoped) — mirrors the Host case's guard.
-                // No tenant context (e.g. a dependent teacher with no tenant of their own) → the
-                // descriptor from Resolve() simply gets no bound group, same silent-drop the Host case
-                // already has when its own guard fails.
-                case FeedRole.Payments when tenantId.HasValue:
+                // HOST: tenant-scoped (IHostPaymentClient) — the studio's own money, unchanged.
+                // No tenant context → the descriptor from Resolve() simply gets no bound group, same
+                // silent-drop the Host case above already has when its own guard fails.
+                case FeedRole.Payments when actualFacet == FeedRole.Host && tenantId.HasValue:
                     // #2479 — the window is REAL here now: «Оплати» is a span of the tenant's payments
                     // (pending above «зараз», settled history below), narrowed by date rather than paged
                     // as an unbounded table (page-canon §6, the date-window law). It used to ignore the
                     // window because the source returned pending payments only.
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("payments", () => _payments.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
+                    break;
+                // TEACHER (#6293) — the practitioner's OWN money (ITeacherPaymentClient, payee-scoped),
+                // deliberately NO tenant guard: the whole point is a hoteling teacher's rows span every
+                // studio they've taught at, not the one (if any) named by this page's ambient tenantId.
+                // Owner ruling on #6273 Q5 — «Оплати» stays on both facets, but whose money it shows is
+                // decided by the worn facet, the same split «Сторінки» got in #5013.
+                case FeedRole.Payments when actualFacet == FeedRole.Teacher:
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("payments", () => _teacherPayments.GetAsync(actorId.Value, from, to, CancellationToken.None))));
                     break;
                 // Tenant-scoped, same guard as Payments above: no tenant → the descriptor gets no bound
                 // group and the cell simply doesn't appear (#2506).

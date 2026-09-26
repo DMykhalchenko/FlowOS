@@ -192,6 +192,10 @@ public sealed class PaymentsDbContext : DbContext
                 o.Property(x => x.Kind).HasColumnName("payee_kind").HasConversion<string>().HasMaxLength(32);
                 o.Property(x => x.Id).HasColumnName("payee_id");
             });
+            // #6293 — ix_orders_payee_created_at (payee_kind, payee_id, created_at), serving the Teacher
+            // facet's payee-scoped window queries, is created by the AddOrderPayeeCreatedAtIndex
+            // migration, not declared here. Same limitation as the connection-owner index above: EF
+            // cannot index a ComplexProperty's own members.
             // #4638 — same discriminated shape as Payment.ClientId above.
             b.ComplexProperty(o => o.ClientId, c =>
             {

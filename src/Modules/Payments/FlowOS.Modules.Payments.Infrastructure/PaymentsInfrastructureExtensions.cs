@@ -64,6 +64,10 @@ public static class PaymentsInfrastructureExtensions
         // #3478 — what the studio is OWED in the same window, derived from each order's settlements.
         services.AddScoped<GetOutstandingOrdersInWindowQueryHandler>();
         services.AddScoped<GetOverSettledOrdersQueryHandler>();
+        // #6293 — the Teacher facet's payee-scoped twins of the three tenant-scoped handlers above.
+        services.AddScoped<GetPayeePaymentsInWindowQueryHandler>();
+        services.AddScoped<GetOutstandingOrdersByPayeeInWindowQueryHandler>();
+        services.AddScoped<GetOverSettledOrdersByPayeeQueryHandler>();
         // #5797 — the retroactive half of #5739, invoked lazily from the Web-layer read path.
         services.AddScoped<BackfillOrderClientDisplayNameHandler>();
         services.AddScoped<GetPendingPaymentsForHostQueryHandler>();

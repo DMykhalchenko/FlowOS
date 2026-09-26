@@ -64,6 +64,18 @@ public interface IOrderRepository
     // account merge has no tenant in context, and PlatformActorId is tenant-less (DEC-011).
     Task<IReadOnlyList<Order>> GetByClientAsync(PaymentClientId clientId, CancellationToken cancellationToken);
 
+    // #6293 — the PAYEE's analog of GetByTenantInWindowAsync: the orders opened inside a window that
+    // THIS payee is owed on, cross-tenant by construction. A hoteling teacher's Order.Payee is fixed to
+    // them (ConnectionOwner.Practitioner) while Order.TenantId still names whichever studio the class
+    // happened at, so one payee can carry rows under many different tenants — the same shape
+    // GetByClientAsync already reads for PaymentClientId, applied to who is OWED rather than who owes.
+    Task<IReadOnlyList<Order>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
+    // #6293 — the payee's analog of GetByTenantAsync: every order this payee has ever been owed on,
+    // unbounded by time. GetOverSettledOrdersByPayeeQuery's source — an over-settled order does not
+    // become less real for being old, matching GetByTenantAsync's own reasoning.
+    Task<IReadOnlyList<Order>> GetByPayeeAsync(ConnectionOwner payee, CancellationToken cancellationToken);
+
     Task AddAsync(Order order, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

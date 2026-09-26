@@ -132,6 +132,25 @@ public sealed class OrderRepository : IOrderRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    // #6293 — ix_orders_payee_created_at (payee_kind, payee_id, created_at) serves this; EF cannot
+    // declare an index on a ComplexProperty's own members (see the OnModelCreating comment beside
+    // Order.Payee's mapping), so the index is owned by its migration and invisible to the model snapshot.
+    public async Task<IReadOnlyList<Order>> GetByPayeeInWindowAsync(
+        ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await _db.Orders
+            .Where(o => o.Payee.Kind == payee.Kind && o.Payee.Id == payee.Id
+                     && o.CreatedAt >= from && o.CreatedAt <= to)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Order>> GetByPayeeAsync(ConnectionOwner payee, CancellationToken cancellationToken)
+        => await _db.Orders
+            .Where(o => o.Payee.Kind == payee.Kind && o.Payee.Id == payee.Id)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(Order order, CancellationToken cancellationToken)
     {
         _db.Orders.Add(order);
