@@ -364,14 +364,14 @@ This is a source of truth for:
 - Error Code: `act.host_part_not_rulable_by_teacher`
 
 ### INV-ACT-006
-- Context: Attendance — walk-ins (DEC-148 rule 1, proposed)
+- Context: Attendance — walk-ins (DEC-148 rule 1, ratified 2026-09-27)
 - Aggregate: ActOccurrence
 - Rule: A walk-in attached by `AttachConfirmedWalkIn` — the person confirmed a code sent to their own phone — is Present and self-attested at the moment of confirmation, so its trust edges are never dormant; the subject must be platform-rooted, and re-attaching the same person creates no second part.
 - Severity: High
 - Error Code: `act.walk_in_requires_platform_subject`
 
 ### INV-ACT-007
-- Context: Attendance — walk-ins (DEC-148 rule 2, proposed)
+- Context: Attendance — walk-ins (DEC-148 rule 2, ratified 2026-09-27)
 - Aggregate: ActOccurrence
 - Rule: A walk-in added without a code (host-marked) stays dormant until it corroborates itself, **or** until both (a) an order minted for exactly that walk-in part (`WalkInPaymentOrderId`, keyed by the part id) is settled by a provider — LiqPay, monobank or a POS terminal, never the desk/cash `PaymentAccepted`, which is the conductor's word — and (b) the part is `Present` when the occurrence is `Sealed`. Neither half alone wakes it. The settlement is a nullable `OwnPaymentSettledAt` stamp on the part, never a `PresenceEvidence` value; the wake is one-way (a refund does not re-sleep it) and raises no `TrustEdgeEligibilityRaised`. Once the conductor has asked a walk-in to pay (`OwnPaymentRequestedAt`, laid before any checkout exists), or its own payment settled, the part cannot be hard-removed: money may land on its order at any later moment, so a mistake is retracted as an absence.
 - Severity: High

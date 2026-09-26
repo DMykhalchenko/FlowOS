@@ -222,7 +222,7 @@ public sealed class ActOccurrenceWalkInOwnPaymentTests
 
         var ex = Assert.Throws<InvalidOperationException>(() => occ.RecordOwnPaymentSettled(ParticipantPartId.New(), PaidAt));
 
-        Assert.Equal("act.no_expected_part_for_subject", ex.Message);
+        Assert.Equal("act.part_not_found", ex.Message);
     }
 
     private sealed class AlwaysAssembled : IPresenceProof

@@ -7503,7 +7503,7 @@ broken one (#4788).
 ## DEC-148
 - Title: Two ways a walk-in stops sleeping — the person's own code at the moment they are added, or their
   own settled payment together with the conductor's Present mark at the close; payment alone never
-- Status: **Proposed — awaiting owner ratification.** Rule 1 is implemented by #6362's phone-add PR (#6374);
+- Status: **Ratified by the owner, 2026-09-27** («я ратифицирую предложения по DEC-148», on #6362). Rule 1 is implemented by #6362's phone-add PR (#6374);
   rule 2 in two parts — the domain rule and its settlement consumers first, then the payment step that mints a
   walk-in's order. The rulings are the owner's (2026-09-26); the shape is the implementer's.
 - Priority: P1
@@ -7552,4 +7552,4 @@ broken one (#4788).
   that is no longer on the class.
 - Impacted Docs: `invariants.md` (Attendance), `docs/ui/components/EventDetail/spec.md` (#6370),
   `trust-mechanism-spec.md` (dormancy) with rule 2.
-- Next Action: owner ratifies; the phone-add PR ships rule 1; the payment PR ships rule 2.
+- Next Action: none for the decision; the payment step (#6362 PR 4b) is what first mints a walk-in order, so rule 2 is inert until it ships.

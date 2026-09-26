@@ -334,8 +334,10 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
     private ParticipantPart WalkInPart(ParticipantPartId partId)
     {
+        // Looked up by part id, not by subject — a distinct key, so a caller is not told «no part for this subject»
+        // about a lookup that never named one (review of #6377).
         var part = _parts.FirstOrDefault(p => p.Id == partId)
-            ?? throw new InvalidOperationException("act.no_expected_part_for_subject");
+            ?? throw new InvalidOperationException("act.part_not_found");
 
         if (part.Role != ActRole.Student || part.CommitKind != CommitKind.WalkIn)
             throw new InvalidOperationException("act.own_payment_only_for_walk_in");

@@ -240,7 +240,7 @@ is a documented variant in the act taxonomy (Epic #452 authoring), not a violati
 No "broken Намір" is possible for a walk-in (they promised nothing in advance); only the
 post-act optional weighted signal applies.
 
-**Dormancy (#3241/#3254/#3089, amended by DEC-148 — proposed).** A walk-in the host marks is
+**Dormancy (#3241/#3254/#3089, amended by DEC-148, ratified 2026-09-27).** A walk-in the host marks is
 dormant: the marker is both the only source and the beneficiary, so its reflection edges are
 not offered. It wakes in one of three ways, each of which is the walk-in's own act:
 - their own word — `ConfirmOwnPresence` before the seal, `CorroborateWalkInAfterSeal` after it;
