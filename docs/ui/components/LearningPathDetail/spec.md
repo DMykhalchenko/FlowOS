@@ -10,7 +10,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-first, not yet implemented (#5241, epic #4900 — the domain shipped with no surface at all) |
 
-The **expanded view of one curriculum the studio has authored** — the drill-in of a row in the «Шляхи» cell (`pages/me/feed`, Host + Teacher facets). Unlike every other document-with-status cell folded so far (`docs/ui/pages/admin/content/spec.md`'s pages, «Види абонементів»'s plans), a curriculum's row opens a **sheet**, not the editor directly — because a curriculum carries state worth reviewing before you touch it: who is enrolled, and how far they have gotten (epic #4900's own acceptance criterion).
+The **expanded view of one curriculum the studio has authored** — the drill-in of a row in the «Плани навчання» cell (`pages/me/feed`, Host + Teacher facets). Unlike every other document-with-status cell folded so far (`docs/ui/pages/admin/content/spec.md`'s pages, «Види абонементів»'s plans), a curriculum's row opens a **sheet**, not the editor directly — because a curriculum carries state worth reviewing before you touch it: who is enrolled, and how far they have gotten (epic #4900's own acceptance criterion).
 
 FOCUS = **what state this curriculum is in, and who is moving through it** — the title is the focus, the status pill the eyebrow, the step count the sub-line. The decision this sheet supports is *"is this curriculum working, and does it need attention"* — never *"let me change it"*, which is one dock key away, not this sheet's own act.
 

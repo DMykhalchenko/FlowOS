@@ -45,6 +45,9 @@ public static class PractitionerInfrastructureExtensions
         // #5975, action A / DEC-137 §4/§5 — the merge's practitioner-profile-conflict check.
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IPractitionerProfileConflictProbe,
             FlowOS.Modules.Practitioner.Infrastructure.PlatformAdmin.PractitionerProfileConflictProbe>();
+        // #6232 — Relationships asks this before addressing a session-interest request to an actor.
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IPractitionerExistenceProbe,
+            FlowOS.Modules.Practitioner.Infrastructure.Persistence.PractitionerExistenceProbe>();
         services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
