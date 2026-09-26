@@ -101,6 +101,28 @@ function check(name, ok, detail) {
   const overFeed = await state();
   check('over /me/feed the «Актуальне» tile is current, and only it', overFeed.current.length === 1 && overFeed.current[0] === '/me/feed', JSON.stringify(overFeed.current));
   await shot('feed-sheet');
+
+  // Tile styling (#6368, owner: «заливку как у дока, ну и эффект нажатия»): rest on the dock's plane,
+  // press = --key-press over it + the icon sinking. A screenshot cannot hold a press, so :active is
+  // forced through CSS.forcePseudoState and the computed style is read back, against the rest values.
+  const tileStyle = () => evaluate(send, `JSON.stringify((() => {
+    const t = document.querySelector('.ls-sheet a.ws-tile:not([aria-current])');
+    const sq = t.querySelector('.ws-sq'), svg = sq.querySelector('svg');
+    const dock = getComputedStyle(document.querySelector('.dock')).backgroundColor;
+    return { bg: getComputedStyle(sq).backgroundColor, img: getComputedStyle(sq).backgroundImage,
+             transform: getComputedStyle(svg).transform, dock };
+  })())`).then(JSON.parse);
+  const restStyle = await tileStyle();
+  check('tile rests on the dock plane', restStyle.bg === restStyle.dock && restStyle.img === 'none', JSON.stringify(restStyle));
+  await send('DOM.enable');
+  await send('CSS.enable');
+  const { root } = await send('DOM.getDocument', { depth: -1 });
+  const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: '.ls-sheet a.ws-tile:not([aria-current])' });
+  await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['active'] });
+  await sleep(300);
+  const pressStyle = await tileStyle();
+  check('pressed tile layers the press tone and sinks its icon', pressStyle.img.includes('gradient') && /matrix\(1, 0, 0, 1, 0, 1\.5\)/.test(pressStyle.transform), JSON.stringify(pressStyle));
+  await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
   await clickSelector(send, '.dk-key--menu');
   await sleep(700);
   const afterKey = await state();

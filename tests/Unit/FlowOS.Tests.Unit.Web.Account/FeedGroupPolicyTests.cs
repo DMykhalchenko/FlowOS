@@ -32,6 +32,37 @@ public sealed class FeedGroupPolicyTests
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.FavoritesId).AllowsCreate);
     }
 
+    // #6368 — the Student's launcher grid leaves «Обране» out on purpose (owner: a lone tile on a phone's
+    // second line), while the ring keeps it. It must not come back through the "append an unnamed cell"
+    // rule, and Teacher/Host keep it in their consumer row.
+    [Fact]
+    public void GridRowsFor_Student_OmitsFavorites_WhileTheRingKeepsIt()
+    {
+        string[] roles = [FlowOSRoles.Student];
+        var ringIds = FeedGroupPolicy.Resolve(roles).Select(g => g.Id).ToList();
+        ringIds.Add(FeedGroupPolicy.DisciplinesTileId);
+
+        var rows = FeedGroupPolicy.GridRowsFor(ringIds, roles);
+
+        Assert.Contains(FeedGroupPolicy.FavoritesId, ringIds);
+        Assert.Equal(
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.DisciplinesTileId, FeedGroupPolicy.EnrollmentsId],
+            Assert.Single(rows));
+    }
+
+    [Theory]
+    [InlineData(FlowOSRoles.Teacher)]
+    [InlineData(FlowOSRoles.Host)]
+    public void GridRowsFor_TeacherAndHost_KeepFavorites(string role)
+    {
+        string[] roles = [FlowOSRoles.Student, role];
+        var ids = FeedGroupPolicy.Resolve(roles).Select(g => g.Id).ToList();
+
+        var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
+
+        Assert.Contains(FeedGroupPolicy.FavoritesId, rows.SelectMany(r => r));
+    }
+
     [Fact]
     public void Resolve_Teacher_CentresSchedule_AndKeepsBlockContract()
     {

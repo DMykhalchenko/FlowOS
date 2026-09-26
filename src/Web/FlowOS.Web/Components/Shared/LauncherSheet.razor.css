@@ -1,14 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368) and its squircle tile grid. --paper-1 (the nav-dock/FlowPlate
-   button-group tone, component-canon §0 — an application of the existing rounded-fill exception, not
-   a new one) fills on press/focus-visible only; rest is a quiet --line-1 ring (#6107 — a permanent
-   fill on every tile read as "selected"/"current" to a real user). No per-tile colour: the icon
-   carries the ink, monochrome throughout. */
+/* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368) and its squircle tile grid. The tiles
+   speak the dock's key language (component-canon §0's button-group exception): the dock's plane at
+   rest, --key-press and a sunk icon on press, a --take ring for the current tile. No per-tile colour:
+   the icon carries the ink, monochrome throughout. */
 
 /* ── The sheet (spec → The launcher sheet) ──
    Stacking: scrim 27, sheet 28, then the dock's own band (fade 29, pill 30, lock 31) — the dock stays
    the topmost, interactive layer, so its lit «Закрити» key is always reachable. FlowDock hides its
-   paper fade while the sheet is up: over the sheet's --paper-2 it would paint a --paper band. */
+   paper fade while the sheet is up: the sheet reserves only the pill (--dock-h), so the fade's ramp
+   would tint its last tile row. */
 .ls-scrim {
     position: fixed;
     inset: 0;
@@ -16,9 +16,12 @@
     background: rgba(0, 0, 0, .28);
 }
 
-/* NARROW — a bottom sheet in FlowMasterDetail's sheet language: flush to the viewport edges, --paper-2,
-   --r-xl top corners, a --line-1 top edge. Content-sized up to the viewport less 48px, then it scrolls
-   in itself without leaking the scroll to the page. It reserves the pill's own footprint (--dock-h)
+/* NARROW — a bottom sheet in FlowMasterDetail's sheet geometry: flush to the viewport edges, --r-xl top
+   corners, a --line-1 top edge. Its plane is --paper, the page's own tone, NOT FlowMasterDetail's
+   --paper-2: the tiles wear the dock's translucent --dock, which only reads as the dock over --paper
+   (it IS the dock over --paper). On --paper-2/--paper-1 it vanished in the dark theme (measured).
+   Content-sized up to the viewport less 48px, then it scrolls in itself without leaking the scroll to
+   the page. It reserves the pill's own footprint (--dock-h)
    and no fade ramp: FlowDock hides its fade while the sheet is up, so there is no ramp to clear, and
    reserving --dock-fade-h left a ~150px empty band above the dock (measured at 390px). */
 .ls-sheet {
@@ -31,7 +34,7 @@
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    background: var(--paper-2);
+    background: var(--paper);
     border-top: 1px solid var(--line-1);
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     padding: 8px 16px calc(24px + var(--dock-h));
@@ -93,8 +96,9 @@
     to { transform: translateY(0); }
 }
 
-/* WIDE — a floating window above the dock, in the dock's language: the --paper-1 plane, --r-xl all
-   round, no outline, no shadow (TRC-UI-LIGHTNESS-001). Centred over the dock, 16px above it, exactly
+/* WIDE — a floating window above the dock, in the dock's language: the --paper plane (see NARROW for
+   why not --paper-1), --r-xl all round, a --line-1 edge instead of a shadow (TRC-UI-LIGHTNESS-001) —
+   on --paper over a dimmed --paper page, the tone alone does not draw the window's boundary. Centred over the dock, 16px above it, exactly
    as wide as the grid. 880px is FlowMasterDetail's own narrow/wide line. */
 @media (min-width: 880px) {
     .ls-scrim {
@@ -109,8 +113,8 @@
         max-width: calc(100% - 32px);
         max-height: calc(100% - var(--dock-h) - 64px);
         transform: translateX(-50%);
-        background: var(--paper-1);
-        border: 0;
+        background: var(--paper);
+        border: 1px solid var(--line-1);
         border-radius: var(--r-xl);
         padding: 8px 24px 28px;
         animation: ls-window-in .2s cubic-bezier(.16, 1, .3, 1) both;
@@ -202,15 +206,18 @@
     color: inherit;
 }
 
+/* #6368 (owner: «заливку как у дока, ну и эффект нажатия») — the dock's key language. Hover darkens
+   the ink, as a dock key's label does; press layers --key-press over the plane and sinks the icon
+   (the .ws-sq ::deep svg rules below), while the squircle itself stays put, like the dock's plate. */
 @media (hover: hover) {
-    .ws-tile:hover .ws-sq {
-        box-shadow: inset 0 0 0 1px var(--sumi-3);
+    .ws-tile:hover .ws-lbl {
+        color: var(--sumi);
     }
 }
 
-.ws-tile:active .ws-sq {
-    background: var(--paper-1);
-    box-shadow: none;
+.ws-tile:active .ws-sq,
+.ws-tile:focus-visible .ws-sq {
+    background: linear-gradient(var(--key-press), var(--key-press)), var(--dock);
 }
 
 .ws-tile:focus-visible {
@@ -218,8 +225,6 @@
 }
 
 .ws-tile:focus-visible .ws-sq {
-    background: var(--paper-1);
-    box-shadow: none;
     outline: 2px solid var(--take);
     outline-offset: 2px;
 }
@@ -229,8 +234,9 @@
     width: 54px;
     height: 54px;
     border-radius: 22%;
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--line-1);
+    /* At rest: the dock's own plane (#6368). The #6107 ring-only rest answered "a uniform fill reads as
+       current"; the sheet's explicit current state (.is-current below) answers that now. */
+    background: var(--dock);
     display: grid;
     place-items: center;
     transition: background .1s, box-shadow .1s;
@@ -268,6 +274,24 @@
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
+    transition: transform .08s ease, stroke .15s ease;
+}
+
+@media (hover: hover) {
+    .ws-tile:hover .ws-sq ::deep svg {
+        stroke: var(--sumi);
+    }
+}
+
+/* The piano-key sink — the dock's .dk-key:active .dk-inner translate. */
+.ws-tile:active .ws-sq ::deep svg {
+    transform: translateY(1.5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-sq ::deep svg {
+        transition: none;
+    }
 }
 
 /* Up to 2 lines, ellipsis only past that (spec.md → Content → Label, #6164). The 74px track (from
@@ -290,7 +314,7 @@
 }
 
 /* CURRENT — the tile of the page under the sheet (spec → Current tile, #6107's reopened-sheet half).
-   Lit the way the dock lights its current key, in --take — never with the --paper-1 press fill, so
+   Lit the way the dock lights its current key, in --take — never with the --key-press press tone, so
    "where I am" and "what my finger is on" stay two different signals. */
 .ws-tile.is-current .ws-sq {
     box-shadow: inset 0 0 0 1.5px var(--take);
@@ -300,7 +324,7 @@
     stroke: var(--take);
 }
 
-/* Text takes the -ink twin (AA on --paper-2/--paper-1), as the dock's own lit label does. */
+/* Text takes the -ink twin (AA on --paper), as the dock's own lit label does. */
 .ws-tile.is-current .ws-lbl {
     color: var(--take-ink);
     font-weight: 600;

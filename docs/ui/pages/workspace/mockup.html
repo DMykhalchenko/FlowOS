@@ -1,13 +1,13 @@
 <!-- Mockup for docs/ui/pages/workspace/spec.md — the LAUNCHER SHEET (#6368; was the /me/workspace page, #5335).
      There is no route any more: the dock's centre key «Меню» raises this sheet over whatever page is
-     open, without navigating. Narrow (<880px): a bottom sheet on --paper-2, --r-xl top corners, flush
+     open, without navigating. Narrow (<880px): a bottom sheet on --paper (the page tone: --dock tiles read only over it), --r-xl top corners, flush
      to the viewport edges, sliding up under the dock (the dock stays the topmost, interactive layer —
      same z-band law as FlowMasterDetail's sheet). Wide (>=880px): a floating window above the dock in
-     the dock's own language — --paper-1 plane, --r-xl all round, no outline, no shadow
+     the dock's own language — --paper plane, --r-xl all round, a --line-1 edge, no shadow
      (TRC-UI-LIGHTNESS-001), sized to the grid. Both close by ✕ (top-right), by the dock's lit
      «Закрити» key, by a tap on the dimmed page, by Escape, and by a downward swipe.
-     Tiles: unchanged from the page — squircle, quiet --line-1 ring at rest, --paper-1 on
-     press/focus-visible (#6107); one NEW state: the tile of the page under the sheet is CURRENT
+     Tiles: the dock's key language (owner 2026-09-27) — --dock plane at rest, --key-press layered on
+     press/focus-visible with the icon sinking 1.5px (replaces #6107's ring-only rest); one NEW state: the tile of the page under the sheet is CURRENT
      (--take ring + --take icon/label + aria-current), the reopened-sheet half of #6107 (owner 2026-09-26).
      Rows (#6264), icons (#5381/#6266) and badges (#6257) are carried over from the page as they were.
      Icons only: the Student upcoming widget (#5605/#6351) is NOT in the sheet (owner, 2026-09-27). -->
@@ -43,7 +43,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   --cols:4;
   position:fixed;left:0;right:0;bottom:0;z-index:26;
   max-height:calc(100% - 48px);overflow-y:auto;overscroll-behavior:contain;
-  background:var(--paper-2);border-top:1px solid var(--line-1);
+  background:var(--paper);border-top:1px solid var(--line-1);
   border-radius:var(--r-xl) var(--r-xl) 0 0;
   /* the pill's footprint (--dock-h, 81) — the dock hides its fade while the sheet is up */
   padding:8px 16px calc(24px + 81px);
@@ -66,7 +66,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     left:50%;right:auto;bottom:calc(20px + 81px + 16px);transform:translateX(-50%);
     width:calc(var(--cols) * 74px + (var(--cols) - 1) * 8px + 2 * 24px);
     max-height:calc(100% - 81px - 80px);
-    background:var(--paper-1);border:0;border-radius:var(--r-xl);
+    background:var(--paper);border:1px solid var(--line-1);border-radius:var(--r-xl);
     padding:8px 24px 28px;
     animation:sh-pop .2s cubic-bezier(.16,1,.3,1) both;
   }
@@ -94,26 +94,24 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .grid .row{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:8px;row-gap:44px;}
 .grid .tile{width:74px;flex:0 0 74px;}
 .tile{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;padding:0;font:inherit;cursor:pointer;color:inherit;text-decoration:none;}
-@media (hover:hover){ .tile:hover .sq{box-shadow:inset 0 0 0 1px var(--sumi-3);} }
-.tile:active .sq{background:var(--paper-1);box-shadow:none;}
+/* #6368 — the dock's key language: rest on --dock, hover darkens the ink, press layers --key-press and
+   sinks the icon 1.5px (the squircle stays put, like the dock's plate). */
+@media (hover:hover){ .tile:hover .sq svg{stroke:var(--sumi);} .tile:hover .lbl{color:var(--sumi);} }
+.tile:active .sq{background:linear-gradient(var(--key-press),var(--key-press)),var(--dock);}
+.tile:active .sq svg{transform:translateY(1.5px);}
 .tile:focus-visible{outline:none;}
-.tile:focus-visible .sq{background:var(--paper-1);box-shadow:none;outline:2px solid var(--take);outline-offset:2px;}
+.tile:focus-visible .sq{background:linear-gradient(var(--key-press),var(--key-press)),var(--dock);outline:2px solid var(--take);outline-offset:2px;}
 
-/* squircle — quiet ring at rest (#6107): a permanent --paper-1 fill on every tile read as
-   "selected"/"current" to a real user, indistinguishable from FlowDock's own .is-on state. --paper-1
-   (the SAME tone plane as the nav-dock/FlowPlate, the one place component-canon §0 already permits a
-   rounded fill outside the dock itself — a button GROUP, which is what this grid is) is now reserved
-   for press/focus-visible feedback; rest is a thin --line-1 ring, no fill (closer to the squircle-
-   outline option explored and shelved in this spec's own history than to a filled box). No per-tile
-   colour — tone only, the icon carries the ink. */
+/* squircle — the dock's own plane at rest (#6368, owner: «заливку как у дока»). #6107 had moved the
+   fill to press-only because a uniform fill read as "current"; the sheet's explicit current state
+   below answers that now. No per-tile colour — tone only, the icon carries the ink. */
 .sq{
   width:54px;height:54px;border-radius:22%;
-  background:none;
-  box-shadow:inset 0 0 0 1px var(--line-1);
+  background:var(--dock);
   display:grid;place-items:center;
   transition:background .1s,box-shadow .1s;
 }
-.sq svg{width:32px;height:32px;stroke:var(--sumi-2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+.sq svg{width:32px;height:32px;stroke:var(--sumi-2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .08s ease;}
 
 /* 2-line clamp, ellipsis only past that (#6164) — the 74px track stays fixed (load-bearing for
    .grid's column-count width formula); a single-line/nowrap rule here still truncated ordinary
@@ -130,7 +128,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 
 /* CURRENT (#6368, #6107 reopened-sheet half): the tile of the page under the sheet. Lit the way the
-   dock lights its current key — --take — never with the --paper-1 press fill, so "where I am" and
+   dock lights its current key — --take — never with the --key-press press tone, so "where I am" and
    "what my finger is on" stay two different signals. */
 .tile[aria-current="page"] .sq{box-shadow:inset 0 0 0 1.5px var(--take)}
 .tile[aria-current="page"] .sq svg{stroke:var(--take)}
@@ -233,7 +231,7 @@ const LABEL = {
 // sub-view of its new parent (component-canon §6a-subview) — so the mockup shows the target and it
 // is also the live state.
 const ROWS = {
-  student: [['actual','discover','disciplines','enrollments','favorites']], // #6351 — one sequence, wraps 4 + 1 on a phone
+  student: [['actual','discover','disciplines','enrollments']], // #6368 — no «Обране» (a ring cell only); one line at every width
   teacher: [['schedule','spaces','bookings','learning-paths'],
             ['new-students','requests','payments','leased-halls'],
             ['actual','favorites','content']],

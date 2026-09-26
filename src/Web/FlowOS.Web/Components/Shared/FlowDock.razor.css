@@ -213,8 +213,8 @@
     outline-offset: -2px;
 }
 
-/* The fade hides while the launcher sheet is up (#6368): over the sheet's --paper-2 it would paint a
-   --paper band across the sheet's last row. */
+/* The fade hides while the launcher sheet is up (#6368): the sheet reserves only the pill (--dock-h),
+   so the fade's ramp would tint the sheet's last tile row. */
 .dock-fade.is-hidden {
     display: none;
 }

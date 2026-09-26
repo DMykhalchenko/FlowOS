@@ -26,12 +26,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(Student());
 
         // StudentRankOrder: Актуальне · Навчання · Обране · Досліджуйте (4, #5246 adds «Навчання») +
-        // Дисципліни (1) = 5.
+        // Дисципліни (1), less «Обране», which #6368 keeps as a ring cell only = 4.
         var hrefs = TileHrefs(cut);
-        Assert.Equal(5, hrefs.Count);
+        Assert.Equal(4, hrefs.Count);
         Assert.Contains("/me/feed", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
         Assert.Contains("/me/settings?active=disciplines", hrefs);
     }
@@ -104,7 +104,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // default), never `?group=actual` — every other cell carries the fold-navigation query.
         Assert.Contains("/me/feed", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ActualId}", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
+        Assert.Contains($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
     }
 
     // #6264 — the owner's sketch: explicit rows read top-down, the consumer lenses last (next to the dock),
@@ -174,12 +174,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(Student());
         var rows = RowIds(cut);
 
-        // #6351 — Актуальне · Досліджуйте · Дисципліни · Навчання · Обране as ONE sequence, filled left to
-        // right on the unchanged grid (4 + 1 on a phone, one line from 600px — the wrap is CSS, not rows).
+        // #6351 — ONE sequence in the owner's order; #6368 took «Обране» out (owner: a lone tile on a
+        // phone's second line), so the four tiles are one line at every width.
         var row = Assert.Single(rows);
         Assert.Equal(
             [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.DisciplinesTileId,
-             FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.FavoritesId],
+             FeedGroupPolicy.EnrollmentsId],
             row);
     }
 
@@ -244,12 +244,13 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         var cut = Render(Student());
 
-        var favorites = cut.FindAll("a.ws-tile")
-            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.FavoritesId}");
+        // «Досліджуйте», not «Обране»: #6368 keeps «Обране» out of the Student sheet.
+        var discover = cut.FindAll("a.ws-tile")
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.DiscoverId}");
 
-        Assert.Equal("workspace_tile_open", favorites.GetAttribute("data-track-click"));
-        Assert.Equal("student", favorites.GetAttribute("data-track-click-facet"));
-        Assert.Equal(FeedGroupPolicy.FavoritesId, favorites.GetAttribute("data-track-click-tile"));
+        Assert.Equal("workspace_tile_open", discover.GetAttribute("data-track-click"));
+        Assert.Equal("student", discover.GetAttribute("data-track-click-facet"));
+        Assert.Equal(FeedGroupPolicy.DiscoverId, discover.GetAttribute("data-track-click-tile"));
     }
 
     [Fact]
@@ -272,7 +273,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         var cut = Render(Student());
 
-        Assert.Equal(5, TileHrefs(cut).Count);
+        Assert.Equal(4, TileHrefs(cut).Count);
         Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Empty(cut.FindAll(".fc-card"));
     }

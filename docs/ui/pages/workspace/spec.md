@@ -56,15 +56,20 @@ While the sheet is up, the dock key is lit and reads «Закрити» with ✕
 
 **Form — one component, two layouts, decided by a CSS breakpoint (880px, `FlowMasterDetail`'s own),
 never by `if (IsMobile)`:**
-- **Narrow (<880px): a bottom sheet.** Flush to the viewport's left, right and bottom edges; `--paper-2`
-  plane; `--r-xl` top corners; `1px --line-1` top edge. This is `FlowMasterDetail`'s sheet language.
+- **Narrow (<880px): a bottom sheet.** Flush to the viewport's left, right and bottom edges; `--paper`
+  plane; `--r-xl` top corners; `1px --line-1` top edge. This is `FlowMasterDetail`'s sheet geometry, on
+  the page's own tone rather than its `--paper-2`: the tiles wear the dock's translucent `--dock`, which
+  reads as the dock only over `--paper`. On `--paper-2`/`--paper-1` the tiles all but vanished in the
+  dark theme (measured at 390 and 1440px).
   A grab handle sits at the top centre. The sheet is sized to its content, up to the viewport height
   minus 48px, and scrolls inside itself beyond that (`overscroll-behavior: contain`, so a scroll never
   leaks to the page underneath). Its bottom padding reserves the pill's footprint, `--dock-h`, plus
   24px. It does not reserve `--dock-fade-h`: the dock hides its fade while the sheet is up, so there is
   no ramp to clear, and the full reserve left an empty ~150px band above the dock (measured at 390px).
-- **Wide (≥880px): a floating window above the dock**, in the dock's own language: the `--paper-1`
-  plane, `--r-xl` on all four corners, **no outline, no shadow** (TRC-UI-LIGHTNESS-001). It is centred
+- **Wide (≥880px): a floating window above the dock**, in the dock's own language: the `--paper`
+  plane (for the tiles' sake, as above), `--r-xl` on all four corners, a `1px --line-1` edge and **no
+  shadow** (TRC-UI-LIGHTNESS-001). The edge is there because a `--paper` window over the dimmed
+  `--paper` page has no tone step to draw its boundary. It is centred
   over the dock, 16px above it, and exactly as wide as the grid (at most 8 columns) plus 24px padding
   each side. The scrim is lighter than on narrow; the window is small and the page stays readable
   around it.
@@ -178,6 +183,21 @@ The button-group-fill exception (§0, version 3's own reasoning above) still exp
 is the right tone for this surface's interaction feedback — it does not license a *permanent* fill,
 which was this task's actual finding.
 
+**Superseded for the sheet — the dock's fill and the dock's press (#6368, owner 2026-09-27: «кнопкам в
+меню нужно дать заливку как у дока, ну и эффект нажатия желательно»).** The split above answered one
+problem: a uniform fill could not be told apart from "the tile I am on". The sheet now has an explicit
+current state (*The launcher sheet* → *Current tile*: a `--take` ring, icon and label), so that
+problem is answered by a signal of its own and the resting fill no longer has to carry it. The tiles
+now speak the dock's key language, the same button-group family §0 names:
+- **Rest** — the dock's own plane, `--dock`, no ring.
+- **Hover** (`@media (hover: hover)`) — the icon and label darken to `--sumi`, as a dock key's label
+  does. No fill change.
+- **Press** — the piano-key press: `--key-press` layered over the plane, and the icon **sinks 1.5px**
+  (the dock's `.dk-key:active .dk-inner` translate) while the squircle stays put.
+- **Focus-visible** — the press tone plus the `--take` outline.
+- **Current** — the plane stays, and the `--take` ring, icon and label mark it. A pressed current tile
+  shows both.
+
 ## Rows — the owner's sketch (#6264), no groups and no lines
 
 **Owner ruling, 2026-09-25/26 (epic #6263, live correction on #6264: «Порядок и вид как на скрине» —
@@ -205,7 +225,17 @@ Teacher rows stay interim until #6298 finalises them after #6293–#6296:
 |---|---|---|
 | 1 | Розклад · Простори · Бронювання · Навч. плани | — |
 | 2 | Учні · Запити · Оплати · Оренда залів (+ «Досягнення», unnamed — see below) | — |
-| last | Актуальне · Обране · Сторінки | Актуальне · Досліджуйте · Дисципліни · Навчання · Обране |
+| last | Актуальне · Обране · Сторінки | Актуальне · Досліджуйте · Дисципліни · Навчання (no «Обране», #6368) |
+
+**#6368 — no «Обране» tile for the Student** (owner, 2026-09-27: «одинокая кнопка "избранное" никуда
+не годится, можно ее просто убрать, у студента не так много фидов»). On a phone the #6351 sequence
+below wrapped to 4 + 1, leaving «Обране» alone on a second line. The Student's sheet now carries four
+tiles, **Актуальне · Досліджуйте · Дисципліни · Навчання**, one line at every width, so «Актуальне»
+sits in the thumb row next to the dock again. «Обране» stays a **ring cell** on «Актуальне»
+(`StudentRankOrder` is unchanged), one swipe from where every Student lands. This is the one
+place a feed cell is deliberately left out of the grid: `FeedGroupPolicy.GridOmitsFor` names it, so
+the "never drop an unnamed cell" rule below does not append it back. The #6351 paragraph that follows
+is the record of the five-tile sequence it replaced.
 
 **#6351 — the Student tiles are ONE sequence** (owner ruling 2026-09-26). The Student grid is a
 single row in the owner's order, **Актуальне · Досліджуйте · Дисципліни · Навчання · Обране**, filled
@@ -432,7 +462,7 @@ so the grid is a second projection of the same destination set, not a competing 
 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
-| Student | Актуальне · Обране · Досліджуй · Навчання (`StudentRankOrder`, 4) | **Дисципліни** (`/me/settings?active=disciplines`) | 5 | 1 row, wrapping 4 + 1 (#6351) |
+| Student | Актуальне · Досліджуй · Навчання (`StudentRankOrder` less «Обране», which stays a ring cell only, #6368) | **Дисципліни** (`/me/settings?active=disciplines`) | 4 | 1 row (#6368; was 5, wrapping 4 + 1, #6351) |
 | Teacher | `TeacherRankOrder` (12 as of #6299 — includes «Учні»/`NewStudentsId`, restored by #4953; «Досягнення» is Pro-gated, so a non-Pro studio owner sees 11 — measured live on `s7.host` wearing Teacher) | — | 12 | 3 |
 | Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
 
@@ -582,9 +612,9 @@ computed; where a figure appears it is a rendered measurement at the stated view
   the surface's name printed twice on one screen, which is the same duplication this page's Content
   section already rejected once for tiles. Removing it also returns ~105px of vertical field, which is
   what makes the bottom-anchoring below fit on a phone at all.
-- **Squircle tile: 54×54px at every width, permanently.** `border-radius: 22%`. At rest, a thin
-  `--line-1` ring, no fill; `--paper-1` (the nav-dock/`FlowPlate` tone plane, not a new fill) on
-  press/focus-visible only — see *Rest vs. interaction fill (#6107)* above. Icon: 32px line glyph,
+- **Squircle tile: 54×54px at every width, permanently.** `border-radius: 22%`. Since #6368 it rests
+  on the dock's plane (`--dock`) and presses like a dock key (`--key-press` + a 1.5px icon sink) — see
+  *Rest vs. interaction fill* above, whose #6107 ring-only rest this replaced. Icon: 32px line glyph,
   `--sumi-2` stroke, 1.6px weight, no fill — monochrome, no per-discipline colour. **The tile never
   grows**: what changes with viewport is the number of columns, never the tile. Ratified 2026-09-08
   against the alternative of a one-time 54→72px desktop step.
@@ -651,7 +681,7 @@ closes on ✕, the dock key, the scrim, Escape, a downward swipe from the top of
 navigation (*The launcher sheet* above).
 
 The grid: `ready` only. `loading`/`empty`/`error` are open for it — an "empty" grid barely exists
-(Student's 4-tile floor, feed + the Дисципліни extra, is the minimum any facet resolves) but is not
+(Student's 4-tile floor, three feed tiles + the Дисципліни extra, is the minimum any facet resolves) but is not
 yet designed. There is no upcoming widget in the sheet (#6368).
 
 ## Discrepancies / backlog
