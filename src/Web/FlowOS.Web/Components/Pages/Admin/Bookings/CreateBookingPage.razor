@@ -16,7 +16,12 @@
 
 <PageTitle>@Localizer["CreateBooking.PageTitle"] — FlowOS</PageTitle>
 
+@* #6272 (epic #6263) — component-canon §4b rung 3: «вручну» moves here from the feed row's own
+   Detail («Записати клієнта на заняття вручну», Feed.BookingsNewHint, now deleted) as the panel's
+   Subtitle — it matters once you're on the form doing the manual booking, not on the row that opens
+   it. The row keeps only its title, «Записати клієнта». *@
 <FlowCreatePanel Title="@Localizer["CreateBooking.Title"]"
+                 Subtitle="@Localizer["CreateBooking.Subtitle"]"
                  ParentLabel="@Shared["Nav.Bookings"]"
                  ParentHref="/admin/bookings"
                  OnSave="CreateAsync"

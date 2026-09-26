@@ -19,6 +19,11 @@ Place a shop order on a client's behalf — pick a client, add products one at a
 
 `FlowClientPicker` · dynamic line-item rows (`FlowInput` quantity + remove `FlowButton` per row) · `FlowProductPicker` (add-product search) · `FlowButton` (submit) — **no `FlowForm`/`EditForm` validation wrapper**, same gap as `/admin/payments/checkout`.
 
+**#6272 (epic #6263) — `FlowCreatePanel.Subtitle` = «Вручну».** Component-canon §4b rung 3: the feed's
+«Оформити замовлення» row used to carry a Detail line, «Оформити замовлення вручну» — a tautology on
+the title save for the one new fact, «вручну» (manual entry, as opposed to a client's own storefront
+checkout). That one word moves to this form's own head as its Subtitle; the row's title is unchanged.
+
 ## Behaviour
 
 Adding an already-present product increments its quantity instead of duplicating the row. Submit is gated by a computed `CanSubmit` (client selected + at least one line item + every quantity parses as a positive int). On success, navigates back to `/admin/shop/orders`.
