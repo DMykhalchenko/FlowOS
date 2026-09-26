@@ -1458,6 +1458,12 @@
     [SupplyParameterFromQuery(Name = "view")]
     public string? RequestedView { get; set; }
 
+    // #6322 — one row of the requested cell to open, by its IFeedItem.Id: `?client=`'s promise for the cells
+    // a payment settles («Замовлення», «Абонементи»), so PaymentDetail's «За що» row can reach the thing a
+    // payment paid for without a sheet opening over a sheet (component-canon §6b). Other cells ignore it.
+    [SupplyParameterFromQuery(Name = "item")]
+    public Guid? RequestedItem { get; set; }
+
     // Which ?group=/?q=/?view= triple was last honoured. The page stays mounted when the header search
     // navigates to it from the feed itself, so a changed triple must be applied on a parameter change too —
     // not only when the actor changes, which is all OnParametersSetAsync used to react to.
@@ -1723,9 +1729,15 @@
         await ResolveIdentityAsync();
         _initialized = true;
 
+        // A link without ?item= spends nothing, so the next one naming the same row is honoured afresh.
+        if (RequestedItem is null)
+            _requestedItemHonoured = null;
+
         if (_actorId is not null && _actorId != prev)
             await ResolveGroupsAndReloadAsync(honorRequestedGroup: true);
-        else if (_actorId is not null && (RequestedGroup, RequestedQuery, RequestedView) != _honouredRequest)
+        else if (_actorId is not null
+                 && ((RequestedGroup, RequestedQuery, RequestedView) != _honouredRequest
+                     || (RequestedItem is { } item && item != _requestedItemHonoured)))
             await HonourRequestAsync();
     }
 
@@ -1754,6 +1766,7 @@
             _viewByCell[cell.Id] = next.ViewId;
             await LoadActiveAsync();
         }
+        OpenRequestedItemIfAny(_items);
     }
 
     // Resolve the ring's cells for the active actor + facet, then load the default (or requested) cell.
@@ -1916,10 +1929,10 @@
         // it. Rewrite the URL to what is on screen (replace: no history entry per ratchet), and record it as
         // honoured first so the navigation it causes is a no-op here. A ?view= belongs to the cell it was
         // chosen on, so it goes too (§6a-subview).
-        if (RequestedGroup is not null || RequestedQuery is not null || RequestedView is not null)
+        if (RequestedGroup is not null || RequestedQuery is not null || RequestedView is not null || RequestedItem is not null)
         {
             _honouredRequest = (next.Id, null, null);
-            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = next.Id, ["q"] = null, ["view"] = null }), replace: true);
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = next.Id, ["q"] = null, ["view"] = null, ["item"] = null }), replace: true);
         }
         await LoadActiveAsync();
         _centrePending = true;
@@ -1977,6 +1990,7 @@
             // Achievements: purely historical, newest first — the same descending lay-out, for the simpler
             // reason that everything in it is already behind «зараз».
             OpenRequestedClientIfAny(items);
+            OpenRequestedItemIfAny(items);
             _items = _active.Role is FeedRole.NewStudents or FeedRole.Achievements || _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
                 : _active.Role == FeedRole.Payments
@@ -2539,6 +2553,29 @@
 
         if (items.OfType<ClientFeedItem>().FirstOrDefault(c => c.Client.Id == id) is { } item)
             _selectedClient = item;
+    }
+
+    // #6322 — `?item=`, honoured once per link exactly like `?client=` (#2973: closing the sheet must not
+    // re-open it on the next reload). A row outside the loaded window does not open, and the link is spent
+    // anyway — the same limit, for the same reason, as the client deep link above.
+    private Guid? _requestedItemHonoured;
+
+    private void OpenRequestedItemIfAny(IReadOnlyList<IEventFeedItem> items)
+    {
+        if (RequestedItem is not { } id || id == _requestedItemHonoured || _active?.Role is not (FeedRole.Orders or FeedRole.Memberships))
+            return;
+
+        _requestedItemHonoured = id;
+
+        switch (items.FirstOrDefault(i => i.Id == id))
+        {
+            case OrderFeedItem order:
+                OpenOrder(order);
+                break;
+            case MembershipFeedItem membership:
+                OpenMembership(membership);
+                break;
+        }
     }
 
     // #2540/#2613 — a client row opens the card as a sheet. It pointed at /admin/crm?id= for exactly one
