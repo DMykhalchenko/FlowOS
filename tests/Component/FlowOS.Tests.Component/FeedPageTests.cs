@@ -384,7 +384,7 @@ public sealed class FeedPageTests : FlowOSTestContext
     // next class falls outside the chosen window drops out exactly like any other timeline row — unlike
     // Favorites (below), which exempts its followed-PEOPLE rows from this same filter.
     [Fact]
-    public void PeriodScope_IsOffered_OnDiscover_AndNarrowsByEachPractitionersNextClass()
+    public async Task PeriodScope_IsOffered_OnDiscover_AndNarrowsByEachPractitionersNextClass()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new DiscoverPeriodFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -403,7 +403,11 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains("Ранкова", cut.Markup);
         Assert.Contains("Виїзна", cut.Markup);
 
-        cut.FindAll(".ftb .seg-item")[1].Click(); // «Тиждень»
+        // #6355 (CI flake) — Find+Click as two separate statements races a re-render landing between
+        // them (bUnit UnknownEventHandlerIdException: the element's handler id goes stale the instant a
+        // render happens after FindAll returns, before Click dispatches). InvokeAsync runs both on the
+        // renderer's own sync context so no render can land in the gap.
+        await cut.InvokeAsync(() => cut.FindAll(".ftb .seg-item")[1].Click()); // «Тиждень»
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("Виїзна", cut.Markup));
         Assert.Contains("Ранкова", cut.Markup);
@@ -413,7 +417,7 @@ public sealed class FeedPageTests : FlowOSTestContext
     // followed person always renders, even class-less); only the followed studios' slot cards are
     // narrowed by the picker.
     [Fact]
-    public void PeriodScope_IsOffered_OnFavorites_ButNeverHidesTheFollowedPeople()
+    public async Task PeriodScope_IsOffered_OnFavorites_ButNeverHidesTheFollowedPeople()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new FavoritesPeriodFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -430,7 +434,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains("Followed Person", cut.Markup);
         Assert.Contains("Distant Studio Class", cut.Markup);
 
-        cut.FindAll(".ftb .seg-item")[1].Click(); // «Тиждень»
+        // #6355 (CI flake) — see PeriodScope_IsOffered_OnDiscover_...'s identical comment above.
+        await cut.InvokeAsync(() => cut.FindAll(".ftb .seg-item")[1].Click()); // «Тиждень»
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("Distant Studio Class", cut.Markup));
         Assert.Contains("Followed Person", cut.Markup);
@@ -442,7 +447,7 @@ public sealed class FeedPageTests : FlowOSTestContext
     // carries the picker — not only once the period is narrowed (before #6198 the marker and the
     // picker's default «Усе» rendered together, which is exactly the redundancy #6198 was filed about).
     [Fact]
-    public void ChoosingWeek_RemovesPastRows_AndTheNowMarkerIsAlreadyRetired()
+    public async Task ChoosingWeek_RemovesPastRows_AndTheNowMarkerIsAlreadyRetired()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -461,7 +466,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fd-item").Count));
         Assert.Empty(cut.FindAll(".fd-now"));
 
-        cut.FindAll(".ftb .seg-item")[1].Click();
+        // #6355 (CI flake) — see PeriodScope_IsOffered_OnDiscover_...'s identical comment above.
+        await cut.InvokeAsync(() => cut.FindAll(".ftb .seg-item")[1].Click());
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
         Assert.DoesNotContain("Recent Past", cut.Markup);
@@ -556,7 +562,7 @@ public sealed class FeedPageTests : FlowOSTestContext
     // true-empty (page-canon §6a, #2500/#2724). Distinct message + an inline action that restores «Усе»,
     // reusing that segment's own label.
     [Fact]
-    public void PeriodFilteredEmpty_ShowsDistinctMessage_WithAnActionThatRestoresAll()
+    public async Task PeriodFilteredEmpty_ShowsDistinctMessage_WithAnActionThatRestoresAll()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new ActualWithPastFeedStore(FeedRole.Student));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -571,7 +577,8 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Finished Class", cut.Markup));
 
-        cut.FindAll(".ftb .seg-item")[1].Click();
+        // #6355 (CI flake) — see PeriodScope_IsOffered_OnDiscover_...'s identical comment above.
+        await cut.InvokeAsync(() => cut.FindAll(".ftb .seg-item")[1].Click());
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-item")));
         // Distinct from the true-empty assist barrel AND from the search-no-results message.
