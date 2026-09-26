@@ -146,3 +146,123 @@
     padding: var(--space-5) 0;
     margin: 0;
 }
+
+/* ── Content below the hero (#6316) — same wording/pattern as PractitionerPublicProfilePage's
+   pub-bio/pub-ak-social/pub-studios-*, adapted to this sheet's own class-name scope. ─────────────── */
+
+.prd-bio {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+    white-space: pre-wrap;
+}
+
+.prd-disciplines {
+    margin: 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.prd-socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.prd-social {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .prd-social:hover { background: var(--key-press, rgba(42, 38, 32, .07)); }
+}
+
+.prd-social:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+.prd-studios-heading {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.prd-studio-list { display: flex; flex-direction: column; }
+
+.prd-studio-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 2px;
+    color: var(--sumi);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+}
+
+.prd-studio-list li:last-child .prd-studio-row { border-bottom: none; }
+
+@media (hover: hover) {
+    .prd-studio-row:hover { background: var(--key-press, rgba(42, 38, 32, .07)); }
+}
+
+.prd-studio-row:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+.prd-profile-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 13px;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+.prd-profile-link:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+/* «ще N» — same bare-text-key shape as PractitionerPublicProfilePage's .pub-sessions-more. */
+.prd-classes-more {
+    display: block;
+    min-height: 44px;
+    width: 100%;
+    margin: 0;
+    padding: 10px 2px;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 13px;
+    color: var(--sumi-2);
+    text-align: left;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .prd-classes-more:hover { background: var(--key-press, rgba(42, 38, 32, .07)); }
+}
+
+.prd-classes-more:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
