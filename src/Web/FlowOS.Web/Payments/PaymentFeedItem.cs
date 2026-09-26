@@ -31,6 +31,9 @@ public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
     // operator actually reads, so it gets AdminMoneyDisplay's grouped uk-UA money shape instead.
     string? IEventFeedItem.Location => AdminMoneyDisplay.Format(Payment.AmountKopecks);
 
+    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
+    string IEventFeedItem.MetaIcon => "payment";
+
     // #4046 / DEC-081 — StudioName carries the payment's STATE, not a name; the accent letter must fall
     // through to the essence instead of spelling the status.
     bool IEventFeedItem.StudioNameIsEntityName => false;

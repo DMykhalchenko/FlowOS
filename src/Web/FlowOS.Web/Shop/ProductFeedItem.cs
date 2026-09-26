@@ -39,6 +39,9 @@ public sealed record ProductFeedItem(ProductDto Product, string AvailabilityLabe
     string IEventFeedItem.StudioName => Product.Category;
     string? IEventFeedItem.Location => $"{Money.FromKopecks(Product.PriceKopecks).ToDisplay()} · {AvailabilityLabel}";
 
+    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
+    string IEventFeedItem.MetaIcon => "payment";
+
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

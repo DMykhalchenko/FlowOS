@@ -41,6 +41,9 @@ public sealed record EnrollmentFeedItem(StudentEnrollmentSummary Summary, string
     string IEventFeedItem.StudioName => Summary.TenantName;
     string? IEventFeedItem.Location => RequiredFractionLabel;
 
+    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
+    string IEventFeedItem.MetaIcon => "milestone-step";
+
     // #6108 — the eyebrow's main slot stays StudioName (cross-tenant, needed), so the settled word
     // renders in the row's RIGHT column instead (fc-status-label — never the eyebrow: a long studio
     // name truncates a trailing suffix off-screen, live-verified). IsActive carries none: unmarked default.

@@ -55,6 +55,9 @@ public sealed record HostLeaseFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc
     string? IEventFeedItem.Location =>
         $"{HostLeaseStateFormatter.Scope(Lease)} · {HostLeaseStateFormatter.Window(Lease, StudioTime)} · {HostLeaseStateFormatter.Rate(Lease)}";
 
+    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
+    string IEventFeedItem.MetaIcon => "room";
+
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;
