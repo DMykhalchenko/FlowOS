@@ -82,10 +82,13 @@ The FlowPlate's «Записати» action (`OnBookClick`) is now wired: `Clien
 navigation into `/admin/bookings/new?clientId={ClientId}`, which renders the client locked rather than
 through `FlowClientPicker` — same shape as «Оплата»'s existing `RecordPaymentSheet` hand-off (#4797).
 
-A fifth action, «Записати на план навчання» (`OnEnrolClick`, #5245), joins the plate: `ClientDetail` forwards it
+A fifth action, «На навчання» (`OnEnrolClick`, #5245), joins the plate: `ClientDetail` forwards it
 to `EnrolSheet`, the client locked the same way. Full reasoning for why these five body actions are not
 dock keys lives in [`DetailSheet/spec.md`](../DetailSheet/spec.md) → *Body handoffs are not dock keys*,
 since the family's dock-vs-body law is documented there, not per member.
+
+Its label is held to the same one-line weight as its four siblings (1–2 short words): the earlier
+«Записати на план навчання» wrapped across three lines in the plate's fixed-width key (#6338).
 
 ## Content rule — verified contact channels (#4789)
 
