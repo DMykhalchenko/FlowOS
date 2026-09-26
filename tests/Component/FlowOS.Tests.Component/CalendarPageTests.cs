@@ -315,6 +315,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
         Services.AddScoped(_ => Substitute.For<FlowOS.Web.Scheduling.IEventDetailClient>());
         Services.AddScoped(_ => Substitute.For<FlowOS.Web.Attendance.IAttendanceAdminClient>());
         Services.AddScoped(_ => Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
     }
 
     // Student/participation feed empty; the aggregate carries the created event — so a test that sees

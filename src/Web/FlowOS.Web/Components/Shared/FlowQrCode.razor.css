@@ -4,7 +4,7 @@
    (light-on-dark) code is not read by every phone camera. The two values are the light theme's own
    --paper-2 and --sumi, so in light mode the plate matches the page. The quiet zone is inside the
    viewBox (QrCodeSvg.QuietZoneModules), so the background here IS that margin. */
-.checkout-qr {
+.flow-qr {
     margin: 1rem 0 0;
     display: flex;
     flex-direction: column;
@@ -12,7 +12,7 @@
     gap: 0.5rem;
 }
 
-.checkout-qr-code {
+.flow-qr-code {
     display: block;
     width: 12.5rem;
     height: 12.5rem;
@@ -20,11 +20,11 @@
     border-radius: var(--r-sm);
 }
 
-.checkout-qr-code path {
+.flow-qr-code path {
     fill: #2a2620;
 }
 
-.checkout-qr figcaption {
+.flow-qr figcaption {
     margin: 0;
     max-width: 32ch;
 }

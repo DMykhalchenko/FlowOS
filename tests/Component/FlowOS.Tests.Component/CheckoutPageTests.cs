@@ -249,7 +249,7 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         // #6360 — the QR is an ALTERNATIVE next to the link (asserted just above), and it encodes the minted
         // PageUrl verbatim: the path drawn is exactly the one QrCodeSvg draws for that address, and
         // QrCodeSvgTests holds QrCodeSvg to the encoder's own module matrix.
-        var qrPath = cut.Find("svg.checkout-qr-code path").GetAttribute("d");
+        var qrPath = cut.Find("svg.flow-qr-code path").GetAttribute("d");
         Assert.Equal(QrCodeSvg.Encode("https://pay.mbnk.biz/inv-1").PathData, qrPath);
 
         // #5180 (review, Tesseract) — the COPY, which an href assertion cannot see. Before this the CTA
@@ -297,7 +297,7 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
         Assert.Empty(cut.FindAll("a[href='https://pay.mbnk.biz/inv-1']"));
         // #6360 — LiqPay's handoff is a signed form POST, not an address a camera can carry.
-        Assert.Empty(cut.FindAll("svg.checkout-qr-code"));
+        Assert.Empty(cut.FindAll("svg.flow-qr-code"));
 
         // #5180 (review, Tesseract) — the POSITIVE half, and it is what holds the negative half up. On
         // the LiqPay rail the page SHOULD name LiqPay and SHOULD promise the wallet methods, because

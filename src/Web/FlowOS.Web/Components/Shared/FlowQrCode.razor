@@ -1,0 +1,20 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #6360 / #6362 — the QR plate, shared by the checkout page and EventDetail's walk-in payment step so the two
+   cannot drift: dark on light in BOTH themes, the caption under it. The code is rendered on the server
+   (QrCodeSvg), so no script and no JS interop. *@
+<figure class="flow-qr">
+    <svg class="flow-qr-code" viewBox="0 0 @Code.ViewBoxSize @Code.ViewBoxSize"
+         role="img" aria-label="@AriaLabel" shape-rendering="crispEdges">
+        <path d="@Code.PathData" />
+    </svg>
+    @if (!string.IsNullOrWhiteSpace(Caption))
+    {
+        <figcaption class="flow-muted">@Caption</figcaption>
+    }
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public FlowOS.Web.Presentation.QrCodeSvg Code { get; set; } = default!;
+    [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
+    [Parameter] public string? Caption { get; set; }
+}

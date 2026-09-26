@@ -112,13 +112,7 @@
                                phone: an alternative to the link above, never a replacement. Still the online,
                                Pro-gated rail (owner ruling 2026-09-26) — a scanned PageUrl is the same hosted
                                checkout as a clicked one. *@
-                            <figure class="checkout-qr">
-                                <svg class="checkout-qr-code" viewBox="0 0 @_checkoutQr.ViewBoxSize @_checkoutQr.ViewBoxSize"
-                                     role="img" aria-label="@Localizer["Checkout.QrAria"]" shape-rendering="crispEdges">
-                                    <path d="@_checkoutQr.PathData" />
-                                </svg>
-                                <figcaption class="flow-muted">@Localizer["Checkout.QrCaption"]</figcaption>
-                            </figure>
+                            <FlowQrCode Code="_checkoutQr" AriaLabel="@Localizer["Checkout.QrAria"]" Caption="@Localizer["Checkout.QrCaption"]" />
                         }
                     }
                     else
@@ -174,7 +168,7 @@
     // The upper bound keeps a huge typed value from overflowing the checked decimal->long conversion
     // inside Money.FromUah itself, which would throw during THIS property's own evaluation (a render
     // crash) rather than just leaving the submit key disabled.
-    private const decimal MaxAmountUah = long.MaxValue / 100m;
+    private const decimal MaxAmountUah = AdminMoneyDisplay.MaxUah;
 
     private bool CanSubmit =>
         _selectedClient is not null &&
@@ -182,34 +176,9 @@
         amountUah is > 0 and <= MaxAmountUah &&
         Money.FromUah(amountUah).Kopecks > 0;
 
-    // #5727 — money-format.js rewrites the box into grouped, ₴-suffixed text as the operator types
-    // («1 200 ₴», «1 200,5 ₴»), so the plain invariant-culture parse this field used with `Type="number"`
-    // no longer applies: strip everything but a leading '-', digits, and the LAST comma/dot (the decimal
-    // point the person typed; the grouping separator is never a comma or dot) before parsing as invariant
-    // UAH. The sign survives on purpose — the live formatter never lets one through, but a committed
-    // value can still arrive with one (paste, a script-blocked browser), and CanSubmit's own "> 0" check
-    // is what has to see and reject it, exactly as it did when this field parsed NumberStyles.Number
-    // directly.
-    private static bool TryParseAmountUah(string? text, out decimal amountUah)
-    {
-        amountUah = 0;
-        if (string.IsNullOrWhiteSpace(text)) return false;
-
-        var kept = new string(text.Where(c => char.IsAsciiDigit(c) || c is ',' or '.' or '-').ToArray());
-        if (kept.Length == 0) return false;
-
-        var negative = kept.StartsWith('-');
-        if (negative) kept = kept[1..];
-
-        var sepIndex = kept.LastIndexOfAny([',', '.']);
-        var normalized = sepIndex < 0
-            ? kept
-            : kept[..sepIndex].Replace(",", "").Replace(".", "") + "." + kept[(sepIndex + 1)..].Replace(",", "").Replace(".", "");
-
-        return decimal.TryParse(
-            negative ? "-" + normalized : normalized,
-            NumberStyles.Number, CultureInfo.InvariantCulture, out amountUah);
-    }
+    // #5727 — money-format.js rewrites the box into grouped, ₴-suffixed text as the operator types; the parse that
+    // reads it back lives in AdminMoneyDisplay.TryParseUah (moved there for #6362's walk-in payment step).
+    private static bool TryParseAmountUah(string? text, out decimal amountUah) => AdminMoneyDisplay.TryParseUah(text, out amountUah);
 
     // Reformats the field to its canonical display on commit — the JS live-formatter never pads the
     // fraction (a half-typed «1 200,5» stays as typed while the operator is still typing), so this is
