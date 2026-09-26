@@ -241,7 +241,7 @@ public sealed class FeedGroupOrderTests
                 // «Навчання» from HostRankOrder entirely (Resolve no longer emits EnrollmentsId for a
                 // Host facet at all), so «Шляхи» is now the section's own last-but-one cell rather than
                 // second-to-last.
-                FeedGroupPolicy.SlotsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
+                FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
                 FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.HostLeasesId,
             ],
             ids);
@@ -261,8 +261,9 @@ public sealed class FeedGroupOrderTests
         // Reordering must preserve the exact resolved inventory — the fan-out only rearranges.
         var host = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToHashSet();
         // #3183 «pro-upgrade»; #3731 «membership-plans»; #4646 «Оренда»; #5243 «Шляхи»; #6136 removed
-        // «Навчання»/«Досліджуй» (21 → 19); #6267 folded «membership-plans» into «Абонементи» (19 → 18).
-        Assert.Equal(18, host.Count);
+        // «Навчання»/«Досліджуй» (21 → 19); #6267 folded «membership-plans» into «Абонементи» (19 → 18);
+        // #6269 folded «slots» into «Розклад» (18 → 17).
+        Assert.Equal(17, host.Count);
         Assert.Contains(FeedGroupPolicy.ProUpgradeId, host);
         Assert.Contains(FeedGroupPolicy.HostLeasesId, host);
         Assert.Contains(FeedGroupPolicy.LearningPathsId, host);

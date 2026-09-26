@@ -34,6 +34,20 @@ public sealed class SlotsFeedSourceTests
         Assert.Contains(items, i => i.Slot.Title == "Ранкова Hatha");
     }
 
+    // #6269 — the «Чернетки» sub-view of «Розклад»: the same read narrowed to Draft, so an open or a
+    // cancelled class of the same window does not appear there (it stays in «Усі»).
+    [Fact]
+    public async Task GetAsync_DraftsOnly_KeepsOnlyTheDrafts()
+    {
+        var source = Source(Slot("Ранкова Hatha", "Draft"), Slot("Вечірня Vinyasa", "BookingOpen"), Slot("Скасована", "Cancelled"));
+
+        var items = (await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None, draftsOnly: true))
+            .OfType<SlotFeedItem>().ToList();
+
+        Assert.Equal("Ранкова Hatha", Assert.Single(items).Slot.Title);
+        Assert.True(items[0].IsDraft);
+    }
+
     [Fact]
     public async Task GetAsync_LocalizesTheStatus_NeverTheRawEnumName()
     {

@@ -370,8 +370,11 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.MembershipPlans when tenantId.HasValue:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("membership-plans", () => _membershipPlans.GetAsync(tenantId.Value, CancellationToken.None))));
                     break;
+                // #6269 — the «Чернетки»/«Усі» sub-views of «Розклад» (the retired «Заняття» cell). One source;
+                // «Чернетки» is the same read narrowed to Draft, the status visible nowhere else.
                 case FeedRole.Slots when tenantId.HasValue:
-                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("slots", () => _slots.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
+                    var draftsOnly = d.ViewId == FeedGroupPolicy.ViewDrafts;
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("slots", () => _slots.GetAsync(tenantId.Value, from, to, CancellationToken.None, draftsOnly))));
                     break;
                 case FeedRole.Bookings when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("bookings", () => _bookings.GetAsync(tenantId.Value, from, to, CancellationToken.None))));

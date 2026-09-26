@@ -1582,7 +1582,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Schedule</value>
   </data>
   <data name="Feed.GroupStudio" xml:space="preserve">
-    <value>Studio</value>
+    <value>Schedule</value>
   </data>
   <data name="Feed.GroupSpaces" xml:space="preserve">
     <value>Spaces</value>
@@ -4293,6 +4293,15 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.ViewMembershipsIssued" xml:space="preserve">
     <value>Issued</value>
+  </data>
+  <data name="Feed.ViewClassesOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Feed.ViewClassesDrafts" xml:space="preserve">
+    <value>Drafts</value>
+  </data>
+  <data name="Feed.ViewClassesAll" xml:space="preserve">
+    <value>All</value>
   </data>
   <data name="Feed.ViewMembershipPlans" xml:space="preserve">
     <value>Plans</value>

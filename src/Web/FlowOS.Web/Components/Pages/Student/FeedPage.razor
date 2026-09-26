@@ -1771,8 +1771,11 @@
         // and the requested cell simply does not exist in that facet's ring — so the operator lands on
         // their own student feed and the parameter is silently ignored. The fold's promise is that the old
         // route still takes you to the surface; honouring it means honouring the facet it lives in.
-        if (honorRequestedGroup && requestedGroup is not null)
-            await SwitchToFacetOwningAsync(requestedGroup);
+        // A retired id may name a different parent per facet (#6269: «Заняття» → the Host's «Розклад» or the
+        // Teacher's), so the candidates are tried in order and the first one the actor reaches is the one opened.
+        if (honorRequestedGroup && RequestedGroup is not null)
+            (requestedGroup, requestedView) = await SwitchToFacetOwningAnyAsync(
+                FeedGroupPolicy.ResolveAliasCandidates(RequestedGroup, RequestedView));
 
         var roles = await ResolveRolesAsync();
         _groups = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, roles);
@@ -2764,15 +2767,40 @@
 
     // Find a facet the user actually holds whose ring carries the requested cell, and activate it. Roles
     // never mix (#2061/#2072), so this is a facet switch, not a widening of the current ring.
-    private async Task SwitchToFacetOwningAsync(string groupId)
+    // The first candidate the active facet already offers; otherwise the first one a facet switch reaches;
+    // otherwise the preferred one, which then falls through to the ordinary default like any unknown id.
+    private async Task<(string GroupId, string? ViewId)> SwitchToFacetOwningAnyAsync(
+        IReadOnlyList<(string GroupId, string? ViewId)> candidates)
+    {
+        if (candidates.Count > 1 && _actorId is not null)
+        {
+            var current = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, await ResolveRolesAsync());
+            foreach (var candidate in candidates)
+            {
+                if (current.Any(g => g.Id == candidate.GroupId))
+                    return candidate;
+            }
+        }
+
+        foreach (var candidate in candidates)
+        {
+            if (await SwitchToFacetOwningAsync(candidate.GroupId))
+                return candidate;
+        }
+
+        return candidates[0];
+    }
+
+    // True when the cell is reachable afterwards — already in the active facet, or a facet switch made it so.
+    private async Task<bool> SwitchToFacetOwningAsync(string groupId)
     {
         if (_actorId is null || AuthenticationStateTask is null)
-            return;
+            return false;
 
         var user = (await AuthenticationStateTask).User;
         var current = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, await ResolveRolesAsync());
         if (current.Any(g => g.Id == groupId))
-            return;
+            return true;
 
         // Membership, deliberately: the question here is "is this hat in the wardrobe", asked in order to PUT
         // IT ON. That is the one shape for which HoldsAsync is the right question rather than IsActiveAsync
@@ -2802,9 +2830,11 @@
                     _switchingFacetForRequestedGroup = false;
                 }
 
-                return;
+                return true;
             }
         }
+
+        return false;
     }
 
     // This page's own copy of the rule was the only CORRECT one in the codebase (#2762) — everyone is a
