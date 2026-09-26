@@ -116,6 +116,7 @@ public sealed class InkContrastGuardTests
         "Components/Shared/FlowFeedToolbar.razor.css|.ftb-x",
         "Components/Shared/DisciplineGate.razor.css|.fitem--lk .lkic",
         "Components/Shared/PractitionerDetail.razor.css|.prd-row-go",
+        "Components/Shared/HostLeaseDetail.razor.css|.hld-class-go",
         "Components/Shared/Settings/StoredPaymentMethodsBody.razor.css|.spm-row-action:disabled",
         "Components/Shared/Settings/PrivacySettingsBody.razor.css|.prv-row-action:disabled",
         "Components/Shared/Settings/PaymentsSettingsBody.razor.css|.ps-row-action:disabled",
