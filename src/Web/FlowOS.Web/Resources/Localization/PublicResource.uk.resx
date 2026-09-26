@@ -1576,7 +1576,7 @@
     <value>Навчання</value>
   </data>
   <data name="Feed.EnrollmentsEmpty" xml:space="preserve">
-    <value>Ви ще не записані на жоден шлях.</value>
+    <value>Ви ще не записані на жоден план навчання.</value>
   </data>
   <data name="Feed.GroupSchedule" xml:space="preserve">
     <value>Розклад</value>
@@ -1645,19 +1645,19 @@
     <value>Архів</value>
   </data>
   <data name="Feed.GroupLearningPaths" xml:space="preserve">
-    <value>Навч. шляхи</value>
+    <value>Навч. плани</value>
   </data>
   <data name="Feed.LearningPathsEmpty" xml:space="preserve">
-    <value>Навчальних шляхів ще немає.</value>
+    <value>Планів навчання ще немає.</value>
   </data>
   <data name="Feed.LearningPathsCreate" xml:space="preserve">
-    <value>Створити навчальний шлях</value>
+    <value>Створити план навчання</value>
   </data>
   <data name="Feed.LearningPathsCreateHint" xml:space="preserve">
-    <value>Створити новий навчальний шлях</value>
+    <value>Створити новий план навчання</value>
   </data>
   <data name="LearningPath.RowKind" xml:space="preserve">
-    <value>Навчальний шлях</value>
+    <value>План навчання</value>
   </data>
   <data name="LearningPath.Draft" xml:space="preserve">
     <value>Чернетка</value>
@@ -1693,7 +1693,7 @@
     <value>Відкликано</value>
   </data>
   <data name="Enrollment.RowKind" xml:space="preserve">
-    <value>Навчальний шлях</value>
+    <value>План навчання</value>
   </data>
   <data name="Enrollment.StepOptional" xml:space="preserve">
     <value>необов'язковий</value>
