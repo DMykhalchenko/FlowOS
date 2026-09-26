@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -70,6 +71,14 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
 
         return results;
     }
+
+    public async Task<IReadOnlyList<Enrollment>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => await _db.Enrollments
+             .Include(e => e.Progress)
+             .Where(e => (e.PlanOwnerKind == PlanOwnerKind.Practitioner && e.PlanOwnerId == actorId.Value)
+                      || (e.SubjectKind == EnrollmentSubjectKind.PlatformActor && e.SubjectId == actorId.Value))
+             .ToListAsync(cancellationToken)
+             .ConfigureAwait(false);
 
     public Task AddAsync(Enrollment enrollment, CancellationToken cancellationToken)
     {

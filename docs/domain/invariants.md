@@ -751,6 +751,20 @@ This is a source of truth for:
 - Severity: High
 - Error Code: n/a (automatic state transition)
 
+### INV-LP-006
+- Context: Learning Paths
+- Aggregate: LearningPath (checked in the Web composition root, which alone may read ContentHub — DEC-146 rule 3, #6305)
+- Rule: A step's lesson belongs to the plan's owner — a studio plan's step names one of that studio's `ContentPage`s, a teacher plan's step one of that teacher's own `PlatformContentPage`s.
+- Severity: High
+- Error Code: `learning_path.step_content_out_of_scope`
+
+### INV-LP-007
+- Context: Learning Paths
+- Aggregate: LearningPath, Enrollment
+- Rule: An account merge (DEC-137) moves a teacher plan, the owner snapshot on its enrolments, and an actor-subject enrolment onto the survivor; it never touches a studio plan or a client subject, and a second Active enrolment of the survivor in one plan is skipped, not refused; an enrolment that would leave the merged person enrolled in their own plan still moves and is withdrawn. A moved plan whose slug the survivor already holds is re-slugged (`<slug>-<first 8 of its id>`, the base truncated to keep within 200 characters).
+- Severity: High
+- Error Code: `learning_path.owner_not_merged_actor`, `enrollment.not_held_by_merged_actor` (caller guards)
+
 ---
 
 ## Trust (Довіра)

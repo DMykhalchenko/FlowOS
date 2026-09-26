@@ -374,17 +374,17 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         public Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(TenantId tenantId, Guid learningPathId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<PublishedStepDto>?>([]);
 
-        public Task<LearningPathDetailDto?> GetAsync(TenantId tenantId, Guid id, CancellationToken ct) => throw new NotSupportedException();
-        public Task<LearningPathDetailDto> CreateAsync(TenantId tenantId, string slug, string title, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto?> GetAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> CreateAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, CancellationToken ct) => throw new NotSupportedException();
         public Task<LearningPathDetailDto> AddStepAsync(
-            TenantId tenantId, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
             CancellationToken ct) => throw new NotSupportedException();
-        public Task<LearningPathDetailDto> RemoveStepAsync(TenantId tenantId, Guid pathId, Guid stepId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> RemoveStepAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, Guid stepId, CancellationToken ct) => throw new NotSupportedException();
         public Task<LearningPathDetailDto> ReorderStepsAsync(
-            TenantId tenantId, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken ct) => throw new NotSupportedException();
-        public Task<LearningPathDetailDto> PublishAsync(TenantId tenantId, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<LearningPathDetailDto> UnpublishAsync(TenantId tenantId, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<LearningPathDetailDto> ArchiveAsync(TenantId tenantId, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> PublishAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> UnpublishAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> ArchiveAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class NoOpEnrollmentClient : IEnrollmentClient

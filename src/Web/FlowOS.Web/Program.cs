@@ -424,6 +424,8 @@ builder.Services.AddScoped<IPractitionerGoogleCalendarClient, PractitionerGoogle
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 // #5242 — LearningPaths clients, scope-isolated (ADR-0014); their surface callers land in #4900's C3/C5/C6.
 builder.Services.AddScoped<ILearningPathClient, LearningPathClient>();
+// #6305 — the owner-scoped lesson source for the editor's picker and AddStepAsync's DEC-146 rule-3 guard.
+builder.Services.AddScoped<ILearningPathStepContent, LearningPathStepContent>();
 builder.Services.AddScoped<IEnrollmentClient, EnrollmentClient>();
 // #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
 // settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.
@@ -804,6 +806,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Attendance.PlatformAc
 // "actor:<guid>" notification-preference rows outright; the survivor's own preferences are left
 // exactly as they were (DEC-137 §4 — the one record type that is neither moved nor conflict-checked).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.PlatformAccountsMergedNotificationPreferenceHandler>();
+// #6305 — the LearningPaths module's own step of the same merge (DEC-146 ended its exemption): move the
+// retired account's teacher plans, their enrolments' owner snapshot, and its actor-subject enrolments.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LearningPaths.PlatformAccountsMergedLearningPathsHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).

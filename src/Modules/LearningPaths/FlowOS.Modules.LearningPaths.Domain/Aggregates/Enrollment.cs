@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Domain.Events;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -100,6 +101,28 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
 
         Status = EnrollmentStatus.Withdrawn;
         _events.Add(new EnrollmentWithdrawn(TenantId, PlanOwner, Id, LearningPathId, Subject, now));
+    }
+
+    // DEC-137 — moves every platform-actor reference to the retired account onto the survivor: the plan
+    // owner snapshot (it tracks LearningPath.MoveOwnerOnMerge, or owner-scoped reads lose the row) and an
+    // actor subject. When the two accounts were teacher and student of the same plan, the merged person
+    // would be enrolled in their own plan (cannot_enrol_in_own_plan): the references still move — leaving
+    // either on the retired id orphans the row — and an Active enrolment is withdrawn.
+    public void MoveOnMerge(PlatformActorId retiredActorId, PlatformActorId survivorActorId, DateTimeOffset now)
+    {
+        var ownerMoves = PlanOwnerKind == PlanOwnerKind.Practitioner && PlanOwnerId == retiredActorId.Value;
+        var subjectMoves = SubjectKind == EnrollmentSubjectKind.PlatformActor && SubjectId == retiredActorId.Value;
+        if (!ownerMoves && !subjectMoves)
+            throw new InvalidOperationException("enrollment.not_held_by_merged_actor");
+
+        if (ownerMoves)
+            PlanOwnerId = survivorActorId.Value;
+        if (subjectMoves)
+            SubjectId = survivorActorId.Value;
+        _events.Add(new EnrollmentMovedOnMerge(Id, LearningPathId, PlanOwner, Subject, survivorActorId, retiredActorId, now));
+
+        if (PlanOwnerKind == PlanOwnerKind.Practitioner && SubjectId == PlanOwnerId && Status == EnrollmentStatus.Active)
+            Withdraw(now);
     }
 
     private void Transition_Complete(DateTimeOffset now)

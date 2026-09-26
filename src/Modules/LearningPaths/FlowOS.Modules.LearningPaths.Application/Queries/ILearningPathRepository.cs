@@ -14,6 +14,8 @@ public interface ILearningPathRepository
     Task<bool> SlugExistsAsync(PlanOwner owner, string slug, CancellationToken cancellationToken);
     Task<(IReadOnlyList<LearningPath> Items, int Total)> GetPagedAsync(
         PlanOwner owner, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken);
+    // Every plan an owner holds, any status, unpaged — the account-merge step (#6305) moves them all.
+    Task<IReadOnlyList<LearningPath>> GetAllByOwnerAsync(PlanOwner owner, CancellationToken cancellationToken);
     Task AddAsync(LearningPath path, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

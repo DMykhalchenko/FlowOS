@@ -235,6 +235,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Enrollment.AlreadyEnrolled] = "Цей клієнт уже записаний на цей шлях.",
         [DomainErrorCodes.Enrollment.SubjectKindMismatch] = "На цей план навчання не можна записати цю людину.",
         [DomainErrorCodes.Enrollment.CannotEnrolInOwnPlan] = "Не можна записатися на власний план навчання.",
+        [DomainErrorCodes.LearningPath.StepContentOutOfScope] = "Цей урок не належить до ваших сторінок — оберіть інший.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -458,6 +459,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Enrollment.AlreadyEnrolled] = "This client is already enrolled in this path.",
         [DomainErrorCodes.Enrollment.SubjectKindMismatch] = "This person cannot be enrolled in this learning plan.",
         [DomainErrorCodes.Enrollment.CannotEnrolInOwnPlan] = "You cannot enrol in your own learning plan.",
+        [DomainErrorCodes.LearningPath.StepContentOutOfScope] = "That lesson is not one of your pages — pick another.",
     };
 
     public static string Localize(string errorCode, string? culture = null)
