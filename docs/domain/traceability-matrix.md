@@ -225,9 +225,9 @@ Primary chain:
 - Invariants: INV-REL-008 (application-enforced), INV-REL-009, INV-REL-010 (application-enforced)
 - Commands / Queries: RequestSessionInterestCommand, AcknowledgeSessionInterestCommand, DeclineSessionInterestCommand, WithdrawSessionInterestCommand, GetPractitionerOpenInterestRequestsQuery, GetStudentInterestRequestsQuery (all #6232)
 - Events: SessionInterestRequested, SessionInterestAcknowledged, SessionInterestDeclined, SessionInterestWithdrawn, SessionInterestExpired
-- Test Focus: past/present window refused; self-request refused; each transition legal only from Open; Expire refused before the window arrives; `PlatformScopeInvariantTests` sees the aggregate (no TenantId-typed member — the studio hint is a Guid reference); dedup and spam cap at the application layer (#6232)
+- Test Focus: past/present window refused; self-request refused; each transition legal only from Open; Expire refused before the window arrives; `PlatformScopeInvariantTests` sees the aggregate (no TenantId-typed member — the studio hint is a Guid reference); dedup refused by the check AND by the partial index when the check is bypassed; spam cap at 3; a `FollowBlock` and a non-practitioner target refused with one identical code; a non-owner cannot acknowledge/decline/withdraw; each query returns only the acting actor's rows (#6232 — `SessionInterestRequestHandlerTests`, `SessionInterestRequestPersistenceTests`)
 - Milestone: M5 - Practitioner Platform
-- Notes: Feature #6226. `SessionInterestRequest` is `IPlatformOwned`, shaped like `FollowEdge` rather than `WaitlistEntry`: no slot has to exist, and a practitioner may teach at several studios (DEC-031). The domain slice is #6231; persistence, commands/queries and delivery are #6232.
+- Notes: Feature #6226. `SessionInterestRequest` is `IPlatformOwned`, shaped like `FollowEdge` rather than `WaitlistEntry`: no slot has to exist, and a practitioner may teach at several studios (DEC-031). The domain slice is #6231; persistence and commands/queries are #6232; delivery to the practitioner is #6233 and expiry is #6234. The practitioner check crosses into the Practitioner module only through `IPractitionerExistenceProbe` (BuildingBlocks), so the module dependency graph gains no edge.
 
 ### TRC-INT-001
 - Workflow: Provider Adapter Boundary and Registry
