@@ -7362,3 +7362,71 @@ broken one (#4788).
 - Next Action: if `AttendanceRecord` deletion is ever pursued, file it as its own Task with an explicit
   prerequisite — migrate every historical Present/NoShow row into a durable, entity-independent GDPR
   export form, then drop the entity/probe/DbSet together. No action required otherwise.
+
+## DEC-146
+- Title: A learning plan is owned by a studio OR a teacher — one `LearningPath` aggregate with a
+  `PlanOwner`, `INullableTenantOwned`; a teacher plan enrols platform actors
+- Status: Decided (owner, 2026-09-26, on #6297 Q1–Q3 + record form); not yet implemented
+- Priority: P2
+- Owner: Danylo (rulings on #6273 Q2 and #6297); design by `flowos-domain-designer`
+- Supersedes: nothing. Departs from ADR-0013/DEC-045's two-aggregate split for this context, in line
+  with the later DEC-109, DEC-119 and ADR-0019.
+- Related: #6297, #6273, #6270, #6274, #6265, #6263; DEC-011, DEC-032, DEC-046, DEC-109, DEC-115,
+  DEC-119, DEC-123, DEC-137; ADR-0013, ADR-0019
+- Context: «Студия никого не учит, учат учителя, поэтому учитель задает планы обучения», revised to
+  «возможно стоит рассмотреть дуальный подход, где есть планы учителя и студии» (#6273 Q2). Today
+  `LearningPath` and `Enrollment` are `ITenantOwned` only (`LearningPath.cs:9`, `Enrollment.cs:9`), a
+  plan records no author, and the plans cell is keyed on the account's own tenant claim for both
+  facets (`DefaultActiveFeedStore.cs`, the `FeedRole.LearningPaths` case) — so a teacher with no
+  studio of their own can neither see nor author a plan.
+- Options:
+  - A: one aggregate with an immutable owner value object (selected).
+  - B: a second aggregate `PlatformLearningPath : IPlatformOwned` beside the tenant one (ADR-0013 shape).
+  - C: teacher-only — `LearningPath : IPlatformOwned`.
+- Decision:
+  1. **`LearningPath` carries an immutable `PlanOwner(Studio | Practitioner, Id)` and implements
+     `INullableTenantOwned`.** `TenantId` is present iff the owner is a studio, and equals its id; it
+     is derived inside `Create`, never passed separately. `PlanOwnerKind` is persisted as a string.
+  2. **`Enrollment` carries `EnrollmentSubject(Client | PlatformActor, Id)`** and a snapshot of the
+     plan's `PlanOwner`. The subject kind must match the owner kind (Studio → CRM client, Practitioner
+     → platform actor; `enrollment.subject_kind_mismatch`). The Published check moves from
+     `EnrolStudentCommand` into `Enrollment.Enrol` (`enrollment.path_not_published`), and a teacher
+     cannot enrol in their own plan (`enrollment.cannot_enrol_in_own_plan`).
+  3. **A teacher plan belongs to the person**: no studio authors, reads or enrols into it, and no
+     `StudioCollaboration` ending affects it. **A studio plan belongs to the studio** and is unaffected
+     by any teacher leaving. Ownership is never transferred; a copy would be a new plan under a new
+     owner, filed separately if ever asked for. A teacher plan's steps reference only that teacher's
+     own `PlatformContentPage`s and carry no `ClassTypeId`.
+  4. **A teacher may enrol only an actor who holds an open `TeacherStudentEdge` with them**; the
+     student may withdraw at any time (DEC-032 consent, DEC-123 counterweight). Walk-in clients with
+     no platform account use studio plans. Student self-enrolment from a public page is a later
+     Feature with its own discovery surface.
+  5. **Gamification points stay on studio plans only.** Motivation for teacher plans is built on plan
+     progress (required steps done, completion), which both kinds already carry; a person-scoped
+     points ledger would need Gamification to gain a subject value object and is a separate decision.
+  6. **Recorded as a DEC, no ADR** — the same kind of change as DEC-109/DEC-119: no new module,
+     `DbContext`, marker type or project reference.
+- Why not B: `Enrollment` and the student's «Навчання» read would have to ask both aggregates — the
+  "asked only one" defect class ADR-0019 rejected — and the lifecycle invariants would be written
+  twice. ADR-0013's second `DbContext` answered a tenant query filter this context does not have.
+- Why not C: existing plans carry no author, so migrating them would mean guessing every owner.
+  Option A still allows teacher-only later without another schema change.
+- Consequences:
+  - Migration backfills `owner_kind='Studio', owner_id=tenant_id` and `subject_kind='Client'`
+    explicitly (not as a column default); `client_id` is renamed `subject_id`; CHECK constraints tie
+    `tenant_id` to the owner; the slug becomes unique per owner.
+  - Every repository predicate matches Kind **and** Id — a `ClientId` and a `PlatformActorId` share
+    one Guid column (the ADR-0019 collision case), so this needs a real-database test.
+  - LearningPaths loses its DEC-137 merge exemption once actor owners/subjects exist and needs a
+    re-pointing handler; the new value objects need manual emptiness-probe registration and a GDPR
+    export entry.
+  - Host keeps «План навчання» showing studio plans; the Teacher facet reads the teacher's own plans
+    by actorId (the #5013 «Сторінки» split). **#6270 is re-scoped** from "remove plans from Host" to
+    that facet split, and the #6263 epic's Host resolved set must include plans.
+  - #6274 builds on plan progress. #6265 (the label) is independent of ownership.
+- Impacted Docs: `bounded-contexts.md` (Learning Paths), `ubiquitous-language.md` (Learning Path,
+  Enrolment), `invariants.md` (learning paths), `events.md`, `docs/ui/pages/me/feed/spec.md`,
+  `docs/ui/pages/workspace/spec.md`, `docs/ui/pages/admin/learning-paths/spec.md`, DEC-137's scope
+  table — each updated by the slice that changes the behaviour it describes.
+- Next Action: S1 domain + migration (studio behaviour unchanged); S2 teacher authoring + facet
+  split (#6270); S3 teacher-plan enrolment + the student union; then #6274.
