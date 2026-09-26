@@ -173,6 +173,16 @@ public sealed class OrphanedHandlerGuardTests
         ["ActivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
         ["DeactivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
 
+        // TRC-INTEREST-001 (#6232) — the session-interest command layer, landed ahead of the surfaces that call
+        // it. Each entry names the issue that builds its caller. #6292 was filed while implementing #6232: no
+        // issue had yet planned the student's "request a session" entry point.
+        ["RequestSessionInterestHandler"] = "#6292 — student entry point for sending a session-interest request, not yet built",
+        ["AcknowledgeSessionInterestHandler"] = "#6236 — practitioner inbox Acknowledge dock, not yet built",
+        ["DeclineSessionInterestHandler"] = "#6236 — practitioner inbox Decline dock, not yet built",
+        ["GetPractitionerOpenInterestRequestsHandler"] = "#6236 — practitioner inbox list, not yet built",
+        ["GetStudentInterestRequestsHandler"] = "#6237 — student view of their own requests, not yet built",
+        ["WithdrawSessionInterestHandler"] = "#6237 — student Withdraw dock, not yet built",
+
         // #4577 shipped the teacher-facing READ/toggle surface (ClientRelationshipsSettingsBody, via
         // IClientRelationshipsClient) — GetClientRelationshipsForTeacherHandler and
         // SetTeacherClientVisibilityHandler have real callers now and are removed from this list. The

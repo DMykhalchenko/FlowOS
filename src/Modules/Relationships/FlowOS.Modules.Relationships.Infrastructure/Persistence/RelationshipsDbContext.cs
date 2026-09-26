@@ -19,6 +19,7 @@ public sealed class RelationshipsDbContext : DbContext
     public DbSet<FollowBlock> FollowBlocks => Set<FollowBlock>();
     public DbSet<TeacherClientAct> TeacherClientActs => Set<TeacherClientAct>();
     public DbSet<TeacherClientProfile> TeacherClientProfiles => Set<TeacherClientProfile>();
+    public DbSet<SessionInterestRequest> SessionInterestRequests => Set<SessionInterestRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -31,5 +32,6 @@ public sealed class RelationshipsDbContext : DbContext
         builder.ApplyConfiguration(new FollowBlockConfiguration());
         builder.ApplyConfiguration(new TeacherClientActConfiguration());
         builder.ApplyConfiguration(new TeacherClientProfileConfiguration());
+        builder.ApplyConfiguration(new SessionInterestRequestConfiguration());
     }
 }

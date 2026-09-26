@@ -673,6 +673,50 @@ the `TrustLedger` aggregate is **platform-scoped** (`IPlatformOwned`, no `Tenant
 
 ---
 
+## Relationships / Session Interest
+
+Trace: `TRC-INTEREST-001` (#6226, #6231, #6232). Bounded context: Relationships. The `SessionInterestRequest`
+aggregate is **platform-scoped** (`IPlatformOwned`, no `TenantId`): a student tells a practitioner «I'd like a
+session at this time», and no slot needs to exist. Every command and query is scoped to the acting
+`PlatformActorId`, which is the platform-scoped equivalent of tenant isolation.
+
+### Commands
+- RequestSessionInterestCommand — the student asks a practitioner for one day/time.
+- AcknowledgeSessionInterestCommand — the addressed practitioner acknowledges an Open request.
+- DeclineSessionInterestCommand — the addressed practitioner declines an Open request.
+- WithdrawSessionInterestCommand — the requesting student withdraws an Open request.
+
+### Queries
+- GetPractitionerOpenInterestRequestsQuery — the practitioner's Open requests, soonest window first.
+- GetStudentInterestRequestsQuery — the student's own requests of every status, newest first.
+
+### RequestSessionInterestCommand
+
+- **Owning Bounded Context:** Relationships.
+- **Aggregate Root:** `SessionInterestRequest` (factory `Request`).
+- **Input Contract:** `studentId: PlatformActorId`, `practitionerId: PlatformActorId`, `windowStartsAt: DateTimeOffset`, `note: string?`, `studioHint: TenantId?` (a reference, not ownership).
+- **Preconditions, checked in this order:**
+  1. The target holds a practitioner profile that is not deleted. Draft and Suspended still count; a soft-deleted profile does not. This is asked through `IPractitionerExistenceProbe` (BuildingBlocks), which the Practitioner module implements, so Relationships takes no module reference.
+  2. The practitioner has not blocked the student (`FollowBlock`, practitioner → student).
+  3. No Open request exists for the same (student, practitioner, window) (INV-REL-008).
+  4. The student has fewer than `MaxOpenRequestsPerPractitioner` = **3** Open requests to this practitioner (INV-REL-010).
+  5. The aggregate's own rules: the window is strictly in the future (INV-REL-009), the student is not the practitioner, and the trimmed note is at most 500 characters.
+- **Refusal parity (owner decision, 2026-09-25):** checks 1 and 2 raise the **same** code, so a blocked student cannot tell a block from "not a practitioner".
+- **Window normalisation:** the window is converted to UTC and truncated to microseconds, the precision `timestamptz` stores. Without this, the dedup check could never match a stored duplicate.
+- **Idempotency Rule:** none. A repeat is refused as a duplicate while the first request is Open.
+- **Race:** the dedup check is check-then-act. A partial unique index `ux_session_interest_requests_open_window` on (student, practitioner, window) `WHERE status = 'Open'` refuses the loser of a race. The repository translates that one index's violation into the same `relationships.duplicate_interest_request`.
+- **Events Produced:** `SessionInterestRequested`.
+- **Error Codes:** `relationships.interest_request_unavailable`, `relationships.duplicate_interest_request`, `relationships.too_many_open_requests`, `relationships.window_already_past`, `relationships.self_request_forbidden`, `relationships.interest_note_too_long`.
+
+### Acknowledge / Decline / Withdraw
+
+- **Who may act:** Acknowledge and Decline only the addressed practitioner. Withdraw only the requesting student.
+- **Refusal:** anyone else, including the other party, gets `relationships.interest_request_not_found`. That is the same code as a missing id, so a guessed id reveals nothing.
+- **State Transition:** Open → Acknowledged / Declined / Withdrawn. A request that is no longer Open raises `relationships.interest_request_not_open`.
+- **Events Produced:** `SessionInterestAcknowledged` / `SessionInterestDeclined` / `SessionInterestWithdrawn`.
+
+---
+
 ## First Vertical Slice Command/Query Set
 
 For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification` prioritize:
