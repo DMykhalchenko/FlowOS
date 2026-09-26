@@ -79,13 +79,27 @@
                 }
             </div>
         </div>
+
+        @* #6337 — icon-only, beside the identity it expands: "there is more about this person" is one
+           fact, and a full-sentence row at the foot of the sheet gave it the weight of a section. It is
+           navigation, not an action, so the accessible name carries the words. Canon: spec.md →
+           "Link to full profile". *@
+        @if (!string.IsNullOrEmpty(Practitioner.Slug))
+        {
+            <a class="prd-profile-link" href="@($"/p/{Practitioner.Slug}")"
+               aria-label="@Localizer["Feed.Practitioner.ViewProfile"]"
+               title="@Localizer["Feed.Practitioner.ViewProfile"]">
+                <FlowIcon Name="profile" Size="20" Decorative="true" />
+            </a>
+        }
     </header>
 
     @* #6316 — the content the hero alone cannot answer: who this person is beyond the identity line,
        and how to reach or follow their work. Canon: spec.md → "Content below the hero". Order: bio →
        disciplines (only when the eyebrow above already had to truncate) → social links (outbound,
        body per the family spec's "Body handoffs are not dock keys" — these navigate to a destination
-       OUTSIDE this sheet's own aggregate) → where they teach → gallery → the full public profile link.
+       OUTSIDE this sheet's own aggregate) → where they teach → gallery. The full-profile link sits
+       in the hero (#6337).
        Every field here arrives on Practitioner already (no fetch — the family's law). *@
     @if (!string.IsNullOrWhiteSpace(Practitioner.Bio))
     {
@@ -117,12 +131,21 @@
         <section class="prd-studios" aria-label="@Localizer["PractitionerPublic.ActionStudios"]">
             <h2 class="prd-studios-heading">@Localizer["PractitionerPublic.ActionStudios"]</h2>
             <ul class="prd-studio-list">
+                @* #6337 — an identity chip per studio: its own logo (squircle = place, component-canon §6;
+                   the initial when no logo is set) beside its name, the same compact link shape as the
+                   social links above rather than a full-width bulleted row. CorePortion 1.0: below its
+                   icon-size threshold FlowAvatar shrinks the core to 30% to leave room for the discipline
+                   swatch, and a studio chip has no aura — at 24px that left the logo a speck. *@
                 @foreach (var studio in Practitioner.Studios)
                 {
                     <li>
-                        <a class="prd-studio-row" href="@($"/s/{studio.Slug}")">
+                        <a class="prd-studio" href="@($"/s/{studio.Slug}")">
+                            <span class="prd-studio-logo" aria-hidden="true">
+                                <FlowAvatar FirstLetter="@StudioInitial(studio.Name)"
+                                            ImageSrc="@(string.IsNullOrEmpty(studio.LogoRef) ? null : $"/media/{studio.LogoRef}")"
+                                            Size="24" CorePortion="1.0" />
+                            </span>
                             <span class="prd-studio-title">@studio.Name</span>
-                            <FlowIcon Name="chevron-right" Size="16" />
                         </a>
                     </li>
                 }
@@ -138,14 +161,6 @@
                      Alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Practitioner.DisplayName]"
                      FocusRef="@(Practitioner.DefaultGalleryRef is null ? null : $"/media/{Practitioner.DefaultGalleryRef}")" />
         </section>
-    }
-
-    @if (!string.IsNullOrEmpty(Practitioner.Slug))
-    {
-        <a class="prd-profile-link" href="@($"/p/{Practitioner.Slug}")">
-            @Localizer["Feed.Practitioner.ViewProfile"]
-            <FlowIcon Name="chevron-right" Size="16" />
-        </a>
     }
 
     @* #4468 — split out of #4456: if the host already pre-created this person as an unlinked
@@ -241,6 +256,9 @@
             ? string.Join(" · ", Practitioner.Disciplines)
             : string.Join(" · ", Practitioner.Disciplines.Take(DisciplineSelectionLimit.Max))
                 + $" +{Practitioner.Disciplines.Count - DisciplineSelectionLimit.Max}";
+
+    private static string StudioInitial(string name) =>
+        name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
 
     // #6316 — gallery srcs, same resolution FlowCard/the public page use for a media KEY (never a URL).
     private IReadOnlyList<string> GalleryImageSrcs =>
