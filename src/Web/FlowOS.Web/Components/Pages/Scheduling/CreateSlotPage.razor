@@ -142,6 +142,25 @@
         }
 
         <section aria-label="@Localizer["CreateSlot.FormAria"]">
+            @* #6272 — component-canon §4b rung 3: these two facts used to sit on the feed row that opens
+               this form ("Тип, час, дні — учні зможуть бронювати" / "Ви — викладач цього заняття"); they
+               matter at the moment of acting, not at the moment of choosing the row, so they move here.
+               Create-only: neither is a fact about an already-scheduled class. The general one applies to
+               whoever is creating; the teacher-facet one only to a Teacher (a Host picks the instructor). *@
+            @if (!IsEdit)
+            {
+                <p class="cs-mismatch">
+                    <FlowIcon Name="info" Size="14" />
+                    @Public["FeedAssist.Create.Detail"]
+                </p>
+                @if (!_isHost)
+                {
+                    <p class="cs-mismatch">
+                        <FlowIcon Name="info" Size="14" />
+                        @Public["Feed.CreateHintTeacher"]
+                    </p>
+                }
+            }
             @* §4a flat line-field event form (#2196): boxed FlowField/FlowInput → FlowLineField; the
                washi selects, datetime pickers and segmented toggles self-label (no FlowField wrappers).
                Дисципліна — real washi select (#2154) over the Practitioner discipline taxonomy; the chosen

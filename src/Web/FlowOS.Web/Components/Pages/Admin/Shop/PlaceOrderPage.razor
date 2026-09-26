@@ -15,7 +15,12 @@
 
 <PageTitle>@Localizer["PlaceOrder.PageTitle"] — FlowOS</PageTitle>
 
+@* #6272 (epic #6263) — component-canon §4b rung 3: «вручну» moves here from the feed row's own
+   Detail («Оформити замовлення вручну», Feed.OrdersPlaceHint, now deleted) as the panel's Subtitle —
+   the fact that this order is recorded by hand matters once you're on the form that does it, not on
+   the row that opens it. The row keeps only its title, «Оформити замовлення». *@
 <FlowCreatePanel Title="@Localizer["PlaceOrder.Title"]"
+                 Subtitle="@Localizer["PlaceOrder.Subtitle"]"
                  ParentLabel="@Shared["Nav.Shop"]"
                  ParentHref="/admin/shop/orders">
 
