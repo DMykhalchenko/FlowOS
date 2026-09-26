@@ -291,8 +291,36 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         if (part.SelfAttestedAt.HasValue)
             throw new InvalidOperationException("act.corroborated_walk_in_not_removable");
 
+        // DEC-148 rule 2 — the person paid for this class out of their own pocket, through a provider. That
+        // is a fact of theirs, like their own word above; deleting the part would strand the money on an
+        // order for a participation that no longer exists. A mistake is retracted as an absence instead.
+        if (part.OwnPaymentSettledAt.HasValue)
+            throw new InvalidOperationException("act.paid_walk_in_not_removable");
+
         _parts.Remove(part);
         _domainEvents.Add(new WalkInPartRemoved(Id, subject, removedBy, DateTimeOffset.UtcNow));
+    }
+
+    /// <summary>
+    /// DEC-148 rule 2 — an order minted for exactly this walk-in was settled by a provider. Stamps the part;
+    /// whether that wakes it is decided at read time by <see cref="IsUncorroboratedHostMarkedWalkIn"/>, which
+    /// also asks for the conductor's Present mark standing at the seal — so the order of the two facts does
+    /// not matter, and a payment landing before, during or after the close all end in the same state.
+    ///
+    /// <para>Not conduct: no actor, and no status gate. The money lands when the provider says so, which may
+    /// be after the seal (owner: «Занятие может быть оплачено и по окончанию, и по закрытию»). Raises no
+    /// <see cref="TrustEdgeEligibilityRaised"/> (rule 4): a woken walk-in's edges become OFFERABLE, and still
+    /// need a person's signal. Idempotent: the first settlement's instant is kept.</para>
+    /// </summary>
+    public void RecordOwnPaymentSettled(TrustSubjectRef subject, DateTimeOffset settledAt)
+    {
+        var part = _parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == subject)
+            ?? throw new InvalidOperationException("act.no_expected_part_for_subject");
+
+        if (part.CommitKind != CommitKind.WalkIn)
+            throw new InvalidOperationException("act.own_payment_only_for_walk_in");
+
+        part.RecordOwnPaymentSettled(settledAt);
     }
 
     // Contract non-fulfilment fact — a missing part is not a mystery failure (blueprint §2). A matching
@@ -907,7 +935,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     //
     // This costs an honest pair nothing they would notice — a host who marks their roster corroborates
     // every student at once — and it removes the two-account farm entirely.
-    private static bool IsDormant(ParticipantPart signaller, ParticipantPart subject)
+    private bool IsDormant(ParticipantPart signaller, ParticipantPart subject)
         => (signaller.Evidence == PresenceEvidence.SelfAttested && subject.Evidence == PresenceEvidence.SelfAttested)
            || IsUncorroboratedHostMarkedWalkIn(signaller)
            || IsUncorroboratedHostMarkedWalkIn(subject);
@@ -918,8 +946,22 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     // there, which is why one host-mark corroborates a booked student but not a walk-in. So a host-marked
     // walk-in stays dormant until the walk-in themselves corroborates it (ConfirmOwnPresence → Corroborated),
     // which is the only thing that tells a real walk-in apart from one a host fabricated to farm trust.
-    private static bool IsUncorroboratedHostMarkedWalkIn(ParticipantPart part)
-        => part.CommitKind == CommitKind.WalkIn && part.Evidence == PresenceEvidence.HostMarked;
+    //
+    // DEC-148 rule 2 — the second way out: the walk-in's own provider-settled payment for this class, together
+    // with the conductor's Present mark standing when the occurrence sealed. Both halves, never one: payment
+    // alone is intent, and the mark alone is the very word this rule distrusts. A sealed part is not edited
+    // afterwards by the conductor (EnsureOpen), so a HostMarked Present part on a Sealed occurrence IS the
+    // mark as it stood at the close. Present is asked explicitly: HostMarked is also the evidence of a walk-in
+    // the conductor ruled absent, and paying does not make an absence a presence.
+    private bool IsUncorroboratedHostMarkedWalkIn(ParticipantPart part)
+        => part.CommitKind == CommitKind.WalkIn
+           && part.Evidence == PresenceEvidence.HostMarked
+           && !IsWokenByOwnPayment(part);
+
+    private bool IsWokenByOwnPayment(ParticipantPart part)
+        => part.OwnPaymentSettledAt.HasValue
+           && part.Fulfilment == PartFulfilment.Present
+           && Status == OccurrenceStatus.Sealed;
 
     // Single source of truth for the reflection window: sealed and within ReflectionWindow of SealedAt.
     // #3089 — anchored on when the CLASS ENDED, not on when the act was settled.

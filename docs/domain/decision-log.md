@@ -7503,8 +7503,9 @@ broken one (#4788).
 ## DEC-148
 - Title: Two ways a walk-in stops sleeping — the person's own code at the moment they are added, or their
   own settled payment together with the conductor's Present mark at the close; payment alone never
-- Status: **Proposed — awaiting owner ratification.** Rule 1 is implemented by #6362's phone-add PR; rule 2
-  by its payment PR. The rulings are the owner's (2026-09-26); the shape is the implementer's.
+- Status: **Proposed — awaiting owner ratification.** Rule 1 is implemented by #6362's phone-add PR (#6374);
+  rule 2 in two parts — the domain rule and its settlement consumers first, then the payment step that mints a
+  walk-in's order. The rulings are the owner's (2026-09-26); the shape is the implementer's.
 - Priority: P1
 - Owner: Danylo (rulings 2026-09-26 on #6362: «Да, отп вполне хорошо»; «Только при условии что учитель
   при закрытии занятия указал присутствие»); design by `flowos-domain-designer`
@@ -7540,7 +7541,10 @@ broken one (#4788).
   already possible through bookings. Revisit when a lease makes the teacher the payee (DEC-098 follow-up).
 - Consequences: rule 1 — a new `PhoneOtpPurpose.ConductorAddsParticipant` (string-persisted, so no
   ordinal risk), a per-teacher and per-number send limit in its own partition, and no sign-in on confirm.
-  Rule 2 — a nullable column on `occurrence_parts` and a deterministic walk-in order reference.
+  Rule 2 — a nullable `own_payment_settled_at` column on `occurrence_parts`; a deterministic walk-in order
+  reference, `walk-in-<slot:N>-<actor:N>` (`WalkInPaymentOrderId`), deliberately outside the unattempted-order
+  sweep, since an unpaid walk-in order stays owed; `IOutboxEventHandler`s on `PaymentCompleted`,
+  `MonobankPaymentCompleted` and `PosChargeCompleted` only; `act.paid_walk_in_not_removable`.
 - Impacted Docs: `invariants.md` (Attendance), `docs/ui/components/EventDetail/spec.md` (#6370),
   `trust-mechanism-spec.md` (dormancy) with rule 2.
 - Next Action: owner ratifies; the phone-add PR ships rule 1; the payment PR ships rule 2.

@@ -2532,6 +2532,31 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
     }
 
+    // DEC-148 rule 2 — a walk-in whose own provider payment settled is not removable either
+    // (act.paid_walk_in_not_removable). Same control: an unpaid walk-in alongside keeps its key.
+    [Fact]
+    public void ConductSheet_PaidWalkIn_IsNotRemovable_WhileAnUnpaidOneStillIs()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Оксана Лисенко",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
+                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, OwnPaymentSettled: true),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Богдан Лисак",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
+                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
+        Assert.Equal(2, cut.FindAll(".ev-roster-badge--walkin").Count);
+        Assert.Single(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
+    }
+
     // The host's own row is laid with a NULL ActorId, so a row-derived exclusion set cannot see them —
     // and a host who is also a client of their own studio would find themselves in their own picker,
     // where the aggregate refuses the tap (act.subject_already_holds_role).

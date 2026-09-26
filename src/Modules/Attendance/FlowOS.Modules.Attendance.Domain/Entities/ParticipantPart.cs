@@ -35,6 +35,18 @@ public sealed class ParticipantPart
     public DateTimeOffset? SelfAttestedAt { get; private set; }
 
     /// <summary>
+    /// DEC-148 rule 2 — WHEN an order minted for exactly this walk-in was settled by a provider (online or
+    /// POS), null if it never was. Never the desk/cash marker: that is the conductor's word, and the
+    /// conductor is the one whose word a walk-in's dormancy distrusts.
+    ///
+    /// <para>Deliberately NOT a <see cref="PresenceEvidence"/> value, and it does not feed
+    /// <see cref="Evidence"/>: paying is evidence of intent to be there, not of being there. It wakes a
+    /// dormant walk-in only together with the conductor's Present mark standing at the seal
+    /// (<c>ActOccurrence.IsUncorroboratedHostMarkedWalkIn</c>). One-way: a later refund does not clear it.</para>
+    /// </summary>
+    public DateTimeOffset? OwnPaymentSettledAt { get; private set; }
+
+    /// <summary>
     /// #3088 — derived, never stored: who stands behind this part. See <see cref="PresenceEvidence"/>.
     /// A Pending part has said nothing yet, so it is <see cref="PresenceEvidence.None"/> regardless of
     /// self-attestation — a person cannot corroborate a fact nobody has asserted.
@@ -162,6 +174,10 @@ public sealed class ParticipantPart
     internal void ReassignSubjectOnMerge(TrustSubjectRef newSubject) => Subject = newSubject;
 
     internal void ReassignRecordedByOnMerge(TrustSubjectRef newRecordedBy) => RecordedBy = newRecordedBy;
+
+    // DEC-148 rule 2 — the first settlement wins: a second payment on the same order, or a redelivered
+    // event, must not move the instant the walk-in's own money first landed.
+    internal void RecordOwnPaymentSettled(DateTimeOffset settledAt) => OwnPaymentSettledAt ??= settledAt;
 
     // Host arbitration (#3088). Records the host as the recorder — they are now the one asserting it —
     // while LEAVING SelfAttestedAt intact: the participant did say something, and a host disagreeing with

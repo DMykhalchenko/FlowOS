@@ -310,6 +310,10 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("occurrence_id");
 
+                    b.Property<DateTimeOffset?>("OwnPaymentSettledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("own_payment_settled_at");
+
                     b.Property<Guid>("RecordedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("recorded_by");

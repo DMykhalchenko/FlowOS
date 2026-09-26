@@ -6,7 +6,8 @@
   "subjects": [
     "Booking",
     "MembershipPurchase",
-    "Shop"
+    "Shop",
+    "WalkIn"
   ],
   "cells": [
     {
@@ -24,6 +25,12 @@
     {
       "event": "LiqPayPaymentSettledAfterFailure",
       "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "5886"
+    },
+    {
+      "event": "LiqPayPaymentSettledAfterFailure",
+      "subject": "WalkIn",
       "status": "justifiedAbsence",
       "issue": "5886"
     },
@@ -46,6 +53,12 @@
       "consumer": "MonobankPaymentCompletedOnVoidedOrderHandler"
     },
     {
+      "event": "MonobankPaymentCompleted",
+      "subject": "WalkIn",
+      "status": "consumer",
+      "consumer": "WalkInOwnPaymentOnMonobankPaymentCompletedHandler"
+    },
+    {
       "event": "MonobankPaymentFailed",
       "subject": "Booking",
       "status": "justifiedAbsence"
@@ -63,6 +76,12 @@
       "issue": "6088"
     },
     {
+      "event": "MonobankPaymentFailed",
+      "subject": "WalkIn",
+      "status": "justifiedAbsence",
+      "issue": "6362"
+    },
+    {
       "event": "MonobankPaymentSettledAfterFailure",
       "subject": "Booking",
       "status": "justifiedAbsence",
@@ -77,6 +96,12 @@
     {
       "event": "MonobankPaymentSettledAfterFailure",
       "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "5060"
+    },
+    {
+      "event": "MonobankPaymentSettledAfterFailure",
+      "subject": "WalkIn",
       "status": "justifiedAbsence",
       "issue": "5060"
     },
@@ -99,6 +124,12 @@
       "issue": "6088"
     },
     {
+      "event": "PaymentAbandonmentLapsed",
+      "subject": "WalkIn",
+      "status": "justifiedAbsence",
+      "issue": "6362"
+    },
+    {
       "event": "PaymentAccepted",
       "subject": "Booking",
       "status": "orderLevelConsumer",
@@ -113,6 +144,12 @@
     {
       "event": "PaymentAccepted",
       "subject": "Shop",
+      "status": "orderLevelConsumer",
+      "consumer": "PaymentAcceptedOnVoidedOrderHandler"
+    },
+    {
+      "event": "PaymentAccepted",
+      "subject": "WalkIn",
       "status": "orderLevelConsumer",
       "consumer": "PaymentAcceptedOnVoidedOrderHandler"
     },
@@ -135,6 +172,12 @@
       "consumer": "PaymentCompletedOnVoidedOrderHandler"
     },
     {
+      "event": "PaymentCompleted",
+      "subject": "WalkIn",
+      "status": "consumer",
+      "consumer": "WalkInOwnPaymentOnPaymentCompletedHandler"
+    },
+    {
       "event": "PaymentExpired",
       "subject": "Booking",
       "status": "consumer",
@@ -151,6 +194,12 @@
       "subject": "Shop",
       "status": "justifiedAbsence",
       "issue": "6088"
+    },
+    {
+      "event": "PaymentExpired",
+      "subject": "WalkIn",
+      "status": "justifiedAbsence",
+      "issue": "6362"
     },
     {
       "event": "PaymentFailed",
@@ -170,6 +219,12 @@
       "issue": "6088"
     },
     {
+      "event": "PaymentFailed",
+      "subject": "WalkIn",
+      "status": "justifiedAbsence",
+      "issue": "6362"
+    },
+    {
       "event": "PaymentRefundConfirmed",
       "subject": "Booking",
       "status": "justifiedAbsence"
@@ -182,6 +237,11 @@
     {
       "event": "PaymentRefundConfirmed",
       "subject": "Shop",
+      "status": "justifiedAbsence"
+    },
+    {
+      "event": "PaymentRefundConfirmed",
+      "subject": "WalkIn",
       "status": "justifiedAbsence"
     },
     {
@@ -199,6 +259,12 @@
     {
       "event": "PaymentRefundOwed",
       "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
+      "event": "PaymentRefundOwed",
+      "subject": "WalkIn",
       "status": "justifiedAbsence",
       "issue": "3913"
     },
@@ -221,6 +287,12 @@
       "issue": "3913"
     },
     {
+      "event": "PaymentRefundRejected",
+      "subject": "WalkIn",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
       "event": "PaymentRefunded",
       "subject": "Booking",
       "status": "justifiedAbsence",
@@ -239,6 +311,12 @@
       "issue": "3913"
     },
     {
+      "event": "PaymentRefunded",
+      "subject": "WalkIn",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
       "event": "PaymentRefundedManually",
       "subject": "Booking",
       "status": "justifiedAbsence",
@@ -253,6 +331,12 @@
     {
       "event": "PaymentRefundedManually",
       "subject": "Shop",
+      "status": "justifiedAbsence",
+      "issue": "3913"
+    },
+    {
+      "event": "PaymentRefundedManually",
+      "subject": "WalkIn",
       "status": "justifiedAbsence",
       "issue": "3913"
     },
@@ -275,6 +359,12 @@
       "consumer": "PosChargeCompletedOnVoidedOrderHandler"
     },
     {
+      "event": "PosChargeCompleted",
+      "subject": "WalkIn",
+      "status": "consumer",
+      "consumer": "WalkInOwnPaymentOnPosChargeCompletedHandler"
+    },
+    {
       "event": "PosChargeFailed",
       "subject": "Booking",
       "status": "justifiedAbsence"
@@ -290,6 +380,12 @@
       "subject": "Shop",
       "status": "justifiedAbsence",
       "issue": "6088"
+    },
+    {
+      "event": "PosChargeFailed",
+      "subject": "WalkIn",
+      "status": "justifiedAbsence",
+      "issue": "6362"
     }
   ]
 }

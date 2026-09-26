@@ -383,7 +383,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                     + "(missing or erased). Shown as an unnamed walk-in; the host can still remove it.",
                     slotId, actorId);
 
-            rows.Add(new RosterRowDto(ActRole.Student, actorId, displayName, part.Fulfilment, part.CommitKind, part.SelfAttested));
+            rows.Add(new RosterRowDto(ActRole.Student, actorId, displayName, part.Fulfilment, part.CommitKind, part.SelfAttested, part.OwnPaymentSettled));
         }
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
@@ -720,9 +720,12 @@ public sealed record RosterRowDto(
     string DisplayName,
     PartFulfilment Fulfilment,
     CommitKind CommitKind = CommitKind.Booked,
-    bool SelfAttested = false)
+    bool SelfAttested = false,
+    bool OwnPaymentSettled = false)
 {
-    public bool IsRemovableWalkIn => CommitKind == CommitKind.WalkIn && !SelfAttested;
+    // DEC-148 rule 2 — a walk-in who paid through a provider is a fact of theirs too
+    // (act.paid_walk_in_not_removable); the surface must not offer a key the aggregate refuses.
+    public bool IsRemovableWalkIn => CommitKind == CommitKind.WalkIn && !SelfAttested && !OwnPaymentSettled;
 }
 
 // A person the host may add as a walk-in. Carries the ACTOR id, not the client id: the roster records a
