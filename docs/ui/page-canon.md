@@ -185,6 +185,13 @@ The feed's search is a **client-side filter over a loaded window** (`FeedPage.Vi
 
 Thirteen more cells is a real crowding problem, and it is **not a gate**. Fold all thirteen, live with the ring, then optimize **with evidence**. Do not re-open this as a blocker before the folds; do not pre-solve it with speculative grouping.
 
+**The evidence arrived (#6263, owner 2026-09-25):** client feedback — Host and Teacher each resolved 19 cells. The cells had been created one per retired `/admin/*` screen, so a screen's sub-views became sibling cells, and facet membership was read as *"who might have the data"*. Two rules now govern what the ring may hold:
+
+- **A — one cell per JOB of the facet.** A facet shows a cell only if that work is the facet's job, not merely because it could read the data. A Host provides space; it does not teach (so learning plans are a Teacher cell, not a Host one).
+- **B — a sub-view is a FILTER inside its parent cell, never a sibling cell.** A status or a catalogue of the same subject (issued memberships vs. plans, bookings vs. waitlist, classes vs. drafts) lives on the parent's plate as a sub-view axis — component-canon §6a-subview. A retired cell id keeps working as `?group=<parent>&view=<sub-view>`.
+
+The ring is ordered by **rank**, not by the ring's centre-out fan-out, in the workspace grid (#6264).
+
 ### Practitioner orphan-route resolutions (#2311 audit → #2315 canon decision)
 
 Five practitioner routes were found reachable only by typed URL (zero inbound links from any nav/shell/ring), plus `/practitioner/payments` as a named canon violation. Ratified resolutions (spec-first per this section; each links a follow-up implementation issue — all six are shipped: `schedule`/`calendar`/`spaces`/`trust`/`media-library`/`collaborations*`/`payments`):

@@ -25,8 +25,14 @@ The pinned plate between the ring and the list — **present in every cell and s
 | `HasTimelineAxis` | `bool` | `false` | Whether the active cell carries the period picker — since #6198, `FeedDayMarkerRule.HasTimelineAxis(role) \|\| role is Discover or Favorites`. `false` → empty plate. |
 | `UnreadCount` | `int?` | `null` | The active cell's unread count — the same number its ring badge shows (#6257). `> 0` → the «Прочитати все» action renders; anything else → it does not. |
 | `OnMarkAllRead` | `EventCallback` | — | Marks read every unread notification counted on the active cell (#6257). |
+| `SubViews` | `IReadOnlyList<FeedSubView>` | empty | The active cell's sub-views, default first (component-canon §6a-subview, #6267). Empty → the plate behaves exactly as before. |
+| `ActiveSubView` / `OnSubViewChanged` | `string?` | `null` → the first | The active sub-view's id — the `&view=` URL value. |
+
+`HasTimelineAxis` is supplied **for the active sub-view** when the cell has sub-views, not for the cell (§6a-subview).
 
 ## Behaviour (§6a)
+
+- **Sub-view axis (#6263 Principle B, spec-first #6267 — component-canon §6a-subview is the authority).** On a cell with `SubViews`, the plate's centre is the sub-view `FlowSegmented` (`aria-label` = the cell's own name, e.g. «Абонементи»), and the period scope collapses into a **44px period key** at the left end (`calendar`, Medium tier; accessible name «Період: <active>», `aria-expanded`). The key opens the period segmented **in the same centre slot**; choosing a period closes it back to the sub-view axis. A timeless active sub-view renders **no key**. «Прочитати все» is unchanged, right end, whole-cell count. Plate height unchanged (48px).
 
 - **«Прочитати все» (#6257, owner ruling 2026-09-25).** A cell's count is unread notifications ([`FlowFeedGroupBar`](../FlowFeedGroupBar/spec.md) → *A count is UNREAD*), and every cell that has one gets the bell page's «mark all read» (`NotificationsPage`, #4760). It lives on this plate because the plate is the one surface that belongs to the ACTIVE cell and is always there: a 44px square icon button (`check`, Medium tier) at the plate's **right end**, absolutely positioned so the centred period scope never moves. It renders **only while `UnreadCount > 0`** — its disappearance is the confirmation, exactly #4760's rule for the bell page's button; a control that stayed lit after it worked would report that nothing happened. `aria-label` and `title` carry «Позначити все прочитаним»; there is no hover-only meaning (the icon is the whole affordance, and it is present only when there is something to read). Measured fit at 390px: the three 76px segments centred span 81–309px, the button 334–378px. On a cell with no period scope it is the plate's only content, at the same place.
 
@@ -40,7 +46,7 @@ The pinned plate between the ring and the list — **present in every cell and s
 
 ## Composition
 
-- **Composes:** `FlowSegmented` (the period scope). Nothing else since #6172.
+- **Composes:** `FlowSegmented` (the period scope, and — on a cell with sub-views — the sub-view axis, #6267), `FlowIcon` (the period key, «Прочитати все»).
 - **Composed by:** `FeedPage` (between the ring and the list, hoisted above the master-detail split, #3299).
 
 ## Discrepancies / backlog
