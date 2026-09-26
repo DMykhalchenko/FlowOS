@@ -27,6 +27,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();
         services.AddScoped<IEdgeRepository, EfEdgeRepository>();
         services.AddScoped<ITeacherClientRepository, EfTeacherClientRepository>();
+        services.AddScoped<ISessionInterestRequestRepository, EfSessionInterestRequestRepository>();
 
         services.AddScoped<ProvisionStudentProfileHandler>();
         services.AddScoped<ActivateStudentFacetHandler>();
@@ -53,6 +54,14 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<AppendTeacherClientActHandler>();
         services.AddScoped<SetTeacherClientVisibilityHandler>();
         services.AddScoped<GetClientRelationshipsForTeacherHandler>();
+        // #6232 — session-interest requests. RequestSessionInterestHandler also needs IPractitionerExistenceProbe,
+        // which the Practitioner module registers; the Web host composes the two.
+        services.AddScoped<RequestSessionInterestHandler>();
+        services.AddScoped<AcknowledgeSessionInterestHandler>();
+        services.AddScoped<DeclineSessionInterestHandler>();
+        services.AddScoped<WithdrawSessionInterestHandler>();
+        services.AddScoped<GetPractitionerOpenInterestRequestsHandler>();
+        services.AddScoped<GetStudentInterestRequestsHandler>();
 
         services.AddScoped<IEmptinessProbe, StudentProfileEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, FollowEdgeEmptinessProbe>();
@@ -60,6 +69,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, TeacherStudentEdgeEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherClientActEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherClientProfileEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, SessionInterestRequestEmptinessProbe>();
 
         return services;
     }

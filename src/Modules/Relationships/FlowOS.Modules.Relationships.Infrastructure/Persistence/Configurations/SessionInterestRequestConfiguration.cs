@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Configurations;
+
+internal sealed class SessionInterestRequestConfiguration : IEntityTypeConfiguration<SessionInterestRequest>
+{
+    // Named so EfSessionInterestRequestRepository can recognise ITS violation and no other (INV-REL-008).
+    internal const string OpenWindowUniqueIndex = "ux_session_interest_requests_open_window";
+
+    public void Configure(EntityTypeBuilder<SessionInterestRequest> b)
+    {
+        b.ToTable("session_interest_requests", "relationships");
+        b.HasKey(e => e.Id);
+
+        b.Property(e => e.Id)
+         .HasConversion(id => id.Value, raw => SessionInterestRequestId.From(raw))
+         .HasColumnName("id");
+
+        b.Property(e => e.StudentId)
+         .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+         .HasColumnName("student_actor_id");
+
+        b.Property(e => e.PractitionerId)
+         .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+         .HasColumnName("practitioner_actor_id");
+
+        b.Property(e => e.Window)
+         .HasConversion(w => w.StartsAt, raw => new RequestedWindow(raw))
+         .HasColumnName("window_starts_at");
+
+        b.Property(e => e.Note).HasMaxLength(SessionInterestRequest.MaxNoteLength).HasColumnName("note");
+        b.Property(e => e.StudioHintId).HasColumnName("studio_hint_id");
+
+        // A STRING, stated here so nobody has to infer it: the enum's numbers carry no storage meaning, and
+        // the partial index below filters on the literal.
+        b.Property(e => e.Status)
+         .HasConversion<string>()
+         .HasMaxLength(16)
+         .HasColumnName("status");
+
+        b.Property(e => e.RequestedAtUtc).HasColumnName("requested_at");
+        b.Property(e => e.ResolvedAtUtc).HasColumnName("resolved_at");
+
+        // INV-REL-008 — at most one OPEN request per (student, practitioner, window). Partial, so a withdrawn
+        // or declined request does not stop the student asking for the same time again.
+        b.HasIndex(nameof(SessionInterestRequest.StudentId), nameof(SessionInterestRequest.PractitionerId), nameof(SessionInterestRequest.Window))
+         .IsUnique()
+         .HasFilter($"status = '{nameof(RequestStatus.Open)}'")
+         .HasDatabaseName(OpenWindowUniqueIndex);
+
+        b.HasIndex(nameof(SessionInterestRequest.PractitionerId), nameof(SessionInterestRequest.Status))
+         .HasDatabaseName("ix_session_interest_requests_practitioner_status");
+
+        b.Ignore(e => e.ActorId);
+        b.Ignore(e => e.DomainEvents);
+    }
+}

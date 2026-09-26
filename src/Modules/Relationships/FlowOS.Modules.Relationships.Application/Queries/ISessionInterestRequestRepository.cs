@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Relationships.Application.Queries;
+
+// TRC-INTEREST-001 (#6232). Every read is scoped to an actor — the student who sent a request or the
+// practitioner it is addressed to — which is the platform-scoped equivalent of tenant isolation.
+public interface ISessionInterestRequestRepository
+{
+    Task<SessionInterestRequest?> FindAsync(SessionInterestRequestId id, CancellationToken cancellationToken);
+
+    // INV-REL-008 — the application half of the dedup rule; the partial unique index is the other half.
+    Task<bool> HasOpenForWindowAsync(
+        PlatformActorId student, PlatformActorId practitioner, RequestedWindow window, CancellationToken cancellationToken);
+
+    // INV-REL-010.
+    Task<int> CountOpenAsync(PlatformActorId student, PlatformActorId practitioner, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<SessionInterestRequest>> GetOpenForPractitionerAsync(PlatformActorId practitioner, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SessionInterestRequest>> GetForStudentAsync(PlatformActorId student, CancellationToken cancellationToken);
+
+    Task AddAsync(SessionInterestRequest request, CancellationToken cancellationToken);
+
+    // Raises relationships.duplicate_interest_request when the dedup index refuses the write (a lost race).
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
