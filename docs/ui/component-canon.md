@@ -220,6 +220,37 @@ is invisible on the majority of sessions by construction. A tap-to-reveal "?" af
 also rejected here — it is a second control competing with the row's own tap target, which
 is exactly the duplication §6b's nested-create-menu retirement (#3304) argued against.
 
+**Where a hint goes when it leaves the row (#6271, epic #6263, owner ruling 2026-09-26).** The owner's
+goal for the practitioner surfaces is less always-visible text. The two tiers above are unchanged, and no third
+mechanism is added: still no tooltip, no "?" key, no long-press. What changes is the rule for **which**
+rows keep a `Detail` line. A hint leaves a row by the first rung of this ladder that applies:
+
+1. **Delete it** when it restates the title (a tautology is not a hint: «Додати товар» / «Додати товар до
+   магазину»). This is the exemption above, applied rather than newly granted.
+2. **Retitle, then delete** when the hint carries one fact the title can absorb **within one line at
+   390px** (AssistRow truncates its title to one line): «Записати отриманий платіж», not «Записати платіж» +
+   «Зафіксувати платіж, який уже отримано».
+3. **Move it to the destination** when the fact matters at the moment of acting, not at the moment of
+   choosing: the form head (§4a) or the detail sheet (§6b) that the row already opens. «Вручну», the paste
+   sources of the schedule import, and «you are this class's teacher» belong there. The row keeps its title.
+   The tap the operator already takes is where they read it. This amends tier 1's "mandatory" for these rows
+   only: a moved hint is not a hint gap.
+4. **Keep it on the row** only when choosing the row needs it, and neither a retitle nor the destination can
+   carry it: an audience scope («Надіслати повідомлення всім у списку»), an offer to someone else
+   («Запропонувати практикові час у залі»), or a filter state that explains an empty cell.
+
+**What is never secondary text:** status words, count badges, empty-state messages (§4: an empty state is
+STATE, not help) and FlowCard data tiers (#5938's territory: channels, lines, constant eyebrows).
+
+**Assist eyebrows** (`FeedAssist.Ctx.*`) that repeat the context («Почати», «Команда», «Зв’язки») are deleted
+under §4's "no obvious section eyebrows" clause. «Pro» stays, because it marks a tier, and that is state.
+
+**A `title=` that carries information nothing else shows is a defect** under §1a: it is invisible on touch,
+and to a screen reader when it sits on an `aria-hidden` node. It is not a way to move text off the row.
+
+The per-row verdicts for the workspace and its feed cells are in `pages/me/feed/spec.md` → *Secondary text
+(#6271)*. #6272 applies them.
+
 **No "link to docs."** FlowOS ships no in-app-linkable documentation surface today; a
 doc-link mechanism is deferred, not decided against — tracked as a follow-up, not invented
 here.
