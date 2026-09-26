@@ -488,15 +488,15 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     ///
     /// <para>Stamping SelfAttestedAt on the walk-in's own Present part flips its <see cref="PresenceEvidence"/>
     /// from HostMarked to Corroborated (RecordedBy is kept), which is the one and only thing that wakes the
-    /// dormant reflection edges — <see cref="PendingReflectionEdgesFor"/> now surfaces them. It deliberately
-    /// does NOT re-raise <see cref="TrustEdgeEligibilityRaised"/>: unlike a Timeout part raised by
-    /// <see cref="SelfAttestAfterSeal"/>, this part was already Present at seal, so <see cref="Seal"/> ×
-    /// <see cref="EmitEdgeEligibilities"/> already emitted its eligibility edges — re-raising here would
-    /// double them. Owner ruling (Danylo 2026-07-22): yes, a post-seal walk-in corroboration path should
-    /// exist, within the reflection window. Outside it, a walk-in who never confirmed stays dormant —
+    /// dormant reflection edges — <see cref="PendingReflectionEdgesFor"/> now surfaces them. It also raises
+    /// the walk-in's own <see cref="TrustEdgeEligibilityRaised"/> edges: since #6366 the seal withholds them
+    /// from a sleeping walk-in (the host who marked them is the one the Host edge credits), so this is the
+    /// first time they are offered — read from <see cref="PendingLedgerEdges"/>, so an edge already composed
+    /// is never raised twice. Owner ruling (Danylo 2026-07-22): yes, a post-seal walk-in corroboration path
+    /// should exist, within the reflection window. Outside it, a walk-in who never confirmed stays dormant —
     /// fail-safe: no fabricated trust, only an under-credited real walk-in.</para>
     /// </summary>
-    public void CorroborateWalkInAfterSeal(TrustSubjectRef subject, DateTimeOffset now)
+    public void CorroborateWalkInAfterSeal(TrustSubjectRef subject, IPresenceProof proof, DateTimeOffset now)
     {
         if (Status != OccurrenceStatus.Sealed)
             throw new InvalidOperationException("act.occurrence_not_sealed");
@@ -513,6 +513,11 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
         part.SelfAttestPresent(now); // HostMarked → Corroborated: keeps RecordedBy, adds SelfAttestedAt
         _domainEvents.Add(new ParticipantMarkedPresent(Id, part.Role, subject, part.CommitKind, now));
+
+        // #6366 — the seal withheld this walk-in's ledger edges while they slept; they wake with the walk-in.
+        // Only this subject's own edges, and only those not already composed, so nothing is raised twice.
+        foreach (var edge in PendingLedgerEdges(proof).Where(e => e.From == subject))
+            _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, edge.From, edge.To, edge.EdgeKind));
     }
 
     // #3155 — raise the trust edges a post-seal presence change makes eligible.
@@ -537,7 +542,10 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
         var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
         var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
-        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue).ToList();
+        var presentStudents = _parts
+            .Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue)
+            .Where(p => !IsUncorroboratedHostMarkedWalkIn(p))
+            .ToList();
 
         switch (node.Role)
         {
@@ -861,7 +869,10 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     {
         bool IsEligible(ParticipantPart p) => p.Fulfilment == PartFulfilment.Present && p.Subject is { IsPlatformRooted: true };
 
-        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && IsEligible(p)).ToList();
+        // #6366 — a walk-in only the host attested is asleep for the LEDGER as well as for reflections: the
+        // host who marked them is the one the Host edge credits. Deferred, not dropped — once the walk-in
+        // wakes, the edge surfaces here again and PendingLedgerEdges/ReconcileLedgerEligibilities settle it.
+        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && IsEligible(p) && !IsUncorroboratedHostMarkedWalkIn(p)).ToList();
         var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && IsEligible(p));
         var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && IsEligible(p));
 

@@ -80,25 +80,34 @@ public sealed class JoinBySelfAttestHandler
 
 // #4068 (follow-up to #3256) — the closing form's third presence-unsettled case: «I was there», waking a
 // dormant host-marked-walk-in trust edge after seal. Subject is the acting participant's own actor, exactly
-// as the two commands above. No presence proof — CorroborateWalkInAfterSeal raises no new eligibility (the
-// part was already Present at seal; see its own doc comment).
+// as the two commands above. #6366 — waking also releases the walk-in's ledger edges the seal withheld, so
+// this carries the presence proof and returns them like the two handlers above.
 public sealed record CorroborateWalkInAfterSealCommand(TenantId TenantId, ActOccurrenceId OccurrenceId, TrustSubjectRef Subject);
+
+public sealed record CorroborateWalkInAfterSealResult(IReadOnlyList<TrustEdgeEligibilityRaised> RaisedEligibilities);
 
 public sealed class CorroborateWalkInAfterSealHandler
 {
     private readonly IActOccurrenceRepository _repository;
+    private readonly IPresenceProof _presenceProof;
 
-    public CorroborateWalkInAfterSealHandler(IActOccurrenceRepository repository)
+    public CorroborateWalkInAfterSealHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof)
     {
         _repository = repository;
+        _presenceProof = presenceProof;
     }
 
-    public async Task HandleAsync(CorroborateWalkInAfterSealCommand command, CancellationToken cancellationToken)
+    public async Task<CorroborateWalkInAfterSealResult> HandleAsync(CorroborateWalkInAfterSealCommand command, CancellationToken cancellationToken)
     {
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.CorroborateWalkInAfterSeal(command.Subject, DateTimeOffset.UtcNow);
+        occurrence.CorroborateWalkInAfterSeal(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
+        var raisedEligibilities = occurrence.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
+        // #4385 — participant-initiated, composed into the ledger synchronously by its Web-layer caller.
+        occurrence.MarkLedgerEdgesComposed(raisedEligibilities);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return new CorroborateWalkInAfterSealResult(raisedEligibilities);
     }
 }

@@ -9,9 +9,9 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Attendance.Domain;
 
-// #6366 — what the seal offers the host's and the teacher's ledgers for a walk-in the host alone attested,
-// measured against a booked student in the same room. Every TrustEdgeEligibilityRaised becomes one
-// AttendanceConfirmed entry on the To-side ledger (TrustEligibilityLedgerComposer).
+// #6366 — a walk-in only the host attested is asleep for the host's and the teacher's LEDGERS as well as for
+// reflections (owner, 2026-09-27: the +1 is not intended). Deferred until the walk-in wakes, never dropped.
+// Every TrustEdgeEligibilityRaised becomes one AttendanceConfirmed entry on the To-side ledger.
 public sealed class ActOccurrenceWalkInLedgerEligibilityTests
 {
     private static readonly IPresenceProof Assembled = new AlwaysAssembled();
@@ -34,8 +34,14 @@ public sealed class ActOccurrenceWalkInLedgerEligibilityTests
         return occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
     }
 
+    private static void AssertBothLedgerEdgesFrom(IEnumerable<TrustEdgeEligibilityRaised> raised, TrustSubjectRef student, TrustSubjectRef host, TrustSubjectRef teacher)
+    {
+        Assert.Contains(raised, e => e.From == student && e.To == teacher && e.EdgeKind == ActRole.Teacher);
+        Assert.Contains(raised, e => e.From == student && e.To == host && e.EdgeKind == ActRole.Host);
+    }
+
     [Fact]
-    public void Seal_OffersLedgerEdges_ForAnUncorroboratedHostMarkedWalkIn()
+    public void Seal_WithholdsLedgerEdges_ForAnUncorroboratedHostMarkedWalkIn()
     {
         var (occ, host, teacher) = HostOpenedWithTeacher();
         var walkIn = ASubject();
@@ -43,35 +49,124 @@ public sealed class ActOccurrenceWalkInLedgerEligibilityTests
 
         var raised = RaisedAtSeal(occ, host);
 
-        Assert.Contains(raised, e => e.From == walkIn && e.To == teacher && e.EdgeKind == ActRole.Teacher);
-        Assert.Contains(raised, e => e.From == walkIn && e.To == host && e.EdgeKind == ActRole.Host);
+        Assert.DoesNotContain(raised, e => e.From == walkIn);
+        Assert.Contains(raised, e => e.From == teacher && e.To == host);
     }
 
     [Fact]
-    public void Seal_OffersTheSameLedgerEdges_ForABookedStudent()
+    public void Seal_OffersLedgerEdges_ForABookedStudent()
     {
         var (occ, host, teacher) = HostOpenedWithTeacher();
         var booked = ASubject();
         occ.ExpectPart(ActRole.Student, booked);
         occ.RecordStudentPresent(booked, host, CommitKind.Booked);
 
-        var raised = RaisedAtSeal(occ, host);
-
-        Assert.Contains(raised, e => e.From == booked && e.To == teacher && e.EdgeKind == ActRole.Teacher);
-        Assert.Contains(raised, e => e.From == booked && e.To == host && e.EdgeKind == ActRole.Host);
+        AssertBothLedgerEdgesFrom(RaisedAtSeal(occ, host), booked, host, teacher);
     }
 
-    // The contrast the issue is about: the same walk-in's REFLECTION edges sleep at the same moment.
     [Fact]
-    public void Seal_LeavesTheWalkInsReflectionEdgesDormant()
+    public void AWithheldWalkIn_StaysPending_ForDeferredSettlement()
+    {
+        var (occ, host, _) = HostOpenedWithTeacher();
+        var walkIn = ASubject();
+        occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
+        occ.Seal(host, Assembled);
+
+        Assert.DoesNotContain(occ.PendingLedgerEdges(Assembled), e => e.From == walkIn);
+        Assert.DoesNotContain(occ.ReconcileLedgerEligibilities(Assembled), e => e.From == walkIn);
+    }
+
+    [Fact]
+    public void Wake_ByTheWalkInsOwnConfirmationBeforeTheSeal_OffersTheirEdgesAtTheSeal()
+    {
+        var (occ, host, teacher) = HostOpenedWithTeacher();
+        var walkIn = ASubject();
+        occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
+        occ.ConfirmOwnPresence(walkIn, DateTimeOffset.UtcNow);
+
+        AssertBothLedgerEdgesFrom(RaisedAtSeal(occ, host), walkIn, host, teacher);
+    }
+
+    [Fact]
+    public void Wake_ByACodeConfirmedAtAdding_OffersTheirEdgesAtTheSeal()
+    {
+        var (occ, host, teacher) = HostOpenedWithTeacher();
+        var walkIn = ASubject();
+        occ.AttachConfirmedWalkIn(walkIn, host, DateTimeOffset.UtcNow);
+
+        AssertBothLedgerEdgesFrom(RaisedAtSeal(occ, host), walkIn, host, teacher);
+    }
+
+    [Fact]
+    public void Wake_ByOwnPaymentSettledBeforeTheSeal_OffersTheirEdgesAtTheSeal()
+    {
+        var (occ, host, teacher) = HostOpenedWithTeacher();
+        var walkIn = ASubject();
+        occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
+        occ.RecordOwnPaymentSettled(walkIn, DateTimeOffset.UtcNow);
+
+        AssertBothLedgerEdgesFrom(RaisedAtSeal(occ, host), walkIn, host, teacher);
+    }
+
+    // The settlement handler runs in the background, which may not compose into a ledger (inv 3). The edges
+    // wait as pending until the host's own sealed-roster reopen settles them — deferred, not dropped.
+    [Fact]
+    public void Wake_ByOwnPaymentSettledAfterTheSeal_LeavesTheirEdgesForDeferredSettlement()
     {
         var (occ, host, teacher) = HostOpenedWithTeacher();
         var walkIn = ASubject();
         occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
         occ.Seal(host, Assembled);
+        occ.ClearDomainEvents();
 
-        Assert.DoesNotContain(occ.PendingReflectionEdgesFor(teacher, DateTimeOffset.UtcNow), e => e.Subject == walkIn);
-        Assert.DoesNotContain(occ.PendingReflectionEdgesFor(host, DateTimeOffset.UtcNow), e => e.Subject == walkIn);
+        occ.RecordOwnPaymentSettled(walkIn, DateTimeOffset.UtcNow);
+
+        Assert.Empty(occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>());
+        AssertBothLedgerEdgesFrom(occ.ReconcileLedgerEligibilities(Assembled), walkIn, host, teacher);
+        Assert.Empty(occ.ReconcileLedgerEligibilities(Assembled));
+    }
+
+    [Fact]
+    public void Wake_ByCorroborationAfterTheSeal_OffersTheirEdgesOnce()
+    {
+        var (occ, host, teacher) = HostOpenedWithTeacher();
+        var walkIn = ASubject();
+        occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
+        occ.Seal(host, Assembled);
+        occ.ClearDomainEvents();
+
+        occ.CorroborateWalkInAfterSeal(walkIn, Assembled, occ.SealedAt!.Value);
+        var raised = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
+        occ.MarkLedgerEdgesComposed(raised);
+
+        AssertBothLedgerEdgesFrom(raised, walkIn, host, teacher);
+        Assert.Equal(2, raised.Count);
+        Assert.DoesNotContain(occ.ReconcileLedgerEligibilities(Assembled), e => e.From == walkIn);
+    }
+
+    // A host who timed out and confirms after the seal raises their incident edges — but not toward a walk-in
+    // who is still asleep.
+    [Fact]
+    public void AHostConfirmingAfterTheSeal_RaisesNoEdgeFromASleepingWalkIn()
+    {
+        var host = ASubject();
+        var teacher = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(TenantId.New(), SlotId.New(), host, DateTimeOffset.UtcNow, conductor: teacher);
+        occ.ExpectPart(ActRole.Teacher, teacher);
+        occ.RecordTeacherPresent(teacher, teacher);
+        var walkIn = ASubject();
+        var booked = ASubject();
+        occ.RecordStudentPresent(walkIn, teacher, CommitKind.WalkIn);
+        occ.ExpectPart(ActRole.Student, booked);
+        occ.RecordStudentPresent(booked, teacher, CommitKind.Booked);
+        occ.Seal(teacher, Assembled);
+        occ.ClearDomainEvents();
+
+        occ.SelfAttestAfterSeal(host, Assembled, occ.SealedAt!.Value);
+        var raised = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
+
+        Assert.DoesNotContain(raised, e => e.From == walkIn);
+        Assert.Contains(raised, e => e.From == booked && e.To == host);
     }
 
     private sealed class AlwaysAssembled : IPresenceProof
