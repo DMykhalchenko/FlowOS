@@ -23,7 +23,7 @@ public static class FoldedRoutes
     [
         new("/admin/crm", "/me/feed?group=clients", "#2540/#2613"),
         new("/admin/bookings", "/me/feed?group=bookings", "#2536"),
-        new("/admin/schedule", "/me/feed?group=slots", "#2473"),
+        new("/admin/schedule", "/me/feed?group=studio&view=all", "#2473/#6269"),
         new("/admin/memberships", "/me/feed?group=memberships", "#2473"),
         new("/admin/content", "/me/feed?group=content", "#2473"),
 

@@ -185,7 +185,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | redirect | → `/me/feed?group=studio&view=all` — the «Усі» sub-view of «Розклад» (#6269; was the «Заняття» cell, #2532). `?group=slots` still resolves through the permanent alias |
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
-| `/admin/schedule/import` | `Scheduling/ImportSchedulePage.razor` | `drill-in` | gate / auth — a §4a **form** (batch create), not a list: see `pages/admin/schedule/import/spec.md`. Entry point is an assist row in the «Заняття» feed cell. |
+| `/admin/schedule/import` | `Scheduling/ImportSchedulePage.razor` | `drill-in` | gate / auth — a §4a **form** (batch create), not a list: see `pages/admin/schedule/import/spec.md`. Entry point is an assist row in the «Чернетки»/«Усі» sub-views of the «Розклад» feed cell (#6269; the «Заняття» cell until then). |
 | `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | redirect | → `/me/feed?group=bookings` — **folded into the «Бронювання» cell (#2536, epic #2473)** |
 | `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | `drill-in` | gate / auth |
 | `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | redirect | → `/me/feed?group=waitlist` — **folded into the «Лист очікування» cell (#2517, epic #2473)** |
