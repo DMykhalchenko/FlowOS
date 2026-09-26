@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Leasing;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Feed;
 
@@ -17,11 +18,13 @@ internal sealed class LeasedHallsFeedSource
 {
     private readonly IHostLeaseClient _leases;
     private readonly TimeProvider _clock;
+    private readonly StudioTime _studioTime;
 
-    public LeasedHallsFeedSource(IHostLeaseClient leases, TimeProvider clock)
+    public LeasedHallsFeedSource(IHostLeaseClient leases, TimeProvider clock, StudioTime studioTime)
     {
         _leases = leases;
         _clock = clock;
+        _studioTime = studioTime;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken)
@@ -36,6 +39,6 @@ internal sealed class LeasedHallsFeedSource
         // hall may I create in, until when, at what rate) as much as the unanswered offers, and the row
         // they just declined must not vanish from under their hand. ATTENTION orders the cell instead —
         // see FeedPage's sort for this role.
-        return [.. leases.Select(l => (IEventFeedItem)new LeasedHallFeedItem(l, now))];
+        return [.. leases.Select(l => (IEventFeedItem)new LeasedHallFeedItem(l, now, _studioTime))];
     }
 }

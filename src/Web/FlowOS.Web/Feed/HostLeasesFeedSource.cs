@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Leasing;
 using FlowOS.Web.Profile;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Feed;
 
@@ -18,12 +19,14 @@ internal sealed class HostLeasesFeedSource
     private readonly IHostLeaseClient _leases;
     private readonly TimeProvider _clock;
     private readonly IPersonAvatarClient _personAvatar;
+    private readonly StudioTime _studioTime;
 
-    public HostLeasesFeedSource(IHostLeaseClient leases, TimeProvider clock, IPersonAvatarClient personAvatar)
+    public HostLeasesFeedSource(IHostLeaseClient leases, TimeProvider clock, IPersonAvatarClient personAvatar, StudioTime studioTime)
     {
         _leases = leases;
         _clock = clock;
         _personAvatar = personAvatar;
+        _studioTime = studioTime;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
@@ -39,7 +42,7 @@ internal sealed class HostLeasesFeedSource
         // again: expiry is a computed read (DEC-098), and two rows of one screen must not disagree about
         // whether the same instant has passed.
         return leases
-            .Select(l => (IEventFeedItem)new HostLeaseFeedItem(l, now, faces.GetValueOrDefault(l.GranteeActorId)))
+            .Select(l => (IEventFeedItem)new HostLeaseFeedItem(l, now, _studioTime, faces.GetValueOrDefault(l.GranteeActorId)))
             .ToList();
     }
 }

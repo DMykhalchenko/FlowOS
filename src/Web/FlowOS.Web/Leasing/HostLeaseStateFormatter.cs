@@ -44,8 +44,8 @@ internal static class HostLeaseStateFormatter
 
     // #6315 — the same window on the STUDIO's clock. `.LocalDateTime` above is the host process's zone,
     // UTC on every deployed container, so a window stored as Kyiv midnight (21:00Z the day before) reads
-    // one day early — the defect HostLeaseProposedNotificationHandler already names and avoids. The
-    // detail sheet renders this one; moving the feed rows onto it is the follow-up filed from #6315.
+    // one day early — the defect HostLeaseProposedNotificationHandler already names and avoids. #6327
+    // moves the feed rows (HostLeaseFeedItem/LeasedHallFeedItem) onto this same overload.
     public static string Window(HostLeaseDto lease, StudioTime studioTime) =>
         $"{Day(lease.EffectiveFromUtc, studioTime)} – {LastDay(lease, studioTime)}";
 

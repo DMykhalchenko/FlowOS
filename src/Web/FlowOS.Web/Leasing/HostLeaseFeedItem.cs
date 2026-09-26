@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Leasing;
 
@@ -11,7 +12,7 @@ namespace FlowOS.Web.Leasing;
 // end of it is the moment the lease "happens" — so HasTime is false, FlowCard renders no clock, and the
 // window is written into the detail line. What orders the cell instead is ATTENTION: an unanswered
 // proposal is the thing the studio has yet to see dealt with.
-public sealed record HostLeaseFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc, string? FaceRef = null) : IEventFeedItem
+public sealed record HostLeaseFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc, StudioTime StudioTime, string? FaceRef = null) : IEventFeedItem
 {
     public bool NeedsAttention => string.Equals(Lease.Status, "Proposed", StringComparison.Ordinal);
 
@@ -52,7 +53,7 @@ public sealed record HostLeaseFeedItem(HostLeaseDto Lease, DateTimeOffset NowUtc
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
     string? IEventFeedItem.Location =>
-        $"{HostLeaseStateFormatter.Scope(Lease)} · {HostLeaseStateFormatter.Window(Lease)} · {HostLeaseStateFormatter.Rate(Lease)}";
+        $"{HostLeaseStateFormatter.Scope(Lease)} · {HostLeaseStateFormatter.Window(Lease, StudioTime)} · {HostLeaseStateFormatter.Rate(Lease)}";
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
