@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -40,6 +41,12 @@ public interface IScheduleSlotRepository
     // Teacher «Актуальне» commitments (#2100): ALL non-cancelled slots led by the given instructor roster
     // entries in the range — past attended + future scheduled, not just the forward booking-open ones.
     Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+    // #6294 — the Teacher facet's «Бронювання»/«Черга»: every slot starting in [from, to], ANY status, that
+    // the actor OWNS (SlotOwner.Practitioner — venue-less and hoteling classes, DEC-119/DEC-094) or LEADS
+    // (one of their linked roster entries is the instructor). Cancelled included, unlike the method above:
+    // the cell shows every booking of the class, and a cancelled class's bookings are what the teacher is
+    // asked about. Cross-tenant by design — the owner/instructor match is the scope, never the tenant.
+    Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // Cross-tenant platform discovery: all BookingOpen slots in the window regardless of tenant.
     Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // All non-cancelled slots for the tenant in the given range (host day-view calendar).

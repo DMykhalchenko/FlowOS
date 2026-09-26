@@ -23,13 +23,18 @@ public sealed class BookingDetailTests : FlowOSTestContext
 {
     private static readonly Guid TenantGuid = Guid.NewGuid();
 
-    private IRenderedComponent<BookingDetail> RenderDetail(DateTimeOffset? classStartUtc, string status = nameof(BookingStatus.Confirmed))
+    private readonly FakeBookingAdminClient _client = new();
+
+    private IRenderedComponent<BookingDetail> RenderDetail(
+        DateTimeOffset? classStartUtc, string status = nameof(BookingStatus.Confirmed),
+        Guid? clientId = null, bool venueless = false, Guid? rowTenant = null)
     {
-        Services.AddScoped<IBookingAdminClient>(_ => new FakeBookingAdminClient());
+        Services.AddScoped<IBookingAdminClient>(_ => _client);
 
         var booking = new TenantBookingView(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Дарія Коваль", "Ранкова Hatha",
-            classStartUtc, status, DateTimeOffset.UtcNow.AddDays(-30));
+            Guid.NewGuid(), venueless ? null : clientId ?? Guid.NewGuid(), Guid.NewGuid(), "Дарія Коваль", "Ранкова Hatha",
+            classStartUtc, status, DateTimeOffset.UtcNow.AddDays(-30),
+            ClientActorId: venueless ? Guid.NewGuid() : null, TenantId: rowTenant);
 
         return Render<BookingDetail>(p => p
             .Add(c => c.Booking, booking)
@@ -82,14 +87,46 @@ public sealed class BookingDetailTests : FlowOSTestContext
         Assert.False(HasCancelKey());
     }
 
+    // #6294 Q2 — a venue-less booking has no studio: no cancel path and no studio window exist for it, so
+    // the key is ABSENT rather than offered against the caller's tenant. The control is the first test in
+    // this class (72h out, a studio booking, key present); this row differs from it only in having no studio.
+    [Fact]
+    public void VenuelessBooking_HasNoCancelKey_AndAsksNoStudioForAWindow()
+    {
+        RenderDetail(DateTimeOffset.UtcNow.AddHours(72), venueless: true);
+
+        Assert.False(HasCancelKey());
+        Assert.Empty(_client.WindowAskedFor);
+    }
+
+    // #6294 — a Teacher-facet row names its own studio, which may not be the caller's. The window (and the
+    // cancel) belong to THAT studio.
+    [Fact]
+    public void TeacherRow_AsksItsOwnStudioForTheWindow_NotTheCallersTenant()
+    {
+        var otherStudio = Guid.NewGuid();
+
+        RenderDetail(DateTimeOffset.UtcNow.AddHours(72), rowTenant: otherStudio);
+
+        Assert.True(HasCancelKey());
+        Assert.Equal([otherStudio], _client.WindowAskedFor.Distinct());
+    }
+
     private sealed class FakeBookingAdminClient : IBookingAdminClient
     {
+        public List<Guid> WindowAskedFor { get; } = [];
+
         // #5621 — the studio's own setting, asked asynchronously now (BookingDetail.OnParametersSetAsync
         // loads it once per render). Kept at 24h so this suite's existing boundary cases are unchanged.
         public Task<TimeSpan> GetCancellationWindowAsync(TenantId tenantId, CancellationToken cancellationToken)
-            => Task.FromResult(TimeSpan.FromHours(24));
+        {
+            WindowAskedFor.Add(tenantId.Value);
+            return Task.FromResult(TimeSpan.FromHours(24));
+        }
 
         public Task<IReadOnlyList<TenantBookingView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<FlowOS.Web.Booking.TenantBookingView>> GetForTeacherInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<BookingDto> CancelBookingWithReasonAsync(TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
             => throw new NotSupportedException();

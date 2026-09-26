@@ -68,6 +68,14 @@
 
     private bool IsCancelled => Booking.Status == nameof(BookingStatus.Cancelled);
 
+    // #6294 — the studio this booking belongs to, which is where it is cancelled and whose window applies.
+    // A Teacher-facet row names its own (it may be another studio than the caller's, or none at all); a row
+    // that names none but has a CRM client is a Host row of the caller's studio. A venue-less booking has
+    // neither, and «Скасувати» is ABSENT for it (owner ruling on #6294 Q2): no cancel path exists for a
+    // booking with no studio, and no studio window to check its deadline against — a follow-up, not a gap
+    // to paper over with the caller's tenant.
+    private Guid? BookingTenant => Booking.TenantId ?? (Booking.ClientId is null ? null : TenantId);
+
     // #4344 — the same window gate EventDetail applies, using the ClassStartUtc this sheet already renders
     // in its hero and the window this sheet's own client passes to CancelBookingCommand.
     //
@@ -77,13 +85,15 @@
     // below already renders its refusal legibly — which is why an unknown can be left to it here and could
     // not be left to it on the student surface, where the refusal costs a typed reason first.
     private bool CanCancel =>
-        !IsCancelled
+        BookingTenant.HasValue
+        && !IsCancelled
         && (Booking.ClassStartUtc is not { } start
             || DateTimeOffset.UtcNow < start - _cancellationWindow);
 
     protected override async Task OnParametersSetAsync()
     {
-        _cancellationWindow = await BookingClient.GetCancellationWindowAsync(new TenantId(TenantId), CancellationToken.None);
+        if (BookingTenant is { } tenant)
+            _cancellationWindow = await BookingClient.GetCancellationWindowAsync(new TenantId(tenant), CancellationToken.None);
 
         if (Booking.BookingId == _loadedId)
             return;
@@ -127,7 +137,7 @@
 
     private async Task CancelAsync()
     {
-        if (_busy || !CanCancel || string.IsNullOrWhiteSpace(_reasonCode))
+        if (_busy || !CanCancel || BookingTenant is not { } tenant || string.IsNullOrWhiteSpace(_reasonCode))
             return;
 
         _busy = true;
@@ -139,7 +149,7 @@
         {
             // Reason only. The class start and the window are resolved, not typed — see the header comment.
             await BookingClient.CancelBookingWithReasonAsync(
-                new TenantId(TenantId), Booking.BookingId, _reasonCode.Trim(), CancellationToken.None);
+                new TenantId(tenant), Booking.BookingId, _reasonCode.Trim(), CancellationToken.None);
             _busy = false;
             await OnCancelled.InvokeAsync();
             return;

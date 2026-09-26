@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -107,6 +108,17 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
                 s.Status != ScheduleSlotStatus.Cancelled &&
                 s.TimeRange.StartUtc >= from &&
                 s.TimeRange.StartUtc < to)
+            .OrderBy(s => s.TimeRange.StartUtc)
+            .ToList());
+
+    public Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(
+        PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<ScheduleSlot>>(
+            _store.Where(s =>
+                (s.Owner == SlotOwner.Practitioner(actorId)
+                    || (s.InstructorId.HasValue && instructorIds.Contains(s.InstructorId.Value))) &&
+                s.TimeRange.StartUtc >= from &&
+                s.TimeRange.StartUtc <= to)
             .OrderBy(s => s.TimeRange.StartUtc)
             .ToList());
 

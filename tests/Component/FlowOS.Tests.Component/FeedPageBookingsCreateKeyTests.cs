@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web;
+using FlowOS.Web.Booking;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #6294 — «Бронювання»'s create key books into the VIEWER's studio (/admin/bookings/new). On Teacher the
+// cell lists the teacher's classes across studios and venue-less ones, so the key would point somewhere
+// the rows are not: it is Host-only. The Host case is the control — without it, "no key on Teacher" is
+// satisfied by a cell that never rendered its create row for anyone.
+public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
+{
+    public FeedPageBookingsCreateKeyTests()
+    {
+        var feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
+        feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
+    }
+
+    [Fact]
+    public void Host_SeesTheNewBookingKey()
+    {
+        var cut = RenderFeedAs(AppFacet.Host, FlowOSRoles.Host, withTenant: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-item")));
+        Assert.Equal("/admin/bookings/new", Assert.Single(cut.FindAll(".fd-ct a.asr")).GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Teacher_HasNoNewBookingKey_ButStillSeesTheRows()
+    {
+        var cut = RenderFeedAs(AppFacet.Teacher, FlowOSRoles.Teacher, withTenant: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-item")));
+        Assert.Empty(cut.FindAll(".fd-ct .asr"));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeedAs(AppFacet facet, string role, bool withTenant)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new BookingsOnlyFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+
+        List<Claim> claims =
+        [
+            new(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new(ClaimTypes.Role, role),
+        ];
+        if (withTenant) claims.Add(new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.BookingsId}");
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(claims, "test")))))
+            .AddChildContent<FeedPage>());
+    }
+
+    private sealed class BookingsOnlyFeedStore : IActiveFeedStore
+    {
+        private static readonly IEventFeedItem Row = new BookingFeedItem(
+            new TenantBookingView(Guid.NewGuid(), null, Guid.NewGuid(), "Марко Бондар", "Йога у парку",
+                DateTimeOffset.UtcNow.AddDays(1), "Confirmed", DateTimeOffset.UtcNow.AddDays(-1)),
+            "Марко Бондар · Confirmed", "Йога у парку");
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new(FeedGroupPolicy.BookingsId, "Feed.GroupBookings", AllowsCreate: false, FeedRole.Bookings,
+                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([Row])),
+            ]);
+    }
+
+    private sealed class NullFeedAssistProvider : IFeedAssistProvider
+    {
+        public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown) => null;
+    }
+
+    private sealed class NullStudentClient : IStudentClient
+    {
+        public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<StudentProfileDto?>(null);
+        public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<StudentFeedItemDto>>([]);
+    }
+}

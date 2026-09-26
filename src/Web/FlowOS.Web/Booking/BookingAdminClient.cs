@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -7,6 +8,9 @@ using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.CRM;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Student;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Booking;
@@ -18,9 +22,12 @@ namespace FlowOS.Web.Booking;
 // past-mark boundary at the END (a class in progress is still the most present thing in the feed), and a
 // row whose slot was deleted must say so by leaving this null rather than inventing an end from the request
 // time — see BookingFeedItem.SubjectIsEventInTime.
+// #6294 — ClientId is null for a venue-less booking (its subject is a platform actor, carried in
+// ClientActorId), and TenantId names the studio the booking belongs to — null for a venue-less one. The
+// Host facet's rows all share the caller's tenant; the Teacher facet's span studios, so the row carries it.
 public sealed record TenantBookingView(
     Guid BookingId,
-    Guid ClientId,
+    Guid? ClientId,
     Guid SlotId,
     string? ClientDisplayName,
     string? ClassTitle,
@@ -30,13 +37,20 @@ public sealed record TenantBookingView(
     DateTimeOffset? ClassEndUtc = null,
     // #5698 — the client's platform actor, when linked, so the Web layer can resolve their face
     // (IPersonAvatarClient.GetManyAsync). Null for an unregistered/walk-in client, same as ClientDto's own.
-    Guid? ClientActorId = null);
+    Guid? ClientActorId = null,
+    Guid? TenantId = null);
 
 public interface IBookingAdminClient
 {
-    // The «Бронювання» cell's window (#2536): every booking requested in [from, to], any status, with the
-    // client and the class named.
+    // The «Бронювання» cell's window (#2536): every booking of the studio's classes STARTING in [from, to],
+    // any status, with the client and the class named. #6294 — windowed on the class time, not the request
+    // time: the row already sits at the class time, and the Teacher facet can only window that way (owner
+    // ruling on #6294 Q3: the two facets are consistent).
     Task<IReadOnlyList<TenantBookingView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
+    // #6294 — the Teacher facet's «Бронювання»: every booking of the classes the teacher OWNS (venue-less,
+    // hoteling) or LEADS inside a studio, starting in [from, to], any status. Never the studio's whole book.
+    Task<IReadOnlyList<TenantBookingView>> GetForTeacherInWindowAsync(PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     // Cancel a booking, asking the caller ONLY for the reason (#2536).
     //
@@ -149,39 +163,86 @@ public sealed class BookingAdminClient : IBookingAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
-        var bookings = await sp.GetRequiredService<GetTenantBookingsInWindowQueryHandler>()
-            .HandleAsync(new GetTenantBookingsInWindowQuery(tenantId, from, to), cancellationToken)
+        var slots = await sp.GetRequiredService<GetTenantSlotsInWindowQueryHandler>()
+            .HandleAsync(new GetTenantSlotsInWindowQuery(tenantId, from, to), cancellationToken)
+            .ConfigureAwait(false);
+
+        return await ComposeAsync(sp, slots, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<TenantBookingView>> GetForTeacherInWindowAsync(
+        PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var slots = await sp.GetRequiredService<GetTeacherSlotsInWindowQueryHandler>()
+            .HandleAsync(new GetTeacherSlotsInWindowQuery(teacherActorId, from, to), cancellationToken)
+            .ConfigureAwait(false);
+
+        return await ComposeAsync(sp, slots, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The slots are already the viewer's scope (the studio's, or the teacher's own), so the bookings are
+    // read by slot id across tenants — GetBookingsForSlotsQuery. Names come from where each subject lives:
+    // a Client-subject booking is a CRM client of its OWN studio (one CRM read per studio, never per row),
+    // a venue-less booking's subject is a platform actor named by their profile (#5017's rule).
+    private static async Task<IReadOnlyList<TenantBookingView>> ComposeAsync(
+        IServiceProvider sp, IReadOnlyList<ScheduleSlotDto> slots, CancellationToken cancellationToken)
+    {
+        if (slots.Count == 0) return [];
+
+        var bookings = await sp.GetRequiredService<GetBookingsForSlotsQueryHandler>()
+            .HandleAsync(new GetBookingsForSlotsQuery([.. slots.Select(s => s.Id)]), cancellationToken)
             .ConfigureAwait(false);
 
         if (bookings.Count == 0) return [];
 
-        // One read per foreign module for the whole window — never one per row.
-        var clients = await sp.GetRequiredService<FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler>()
-            .HandleAsync(new FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQuery(
-                tenantId, [.. bookings.Select(b => b.ClientId).Distinct()]), cancellationToken)
-            .ConfigureAwait(false);
+        var clientNames = new Dictionary<Guid, string>();
+        var clientActorIds = new Dictionary<Guid, Guid?>();
+        var crm = sp.GetRequiredService<FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler>();
+        foreach (var studio in bookings.Where(b => b.SubjectKind == BookingSubjectKind.Client).GroupBy(b => b.TenantId!.Value))
+        {
+            var clients = await crm
+                .HandleAsync(new FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQuery(
+                    new TenantId(studio.Key), [.. studio.Select(b => b.SubjectId).Distinct()]), cancellationToken)
+                .ConfigureAwait(false);
+            foreach (var c in clients)
+            {
+                clientNames[c.Id] = $"{c.FirstName} {c.LastName}".Trim();
+                clientActorIds[c.Id] = c.LinkedActorId;
+            }
+        }
 
-        var slots = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler>()
-            .HandleAsync(new FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQuery(
-                tenantId, [.. bookings.Select(b => b.SlotId).Distinct()]), cancellationToken)
-            .ConfigureAwait(false);
+        var actorNames = new Dictionary<Guid, string?>();
+        var students = sp.GetRequiredService<IStudentClient>();
+        var practitioners = sp.GetRequiredService<IPractitionerClient>();
+        foreach (var actorId in bookings.Where(b => b.SubjectKind == BookingSubjectKind.PlatformActor).Select(b => b.SubjectId).Distinct())
+        {
+            var (name, _) = await LinkedClientIdentityResolver
+                .ResolveAsync(students, practitioners, user: null, new PlatformActorId(actorId), cancellationToken)
+                .ConfigureAwait(false);
+            actorNames[actorId] = string.IsNullOrWhiteSpace(name) ? null : name;
+        }
 
-        var namesById = clients.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
-        var actorIdsById = clients.ToDictionary(c => c.Id, c => c.LinkedActorId);
         var slotsById = slots.ToDictionary(s => s.Id);
 
         return bookings
             .Select(b =>
             {
                 slotsById.TryGetValue(b.SlotId, out var slot);
+                var isClient = b.SubjectKind == BookingSubjectKind.Client;
                 return new TenantBookingView(
-                    b.Id, b.ClientId, b.SlotId,
-                    namesById.GetValueOrDefault(b.ClientId),
+                    b.Id,
+                    isClient ? b.SubjectId : null,
+                    b.SlotId,
+                    isClient ? clientNames.GetValueOrDefault(b.SubjectId) : actorNames.GetValueOrDefault(b.SubjectId),
                     slot?.Title,
                     slot?.StartUtc,
                     b.Status, b.RequestedAtUtc,
                     slot?.EndUtc,
-                    actorIdsById.GetValueOrDefault(b.ClientId));
+                    isClient ? clientActorIds.GetValueOrDefault(b.SubjectId) : b.SubjectId,
+                    b.TenantId);
             })
             .ToList();
     }

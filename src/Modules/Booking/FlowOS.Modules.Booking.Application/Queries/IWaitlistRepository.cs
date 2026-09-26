@@ -23,6 +23,12 @@ public interface IWaitlistRepository
     // chosen. Status must not be filtered: it is what places the row on the cell's axis.
     Task<IReadOnlyList<WaitlistEntry>> GetInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
+    // #6294 — the Teacher facet's «Черга»: every entry of the given slots, ANY status. Cross-tenant by
+    // design, same reasoning as IBookingRepository.GetBySlotIdsAsync — a teacher's slots span studios, a
+    // SlotId is globally unique, and the caller's slot set (the classes the teacher owns or leads) IS the
+    // scope. Never pass ids the caller has not already scoped to the viewer.
+    Task<IReadOnlyList<WaitlistEntry>> GetBySlotIdsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken);
     Task<int> CountQueuedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
 
     // The «Черга» ring cell's count (#5942): how many people are STILL QUEUED across the whole studio —

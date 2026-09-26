@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -29,7 +30,10 @@ public sealed record WaitlistRowView(
     DateTimeOffset? ClassEndUtc = null,
     // #5698 — the client's platform actor, when linked, so the Web layer can resolve their face, same
     // shape as TenantBookingView.ClientActorId.
-    Guid? ClientActorId = null);
+    Guid? ClientActorId = null,
+    // #6294 — the studio whose queue this is, the tenant «Прибрати» acts in. The Teacher facet's queue
+    // spans studios, so the row carries it rather than the page assuming the caller's own.
+    Guid? TenantId = null);
 
 public interface IWaitlistClient
 {
@@ -46,6 +50,11 @@ public interface IWaitlistClient
     // GetInWindowAsync — that composes CRM names and Scheduling titles for every row, and the ring
     // needs one number, not the cell.
     Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // #6294 — the Teacher facet's «Черга»: every entry of the classes the teacher owns or leads, starting
+    // in [from, to], any status. A venue-less class has no queue (joining one needs a studio), so only
+    // hoteling and led classes can ever contribute rows.
+    Task<IReadOnlyList<WaitlistRowView>> GetForTeacherInWindowAsync(PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
@@ -136,7 +145,62 @@ public sealed class WaitlistClient : IWaitlistClient
                     slot?.StartUtc,
                     e.Status, e.Position, e.JoinedAtUtc,
                     slot?.EndUtc,
-                    actorIdsById.GetValueOrDefault(e.ClientId));
+                    actorIdsById.GetValueOrDefault(e.ClientId),
+                    e.TenantId);
+            })
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<WaitlistRowView>> GetForTeacherInWindowAsync(
+        PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var slots = await sp.GetRequiredService<GetTeacherSlotsInWindowQueryHandler>()
+            .HandleAsync(new GetTeacherSlotsInWindowQuery(teacherActorId, from, to), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (slots.Count == 0) return [];
+
+        var entries = await sp.GetRequiredService<GetWaitlistForSlotsQueryHandler>()
+            .HandleAsync(new GetWaitlistForSlotsQuery([.. slots.Select(s => s.Id)]), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (entries.Count == 0) return [];
+
+        // A waiting client is a CRM client of the studio whose queue they joined — one CRM read per
+        // studio, never per row.
+        var names = new Dictionary<Guid, string>();
+        var actorIds = new Dictionary<Guid, Guid?>();
+        var crm = sp.GetRequiredService<GetClientsByIdsQueryHandler>();
+        foreach (var studio in entries.GroupBy(e => e.TenantId))
+        {
+            var clients = await crm
+                .HandleAsync(new GetClientsByIdsQuery(new TenantId(studio.Key), [.. studio.Select(e => e.ClientId).Distinct()]), cancellationToken)
+                .ConfigureAwait(false);
+            foreach (var c in clients)
+            {
+                names[c.Id] = $"{c.FirstName} {c.LastName}".Trim();
+                actorIds[c.Id] = c.LinkedActorId;
+            }
+        }
+
+        var slotsById = slots.ToDictionary(s => s.Id);
+
+        return entries
+            .Select(e =>
+            {
+                slotsById.TryGetValue(e.SlotId, out var slot);
+                return new WaitlistRowView(
+                    e.Id, e.ClientId, e.SlotId,
+                    names.GetValueOrDefault(e.ClientId),
+                    slot?.Title,
+                    slot?.StartUtc,
+                    e.Status, e.Position, e.JoinedAtUtc,
+                    slot?.EndUtc,
+                    actorIds.GetValueOrDefault(e.ClientId),
+                    e.TenantId);
             })
             .ToList();
     }

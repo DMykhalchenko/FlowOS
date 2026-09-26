@@ -131,6 +131,14 @@ public sealed class WaitlistFeedSourceTests
         public Task<IReadOnlyList<WaitlistRowView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult(_rows);
 
+        public FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId? TeacherAsked { get; private set; }
+
+        public Task<IReadOnlyList<WaitlistRowView>> GetForTeacherInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        {
+            TeacherAsked = teacherActorId;
+            return Task.FromResult(_rows);
+        }
+
         public Task<WaitlistDto> JoinAsync(TenantId tenantId, ClientId clientId, SlotId slotId, int slotCapacity, CancellationToken ct) => throw new NotSupportedException();
         public Task<WaitlistDto?> GetEntryAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task LeaveAsync(TenantId tenantId, WaitlistEntryId entryId, CancellationToken ct) => throw new NotSupportedException();

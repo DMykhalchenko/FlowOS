@@ -12,6 +12,8 @@ namespace FlowOS.Web.Feed;
 // «Бронювання» (#2536, epic #2473) — the studio's bookings, replacing the retired /admin/bookings screen
 // (which showed nothing until a client was picked). Every status: status marks the row and decides whether
 // it can still be cancelled; it does not select which rows exist.
+// #6294 — WHOSE bookings is the worn facet's question, as with «Сторінки» (#5013): Host reads the studio's,
+// Teacher reads those of the classes the teacher owns or leads (GetForTeacherAsync).
 internal sealed class BookingsFeedSource
 {
     private readonly IBookingAdminClient _bookings;
@@ -30,7 +32,20 @@ internal sealed class BookingsFeedSource
     {
         var bookings = await _bookings
             .GetInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
+        return await ProjectAsync(bookings, cancellationToken).ConfigureAwait(false);
+    }
 
+    public async Task<IReadOnlyList<IEventFeedItem>> GetForTeacherAsync(
+        PlatformActorId teacherActorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var bookings = await _bookings
+            .GetForTeacherInWindowAsync(teacherActorId, from, to, cancellationToken).ConfigureAwait(false);
+        return await ProjectAsync(bookings, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<IEventFeedItem>> ProjectAsync(
+        IReadOnlyList<TenantBookingView> bookings, CancellationToken cancellationToken)
+    {
         var faces = await _personAvatar
             .GetManyAsync(
                 [.. bookings.Where(b => b.ClientActorId.HasValue).Select(b => new PlatformActorId(b.ClientActorId!.Value)).Distinct()],
