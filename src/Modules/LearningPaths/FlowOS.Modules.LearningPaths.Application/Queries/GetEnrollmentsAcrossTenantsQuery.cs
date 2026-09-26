@@ -46,7 +46,9 @@ public sealed record TenantScopedEnrollmentView(
     {
         var required = e.Progress.Where(p => p.IsRequired).ToList();
         return new TenantScopedEnrollmentView(
-            e.TenantId.Value, e.Id.Value, e.LearningPathId.Value, e.ClientId,
+            // The repository returns Client subjects only, and a Client subject is always on a studio
+            // plan (DEC-146 rule 2, and the enrollments CHECK constraint) — so a tenant is present.
+            (e.TenantId ?? throw new InvalidOperationException("enrollment.client_subject_without_tenant")).Value, e.Id.Value, e.LearningPathId.Value, e.ClientId,
             e.Status.ToString(), e.EnrolledAt, e.CompletedAt,
             required.Count, required.Count(p => p.IsComplete));
     }

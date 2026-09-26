@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Commands;
 
-public sealed record RemoveStepCommand(TenantId TenantId, LearningPathId PathId, StepId StepId);
+public sealed record RemoveStepCommand(PlanOwner Owner, LearningPathId PathId, StepId StepId);
 
 public sealed class RemoveStepHandler
 {
@@ -14,7 +13,7 @@ public sealed class RemoveStepHandler
 
     public async Task<LearningPathDetailDto> HandleAsync(RemoveStepCommand command, CancellationToken cancellationToken)
     {
-        var path = await _repository.FindAsync(command.PathId, command.TenantId, cancellationToken).ConfigureAwait(false)
+        var path = await _repository.FindAsync(command.PathId, command.Owner, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("learning_path.not_found");
 
         path.RemoveStep(command.StepId, DateTimeOffset.UtcNow);

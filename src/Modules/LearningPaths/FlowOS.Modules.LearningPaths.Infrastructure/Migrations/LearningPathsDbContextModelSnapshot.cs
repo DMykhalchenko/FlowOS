@@ -23,15 +23,190 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlowOS.BuildingBlocks.Infrastructure.Outbox.OutboxMessage", b =>
+                {
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Sequence"));
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("event_type");
+
+                    b.Property<DateTimeOffset?>("HandledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("handled_at_utc");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("payload");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<bool>("WasRequeued")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("was_requeued");
+
+                    b.HasKey("Sequence");
+
+                    b.HasIndex("Id")
+                        .IsUnique();
+
+                    b.HasIndex("HandledAtUtc", "Sequence");
+
+                    b.ToTable("outbox_messages", "flowos", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("FlowOS.BuildingBlocks.Infrastructure.Privacy.PersonalDataErasure", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<int>("RemovedRecords")
+                        .HasColumnType("integer")
+                        .HasColumnName("removed_records");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("SubjectTenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestedAtUtc")
+                        .HasDatabaseName("ix_personal_data_erasures_pending")
+                        .HasFilter("completed_at_utc IS NULL");
+
+                    b.ToTable("personal_data_erasures", "flowos", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("FlowOS.BuildingBlocks.Infrastructure.Privacy.PersonalDataRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset?>("ActorResolutionAttemptedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actor_resolution_attempted_at_utc");
+
+                    b.Property<string>("Fields")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("fields");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("origin");
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("section");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("SubjectTenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId", "OccurredAtUtc")
+                        .HasDatabaseName("ix_personal_data_records_actor_occurred");
+
+                    b.HasIndex("ActorResolutionAttemptedAtUtc", "SubjectTenantId", "SubjectId")
+                        .HasDatabaseName("ix_personal_data_records_unresolved")
+                        .HasFilter("actor_id IS NULL");
+
+                    b.ToTable("personal_data_records", "flowos", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
             modelBuilder.Entity("FlowOS.Modules.LearningPaths.Domain.Aggregates.Enrollment", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    b.Property<Guid>("ClientId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("client_id");
 
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
@@ -45,25 +220,51 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("learning_path_id");
 
+                    b.Property<Guid>("PlanOwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_owner_id");
+
+                    b.Property<string>("PlanOwnerKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("plan_owner_kind");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
-                    b.Property<Guid>("TenantId")
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("ix_enrollments_tenant_client");
+                    b.HasIndex("SubjectKind", "SubjectId")
+                        .HasDatabaseName("ix_enrollments_subject");
 
-                    b.HasIndex("TenantId", "LearningPathId", "ClientId", "Status")
+                    b.HasIndex("PlanOwnerKind", "PlanOwnerId", "LearningPathId")
+                        .HasDatabaseName("ix_enrollments_owner_path");
+
+                    b.HasIndex("LearningPathId", "SubjectKind", "SubjectId", "Status")
                         .HasDatabaseName("ix_enrollments_active_lookup");
 
-                    b.ToTable("enrollments", "learning_paths");
+                    b.ToTable("enrollments", "learning_paths", t =>
+                        {
+                            t.HasCheckConstraint("ck_enrollments_tenant_and_subject_match_owner", "(plan_owner_kind = 'Studio' AND tenant_id IS NOT NULL AND tenant_id = plan_owner_id AND subject_kind = 'Client') OR (plan_owner_kind = 'Practitioner' AND tenant_id IS NULL AND subject_kind = 'PlatformActor')");
+                        });
                 });
 
             modelBuilder.Entity("FlowOS.Modules.LearningPaths.Domain.Aggregates.LearningPath", b =>
@@ -75,6 +276,16 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("OwnerKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("owner_kind");
 
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
@@ -92,7 +303,7 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
-                    b.Property<Guid>("TenantId")
+                    b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
@@ -108,14 +319,17 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "Slug")
+                    b.HasIndex("OwnerKind", "OwnerId", "Slug")
                         .IsUnique()
-                        .HasDatabaseName("uq_learning_paths_tenant_slug");
+                        .HasDatabaseName("uq_learning_paths_owner_slug");
 
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("ix_learning_paths_tenant_status");
+                    b.HasIndex("OwnerKind", "OwnerId", "Status")
+                        .HasDatabaseName("ix_learning_paths_owner_status");
 
-                    b.ToTable("learning_paths", "learning_paths");
+                    b.ToTable("learning_paths", "learning_paths", t =>
+                        {
+                            t.HasCheckConstraint("ck_learning_paths_tenant_matches_owner", "(owner_kind = 'Studio' AND tenant_id IS NOT NULL AND tenant_id = owner_id) OR (owner_kind = 'Practitioner' AND tenant_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FlowOS.Modules.LearningPaths.Domain.Aggregates.Enrollment", b =>

@@ -6,13 +6,23 @@ using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.LearningPaths.Domain.Aggregates;
 
-public sealed class LearningPath : ITenantOwned, IHasDomainEvents
+// DEC-146 — sheds ITenantOwned for INullableTenantOwned: a plan is owned by a studio OR a teacher as a
+// person, and a teacher plan has no tenant. TenantId is derived from Owner in Create and never passed
+// beside it, so the two cannot disagree; a CHECK constraint holds the same rule in the database.
+public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
     private readonly List<PathStep> _steps = [];
 
     public LearningPathId Id { get; private set; }
-    public TenantId TenantId { get; private set; }
+    public TenantId? TenantId { get; private set; }
+
+    // Two plain scalars rather than PlanOwner itself: the per-owner slug index needs to reach the kind
+    // and the id, which this EF Core version cannot do through a ComplexProperty (the reason Booking
+    // gives for its SubjectKind/SubjectId). Owner is the canonical, EF-invisible view.
+    public PlanOwnerKind OwnerKind { get; private set; }
+    public Guid OwnerId { get; private set; }
+    public PlanOwner Owner => new(OwnerKind, OwnerId);
     public string Slug { get; private set; } = string.Empty;
     public string Title { get; private set; } = string.Empty;
     public LearningPathStatus Status { get; private set; }
@@ -28,10 +38,12 @@ public sealed class LearningPath : ITenantOwned, IHasDomainEvents
     // Required by EF Core.
     private LearningPath() { }
 
-    private LearningPath(LearningPathId id, TenantId tenantId, string slug, string title, DateTimeOffset now)
+    private LearningPath(LearningPathId id, PlanOwner owner, string slug, string title, DateTimeOffset now)
     {
         Id = id;
-        TenantId = tenantId;
+        OwnerKind = owner.Kind;
+        OwnerId = owner.Id;
+        TenantId = owner.TenantId;
         Slug = slug;
         Title = title;
         Status = LearningPathStatus.Draft;
@@ -39,13 +51,16 @@ public sealed class LearningPath : ITenantOwned, IHasDomainEvents
         UpdatedAt = now;
     }
 
-    public static LearningPath Create(TenantId tenantId, string slug, string title, DateTimeOffset now)
+    public static LearningPath Create(PlanOwner owner, string slug, string title, DateTimeOffset now)
     {
+        if (owner.IsUnowned)
+            throw new InvalidOperationException("learning_path.owner_required");
+
         ArgumentException.ThrowIfNullOrWhiteSpace(slug);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
-        var path = new LearningPath(LearningPathId.New(), tenantId, slug.Trim().ToLowerInvariant(), title.Trim(), now);
-        path._events.Add(new LearningPathCreated(tenantId, path.Id, path.Slug, path.Title, now));
+        var path = new LearningPath(LearningPathId.New(), owner, slug.Trim().ToLowerInvariant(), title.Trim(), now);
+        path._events.Add(new LearningPathCreated(path.TenantId, owner, path.Id, path.Slug, path.Title, now));
         return path;
     }
 
@@ -53,11 +68,16 @@ public sealed class LearningPath : ITenantOwned, IHasDomainEvents
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
+        // A class type is a studio's catalogue entry; a teacher's own plan has no studio to hold one
+        // (DEC-146 rule 3).
+        if (classTypeId.HasValue && OwnerKind != PlanOwnerKind.Studio)
+            throw new InvalidOperationException("learning_path.class_type_requires_studio_owner");
+
         var order = _steps.Count == 0 ? 1 : _steps.Max(s => s.Order) + 1;
         var step = new PathStep(StepId.New(), order, title.Trim(), contentPageId, classTypeId, isRequired);
         _steps.Add(step);
         UpdatedAt = now;
-        _events.Add(new LearningPathStepAdded(TenantId, Id, step.Id, step.Title, now));
+        _events.Add(new LearningPathStepAdded(TenantId, Owner, Id, step.Id, step.Title, now));
         return step;
     }
 
@@ -76,7 +96,7 @@ public sealed class LearningPath : ITenantOwned, IHasDomainEvents
 
         _steps.Sort((a, b) => a.Order.CompareTo(b.Order));
         UpdatedAt = now;
-        _events.Add(new LearningPathStepsReordered(TenantId, Id, now));
+        _events.Add(new LearningPathStepsReordered(TenantId, Owner, Id, now));
     }
 
     public void RemoveStep(StepId stepId, DateTimeOffset now)
@@ -87,7 +107,7 @@ public sealed class LearningPath : ITenantOwned, IHasDomainEvents
         _steps.Remove(step);
         RenumberSteps();
         UpdatedAt = now;
-        _events.Add(new LearningPathStepRemoved(TenantId, Id, stepId, now));
+        _events.Add(new LearningPathStepRemoved(TenantId, Owner, Id, stepId, now));
     }
 
     public void Publish(DateTimeOffset now)
@@ -101,7 +121,7 @@ public sealed class LearningPath : ITenantOwned, IHasDomainEvents
         Status = LearningPathStatus.Published;
         PublishedAt = now;
         UpdatedAt = now;
-        _events.Add(new LearningPathPublished(TenantId, Id, Slug, now));
+        _events.Add(new LearningPathPublished(TenantId, Owner, Id, Slug, now));
     }
 
     public void Unpublish(DateTimeOffset now)
@@ -111,7 +131,7 @@ public sealed class LearningPath : ITenantOwned, IHasDomainEvents
 
         Status = LearningPathStatus.Draft;
         UpdatedAt = now;
-        _events.Add(new LearningPathUnpublished(TenantId, Id, now));
+        _events.Add(new LearningPathUnpublished(TenantId, Owner, Id, now));
     }
 
     public void Archive(DateTimeOffset now)
@@ -121,7 +141,7 @@ public sealed class LearningPath : ITenantOwned, IHasDomainEvents
 
         Status = LearningPathStatus.Archived;
         UpdatedAt = now;
-        _events.Add(new LearningPathArchived(TenantId, Id, now));
+        _events.Add(new LearningPathArchived(TenantId, Owner, Id, now));
     }
 
     private void RenumberSteps()

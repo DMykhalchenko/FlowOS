@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Queries;
 
-public sealed record GetStudentEnrollmentsQuery(TenantId TenantId, Guid ClientId);
+public sealed record GetStudentEnrollmentsQuery(PlanOwner Owner, EnrollmentSubject Subject);
 
 public sealed class GetStudentEnrollmentsQueryHandler
 {
@@ -14,7 +14,7 @@ public sealed class GetStudentEnrollmentsQueryHandler
         GetStudentEnrollmentsQuery query, CancellationToken cancellationToken)
     {
         var enrollments = await _repository
-            .GetByClientAsync(query.TenantId, query.ClientId, cancellationToken)
+            .GetBySubjectAsync(query.Owner, query.Subject, cancellationToken)
             .ConfigureAwait(false);
 
         return enrollments.Select(StudentEnrollmentView.From).ToList();

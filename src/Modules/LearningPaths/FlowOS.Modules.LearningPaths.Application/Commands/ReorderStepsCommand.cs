@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Commands;
 
 public sealed record ReorderStepsCommand(
-    TenantId TenantId, LearningPathId PathId, IReadOnlyList<Guid> OrderedStepIds);
+    PlanOwner Owner, LearningPathId PathId, IReadOnlyList<Guid> OrderedStepIds);
 
 public sealed class ReorderStepsHandler
 {
@@ -15,7 +14,7 @@ public sealed class ReorderStepsHandler
 
     public async Task<LearningPathDetailDto> HandleAsync(ReorderStepsCommand command, CancellationToken cancellationToken)
     {
-        var path = await _repository.FindAsync(command.PathId, command.TenantId, cancellationToken).ConfigureAwait(false)
+        var path = await _repository.FindAsync(command.PathId, command.Owner, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("learning_path.not_found");
 
         path.ReorderSteps(command.OrderedStepIds, DateTimeOffset.UtcNow);

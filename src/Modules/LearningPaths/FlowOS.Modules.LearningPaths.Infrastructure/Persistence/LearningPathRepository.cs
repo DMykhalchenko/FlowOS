@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Pagination;
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -13,23 +12,23 @@ public sealed class LearningPathRepository : ILearningPathRepository
     private readonly LearningPathsDbContext _db;
     public LearningPathRepository(LearningPathsDbContext db) => _db = db;
 
-    public Task<LearningPath?> FindAsync(LearningPathId id, TenantId tenantId, CancellationToken cancellationToken)
+    public Task<LearningPath?> FindAsync(LearningPathId id, PlanOwner owner, CancellationToken cancellationToken)
         => _db.LearningPaths
              .Include(p => p.Steps)
-             .FirstOrDefaultAsync(p => p.Id == id && p.TenantId == tenantId, cancellationToken);
+             .FirstOrDefaultAsync(p => p.Id == id && p.OwnerKind == owner.Kind && p.OwnerId == owner.Id, cancellationToken);
 
-    public Task<LearningPath?> FindBySlugAsync(TenantId tenantId, string slug, CancellationToken cancellationToken)
+    public Task<LearningPath?> FindBySlugAsync(PlanOwner owner, string slug, CancellationToken cancellationToken)
         => _db.LearningPaths
              .Include(p => p.Steps)
-             .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Slug == slug, cancellationToken);
+             .FirstOrDefaultAsync(p => p.OwnerKind == owner.Kind && p.OwnerId == owner.Id && p.Slug == slug, cancellationToken);
 
-    public Task<bool> SlugExistsAsync(TenantId tenantId, string slug, CancellationToken cancellationToken)
-        => _db.LearningPaths.AnyAsync(p => p.TenantId == tenantId && p.Slug == slug, cancellationToken);
+    public Task<bool> SlugExistsAsync(PlanOwner owner, string slug, CancellationToken cancellationToken)
+        => _db.LearningPaths.AnyAsync(p => p.OwnerKind == owner.Kind && p.OwnerId == owner.Id && p.Slug == slug, cancellationToken);
 
     public async Task<(IReadOnlyList<LearningPath> Items, int Total)> GetPagedAsync(
-        TenantId tenantId, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
+        PlanOwner owner, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
     {
-        var query = _db.LearningPaths.Include(p => p.Steps).Where(p => p.TenantId == tenantId);
+        var query = _db.LearningPaths.Include(p => p.Steps).Where(p => p.OwnerKind == owner.Kind && p.OwnerId == owner.Id);
         if (statusFilter.HasValue)
             query = query.Where(p => p.Status == statusFilter.Value);
 

@@ -5,9 +5,10 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 namespace FlowOS.Modules.LearningPaths.Domain.Events;
 
 public sealed record StepCompleted(
-    TenantId TenantId,
+    TenantId? TenantId,
+    PlanOwner PlanOwner,
     EnrollmentId EnrollmentId,
     LearningPathId LearningPathId,
-    Guid ClientId,
+    EnrollmentSubject Subject,
     StepId StepId,
     DateTimeOffset OccurredAt);

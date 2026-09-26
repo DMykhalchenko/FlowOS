@@ -5,4 +5,4 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 namespace FlowOS.Modules.LearningPaths.Domain.Events;
 
 public sealed record LearningPathStepAdded(
-    TenantId TenantId, LearningPathId PathId, StepId StepId, string StepTitle, DateTimeOffset OccurredAt);
+    TenantId? TenantId, PlanOwner Owner, LearningPathId PathId, StepId StepId, string StepTitle, DateTimeOffset OccurredAt);

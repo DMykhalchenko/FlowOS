@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Queries;
 
@@ -28,21 +29,28 @@ public sealed record StudentEnrollmentView(
         e.Progress.Count(p => p.IsComplete));
 }
 
+// DEC-146 — carries the subject as (id, kind), not a bare ClientId: a teacher-plan enrolment's subject is
+// a platform actor, and handing its id out under the name ClientId is the ADR-0019 wrong-kind defect.
+// SubjectKind trails with a Client default so every studio-side construction reads as it always did.
 public sealed record EnrollmentProgressView(
     Guid EnrollmentId,
     Guid LearningPathId,
-    Guid ClientId,
+    Guid SubjectId,
     string Status,
     DateTimeOffset EnrolledAt,
     DateTimeOffset? CompletedAt,
-    IReadOnlyList<StepProgressDto> Progress)
+    IReadOnlyList<StepProgressDto> Progress,
+    EnrollmentSubjectKind SubjectKind = EnrollmentSubjectKind.Client)
 {
+    public Guid ClientId => new EnrollmentSubject(SubjectKind, SubjectId).AsClientId();
+
     public static EnrollmentProgressView From(Enrollment e) => new(
         e.Id.Value,
         e.LearningPathId.Value,
-        e.ClientId,
+        e.SubjectId,
         e.Status.ToString(),
         e.EnrolledAt,
         e.CompletedAt,
-        e.Progress.Select(StepProgressDto.From).ToList());
+        e.Progress.Select(StepProgressDto.From).ToList(),
+        e.SubjectKind);
 }

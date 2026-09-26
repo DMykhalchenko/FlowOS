@@ -247,7 +247,7 @@ stateDiagram-v2
 
 | Query | Consumer | Description |
 |---|---|---|
-| `GetTenantLearningPathsQuery` | Admin | Authoring list (drafts/published) |
+| `GetOwnedLearningPathsQuery` | Admin | Authoring list (drafts/published) |
 | `GetPublishedLearningPathQuery(TenantId, Slug)` | Public/Student | Discoverable path detail |
 | `GetStudentEnrollmentsQuery(TenantId, ClientId)` | Student (authenticated) | My paths + progress |
 | `GetEnrollmentProgressQuery(TenantId, EnrollmentId)` | Student/Admin | Progress detail |

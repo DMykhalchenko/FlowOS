@@ -56,14 +56,14 @@ public sealed class EnrollmentClient : IEnrollmentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<EnrolStudentHandler>();
-        return await handler.HandleAsync(new EnrolStudentCommand(tenantId, new LearningPathId(learningPathId), clientId), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(tenantId), new LearningPathId(learningPathId), EnrollmentSubject.OfClient(clientId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<EnrollmentProgressView> WithdrawAsync(TenantId tenantId, Guid enrollmentId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<WithdrawEnrollmentHandler>();
-        return await handler.HandleAsync(new WithdrawEnrollmentCommand(tenantId, new EnrollmentId(enrollmentId)), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new WithdrawEnrollmentCommand(PlanOwner.Studio(tenantId), new EnrollmentId(enrollmentId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<EnrollmentProgressView> MarkStepCompleteAsync(
@@ -71,7 +71,7 @@ public sealed class EnrollmentClient : IEnrollmentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<MarkStepCompleteHandler>();
-        return await handler.HandleAsync(new MarkStepCompleteCommand(tenantId, new EnrollmentId(enrollmentId), new StepId(stepId)), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new MarkStepCompleteCommand(PlanOwner.Studio(tenantId), new EnrollmentId(enrollmentId), new StepId(stepId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<StudentEnrollmentView>> GetStudentEnrollmentsAsync(
@@ -79,14 +79,14 @@ public sealed class EnrollmentClient : IEnrollmentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetStudentEnrollmentsQueryHandler>();
-        return await handler.HandleAsync(new GetStudentEnrollmentsQuery(tenantId, clientId), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new GetStudentEnrollmentsQuery(PlanOwner.Studio(tenantId), EnrollmentSubject.OfClient(clientId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<EnrollmentProgressView> GetProgressAsync(TenantId tenantId, Guid enrollmentId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetEnrollmentProgressQueryHandler>();
-        return await handler.HandleAsync(new GetEnrollmentProgressQuery(tenantId, new EnrollmentId(enrollmentId)), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new GetEnrollmentProgressQuery(PlanOwner.Studio(tenantId), new EnrollmentId(enrollmentId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<StudentEnrollmentSummary>> GetEnrollmentsForActorAsync(
@@ -111,7 +111,7 @@ public sealed class EnrollmentClient : IEnrollmentClient
         // eyebrow) and its (small) path set for the title, the same "a studio authors a handful of
         // curricula, not thousands" assumption LearningPathsFeedSource already makes of this read.
         var tenants = sp.GetRequiredService<ITenantRepository>();
-        var paths = sp.GetRequiredService<GetTenantLearningPathsQueryHandler>();
+        var paths = sp.GetRequiredService<GetOwnedLearningPathsQueryHandler>();
 
         var tenantNames = new Dictionary<Guid, string>();
         var pathTitles = new Dictionary<(Guid TenantId, Guid PathId), string>();
@@ -121,7 +121,7 @@ public sealed class EnrollmentClient : IEnrollmentClient
             tenantNames[tenantId] = tenant?.Name ?? string.Empty;
 
             var tenantPaths = await paths.HandleAsync(
-                new GetTenantLearningPathsQuery(new TenantId(tenantId), StatusFilter: null, PageRequest.Of(1, 500)),
+                new GetOwnedLearningPathsQuery(PlanOwner.Studio(new TenantId(tenantId)), StatusFilter: null, PageRequest.Of(1, 500)),
                 cancellationToken).ConfigureAwait(false);
             foreach (var p in tenantPaths.Items)
                 pathTitles[(tenantId, p.Id)] = p.Title;
