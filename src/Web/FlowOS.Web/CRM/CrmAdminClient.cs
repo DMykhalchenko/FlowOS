@@ -28,7 +28,9 @@ public interface ICrmAdminClient
 
     Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
     Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
-    Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken);
+    // #6245 — email is optional here (unlike the full Create-client admin page), so a picker's inline
+    // create can honour #6123's name-only minimal-contact rule without forcing an email prompt mid-pick.
+    Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken cancellationToken);
     Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken);
     Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
     Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken);
@@ -237,7 +239,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
     }
 
     public async Task<ClientDto> CreateClientAsync(
-        TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+        TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var create = scope.ServiceProvider.GetRequiredService<CreateClientHandler>();

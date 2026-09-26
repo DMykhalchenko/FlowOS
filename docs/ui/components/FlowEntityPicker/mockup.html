@@ -32,6 +32,12 @@ h2{font-size:11px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;l
 .chip{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--paper-1);border-radius:10px;padding:10px 12px;font-size:13px}
 .chip .x{color:var(--sumi-3);cursor:pointer}
 .cap{font-size:11px;color:var(--sumi-4);margin-top:8px}
+/* #6245 — no-match state's EmptyActions: the "one relevant action" (component-canon §4), take
+   colour only, no fill/border/glow — same rule as FlowEmptyState's own .fes-action, applied locally
+   since a field picker is not the page-level surface that component owns. */
+.empty{font-size:13px;color:var(--sumi-3);padding:10px 2px 0}
+.create{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:8px 2px;color:var(--take);font-size:13px;font-weight:600;cursor:pointer}
+.create svg{width:15px;height:15px;stroke:var(--take);fill:none;stroke-width:2}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 <h1>FlowEntityPicker&lt;T&gt; — one picker, three uses</h1>
@@ -66,6 +72,16 @@ h2{font-size:11px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;l
         <div class="opt"><span>Абонемент 8 <span class="m">· ₴1 200</span></span><span class="add">+ додати</span></div>
       </div>
       <div class="cap">list-driven → add (stays open)</div>
+    </div>
+  </div>
+  <div>
+    <h2>Client · No match → EmptyActions (#6245)</h2>
+    <div class="pick">
+      <div class="lbl">Клієнт</div>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input value="хмельн" placeholder="Ім’я або пошта"></div>
+      <div class="empty">Клієнтів не знайдено.</div>
+      <div class="create"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Створити нову людину</div>
+      <div class="cap">FlowClientPicker's EmptyActions — same branch for true-empty and no-results</div>
     </div>
   </div>
 </div></body></html>

@@ -148,7 +148,7 @@ public sealed class CreateClientPageTests : FlowOSTestContext
         public TenantId? LastInvitedTenantId { get; private set; }
         public Guid? LastInvitedClientId { get; private set; }
 
-        public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+        public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken cancellationToken)
         {
             CreateCount++;
             LastTenantId = tenantId.Value;
