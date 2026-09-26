@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -29,6 +30,11 @@ public interface IRentChargeClient
 
     // The PRACTITIONER's own obligations, across every venue they lease from (deliberately cross-tenant).
     Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // #6315 — what one lease has been used for, as the lease sheet's «use» block reads it: one charge per
+    // class created under the grant (DEC-094 rule 5), so the charges ARE the use. Summed here rather than
+    // returned as rows because the sheet shows totals, and a row list would resolve nothing it renders.
+    Task<RentUseSummary> GetUseForLeaseAsync(TenantId landlordTenantId, HostLeaseId leaseId, CancellationToken cancellationToken);
 
     // Only the landlord may settle (DEC-096) — the caller supplies the tenant it believes owns the row,
     // and SettleRentChargeHandler's own tenant-scoped lookup is the real enforcement.
@@ -116,6 +122,17 @@ public sealed class RentChargeClient : IRentChargeClient
         return rows.Select(r => ToDto(r, payerName: string.Empty, landlordNames.GetValueOrDefault(r.TenantId.Value))).ToList();
     }
 
+    public async Task<RentUseSummary> GetUseForLeaseAsync(
+        TenantId landlordTenantId, HostLeaseId leaseId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var charges = await scope.ServiceProvider.GetRequiredService<IRentChargeRepository>()
+            .ListForLeaseAsync(landlordTenantId, leaseId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return RentUseSummary.Of(charges.Select(c => (c.Status, c.AmountKopecks)));
+    }
+
     public async Task<RentChargeDto> SettleAsync(TenantId landlordTenantId, RentChargeId id, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -180,3 +197,4 @@ public sealed record RentChargeDto(
     // directly for that kind; a Studio payer is a tenant and has none). Populated only by
     // GetForLandlordAsync, the read PaymentsFeedSource actually renders.
     string? PayerFaceRef = null);
+

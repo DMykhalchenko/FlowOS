@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Leasing;
 
@@ -39,6 +41,27 @@ internal static class HostLeaseStateFormatter
     // Found live (#4646), not in review, and not visible in any unit test that round-trips the DTO.
     public static string Window(HostLeaseDto lease) =>
         $"{lease.EffectiveFromUtc.LocalDateTime:dd.MM.yyyy} – {lease.EffectiveToUtc.AddSeconds(-1).LocalDateTime:dd.MM.yyyy}";
+
+    // #6315 — the same window on the STUDIO's clock. `.LocalDateTime` above is the host process's zone,
+    // UTC on every deployed container, so a window stored as Kyiv midnight (21:00Z the day before) reads
+    // one day early — the defect HostLeaseProposedNotificationHandler already names and avoids. The
+    // detail sheet renders this one; moving the feed rows onto it is the follow-up filed from #6315.
+    public static string Window(HostLeaseDto lease, StudioTime studioTime) =>
+        $"{Day(lease.EffectiveFromUtc, studioTime)} – {LastDay(lease, studioTime)}";
+
+    // The window's last day. EffectiveToUtc is exclusive, so the last live second is one before it.
+    public static string LastDay(HostLeaseDto lease, StudioTime studioTime) =>
+        Day(lease.EffectiveToUtc.AddSeconds(-1), studioTime);
+
+    public static string Day(DateTimeOffset utc, StudioTime studioTime) =>
+        studioTime.ToDisplay(utc).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
+
+    // #6315 — the rate WITH its unit. The model has exactly one: a charge per class created under the
+    // grant (RentChargeOnScheduleCreatedHandler, DEC-094 rule 5), so the unit is a fact, not a field.
+    public static string RateWithUnit(HostLeaseDto lease) =>
+        lease.RateKopecks == 0
+            ? AdminText.Get("State.HostLease.Free")
+            : string.Format(CultureInfo.CurrentCulture, AdminText.Get("HostLease.RatePerClass"), AdminMoneyDisplay.Format(lease.RateKopecks));
 
     public static string GranteeFallback() => AdminText.Get("State.PractitionerFallback");
 

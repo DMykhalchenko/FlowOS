@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,6 +30,12 @@ public sealed class RentChargeRepository : IRentChargeRepository
     public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
         => _db.RentCharges
             .CountAsync(c => c.TenantId == landlordTenantId && c.Status == RentChargeStatus.Due, cancellationToken);
+
+    public async Task<IReadOnlyList<RentCharge>> ListForLeaseAsync(
+        TenantId landlordTenantId, HostLeaseId leaseId, CancellationToken cancellationToken)
+        => await _db.RentCharges
+            .Where(c => c.TenantId == landlordTenantId && c.LeaseId == leaseId)
+            .ToListAsync(cancellationToken);
 
     // Both halves of Payer are compared, never Id alone — a TenantId and a PlatformActorId are both
     // Guids, and matching on the value while ignoring the Kind would let one subject read the other's

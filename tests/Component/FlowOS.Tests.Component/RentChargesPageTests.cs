@@ -94,6 +94,10 @@ public sealed class RentChargesPageTests : FlowOSTestContext
     {
         public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken ct) => Task.FromResult(0);
 
+        public Task<RentUseSummary> GetUseForLeaseAsync(
+            TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId leaseId, CancellationToken ct)
+            => Task.FromResult(new RentUseSummary(0, 0, 0, 0, 0));
+
         public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(
             TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException();

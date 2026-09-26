@@ -304,6 +304,10 @@ public abstract class FlowOSTestContext : BunitContext
         // studio, exactly as before this fix — a test about a leasing practitioner registers its own fake.
         Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, NullHostLeaseClient>();
 
+        // #6315 — HostLeaseDetail now reads the rent charges raised under a lease for its «use» block, so
+        // any test that opens the sheet needs this resolved. Default: no charges, for any lease.
+        Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, NullRentChargeClient>();
+
         // #4406 — PublicCalendarFeedSettingsBody is now a permanent child of StudioSettingsBody
         // (and wired into the practitioner ring), so any test rendering either needs this resolved,
         // not just tests specifically about the feed. Default: not enabled, mutations unsupported —
@@ -962,6 +966,26 @@ public abstract class FlowOSTestContext : BunitContext
             => throw new NotSupportedException();
 
         public Task<FlowOS.Web.Leasing.HostLeaseDto> EndAsync(TenantId studioTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId id, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class NullRentChargeClient : FlowOS.Web.Leasing.IRentChargeClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>>([]);
+
+        public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>>([]);
+
+        public Task<FlowOS.Web.Leasing.RentUseSummary> GetUseForLeaseAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId leaseId, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Leasing.RentUseSummary(0, 0, 0, 0, 0));
+
+        public Task<FlowOS.Web.Leasing.RentChargeDto> SettleAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Leasing.RentChargeDto> WaiveAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.RentCharges.RentChargeId id, string reasonCode, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 
