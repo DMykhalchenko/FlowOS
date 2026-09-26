@@ -8,6 +8,7 @@
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Payments
+@using FlowOS.Web.Presentation
 @inject IPaymentAdminClient PaymentClient
 @inject IPaymentProviderConnectionsClient PaymentConnections
 @inject IStringLocalizer<SharedResource> Shared
@@ -105,6 +106,20 @@
                            there are no fields to post. A link is the scriptless equivalent of the form
                            below: one user gesture, no auto-navigate. *@
                         <a class="flow-btn-publish" href="@_checkoutResult.MonobankRedirectUrl" target="_blank" rel="noopener">@Localizer["Checkout.Pay"]</a>
+                        @if (_checkoutQr is not null)
+                        {
+                            @* #6360 — the same address, drawn for a client at the desk to scan with their own
+                               phone: an alternative to the link above, never a replacement. Still the online,
+                               Pro-gated rail (owner ruling 2026-09-26) — a scanned PageUrl is the same hosted
+                               checkout as a clicked one. *@
+                            <figure class="checkout-qr">
+                                <svg class="checkout-qr-code" viewBox="0 0 @_checkoutQr.ViewBoxSize @_checkoutQr.ViewBoxSize"
+                                     role="img" aria-label="@Localizer["Checkout.QrAria"]" shape-rendering="crispEdges">
+                                    <path d="@_checkoutQr.PathData" />
+                                </svg>
+                                <figcaption class="flow-muted">@Localizer["Checkout.QrCaption"]</figcaption>
+                            </figure>
+                        }
                     }
                     else
                     {
@@ -146,6 +161,7 @@
     // at all (see the reasoning at the assignment site).
     private bool _noOnlineRail;
     private OnlineCheckoutResult? _checkoutResult;
+    private QrCodeSvg? _checkoutQr;
     private TenantId? _tenantId;
 
     private string MessageClass => _isSuccess
@@ -245,6 +261,7 @@
         _isLoading = true;
         _message = null;
         _checkoutResult = null;
+        _checkoutQr = null;
 
         try
         {
@@ -260,6 +277,12 @@
                 _tenantId.Value, _selectedClient.Id, _orderNumber, amountKopecks,
                 description, liqPayCallbackUrl, monobankWebHookUrl, returnUrl,
                 clientDisplayName, CancellationToken.None);
+            // #6360 — encodes the minted PageUrl verbatim; LiqPay has no address to encode (its handoff is a
+            // signed form POST), so it gets no QR.
+            _checkoutQr = _checkoutResult.Provider == PaymentProvider.Monobank
+                && !string.IsNullOrWhiteSpace(_checkoutResult.MonobankRedirectUrl)
+                    ? QrCodeSvg.Encode(_checkoutResult.MonobankRedirectUrl)
+                    : null;
 
             _isSuccess = true;
             _message = null;

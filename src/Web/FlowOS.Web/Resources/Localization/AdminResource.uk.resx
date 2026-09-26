@@ -1351,6 +1351,12 @@
   <data name="Checkout.RedirectHintMonobank" xml:space="preserve">
     <value>Відкриє сторінку оплати monobank у новій вкладці.</value>
   </data>
+  <data name="Checkout.QrAria" xml:space="preserve">
+    <value>QR-код сторінки оплати monobank</value>
+  </data>
+  <data name="Checkout.QrCaption" xml:space="preserve">
+    <value>Або дайте клієнту відсканувати камерою телефону — відкриється та сама сторінка оплати monobank.</value>
+  </data>
   <data name="Checkout.Pay" xml:space="preserve">
     <value>Оплатити</value>
   </data>
