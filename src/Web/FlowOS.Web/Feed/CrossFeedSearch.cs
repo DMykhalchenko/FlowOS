@@ -7,12 +7,16 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FlowOS.Web.Feed;
 
 // One cell's share of a header-search result: how many of its rows match, and the first few to show.
+// On a cell with sub-views (§6a-subview) each sub-view is its own hit: ViewId opens it (&view=) and
+// ViewLabelKey names it beside the cell's own label; both are null on an ordinary cell.
 public sealed record CrossFeedHit(
     string GroupId,
     string LabelKey,
     string? SectionId,
     int Count,
-    IReadOnlyList<IEventFeedItem> Top);
+    IReadOnlyList<IEventFeedItem> Top,
+    string? ViewId = null,
+    string? ViewLabelKey = null);
 
 // The header search (#6172). Two questions, deliberately priced differently:
 //  - which CELLS does this actor reach — answered from the ring's descriptors, so suggestions can follow
@@ -52,7 +56,7 @@ public sealed class CrossFeedSearch(IServiceScopeFactory scopes, ILogger<CrossFe
 
         // Sequential on purpose: the cells share this scope's contexts, so running them in parallel would
         // recreate, inside the child scope, the very race the child scope exists to avoid.
-        foreach (var group in groups)
+        foreach (var (cell, group) in groups.SelectMany(c => c.HasSubViews ? c.SubViews!.Select(v => (c, v)) : [(c, c)]))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var (from, to) = FeedWindowPolicy.For(group, now);
@@ -74,7 +78,10 @@ public sealed class CrossFeedSearch(IServiceScopeFactory scopes, ILogger<CrossFe
                 .OrderByDescending(i => i.FeedTime)
                 .ToList();
             if (matches.Count > 0)
-                hits.Add(new CrossFeedHit(group.Id, group.LabelKey, group.SectionId, matches.Count, [.. matches.Take(TopPerCell)]));
+                hits.Add(new CrossFeedHit(cell.Id, cell.LabelKey, cell.SectionId, matches.Count, [.. matches.Take(TopPerCell)],
+                    // The default sub-view is written as no ?view= at all (component-canon §6a-subview).
+                    cell.HasSubViews && group != cell.SubViews![0] ? group.ViewId : null,
+                    cell.HasSubViews ? group.LabelKey : null));
         }
 
         return hits;

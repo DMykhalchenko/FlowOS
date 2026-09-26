@@ -65,11 +65,11 @@ public sealed class FeedGroupPolicyTests
         // #5243 +1 «Шляхи» — inserted directly after «Зміст» in TeacherRankOrder (its nearest neighbour by
         // subject), which is a WORSE rank than «Заняття»'s other cells but still better than the appended
         // «Оренда залів», so within «Графік» it lands here, last before «Оренда залів».
-        Assert.Equal(17, groups.Count);
+        Assert.Equal(16, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
-                FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId,
+                FeedGroupPolicy.MembershipsId,
                 FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.SlotsId,
                 FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.LeasedHallsId,
                 FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId,
@@ -131,13 +131,13 @@ public sealed class FeedGroupPolicyTests
         Assert.DoesNotContain(FeedGroupPolicy.CollaborationRequestsId, ids);
         // #5243 +1 «Шляхи» — inserted directly after «Сторінки» in HostRankOrder (its nearest neighbour
         // by subject), one place before «Оренда» (FeedGroupOrderTests pins the same insertion).
-        Assert.Equal(17, groups.Count);
+        Assert.Equal(16, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.SlotsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
                 FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.HostLeasesId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
-                FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId,
+                FeedGroupPolicy.MembershipsId,
                 FeedGroupPolicy.ProUpgradeId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.NotificationsId,
                 FeedGroupPolicy.PractitionersId,
@@ -153,9 +153,16 @@ public sealed class FeedGroupPolicyTests
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.PaymentsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.NotificationsId).AllowsCreate);
-        // «Види абонементів» carries no create trigger either (#3731): the cell's own affordance routes to the plan
-        // form, not to the CreateMenu's event-creation sheet.
-        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.MembershipPlansId).AllowsCreate);
+        // #6267 — «Види абонементів» is no longer a cell: it is the «Види» sub-view of «Абонементи»
+        // (§6a-subview). Neither sub-view carries the CreateMenu trigger (#3731): each one's own affordance
+        // routes to its FORM, not to the event-creation sheet.
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.MembershipPlansId);
+        var memberships = groups.Single(g => g.Id == FeedGroupPolicy.MembershipsId);
+        Assert.Equal(
+            [(FeedGroupPolicy.ViewIssued, FeedRole.Memberships), (FeedGroupPolicy.ViewPlans, FeedRole.MembershipPlans)],
+            memberships.SubViews!.Select(v => (v.ViewId, v.Role)));
+        Assert.All(memberships.SubViews!, v => Assert.Equal(FeedGroupPolicy.MembershipsId, v.Id));
+        Assert.All(memberships.SubViews!, v => Assert.False(v.AllowsCreate));
         // «Оренда» likewise (#4646): its create trigger routes to the propose FORM — a proposal takes
         // four arguments, which the event-creation sheet cannot express.
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.HostLeasesId).AllowsCreate);
@@ -209,8 +216,9 @@ public sealed class FeedGroupPolicyTests
         // Actual/Favorites/Discover), 25 → 26 — but #6136 gates «Навчання»/«Досліджуй» on the PURE
         // Student facet only, and this combination also carries Teacher+Host, so neither is added:
         // back down to 24.
-        Assert.Equal(24, ids.Count);
-        Assert.Equal(24, ids.Distinct().Count());
+        // #6267 folds «Види абонементів» into «Абонементи» as a sub-view (§6a-subview), 24 → 23.
+        Assert.Equal(23, ids.Count);
+        Assert.Equal(23, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
 
@@ -227,7 +235,7 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal(
             [
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
-                FeedGroupPolicy.MembershipsId, FeedGroupPolicy.MembershipPlansId,
+                FeedGroupPolicy.MembershipsId,
                 FeedGroupPolicy.ProUpgradeId,
             ],
             money);

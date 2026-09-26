@@ -138,8 +138,9 @@ starts at the left edge — deliberately, per «без груп».
 
 **Cells still waiting for their fold** sit next to their future parent until the fold removes them:
 «Заняття» after «Студія» (#6269), «Черга» after «Бронювання» (#6268). A cell the grid order does not
-name — «Види абонементів» (#6267 removes it), «Навч. шляхи» and «Досягнення» on Host (#6270/#6274) —
-is appended to the end of the second-to-last row, never dropped, so an unfolded cell stays reachable.
+name — «Навч. шляхи» and «Досягнення» on Host (#6270/#6274) — is appended to the end of the second-to-last row, never dropped, so an unfolded cell stays reachable.
+«Види абонементів» is no longer a cell: #6267 made it the «Види» sub-view of «Абонементи»
+(component-canon §6a-subview), reached from that tile.
 
 Source of truth: `FeedGroupPolicy.GridRowsFor(ids, roles)`; pinned by `WorkspacePageTests` from the
 rendered DOM (not from the policy alone — a page that ignored the policy would pass a policy test).

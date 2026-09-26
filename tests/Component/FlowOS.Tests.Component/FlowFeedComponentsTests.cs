@@ -137,6 +137,96 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
         Assert.Empty(plate.Children);
     }
 
+    private static readonly IReadOnlyList<FeedSubViewTab> MembershipViews =
+    [
+        new(FeedGroupPolicy.ViewIssued, "Issued"),
+        new(FeedGroupPolicy.ViewPlans, "Plans"),
+    ];
+
+    // §6a-subview (#6267) — ONE axis at a time: the sub-view axis holds the centre, and the period
+    // collapses into a key at the left that names the active period.
+    [Fact]
+    public void Toolbar_WithSubViews_CentresTheViewAxis_AndCollapsesThePeriodIntoAKey()
+    {
+        var cut = Render<FlowFeedToolbar>(ps => ps
+            .Add(p => p.HasTimelineAxis, true)
+            .Add(p => p.SubViews, MembershipViews)
+            .Add(p => p.ActiveSubView, FeedGroupPolicy.ViewIssued)
+            .Add(p => p.SubViewsLabel, "Memberships"));
+
+        var axis = cut.Find(".ftb-views");
+        Assert.Equal("Memberships", axis.GetAttribute("aria-label"));
+        Assert.Equal(["Issued", "Plans"], axis.QuerySelectorAll(".seg-item").Select(e => e.TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".ftb-period"));
+        var key = cut.Find(".ftb-period-key");
+        Assert.Equal("false", key.GetAttribute("aria-expanded"));
+        Assert.Equal("Period: All", key.GetAttribute("aria-label"));
+    }
+
+    // A timeless sub-view (the plan catalogue) has no period at all — so no key.
+    [Fact]
+    public void Toolbar_OnATimelessSubView_HasNoPeriodKey()
+    {
+        var cut = Render<FlowFeedToolbar>(ps => ps
+            .Add(p => p.HasTimelineAxis, false)
+            .Add(p => p.SubViews, MembershipViews)
+            .Add(p => p.ActiveSubView, FeedGroupPolicy.ViewPlans));
+
+        Assert.Empty(cut.FindAll(".ftb-period-key"));
+        Assert.Equal("true", cut.FindAll(".ftb-views .seg-item")[1].GetAttribute("aria-checked"));
+    }
+
+    // The key opens the period IN THE SAME centre slot; picking a period closes it back to the views.
+    [Fact]
+    public void Toolbar_PeriodKey_SwapsTheCentreToThePeriod_AndAChoiceSwapsItBack()
+    {
+        FeedPeriod? picked = null;
+        var cut = Render<FlowFeedToolbar>(ps => ps
+            .Add(p => p.HasTimelineAxis, true)
+            .Add(p => p.SubViews, MembershipViews)
+            .Add(p => p.ActiveSubView, FeedGroupPolicy.ViewIssued)
+            .Add(p => p.OnPeriodChanged, (FeedPeriod p) => picked = p));
+
+        cut.Find(".ftb-period-key").Click();
+
+        Assert.Equal("true", cut.Find(".ftb-period-key").GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll(".ftb-views"));
+        Assert.Equal(["Today", "Week", "All"], cut.FindAll(".ftb-period .seg-item").Select(e => e.TextContent.Trim()));
+
+        cut.FindAll(".ftb-period .seg-item")[1].Click();
+
+        Assert.Equal(FeedPeriod.Week, picked);
+        Assert.Single(cut.FindAll(".ftb-views"));
+        Assert.Empty(cut.FindAll(".ftb-period"));
+    }
+
+    [Fact]
+    public void Toolbar_SubViewTap_ReportsTheViewId()
+    {
+        string? chosen = null;
+        var cut = Render<FlowFeedToolbar>(ps => ps
+            .Add(p => p.SubViews, MembershipViews)
+            .Add(p => p.ActiveSubView, FeedGroupPolicy.ViewIssued)
+            .Add(p => p.OnSubViewChanged, (string v) => chosen = v));
+
+        cut.FindAll(".ftb-views .seg-item")[1].Click();
+
+        Assert.Equal(FeedGroupPolicy.ViewPlans, chosen);
+    }
+
+    // One sub-view is no axis: the plate behaves exactly as a plain cell's.
+    [Fact]
+    public void Toolbar_WithASingleSubView_ShowsThePlainPeriod()
+    {
+        var cut = Render<FlowFeedToolbar>(ps => ps
+            .Add(p => p.HasTimelineAxis, true)
+            .Add(p => p.SubViews, [MembershipViews[0]]));
+
+        Assert.Empty(cut.FindAll(".ftb-views"));
+        Assert.Empty(cut.FindAll(".ftb-period-key"));
+        Assert.Single(cut.FindAll(".ftb-period"));
+    }
+
     [Fact]
     public void Toolbar_WithTimelineAxis_OffersTheThreePeriods_WithAllActiveByDefault()
     {
