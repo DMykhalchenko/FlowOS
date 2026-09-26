@@ -1785,6 +1785,12 @@
   <data name="Feed.GroupWaitlist" xml:space="preserve">
     <value>Черга</value>
   </data>
+  <data name="Feed.ViewBookingsAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="Feed.ViewBookingsQueue" xml:space="preserve">
+    <value>Черга</value>
+  </data>
   <data name="Feed.WaitlistEmpty" xml:space="preserve">
     <value>Ніхто не чекає.</value>
   </data>

@@ -4,7 +4,8 @@
 @inject NavigationManager Nav
 
 @* /admin/bookings/waitlist is no longer a screen (#2517, epic #2473 — the /admin/* exception is retired).
-   The waitlist is a FEED CELL: «Черга» in the Стрічка ring. This route survives only as a redirect.
+   The waitlist is a FEED CELL — «Черга», now the queue sub-view of «Бронювання» (#6268, §6a-subview).
+   This route survives only as a redirect.
 
    This surface WAS NOT A LIST. It was a lookup form: you picked a client AND a slot, and only then did it
    show you one entry. So the first question was not how to fold it but whether it could be projected at
@@ -26,5 +27,5 @@
 
 @code {
     protected override void OnInitialized() =>
-        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.WaitlistId}", replace: true);
+        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.BookingsId}&view={FeedGroupPolicy.ViewQueue}", replace: true);
 }
