@@ -37,6 +37,7 @@ Implements page-canon §8a's contract precisely:
 | not-found | Distinct plain message ("Подію не знайдено") when the client returns a null model — no confirm/action affordance. |
 | mutation pending | `_busy` disables the relevant dock action during register/waitlist/cancel calls. |
 | mutation success / failure | A single `_notice` string surfaces the outcome inline (role="status") — success and failure share the same styling (see Discrepancies, no visual distinction between the two). |
+| past (sealed) | #6364. The capacity block reads «Присутні N з M». The person who taught the class (a Present Teacher/Host part on its occurrence, checked server-side) also sees the «Присутні» name list in place of «Хто записався». Everyone else sees the count only. The dock is unchanged: booking keys are already withheld once a class begins. Full rule: `components/EventDetail/spec.md` → *A class that has happened*. |
 | validation failure (cancel reason) | The cancel sheet's confirm button stays `disabled` while the reason field is blank — inline gate, not a submit-time error message. |
 
 ## Discrepancies / backlog
