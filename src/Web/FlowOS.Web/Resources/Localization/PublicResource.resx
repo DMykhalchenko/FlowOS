@@ -2761,6 +2761,72 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.RosterTeacherSelf" xml:space="preserve">
     <value>You (teacher)</value>
   </data>
+  <data name="Detail.PhoneAdd.Line" xml:space="preserve">
+    <value>Add by phone number</value>
+  </data>
+  <data name="Detail.PhoneAdd.Hint" xml:space="preserve">
+    <value>The person will get a code by Telegram or SMS and tell it to you.</value>
+  </data>
+  <data name="Detail.PhoneAdd.PhoneLabel" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Detail.PhoneAdd.SendCode" xml:space="preserve">
+    <value>Send code</value>
+  </data>
+  <data name="Detail.PhoneAdd.CodeSentTo" xml:space="preserve">
+    <value>Code sent to {0}</value>
+  </data>
+  <data name="Detail.PhoneAdd.AskCode" xml:space="preserve">
+    <value>Ask the person to tell you the code.</value>
+  </data>
+  <data name="Detail.PhoneAdd.NameLabel" xml:space="preserve">
+    <value>First and last name</value>
+  </data>
+  <data name="Detail.PhoneAdd.CodeLabel" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Detail.PhoneAdd.OtherNumber" xml:space="preserve">
+    <value>Different number</value>
+  </data>
+  <data name="Detail.PhoneAdd.Resend" xml:space="preserve">
+    <value>Send again</value>
+  </data>
+  <data name="Detail.PhoneAdd.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Detail.PhoneAdd.Added" xml:space="preserve">
+    <value>{0} — added to the class</value>
+  </data>
+  <data name="Detail.PhoneAdd.AlreadyOnClass" xml:space="preserve">
+    <value>{0} is already in this class</value>
+  </data>
+  <data name="Detail.PhoneAdd.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.PhoneInvalid" xml:space="preserve">
+    <value>Check the phone number.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.HeldElsewhere" xml:space="preserve">
+    <value>This number belongs to an account that signs in another way. Add the person differently.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.RateLimited" xml:space="preserve">
+    <value>Too many codes in a short time. Try again a little later.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.NameRequired" xml:space="preserve">
+    <value>Enter a first and last name.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.NotAllowed" xml:space="preserve">
+    <value>Only the person running this class can add participants.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.SendFailed" xml:space="preserve">
+    <value>The code could not be sent. Try again.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.CodeInvalid" xml:space="preserve">
+    <value>The code is wrong or no longer valid.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.Generic" xml:space="preserve">
+    <value>The participant could not be added.</value>
+  </data>
   <data name="Detail.RosterWalkIn" xml:space="preserve">
     <value>No booking</value>
   </data>

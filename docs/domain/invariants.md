@@ -363,6 +363,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `act.host_part_not_rulable_by_teacher`
 
+### INV-ACT-006
+- Context: Attendance — walk-ins (DEC-148 rule 1, proposed)
+- Aggregate: ActOccurrence
+- Rule: A walk-in attached by `AttachConfirmedWalkIn` — the person confirmed a code sent to their own phone — is Present and self-attested at the moment of confirmation, so its trust edges are never dormant; the subject must be platform-rooted, and re-attaching the same person creates no second part.
+- Severity: High
+- Error Code: `act.walk_in_requires_platform_subject`
+
 ---
 
 ## Memberships

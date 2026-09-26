@@ -2764,6 +2764,72 @@
   <data name="Detail.RosterTeacherSelf" xml:space="preserve">
     <value>Ви (викладач)</value>
   </data>
+  <data name="Detail.PhoneAdd.Line" xml:space="preserve">
+    <value>Додати за номером телефону</value>
+  </data>
+  <data name="Detail.PhoneAdd.Hint" xml:space="preserve">
+    <value>Людина отримає код у Telegram або SMS і назве його вам.</value>
+  </data>
+  <data name="Detail.PhoneAdd.PhoneLabel" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="Detail.PhoneAdd.SendCode" xml:space="preserve">
+    <value>Надіслати код</value>
+  </data>
+  <data name="Detail.PhoneAdd.CodeSentTo" xml:space="preserve">
+    <value>Код надіслано на {0}</value>
+  </data>
+  <data name="Detail.PhoneAdd.AskCode" xml:space="preserve">
+    <value>Попросіть людину назвати код.</value>
+  </data>
+  <data name="Detail.PhoneAdd.NameLabel" xml:space="preserve">
+    <value>Ім'я та прізвище</value>
+  </data>
+  <data name="Detail.PhoneAdd.CodeLabel" xml:space="preserve">
+    <value>Код</value>
+  </data>
+  <data name="Detail.PhoneAdd.OtherNumber" xml:space="preserve">
+    <value>Інший номер</value>
+  </data>
+  <data name="Detail.PhoneAdd.Resend" xml:space="preserve">
+    <value>Надіслати ще раз</value>
+  </data>
+  <data name="Detail.PhoneAdd.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="Detail.PhoneAdd.Added" xml:space="preserve">
+    <value>{0} — додано до заняття</value>
+  </data>
+  <data name="Detail.PhoneAdd.AlreadyOnClass" xml:space="preserve">
+    <value>{0} вже на цьому занятті</value>
+  </data>
+  <data name="Detail.PhoneAdd.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.PhoneInvalid" xml:space="preserve">
+    <value>Перевірте номер телефону.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.HeldElsewhere" xml:space="preserve">
+    <value>Цей номер належить обліковому запису з іншим способом входу. Додайте людину інакше.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.RateLimited" xml:space="preserve">
+    <value>Забагато кодів за короткий час. Спробуйте трохи пізніше.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.NameRequired" xml:space="preserve">
+    <value>Вкажіть ім'я та прізвище.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.NotAllowed" xml:space="preserve">
+    <value>Додавати учасників може лише той, хто проводить це заняття.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.SendFailed" xml:space="preserve">
+    <value>Не вдалося надіслати код. Спробуйте ще раз.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.CodeInvalid" xml:space="preserve">
+    <value>Код не підходить або вже не дійсний.</value>
+  </data>
+  <data name="Detail.PhoneAdd.Error.Generic" xml:space="preserve">
+    <value>Не вдалося додати учасника.</value>
+  </data>
   <data name="Detail.RosterWalkIn" xml:space="preserve">
     <value>Без запису</value>
   </data>

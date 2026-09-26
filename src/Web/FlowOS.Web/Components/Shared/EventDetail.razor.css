@@ -593,3 +593,23 @@ a.ev-hero-studio:focus-visible,
     .ev-cap-fill { transition: none; }
     .ev-skel { animation: none; }
 }
+
+/* #6362 — add a person by phone. The entry line sits BELOW the picker / walk-in candidates (the exception
+   after the expectation, #3932's rule): a quiet text row with a glyph, ≥44px, never a second filled key. */
+.ev-phone-line {
+    appearance: none; border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 13px;
+    font-weight: 600; color: var(--sumi-2); display: flex; align-items: center; gap: 8px; width: 100%;
+    text-align: left; padding: 10px 2px; min-height: 44px;
+}
+@media (hover: hover) {
+    .ev-phone-line:hover { color: var(--sumi); }
+}
+.ev-phone-line:active { background: var(--paper-2); border-radius: 8px; }
+.ev-phone-line:disabled { opacity: .5; cursor: default; }
+.ev-phone-line:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
+
+.ev-step-title { font-size: 15px; font-weight: 600; color: var(--sumi); margin: 0 0 4px; }
+.ev-phone-actions { display: flex; justify-content: space-between; gap: 8px; }
+.ev-phone-done { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--take-ink); margin: 0 0 12px; }
+/* A refusal is a warn-tone line, not a crash and not a generic notice (#3408's notice law). */
+.ev-phone-error { font-size: 13px; color: var(--ouchre-ink); margin: 4px 0 0; }

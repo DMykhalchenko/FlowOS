@@ -36,6 +36,7 @@
 @inject IRescheduleClient Reschedule
 @inject FlowOS.Web.Student.IFollowClient Follow
 @inject FlowOS.Web.Attendance.IAttendanceAdminClient AttendanceClient
+@inject FlowOS.Web.Attendance.IConductorPhoneAddClient PhoneAdd
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ShellDockState Dock
 @inject NavigationManager Nav
@@ -406,6 +407,55 @@
                                       Label="@Localizer["Detail.AddParticipant"].Value"
                                       AllowCreate="true" />
                 }
+                @* #6362 — a second door, not a replacement: the picker adds someone the studio knows; this one
+                   asks the person themselves, by a code sent to their phone. *@
+                <button type="button" class="ev-phone-line" @onclick="@(() => OpenPhoneAdd(Step.AddParticipant))">
+                    <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
+                </button>
+            </div>
+        }
+
+        @* #6362 — add a person by their phone: the number, then the code the person says aloud, then the result.
+           A STEP (§6b): the phone and the code are inputs, and the dock confirms each phase. *@
+        @if (_step == Step.AddByPhone && _model is not null)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.PhoneAdd.Line"]" @ref="_stepRef">
+                @switch (_phoneAddPhase)
+                {
+                    case PhoneAddPhase.Phone:
+                        <p class="ev-step-title">@Localizer["Detail.PhoneAdd.Line"]</p>
+                        <p class="ev-step-hint">@Localizer["Detail.PhoneAdd.Hint"]</p>
+                        <FlowLineField Label="@Localizer["Detail.PhoneAdd.PhoneLabel"]" Name="pa-phone" Type="tel" Autocomplete="off"
+                                       @bind-Value="_phoneAddPhone" @bind-Value:after="RefreshDock" />
+                        break;
+                    case PhoneAddPhase.Code:
+                        <p class="ev-step-title">@string.Format(Localizer["Detail.PhoneAdd.CodeSentTo"].Value, MaskPhone(_phoneAddPhone))</p>
+                        <p class="ev-step-hint">@Localizer["Detail.PhoneAdd.AskCode"]</p>
+                        @if (_phoneAddNeedsName)
+                        {
+                            <FlowLineField Label="@Localizer["Detail.PhoneAdd.NameLabel"]" Name="pa-name" Autocomplete="off"
+                                           @bind-Value="_phoneAddName" @bind-Value:after="RefreshDock" />
+                        }
+                        @* inputmode numeric, but NO autocomplete="one-time-code": the code arrives on the OTHER
+                           person's phone, and this device must not offer to fill it from its own messages. *@
+                        <FlowLineField Label="@Localizer["Detail.PhoneAdd.CodeLabel"]" Name="pa-code" Autocomplete="off"
+                                       inputmode="numeric" @bind-Value="_phoneAddCode" @bind-Value:after="RefreshDock" />
+                        <div class="ev-phone-actions">
+                            <button type="button" class="ev-walkin-cancel" disabled="@_busy" @onclick="PhoneAddOtherNumber">@Localizer["Detail.PhoneAdd.OtherNumber"]</button>
+                            <button type="button" class="ev-walkin-cancel" disabled="@_busy" @onclick="SendPhoneAddCodeAsync">@Localizer["Detail.PhoneAdd.Resend"]</button>
+                        </div>
+                        break;
+                    case PhoneAddPhase.Added:
+                        <p class="ev-phone-done" role="status">
+                            <FlowIcon Name="check" Size="18" />
+                            @string.Format(Localizer[_phoneAddAlreadyOnClass ? "Detail.PhoneAdd.AlreadyOnClass" : "Detail.PhoneAdd.Added"].Value, _phoneAddAddedName)
+                        </p>
+                        break;
+                }
+                @if (_phoneAddError is not null)
+                {
+                    <p class="ev-phone-error" role="alert">@_phoneAddError</p>
+                }
             </div>
         }
 
@@ -766,6 +816,11 @@
                                 <button type="button" class="ev-walkin-cancel" @onclick="CloseWalkInPicker">@Localizer["Detail.RosterWalkInCancel"]</button>
                             </div>
                         }
+                        @* #6362 — the picker's «only people with an account» is no longer a dead end: a person
+                           without one joins through their own code and leaves with one. *@
+                        <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
+                            <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
+                        </button>
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
                     {
@@ -854,7 +909,7 @@
         && !CanCancelBooking && DateTimeOffset.UtcNow < _model.StartUtc;
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Booking, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer }
+    private enum Step { None, Booking, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -1215,6 +1270,24 @@
                 // #3402 — no dock confirm key: the LiqPay checkout is a real HTML form POSTing to a
                 // third-party host, so ITS OWN submit button is the confirm action, not a C# delegate
                 // the dock could call. «Назад» is enough here.
+            }
+            else if (_step == Step.AddByPhone)
+            {
+                switch (_phoneAddPhase)
+                {
+                    case PhoneAddPhase.Phone:
+                        keys.Add(new DockKey(Localizer["Detail.PhoneAdd.SendCode"].Value, "phone", EventCallback.Factory.Create(this, SendPhoneAddCodeAsync),
+                            DockKeyKind.Primary, Enabled: !string.IsNullOrWhiteSpace(_phoneAddPhone) && !_busy));
+                        break;
+                    case PhoneAddPhase.Code:
+                        keys.Add(new DockKey(Localizer["Detail.PhoneAdd.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmPhoneAddAsync),
+                            DockKeyKind.Primary,
+                            Enabled: !string.IsNullOrWhiteSpace(_phoneAddCode) && (!_phoneAddNeedsName || !string.IsNullOrWhiteSpace(_phoneAddName)) && !_busy));
+                        break;
+                    case PhoneAddPhase.Added:
+                        keys.Add(new DockKey(Localizer["Detail.PhoneAdd.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep), DockKeyKind.Primary));
+                        break;
+                }
             }
             else if (_step == Step.AddParticipant)
             {
@@ -1703,8 +1776,24 @@
         StateHasChanged();
     }
 
-    private Task BackFromStep()
+    private async Task BackFromStep()
     {
+        // #6362 — the phone step returns to the door it was opened from: the roster (reloaded, so the person
+        // just added is on it) or, before the class, the default view whose sign-up list shows them.
+        if (_step == Step.AddByPhone)
+        {
+            var returnTo = _phoneAddPhase == PhoneAddPhase.Added && _phoneAddReturnStep == Step.AddParticipant ? Step.None : _phoneAddReturnStep;
+            ResetPhoneAdd();
+            _step = returnTo;
+            RefreshDock();
+            if (returnTo == Step.Conduct)
+                await LoadRosterAsync();
+            else if (returnTo == Step.None)
+                await ReloadSignUpsAsync();
+            StateHasChanged();
+            return;
+        }
+
         _step = Step.None;
         _payTiming = null;
         _selectedNewSlotId = null;
@@ -1718,7 +1807,123 @@
         _transferResults = null;
         RefreshDock();
         StateHasChanged();
-        return Task.CompletedTask;
+    }
+
+    // ── #6362 — add a person by phone + the code they say aloud ─────────────────────────────────────
+    private enum PhoneAddPhase { Phone, Code, Added }
+
+    private PhoneAddPhase _phoneAddPhase;
+    private Step _phoneAddReturnStep;
+    private string? _phoneAddPhone;
+    private string? _phoneAddCode;
+    private string? _phoneAddName;
+    private bool _phoneAddNeedsName;
+    private string? _phoneAddAddedName;
+    private bool _phoneAddAlreadyOnClass;
+    private string? _phoneAddError;
+
+    private void OpenPhoneAdd(Step returnTo)
+    {
+        ResetPhoneAdd();
+        _phoneAddReturnStep = returnTo;
+        _walkInOpen = false;
+        _addParticipantPickerOpen = false;
+        _step = Step.AddByPhone;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // After a pre-class phone add the person is a confirmed booking; the inline «Хто записався» list should show them.
+    private async Task ReloadSignUpsAsync()
+    {
+        if (_canSeeSignUps && _signUpViewer is not null)
+            _signUps = await SignUps.GetAsync(SlotId, _signUpViewer, CancellationToken.None);
+    }
+
+    private void ResetPhoneAdd()
+    {
+        _phoneAddPhase = PhoneAddPhase.Phone;
+        _phoneAddPhone = _phoneAddCode = _phoneAddName = _phoneAddAddedName = _phoneAddError = null;
+        _phoneAddNeedsName = _phoneAddAlreadyOnClass = false;
+    }
+
+    private void PhoneAddOtherNumber()
+    {
+        _phoneAddPhase = PhoneAddPhase.Phone;
+        _phoneAddCode = _phoneAddName = _phoneAddError = null;
+        _phoneAddNeedsName = false;
+        RefreshDock();
+    }
+
+    private async Task SendPhoneAddCodeAsync()
+    {
+        if (_busy || _actor is null || string.IsNullOrWhiteSpace(_phoneAddPhone)) return;
+        _busy = true;
+        _phoneAddError = null;
+        RefreshDock();
+        StateHasChanged();
+
+        var result = await PhoneAdd.SendCodeAsync(SlotId, _actor.Value, _phoneAddPhone, CancellationToken.None);
+        _busy = false;
+        if (result.Kind == FlowOS.Web.Attendance.PhoneAddSendKind.CodeSent)
+        {
+            _phoneAddPhase = PhoneAddPhase.Code;
+            _phoneAddNeedsName = result.NeedsName;
+            _phoneAddCode = null;
+        }
+        else
+        {
+            _phoneAddError = PhoneAddErrorMessage(result.ErrorCode);
+        }
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private async Task ConfirmPhoneAddAsync()
+    {
+        if (_busy || _actor is null || string.IsNullOrWhiteSpace(_phoneAddPhone) || string.IsNullOrWhiteSpace(_phoneAddCode)) return;
+        _busy = true;
+        _phoneAddError = null;
+        RefreshDock();
+        StateHasChanged();
+
+        var result = await PhoneAdd.ConfirmAsync(SlotId, _actor.Value, _phoneAddPhone, _phoneAddCode, _phoneAddName, CancellationToken.None);
+        _busy = false;
+        if (result.Kind == FlowOS.Web.Attendance.PhoneAddConfirmKind.Added)
+        {
+            _phoneAddPhase = PhoneAddPhase.Added;
+            _phoneAddAddedName = string.IsNullOrWhiteSpace(result.DisplayName) ? MaskPhone(_phoneAddPhone) : result.DisplayName;
+            _phoneAddAlreadyOnClass = result.AlreadyOnClass;
+            if (!result.AlreadyOnClass)
+                await OnBookingChanged.InvokeAsync();
+        }
+        else
+        {
+            _phoneAddError = PhoneAddErrorMessage(result.ErrorCode);
+        }
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // The refusal is a notice written for the person reading it (the pay step's own law, #3408), never an
+    // exception and never a generic line where a specific one exists.
+    private string PhoneAddErrorMessage(string? code) => code switch
+    {
+        "account.phone_key_invalid" => Localizer["Detail.PhoneAdd.Error.PhoneInvalid"],
+        "phone_held_by_another_sign_in" or "phone_split_across_accounts" => Localizer["Detail.PhoneAdd.Error.HeldElsewhere"],
+        "phone_add.rate_limited" => Localizer["Detail.PhoneAdd.Error.RateLimited"],
+        "booking.guest_name_required" => Localizer["Detail.PhoneAdd.Error.NameRequired"],
+        "act.not_conductor" => Localizer["Detail.PhoneAdd.Error.NotAllowed"],
+        "auth.phone_otp_send_failed" or "auth.sms_provider_not_configured" => Localizer["Detail.PhoneAdd.Error.SendFailed"],
+        { } c when c.StartsWith("auth.phone_otp", StringComparison.Ordinal) => Localizer["Detail.PhoneAdd.Error.CodeInvalid"],
+        _ => Localizer["Detail.PhoneAdd.Error.Generic"],
+    };
+
+    // «+380 •• ••• 45 67» — the teacher reads back the number they typed without the whole of it on screen.
+    private static string MaskPhone(string? phone)
+    {
+        var digits = new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
+        return digits.Length < 7 ? phone ?? string.Empty : $"+{digits[..3]} •• ••• {digits[^4..^2]} {digits[^2..]}";
     }
 
     // #3402 — opens the payment step and generates a checkout for the existing booking against whichever
