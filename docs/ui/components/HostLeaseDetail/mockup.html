@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HostLeaseDetail — mockup (#4646)</title>
+<title>HostLeaseDetail — mockup (#4646, record + use #6315)</title>
 <!--
   The landlord's drill-in of one lease in the «Оренда» cell. §6b family shell: ctx eyebrow → serif
   focus → sub-line hero, icon line-rows, actions on the dock and never in the body.
   Focus is the GRANTEE, not an amount — the decision is «чи діє цей дозвіл».
+  #6315: the rows are the lease's RECORD (one per instant it recorded, on the studio clock) and a «use»
+  block summarises the rent charges raised under it. The rate always carries its unit — the model has one.
 -->
 <style>
   :root{
@@ -34,7 +36,10 @@
   .f{padding:12px 0;border-top:1px solid var(--line)}
   .lbl{font-size:12px;letter-spacing:.04em;color:var(--sumi-3);display:block;margin-bottom:4px}
   .val.ph{font-size:16px;color:var(--sumi-3)}
-  .outcome{font-size:14px;color:var(--sumi-3);margin-top:16px}
+  .lr .tx{flex:1}
+  .lr .rt{color:var(--sumi-3);font-variant-numeric:tabular-nums}
+  .lr .sub2{display:block;font-size:12px;color:var(--sumi-3)}
+  .sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3);margin:20px 0 2px}
   .dock{margin:auto -16px 0;padding:12px 16px;border-top:1px solid var(--line-1);display:flex;gap:10px}
   .key{min-height:48px;flex:1;border-radius:10px;border:1px solid var(--line-1);background:transparent;
     color:var(--sumi);font-size:15px;font-weight:600}
@@ -51,8 +56,8 @@
     <div class="focus">Олена Кравець</div>
     <div class="sub">1 – 30 вересня 2026</div>
     <div class="rows">
-      <div class="lr"><span class="ic">₴</span><span>600.00 UAH за заняття</span></div>
-      <div class="lr"><span class="ic">◷</span><span>Запропоновано 28 серпня</span></div>
+      <div class="lr"><span class="tx">Ціна</span><span class="rt">600,00 ₴ за заняття</span></div>
+      <div class="lr"><span class="tx">Запропоновано</span><span class="rt">28.08.2026</span></div>
     </div>
     <div class="note">Практик ще не відповів. Дозвіл почне діяти лише після згоди.</div>
     <div class="dock">
@@ -69,8 +74,9 @@
     <div class="focus">Олена Кравець</div>
     <div class="sub">1 серпня – 31 грудня 2026</div>
     <div class="rows">
-      <div class="lr"><span class="ic">₴</span><span>безкоштовно</span></div>
-      <div class="lr"><span class="ic">✓</span><span>Прийнято 1 серпня</span></div>
+      <div class="lr"><span class="tx">Ціна</span><span class="rt">безкоштовно</span></div>
+      <div class="lr"><span class="tx">Запропоновано</span><span class="rt">28.07.2026</span></div>
+      <div class="lr"><span class="tx">Прийнято</span><span class="rt">01.08.2026</span></div>
     </div>
     <div class="f"><span class="lbl">ПРИЧИНА ЗАВЕРШЕННЯ</span><span class="val ph">напишіть коротко</span></div>
     <div class="note">Завершення зупиняє лише наступні створення. Заняття, вже створені за цим дозволом, залишаються за практиком.</div>
@@ -89,11 +95,43 @@
     <div class="focus">Олена Кравець</div>
     <div class="sub">1 – 31 липня 2026</div>
     <div class="rows">
-      <div class="lr"><span class="ic">₴</span><span>400.00 UAH за заняття</span></div>
+      <div class="lr"><span class="tx">Ціна</span><span class="rt">400,00 ₴ за заняття</span></div>
+      <div class="lr"><span class="tx">Запропоновано</span><span class="rt">24.06.2026</span></div>
+      <div class="lr"><span class="tx">Прийнято</span><span class="rt">25.06.2026</span></div>
+      <div class="lr"><span class="tx">Завершено<span class="sub2">зал на ремонті</span></span><span class="rt">20.07.2026</span></div>
     </div>
-    <div class="outcome">Завершено 20 липня · зал на ремонті</div>
+    <div class="sec">Використання</div>
+    <div class="rows" style="margin-top:0">
+      <div class="lr"><span class="tx">Занять за дозволом</span><span class="rt">6</span></div>
+      <div class="lr"><span class="tx">Нараховано</span><span class="rt">2 400,00 ₴</span></div>
+      <div class="lr"><span class="tx">Сплачено</span><span class="rt">2 000,00 ₴</span></div>
+      <div class="lr"><span class="tx">Очікує оплати</span><span class="rt">400,00 ₴</span></div>
+    </div>
     <div class="dock">
       <button class="key">Назад</button>
+    </div>
+  </div>
+</div>
+
+<div class="frame">
+  <p class="cap">4 · Active, window passed (#6315) — «Строк минув» with the window's LAST day; «Завершити» stays (records why)</p>
+  <div class="sheet">
+    <div class="ctx">вся студія</div>
+    <div class="focus">Демо Викладач</div>
+    <div class="sub">07.09.2026 – 14.09.2026</div>
+    <div class="rows">
+      <div class="lr"><span class="tx">Ціна</span><span class="rt">100,00 ₴ за заняття</span></div>
+      <div class="lr"><span class="tx">Запропоновано</span><span class="rt">06.09.2026</span></div>
+      <div class="lr"><span class="tx">Прийнято</span><span class="rt">07.09.2026</span></div>
+      <div class="lr"><span class="tx">Строк минув</span><span class="rt">14.09.2026</span></div>
+    </div>
+    <div class="sec">Використання</div>
+    <div class="rows" style="margin-top:0">
+      <div class="lr"><span class="tx">Занять ще не було</span></div>
+    </div>
+    <div class="dock">
+      <button class="key">Назад</button>
+      <button class="key primary">Завершити</button>
     </div>
   </div>
 </div>
