@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Commands;
 
-public sealed record WithdrawEnrollmentCommand(TenantId TenantId, EnrollmentId EnrollmentId);
+public sealed record WithdrawEnrollmentCommand(PlanOwner Owner, EnrollmentId EnrollmentId);
 
 public sealed class WithdrawEnrollmentHandler
 {
@@ -14,7 +13,7 @@ public sealed class WithdrawEnrollmentHandler
 
     public async Task<EnrollmentProgressView> HandleAsync(WithdrawEnrollmentCommand command, CancellationToken cancellationToken)
     {
-        var enrollment = await _repository.FindAsync(command.EnrollmentId, command.TenantId, cancellationToken).ConfigureAwait(false)
+        var enrollment = await _repository.FindAsync(command.EnrollmentId, command.Owner, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("enrollment.not_found");
 
         enrollment.Withdraw(DateTimeOffset.UtcNow);

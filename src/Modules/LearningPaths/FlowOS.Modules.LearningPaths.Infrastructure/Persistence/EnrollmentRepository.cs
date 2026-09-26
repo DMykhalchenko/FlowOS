@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -12,28 +11,31 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
     private readonly LearningPathsDbContext _db;
     public EnrollmentRepository(LearningPathsDbContext db) => _db = db;
 
-    public Task<Enrollment?> FindAsync(EnrollmentId id, TenantId tenantId, CancellationToken cancellationToken)
-        => _db.Enrollments
-             .Include(e => e.Progress)
-             .FirstOrDefaultAsync(e => e.Id == id && e.TenantId == tenantId, cancellationToken);
-
-    public Task<Enrollment?> FindActiveAsync(
-        TenantId tenantId, LearningPathId learningPathId, Guid clientId, CancellationToken cancellationToken)
+    public Task<Enrollment?> FindAsync(EnrollmentId id, PlanOwner owner, CancellationToken cancellationToken)
         => _db.Enrollments
              .Include(e => e.Progress)
              .FirstOrDefaultAsync(
-                 e => e.TenantId == tenantId
-                   && e.LearningPathId == learningPathId
-                   && e.ClientId == clientId
+                 e => e.Id == id && e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id,
+                 cancellationToken);
+
+    public Task<Enrollment?> FindActiveAsync(
+        LearningPathId learningPathId, EnrollmentSubject subject, CancellationToken cancellationToken)
+        => _db.Enrollments
+             .Include(e => e.Progress)
+             .FirstOrDefaultAsync(
+                 e => e.LearningPathId == learningPathId
+                   && e.SubjectKind == subject.Kind
+                   && e.SubjectId == subject.Id
                    && e.Status == EnrollmentStatus.Active,
                  cancellationToken);
 
-    public async Task<IReadOnlyList<Enrollment>> GetByClientAsync(
-        TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Enrollment>> GetBySubjectAsync(
+        PlanOwner owner, EnrollmentSubject subject, CancellationToken cancellationToken)
     {
         var results = await _db.Enrollments
             .Include(e => e.Progress)
-            .Where(e => e.TenantId == tenantId && e.ClientId == clientId)
+            .Where(e => e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id
+                     && e.SubjectKind == subject.Kind && e.SubjectId == subject.Id)
             .OrderByDescending(e => e.EnrolledAt)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -48,7 +50,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
 
         var results = await _db.Enrollments
             .Include(e => e.Progress)
-            .Where(e => clientIds.Contains(e.ClientId))
+            .Where(e => e.SubjectKind == EnrollmentSubjectKind.Client && clientIds.Contains(e.SubjectId))
             .OrderByDescending(e => e.EnrolledAt)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -57,11 +59,11 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
     }
 
     public async Task<IReadOnlyList<Enrollment>> GetByLearningPathAsync(
-        TenantId tenantId, LearningPathId learningPathId, CancellationToken cancellationToken)
+        PlanOwner owner, LearningPathId learningPathId, CancellationToken cancellationToken)
     {
         var results = await _db.Enrollments
             .Include(e => e.Progress)
-            .Where(e => e.TenantId == tenantId && e.LearningPathId == learningPathId)
+            .Where(e => e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id && e.LearningPathId == learningPathId)
             .OrderByDescending(e => e.EnrolledAt)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

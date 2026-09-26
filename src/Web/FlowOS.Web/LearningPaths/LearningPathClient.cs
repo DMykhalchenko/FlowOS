@@ -76,15 +76,15 @@ public sealed class LearningPathClient : ILearningPathClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetPublishedLearningPathQueryHandler>();
-        return await handler.HandleAsync(new GetPublishedLearningPathQuery(tenantId, slug), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new GetPublishedLearningPathQuery(PlanOwner.Studio(tenantId), slug), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PagedResult<LearningPathListItemDto>> GetTenantPathsAsync(
         TenantId tenantId, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<GetTenantLearningPathsQueryHandler>();
-        return await handler.HandleAsync(new GetTenantLearningPathsQuery(tenantId, statusFilter, page), cancellationToken).ConfigureAwait(false);
+        var handler = scope.ServiceProvider.GetRequiredService<GetOwnedLearningPathsQueryHandler>();
+        return await handler.HandleAsync(new GetOwnedLearningPathsQuery(PlanOwner.Studio(tenantId), statusFilter, page), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<LearningPathEnrollmentView>> GetEnrollmentsForPathAsync(
@@ -94,7 +94,7 @@ public sealed class LearningPathClient : ILearningPathClient
 
         var enrollments = await scope.ServiceProvider
             .GetRequiredService<GetEnrollmentsForLearningPathQueryHandler>()
-            .HandleAsync(new GetEnrollmentsForLearningPathQuery(tenantId, new LearningPathId(learningPathId)), cancellationToken)
+            .HandleAsync(new GetEnrollmentsForLearningPathQuery(PlanOwner.Studio(tenantId), new LearningPathId(learningPathId)), cancellationToken)
             .ConfigureAwait(false);
 
         if (enrollments.Count == 0) return [];
@@ -125,7 +125,7 @@ public sealed class LearningPathClient : ILearningPathClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<GetLearningPathQueryHandler>()
-            .HandleAsync(new GetLearningPathQuery(tenantId, new LearningPathId(id)), cancellationToken)
+            .HandleAsync(new GetLearningPathQuery(PlanOwner.Studio(tenantId), new LearningPathId(id)), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -134,7 +134,7 @@ public sealed class LearningPathClient : ILearningPathClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<CreateLearningPathHandler>()
-            .HandleAsync(new CreateLearningPathCommand(tenantId, slug, title), cancellationToken)
+            .HandleAsync(new CreateLearningPathCommand(PlanOwner.Studio(tenantId), slug, title), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -145,7 +145,7 @@ public sealed class LearningPathClient : ILearningPathClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<AddStepHandler>()
             .HandleAsync(
-                new AddStepCommand(tenantId, new LearningPathId(pathId), title, contentPageId, classTypeId, isRequired),
+                new AddStepCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId), title, contentPageId, classTypeId, isRequired),
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -155,7 +155,7 @@ public sealed class LearningPathClient : ILearningPathClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<RemoveStepHandler>()
-            .HandleAsync(new RemoveStepCommand(tenantId, new LearningPathId(pathId), new StepId(stepId)), cancellationToken)
+            .HandleAsync(new RemoveStepCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId), new StepId(stepId)), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -164,7 +164,7 @@ public sealed class LearningPathClient : ILearningPathClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<ReorderStepsHandler>()
-            .HandleAsync(new ReorderStepsCommand(tenantId, new LearningPathId(pathId), orderedStepIds), cancellationToken)
+            .HandleAsync(new ReorderStepsCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId), orderedStepIds), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -172,7 +172,7 @@ public sealed class LearningPathClient : ILearningPathClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<PublishLearningPathHandler>()
-            .HandleAsync(new PublishLearningPathCommand(tenantId, new LearningPathId(pathId)), cancellationToken)
+            .HandleAsync(new PublishLearningPathCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId)), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -180,7 +180,7 @@ public sealed class LearningPathClient : ILearningPathClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<UnpublishLearningPathHandler>()
-            .HandleAsync(new UnpublishLearningPathCommand(tenantId, new LearningPathId(pathId)), cancellationToken)
+            .HandleAsync(new UnpublishLearningPathCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId)), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -188,7 +188,7 @@ public sealed class LearningPathClient : ILearningPathClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<ArchiveLearningPathHandler>()
-            .HandleAsync(new ArchiveLearningPathCommand(tenantId, new LearningPathId(pathId)), cancellationToken)
+            .HandleAsync(new ArchiveLearningPathCommand(PlanOwner.Studio(tenantId), new LearningPathId(pathId)), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -198,6 +198,6 @@ public sealed class LearningPathClient : ILearningPathClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetLearningPathStepsQueryHandler>();
         return await handler.HandleAsync(
-            new GetLearningPathStepsQuery(tenantId, new LearningPathId(learningPathId)), cancellationToken).ConfigureAwait(false);
+            new GetLearningPathStepsQuery(PlanOwner.Studio(tenantId), new LearningPathId(learningPathId)), cancellationToken).ConfigureAwait(false);
     }
 }

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Commands;
 
 public sealed record AddStepCommand(
-    TenantId TenantId, LearningPathId PathId,
+    PlanOwner Owner, LearningPathId PathId,
     string Title, Guid? ContentPageId, Guid? ClassTypeId, bool IsRequired);
 
 public sealed class AddStepHandler
@@ -16,7 +15,7 @@ public sealed class AddStepHandler
 
     public async Task<LearningPathDetailDto> HandleAsync(AddStepCommand command, CancellationToken cancellationToken)
     {
-        var path = await _repository.FindAsync(command.PathId, command.TenantId, cancellationToken).ConfigureAwait(false)
+        var path = await _repository.FindAsync(command.PathId, command.Owner, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("learning_path.not_found");
 
         path.AddStep(command.Title, command.ContentPageId, command.ClassTypeId, command.IsRequired, DateTimeOffset.UtcNow);

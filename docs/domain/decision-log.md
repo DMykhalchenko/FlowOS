@@ -7366,7 +7366,8 @@ broken one (#4788).
 ## DEC-146
 - Title: A learning plan is owned by a studio OR a teacher — one `LearningPath` aggregate with a
   `PlanOwner`, `INullableTenantOwned`; a teacher plan enrols platform actors
-- Status: Decided (owner, 2026-09-26, on #6297 Q1–Q3 + record form); not yet implemented
+- Status: Decided (owner, 2026-09-26, on #6297 Q1–Q3 + record form); S1 (domain + migration) implemented
+  in #6304 — studio behaviour unchanged, no teacher-facing surface yet; S2/S3 open (#6305, #6306)
 - Priority: P2
 - Owner: Danylo (rulings on #6273 Q2 and #6297); design by `flowos-domain-designer`
 - Supersedes: nothing. Departs from ADR-0013/DEC-045's two-aggregate split for this context, in line

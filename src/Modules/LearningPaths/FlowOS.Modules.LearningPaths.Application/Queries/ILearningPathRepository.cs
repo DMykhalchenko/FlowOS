@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Pagination;
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Queries;
 
+// DEC-146 — every read is scoped by the plan's OWNER (Kind AND Id), never by a tenant: a teacher plan
+// has none, and a studio plan's owner id IS its tenant, so a studio caller passes PlanOwner.Studio(tenant).
 public interface ILearningPathRepository
 {
-    Task<LearningPath?> FindAsync(LearningPathId id, TenantId tenantId, CancellationToken cancellationToken);
-    Task<LearningPath?> FindBySlugAsync(TenantId tenantId, string slug, CancellationToken cancellationToken);
-    Task<bool> SlugExistsAsync(TenantId tenantId, string slug, CancellationToken cancellationToken);
+    Task<LearningPath?> FindAsync(LearningPathId id, PlanOwner owner, CancellationToken cancellationToken);
+    Task<LearningPath?> FindBySlugAsync(PlanOwner owner, string slug, CancellationToken cancellationToken);
+    Task<bool> SlugExistsAsync(PlanOwner owner, string slug, CancellationToken cancellationToken);
     Task<(IReadOnlyList<LearningPath> Items, int Total)> GetPagedAsync(
-        TenantId tenantId, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken);
+        PlanOwner owner, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken);
     Task AddAsync(LearningPath path, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
