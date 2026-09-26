@@ -358,12 +358,15 @@
     /* #6354 — the way to pay an unpaid seat online; the same take-ink link as the sign-in hint below. */
     .bk-pay-retry { color: var(--take-ink, #4b6132); }
 
-    /* #6215 — the unauthenticated booking form (phone/name/email + registration checkbox + OTP step). */
+    /* #6215 — the unauthenticated booking form (phone/name/email + registration checkbox + OTP step).
+       #6378 — gap was 4px, visibly glued to the field above it against the slot card's 18-20px
+       separators elsewhere on this page; 16px matches the auth facet's own stacked-form rhythm
+       (SignInPage.razor.css .auth-view, ForgotPasswordPage.razor.css .forgot-form), not a new number. */
     .bk-guest-form {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        margin-top: 20px;
+        gap: 16px;
+        margin-top: 18px;
     }
 
     .bk-guest-register {
@@ -383,8 +386,14 @@
         accent-color: var(--take, #5e7a3f);
     }
 
+    /* #6378 — centred, matching every sibling auth-facet hint under a primary button
+       (SignInPage.razor.css .auth-hint, ForgotPasswordPage.razor.css .forgot-hint); it read as
+       arbitrarily left-offset against the centred Confirm key above it. Own margin dropped to 0 — the
+       container's 16px gap (above) already supplies the button-to-hint rhythm, so keeping both stacked
+       the two on top of each other. */
     .bk-guest-signin-hint {
-        margin: 12px 0 0;
+        margin: 0;
+        text-align: center;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
         color: var(--sumi-3, #897e6c);
