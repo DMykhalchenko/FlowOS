@@ -38,7 +38,17 @@ public sealed record TenantBookingView(
     // #5698 — the client's platform actor, when linked, so the Web layer can resolve their face
     // (IPersonAvatarClient.GetManyAsync). Null for an unregistered/walk-in client, same as ClientDto's own.
     Guid? ClientActorId = null,
-    Guid? TenantId = null);
+    Guid? TenantId = null,
+    // #6314 — what the detail sheet needs to answer "what is it for, who made it, what happened to it":
+    // the booking's own timeline, the slot's hall/instructor/price, and the CRM client (contact + the id
+    // ClientDetail opens by). Client is null for a venue-less booking, whose subject is not a CRM client.
+    DateTimeOffset? ConfirmedAtUtc = null,
+    DateTimeOffset? CancelledAtUtc = null,
+    string? CancellationReasonCode = null,
+    string? HallName = null,
+    string? InstructorDisplayName = null,
+    long? PriceKopecks = null,
+    FlowOS.Modules.CRM.Application.Queries.ClientDto? Client = null);
 
 public interface IBookingAdminClient
 {
@@ -198,20 +208,25 @@ public sealed class BookingAdminClient : IBookingAdminClient
 
         if (bookings.Count == 0) return [];
 
-        var clientNames = new Dictionary<Guid, string>();
-        var clientActorIds = new Dictionary<Guid, Guid?>();
+        var clients = new Dictionary<Guid, FlowOS.Modules.CRM.Application.Queries.ClientDto>();
         var crm = sp.GetRequiredService<FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler>();
         foreach (var studio in bookings.Where(b => b.SubjectKind == BookingSubjectKind.Client).GroupBy(b => b.TenantId!.Value))
         {
-            var clients = await crm
+            var studioClients = await crm
                 .HandleAsync(new FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQuery(
                     new TenantId(studio.Key), [.. studio.Select(b => b.SubjectId).Distinct()]), cancellationToken)
                 .ConfigureAwait(false);
-            foreach (var c in clients)
-            {
-                clientNames[c.Id] = $"{c.FirstName} {c.LastName}".Trim();
-                clientActorIds[c.Id] = c.LinkedActorId;
-            }
+            foreach (var c in studioClients)
+                clients[c.Id] = c;
+        }
+
+        // Halls are tenant-scoped: one read per studio in the window, never per row (FeedSlotMapper's shape).
+        var hallNames = new Dictionary<Guid, string>();
+        var halls = sp.GetRequiredService<IHallRepository>();
+        foreach (var studio in slots.Where(s => s.HallId.HasValue && s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
+        {
+            foreach (var hall in await halls.GetByTenantAsync(new TenantId(studio), cancellationToken).ConfigureAwait(false))
+                hallNames[hall.Id.Value] = hall.Name;
         }
 
         var actorNames = new Dictionary<Guid, string?>();
@@ -232,17 +247,25 @@ public sealed class BookingAdminClient : IBookingAdminClient
             {
                 slotsById.TryGetValue(b.SlotId, out var slot);
                 var isClient = b.SubjectKind == BookingSubjectKind.Client;
+                var client = isClient ? clients.GetValueOrDefault(b.SubjectId) : null;
                 return new TenantBookingView(
                     b.Id,
                     isClient ? b.SubjectId : null,
                     b.SlotId,
-                    isClient ? clientNames.GetValueOrDefault(b.SubjectId) : actorNames.GetValueOrDefault(b.SubjectId),
+                    isClient ? (client is null ? null : $"{client.FirstName} {client.LastName}".Trim()) : actorNames.GetValueOrDefault(b.SubjectId),
                     slot?.Title,
                     slot?.StartUtc,
                     b.Status, b.RequestedAtUtc,
                     slot?.EndUtc,
-                    isClient ? clientActorIds.GetValueOrDefault(b.SubjectId) : b.SubjectId,
-                    b.TenantId);
+                    isClient ? client?.LinkedActorId : b.SubjectId,
+                    b.TenantId,
+                    b.ConfirmedAtUtc,
+                    b.CancelledAtUtc,
+                    b.CancellationReasonCode,
+                    slot?.HallId is { } hallId ? hallNames.GetValueOrDefault(hallId) : null,
+                    string.IsNullOrWhiteSpace(slot?.InstructorDisplayName) ? null : slot.InstructorDisplayName,
+                    slot?.PriceKopecks,
+                    client);
             })
             .ToList();
     }

@@ -31,6 +31,17 @@ public sealed class GetTeacherSlotsInWindowQueryHandler
             .GetOwnedOrLedInWindowAsync(query.TeacherActorId, [.. roster.Select(i => i.Id)], query.From, query.To, cancellationToken)
             .ConfigureAwait(false);
 
-        return slots.Select(ScheduleSlotDto.From).ToList();
+        // #6314 — a led slot's instructor IS one of the teacher's own roster entries, already in hand, so the
+        // name costs no extra read; an owned (venue-less) slot has no roster instructor and stays unnamed.
+        var rosterById = roster.ToDictionary(i => i.Id);
+        return slots
+            .Select(s =>
+            {
+                var dto = ScheduleSlotDto.From(s);
+                return s.InstructorId is { } id && rosterById.TryGetValue(id, out var instructor)
+                    ? dto with { InstructorDisplayName = instructor.DisplayName, InstructorActorId = instructor.LinkedActorId?.Value }
+                    : dto;
+            })
+            .ToList();
     }
 }

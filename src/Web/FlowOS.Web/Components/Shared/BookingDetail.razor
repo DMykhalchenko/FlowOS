@@ -12,6 +12,7 @@
 @using FlowOS.Modules.Booking.Domain.Entities
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
 @inject IBookingAdminClient BookingClient
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -30,6 +31,121 @@
                 : Localizer["Waitlist.UnknownClass"])
         </div>
     </header>
+
+    @* #6314 — the three things an operator opens a booking for: what it is for, who made it, and what
+       happened to it (spec → Content). The rows are the family's icon · text · value grammar. *@
+    <section class="bkd-group" aria-labelledby="bkd-g-class">
+        <h2 id="bkd-g-class" class="bkd-group-label">@Localizer["BookingDetail.Group.Class"]</h2>
+        <div class="bkd-rows">
+            @if (Booking.ClassStartUtc is { } classStart)
+            {
+                <div class="bkd-row">
+                    <span class="bkd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
+                    <span class="bkd-row-tx">@StudioTime.ToDisplay(classStart).ToString("dddd, d MMMM")</span>
+                    <span class="bkd-row-rt">@TimeRange(classStart)</span>
+                </div>
+            }
+            @if (Booking.HallName is { } hall)
+            {
+                <div class="bkd-row">
+                    <span class="bkd-row-ic"><FlowIcon Name="room" Size="18" /></span>
+                    <span class="bkd-row-tx">@hall</span>
+                </div>
+            }
+            @if (Booking.InstructorDisplayName is { } instructor)
+            {
+                <div class="bkd-row">
+                    <span class="bkd-row-ic"><FlowIcon Name="profile" Size="18" /></span>
+                    <span class="bkd-row-tx">@instructor</span>
+                </div>
+            }
+            @if (Booking.PriceKopecks is { } price)
+            {
+                <div class="bkd-row">
+                    <span class="bkd-row-ic"><FlowIcon Name="payment" Size="18" /></span>
+                    <span class="bkd-row-tx">@(price == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(price))</span>
+                </div>
+            }
+            @if (Booking.ClassStartUtc is not null && OnOpenClass.HasDelegate)
+            {
+                <button type="button" class="bkd-row bkd-row--link" @onclick="() => OnOpenClass.InvokeAsync(Booking.SlotId)">
+                    <span class="bkd-row-ic"><FlowIcon Name="event_available" Size="18" /></span>
+                    <span class="bkd-row-tx">@Localizer["BookingDetail.OpenClass"]</span>
+                    <span class="bkd-row-ic"><FlowIcon Name="chevron_right" Size="18" /></span>
+                </button>
+            }
+        </div>
+    </section>
+
+    <section class="bkd-group" aria-labelledby="bkd-g-client">
+        <h2 id="bkd-g-client" class="bkd-group-label">@Localizer["BookingDetail.Group.Client"]</h2>
+        <div class="bkd-rows">
+            @if (ShowClientCard && Booking.Client is not null && OnOpenClient.HasDelegate)
+            {
+                <button type="button" class="bkd-row bkd-row--link" @onclick="() => OnOpenClient.InvokeAsync()">
+                    <span class="bkd-row-ic"><FlowIcon Name="clients" Size="18" /></span>
+                    <span class="bkd-row-tx">@ClientName</span>
+                    <span class="bkd-row-ic"><FlowIcon Name="chevron_right" Size="18" /></span>
+                </button>
+            }
+            else
+            {
+                <div class="bkd-row">
+                    <span class="bkd-row-ic"><FlowIcon Name="clients" Size="18" /></span>
+                    <span class="bkd-row-tx">@ClientName</span>
+                </div>
+            }
+            @if (ShowClientCard && !string.IsNullOrWhiteSpace(Booking.Client?.Phone))
+            {
+                <a class="bkd-row bkd-row--link" href="@($"tel:{Booking.Client.Phone}")">
+                    <span class="bkd-row-ic"><FlowIcon Name="phone" Size="18" /></span>
+                    <span class="bkd-row-tx">@Booking.Client.Phone</span>
+                </a>
+            }
+            @if (ShowClientCard && !string.IsNullOrWhiteSpace(Booking.Client?.Email))
+            {
+                <a class="bkd-row bkd-row--link" href="@($"mailto:{Booking.Client.Email}")">
+                    <span class="bkd-row-ic"><FlowIcon Name="mail" Size="18" /></span>
+                    <span class="bkd-row-tx">@Booking.Client.Email</span>
+                </a>
+            }
+        </div>
+    </section>
+
+    <section class="bkd-group" aria-labelledby="bkd-g-booking">
+        <h2 id="bkd-g-booking" class="bkd-group-label">@Localizer["BookingDetail.Group.Booking"]</h2>
+        <div class="bkd-rows">
+            <div class="bkd-row">
+                <span class="bkd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
+                <span class="bkd-row-tx">@Localizer["BookingDetail.RequestedAt"]</span>
+                <span class="bkd-row-rt">@Stamp(Booking.RequestedAtUtc)</span>
+            </div>
+            @if (Booking.ConfirmedAtUtc is { } confirmed)
+            {
+                <div class="bkd-row">
+                    <span class="bkd-row-ic"><FlowIcon Name="check" Size="18" /></span>
+                    <span class="bkd-row-tx">@Localizer["BookingDetail.ConfirmedAt"]</span>
+                    <span class="bkd-row-rt">@Stamp(confirmed)</span>
+                </div>
+            }
+            @if (Booking.CancelledAtUtc is { } cancelled)
+            {
+                <div class="bkd-row" data-testid="bkd-cancelled-at">
+                    <span class="bkd-row-ic"><FlowIcon Name="cancel" Size="18" /></span>
+                    <span class="bkd-row-tx">@Localizer["BookingDetail.CancelledAt"]</span>
+                    <span class="bkd-row-rt">@Stamp(cancelled)</span>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Booking.CancellationReasonCode))
+            {
+                <div class="bkd-row" data-testid="bkd-cancel-reason">
+                    <span class="bkd-row-ic"><FlowIcon Name="info" Size="18" /></span>
+                    <span class="bkd-row-tx">@Localizer["BookingDetail.Reason"]</span>
+                    <span class="bkd-row-rt bkd-row-rt--wrap">@ReasonText(Booking.CancellationReasonCode)</span>
+                </div>
+            }
+        </div>
+    </section>
 
     @if (_askingReason)
     {
@@ -56,6 +172,40 @@
 
     [Parameter] public EventCallback OnCancelled { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
+
+    // #6314 — opening the class or the client REPLACES this sheet (the feed swaps its selection); a detail
+    // never opens a sheet of its own (family law). Absent callback = no link row, not a dead one.
+    [Parameter] public EventCallback<Guid> OnOpenClass { get; set; }
+    [Parameter] public EventCallback OnOpenClient { get; set; }
+
+    // The client link and contact are the studio's CRM record — the caller says whether the viewer is that
+    // studio (FeedPage.IsOwnStudioBooking). Default false: a caller that does not decide shows the name only.
+    [Parameter] public bool ShowClientCard { get; set; }
+
+    // Codes the system itself writes; anything else is a reason a person typed, and renders verbatim.
+    private static readonly HashSet<string> SystemReasonCodes =
+    [
+        "client_request", "reschedule", "host_transfer", "host_added_in_error",
+        "payment_expired", "payment_failed", "payment_never_started",
+    ];
+
+    private string ClientName =>
+        string.IsNullOrWhiteSpace(Booking.ClientDisplayName) ? Localizer["Achievement.UnknownClient"].Value : Booking.ClientDisplayName;
+
+    private string ReasonText(string code) =>
+        SystemReasonCodes.Contains(code) ? Localizer[$"BookingCancelReason.{code}"].Value : code;
+
+    private string Stamp(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM, HH:mm");
+
+    private string TimeRange(DateTimeOffset startUtc)
+    {
+        var start = StudioTime.ToDisplay(startUtc).ToString("HH:mm");
+        if (Booking.ClassEndUtc is not { } endUtc || endUtc <= startUtc)
+            return start;
+
+        var minutes = (int)Math.Round((endUtc - startUtc).TotalMinutes);
+        return $"{start}–{StudioTime.ToDisplay(endUtc):HH:mm} · {Localizer["BookingDetail.DurationMinutes", minutes]}";
+    }
 
     private bool _busy;
     private bool _askingReason;
