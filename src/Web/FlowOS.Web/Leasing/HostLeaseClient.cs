@@ -71,9 +71,9 @@ public interface IHostLeaseClient
 
     Task<HostLeaseDto> EndAsync(TenantId studioTenantId, HostLeaseId id, string reasonCode, CancellationToken cancellationToken);
 
-    // #6328 — the classes the grant was used for, each with the rent charge raised for it (none on a free
-    // lease, DEC-096). Keyed on the lease's own row: its tenant, grantee, hall and window are the whole
-    // selection (GetLeasedSlotsInWindowQuery), since a slot records no lease id.
+    // #6328 — the classes the grant was used for. A paid lease: the classes its rent charges were raised for,
+    // each with that charge. A free lease raises none (DEC-096), so its classes are read off the slot's own
+    // owner, tenant, hall and start (GetLeasedSlotsInWindowQuery) and carry no charge.
     Task<IReadOnlyList<LeaseClassDto>> GetClassesAsync(HostLeaseDto lease, CancellationToken cancellationToken);
 }
 
@@ -218,28 +218,57 @@ public sealed class HostLeaseClient : IHostLeaseClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var landlord = new TenantId(lease.StudioTenantId);
-        var slots = await scope.ServiceProvider.GetRequiredService<GetLeasedSlotsInWindowQueryHandler>()
+
+        return lease.RateKopecks > 0
+            ? await ChargedClassesAsync(scope.ServiceProvider, landlord, lease, cancellationToken).ConfigureAwait(false)
+            : await FreeClassesAsync(scope.ServiceProvider, landlord, lease, cancellationToken).ConfigureAwait(false);
+    }
+
+    // A PAID lease: its rent charges are the authority. The rent handler resolves the authorising grant at the
+    // class's CREATION instant, so a class created under this lease but starting after it ends is still this
+    // lease's — and a class inside an overlapping renewal belongs to whichever grant charged it. A slot does not
+    // store its creation instant, so no slot read can reproduce that; the charge already did. Cancelled charges
+    // are left out with their cancelled classes — the use block's own exclusion, so the two always agree.
+    private static async Task<IReadOnlyList<LeaseClassDto>> ChargedClassesAsync(
+        IServiceProvider services, TenantId landlord, HostLeaseDto lease, CancellationToken cancellationToken)
+    {
+        var charges = await services.GetRequiredService<IRentChargeRepository>()
+            .ListForLeaseAsync(landlord, HostLeaseId.From(lease.Id), cancellationToken)
+            .ConfigureAwait(false);
+        var bySlot = new Dictionary<Guid, RentCharge>();
+        foreach (var charge in charges.Where(c => c.Status != RentChargeStatus.Cancelled))
+        {
+            if (OccurrenceRef.TryGetSlotId(charge.OccurrenceRef, out var slotId))
+                bySlot[slotId] = charge;
+        }
+
+        if (bySlot.Count == 0) return [];
+
+        var slots = await services.GetRequiredService<GetSlotsByIdsQueryHandler>()
+            .HandleAsync(new GetSlotsByIdsQuery(landlord, bySlot.Keys), cancellationToken)
+            .ConfigureAwait(false);
+
+        return slots
+            .OrderBy(s => s.StartUtc)
+            .Select(s => new LeaseClassDto(s.Id, s.Title, s.StartUtc, bySlot[s.Id].AmountKopecks, bySlot[s.Id].Status.ToString()))
+            .ToList();
+    }
+
+    // A FREE lease raises no charges (DEC-096), so nothing records which grant authorised a class: the slot's
+    // own fields are all there is (GetLeasedSlotsInWindowQuery — owner, tenant, hall, start inside the window).
+    // An approximation of the creation-instant rule, stated in the spec, not hidden here.
+    private static async Task<IReadOnlyList<LeaseClassDto>> FreeClassesAsync(
+        IServiceProvider services, TenantId landlord, HostLeaseDto lease, CancellationToken cancellationToken)
+    {
+        var slots = await services.GetRequiredService<GetLeasedSlotsInWindowQueryHandler>()
             .HandleAsync(
                 new GetLeasedSlotsInWindowQuery(
                     landlord, new PlatformActorId(lease.GranteeActorId), lease.HallId, lease.EffectiveFromUtc, lease.EffectiveToUtc),
                 cancellationToken)
             .ConfigureAwait(false);
-        if (slots.Count == 0) return [];
-
-        // Matched by the ref the rent handler itself MINTED for a slot (OccurrenceRef.ForSlot), never by
-        // parsing a charge's opaque ref back into a slot id — Leasing keeps that string opaque (DEC-096).
-        // A cancelled charge belongs to a cancelled class, which the slot read has already left out.
-        var charges = await scope.ServiceProvider.GetRequiredService<IRentChargeRepository>()
-            .ListForLeaseAsync(landlord, HostLeaseId.From(lease.Id), cancellationToken)
-            .ConfigureAwait(false);
-        var byOccurrence = charges
-            .Where(c => c.Status != RentChargeStatus.Cancelled)
-            .ToDictionary(c => c.OccurrenceRef, StringComparer.Ordinal);
 
         return slots
-            .Select(s => byOccurrence.TryGetValue(OccurrenceRef.ForSlot(s.Id), out var charge)
-                ? new LeaseClassDto(s.Id, s.Title, s.StartUtc, charge.AmountKopecks, charge.Status.ToString())
-                : new LeaseClassDto(s.Id, s.Title, s.StartUtc, ChargeKopecks: null, ChargeStatus: null))
+            .Select(s => new LeaseClassDto(s.Id, s.Title, s.StartUtc, ChargeKopecks: null, ChargeStatus: null))
             .ToList();
     }
 

@@ -226,5 +226,17 @@ public sealed class RentChargeOnClassCancelledHandler : IOutboxEventHandler
 /// </summary>
 internal static class OccurrenceRef
 {
-    public static string ForSlot(Guid slotId) => $"slot-{slotId}";
+    private const string SlotPrefix = "slot-";
+
+    public static string ForSlot(Guid slotId) => $"{SlotPrefix}{slotId}";
+
+    // #6328 — the inverse, kept beside the mint so the two cannot drift: the lease sheet lists the classes a
+    // paid lease CHARGED for, and a charge is the only record of which lease authorised a class (the grant is
+    // resolved at the creation instant, which the slot itself does not store). Leasing still never parses it.
+    public static bool TryGetSlotId(string occurrenceRef, out Guid slotId)
+    {
+        slotId = Guid.Empty;
+        return occurrenceRef.StartsWith(SlotPrefix, StringComparison.Ordinal)
+            && Guid.TryParse(occurrenceRef.AsSpan(SlotPrefix.Length), out slotId);
+    }
 }
