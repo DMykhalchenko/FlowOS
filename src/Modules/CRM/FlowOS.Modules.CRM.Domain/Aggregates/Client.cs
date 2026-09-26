@@ -116,6 +116,33 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         return client;
     }
 
+    // DEC-057/#6365 — a visitor who gives NO personal data at all: not even a name. Contrast #6123's
+    // "named, contact-less" record (Create() above), which still requires a real first+last name —
+    // this one backs DEC-057's tenant-local surrogate walk-in (`TrustSubjectRef.From(TenantId, ClientId)`),
+    // which needs only A ClientId to hang a presence fact off, never a person's identity. FirstName holds
+    // an optional, non-identifying display tag for the roster (e.g. "Гість"); LastName is deliberately
+    // blank. GdprConsentGiven stays false: nothing personal was collected, so there is nothing to consent
+    // to — unlike Create()/CreateLinked(), which always collect at least a name.
+    public static Client CreateAnonymousVisitor(TenantId tenantId, string? displayLabel = null)
+    {
+        var label = string.IsNullOrWhiteSpace(displayLabel) ? "Гість" : displayLabel.Trim();
+
+        var client = new Client(ClientId.New(), tenantId, label, string.Empty, null, null)
+        {
+            RelationshipStartedAt = DateTimeOffset.UtcNow
+        };
+
+        client._events.Add(new ClientCreated(
+            client.TenantId,
+            client.Id,
+            client.FirstName,
+            client.LastName,
+            client.Email,
+            DateTimeOffset.UtcNow));
+
+        return client;
+    }
+
     public void Inactivate()
     {
         if (Status == ClientStatus.Inactive)

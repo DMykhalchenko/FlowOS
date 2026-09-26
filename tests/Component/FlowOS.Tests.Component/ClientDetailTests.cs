@@ -110,6 +110,9 @@ public sealed class ClientDetailTests : FlowOSTestContext
         public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException("Not exercised by this test.");
 
+        public Task<ClientDto> CreateAnonymousVisitorAsync(TenantId tenantId, string? displayLabel, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Not exercised by this test.");
+
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException("Not exercised by this test.");
 

@@ -504,6 +504,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(new ClientDto(
                 Guid.NewGuid(), firstName, lastName, email, phone, "Active",
                 GdprConsentGiven: true, IsErased: false));
+        public Task<ClientDto> CreateAnonymousVisitorAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string? displayLabel, CancellationToken cancellationToken)
+            => Task.FromResult(new ClientDto(
+                Guid.NewGuid(), displayLabel ?? "Гість", string.Empty, null, null, "Active",
+                GdprConsentGiven: false, IsErased: false));
         public Task<ClientDto> UpdateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<ClientDto> InactivateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
@@ -2046,6 +2050,17 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             LastSearchTerm = searchTerm;
             LastExcludedActorIds = excludeActorIds;
             return Task.FromResult<IReadOnlyList<FlowOS.Web.Attendance.WalkInCandidateDto>>(NextCandidates);
+        }
+
+        // #6365 — anonymous visitor walk-in.
+        public List<string?> AddedAnonymousVisitors { get; } = [];
+        public FlowOS.Web.Attendance.AnonymousVisitorResult NextAnonymousVisitorResult { get; set; } =
+            FlowOS.Web.Attendance.AnonymousVisitorResult.Success(Guid.NewGuid());
+
+        public Task<FlowOS.Web.Attendance.AnonymousVisitorResult> AddAnonymousVisitorWalkInAsync(Guid tenantId, Guid occurrenceId, string? displayLabel, Guid recordedByActorId, CancellationToken ct)
+        {
+            AddedAnonymousVisitors.Add(displayLabel);
+            return Task.FromResult(NextAnonymousVisitorResult);
         }
     }
 

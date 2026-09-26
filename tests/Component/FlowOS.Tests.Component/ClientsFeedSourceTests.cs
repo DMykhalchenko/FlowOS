@@ -138,6 +138,7 @@ public sealed class ClientsFeedSourceTests
         public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto> CreateAnonymousVisitorAsync(TenantId tenantId, string? displayLabel, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken ct) => throw new NotSupportedException();

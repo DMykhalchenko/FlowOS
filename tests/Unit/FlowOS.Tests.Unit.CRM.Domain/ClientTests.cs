@@ -400,6 +400,48 @@ public sealed class ClientTests
         Assert.Null(client.Phone);
     }
 
+    // --- CreateAnonymousVisitor (DEC-057/#6365) ---
+
+    [Fact]
+    public void CreateAnonymousVisitor_WithNoLabel_DefaultsToGuestTag()
+    {
+        var client = Client.CreateAnonymousVisitor(Tenant);
+
+        Assert.Equal("Гість", client.FirstName);
+        Assert.Equal(string.Empty, client.LastName);
+    }
+
+    [Fact]
+    public void CreateAnonymousVisitor_WithLabel_TrimsAndUsesIt()
+    {
+        var client = Client.CreateAnonymousVisitor(Tenant, "  Гість 1  ");
+
+        Assert.Equal("Гість 1", client.FirstName);
+    }
+
+    [Fact]
+    public void CreateAnonymousVisitor_StoresNoContactAndNoConsent()
+    {
+        var client = Client.CreateAnonymousVisitor(Tenant, "Гість 1");
+
+        Assert.Null(client.Email);
+        Assert.Null(client.Phone);
+        Assert.Null(client.LinkedActorId);
+        Assert.False(client.GdprConsentGiven);
+        Assert.Null(client.GdprConsentAt);
+    }
+
+    [Fact]
+    public void CreateAnonymousVisitor_RaisesClientCreatedEvent()
+    {
+        var client = Client.CreateAnonymousVisitor(Tenant, "Гість 1");
+
+        var evt = Assert.Single(client.DomainEvents.OfType<ClientCreated>());
+        Assert.Equal(Tenant, evt.TenantId);
+        Assert.Equal(client.Id, evt.ClientId);
+        Assert.Equal("Гість 1", evt.FirstName);
+    }
+
     // --- Link (DEC-032) ---
 
     [Fact]
