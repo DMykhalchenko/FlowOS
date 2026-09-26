@@ -1,6 +1,8 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Leasing;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
 using NSubstitute;
 using Xunit;
 
@@ -15,6 +17,7 @@ public sealed class LeasedHallsFeedSourceTests
 {
     private static readonly PlatformActorId Grantee = new(Guid.NewGuid());
     private static readonly TimeProvider Clock = TimeProvider.System;
+    private static readonly StudioTime StudioClock = new(new ConfigurationBuilder().Build());
 
     [Fact]
     public async Task GetAsync_ReadsByActor_NotByTenant()
@@ -22,7 +25,7 @@ public sealed class LeasedHallsFeedSourceTests
         var client = Substitute.For<IHostLeaseClient>();
         client.GetForGranteeAsync(Grantee, Arg.Any<CancellationToken>()).Returns([Lease("Proposed")]);
 
-        var items = await new LeasedHallsFeedSource(client, Clock).GetAsync(Grantee, CancellationToken.None);
+        var items = await new LeasedHallsFeedSource(client, Clock, StudioClock).GetAsync(Grantee, CancellationToken.None);
 
         Assert.Single(items);
         await client.Received(1).GetForGranteeAsync(Grantee, Arg.Any<CancellationToken>());
@@ -38,7 +41,7 @@ public sealed class LeasedHallsFeedSourceTests
         client.GetForGranteeAsync(Grantee, Arg.Any<CancellationToken>())
             .Returns([Lease("Proposed"), Lease("Active"), Lease("Declined"), Lease("Withdrawn"), Lease("Ended")]);
 
-        var items = await new LeasedHallsFeedSource(client, Clock).GetAsync(Grantee, CancellationToken.None);
+        var items = await new LeasedHallsFeedSource(client, Clock, StudioClock).GetAsync(Grantee, CancellationToken.None);
 
         Assert.Equal(5, items.Count);
         Assert.Single(items.Cast<LeasedHallFeedItem>(), i => i.NeedsAttention);
@@ -54,7 +57,7 @@ public sealed class LeasedHallsFeedSourceTests
         client.GetForGranteeAsync(Grantee, Arg.Any<CancellationToken>())
             .Returns([Lease("Active"), Lease("Active"), Lease("Active")]);
 
-        var items = await new LeasedHallsFeedSource(client, Clock).GetAsync(Grantee, CancellationToken.None);
+        var items = await new LeasedHallsFeedSource(client, Clock, StudioClock).GetAsync(Grantee, CancellationToken.None);
 
         Assert.Single(items.Cast<LeasedHallFeedItem>().Select(i => i.NowUtc).Distinct());
     }

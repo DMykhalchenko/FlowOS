@@ -1,5 +1,7 @@
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Leasing;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -20,7 +22,7 @@ public sealed class LeasedHallFeedItemTests
     [Fact]
     public void Title_FallsBackToALabel_NeverToAnEmptyRow()
     {
-        IFeedItem row = new LeasedHallFeedItem(Lease("Proposed") with { StudioName = string.Empty }, DateTimeOffset.UtcNow);
+        IFeedItem row = new LeasedHallFeedItem(Lease("Proposed") with { StudioName = string.Empty }, DateTimeOffset.UtcNow, StudioClock);
 
         Assert.False(string.IsNullOrWhiteSpace(row.Title));
     }
@@ -72,7 +74,27 @@ public sealed class LeasedHallFeedItemTests
         Assert.Equal(2, row.Location!.Count(c => c == '·'));
     }
 
-    private static LeasedHallFeedItem Item(string status) => new(Lease(status), DateTimeOffset.UtcNow);
+    // #6327 — the window must read on the STUDIO's clock, not the host process's. Built as the studio's
+    // midnight expressed in UTC (Kyiv is +3 in September, so 21:00Z the previous day), NOT from
+    // DateTimeKind.Local: a row built with `.LocalDateTime` renders this correctly on a developer machine
+    // in Kyiv and one day EARLY on every deployed container, which runs UTC — a fixture built from local
+    // midnight cannot tell the two apart.
+    [Fact]
+    public void DetailLine_WindowReadsOnTheStudioClock_NotTheHostProcessClock()
+    {
+        var from = new DateTimeOffset(2026, 8, 31, 21, 0, 0, TimeSpan.Zero);
+        var toExclusive = new DateTimeOffset(2026, 9, 30, 21, 0, 0, TimeSpan.Zero);
+        IEventFeedItem row = new LeasedHallFeedItem(
+            Lease("Proposed") with { EffectiveFromUtc = from, EffectiveToUtc = toExclusive },
+            DateTimeOffset.UtcNow,
+            StudioClock);
+
+        Assert.Contains("01.09.2026 – 30.09.2026", row.Location);
+    }
+
+    private static readonly StudioTime StudioClock = new(new ConfigurationBuilder().Build());
+
+    private static LeasedHallFeedItem Item(string status) => new(Lease(status), DateTimeOffset.UtcNow, StudioClock);
 
     private static HostLeaseDto Lease(string status)
     {

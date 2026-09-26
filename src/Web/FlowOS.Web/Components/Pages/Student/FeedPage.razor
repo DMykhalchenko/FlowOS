@@ -2461,7 +2461,7 @@
         var now = _selectedLeasedHall?.NowUtc ?? DateTimeOffset.UtcNow;
         var i = _items.FindIndex(x => x.Id == lease.Id);
         if (i >= 0)
-            _items[i] = new LeasedHallFeedItem(lease, now);
+            _items[i] = new LeasedHallFeedItem(lease, now, StudioTime);
         ClearSelection();
 
         // The badge counts what is UNANSWERED, and answering is the only mutation this cell has — so the
@@ -2512,7 +2512,7 @@
         var now = _selectedHostLease?.NowUtc ?? DateTimeOffset.UtcNow;
         var i = _items.FindIndex(x => x.Id == lease.Id);
         if (i >= 0)
-            _items[i] = new HostLeaseFeedItem(lease, now);
+            _items[i] = new HostLeaseFeedItem(lease, now, StudioTime);
         ClearSelection();
 
         // Same reason as the grantee's side above, and the same defect it had: «Оренда»'s badge counts
