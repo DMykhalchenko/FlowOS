@@ -1759,13 +1759,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Withdrawn</value>
   </data>
   <data name="Feed.GroupNotifications" xml:space="preserve">
-    <value>Notifications</value>
+    <value>Messages</value>
   </data>
   <data name="Feed.NotificationsEmpty" xml:space="preserve">
-    <value>No notifications in this period.</value>
+    <value>No messages in this period.</value>
   </data>
   <data name="Feed.NotificationsSend" xml:space="preserve">
-    <value>Send notification</value>
+    <value>Send message</value>
   </data>
   <data name="Feed.NotificationsSendHint" xml:space="preserve">
     <value>Message everyone in this list at once</value>

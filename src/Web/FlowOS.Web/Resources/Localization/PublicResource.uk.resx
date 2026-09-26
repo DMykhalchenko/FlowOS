@@ -1762,13 +1762,13 @@
     <value>Знято з продажу</value>
   </data>
   <data name="Feed.GroupNotifications" xml:space="preserve">
-    <value>Сповіщення</value>
+    <value>Повідомлення</value>
   </data>
   <data name="Feed.NotificationsEmpty" xml:space="preserve">
-    <value>За цей період сповіщень немає.</value>
+    <value>За цей період повідомлень немає.</value>
   </data>
   <data name="Feed.NotificationsSend" xml:space="preserve">
-    <value>Надіслати сповіщення</value>
+    <value>Надіслати повідомлення</value>
   </data>
   <data name="Feed.NotificationsSendHint" xml:space="preserve">
     <value>Надіслати повідомлення всім у списку</value>

@@ -207,12 +207,12 @@ public sealed class FeedGroupOrderTests
         Assert.Equal(
             [
                 // #3731 — «Види абонементів» (membership-plans) is ranked one tier below «Абонементи», ahead of
-                // «Сторінки»/«Сповіщення»/«Досягнення» in the rank list, so it lands in the fan-out here.
+                // «Сторінки»/«Повідомлення»/«Досягнення» in the rank list, so it lands in the fan-out here.
                 //
                 // Cells ranked BEFORE it keep their exact pre-#3731 positions; cells ranked AFTER it do
                 // NOT. The fan-out alternates sides by rank INDEX, so inserting one cell mid-list shifts
                 // every later index by one and swaps the side it lands on: «Сторінки»/«Досягнення»/
-                // «Досліджуйте»/«pro-upgrade» move from the left arm to the right, «Сповіщення»/«Практики»/
+                // «Досліджуйте»/«pro-upgrade» move from the left arm to the right, «Повідомлення»/«Практики»/
                 // «Обране» the other way. Only an append at the very END of the rank list (#3183's
                 // «pro-upgrade») leaves every other cell's position untouched.
                 //

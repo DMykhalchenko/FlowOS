@@ -34,5 +34,5 @@ The Booking module owns a `ClientId` and a `SlotId` and **neither a name nor a c
 
 ## Discrepancies / backlog
 
-- The cell's window spans **±90 days**: people queue for classes that have **not happened yet**, so a backward-only window (the shape «Оплати»/«Сповіщення» use) would hide the very rows an operator can still act on.
+- The cell's window spans **±90 days**: people queue for classes that have **not happened yet**, so a backward-only window (the shape «Оплати»/«Повідомлення» use) would hide the very rows an operator can still act on.
 - Anything else about the waitlist surface belongs in [`pages/me/feed/spec.md`](../../../me/feed/spec.md).

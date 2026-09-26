@@ -249,9 +249,11 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(ProductsId, "Feed.GroupProducts", AllowsCreate: false, FeedRole.Products));
 
-        // «Сповіщення» — the studio's notification requests (#2514). HOST ONLY, unlike the three cells above:
-        // the retired /admin/notifications page gated on FlowOSRoles.Host, and the fold must not quietly
-        // widen who can see (or send) a studio's client notifications.
+        // «Повідомлення» — the studio's notification requests (#2514; renamed from «Сповіщення» #6266, so
+        // it stops sharing a word and a bell glyph with the header bell while naming the opposite
+        // direction — this cell is OUTBOUND, the bell is INCOMING). HOST ONLY, unlike the three cells
+        // above: the retired /admin/notifications page gated on FlowOSRoles.Host, and the fold must not
+        // quietly widen who can see (or send) a studio's client notifications.
         if (roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(NotificationsId, "Feed.GroupNotifications", AllowsCreate: false, FeedRole.Notifications));
 
@@ -275,7 +277,7 @@ public static class FeedGroupPolicy
             groups.Add(new FeedGroupDescriptor(MembershipPlansId, "Feed.GroupMembershipPlans", AllowsCreate: false, FeedRole.MembershipPlans));
 
         // «Практики» — the practitioners whose disciplines the studio welcomes (#2543), replacing the
-        // retired /admin/practitioners browse. HOST ONLY, like «Сповіщення» and like the page it replaces:
+        // retired /admin/practitioners browse. HOST ONLY, like «Повідомлення» and like the page it replaces:
         // a fold must not quietly widen who can see — or invite — on the studio's behalf.
         //
         // Scoped by the STUDIO's disciplines, not the viewer's own: a host looking for a teacher is asking
@@ -304,7 +306,7 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients));
 
-        // «Оренда» (#4646) — the studio's host leases. HOST ONLY, like «Сповіщення» and «Практики»:
+        // «Оренда» (#4646) — the studio's host leases. HOST ONLY, like «Повідомлення» and «Практики»:
         // leasing out the venue's space is the studio's act, and a Teacher facet on the same tenant must
         // not acquire it silently. AllowsCreate stays FALSE for the same reason «Види абонементів»/«Товари» keep it
         // false — the cell's own create trigger routes to the propose FORM, not to the CreateMenu's
@@ -404,7 +406,7 @@ public static class FeedGroupPolicy
     ];
 
     // Teacher lives in their own teaching first (Розклад/Простори), then the shared studio
-    // operational cells, then the consumer relationship feeds. No Студія/Сповіщення/Практики (host-only).
+    // operational cells, then the consumer relationship feeds. No Студія/Повідомлення/Практики (host-only).
     // NewStudentsId held rank 2 («Учні», right after «Розклад») until #4908 stopped resolving that cell
     // for a teacher at all (it never had a writer then); #4953 restores it to that exact rank now that
     // both writers to relationships.teacher_student_edges are reachable — see FeedGroupOrderTests.

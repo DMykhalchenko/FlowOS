@@ -485,6 +485,12 @@ of copy, also the `error` fallback), and nothing while loading — see *Upcoming
   to the icon swap, caught only because removing the orphaned icon defs would have broken the mockup).
   Iterated with the owner live via an Artifact preview before landing, matching this page's own
   original design process.
+- **«Сповіщення» renamed to «Повідомлення», with a new glyph (#6266).** The cell shared both its word
+  and its bell glyph with the header bell (`page-canon.md` §1), despite naming opposite things — this
+  cell is the studio's OUTBOUND log, the header bell is INCOMING. Owner ruling 2026-09-25: rename the
+  label and replace the glyph with `lucide: mail` (same #5381 verbatim-Lucide convention), so the two
+  surfaces no longer read as the same thing twice. `mockup.html`'s `ICONS`/`LABEL` updated to match;
+  the header bell itself (glyph and word) is untouched.
 - **`page-canon.md` §1's dock law (line ~26) updated for the dock key only (#5335); the post-login/`/`
   redirect stays untouched.** The dock destination sentence now names Воркспейс as the dock's home
   key. `AccountRedirectTests` (guards `/` and post-login resolving to `/me/feed`) was deliberately
