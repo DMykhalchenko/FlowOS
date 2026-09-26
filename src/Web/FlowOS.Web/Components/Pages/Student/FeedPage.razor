@@ -1769,7 +1769,7 @@
             _viewByCell[cell.Id] = next.ViewId;
             await LoadActiveAsync();
         }
-        OpenRequestedItemIfAny(_items);
+        await OpenRequestedItemIfAnyAsync(_items);
     }
 
     // Resolve the ring's cells for the active actor + facet, then load the default (or requested) cell.
@@ -1993,7 +1993,7 @@
             // Achievements: purely historical, newest first — the same descending lay-out, for the simpler
             // reason that everything in it is already behind «зараз».
             OpenRequestedClientIfAny(items);
-            OpenRequestedItemIfAny(items);
+            await OpenRequestedItemIfAnyAsync(items);
             _items = _active.Role is FeedRole.NewStudents or FeedRole.Achievements || _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
                 : _active.Role == FeedRole.Payments
@@ -2563,7 +2563,7 @@
     // anyway — the same limit, for the same reason, as the client deep link above.
     private Guid? _requestedItemHonoured;
 
-    private void OpenRequestedItemIfAny(IReadOnlyList<IEventFeedItem> items)
+    private async Task OpenRequestedItemIfAnyAsync(IReadOnlyList<IEventFeedItem> items)
     {
         if (RequestedItem is not { } id || id == _requestedItemHonoured)
             return;
@@ -2588,10 +2588,11 @@
             case MembershipFeedItem membership:
                 OpenMembership(membership);
                 break;
-            // #6345 — a host's booking notification names the booking; the card that opened this link has
-            // already marked its notification read, so the row is opened without OpenBooking's own mark.
+            // #6345 — a host's booking notification names the booking. #6349 — opened exactly as a tap
+            // opens it, mark included: the bell card reads only the one notification it was, and an email
+            // CTA reads none, so every other unread notification about this booking still counts on the cell.
             case BookingFeedItem booking:
-                _selectedBooking = booking;
+                await OpenBooking(booking);
                 break;
         }
     }
