@@ -3217,6 +3217,48 @@
   <data name="Payments.RefundOwedOn" xml:space="preserve">
     <value>Потрібно повернути з</value>
   </data>
+  <data name="Payments.MethodLabel" xml:space="preserve">
+    <value>Спосіб</value>
+  </data>
+  <data name="Payments.CreatedOn" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="Payments.FailedOn" xml:space="preserve">
+    <value>Не вдалося</value>
+  </data>
+  <data name="Payments.MethodComp" xml:space="preserve">
+    <value>Подаровано</value>
+  </data>
+  <data name="Payments.MethodMonobank" xml:space="preserve">
+    <value>Онлайн · monobank</value>
+  </data>
+  <data name="Payments.MethodLiqPay" xml:space="preserve">
+    <value>Онлайн · LiqPay</value>
+  </data>
+  <data name="Payments.MethodPrivatBankTerminal" xml:space="preserve">
+    <value>Термінал · ПриватБанк</value>
+  </data>
+  <data name="Payments.RefundReason.BookingCancelled" xml:space="preserve">
+    <value>бронювання скасовано</value>
+  </data>
+  <data name="Payments.RefundReason.ShopOrderCancelled" xml:space="preserve">
+    <value>замовлення скасовано</value>
+  </data>
+  <data name="Payments.RefundReason.OrderVoided" xml:space="preserve">
+    <value>замовлення анульовано після оплати</value>
+  </data>
+  <data name="Payments.RefundReason.LateSettlement" xml:space="preserve">
+    <value>оплата надійшла після збою</value>
+  </data>
+  <data name="Payments.RefundReason.ReversedByProvider" xml:space="preserve">
+    <value>провайдер повернув кошти</value>
+  </data>
+  <data name="Payments.RefundReason.AmountMismatch" xml:space="preserve">
+    <value>сума не збіглася</value>
+  </data>
+  <data name="Payments.RefundReason.HostSettled" xml:space="preserve">
+    <value>студія повернула кошти</value>
+  </data>
   <data name="Payments.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
   </data>
