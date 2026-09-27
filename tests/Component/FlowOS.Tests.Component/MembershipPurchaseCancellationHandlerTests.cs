@@ -14,45 +14,46 @@ using NSubstitute;
 
 namespace FlowOS.Tests.Component;
 
-// #3738 — a failed or expired payment abandons the purchase AND takes its order off the books. The order
-// half is the point: this is the fourth recurrence of "cancelled thing, live Order" (#3674/#3684/#3671),
-// so every cancellation test here also asserts what happened to the money, never only the status.
+// #3738 — an expired payment abandons the purchase AND takes its order off the books. The order half is
+// the point: this is the fourth recurrence of "cancelled thing, live Order" (#3674/#3684/#3671), so every
+// cancellation test here also asserts what happened to the money, never only the status.
 //
-// Payloads are produced by SERIALIZING THE REAL PaymentFailed/PaymentExpired events, not by hand-writing
-// the JSON the handler expects — a fixture shaped to its own decoder stays green through a rename that
-// breaks the live drain.
+// Exercised through MembershipPurchaseOnPaymentExpiredHandler specifically, but every assertion here is
+// about the SHARED base (MembershipPurchaseCancellationHandler) — the refusal route moved to a lapse-gated
+// handler with its own, different guard after #6426 (see MembershipPurchaseCancellationOnAbandonmentLapseTests)
+// and is deliberately not covered here.
+//
+// Payloads are produced by SERIALIZING THE REAL PaymentExpired event, not by hand-writing the JSON the
+// handler expects — a fixture shaped to its own decoder stays green through a rename that breaks the live
+// drain.
 public sealed class MembershipPurchaseCancellationHandlerTests
 {
     private readonly TenantId _tenant = TenantId.New();
     private readonly Guid _clientId = Guid.NewGuid();
 
-    public static TheoryData<bool> BothEvents => new() { true, false };
-
-    [Theory]
-    [MemberData(nameof(BothEvents))]
-    public async Task RequestedPurchase_IsCancelled_OnFailureAndOnExpiry(bool expired)
+    [Fact]
+    public async Task RequestedPurchase_IsCancelled_OnExpiry()
     {
         var purchase = Purchase();
         var order = OrderFor(purchase);
-        var handler = Handler(purchase, order, expired);
+        var handler = Handler(purchase, order);
 
-        await handler.HandleAsync(Message(purchase, expired), CancellationToken.None);
+        await handler.HandleAsync(Message(purchase), CancellationToken.None);
 
         Assert.Equal(MembershipPurchaseStatus.Cancelled, purchase.Status);
-        Assert.Equal(expired ? "membership_purchase.payment_expired" : "membership_purchase.payment_failed", purchase.CancellationReason);
+        Assert.Equal("membership_purchase.payment_expired", purchase.CancellationReason);
     }
 
     // The DoD's own wording: the order must be left terminal, "not merely ignored". A cancelled purchase
     // whose order stays live leaves a debt no live checkout can settle and no client owes, and every money
     // view keeps naming it.
-    [Theory]
-    [MemberData(nameof(BothEvents))]
-    public async Task CancelledPurchase_LeavesItsOrderVoided_NotLive(bool expired)
+    [Fact]
+    public async Task CancelledPurchase_LeavesItsOrderVoided_NotLive()
     {
         var purchase = Purchase();
         var order = OrderFor(purchase);
 
-        await Handler(purchase, order, expired).HandleAsync(Message(purchase, expired), CancellationToken.None);
+        await Handler(purchase, order).HandleAsync(Message(purchase), CancellationToken.None);
 
         Assert.True(order.IsVoided);
         Assert.Equal(0, order.OutstandingKopecks([]));
@@ -73,15 +74,14 @@ public sealed class MembershipPurchaseCancellationHandlerTests
     // at-least-once delivery. MembershipPurchase.Cancel THROWS on a completed purchase, deliberately — so
     // the handler must honour that refusal as a no-op rather than letting it jam the outbox row's retries
     // forever. Both halves are asserted: the status is untouched AND the order is not voided.
-    [Theory]
-    [MemberData(nameof(BothEvents))]
-    public async Task CompletedPurchase_IsUntouchedByALateEvent(bool expired)
+    [Fact]
+    public async Task CompletedPurchase_IsUntouchedByALateEvent()
     {
         var purchase = Purchase();
         purchase.Complete(new MembershipId(Guid.NewGuid()), DateTimeOffset.UtcNow);
         var order = OrderFor(purchase);
 
-        await Handler(purchase, order, expired).HandleAsync(Message(purchase, expired), CancellationToken.None);
+        await Handler(purchase, order).HandleAsync(Message(purchase), CancellationToken.None);
 
         Assert.Equal(MembershipPurchaseStatus.Completed, purchase.Status);
         Assert.Null(purchase.CancellationReason);
@@ -99,12 +99,12 @@ public sealed class MembershipPurchaseCancellationHandlerTests
 
         var message = OutboxMessage.For(
             _tenant,
-            "FlowOS.Modules.Payments.Domain.Events.PaymentFailed",
-            JsonSerializer.Serialize(new PaymentFailed(
-                _tenant, PaymentId.New(), BookingPaymentOrderId.For(Guid.NewGuid()), "declined", DateTimeOffset.UtcNow)),
+            "FlowOS.Modules.Payments.Domain.Events.PaymentExpired",
+            JsonSerializer.Serialize(new PaymentExpired(
+                _tenant, PaymentId.New(), BookingPaymentOrderId.For(Guid.NewGuid()), DateTimeOffset.UtcNow, PaymentProvider.LiqPay, SettlementKind.Charge)),
             DateTimeOffset.UtcNow);
 
-        await Handler(purchase, order, expired: false, purchases).HandleAsync(message, CancellationToken.None);
+        await Handler(purchase, order, purchases).HandleAsync(message, CancellationToken.None);
 
         Assert.Equal(MembershipPurchaseStatus.Requested, purchase.Status);
         Assert.False(order.IsVoided);
@@ -114,6 +114,10 @@ public sealed class MembershipPurchaseCancellationHandlerTests
     // Money that actually landed is owed BACK, not voided away — Order.Void itself refuses such an order
     // with payment.order_has_settlements, and the handler mirrors that check so the refusal never surfaces
     // as a thrown outbox handler (which would jam retries instead of reporting anything).
+    //
+    // #6426 note: this is deliberately still the PaymentExpired route, whose GuardsAgainstLiveSiblingOrSettledOrder
+    // stays false — the settled-order guard added for the lapse-triggered handler does not apply here (open
+    // question flagged in the #6426 design pass, not silently widened).
     [Fact]
     public async Task PurchaseWhoseOrderCarriesASettledPayment_IsCancelledButTheOrderIsLeftStanding()
     {
@@ -123,8 +127,8 @@ public sealed class MembershipPurchaseCancellationHandlerTests
         settled.GetByOrderAsync(order.Id, _tenant, Arg.Any<CancellationToken>())
             .Returns([CompletedCharge(order)]);
 
-        await Handler(purchase, order, expired: false, payments: settled)
-            .HandleAsync(Message(purchase, expired: false), CancellationToken.None);
+        await Handler(purchase, order, payments: settled)
+            .HandleAsync(Message(purchase), CancellationToken.None);
 
         Assert.Equal(MembershipPurchaseStatus.Cancelled, purchase.Status);
         Assert.False(order.IsVoided);
@@ -146,8 +150,8 @@ public sealed class MembershipPurchaseCancellationHandlerTests
         var settled = Substitute.For<IPaymentRepository>();
         settled.GetByOrderAsync(order.Id, _tenant, Arg.Any<CancellationToken>()).Returns([charge]);
 
-        await Handler(purchase, order, expired: false, payments: settled)
-            .HandleAsync(Message(purchase, expired: false), CancellationToken.None);
+        await Handler(purchase, order, payments: settled)
+            .HandleAsync(Message(purchase), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
         Assert.Equal(RefundOwedReason.SettledAfterOrderVoided, charge.RefundReason);
@@ -168,8 +172,8 @@ public sealed class MembershipPurchaseCancellationHandlerTests
         var settled = Substitute.For<IPaymentRepository>();
         settled.GetByOrderAsync(order.Id, _tenant, Arg.Any<CancellationToken>()).Returns([comp]);
 
-        await Handler(purchase, order, expired: false, payments: settled)
-            .HandleAsync(Message(purchase, expired: false), CancellationToken.None);
+        await Handler(purchase, order, payments: settled)
+            .HandleAsync(Message(purchase), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Accepted, comp.Status);
         Assert.False(order.IsVoided);
@@ -185,8 +189,8 @@ public sealed class MembershipPurchaseCancellationHandlerTests
         orders.FindBySubjectRefAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((Order?)null);
 
-        await Handler(purchase, order: null, expired: false, orders: orders)
-            .HandleAsync(Message(purchase, expired: false), CancellationToken.None);
+        await Handler(purchase, order: null, orders: orders)
+            .HandleAsync(Message(purchase), CancellationToken.None);
 
         Assert.Equal(MembershipPurchaseStatus.Cancelled, purchase.Status);
     }
@@ -205,8 +209,8 @@ public sealed class MembershipPurchaseCancellationHandlerTests
         orders.FindBySubjectRefAsync(_tenant, MembershipPurchaseOrderId.For(purchase.Id.Value), Arg.Any<CancellationToken>())
             .Returns(order);
 
-        await Handler(purchase, order, expired: false, orders: orders)
-            .HandleAsync(Message(purchase, expired: false), CancellationToken.None);
+        await Handler(purchase, order, orders: orders)
+            .HandleAsync(Message(purchase), CancellationToken.None);
 
         Assert.Equal(MembershipPurchaseStatus.Cancelled, purchase.Status);
         Assert.False(order.IsVoided);
@@ -223,26 +227,19 @@ public sealed class MembershipPurchaseCancellationHandlerTests
             _tenant, ConnectionOwner.Studio(_tenant), PaymentClientId.ForCrmClient(_clientId), MembershipPurchaseOrderId.For(purchase.Id.Value),
             180000, purchase.PlanName, DateTimeOffset.UtcNow);
 
-    private OutboxMessage Message(MembershipPurchase purchase, bool expired)
+    private OutboxMessage Message(MembershipPurchase purchase)
     {
         var orderId = MembershipPurchaseOrderId.For(purchase.Id.Value);
-        return expired
-            ? OutboxMessage.For(
-                _tenant,
-                "FlowOS.Modules.Payments.Domain.Events.PaymentExpired",
-                JsonSerializer.Serialize(new PaymentExpired(_tenant, PaymentId.New(), orderId, DateTimeOffset.UtcNow, PaymentProvider.LiqPay, SettlementKind.Charge)),
-                DateTimeOffset.UtcNow)
-            : OutboxMessage.For(
-                _tenant,
-                "FlowOS.Modules.Payments.Domain.Events.PaymentFailed",
-                JsonSerializer.Serialize(new PaymentFailed(_tenant, PaymentId.New(), orderId, "declined", DateTimeOffset.UtcNow)),
-                DateTimeOffset.UtcNow);
+        return OutboxMessage.For(
+            _tenant,
+            "FlowOS.Modules.Payments.Domain.Events.PaymentExpired",
+            JsonSerializer.Serialize(new PaymentExpired(_tenant, PaymentId.New(), orderId, DateTimeOffset.UtcNow, PaymentProvider.LiqPay, SettlementKind.Charge)),
+            DateTimeOffset.UtcNow);
     }
 
     private MembershipPurchaseCancellationHandler Handler(
         MembershipPurchase purchase,
         Order? order,
-        bool expired,
         IMembershipPurchaseRepository? purchases = null,
         IOrderRepository? orders = null,
         IPaymentRepository? payments = null)
@@ -262,11 +259,8 @@ public sealed class MembershipPurchaseCancellationHandlerTests
                 .Returns([]);
         }
 
-        return expired
-            ? new MembershipPurchaseOnPaymentExpiredHandler(
-                purchases, orders, payments, NullLogger<MembershipPurchaseOnPaymentExpiredHandler>.Instance)
-            : new MembershipPurchaseOnPaymentFailedHandler(
-                purchases, orders, payments, NullLogger<MembershipPurchaseOnPaymentFailedHandler>.Instance);
+        return new MembershipPurchaseOnPaymentExpiredHandler(
+            purchases, orders, payments, NullLogger<MembershipPurchaseOnPaymentExpiredHandler>.Instance);
     }
 
     private IMembershipPurchaseRepository PurchaseRepository(MembershipPurchase purchase)

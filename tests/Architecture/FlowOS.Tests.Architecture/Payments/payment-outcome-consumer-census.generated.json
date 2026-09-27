@@ -66,8 +66,8 @@
     {
       "event": "MonobankPaymentFailed",
       "subject": "MembershipPurchase",
-      "status": "consumer",
-      "consumer": "MembershipPurchaseOnMonobankPaymentFailedHandler"
+      "status": "justifiedAbsence",
+      "issue": "6426"
     },
     {
       "event": "MonobankPaymentFailed",
@@ -114,8 +114,8 @@
     {
       "event": "PaymentAbandonmentLapsed",
       "subject": "MembershipPurchase",
-      "status": "justifiedAbsence",
-      "issue": "3830"
+      "status": "consumer",
+      "consumer": "MembershipPurchaseOnAbandonmentLapsedHandler"
     },
     {
       "event": "PaymentAbandonmentLapsed",
@@ -209,8 +209,8 @@
     {
       "event": "PaymentFailed",
       "subject": "MembershipPurchase",
-      "status": "consumer",
-      "consumer": "MembershipPurchaseOnPaymentFailedHandler"
+      "status": "justifiedAbsence",
+      "issue": "6426"
     },
     {
       "event": "PaymentFailed",
@@ -372,8 +372,8 @@
     {
       "event": "PosChargeFailed",
       "subject": "MembershipPurchase",
-      "status": "consumer",
-      "consumer": "MembershipPurchaseOnPosChargeFailedHandler"
+      "status": "justifiedAbsence",
+      "issue": "6426"
     },
     {
       "event": "PosChargeFailed",

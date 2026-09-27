@@ -4,22 +4,30 @@ using FlowOS.Modules.Payments.Domain.Aggregates;
 namespace FlowOS.Tests.Architecture.Payments;
 
 /// <summary>
-/// #3830 — every way a membership purchase's payment can END WITHOUT MONEY must abandon the purchase and
-/// void the order it opened.
+/// #3830/#6426 — every way a membership purchase's payment can END WITHOUT MONEY must eventually abandon
+/// the purchase and void the order it opened.
 ///
-/// <para>The mirror of <see cref="MembershipGrantCoversEverySettlementEventTests"/>, and filed because that
-/// guard is green through this defect by construction: it enumerates the transitions landing in
-/// <c>Completed</c>/<c>Accepted</c>, so the failure half was invisible to it. #3738 wired the cancellation
-/// to <c>PaymentFailed</c> and <c>PaymentExpired</c> — the LiqPay refusal and the timer — while a declined
-/// Monobank charge (<c>MonobankPaymentFailed</c>) and a refused POS charge (<c>PosChargeFailed</c>) raised
-/// their own events and drained to NO subscriber. The purchase stayed <c>Requested</c> forever, its order
-/// stayed live naming a debt in every money view, and <c>ExpireStalePaymentsCommand</c> could not rescue it:
-/// it sweeps <c>Pending</c> rows, and a refused one is <c>Failed</c>.</para>
+/// <para><b>By two routes, and which one is not arbitrary</b> (owner ruling on #6359, «Должен быть
+/// повтор»). A TIMEOUT is abandonment — the client stopped — so <c>PaymentExpired</c> cancels the purchase
+/// directly. A REFUSAL is not: the desk is reaching for the terminal again, so it starts a grace window,
+/// and only <c>PaymentAbandonmentLapsed</c> — raised when that window runs out — cancels it. This is the
+/// SAME shape <c>SeatReleaseCoversEveryAbandonmentEventTests</c> already enforces for Booking; #6426 ends
+/// the deliberate divergence #3830 recorded ("a membership purchase is cancelled on the refusal itself,
+/// because no seat is being held from anyone while the client retries") — once a retry means "start over
+/// with a new purchase and order" instead of "another card", the cost of an immediate cancel became
+/// symmetric with Booking's, and this guard now asserts the mirror rather than the divergence.</para>
+///
+/// <para>#3738 wired the cancellation to <c>PaymentFailed</c> and <c>PaymentExpired</c> directly — the
+/// LiqPay refusal and the timer — while a declined Monobank charge (<c>MonobankPaymentFailed</c>) and a
+/// refused POS charge (<c>PosChargeFailed</c>) raised their own events and drained to NO subscriber at
+/// all (#3830 closed that gap the same, immediate way). #6426 moves all three refusal events off a direct
+/// subscriber entirely, onto the shared lapse.</para>
 ///
 /// <para><b>The surface, not a list of names</b> — same reasoning as the settlement guard. The expected set
 /// is derived from <c>Payment.cs</c>: every transition that leaves the aggregate <c>Failed</c> or
-/// <c>Expired</c> ends the attempt with no money, and the event it raises must have a cancellation
-/// subscriber that is REGISTERED. A sixth abandonment transition fails this test on the commit adding it.
+/// <c>Expired</c> ends the attempt with no money, and the event it raises must either have a cancellation
+/// subscriber that is REGISTERED, or (for a refusal) be reached only through the sweep that raises
+/// <c>PaymentAbandonmentLapsed</c>. A sixth abandonment transition fails this test on the commit adding it.
 /// </para>
 ///
 /// <para><b>#5097 — derived from <see cref="EndsWithoutMoneyAttribute"/> via
@@ -32,32 +40,61 @@ public sealed class MembershipCancellationCoversEveryAbandonmentEventTests
 {
     private const string EventsNamespace = "FlowOS.Modules.Payments.Domain.Events.";
 
+    private const string ExpiredEvent = EventsNamespace + "PaymentExpired";
+    private const string LapsedEvent = EventsNamespace + "PaymentAbandonmentLapsed";
+    private const string UnattemptedEvent = EventsNamespace + "OrderAbandonedWithoutAttempt";
+
     private static readonly string RepoRoot = FindRepoRoot();
 
     private static readonly string WebPaymentsDir = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Payments");
 
     private static readonly string ProgramFile = Path.Combine(RepoRoot, "src/Web/FlowOS.Web/Program.cs");
 
+    /// <summary>
+    /// Every cancellation route exists and is wired. Without this the "no refusal is subscribed" assertion
+    /// below would pass on a codebase where the purchase is never cancelled at all.
+    /// </summary>
     [Fact]
-    public void EveryAbandonmentEvent_HasARegisteredMembershipCancellationHandler()
+    public void EveryCancellationRoute_IsRegistered()
     {
-        var abandonmentEvents = AbandonmentEventsRaisedByPaymentAggregate();
         var subscribed = RegisteredCancellationHandlerEventTypes();
 
-        // Both directions. A missing subscriber is #3830 itself; a subscriber for an event no abandonment
-        // raises is a handler waiting for something that will never arrive, which reads as coverage.
-        Assert.Equal(abandonmentEvents.OrderBy(e => e), subscribed.OrderBy(e => e));
+        Assert.Equal(
+            new[] { LapsedEvent, ExpiredEvent, UnattemptedEvent }.OrderBy(e => e),
+            subscribed.OrderBy(e => e));
     }
 
-    // The guard's own control: a reflection pass that silently found nothing would let the assertion above
-    // pass vacuously and keep passing through the very defect it exists for.
+    /// <summary>
+    /// No REFUSAL event is subscribed for a membership cancellation — the grace window is the ruling
+    /// (#6426), and a handler added straight onto <c>PaymentFailed</c>/<c>MonobankPaymentFailed</c>/
+    /// <c>PosChargeFailed</c> is exactly the mistake this test exists to catch.
+    /// </summary>
+    [Fact]
+    public void NoRefusalEvent_CancelsThePurchaseDirectly()
+    {
+        // Payment-only, deliberately not the Order-unioned set below: OrderAbandonedWithoutAttempt (#3988)
+        // is its own route with its own subscriber (UnattemptedEvent), not a "refusal" in this sense — an
+        // attempt that never began was never refused.
+        var refusals = MoneyTransitionSurface.AbandonmentEvents(typeof(Payment)).Where(e => e != ExpiredEvent).ToList();
+        var subscribed = RegisteredCancellationHandlerEventTypes();
+
+        // The control for this test's own premise: if the parse found no refusals, the assertion below
+        // would hold vacuously and keep holding through anything.
+        Assert.NotEmpty(refusals);
+
+        foreach (var refusal in refusals)
+            Assert.DoesNotContain(refusal, subscribed);
+    }
+
+    // The guard's own control: a reflection pass that silently found nothing would let the assertions
+    // above pass vacuously and keep passing through the very defect they exist for.
     [Fact]
     public void TheAggregateParse_FindsTheKnownAbandonmentTransitions()
     {
         var abandonmentEvents = AbandonmentEventsRaisedByPaymentAggregate();
 
         Assert.Contains(EventsNamespace + "PaymentFailed", abandonmentEvents);
-        Assert.Contains(EventsNamespace + "PaymentExpired", abandonmentEvents);
+        Assert.Contains(ExpiredEvent, abandonmentEvents);
         Assert.Contains(EventsNamespace + "MonobankPaymentFailed", abandonmentEvents);
         Assert.Contains(EventsNamespace + "PosChargeFailed", abandonmentEvents);
 
@@ -65,7 +102,7 @@ public sealed class MembershipCancellationCoversEveryAbandonmentEventTests
         // type with a different shape (an EndsWithoutMoney attribute keyed on the lapse marker, not on a
         // status enum), so a change that silently stopped it matching would restore the exact blindness
         // the widening removed, while the four asserts above kept the test green and reassuring.
-        Assert.Contains(EventsNamespace + "OrderAbandonedWithoutAttempt", abandonmentEvents);
+        Assert.Contains(UnattemptedEvent, abandonmentEvents);
 
         // The negative half for that source: voiding an order is a subscriber's CONSEQUENCE, not an
         // announcement of abandonment. Order.Void carries ExemptFromMoneyTransitionCoverage rather than
@@ -99,13 +136,10 @@ public sealed class MembershipCancellationCoversEveryAbandonmentEventTests
     /// </remarks>
     private static HashSet<string> AbandonmentEventsRaisedByPaymentAggregate()
     {
-        var events = AbandonmentEventsRaisedByPaymentStatusTransitions();
+        var events = MoneyTransitionSurface.AbandonmentEvents(typeof(Payment));
         events.UnionWith(AbandonmentEventsRaisedByOrderAggregate());
         return events;
     }
-
-    private static HashSet<string> AbandonmentEventsRaisedByPaymentStatusTransitions()
-        => MoneyTransitionSurface.AbandonmentEvents(typeof(Payment));
 
     /// <summary>
     /// The Order side: <c>LapseWithoutAttempt</c>, the transition that records the attempt-lapse marker,
@@ -113,7 +147,7 @@ public sealed class MembershipCancellationCoversEveryAbandonmentEventTests
     /// declaration this guard reads on Payment, not a status check keyed on a different shape.
     /// <para><c>Void</c> is deliberately NOT in scope: it is the CONSEQUENCE a subscriber applies after
     /// deciding, not an announcement that something was abandoned, and folding it in here would demand a
-    /// cancellation subscriber for every ordinary booking void — which is why it carries
+    /// cancellation subscriber for every ordinary membership void — which is why it carries
     /// <c>ExemptFromMoneyTransitionCoverage</c> instead.</para>
     /// </summary>
     private static HashSet<string> AbandonmentEventsRaisedByOrderAggregate()

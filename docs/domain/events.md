@@ -605,7 +605,9 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Classification: Integration Event
 - Description: Payment attempt failed.
 - Producer Context: Payments
-- Consumer Contexts: Memberships, Commerce, Notifications, Analytics
+- Consumer Contexts: none directly (#6426) — a membership purchase's cancellation, like a booking's seat
+  release, now waits for `PaymentAbandonmentLapsed` rather than this event. Commerce/Notifications/Analytics
+  read it for their own funnel/alerting purposes, not to move a subject toward a consistent state.
 - Required Data: TenantId, PaymentId, FailureCode, FailedAtUtc
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by provider event id + payment id
@@ -677,7 +679,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Classification: Domain Event
 - Description: A REFUSED attempt's grace window ran out and nothing settled its order (#3832, owner ruling on #3845). Distinct from `PaymentExpired` on purpose: the row is still `Failed` and keeps its `FailureCode`, because the host's money view must go on saying the bank refused the card rather than that the client drifted off. Distinct from `PaymentFailed` in TIMING, which is the ruling: a refusal is not abandonment — the client is usually reaching for a second card — so the seat (or whatever else the money was for) is held until this event, not released on the refusal. Nothing in Payments knows what the money was for; that is the consumer's business.
 - Producer Context: Payments
-- Consumer Contexts: Booking (`ReleaseSeatOnAbandonmentLapseHandler` — the seat goes back to the class, under tenant policy Required + ReleaseOnExpiry)
+- Consumer Contexts: Booking (`ReleaseSeatOnAbandonmentLapseHandler` — the seat goes back to the class, under tenant policy Required + ReleaseOnExpiry); Memberships (`MembershipPurchaseOnAbandonmentLapsedHandler` — #6426, the purchase is cancelled and its order voided only once the grace window ran out with no successful retry)
 - Required Data: TenantId, PaymentId, OrderId, OccurredAt
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by PaymentId — `LapseAfterFailure` records `FailureLapsedAt` and returns early on a repeat, so an at-least-once sweep raises no second event
@@ -704,7 +706,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Classification: Domain Event
 - Description: The bank reported the in-person charge did not succeed (declined, cancelled at the terminal, or monobank's `rejected` / `failed` / `*_not_completed`). Rail-neutral (#6407); for monobank Tap-to-Phone decided by the same authenticated read as completion (INV-PAY-023). Carries a code only — never a card detail or a raw bank message body.
 - Producer Context: Payments
-- Consumer Contexts: Memberships (`MembershipPurchaseOnPosChargeFailedHandler`). Seat release deliberately waits for `PaymentAbandonmentLapsed`, not this event (#3832).
+- Consumer Contexts: none directly (#6426) — a membership purchase's cancellation, like a booking's seat release, now waits for `PaymentAbandonmentLapsed` rather than this event.
 - Required Data: TenantId, PaymentId, OrderId, FailureCode, OccurredAt
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by PaymentId — same settleable guard as completion

@@ -830,17 +830,16 @@ builder.Services.AddScoped<FlowOS.Web.Practitioner.GetPractitionerCalendarConfli
 // moment the client asks to buy a plan, priced from the purchase's frozen snapshot rather than the live
 // plan, which can be repriced or withdrawn before the payment lands.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnMembershipPurchaseRequestedHandler>();
-// #3738 — the other end of the same purchase: a failed or expired payment abandons the attempt AND voids
-// the order it opened, so a cancelled purchase never leaves a live debt behind (owner ruling on #3642).
-builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnPaymentFailedHandler>();
+// #3738 — the other end of the same purchase: an expired payment abandons the attempt AND voids the
+// order it opened, so a cancelled purchase never leaves a live debt behind (owner ruling on #3642).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnPaymentExpiredHandler>();
-// #3830 — #3738 covered the LiqPay refusal only, exactly as #3737 covered the LiqPay settlement only. A
-// declined Monobank charge or a refused POS charge raises its own event, which drained to no subscriber:
-// the purchase stayed Requested forever and ExpireStalePaymentsCommand could not reach it (it sweeps
-// Pending rows, and a refused one is Failed).
-builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnMonobankPaymentFailedHandler>();
-builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnPosChargeFailedHandler>();
-// #3988 — and the case none of the four above can reach, because all four key on a Payment row's
+// #6426 — a REFUSED charge (LiqPay/#3738, Monobank/PrivatBank-terminal POS/#3830) no longer cancels on the
+// refusal itself: it starts the same grace window Booking's ReleaseSeatOnAbandonmentLapseHandler gives a
+// declined card, so the desk can retry a wrong PIN without a new purchase. Cancelling on the refusal would
+// void the order, and a voided order reads as settled — the retry this exists to allow would itself be
+// refused with payment.order_already_settled.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPurchaseOnAbandonmentLapsedHandler>();
+// #3988 — and the case neither of the two above can reach, because both key on a Payment row's
 // transition: a tap whose checkout was REFUSED before any payment row existed (a studio with no usable
 // connection). No payment to fail, none to expire, so the purchase stayed Requested and its order live
 // with nothing watching either. LapseUnattemptedOrdersCommand announces it; this acts on it.

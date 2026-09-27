@@ -7639,7 +7639,7 @@ broken one (#4788).
   direction proposed on #6359 after reading monobank's T2P docs, approved by the owner 2026-09-27 («Да давай»).
 - Priority: P2
 - Owner: Danylo
-- Related: #6358, #6359, #6406, #6407, #6408, #6409, #6410; DEC-082, DEC-093, DEC-095; ADR-0019; #2870, #4337.
+- Related: #6358, #6359, #6406, #6407, #6408, #6409, #6410, #6426; DEC-082, DEC-093, DEC-095; ADR-0019; #2870, #4337.
 - Context: a studio wanting to take a card at the desk had exactly one path — PrivatBank's «Термінал», which
   needs a «Приват24 для бізнесу» account even when monobank is the studio's only bank. monobank's
   Tap-to-Phone («Термінал by mono») closes that gap. Its docs (read 2026-09-27): the charge is a universal
@@ -7667,9 +7667,41 @@ broken one (#4788).
      host alert (#3782, once per order) — no refund is recorded automatically; the host decides whether to
      refund or apply the credit. The rejected alternative — refusing on `pending` — would block T2P for that
      order for 24 h if monobank reports an abandoned link as `pending`. An inconclusive read never replaces.
+  6. **A declined in-person (or online) membership charge starts a retry window, not a cancellation** —
+     owner ruling 2026-09-27 on #6426 («Должен быть повтор»). `MembershipPurchaseOnPosChargeFailedHandler`
+     (#3830) cancelled the purchase and voided its order the instant `PosChargeFailed` arrived, leaving no
+     room for the desk to retry a wrong PIN without opening a brand-new purchase and a new order once #6424
+     ships. It is replaced by `MembershipPurchaseOnAbandonmentLapsedHandler`, reacting to
+     `PaymentAbandonmentLapsed` instead — the same 30-minute grace window `FailureGrace`
+     (`PaymentExpiryWorker`) already gives a declined online card on a booking (#3832/owner ruling on
+     #3845), reused unchanged rather than duplicated: the sweep that raises it is generic over every
+     `Payment` row, keyed on nothing but `Status`/`FailedAt`, so Booking was never the only module it could
+     serve — Membership simply had no subscriber. `MembershipPurchaseOnPaymentFailedHandler` (LiqPay) and
+     `MembershipPurchaseOnMonobankPaymentFailedHandler` (monobank online) move onto the same lapse for the
+     identical reason: an online membership retry hit the same immediate-cancel defect, and Booking already
+     treats all three refusal rails as one grace, not three special cases. Only `PaymentExpired` and
+     `OrderAbandonedWithoutAttempt` are untouched — both already name a window that ran out, not a refusal
+     that just happened.
+  7. **The retry-preserving guard is deliberately narrower than Booking's, not silently wider.**
+     `MembershipPurchaseCancellationHandler` gains a virtual `GuardsAgainstLiveSiblingOrSettledOrder` check
+     — a `Pending` sibling attempt on the order defers the cancellation (that attempt's own outcome brings
+     the drain back), and an order already settled is left alone — the same shape
+     `SeatReleaseOnPaymentAbandonmentHandler` already applies to every Booking route. It is overridden `true`
+     only on `MembershipPurchaseOnAbandonmentLapsedHandler`, the new route, and left `false` (its default)
+     on `MembershipPurchaseOnPaymentExpiredHandler`: widening it there would also change the #3821 behaviour
+     of cancelling the purchase and marking a coincidentally-settled charge refund-owed, which is untouched,
+     tested behaviour outside #6426's scope — a candidate for its own follow-up issue, not a side effect
+     here. A retry that itself ends unpaid needs no new mechanism beyond the guard: it mints its own
+     `Payment` row against the same order (the `:retry:<hex>` convention `MembershipPurchaseOrderId`/
+     `LiqPayAttemptReference` already carry), that row lapses on its own account 30 minutes later, and the
+     purchase is cancelled then.
 - Consequences: a studio using both monobank rails enters its merchant token twice. The PrivatBank POS commands
-  gain their first production caller and a retry path (#6407).
+  gain their first production caller and a retry path (#6407). #6426 widens the retry grace to all three
+  membership refusal rails (LiqPay, monobank online, and this decision's own in-person terminal), not only
+  the in-person one #6359 raised the question for — flagged in the #6426 design pass as a scope decision,
+  not assumed.
 - Impacted Docs: `ubiquitous-language.md` (Payment Rail, Terminal, Integrator Id), `docs/architecture/feature-flags.md`,
-  `docs/ui/pages/admin/settings/spec.md`; `invariants.md` INV-PAY-023 lands with #6408.
+  `docs/ui/pages/admin/settings/spec.md`; `invariants.md` INV-PAY-023 lands with #6408; `events.md`
+  (`PaymentAbandonmentLapsed`/`PosChargeFailed` Consumer Contexts, #6426).
 - Next Action: owner — request from monobank support the callback signature key, FlowOS's integrator id, and
   which status an abandoned link reports.
