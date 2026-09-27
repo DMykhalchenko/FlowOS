@@ -16,6 +16,9 @@ public sealed record JoinWaitlistCommand(
     // #4350 — REQUIRED and positional, mirroring CreateBookingCommand.SlotStatusIsBookingOpen (#4343): the
     // STATUS half of IsBookableAt, one aggregate over. No default, for the same reason as SlotStartUtc above.
     bool SlotStatusIsBookingOpen,
+    // #6379 — REQUIRED and positional, mirroring CreateBookingCommand.BookerIsSlotInstructor (#3006): no
+    // default, so every caller must resolve and pass the real fact rather than silently opt out.
+    bool BookerIsSlotInstructor,
     // #3745 — see WaitlistEntry.Join's tenantBookingClosed for why this trails and defaults false.
     bool TenantBookingClosed = false,
     // #4787 — see WaitlistEntry.Join's bookerEmailNotConfirmed for why this trails and defaults false.
@@ -54,7 +57,7 @@ public sealed class JoinWaitlistHandler
             .ConfigureAwait(false);
 
         var entry = WaitlistEntry.Join(
-            command.TenantId, command.ClientId, command.SlotId,
+            command.TenantId, command.ClientId, command.SlotId, command.BookerIsSlotInstructor,
             slotAtCapacity, duplicate is not null, command.SlotStatusIsBookingOpen, nextPosition,
             command.SlotStartUtc, _clock.GetUtcNow(), command.TenantBookingClosed, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed,
             command.BookerHasVerifiedPhone);

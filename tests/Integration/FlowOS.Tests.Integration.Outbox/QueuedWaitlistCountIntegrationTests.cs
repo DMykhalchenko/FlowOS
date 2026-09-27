@@ -74,6 +74,6 @@ public sealed class QueuedWaitlistCountIntegrationTests : IClassFixture<OutboxFi
     private static WaitlistEntry Queued(TenantId tenant, SlotId slot, int position)
         => WaitlistEntry.Join(
             tenant, ClientId.New(), slot,
-            slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position,
+            bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position,
             slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 }

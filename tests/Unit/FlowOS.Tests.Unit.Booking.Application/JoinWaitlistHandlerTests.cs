@@ -28,7 +28,7 @@ public sealed class JoinWaitlistHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 5, SlotStartUtc: now.AddHours(-1),
-                SlotStatusIsBookingOpen: true),
+                SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false),
             CancellationToken.None));
 
         Assert.Equal("booking.class_already_started", ex.Message);
@@ -44,7 +44,7 @@ public sealed class JoinWaitlistHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 5,
-                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), SlotStatusIsBookingOpen: false),
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), SlotStatusIsBookingOpen: false, BookerIsSlotInstructor: false),
             CancellationToken.None));
 
         Assert.Equal("booking.slot_not_open_for_booking", ex.Message);
@@ -60,10 +60,27 @@ public sealed class JoinWaitlistHandlerTests
 
         var dto = await handler.HandleAsync(
             new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 5,
-                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), SlotStatusIsBookingOpen: true),
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false),
             CancellationToken.None);
 
         Assert.Equal(nameof(WaitlistStatus.Queued), dto.Status);
+    }
+
+    // #6379 — pins the WIRING the same way #3067/#4350 pin SlotStartUtc/SlotStatusIsBookingOpen above: a
+    // handler that dropped BookerIsSlotInstructor or hardcoded it false would leave
+    // WaitlistEntryTests.Join_WhenBookerIsSlotInstructor_ThrowsInstructorCannotBookOwnClass green while the
+    // defect it guards against stayed fully intact at this layer.
+    [Fact]
+    public async Task Join_WhenBookerIsSlotInstructor_IsRefused()
+    {
+        var handler = HandlerOver(confirmedForSlot: 5);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 5,
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: true),
+            CancellationToken.None));
+
+        Assert.Equal("booking.instructor_cannot_book_own_class", ex.Message);
     }
 
     private static JoinWaitlistHandler HandlerOver(int confirmedForSlot)

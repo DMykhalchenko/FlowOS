@@ -85,8 +85,12 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // and for the same reason as tenantBookingClosed above: only a self-service caller resolving the acting
     // user's FlowOSUser.EmailConfirmed passes the real fact; a host/staff caller managing the queue keeps
     // working unchanged.
+    // #6379 — `bookerIsSlotInstructor` is REQUIRED, positionally, with no default — the same shape #3006
+    // gives Booking.Create's own copy of this fact, for the same reason: a default would let every existing
+    // caller compile unchanged and silently opt out, which is exactly how a class's own instructor could
+    // queue for (and be promoted into) their own full class with no domain-level refusal at all.
     public static WaitlistEntry Join(
-        TenantId tenantId, ClientId clientId, SlotId slotId,
+        TenantId tenantId, ClientId clientId, SlotId slotId, bool bookerIsSlotInstructor,
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool tenantBookingClosed = false,
         bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false,
@@ -105,6 +109,11 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         // flag from the email one and why the caller only passes true when the gate is switched on.
         if (bookerPhoneNotConfirmed)
             throw new InvalidOperationException("booking.phone_not_confirmed");
+
+        // #6379 — same guard, same error key, as Booking.Create's own instructor-self-check (#3006):
+        // queueing for a seat is the same act as taking one, one aggregate over, so the class's own
+        // instructor is refused here exactly as they already are there.
+        SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
 
         if (!slotAtCapacity)
             throw new InvalidOperationException("booking.slot_not_at_capacity");
