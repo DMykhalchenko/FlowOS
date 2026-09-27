@@ -37,7 +37,7 @@ Per **cell**, inherited from the ratified key language: `hover` (faint cell-tone
 ## Composition
 
 - **Composes:** `ChildContent` — `FlowButton` keys / links / rows.
-- **Composed by:** `AuthDock` (auth key row), the provider list inside «Соцмережі», `CrmClientDetail` action row (Написати · Абонемент · Записати · Оплатити), and every grouped-action surface. `FlowDock` is the floating-pill sibling in the same language.
+- **Composed by:** `AuthDock` (auth key row), the provider list inside «Соцмережі», `CrmClientDetail` action row (Написати · Записати ▸ · Оплата ▸ — two keys disclose an inline sub-row, #6433), and every grouped-action surface. `FlowDock` is the floating-pill sibling in the same language.
 
 ## Discrepancies / backlog
 
