@@ -451,32 +451,20 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd-pay a.asr"));
     }
 
-    // Deliberately the OPPOSITE of BookingPageTests.OnlinePayOption_IsOffered_WhenOnlyMonobankIsConnected
-    // (#5014) — and that asymmetry is the point, not an inconsistency. BookingPage submits through the
-    // provider-agnostic GenerateOnlineCheckoutCommand, so any IsOnline() rail genuinely works there. This
-    // trigger still leads to CheckoutPage, which submits through GenerateLiqPayCheckoutHandler — hardcoded
-    // to LiqPay (#5180, filed and deliberately not fixed here). A Monobank-only studio must not see this
-    // trigger yet: showing it would pass the visibility gate only to fail on submit, reproducing #5175
-    // one click later. Revisit once #5180 rewires the submit path onto the provider-agnostic command.
-    [Fact]
-    public void NewCheckoutTrigger_IsHidden_WhenOnlyMonobankIsConnected()
+    // #6430 — the trigger answers the same question as CheckoutPage's own gate: any Connected IsOnline()
+    // rail. It was LiqPay-only until #5180 moved CheckoutPage's submit onto the provider-agnostic
+    // GenerateOnlineCheckoutCommand; the page was widened then and this trigger was not, which left a
+    // monobank-only studio with no way to reach the form or its checkout QR (#6360).
+    [Theory]
+    [InlineData(PaymentProvider.Monobank)]
+    [InlineData(PaymentProvider.LiqPay)]
+    public void NewCheckoutTrigger_Renders_WhenAnOnlineRailIsConnected(PaymentProvider provider)
     {
         var store = new PaymentsOnlyFeedStore([]);
-        var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(PaymentProvider.Monobank));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
-        Assert.Empty(cut.FindAll(".fd-pay a.asr"));
-    }
-
-    // The one shape that MUST still show the trigger: a Connected LiqPay rail, which the current
-    // submit path (GenerateLiqPayCheckoutHandler) genuinely supports.
-    [Fact]
-    public void NewCheckoutTrigger_Renders_WhenLiqPayIsConnected()
-    {
-        var store = new PaymentsOnlyFeedStore([]);
-        var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(PaymentProvider.LiqPay));
+        var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(provider));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay a.asr")));
+        Assert.Equal("/admin/payments/checkout", cut.Find(".fd-pay a.asr").GetAttribute("href"));
     }
 
     [Fact]

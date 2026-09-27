@@ -34,8 +34,8 @@
     }
     else if (_noOnlineRail)
     {
-        @* #5175/#5180 — the tenant resolves fine but has no Connected LiqPay rail (NOT the broader
-           IsOnline() check — see the reasoning at _noOnlineRail's assignment, below): name what's
+        @* #5175/#5180 — the tenant resolves fine but has no Connected online rail (the IsOnline()
+           check — see the reasoning at _noOnlineRail's assignment, below): name what's
            missing and where to fix it, rather than rendering a form that can only fail after
            «Згенерувати». A direct URL visit is exactly what this guards — /me/feed's «Оплати» cell
            already hides the trigger that leads here (FeedPage.razor). *@

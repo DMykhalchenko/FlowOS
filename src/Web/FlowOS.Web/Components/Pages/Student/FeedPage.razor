@@ -368,7 +368,7 @@
                        open until one is submitted — so both live above the drum, and both must stay
                        reachable when the window holds nothing.
                        «Записати» records an offline payment in place (cash/POS/transfer already taken).
-                       «Новий чек» is the retired /admin/payments screen's «New checkout» — a LiqPay
+                       «Новий чек» is the retired /admin/payments screen's «New checkout» — an online
                        checkout link for a payment NOT yet taken. It routes to the checkout FORM, which
                        stays a form (page-canon §6: a create surface is not a list and is not folded).
                        #6293 — BOTH are Host-only, same read-only boundary as the row-level actions. Before
@@ -1520,8 +1520,7 @@
     private TenantId? _tenantId;
     private bool _initialized;
     // #5175 — «Новий чек» (an online checkout link) must not be offered when the studio cannot actually
-    // submit one. Gated on Connected LiqPay specifically, not "any IsOnline() rail" the way BookingPage
-    // gates its own online-pay option (#5014) — see the reasoning at the assignment site (#5180).
+    // submit one. Same predicate as CheckoutPage's own gate (#6430) — see the assignment site.
     // «Записати» (an offline/manual payment) carries no such gate — it needs no rail at all.
     private bool _onlineProviderConnected;
 
@@ -2929,19 +2928,16 @@
         // otherwise re-issue an unchanged connections query on every page interaction.
         if (newTenantId != _tenantId)
         {
-            // #5175/#5180 — deliberately NOT the same "any IsOnline() rail" check BookingPage.razor runs
-            // for the client-facing «оплатити онлайн» (#5014): THAT check is correct there because
-            // BookingPage submits through the provider-agnostic GenerateOnlineCheckoutCommand. «Новий
-            // чек» still submits through CheckoutPage → PaymentAdminClient.GenerateCheckoutAsync →
-            // GenerateLiqPayCheckoutHandler, which is hardcoded to LiqPay — a Monobank-only studio would
-            // pass an IsOnline() check, reach the form, and still fail on submit (#5180, filed and
-            // deliberately not fixed here). Until #5180 rewires that submit path, the trigger must gate
-            // on LiqPay specifically, or it reproduces #5175 one click later instead of fixing it.
+            // #6430 — the SAME "any Connected IsOnline() rail" predicate CheckoutPage gates the form on, so
+            // the trigger and the page it opens answer one question. It was LiqPay-only from #5175 while
+            // the submit path was hardcoded to LiqPay; #5180 moved submit onto the provider-agnostic
+            // GenerateOnlineCheckoutCommand and widened the page but not this trigger, which left a
+            // monobank-only studio with no way to reach the page — or its checkout QR (#6360).
             _onlineProviderConnected = newTenantId is { } tid &&
                 (await PaymentConnections.GetConnectionsAsync(PaymentsSubject.Studio(tid.Value), CancellationToken.None))
                     .Any(c => c.Status == "Connected" &&
                         Enum.TryParse<PaymentProvider>(c.Provider, out var provider) &&
-                        provider == PaymentProvider.LiqPay);
+                        provider.IsOnline());
         }
         _tenantId = newTenantId;
     }
