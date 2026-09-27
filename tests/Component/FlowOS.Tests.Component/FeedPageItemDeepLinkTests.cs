@@ -9,6 +9,8 @@ using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Payments;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Shop;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
@@ -40,8 +42,12 @@ public sealed class FeedPageItemDeepLinkTests : FlowOSTestContext
         => RenderFeed(url, withOrdersCell: true, orders);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string url, bool withOrdersCell, params OrderFeedItem[] orders)
+        => RenderFeed(url, withOrdersCell, orders, payments: []);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
+        string url, bool withOrdersCell, IReadOnlyList<OrderFeedItem> orders, IReadOnlyList<PaymentFeedItem> payments)
     {
-        _store = new OrdersFeedStore(orders, withOrdersCell);
+        _store = new OrdersFeedStore(orders, withOrdersCell, payments);
         Services.AddScoped<IActiveFeedStore>(_ => _store);
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
@@ -135,11 +141,30 @@ public sealed class FeedPageItemDeepLinkTests : FlowOSTestContext
         Assert.Empty(cut.FindComponents<OrderDetail>());
     }
 
+    // #6436 — «Чек» lands on the payment it created (#6435): `?group=payments&item=<PaymentId>` opens its
+    // PaymentDetail, not just the cell.
+    [Fact]
+    public void ItemLink_InPayments_OpensThatPaymentsSheet()
+    {
+        var other = Payment();
+        var named = Payment();
+
+        var cut = RenderFeed($"/me/feed?group={FeedGroupPolicy.PaymentsId}&item={named.Payment.Id}",
+            withOrdersCell: true, orders: [], payments: [other, named]);
+
+        cut.WaitForAssertion(() => Assert.Equal(named.Payment.Id, Assert.Single(cut.FindComponents<PaymentDetail>()).Instance.Payment.Payment.Id));
+    }
+
+    private static PaymentFeedItem Payment() => new(
+        new PaymentDto(
+            Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 40000, "Checkout", "Pending", DateTimeOffset.UtcNow,
+            null, null, null, "Дарія Коваль", null, null, null, null, null, "Charge", "Monobank"));
+
     private static OrderFeedItem Order() => new(
         new TenantOrderView(Guid.NewGuid(), Guid.NewGuid(), "Дарія Коваль", "Paid", 45000, DateTimeOffset.UtcNow.AddHours(-2), []),
         "Килимок", "Оплачено", "Дарія Коваль");
 
-    private sealed class OrdersFeedStore(IReadOnlyList<OrderFeedItem> items, bool withOrdersCell) : IActiveFeedStore
+    private sealed class OrdersFeedStore(IReadOnlyList<OrderFeedItem> items, bool withOrdersCell, IReadOnlyList<PaymentFeedItem> payments) : IActiveFeedStore
     {
         public int GroupResolutions { get; private set; }
 
@@ -160,7 +185,10 @@ public sealed class FeedPageItemDeepLinkTests : FlowOSTestContext
             // Without «Замовлення» a second cell still stands in, so the ring keeps the shape every test here renders.
             var spaces = new FeedGroup(FeedGroupPolicy.SpacesId, "Feed.GroupSpaces", AllowsCreate: false, FeedRole.Slots,
                 (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]));
-            return Task.FromResult<IReadOnlyList<FeedGroup>>(withOrdersCell ? [orders, slots] : [slots, spaces]);
+            var paymentsCell = new FeedGroup(FeedGroupPolicy.PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments,
+                (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. payments]));
+            IReadOnlyList<FeedGroup> ring = withOrdersCell ? [orders, slots] : [slots, spaces];
+            return Task.FromResult<IReadOnlyList<FeedGroup>>(payments.Count > 0 ? [.. ring, paymentsCell] : ring);
         }
     }
 

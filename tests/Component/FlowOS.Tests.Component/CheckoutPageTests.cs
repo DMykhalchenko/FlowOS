@@ -517,10 +517,55 @@ public sealed class CheckoutPageTests : FlowOSTestContext
             => throw new NotSupportedException();
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid? actorId = null)
+    // #6433 — opened from a client card's «Оплата» ▸ «Чек»: ?clientId= renders that client LOCKED (no
+    // picker), and «Назад» follows where the operator came from, then where the money is.
+    [Fact]
+    public void AClientIdFromTheCard_LocksTheClient_AndBackReturnsToTheCard()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage($"/admin/payments/checkout?clientId={client.Id}");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".co-client-locked")));
+        Assert.Empty(cut.FindComponents<FlowClientPicker>());
+        Assert.Contains("Олена Коваль", cut.Find(".co-client-locked").TextContent);
+        Assert.Equal($"/me/feed?group=clients&client={client.Id}", cut.FindComponent<FlowCreatePanel>().Instance.ParentHref);
+    }
+
+    [Fact]
+    public void AClientIdThisTenantDoesNotOwn_FallsBackToThePicker()
+    {
+        var cut = RenderPage($"/admin/payments/checkout?clientId={Guid.NewGuid()}");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<FlowClientPicker>()));
+        Assert.Empty(cut.FindAll(".co-client-locked"));
+        Assert.Equal("/admin/payments", cut.FindComponent<FlowCreatePanel>().Instance.ParentHref);
+    }
+
+    [Fact]
+    public async Task AfterGenerating_FromALockedClient_BackGoesToTheCreatedPayment()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var cut = RenderPage($"/admin/payments/checkout?clientId={client.Id}");
+        var panel = cut.FindComponent<FlowCreatePanel>();
+
+        cut.Find("input[name=checkout-amount]").Change("250.00");
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        Assert.Equal(client.Id, _paymentClient.LastClientId);
+        cut.WaitForAssertion(() =>
+            Assert.Matches("^/me/feed\\?group=payments&item=[0-9a-f-]{36}$", cut.FindComponent<FlowCreatePanel>().Instance.ParentHref));
+    }
+
+    // #6443/#6433 — path defaults to the bare route (mine); actorId stays optional (only the class-bound
+    // tests need a resolvable current-actor claim). Combined after both features touched this helper.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string path = "/admin/payments/checkout", Guid? actorId = null)
     {
         var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/admin/payments/checkout");
+        nav.NavigateTo(path);
 
         // #6443 — the class-bound path needs the resolved current-actor claim to call
         // ClassCheckoutClient.ResolveSubjectAsync / WalkInPaymentClient.RequestAsync; tests that never pick
@@ -618,6 +663,7 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         public string? LastMonobankWebHookUrl { get; private set; }
         public string? LastReturnUrl { get; private set; }
         public string? LastClientDisplayName { get; private set; }
+        public Guid? LastClientId { get; private set; }
 
         // #5180 — which rail this fake answers as. The page must render the handoff the RESULT names, so
         // a test that could only ever get a LiqPay result could not tell a working switch from a page
@@ -639,6 +685,7 @@ public sealed class CheckoutPageTests : FlowOSTestContext
             LastMonobankWebHookUrl = monobankWebHookUrl;
             LastReturnUrl = returnUrl;
             LastClientDisplayName = clientDisplayName;
+            LastClientId = clientId;
             return Task.FromResult(Provider == PaymentProvider.Monobank
                 ? OnlineCheckoutResult.FromMonobank(new MonobankInvoiceResult("https://pay.mbnk.biz/inv-1", Guid.NewGuid(), "inv-1"))
                 : OnlineCheckoutResult.FromLiqPay(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid())));

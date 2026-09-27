@@ -10,6 +10,8 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Presentation
+@using FlowOS.Modules.Payments.Domain.ValueObjects
 @inject IHostPaymentClient PaymentClient
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -141,7 +143,24 @@
     @* Settled (#2479): the history half of the cell. There is nothing to accept, so there is no method to
        choose and no dock key — the rows above are the record of what happened. A key that acts on state
        which no longer applies is exactly what the detail-sheet family law forbids (component-canon §6b). *@
-    @if (IsPending)
+    @* #6436 — a checkout in flight settles by the provider's callback (owner ruling 2026-09-27, #6433 point 4):
+       no method to choose, no «Прийняти» — accepting by hand could record money the client still pays online.
+       Monobank's invoice page is drawn again as a QR, from the sheet's own fetch (absent until resolved). *@
+    @if (IsPendingOnline)
+    {
+        <p class="pd-wait" role="status">
+            <span class="pd-wait-dot" aria-hidden="true"></span>
+            <span>
+                @AdminLocalizer["Payments.AwaitingOnline"]
+                <span class="pd-wait-sub">@AdminLocalizer["Payments.AwaitingOnlineSub"]</span>
+            </span>
+        </p>
+        @if (_monobankQr is not null)
+        {
+            <FlowQrCode Code="_monobankQr" AriaLabel="@AdminLocalizer["Checkout.QrAria"]" Caption="@AdminLocalizer["Payments.AwaitingOnlineQrCaption"]" />
+        }
+    }
+    else if (IsPending)
     {
     <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
         @foreach (var (id, label, sub) in PaymentMethods)
@@ -199,6 +218,12 @@
     // method chooser, close-only dock.
     private bool IsPending => string.Equals(Payment.Payment.Status, "Pending", StringComparison.OrdinalIgnoreCase);
 
+    // #6436 — pending on an online rail: a checkout in flight, settled by the provider's callback, not by a
+    // host. A pending row on the terminal rail or with no rail keeps the manual accept.
+    private bool IsPendingOnline => IsPending
+        && Enum.TryParse<PaymentProvider>(Payment.Payment.Provider, out var provider)
+        && provider.IsOnline();
+
     // #3444 — the one settled state that is NOT read-only: the obligation still needs a human to act on
     // it. Superseding DEC-069/#3415's read-only shape, now that RefundPaymentHandler has somewhere to be
     // called from.
@@ -225,6 +250,10 @@
 
     // #6322 — what the payment paid for, from the same fetch. Null until resolved or when unresolvable.
     private PaymentSubjectLink? _subject;
+
+    // #6436 — the monobank invoice page of a pending checkout, as a QR. Null until resolved, and for good on
+    // any other rail or state.
+    private QrCodeSvg? _monobankQr;
 
     private string? SubjectLabel(PaymentSubjectKind kind) => kind switch
     {
@@ -264,6 +293,7 @@
         _contactPhone = null;
         _contactEmail = null;
         _subject = null;
+        _monobankQr = null;
         var paymentId = Payment.Payment.Id;
         var viewer = await ResolveViewerAsync();
         if (viewer is null || paymentId != _loadedPaymentId) return; // superseded by a newer selection
@@ -274,6 +304,8 @@
         if (view is null) return;
 
         _subject = view.Subject;
+        if (IsPendingOnline && !string.IsNullOrWhiteSpace(view.MonobankPageUrl))
+            _monobankQr = QrCodeSvg.Encode(view.MonobankPageUrl);
         if (view.ClientId != Guid.Empty)
         {
             _contactClientId = view.ClientId;
@@ -299,7 +331,7 @@
     {
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
-        if (IsPending)
+        if (IsPending && !IsPendingOnline)
         {
             keys.Add(new DockKey(AdminLocalizer["Payments.Confirm"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary,
                 Enabled: _method is not null && !_busy));

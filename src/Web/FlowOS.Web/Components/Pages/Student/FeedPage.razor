@@ -1418,7 +1418,10 @@
                               OnMessageClick="@(() => OpenSendFromClient(clientItem.Client))"
                               OnBookClick="@(() => Nav.NavigateTo($"/admin/bookings/new?clientId={clientItem.Client.Id}"))"
                               OnPaymentClick="@(() => OpenRecordFromClient(clientItem.Client))"
-                              OnEnrolClick="@(() => OpenEnrolFromClient(clientItem.Client))" />
+                              OnEnrolClick="@(() => OpenEnrolFromClient(clientItem.Client))"
+                              OnCheckoutClick="@(_onlineProviderConnected
+                                  ? EventCallback.Factory.Create(this, () => Nav.NavigateTo($"/admin/payments/checkout?clientId={clientItem.Client.Id}"))
+                                  : default)" />
             }
             else if (_selectedBooking is { } bookingItem)
             {
@@ -1507,7 +1510,8 @@
     // #6322 — one row of the requested cell to open, by its IFeedItem.Id: `?client=`'s promise for the cells
     // a payment settles («Замовлення», «Абонементи»), so PaymentDetail's «За що» row can reach the thing a
     // payment paid for without a sheet opening over a sheet (component-canon §6b); #6345 — and «Бронювання»,
-    // so a host's booking notification opens the booking it is about. Other cells ignore it.
+    // so a host's booking notification opens the booking it is about; #6436 — and «Оплати», where «Чек» lands
+    // on the payment it created. Other cells ignore it.
     [SupplyParameterFromQuery(Name = "item")]
     public Guid? RequestedItem { get; set; }
 
@@ -2660,7 +2664,7 @@
         // A load that answers the request spends the link even when the cell it landed on cannot open rows
         // (a Pro-gated «Замовлення» falls back to «Розблокувати Pro»). Left unspent, every later parameter
         // pass would read the link as new and reload the whole ring for it.
-        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships or FeedRole.Bookings))
+        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships or FeedRole.Bookings or FeedRole.Payments))
         {
             if ((RequestedGroup, RequestedQuery, RequestedView) == _honouredRequest)
                 _requestedItemHonoured = id;
@@ -2682,6 +2686,11 @@
             // CTA reads none, so every other unread notification about this booking still counts on the cell.
             case BookingFeedItem booking:
                 await OpenBooking(booking);
+                break;
+            // #6436 — «Чек» lands on the payment it created (#6435). A teacher's payee rows do not open by
+            // tap (PaymentsActionCallback), so they do not open by link either.
+            case PaymentFeedItem payment when _actualFacet != FeedRole.Teacher:
+                await OpenPayment(payment);
                 break;
         }
     }

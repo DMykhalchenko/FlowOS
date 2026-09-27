@@ -179,8 +179,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.Find(".fc-open").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.cc-ak")));
-        cut.FindAll("button.cc-ak").Single(b => b.TextContent.Contains("Enrol", StringComparison.Ordinal)).Click();
+        // #6433 — «Навчання» sits under the «Записати» group: open it, then tap the sub-row key.
+        TapPlateAction(cut, "Book", "Enrol");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<EnrolSheet>()));
         var sheet = cut.FindComponent<EnrolSheet>();
@@ -205,10 +205,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.FindAll(".fc-open")[0].Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
 
-        // #5245 added a fifth quick action («Записати на шлях») after «Оплата», so position no longer
-        // identifies it — select by its own label instead.
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.cc-ak")));
-        cut.FindAll("button.cc-ak").Single(b => b.TextContent.Contains("Payment", StringComparison.Ordinal)).Click();
+        // #6433 — recording a payment is «Оплата» ▸ «Внести» now; select by label, never by position.
+        TapPlateAction(cut, "Payment", "Record");
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
         // Whichever card the ring rendered first is the one now locked into the sheet — the rows are
@@ -404,5 +402,13 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<IReadOnlyList<StudentEnrollmentSummary>> GetEnrollmentsForActorAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StudentEnrollmentSummary>>([]);
+    }
+
+    private static void TapPlateAction(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string group, string action)
+    {
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.cc-ak-group")));
+        cut.FindAll("button.cc-ak-group").Single(b => b.TextContent.Contains(group, StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-sub button.cc-ak")));
+        cut.FindAll(".cc-sub button.cc-ak").Single(b => b.TextContent.Contains(action, StringComparison.Ordinal)).Click();
     }
 }

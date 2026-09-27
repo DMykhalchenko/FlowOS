@@ -84,7 +84,11 @@ public sealed record HostPaymentView(
     // #6322 — what the payment paid for, as a surface to go to. Resolved ONLY by GetAsync (the sheet's own
     // fetch), from the ORDER's current subject ref — never the payment's ProviderOrderRef, which still names
     // the old booking after a reschedule repointed the order. Null when the subject cannot be resolved.
-    PaymentSubjectLink? Subject = null);
+    PaymentSubjectLink? Subject = null,
+    // #6436 — the monobank invoice page of a checkout still in flight, so PaymentDetail can draw its QR again
+    // where «Чек» lands. Resolved ONLY by GetAsync, and only while the row is Pending on monobank: a settled
+    // invoice's page is not something to hand a client.
+    string? MonobankPageUrl = null);
 
 public interface IHostPaymentClient
 {
@@ -251,6 +255,8 @@ public sealed class HostPaymentClient : IHostPaymentClient
         if (payment is null) return null;
 
         var view = ToView(PaymentDto.From(payment));
+        if (payment is { Status: PaymentStatus.Pending, Provider: PaymentProvider.Monobank, MonobankPageUrl.Length: > 0 })
+            view = view with { MonobankPageUrl = payment.MonobankPageUrl };
 
         var order = await scope.ServiceProvider.GetRequiredService<IOrderRepository>()
             .FindAsync(payment.OrderId, tenant, cancellationToken).ConfigureAwait(false);

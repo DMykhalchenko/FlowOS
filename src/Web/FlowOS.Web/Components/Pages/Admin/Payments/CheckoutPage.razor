@@ -9,9 +9,11 @@
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Attendance
+@using FlowOS.Web.CRM
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Presentation
 @inject IPaymentAdminClient PaymentClient
+@inject ICrmAdminClient CrmClient
 @inject IPaymentProviderConnectionsClient PaymentConnections
 @inject IClassCheckoutClient ClassCheckoutClient
 @inject IWalkInPaymentClient WalkInPaymentClient
@@ -25,7 +27,7 @@
 
 <FlowCreatePanel Title="@Localizer["Checkout.Title"]"
                  ParentLabel="@Shared["Nav.Payments"]"
-                 ParentHref="/admin/payments"
+                 ParentHref="@BackHref"
                  OnSave="SubmitAsync"
                  SaveLabel="@Localizer["Checkout.GenerateCheckout"]"
                  CanSave="@(CanSubmit && !_isLoading)">
@@ -55,10 +57,23 @@
         @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0). *@
         <section aria-label="@Localizer["Checkout.FormAria"]">
             <FlowForm>
-                <FlowClientPicker TenantId="@_tenantId!.Value"
-                                  Selected="@_selectedClient"
-                                  SelectedChanged="@(c => _selectedClient = c)"
-                                  Label="@Localizer["Checkout.Client"]" />
+                @* #6433 — opened from a client card's «Оплата» ▸ «Чек» with ?clientId=: that client already
+                   answered "who", so it renders LOCKED, the same bar /admin/bookings/new?clientId= set. An id
+                   this tenant does not own resolves to null and falls back to the picker. *@
+                @if (_lockedClient is { } locked)
+                {
+                    <div class="co-client-locked" aria-label="@Localizer["Checkout.Client"]">
+                        <span class="co-client-locked-label">@Localizer["Checkout.Client"]</span>
+                        <span class="co-client-locked-name">@locked.FirstName @locked.LastName</span>
+                    </div>
+                }
+                else
+                {
+                    <FlowClientPicker TenantId="@_tenantId!.Value"
+                                      Selected="@_selectedClient"
+                                      SelectedChanged="@(c => _selectedClient = c)"
+                                      Label="@Localizer["Checkout.Client"]" />
+                }
                 @* #6443 — OPTIONAL: clearing it (or never picking one) leaves the form exactly as it was
                    before this feature (a bare client + free amount). Picking an occurrence pre-fills the
                    amount below from its price (still editable) and, on submit, builds the payer-facing
@@ -157,9 +172,23 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    [SupplyParameterFromQuery(Name = "clientId")]
+    private Guid? ClientId { get; set; }
+
     private ClientDto? _selectedClient;
     // #6443 — optional; null means the free-amount path below, unchanged.
     private CheckoutableOccurrenceDto? _selectedClass;
+    private ClientDto? _lockedClient;
+    private Guid? _resolvedForClientId;
+
+    // #6433 (owner ruling 2026-09-27) — «Назад» follows where the operator came from, then where the money
+    // is: once a checkout exists, the payment it created; before that, the client card it was opened from,
+    // or the «Оплати» cell for the feed's «Новий чек».
+    private string BackHref => _checkoutResult is { } result
+        ? $"/me/feed?group=payments&item={result.PaymentId}"
+        : _lockedClient is { } client
+            ? $"/me/feed?group=clients&client={client.Id}"
+            : "/admin/payments";
     // #5607 — generated once per page instance rather than typed by the operator; see the field's own
     // comment above. Short and date-prefixed because it also feeds the payer-facing checkout description
     // (Checkout.OrderDescription), unlike RecordPaymentSheet's opaque "manual:{Guid}" (never shown to anyone).
@@ -214,6 +243,18 @@
     {
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
+
+        if (_tenantId is { } tenant && ClientId != _resolvedForClientId)
+        {
+            _resolvedForClientId = ClientId;
+            _lockedClient = ClientId is { } id
+                ? await CrmClient.GetClientAsync(tenant, id, CancellationToken.None)
+                : null;
+            if (_lockedClient is not null)
+            {
+                _selectedClient = _lockedClient;
+            }
+        }
 
         // #5180 — now the SAME generic IsOnline() check BookingPage.razor gates its client-facing
         // online-pay option with (#5014), and it is only correct because the submit path below now goes

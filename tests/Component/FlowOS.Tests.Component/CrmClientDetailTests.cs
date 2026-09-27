@@ -185,6 +185,99 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.True(invoked);
     }
 
+    // #6433 — the plate is grouped by intent: Написати · Записати ▸ · Оплата ▸. A group discloses its
+    // sub-row inline (never a sheet), one group at a time; a group of one acts directly; «Чек» exists only
+    // when the host wired it (it does so only with a Connected online rail).
+    private IRenderedComponent<CrmClientDetail> RenderFullyWired(Action<string> tapped, bool withCheckout = true) =>
+        Render<CrmClientDetail>(p =>
+        {
+            p.Add(c => c.Card, MakeCard(status: "Active", isErased: false))
+             .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => tapped("message")))
+             .Add(c => c.OnBookClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => tapped("book")))
+             .Add(c => c.OnEnrolClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => tapped("enrol")))
+             .Add(c => c.OnPaymentClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => tapped("record")))
+             .Add(c => c.OnMembershipClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => tapped("membership")));
+            if (withCheckout)
+                p.Add(c => c.OnCheckoutClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => tapped("checkout")));
+        });
+
+    [Fact]
+    public void Plate_HoldsThreeIntentKeys_AndNoSubRowUntilAGroupIsOpened()
+    {
+        var cut = RenderFullyWired(_ => { });
+
+        Assert.Equal(3, cut.FindAll(".cc-plate-wrap .fp .cc-ak").Count);
+        Assert.Equal(2, cut.FindAll("button.cc-ak-group").Count);
+        Assert.Empty(cut.FindAll(".cc-sub"));
+        Assert.All(cut.FindAll("button.cc-ak-group"), b => Assert.Equal("false", b.GetAttribute("aria-expanded")));
+    }
+
+    [Fact]
+    public void OpeningPayment_DisclosesRecordMembershipCheckout_AndOpeningBookClosesIt()
+    {
+        var cut = RenderFullyWired(_ => { });
+
+        cut.FindAll("button.cc-ak-group").Single(b => b.TextContent.Contains("Payment", StringComparison.Ordinal)).Click();
+
+        var labels = cut.FindAll(".cc-sub button.cc-ak").Select(b => b.TextContent.Trim()).ToList();
+        Assert.Equal(["Record", "Membership", "Checkout"], labels);
+        Assert.Equal("true", cut.FindAll("button.cc-ak-group").Single(b => b.TextContent.Contains("Payment", StringComparison.Ordinal)).GetAttribute("aria-expanded"));
+
+        cut.FindAll("button.cc-ak-group").Single(b => b.TextContent.Contains("Book", StringComparison.Ordinal)).Click();
+
+        Assert.Single(cut.FindAll(".cc-sub"));
+        Assert.Equal(["Class", "Enrol"], cut.FindAll(".cc-sub button.cc-ak").Select(b => b.TextContent.Trim()).ToList());
+    }
+
+    [Fact]
+    public void TappingAnOpenGroupAgain_ClosesIt()
+    {
+        var cut = RenderFullyWired(_ => { });
+        AngleSharp.Dom.IElement PayKey() => cut.FindAll("button.cc-ak-group").Single(b => b.TextContent.Contains("Payment", StringComparison.Ordinal));
+
+        PayKey().Click();
+        PayKey().Click();
+
+        Assert.Empty(cut.FindAll(".cc-sub"));
+    }
+
+    [Fact]
+    public void CheckoutKey_InvokesOnCheckoutClick()
+    {
+        var tapped = new List<string>();
+        var cut = RenderFullyWired(tapped.Add);
+
+        cut.FindAll("button.cc-ak-group").Single(b => b.TextContent.Contains("Payment", StringComparison.Ordinal)).Click();
+        cut.FindAll(".cc-sub button.cc-ak").Single(b => b.TextContent.Contains("Checkout", StringComparison.Ordinal)).Click();
+
+        Assert.Equal(["checkout"], tapped);
+    }
+
+    [Fact]
+    public void CheckoutKey_IsAbsent_WhenTheHostDidNotWireIt()
+    {
+        var cut = RenderFullyWired(_ => { }, withCheckout: false);
+
+        cut.FindAll("button.cc-ak-group").Single(b => b.TextContent.Contains("Payment", StringComparison.Ordinal)).Click();
+
+        Assert.DoesNotContain(cut.FindAll(".cc-sub button.cc-ak"), b => b.TextContent.Contains("Checkout", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AGroupWithOneWiredAction_ActsDirectly_WithoutADisclosure()
+    {
+        var invoked = false;
+        var cut = Render<CrmClientDetail>(p => p
+            .Add(c => c.Card, MakeCard(status: "Active", isErased: false))
+            .Add(c => c.OnPaymentClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => invoked = true)));
+
+        Assert.Empty(cut.FindAll("button.cc-ak-group"));
+        cut.Find(".cc-ak").Click();
+
+        Assert.True(invoked);
+        Assert.Empty(cut.FindAll(".cc-sub"));
+    }
+
     [Fact]
     public void PrimaryQuickActionKey_HasNoGlow()
     {

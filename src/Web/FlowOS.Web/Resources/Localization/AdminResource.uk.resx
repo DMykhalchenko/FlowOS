@@ -361,8 +361,17 @@
   <data name="ClientCard.ActionPayment" xml:space="preserve">
     <value>Оплата</value>
   </data>
+  <data name="ClientCard.ActionClass" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="ClientCard.ActionRecordPayment" xml:space="preserve">
+    <value>Внести</value>
+  </data>
+  <data name="ClientCard.ActionCheckout" xml:space="preserve">
+    <value>Чек</value>
+  </data>
   <data name="ClientCard.ActionEnrol" xml:space="preserve">
-    <value>На навчання</value>
+    <value>Навчання</value>
   </data>
   <data name="EnrolSheet.Title" xml:space="preserve">
     <value>Записати на план навчання</value>
@@ -3318,6 +3327,15 @@
   </data>
   <data name="Payments.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
+  </data>
+  <data name="Payments.AwaitingOnline" xml:space="preserve">
+    <value>Чекаємо на оплату клієнта</value>
+  </data>
+  <data name="Payments.AwaitingOnlineSub" xml:space="preserve">
+    <value>Платіж зарахується сам, щойно його підтвердить банк.</value>
+  </data>
+  <data name="Payments.AwaitingOnlineQrCaption" xml:space="preserve">
+    <value>Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</value>
   </data>
   <data name="Payments.Settle" xml:space="preserve">
     <value>Повернути</value>
