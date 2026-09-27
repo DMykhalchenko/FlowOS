@@ -119,8 +119,8 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.MonobankPageUrl)
              .HasColumnName("monobank_page_url")
              .HasMaxLength(512);
-            // #2872 — the PrivatBank «Термінал» (NFC POS) operation token; nullable (only POS charges set
-            // it). A JWT, so it can be long — 2048 leaves headroom.
+            // #2872 — the in-person terminal operation handle; nullable (only POS charges set it). PrivatBank's is
+            // a JWT, so it can be long — 2048 leaves headroom; monobank Tap-to-Phone's is the PaymentId (#6407).
             b.Property(p => p.PosOperationToken)
              .HasConversion(t => t.HasValue ? t.Value.Value : null, raw => raw != null ? new PosOperationToken(raw) : (PosOperationToken?)null)
              .HasColumnName("pos_operation_token")

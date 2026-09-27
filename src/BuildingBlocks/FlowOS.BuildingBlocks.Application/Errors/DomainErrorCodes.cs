@@ -163,6 +163,12 @@ public static class DomainErrorCodes
         // #6396 (DEC-150) — an online attempt under this order is still Pending and can still settle, so a desk
         // settlement beside it would over-settle the order.
         public const string CheckoutStillOpen = "payment.checkout_still_open";
+        // #6407 (DEC-151) — monobank issues its Tap-to-Phone integrator id to FlowOS; without it no charge link can
+        // be built, so a terminal charge refuses before anything is written.
+        public const string TerminalIntegratorNotConfigured = "payment.terminal_integrator_not_configured";
+        // #6406 — MonobankTerminalCredential's refusal (a missing part, or a terminal id that is not MT…). The
+        // Domain VO throws the same literal: Domain cannot reference this Application-layer class.
+        public const string MonobankTerminalCredentialInvalid = "payment.monobank_terminal_credential_invalid";
         public const string NotFound = "payment.not_found";
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";
