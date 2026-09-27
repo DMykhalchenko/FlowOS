@@ -214,6 +214,68 @@ public sealed class SealedVisitConsumptionAdapterTests
         Assert.Equal(goodMembership, call.MembershipId);
     }
 
+    // #6398 — a walk-in with no confirmed booking, whose part recorded a membership at admission
+    // (AttachConfirmedWalkIn, phone door S7). No booking claims the subject, so the port falls through to
+    // the part's own recorded membership rather than logging "no confirmed booking — no visit consumed".
+    [Fact]
+    public async Task ACoveredWalkInWithNoBooking_DrawsOnItsRecordedMembership()
+    {
+        var actor = Guid.NewGuid();
+        var membershipId = Guid.NewGuid();
+        var attendanceId = Guid.NewGuid();
+
+        var (port, consumed) = BuildWith([], new Dictionary<Guid, ClientDto?>());
+
+        await port.ConsumeAsync(Tenant, Guid.NewGuid(),
+            [new SealedPresence(attendanceId, TrustSubjectRef.From(new PlatformActorId(actor)), membershipId)],
+            CancellationToken.None);
+
+        var call = Assert.Single(consumed.Calls);
+        Assert.Equal(membershipId, call.MembershipId);
+        Assert.Equal(attendanceId, call.AttendanceId);
+    }
+
+    // Pay-per-class walk-in (or one added with nothing covering them) — no booking, no recorded membership.
+    // Nothing to draw on; the "no confirmed booking" path, not a failure.
+    [Fact]
+    public async Task AnUncoveredWalkInWithNoBooking_DrawsNothing()
+    {
+        var actor = Guid.NewGuid();
+
+        var (port, consumed) = BuildWith([], new Dictionary<Guid, ClientDto?>());
+
+        await port.ConsumeAsync(Tenant, Guid.NewGuid(),
+            [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(actor)))],
+            CancellationToken.None);
+
+        Assert.Empty(consumed.Calls);
+    }
+
+    // #6398 review — a confirmed booking always wins over a walk-in's own recorded membership, so the same
+    // person is never drawn on twice: the booking path is checked first, and the walk-in fallback is only
+    // reached when no booking claims the subject at all (structurally, one ParticipantPart per subject means
+    // these never both apply for the same person in production — this proves the PRECEDENCE the port itself
+    // enforces, not a state the domain can produce).
+    [Fact]
+    public async Task AConfirmedBooking_TakesPrecedenceOverAWalkInsRecordedMembership()
+    {
+        var actor = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var bookingMembership = Guid.NewGuid();
+        var walkInMembership = Guid.NewGuid();
+        var booking = AConfirmedBooking(clientId, bookingMembership);
+
+        var (port, consumed) = BuildWith([booking], new Dictionary<Guid, ClientDto?> { [clientId] = ALinkedClient(clientId, actor) });
+
+        await port.ConsumeAsync(Tenant, booking.SlotId,
+            [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(actor)), walkInMembership)],
+            CancellationToken.None);
+
+        var call = Assert.Single(consumed.Calls);
+        Assert.Equal(bookingMembership, call.MembershipId);
+        Assert.NotEqual(walkInMembership, call.MembershipId);
+    }
+
     [Fact]
     public async Task TwoConfirmedBookingsForOneClient_DrawOnTheFirstDeterministically()
     {

@@ -190,6 +190,10 @@ public sealed class AttendanceDbContext : DbContext
             // reads as "no own payment", which is what it was.
             b.Property(p => p.OwnPaymentSettledAt).HasColumnName("own_payment_settled_at");
             b.Property(p => p.OwnPaymentRequestedAt).HasColumnName("own_payment_requested_at");
+            // #6398 — nullable: null for every Booked part (that membership lives on Booking.MembershipId
+            // instead) and for a walk-in nothing covers. Read once at admission by AttachConfirmedWalkIn,
+            // never re-resolved — see the property's own doc-comment.
+            b.Property(p => p.MembershipId).HasColumnName("membership_id");
             // #3088 — Evidence is DERIVED from RecordedBy + SelfAttestedAt. Ignored explicitly: EF maps
             // get-only properties by default, and a stored copy would be a second source of the same
             // truth — which drifts, and whose stored version always wins the argument. Its own doc-comment
