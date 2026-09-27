@@ -9,6 +9,7 @@ using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -591,6 +592,211 @@ public sealed class PaymentApplicationTests
 
         var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
         Assert.Equal(PaymentStatus.Failed, payment!.Status);
+    }
+
+    // ── Rail-neutral, retryable terminal charge + monobank Tap-to-Phone start (#6407) ──────────
+
+    private static PaymentProviderConnection ConnectedMonobankTerminal() =>
+        PaymentProviderConnection.Connect(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal,
+            new ProviderCredential("cipher"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+
+    private static FlowOS.Modules.Payments.Infrastructure.Monobank.MonobankTerminalDeeplinkBuilder Deeplinks(string? integratorId = "integrator-6407") =>
+        new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["MonobankTerminal:IntegratorId"] = integratorId,
+        }).Build());
+
+    private static StartMonobankTerminalChargeHandler StartHandler(
+        IPaymentRepository payments, IPaymentProviderConnectionRepository connections, string? integratorId = "integrator-6407") =>
+        new(new InitiatePosChargeHandler(payments, Fakes.Orders(), connections), connections,
+            new FixedCredentialResolver(MonobankTerminalCredential.Create("uXtoken", "MT012345").Encode()),
+            Deeplinks(integratorId));
+
+    private static StartMonobankTerminalChargeCommand StartCommand(string orderId) =>
+        new(Tenant, Client, orderId, 85000, "Хатха йога", "https://app.test/payments/mono-terminal/callback", "https://app.test/terminal/return");
+
+    // An online provider has no desk handoff; the POS vocabulary must refuse it rather than open a charge
+    // nothing would ever confirm.
+    [Fact]
+    public async Task InitiatePosCharge_OnlineProvider_Refuses()
+    {
+        var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new InitiatePosChargeCommand(Tenant, Client, "order-online", 85000, "Mat", PosToken, Provider: PaymentProvider.Monobank), CancellationToken.None));
+        Assert.Equal("payment.provider_not_supported", ex.Message);
+    }
+
+    // PrivatBank's handle is token.php's JWT — FlowOS cannot invent it, so only a minted-handle rail may omit it.
+    [Fact]
+    public async Task InitiatePosCharge_PrivatBankWithoutToken_Throws()
+    {
+        var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => handler.HandleAsync(
+            new InitiatePosChargeCommand(Tenant, Client, "order-notoken", 85000, "Mat", Token: null), CancellationToken.None));
+    }
+
+    // #6407 — the retry gap: a declined card used to leave the order unpayable at the desk for good, because ANY
+    // prior row refused. The next attempt is now a new row under a retry reference of the same subject.
+    [Fact]
+    public async Task InitiatePosCharge_AfterAFailedAttempt_OpensANewAttempt()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
+        var handler = new InitiatePosChargeHandler(payments, Fakes.Orders(), connections);
+        var first = await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-retry-pos", 85000, "Mat", PosToken), CancellationToken.None);
+        await new MarkPosChargeFailedHandler(payments).HandleAsync(new MarkPosChargeFailedCommand(Tenant, first, "terminal.declined"), CancellationToken.None);
+
+        var second = await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-retry-pos", 85000, "Mat", new PosOperationToken("jwt-2")), CancellationToken.None);
+
+        Assert.NotEqual(first, second);
+        var retry = await payments.FindAsync(second, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Pending, retry!.Status);
+        Assert.Equal("order-retry-pos:retry:2", retry.ProviderOrderRef);
+        Assert.True(LiqPayAttemptReference.BelongsTo(retry.ProviderOrderRef, "order-retry-pos"));
+        Assert.Equal("order-retry-pos", LiqPayAttemptReference.SubjectRefOf(retry.ProviderOrderRef));
+    }
+
+    // #6407 review — the double-tap guard for a RETRY: two concurrent "charge again" taps see the same recorded
+    // attempts, so they must derive the same reference for uq_payments_tenant_order_id to refuse the second. A
+    // random suffix (NewRetryRef) would let both insert and open two live charges on one order.
+    [Fact]
+    public void NumberedRetryRef_IsDerivedFromTheRecordedAttempts_NotRandom()
+    {
+        Assert.Equal(
+            LiqPayAttemptReference.NumberedRetryRef("order-x", priorAttempts: 1),
+            LiqPayAttemptReference.NumberedRetryRef("order-x", priorAttempts: 1));
+        Assert.NotEqual(
+            LiqPayAttemptReference.NumberedRetryRef("order-x", priorAttempts: 1),
+            LiqPayAttemptReference.NumberedRetryRef("order-x", priorAttempts: 2));
+    }
+
+    // Control for the test above: a settled order still refuses — through the ledger, not the old row check.
+    [Fact]
+    public async Task InitiatePosCharge_AfterACompletedAttempt_RefusesAsSettled()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
+        var handler = new InitiatePosChargeHandler(payments, Fakes.Orders(), connections);
+        var first = await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-paid-pos", 85000, "Mat", PosToken), CancellationToken.None);
+        await new MarkPosChargeCompletedHandler(payments, connections).HandleAsync(new MarkPosChargeCompletedCommand(Tenant, first, "bank-ref"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new InitiatePosChargeCommand(Tenant, Client, "order-paid-pos", 85000, "Mat", new PosOperationToken("jwt-3")), CancellationToken.None));
+        Assert.Equal(DomainErrorCodes.Payment.OrderAlreadySettled, ex.Message);
+    }
+
+    // A monobank Tap-to-Phone attempt carries no provider token: FlowOS mints the handle, and it is the PaymentId
+    // — the deeplink id monobank's status read will be asked about (#6408).
+    [Fact]
+    public async Task InitiatePosCharge_MonobankTerminal_MintsTheHandleFromThePaymentId()
+    {
+        var payments = new FakePaymentRepository();
+        var handler = new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedMonobankTerminal()));
+
+        var id = await handler.HandleAsync(new InitiatePosChargeCommand(
+            Tenant, Client, "order-mono", 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None);
+
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentProvider.MonobankTerminal, payment!.Provider);
+        Assert.Equal(id.Value.ToString("D"), payment.PosOperationToken!.Value.Value);
+    }
+
+    // The monobank terminal's connection must not be satisfied by PrivatBank's (and vice versa).
+    [Fact]
+    public async Task InitiatePosCharge_MonobankTerminal_WithOnlyPrivatBankConnected_Refuses()
+    {
+        var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(new InitiatePosChargeCommand(
+            Tenant, Client, "order-mono-nc", 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None));
+        Assert.Equal("payment.pos_provider_not_connected", ex.Message);
+    }
+
+    // #6407 — the stamp lands on the terminal that took the money. Both terminals are connected; only
+    // monobank's may be verified by a monobank charge.
+    [Fact]
+    public async Task MarkPosChargeCompleted_MonobankTerminal_StampsItsOwnConnection_NotPrivatBanks()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedTerminal(), ConnectedMonobankTerminal());
+        var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections).HandleAsync(new InitiatePosChargeCommand(
+            Tenant, Client, "order-mono-v", 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None);
+
+        await new MarkPosChargeCompletedHandler(payments, connections)
+            .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "21255300123"), CancellationToken.None);
+
+        var monobank = await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal, CancellationToken.None);
+        var privat = await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal, CancellationToken.None);
+        Assert.NotNull(monobank!.LastVerifiedAt);
+        Assert.Null(privat!.LastVerifiedAt);
+    }
+
+    [Fact]
+    public async Task StartMonobankTerminalCharge_ReturnsTheDeeplinkForThisAttempt()
+    {
+        var payments = new FakePaymentRepository();
+        var result = await StartHandler(payments, new FakeProviderConnectionRepository(ConnectedMonobankTerminal()))
+            .HandleAsync(StartCommand("order-start"), CancellationToken.None);
+
+        var id = result.PaymentId.Value.ToString("D");
+        var query = System.Web.HttpUtility.ParseQueryString(new Uri(result.DeeplinkUrl).Query);
+        Assert.StartsWith("https://terminal.mono.bank/payment/start?", result.DeeplinkUrl, StringComparison.Ordinal);
+        Assert.Equal(id, query["id"]);
+        Assert.Equal("integrator-6407", query["integratorId"]);
+        Assert.Equal("MT012345", query["terminal"]);
+        Assert.Equal("85000", query["amount"]);
+        Assert.Equal("Хатха йога", query["purpose"]);
+        Assert.Equal($"https://app.test/payments/mono-terminal/callback/{Tenant.Value:D}/{id}", query["callbackSuccess"]);
+        Assert.Equal(query["callbackSuccess"], query["callbackFail"]);
+        Assert.Equal($"https://app.test/terminal/return/{id}", query["deeplinkCallback"]);
+        Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(result.PaymentId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // A link that was opened and not paid cannot be reused — every retry needs a NEW deeplink id.
+    [Fact]
+    public async Task StartMonobankTerminalCharge_RetryAfterAFailure_UsesANewDeeplinkId()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var first = await StartHandler(payments, connections).HandleAsync(StartCommand("order-start-retry"), CancellationToken.None);
+        await new MarkPosChargeFailedHandler(payments).HandleAsync(new MarkPosChargeFailedCommand(Tenant, first.PaymentId, "801-55"), CancellationToken.None);
+
+        var second = await StartHandler(payments, connections).HandleAsync(StartCommand("order-start-retry"), CancellationToken.None);
+
+        Assert.NotEqual(first.PaymentId, second.PaymentId);
+        Assert.Contains($"id={second.PaymentId.Value:D}", second.DeeplinkUrl, StringComparison.Ordinal);
+    }
+
+    // #6407 review — a studio that never connected the monobank terminal is told exactly that, before the
+    // credential is resolved (which would otherwise answer with a generic or credential-format refusal).
+    [Fact]
+    public async Task StartMonobankTerminalCharge_NotConnected_SaysSo_AndWritesNothing()
+    {
+        var payments = new FakePaymentRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => StartHandler(
+            payments, new FakeProviderConnectionRepository(ConnectedTerminal()))
+            .HandleAsync(StartCommand("order-start-nc"), CancellationToken.None));
+
+        Assert.Equal("payment.pos_provider_not_connected", ex.Message);
+        Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "order-start-nc", CancellationToken.None));
+    }
+
+    // Without the platform's integrator id no link can be built — refuse BEFORE writing, or the stranded Pending
+    // row would block the next attempt for a charge that never began.
+    [Fact]
+    public async Task StartMonobankTerminalCharge_NoIntegratorId_RefusesAndWritesNothing()
+    {
+        var payments = new FakePaymentRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => StartHandler(
+            payments, new FakeProviderConnectionRepository(ConnectedMonobankTerminal()), integratorId: null)
+            .HandleAsync(StartCommand("order-start-nocfg"), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.TerminalIntegratorNotConfigured, ex.Message);
+        Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "order-start-nocfg", CancellationToken.None));
     }
 
     // ── GenerateLiqPayCheckoutHandler ─────────────────────────────────────
@@ -3509,4 +3715,11 @@ file static class DeskFixture
 
     public static async Task<long> Outstanding(TenantId tenant, FakePaymentRepository payments, Order order) =>
         order.OutstandingKopecks((await payments.GetByOrderAsync(order.Id, tenant, CancellationToken.None)).Select(SettlementLine.From));
+}
+
+// #6407 — hands back one fixed plaintext credential, as the resolver does for a Connected row.
+file sealed class FixedCredentialResolver(string plaintext) : IPaymentProviderCredentialResolver
+{
+    public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken cancellationToken)
+        => Task.FromResult(new ResolvedProviderCredential(plaintext, IsPlatformFallback: false));
 }

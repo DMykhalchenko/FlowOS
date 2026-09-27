@@ -22,6 +22,13 @@ public static class LiqPayAttemptReference
 
     public static string NewRetryRef(string subjectRef) => $"{subjectRef}{RetrySeparator}{Guid.NewGuid():N}";
 
+    // #6407 — a retry reference DERIVED from the attempts already recorded under the subject, never random, for the
+    // host-initiated terminal rail: two concurrent "charge again" taps after a declined card derive the SAME
+    // reference, so uq_payments_tenant_order_id refuses the second — #4671's double-tap guard, extended to
+    // retries. A random suffix would let both insert and open two live charges on one order. Still a retry ref:
+    // BelongsTo and SubjectRefOf read it like any other.
+    public static string NumberedRetryRef(string subjectRef, int priorAttempts) => $"{subjectRef}{RetrySeparator}{priorAttempts + 1}";
+
     // Derived from the desk rows already recorded, never random: two concurrent taps derive the same reference, and
     // uq_payments_tenant_order_id refuses the second — #4671's double-tap guard, kept.
     public static string DeskRef(string subjectRef, int priorDeskSettlements) => $"{subjectRef}{DeskSeparator}{priorDeskSettlements + 1}";

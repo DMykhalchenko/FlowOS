@@ -131,6 +131,8 @@ public static class PaymentsInfrastructureExtensions
         // production caller is the Web-layer NFC POS client (#2871). Registering them now would make them
         // orphaned handlers — the exact "registered but nobody resolves it" defect OrphanedHandlerGuardTests
         // guards against — so #2871 registers them together with the caller that resolves them.
+        // #6407 — the same holds for StartMonobankTerminalChargeHandler and its MonobankTerminalDeeplinkBuilder:
+        // no Web caller yet (the desk charge UI, #6359), so both are registered with it rather than now.
 
         services.AddHttpClient<MonobankPublicKeyCache>();
         services.AddSingleton<IMonobankPublicKeyCache>(sp =>

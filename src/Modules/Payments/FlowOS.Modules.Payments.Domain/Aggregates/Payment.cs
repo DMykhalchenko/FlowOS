@@ -72,9 +72,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public string? RefundActorId { get; private set; }
     public string? RefundProviderTransactionReference { get; private set; }
 
-    // #2872 — the PrivatBank «Термінал» (NFC POS) operation token, recorded when the in-person charge is
-    // handed to the terminal app and kept so the check.php/reverse.php calls can correlate the operation
-    // across the app-to-app round-trip. Null for every non-POS payment.
+    // #2872 — the in-person terminal operation handle, recorded when the charge is handed to the terminal app
+    // and kept so the bank's answer can be correlated across the app-to-app round-trip: PrivatBank's token.php
+    // JWT (check.php/reverse.php), or monobank Tap-to-Phone's deeplink id, which FlowOS mints (#6407). Null for
+    // every non-POS payment.
     public PosOperationToken? PosOperationToken { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
@@ -441,10 +442,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             TenantId, Id, ProviderOrderRef, supersededFailureCode, now));
     }
 
-    // #2872 — the in-person PrivatBank «Термінал» (NFC POS) charge is realtime and BANK-CONFIRMED, so it
-    // models like the online (Monobank) flow and NOT the manual Accept: Create (Pending) → record the
-    // operation token as the terminal handoff starts → MarkPosChargeCompleted/Failed on the check.php
-    // result. The order must NOT be fulfilled before completion — a token in flight is not money received.
+    // #2872 — the in-person terminal charge (PrivatBank «Термінал», monobank Tap-to-Phone — #6407) is realtime
+    // and BANK-CONFIRMED, so it models like the online (Monobank) flow and NOT the manual Accept: Create
+    // (Pending) → record the operation handle as the terminal handoff starts → MarkPosChargeCompleted/Failed on
+    // the bank's answer. The order must NOT be fulfilled before completion — a token in flight is not money received.
     [ExemptFromMoneyTransitionCoverage("opens the POS handoff; no settlement or abandonment status change")]
     public void InitiatePosCharge(PosOperationToken token, DateTimeOffset now)
     {

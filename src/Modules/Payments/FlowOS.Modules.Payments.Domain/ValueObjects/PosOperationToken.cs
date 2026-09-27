@@ -2,12 +2,12 @@
 namespace FlowOS.Modules.Payments.Domain.ValueObjects;
 
 /// <summary>
-/// The opaque PrivatBank «Термінал» (NFC POS) operation token issued by <c>token.php</c> and used to poll
-/// the operation result (<c>check.php</c>) and to reverse it (<c>reverse.php</c>), #2872. It identifies the
-/// in-flight in-person charge across the app-to-app round-trip, so it is persisted on the Payment — but it
-/// is a JWT, so <see cref="ToString"/> is redacted to keep an accidental log/interpolation from leaking it
-/// (mirrors <see cref="ProviderToken"/> / <see cref="ProviderCredential"/>); read <see cref="Value"/> at
-/// the outbound call site.
+/// The in-person terminal operation's correlation handle, persisted on the Payment across the app-to-app
+/// round-trip. Either PROVIDER-issued — PrivatBank «Термінал»'s <c>token.php</c> JWT, used to poll
+/// <c>check.php</c> and to <c>reverse.php</c> (#2872) — or INTEGRATOR-minted — monobank Tap-to-Phone's deeplink
+/// <c>id</c>, which FlowOS generates (the PaymentId) and later asks monobank's status read about (#6407/#6408).
+/// <see cref="ToString"/> is redacted so an accidental log/interpolation cannot leak a provider JWT (mirrors
+/// <see cref="ProviderToken"/> / <see cref="ProviderCredential"/>); read <see cref="Value"/> at the outbound call site.
 /// </summary>
 public readonly record struct PosOperationToken(string Value)
 {
