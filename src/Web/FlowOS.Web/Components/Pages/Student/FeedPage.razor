@@ -769,8 +769,8 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupWaitlist"]" @ref="_drum">
-                            @PeriodLineAt(end: false)
                             @{ var rows = Visible.OfType<WaitlistFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @PeriodLineAt(rows, end: false)
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (WaitlistFeedItem)rows[i];
@@ -782,7 +782,7 @@
                                     <FlowCard Item="@item" OnOpen="@(() => OpenWaitlistEntry(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
-                            @PeriodLineAt(end: true)
+                            @PeriodLineAt(rows, end: true)
                         </div>
                     }
                 </div>
@@ -868,7 +868,7 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupMemberships"]" @ref="_drum">
-                            @PeriodLineAt(end: false)
+                            @PeriodLineAt(rows, end: false)
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (MembershipFeedItem)rows[i];
@@ -880,7 +880,7 @@
                                     <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
-                            @PeriodLineAt(end: true)
+                            @PeriodLineAt(rows, end: true)
                         </div>
                     }
                 </div>
@@ -965,7 +965,7 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupSlots"]" @ref="_drum">
-                            @PeriodLineAt(end: false)
+                            @PeriodLineAt(rows, end: false)
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (SlotFeedItem)rows[i];
@@ -977,7 +977,7 @@
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
-                            @PeriodLineAt(end: true)
+                            @PeriodLineAt(rows, end: true)
                         </div>
                     }
                 </div>
@@ -1020,7 +1020,7 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupBookings"]" @ref="_drum">
-                            @PeriodLineAt(end: false)
+                            @PeriodLineAt(rows, end: false)
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (BookingFeedItem)rows[i];
@@ -1032,7 +1032,7 @@
                                     <FlowCard Item="@item" OnOpen="@(() => OpenBooking(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
-                            @PeriodLineAt(end: true)
+                            @PeriodLineAt(rows, end: true)
                         </div>
                     }
                 </div>
@@ -1262,11 +1262,11 @@
                    ended-class past-mark so a finished row ages out unmarked. The operational teacher/host
                    commitment feeds (the other roles reaching this branch) keep the drum and the mark. *@
                 <div class="fd @(_active?.Role == FeedRole.Student ? "fd--stream" : "")" @ref="_drum">
-                    @PeriodLineAt(end: false)
                     @{
                         var rows = Visible;
                         var nowAt = NowBoundaryIndex(rows);
                     }
+                    @PeriodLineAt(rows, end: false)
                     @for (var i = 0; i < rows.Count; i++)
                     {
                         var item = rows[i];
@@ -1283,7 +1283,7 @@
                     {
                         <FeedNowMarker Descending="@NowAxisDescending(rows)" />
                     }
-                    @PeriodLineAt(end: true)
+                    @PeriodLineAt(rows, end: true)
                 </div>
 
                 @* «в календар» terminus — the feed's finite tail (#1955): end-of-feed is
@@ -1750,8 +1750,10 @@
     // a narrowed «Розклад». It renders INSIDE the drums the sub-view cells use, beside the rows, because
     // .fd stretches to the column's bottom and carries a 30vh lead-out (#6241) — rendered after it, the line
     // landed under the dock. Like the day separators it shares the list box without being a row.
-    private RenderFragment PeriodLineAt(bool end) =>
-        ShowsPeriodNarrowedLine && FeedDisplayPolicy.PeriodLineAtEnd(Visible, DateTimeOffset.UtcNow) == end
+    // `rows` is the drum's own list — during a cell switch Visible can still hold the previous cell's items,
+    // which the drum's type filter drops, so the end is decided by what is actually drawn.
+    private RenderFragment PeriodLineAt(IReadOnlyList<IEventFeedItem> rows, bool end) =>
+        ShowsPeriodNarrowedLine && rows.Count > 0 && FeedDisplayPolicy.PeriodLineAtEnd(rows, DateTimeOffset.UtcNow) == end
             ? PeriodNarrowedLine
             : _ => { };
 
