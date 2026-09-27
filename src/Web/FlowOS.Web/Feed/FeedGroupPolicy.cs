@@ -19,6 +19,8 @@ public static class FeedGroupPolicy
     public const string ActualId = "actual";
     public const string DiscoverId = "discover";
     public const string ScheduleId = "schedule";
+    // Retired as a cell by #6295 — now the «Вільні» sub-view of «Розклад» (Teacher only). Kept only as an
+    // alias key.
     public const string SpacesId = "spaces";
     public const string StudioId = "studio";
     public const string PaymentsId = "payments";
@@ -61,6 +63,7 @@ public static class FeedGroupPolicy
     public const string ViewDrafts = "drafts";
     public const string ViewAll = "all";
     public const string ViewQueue = "queue";
+    public const string ViewSpaces = "spaces";
 
     // A retired cell id → the parent cell(s) and sub-view that absorbed it. PERMANENT: old links, bookmarks
     // and redirect pages outlive the fold, so an entry is never removed (component-canon §6a-subview).
@@ -74,6 +77,9 @@ public static class FeedGroupPolicy
         [MembershipPlansId] = [(MembershipsId, ViewPlans)],
         [SlotsId] = [(StudioId, ViewAll), (ScheduleId, ViewAll)],
         [WaitlistId] = [(BookingsId, ViewQueue)],
+        // #6295 (#6273 Q3, owner ruling 2026-09-26: «Це може бути фільтр») — «Простори» was Teacher-only,
+        // never a Host cell, so a single parent, unlike #6269's two-facet SlotsId above.
+        [SpacesId] = [(ScheduleId, ViewSpaces)],
     };
 
     // Every cell and sub-view a requested ?group=/?view= pair may name, in preference order — the pair
@@ -87,14 +93,42 @@ public static class FeedGroupPolicy
     public static (string GroupId, string? ViewId) ResolveAlias(string groupId, string? viewId) =>
         ResolveAliasCandidates(groupId, viewId)[0];
 
-    // «Відкриті · Чернетки · Усі» (#6269, owner ruling 2026-09-26) — the class sub-views both «Розклад» cells
-    // carry. «Відкриті» is the parent's own role; the other two are the retired «Заняття» cell's FeedRole.Slots,
-    // «Чернетки» filtered to Draft by the store. A cancelled class lives in «Усі» — no sub-view of its own.
+    // The «Відкриті» and «Усі» sub-view descriptors both «Розклад» cells carry, whatever sits between them
+    // (§6a-subview) — shared so the two arrays below cannot drift on the Open/All shape independently.
+    private static FeedGroupDescriptor OpenSubView(string parentId, FeedRole openRole) =>
+        new(parentId, "Feed.ViewClassesOpen", AllowsCreate: true, openRole, ViewId: ViewOpen);
+
+    private static FeedGroupDescriptor AllSubView(string parentId) =>
+        new(parentId, "Feed.ViewClassesAll", AllowsCreate: false, FeedRole.Slots, ViewId: ViewAll);
+
+    // «Відкриті · Чернетки · Усі» (#6269, owner ruling 2026-09-26) — the class sub-views Host's «Розклад»
+    // carries. «Відкриті» is the parent's own role; «Чернетки» is the retired «Заняття» cell's
+    // FeedRole.Slots filtered to Draft by the store. A cancelled class lives in «Усі» — no sub-view of its
+    // own. Host's «Розклад» (`studio`) always gets this exact set — see TeacherScheduleSubViews below for
+    // why Teacher's differs.
     private static FeedGroupDescriptor[] ClassSubViews(string parentId, FeedRole openRole) =>
     [
-        new(parentId, "Feed.ViewClassesOpen", AllowsCreate: true, openRole, ViewId: ViewOpen),
+        OpenSubView(parentId, openRole),
         new(parentId, "Feed.ViewClassesDrafts", AllowsCreate: false, FeedRole.Slots, ViewId: ViewDrafts),
-        new(parentId, "Feed.ViewClassesAll", AllowsCreate: false, FeedRole.Slots, ViewId: ViewAll),
+        AllSubView(parentId),
+    ];
+
+    // #6295 (#6273 Q3) — «Простори» folds into Teacher's «Розклад» as «Вільні», replacing the dedicated
+    // «Чернетки» segment rather than sitting beside it as a fourth. Component-canon §6a-subview measured
+    // the three-segment plate at 390px with zero slack (74–316px against a 378px right edge, #6382); a
+    // fourth segment does not fit without redesigning the row, which the owner declined in favour of a
+    // different grouping. «Чернетки» is not lost as DATA: `SlotFeedItem.StudioName` already puts a class's
+    // Draft/Cancelled/Open status on every row (`SlotsFeedSource.cs` — "the status the studio cannot see
+    // anywhere else"), so a draft is exactly as visible inside «Усі» as it was inside its own segment; only
+    // the dedicated one-tap-to-drafts-only filter is dropped. «Вільні» carries the retired «Простори» cell's
+    // own role (unclaimed open slots across active collaborations, «Зайняти» next-move, FeedRole.Spaces) —
+    // bound by the SAME `case FeedRole.Spaces` branch DefaultActiveFeedStore already has for the standalone
+    // cell, so no new store wiring is needed.
+    private static FeedGroupDescriptor[] TeacherScheduleSubViews() =>
+    [
+        OpenSubView(ScheduleId, FeedRole.Teacher),
+        new(ScheduleId, "Feed.ViewClassesSpaces", AllowsCreate: false, FeedRole.Spaces, ViewId: ViewSpaces),
+        AllSubView(ScheduleId),
     ];
 
     // ---- §6a-group sections (#4800) -----------------------------------------------------------
@@ -135,7 +169,6 @@ public static class FeedGroupPolicy
         [StudioId] = SectionClasses,
         [ScheduleId] = SectionClasses,
         [BookingsId] = SectionClasses,
-        [SpacesId] = SectionClasses,
         [HostLeasesId] = SectionClasses,
         // #5953 — the grantee's end of the same aggregate, so it files where «Оренда» files: a hall is
         // where classes happen, and unlike «Запити» (where nothing has been agreed and there is no hall
@@ -214,13 +247,18 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher))
         {
             // #6269 — «Заняття» folds in as sub-views (component-canon §6a-subview): «Відкриті» is this cell's
-            // own set (the teacher's led, booking-open classes, actor-scoped); «Чернетки»/«Усі» are the classes
-            // of the teacher's OWN tenant, exactly what «Заняття» showed a teacher — so a teacher with no tenant
+            // own set (the teacher's led, booking-open classes, actor-scoped); «Усі» is the classes of the
+            // teacher's OWN tenant, exactly what «Заняття» showed a teacher — so a teacher with no tenant
             // binds only «Відкриті» and gets no axis at all (FeedGroup.HasSubViews).
+            // #6295 — «Простори» (originally #2322, unclaimed open slots across active collaborations,
+            // «Зайняти» as next-move) is no longer a sibling cell here: it is the «Вільні» sub-view
+            // TeacherScheduleSubViews adds in place of the dedicated «Чернетки» segment (see that method's
+            // comment for why). Unlike «Чернетки»/«Усі», «Вільні» does not need a tenant — a teacher with no
+            // studio of their own still has active collaborations to claim from — so it binds regardless of
+            // FeedGroup.HasSubViews' tenant gate; DefaultActiveFeedStore's per-descriptor Role switch already
+            // handles that per sub-view.
             groups.Add(new FeedGroupDescriptor(ScheduleId, "Feed.GroupSchedule", AllowsCreate: true, FeedRole.Teacher,
-                SubViews: ClassSubViews(ScheduleId, FeedRole.Teacher)));
-            // «Простори» — unclaimed open slots across active collaborations, «Зайняти» as next-move (#2322).
-            groups.Add(new FeedGroupDescriptor(SpacesId, "Feed.GroupSpaces", AllowsCreate: false, FeedRole.Spaces));
+                SubViews: TeacherScheduleSubViews()));
             // «Учні» — withheld from #4908 (2026-09-01) until #4953. It is un-withheld now:
             // AddEventParticipantToClientBaseHandler got its caller in #5160 (2026-09-06, the booking
             // path — DEC-119), and #4953 gave EstablishTeacherEdgeHandler/SeverTeacherEdgeHandler their
@@ -470,15 +508,15 @@ public static class FeedGroupPolicy
         ProUpgradeId,
     ];
 
-    // Teacher lives in their own teaching first (Розклад/Простори), then the shared studio
-    // operational cells, then the consumer relationship feeds. No Студія/Повідомлення/Практики, and since
-    // #6299 no Клієнти/Замовлення/Товари/Абонементи (host-only).
+    // Teacher lives in their own teaching first (Розклад, now carrying «Простори» as its «Вільні» sub-view,
+    // #6295), then the shared studio operational cells, then the consumer relationship feeds. No
+    // Студія/Повідомлення/Практики, and since #6299 no Клієнти/Замовлення/Товари/Абонементи (host-only).
     // NewStudentsId held rank 2 («Учні», right after «Розклад») until #4908 stopped resolving that cell
     // for a teacher at all (it never had a writer then); #4953 restores it to that exact rank now that
     // both writers to relationships.teacher_student_edges are reachable — see FeedGroupOrderTests.
     private static readonly string[] TeacherRankOrder =
     [
-        ActualId, ScheduleId, NewStudentsId, SpacesId, PaymentsId,
+        ActualId, ScheduleId, NewStudentsId, PaymentsId,
         // #6299 removed «Клієнти», «Замовлення», «Товари» and «Абонементи» (Host only now); every cell
         // behind them moves up, and no new cell takes a vacated rank.
         BookingsId, ContentId,
@@ -547,11 +585,12 @@ public static class FeedGroupPolicy
         [ActualId, FavoritesId, ContentId],
     ];
 
-    // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); the rows stay
-    // interim until #6298 finalises them after the remaining Teacher Features (#6293–#6296) land.
+    // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); #6295 folded
+    // «Простори» into «Розклад» as its «Вільні» sub-view, so it is no longer a tile of its own here. The
+    // rows stay interim until #6298 finalises them after the remaining Teacher Features land.
     private static readonly string[][] TeacherGridRows =
     [
-        [ScheduleId, SpacesId, BookingsId, LearningPathsId],
+        [ScheduleId, BookingsId, LearningPathsId],
         [NewStudentsId, CollaborationRequestsId, PaymentsId, LeasedHallsId],
         [ActualId, FavoritesId, ContentId],
     ];

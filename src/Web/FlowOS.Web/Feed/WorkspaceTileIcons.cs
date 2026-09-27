@@ -27,7 +27,6 @@ public static class WorkspaceTileIcons
         [FeedGroupPolicy.DiscoverId] = "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M16 16l5 5\"/>",
         // lucide: calendar-days
         [FeedGroupPolicy.ScheduleId] = "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>",
-        [FeedGroupPolicy.SpacesId] = "<path d=\"M4 20V10l8-6 8 6v10\"/><path d=\"M9 20v-6h6v6\"/>",
         // lucide: building-2
         [FeedGroupPolicy.StudioId] = "<path d=\"M10 12h4\"/><path d=\"M10 8h4\"/><path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/><path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/><path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/>",
         [FeedGroupPolicy.PaymentsId] = "<rect x=\"3.5\" y=\"6.5\" width=\"17\" height=\"12\" rx=\"1.8\"/><path d=\"M3.5 10.5h17\"/><path d=\"M7 15h3\"/>",

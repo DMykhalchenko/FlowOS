@@ -118,8 +118,10 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
 
         // Nothing unclaimed right now — the most useful next move is more active collaborations, which
         // directly grows the odds of a claimable slot appearing (reuses the same card as the Розклад
-        // empty state; #2322).
-        (FeedRole.Spaces, FeedGroupPolicy.SpacesId) => new FeedAssistSet(
+        // empty state; #2322). #6295 folded «Простори» into «Розклад»'s «Вільні» sub-view, whose bound
+        // FeedGroup.Id is now the PARENT's (ScheduleId), not the retired SpacesId — matching how the
+        // «Відкриті» arm below keys on (FeedRole.Teacher, ScheduleId) rather than a sub-view id.
+        (FeedRole.Spaces, FeedGroupPolicy.ScheduleId) => new FeedAssistSet(
             [PractitionerJoinStudio]),
 
         // #5655 — «Запити» is empty whenever nothing is in flight, which is most of the time, and the one

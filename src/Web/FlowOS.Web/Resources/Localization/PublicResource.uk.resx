@@ -4357,6 +4357,9 @@
   <data name="Feed.ViewClassesAll" xml:space="preserve">
     <value>Усі</value>
   </data>
+  <data name="Feed.ViewClassesSpaces" xml:space="preserve">
+    <value>Вільні</value>
+  </data>
   <data name="Feed.ViewMembershipPlans" xml:space="preserve">
     <value>Види</value>
   </data>

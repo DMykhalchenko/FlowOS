@@ -69,7 +69,8 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
         var ids = groups.Select(g => g.Id).ToArray();
 
-        // 15 cells, no «Актуальне» (Student absent here). #4800 put the ring past the ~7-cell
+        // 9 cells today (see the fold-history comment below the block-contract note for how the count
+        // got here), no «Актуальне» (Student absent here). #4800 put the ring past the ~7-cell
         // threshold into TWO levels (§6a-group), so Resolve no longer returns the single-ring
         // centre-anchored fan-out of every cell — it returns the SECTION arrangement, flattened: each
         // top-level unit in ring order, and a section's own cells contiguous behind it in plain rank
@@ -99,13 +100,15 @@ public sealed class FeedGroupPolicyTests
         // #6269 −1 «Заняття» (folded into «Розклад» as «Чернетки»/«Усі», §6a-subview), 16 → 15.
         // #6268 −1 «Черга» (folded into «Бронювання» as a sub-view, §6a-subview), 15 → 14.
         // #6299 −4 «Клієнти»/«Замовлення»/«Товари»/«Абонементи» (Host only now: studio business, not a
-        // teacher's job — the #6273 ruling), 14 → 10. Every section keeps its best cell, so the units and
-        // their sides do not move: «Фінанси» is «Оплати» alone, «Люди» keeps «Учні» at rank 2.
-        Assert.Equal(10, groups.Count);
+        // teacher's job — the #6273 ruling), 14 → 10.
+        // #6295 −1 «Простори» (folded into «Розклад» as «Вільні», §6a-subview — #6273 Q3), 10 → 9. Every
+        // section keeps its best cell, so the units and their sides do not move: «Фінанси» is «Оплати»
+        // alone, «Люди» keeps «Учні» at rank 2, and «Графік»'s best cell is still «Розклад» at rank 1.
+        Assert.Equal(9, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.PaymentsId,
-                FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId,
+                FeedGroupPolicy.ScheduleId,
                 FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.LeasedHallsId,
                 FeedGroupPolicy.NewStudentsId,
                 FeedGroupPolicy.CollaborationRequestsId,
@@ -118,7 +121,6 @@ public sealed class FeedGroupPolicyTests
 
         // Create affordances: «Розклад» allows create (the CreateMenu's event types).
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ScheduleId).AllowsCreate);
-        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.SpacesId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ContentId).AllowsCreate);
 
         // «Повідомлення»/«Практики» stay HOST-only — a teacher never sees them (#2514/#2543).
@@ -268,8 +270,9 @@ public sealed class FeedGroupPolicyTests
         // #6267 folds «Види абонементів» into «Абонементи» as a sub-view (§6a-subview), 24 → 23.
         // #6269 folds «Заняття» into both «Розклад» cells as sub-views, 23 → 22.
         // #6268 folds «Черга» into «Бронювання» as a sub-view, 22 → 21.
-        Assert.Equal(21, ids.Count);
-        Assert.Equal(21, ids.Distinct().Count());
+        // #6295 folds «Простори» (Teacher descriptor) into «Розклад» as a sub-view, 21 → 20.
+        Assert.Equal(20, ids.Count);
+        Assert.Equal(20, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
 
@@ -318,19 +321,45 @@ public sealed class FeedGroupPolicyTests
     // repeating the same literal set here. A copy of that literal in this file would be a tautology against
     // ProGatedIds itself, not a check against the store — exactly the gap #4329's review caught.
 
-    // #6269 — «Заняття» folds into both «Розклад» cells as «Відкриті · Чернетки · Усі» (owner ruling
+    // #6269 — «Заняття» folds into Host's «Розклад» as «Відкриті · Чернетки · Усі» (owner ruling
     // 2026-09-26): «Відкриті» keeps the parent's own role, the two status views are the retired cell's Slots.
-    [Theory]
-    [InlineData(FlowOSRoles.Host, FeedGroupPolicy.StudioId, FeedRole.Host)]
-    [InlineData(FlowOSRoles.Teacher, FeedGroupPolicy.ScheduleId, FeedRole.Teacher)]
-    public void Resolve_Rozklad_CarriesTheClassSubViews(string role, string cellId, FeedRole openRole)
+    // (Teacher's «Розклад» used to carry the identical set — see Resolve_TeacherRozklad_CarriesSpacesInPlaceOfDrafts
+    // below for why #6295 changed that.)
+    [Fact]
+    public void Resolve_HostRozklad_CarriesTheClassSubViews()
     {
-        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, role]), g => g.Id == cellId);
+        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]), g => g.Id == FeedGroupPolicy.StudioId);
 
         Assert.NotNull(cell.SubViews);
         Assert.Equal([FeedGroupPolicy.ViewOpen, FeedGroupPolicy.ViewDrafts, FeedGroupPolicy.ViewAll], cell.SubViews!.Select(v => v.ViewId));
-        Assert.Equal([openRole, FeedRole.Slots, FeedRole.Slots], cell.SubViews!.Select(v => v.Role));
-        Assert.All(cell.SubViews!, v => Assert.Equal(cellId, v.Id));
+        Assert.Equal([FeedRole.Host, FeedRole.Slots, FeedRole.Slots], cell.SubViews!.Select(v => v.Role));
+        Assert.All(cell.SubViews!, v => Assert.Equal(FeedGroupPolicy.StudioId, v.Id));
+    }
+
+    // #6295 (#6273 Q3) — Teacher's Rozklad (`schedule`) carries a DIFFERENT set: the "Available" sub-view
+    // (the retired Spaces cell's own role, FeedRole.Spaces) takes the slot component-canon Section 6a-subview's
+    // measured 390px budget had no room for as a true fourth segment, replacing the dedicated Drafts filter
+    // rather than sitting beside it. A draft class stays visible inside the All sub-view via
+    // SlotFeedItem.StudioName, so this is not the same three-segment set Host's Rozklad carries.
+    [Fact]
+    public void Resolve_TeacherRozklad_CarriesSpacesInPlaceOfDrafts()
+    {
+        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]), g => g.Id == FeedGroupPolicy.ScheduleId);
+
+        Assert.NotNull(cell.SubViews);
+        Assert.Equal([FeedGroupPolicy.ViewOpen, FeedGroupPolicy.ViewSpaces, FeedGroupPolicy.ViewAll], cell.SubViews!.Select(v => v.ViewId));
+        Assert.Equal([FeedRole.Teacher, FeedRole.Spaces, FeedRole.Slots], cell.SubViews!.Select(v => v.Role));
+        Assert.All(cell.SubViews!, v => Assert.Equal(FeedGroupPolicy.ScheduleId, v.Id));
+    }
+
+    // #6295 — Spaces is no longer a sibling cell of Teacher's Rozklad; it only ever existed for Teacher
+    // (never a Host cell), so it must not resolve as its own id any more.
+    [Fact]
+    public void Resolve_Teacher_NoLongerHasSpacesAsItsOwnCell()
+    {
+        var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]);
+
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.SpacesId);
     }
 
     // #6268 — «Черга» folds into «Бронювання» as a sub-view (#6263 Principle B): one parent for both
@@ -369,5 +398,15 @@ public sealed class FeedGroupPolicyTests
             [(FeedGroupPolicy.BookingsId, FeedGroupPolicy.ViewQueue)],
             FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.WaitlistId, null));
         Assert.Equal((FeedGroupPolicy.BookingsId, FeedGroupPolicy.ViewQueue), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.WaitlistId, null));
+    }
+
+    // #6295 — one parent, same shape as Waitlist above: Spaces was Teacher-only, never a Host cell.
+    [Fact]
+    public void ResolveAlias_Spaces_NamesScheduleSpaces()
+    {
+        Assert.Equal(
+            [(FeedGroupPolicy.ScheduleId, FeedGroupPolicy.ViewSpaces)],
+            FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.SpacesId, null));
+        Assert.Equal((FeedGroupPolicy.ScheduleId, FeedGroupPolicy.ViewSpaces), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.SpacesId, null));
     }
 }
