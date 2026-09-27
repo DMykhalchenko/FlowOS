@@ -82,6 +82,27 @@ public sealed class PlatformAdminNotificationRepositoryTests
         Assert.Empty(groups);
     }
 
+    // #6412 — the operator failure view exists to surface things the platform team must fix; a missing
+    // address is neither, so an Undeliverable row must not inflate its counts the way it used to as Failed.
+    [Fact]
+    public async Task ExcludesAnUndeliverableRow()
+    {
+        using var db = CreateDb();
+        var tenant = TenantId.New();
+        var now = DateTimeOffset.UtcNow;
+        var notification = NotificationRequest.Create(
+            tenant, NotificationChannel.Email, "booking.confirmation", "client:1", $"booking:{Guid.NewGuid()}:x",
+            channelConfigured: true, duplicateRequest: false);
+        notification.MarkUndeliverable("attempt-1", "recipient_has_no_email", now.AddDays(-1));
+        db.Notifications.Add(notification);
+        await db.SaveChangesAsync();
+
+        var groups = await new PlatformAdminNotificationRepository(db)
+            .ListFailureGroupsAsync(now.AddDays(-30), now, CancellationToken.None);
+
+        Assert.Empty(groups);
+    }
+
     [Fact]
     public async Task ExcludesAFailureOutsideTheWindow()
     {

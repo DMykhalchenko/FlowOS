@@ -94,6 +94,20 @@ public sealed class DigestDeliveryQueryGetDueTests
         Assert.Empty(await DueAsync(db));
     }
 
+    // #6412 — a digest group's "no address at all" outcome is Undeliverable, never retried: nothing
+    // about a missing address changes with time.
+    [Fact]
+    public async Task Row_MarkedUndeliverable_IsNeverReturned()
+    {
+        using var db = CreateDb();
+        var notification = CreateDigestRequest();
+        notification.MarkUndeliverable("attempt-1", "recipient_has_no_email", DateTimeOffset.UtcNow);
+        db.Notifications.Add(notification);
+        await db.SaveChangesAsync();
+
+        Assert.Empty(await DueAsync(db));
+    }
+
     [Fact]
     public async Task NonDigestRow_IsNeverReturned()
     {

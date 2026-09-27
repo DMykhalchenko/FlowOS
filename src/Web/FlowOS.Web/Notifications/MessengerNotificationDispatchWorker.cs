@@ -65,6 +65,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         var sender = scope.ServiceProvider.GetRequiredService<IMessengerSender>();
         var markSent = scope.ServiceProvider.GetRequiredService<MarkNotificationSentHandler>();
         var markFailed = scope.ServiceProvider.GetRequiredService<MarkNotificationFailedHandler>();
+        var markUndeliverable = scope.ServiceProvider.GetRequiredService<MarkNotificationUndeliverableHandler>();
         var markPageDegraded = scope.ServiceProvider.GetRequiredService<MarkMessengerPageDegradedHandler>();
         var markPageHealthy = scope.ServiceProvider.GetRequiredService<MarkMessengerPageHealthyHandler>();
 
@@ -77,7 +78,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             {
                 var outcome = await ProcessOneAsync(
                     notification, bindings, pages, templates, clients, sender, markSent, markFailed,
-                    markPageDegraded, markPageHealthy, cancellationToken);
+                    markUndeliverable, markPageDegraded, markPageHealthy, _logger, cancellationToken);
                 if (outcome) sentCount++; else failedCount++;
             }
             catch (Exception ex)
@@ -107,8 +108,10 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         IMessengerSender sender,
         MarkNotificationSentHandler markSent,
         MarkNotificationFailedHandler markFailed,
+        MarkNotificationUndeliverableHandler markUndeliverable,
         MarkMessengerPageDegradedHandler markPageDegraded,
         MarkMessengerPageHealthyHandler markPageHealthy,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
@@ -117,8 +120,10 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         var actor = await ResolveActorAsync(notification, clients, cancellationToken).ConfigureAwait(false);
         if (actor is null)
         {
+            // The reference itself could not be resolved to anyone — a data problem, not "no
+            // address" (#6412 only reclassifies the shape below).
             return await FailAsync(markFailed, notification, attemptKey,
-                DomainErrorCodes.Notification.RecipientNotResolved, willRetryOnTransientFailure, cancellationToken);
+                DomainErrorCodes.Notification.RecipientNotResolved, willRetryOnTransientFailure, logger, cancellationToken);
         }
 
         var candidates = await NotificationRecipientReach
@@ -126,8 +131,10 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             .ConfigureAwait(false);
         if (candidates.Count == 0)
         {
-            return await FailAsync(markFailed, notification, attemptKey,
-                DomainErrorCodes.Notification.RecipientNotResolved, willRetryOnTransientFailure, cancellationToken);
+            // #6412 — the person IS known; they simply have no active Messenger binding. Same shape as
+            // Email's "address is null": expected, never retried, never MarkFailed.
+            return await UndeliverableAsync(markUndeliverable, notification, attemptKey,
+                DomainErrorCodes.Notification.RecipientHasNoAddress, logger, cancellationToken);
         }
 
         // The tenant-level question, asked BEFORE the adapter so the studio gets the actionable answer
@@ -147,7 +154,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         if (chosen is null)
         {
             return await FailAsync(markFailed, notification, attemptKey,
-                DomainErrorCodes.Messenger.PageNotConnected, willRetryOnTransientFailure, cancellationToken);
+                DomainErrorCodes.Messenger.PageNotConnected, willRetryOnTransientFailure, logger, cancellationToken);
         }
 
         var binding = chosen;
@@ -155,7 +162,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         if (template is null)
         {
             return await FailAsync(markFailed, notification, attemptKey,
-                DomainErrorCodes.Messenger.TemplateNotApproved, willRetryOnTransientFailure, cancellationToken);
+                DomainErrorCodes.Messenger.TemplateNotApproved, willRetryOnTransientFailure, logger, cancellationToken);
         }
 
         // #3861 landed the inbound-webhook write of LastMessageAtUtc (MessengerWebhookProcessor calls
@@ -171,7 +178,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         if (!isWithinMessagingWindow && !MessengerMessageTags.IsRecognised(template.MessageTag))
         {
             return await FailAsync(markFailed, notification, attemptKey,
-                DomainErrorCodes.Messenger.TemplateNotApproved, willRetryOnTransientFailure, cancellationToken);
+                DomainErrorCodes.Messenger.TemplateNotApproved, willRetryOnTransientFailure, logger, cancellationToken);
         }
 
         var result = await sender.SendAsync(
@@ -207,7 +214,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         }
 
         return await FailAsync(markFailed, notification, attemptKey,
-            MapFailure(result.FailureReason), willRetryOnTransientFailure, cancellationToken);
+            MapFailure(result.FailureReason), willRetryOnTransientFailure, logger, cancellationToken);
     }
 
     // Each provider reason keeps its own code rather than collapsing into DeliveryFailed, because the
@@ -234,10 +241,32 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         string attemptKey,
         string failureCode,
         bool willRetry,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
+        logger.LogInformation(
+            "Messenger notification {NotificationId} failed: {FailureCode} (willRetry={WillRetry})",
+            notification.Id, failureCode, willRetry);
         await markFailed.HandleAsync(new MarkNotificationFailedCommand(
             notification.Id, notification.TenantId, attemptKey, failureCode, DateTimeOffset.UtcNow, willRetry),
+            cancellationToken);
+        return false;
+    }
+
+    // #6412 — the "no address at all" outcome, mirroring FailAsync's shape but with no retry verdict:
+    // nothing will ever retry it, so there is nothing for WillRetry to say.
+    private static async Task<bool> UndeliverableAsync(
+        MarkNotificationUndeliverableHandler markUndeliverable,
+        NotificationRequest notification,
+        string attemptKey,
+        string reasonCode,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        logger.LogInformation(
+            "Messenger notification {NotificationId} is undeliverable: {ReasonCode}", notification.Id, reasonCode);
+        await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
+            notification.Id, notification.TenantId, attemptKey, reasonCode, DateTimeOffset.UtcNow),
             cancellationToken);
         return false;
     }

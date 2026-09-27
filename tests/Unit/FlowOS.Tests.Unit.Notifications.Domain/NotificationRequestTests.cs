@@ -273,6 +273,83 @@ public sealed class NotificationRequestTests
         Assert.Equal(4, (int)NotificationChannel.InApp);
     }
 
+    // The same trap for `Status` (#6412 added Undeliverable). Pinned the same way and for the same
+    // reason: an insertion in the middle would silently relabel every stored Failed/Sent row.
+    [Fact]
+    public void NotificationDeliveryStatusOrdinals_AreFixed()
+    {
+        Assert.Equal(1, (int)NotificationDeliveryStatus.Requested);
+        Assert.Equal(2, (int)NotificationDeliveryStatus.Sent);
+        Assert.Equal(3, (int)NotificationDeliveryStatus.Failed);
+        Assert.Equal(4, (int)NotificationDeliveryStatus.Undeliverable);
+    }
+
+    // #6412 — a recipient with no address on this channel: an expected outcome, not a failed attempt.
+    [Fact]
+    public void MarkUndeliverable_SetsUndeliverableStatus_AndRaisesTheEvent()
+    {
+        var notification = NewRequest();
+
+        var changed = notification.MarkUndeliverable("attempt-1", "recipient_has_no_email", DateTimeOffset.UtcNow);
+
+        Assert.True(changed);
+        Assert.Equal(NotificationDeliveryStatus.Undeliverable, notification.Status);
+        Assert.Equal("recipient_has_no_email", notification.FailureCode);
+        Assert.False(notification.WillRetry);
+        Assert.Single(notification.DomainEvents.OfType<NotificationUndeliverable>());
+    }
+
+    // Nothing about a missing address is ever retried — unlike MarkFailed, there is no willRetry
+    // parameter to carry, and the row must never claim otherwise.
+    [Fact]
+    public void MarkUndeliverable_NeverPromisesARetry()
+    {
+        var notification = NewRequest();
+
+        notification.MarkUndeliverable("attempt-1", "recipient_has_no_email", DateTimeOffset.UtcNow);
+
+        Assert.False(notification.WillRetry);
+    }
+
+    [Fact]
+    public void MarkUndeliverable_WithSameAttemptKey_IsIdempotent()
+    {
+        var notification = NewRequest();
+
+        var first = notification.MarkUndeliverable("attempt-1", "recipient_has_no_email", DateTimeOffset.UtcNow);
+        var second = notification.MarkUndeliverable("attempt-1", "recipient_has_no_email", DateTimeOffset.UtcNow.AddSeconds(5));
+
+        Assert.True(first);
+        Assert.False(second);
+        Assert.Single(notification.DomainEvents.OfType<NotificationUndeliverable>());
+    }
+
+    // MarkSent/MarkFailed both refuse a row that already delivered; MarkUndeliverable must hold the same
+    // invariant — a delivered notification cannot retroactively become undeliverable.
+    [Fact]
+    public void MarkUndeliverable_OnAnAlreadySentRow_Refuses()
+    {
+        var notification = NewRequest();
+        notification.MarkSent("attempt-1", "provider-1", DateTimeOffset.UtcNow);
+
+        var changed = notification.MarkUndeliverable("attempt-2", "recipient_has_no_email", DateTimeOffset.UtcNow);
+
+        Assert.False(changed);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+    }
+
+    // Same rule as MarkFailed's unconditional drop when no retry is coming (#3915): nothing will ever
+    // read the captured address again, so there is no case in which MarkUndeliverable should keep it.
+    [Fact]
+    public void MarkUndeliverable_ForgetsTheCapturedAddress()
+    {
+        var notification = ANotificationCarrying("olena@example.com");
+
+        notification.MarkUndeliverable("attempt:1", "recipient_has_no_email", DateTimeOffset.UtcNow);
+
+        Assert.DoesNotContain(NotificationParameterKeys.RecipientAddress, notification.Parameters.Keys);
+    }
+
     // #3915 — a captured recipient address is personal data carried for one job: reaching someone whose
     // account may not exist by send time. These three tests are the whole retention bound. They are
     // written against the OBSERVABLE state (the key is gone / still there) rather than against the

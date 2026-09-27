@@ -36,6 +36,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<RequestNotificationHandler>();
         services.AddScoped<MarkNotificationSentHandler>();
         services.AddScoped<MarkNotificationFailedHandler>();
+        services.AddScoped<MarkNotificationUndeliverableHandler>();
         services.AddScoped<GetPendingNotificationsQueryHandler>();
         services.AddScoped<GetTenantNotificationsInWindowQueryHandler>();
         services.AddScoped<GetUnreadNotificationCountQueryHandler>();

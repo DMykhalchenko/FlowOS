@@ -12,5 +12,9 @@ public sealed record NotificationDeliveryDto(string Channel, string Status, bool
 
     public bool DeliveryRetrying => Status == nameof(NotificationDeliveryStatus.Failed) && WillRetry;
 
+    // #6412 — the recipient has no address on this channel at all; distinct from a transport that
+    // rejected the message.
+    public bool DeliveryUndeliverable => Status == nameof(NotificationDeliveryStatus.Undeliverable);
+
     public bool DeliveryConfirmed => Status == nameof(NotificationDeliveryStatus.Sent);
 }

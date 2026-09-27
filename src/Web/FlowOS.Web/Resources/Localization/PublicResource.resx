@@ -1773,6 +1773,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="NotificationStatus.Failed" xml:space="preserve">
     <value>Failed</value>
   </data>
+  <data name="NotificationStatus.Undeliverable" xml:space="preserve">
+    <value>No address</value>
+  </data>
   <data name="Feed.GroupWaitlist" xml:space="preserve">
     <value>Waitlist</value>
   </data>

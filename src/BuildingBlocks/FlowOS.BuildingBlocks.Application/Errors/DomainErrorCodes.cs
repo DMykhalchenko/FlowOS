@@ -119,6 +119,10 @@ public static class DomainErrorCodes
         public const string DeliveryFailed = "notification.delivery_failed";
         public const string NotFound = "notification.not_found";
         public const string InvalidRecipientRef = "notification.invalid_recipient_ref";
+        // #6412 — the recipient IS resolved; they simply have no address bound on this channel (no
+        // Telegram binding, no active Messenger binding). Distinct from RecipientNotResolved, which
+        // means the reference itself could not be resolved to anyone.
+        public const string RecipientHasNoAddress = "notification.recipient_has_no_address";
     }
 
     // #3710 — why the Messenger channel does not collapse into Notification.DeliveryFailed the way

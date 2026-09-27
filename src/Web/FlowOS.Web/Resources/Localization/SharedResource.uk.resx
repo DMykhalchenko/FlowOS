@@ -523,6 +523,9 @@
   <data name="MyNotifications.Delivery.Retrying" xml:space="preserve">
     <value>Доставка через {0} не вдалася — повторюємо</value>
   </data>
+  <data name="MyNotifications.Delivery.Undeliverable" xml:space="preserve">
+    <value>Немає адреси для {0}</value>
+  </data>
   <data name="MyNotifications.Delivery.Pending" xml:space="preserve">
     <value>Надсилаємо через {0}…</value>
   </data>

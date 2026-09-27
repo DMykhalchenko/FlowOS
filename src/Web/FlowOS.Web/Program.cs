@@ -737,6 +737,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.BeginDataExpo
 builder.Services.AddScoped<FlowOS.Web.Privacy.BeginDataExportPackageAssemblyHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageDeliveredHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageUndeliverableHandler>();
+// #6412 — the no-address shape of the same outcome: NotificationUndeliverable, not NotificationFailed.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportPackageUndeliverableViaNoAddressHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.CompletePrivacyRequestOnPackageDeliveryHandler>();
 // #4417 — the GDPR-erasure-triggered half of the Practitioner Google Calendar revoke flow: reacts to the
 // same PrivacyRequestCompleted event above, filtered to AccountDeletion.

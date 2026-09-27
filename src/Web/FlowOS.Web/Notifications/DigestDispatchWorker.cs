@@ -64,7 +64,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
         {
             try
             {
-                await SendDigestAsync([.. group], sp, sender, cancellationToken).ConfigureAwait(false);
+                await SendDigestAsync([.. group], sp, sender, _logger, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -74,10 +74,12 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
     }
 
     private static async Task SendDigestAsync(
-        IReadOnlyList<NotificationRequest> items, IServiceProvider sp, IEmailSender sender, CancellationToken cancellationToken)
+        IReadOnlyList<NotificationRequest> items, IServiceProvider sp, IEmailSender sender, ILogger logger,
+        CancellationToken cancellationToken)
     {
         var markSent = sp.GetRequiredService<MarkNotificationSentHandler>();
         var markFailed = sp.GetRequiredService<MarkNotificationFailedHandler>();
+        var markUndeliverable = sp.GetRequiredService<MarkNotificationUndeliverableHandler>();
 
         var address = await ResolveAddressAsync(items[0], sp, cancellationToken).ConfigureAwait(false);
 
@@ -86,7 +88,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             sp.GetRequiredService<IEmailTemplateResolver>(),
             sp.GetRequiredService<IStringLocalizer<SharedResource>>(),
             sp.GetRequiredService<IEmailLetterComposer>(),
-            markSent, markFailed, cancellationToken).ConfigureAwait(false);
+            markSent, markFailed, markUndeliverable, logger, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -106,11 +108,17 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
         IEmailLetterComposer letters,
         MarkNotificationSentHandler markSent,
         MarkNotificationFailedHandler markFailed,
+        MarkNotificationUndeliverableHandler markUndeliverable,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
         if (address is null)
         {
-            await MarkAllFailedAsync(items, "recipient_has_no_email", willRetry: false, markFailed, cancellationToken)
+            // #6412 — same rule as the per-item worker: no address is expected, not a failure.
+            logger.LogInformation(
+                "Digest for {RecipientRef} is undeliverable: recipient_has_no_email ({Count} items)",
+                items[0].RecipientRef, items.Count);
+            await MarkAllUndeliverableAsync(items, "recipient_has_no_email", markUndeliverable, cancellationToken)
                 .ConfigureAwait(false);
             return;
         }
@@ -134,6 +142,9 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             //
             // ex.Message is recorded rather than a single collapsed code, so the two causes stay
             // distinguishable in the row exactly as they are on the per-item path.
+            logger.LogInformation(
+                "Digest for {RecipientRef} failed: {FailureCode} ({Count} items)",
+                items[0].RecipientRef, ex.Message, items.Count);
             await MarkAllFailedAsync(items, ex.Message, willRetry: false, markFailed, cancellationToken).ConfigureAwait(false);
             return;
         }
@@ -151,9 +162,12 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             // Per row, not a flat true: at the ceiling the flag has to say so, or the notification centre's
             // "no further attempt" (#3672) is a lie and the due-query's own cap is the only thing stopping
             // a row nobody told the reader about.
+            var willRetry = EmailDeliveryRetry.WillRetryAfterFailure(n);
+            logger.LogInformation(
+                "Digest notification {NotificationId} failed: smtp_transient (willRetry={WillRetry})", n.Id, willRetry);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
                 n.Id, n.TenantId, $"{n.Id}:digest", "smtp_transient", DateTimeOffset.UtcNow,
-                WillRetry: EmailDeliveryRetry.WillRetryAfterFailure(n)),
+                WillRetry: willRetry),
                 cancellationToken).ConfigureAwait(false);
         }
     }
@@ -199,6 +213,16 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
         foreach (var n in items)
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
                 n.Id, n.TenantId, $"{n.Id}:digest", code, DateTimeOffset.UtcNow, willRetry),
+                cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task MarkAllUndeliverableAsync(
+        IReadOnlyList<NotificationRequest> items, string code,
+        MarkNotificationUndeliverableHandler markUndeliverable, CancellationToken cancellationToken)
+    {
+        foreach (var n in items)
+            await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
+                n.Id, n.TenantId, $"{n.Id}:digest", code, DateTimeOffset.UtcNow),
                 cancellationToken).ConfigureAwait(false);
     }
 
