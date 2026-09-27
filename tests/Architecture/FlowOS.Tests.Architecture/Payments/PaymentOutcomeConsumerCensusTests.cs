@@ -27,11 +27,11 @@ namespace FlowOS.Tests.Architecture.Payments;
 /// — = justified absence, # = tracked gap with its own issue):</para>
 /// <code>
 ///                          Booking          MembershipPurchase   Shop                     WalkIn (#6362)
-/// PaymentFailed            — (grace)        ✓                    — (no reservation, #6088) — (nothing held)
-/// MonobankPaymentFailed    — (grace)        ✓                    — (no reservation, #6088) — (nothing held)
-/// PosChargeFailed          — (grace)        ✓                    — (no reservation, #6088) — (nothing held)
+/// PaymentFailed            — (grace)        — (grace, #6426)     — (no reservation, #6088) — (nothing held)
+/// MonobankPaymentFailed    — (grace)        — (grace, #6426)     — (no reservation, #6088) — (nothing held)
+/// PosChargeFailed          — (grace)        — (grace, #6426)     — (no reservation, #6088) — (nothing held)
 /// PaymentExpired           ✓                ✓                    — (no reservation, #6088) — (nothing held)
-/// PaymentAbandonmentLapsed ✓                — (no grace needed)  — (no reservation, #6088) — (nothing held)
+/// PaymentAbandonmentLapsed ✓                ✓ (#6426)            — (no reservation, #6088) — (nothing held)
 /// PaymentCompleted         ⊙ (#3910)        ✓                    ⊙ (#3910)               ✓
 /// PaymentAccepted          ⊙ (#3910)        ✓                    ⊙ (#3910)               ⊙ (desk: not a wake)
 /// MonobankPaymentCompleted ⊙ (#3910)        ✓                    ⊙ (#3910)               ✓
@@ -113,9 +113,13 @@ public sealed class PaymentOutcomeConsumerCensusTests
         [("MonobankPaymentFailed", Booking)] = "grace window — see SeatReleaseCoversEveryAbandonmentEventTests",
         [("PosChargeFailed", Booking)] = "grace window — see SeatReleaseCoversEveryAbandonmentEventTests",
 
-        // Membership cancels on the refusal itself (#3830) — no seat/retry problem to protect, so there is
-        // no grace window and the lapse sweep never has a membership row left to reach.
-        [("PaymentAbandonmentLapsed", Membership)] = "membership cancels on refusal directly, #3830 — no grace window applies",
+        // #6426 — owner ruling on #6359 («Должен быть повтор»): a refusal now cancels a membership
+        // purchase only via the grace window (PaymentAbandonmentLapsed), never the refusal event itself,
+        // the same rule Booking already enforces above — see
+        // MembershipCancellationCoversEveryAbandonmentEventTests.NoRefusalEvent_CancelsThePurchaseDirectly.
+        [("PaymentFailed", Membership)] = "grace window — see MembershipCancellationCoversEveryAbandonmentEventTests, #6426",
+        [("MonobankPaymentFailed", Membership)] = "grace window — see MembershipCancellationCoversEveryAbandonmentEventTests, #6426",
+        [("PosChargeFailed", Membership)] = "grace window — see MembershipCancellationCoversEveryAbandonmentEventTests, #6426",
 
         // A Refund-kind row completing is money leaving on a REVERSAL, not money funding a subject — the
         // subject-relevant fact is RefundOwed (tracked separately, #3913), not the reversal's own success.

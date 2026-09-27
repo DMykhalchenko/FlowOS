@@ -383,10 +383,11 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // the client was charged with nothing to show. This is NOT that method widened to accept `Failed` as
     // a starting state, for the same reason `LapseAfterFailure` is not `Expire()` widened (see that
     // comment above): a refusal already had CONSEQUENCES by the time a late success can arrive — the
-    // seat was released (SeatReleaseOnPaymentAbandonmentHandler) or the membership purchase cancelled and
-    // its order voided (MembershipPurchaseOnMonobankPaymentFailedHandler) — and neither is walked back
-    // here. Flipping straight to Completed would tell the studio a seat is filled that may already be
-    // sold to someone else. The money is real, so the row goes to RefundOwed instead: settled, but owed
+    // seat was released or the membership purchase cancelled and its order voided — both, since #6426,
+    // gated on the SAME grace window this row's own LapseAfterFailure raises
+    // (SeatReleaseOnAbandonmentLapseHandler / MembershipPurchaseOnAbandonmentLapsedHandler) — and neither
+    // is walked back here. Flipping straight to Completed would tell the studio a seat is filled that may
+    // already be sold to someone else. The money is real, so the row goes to RefundOwed instead: settled, but owed
     // back, exactly like any other row this studio cannot honour (INV-PAY-016 addendum, DEC-112).
     [ExemptFromMoneyTransitionCoverage(
         "lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +

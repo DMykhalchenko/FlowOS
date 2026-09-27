@@ -13,10 +13,13 @@ using Microsoft.Extensions.Logging;
 namespace FlowOS.Web.Payments;
 
 /// <summary>
-/// #3738 — the money for a membership purchase failed or ran out of time, so the purchase attempt is
-/// abandoned and the debt it opened is taken off the books. Shared by the two events that mean the same
-/// thing (<c>PaymentFailed</c>, <c>PaymentExpired</c>); the subclasses supply only the event type and the
-/// reason code, because a copy each is two chances for them to drift apart on the order half.
+/// #3738 — the money for a membership purchase ran out of time or lapsed after a refusal with no
+/// successful retry, so the purchase attempt is abandoned and the debt it opened is taken off the books.
+/// Shared by every route that means the same thing (<c>PaymentExpired</c>, <c>PaymentAbandonmentLapsed</c>,
+/// <c>OrderAbandonedWithoutAttempt</c>); the subclasses supply only the event type, the reason code, and —
+/// since #6426 — whether a live sibling attempt or an already-settled order defers the cancellation. A
+/// REFUSAL itself (<c>PaymentFailed</c>, <c>MonobankPaymentFailed</c>, <c>PosChargeFailed</c>) is
+/// deliberately NOT one of these routes — see <see cref="MembershipPurchaseOnAbandonmentLapsedHandler"/>.
 /// </summary>
 /// <remarks>
 /// <para>Web layer, for the reason every outbox consumer here is: Payments must not reference Memberships
@@ -93,6 +96,16 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
     protected virtual Task<bool> StillAppliesAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
         => Task.FromResult(true);
 
+    /// <summary>
+    /// #6426 — true only for the route that reacts to a LAPSE (a grace window running out), where a live
+    /// sibling attempt or an already-settled order is the ordinary, expected race and must defer the
+    /// cancellation rather than perform it. False (the default) for every other route: <c>PaymentExpired</c>
+    /// and <c>OrderAbandonedWithoutAttempt</c> keep the #3821 behaviour of cancelling the purchase and
+    /// recording any coincidentally-settled money as refund-owed — widening this to them is a separate,
+    /// deliberate change, not a side effect of #6426 (flagged, not assumed, in the #6426 design pass).
+    /// </summary>
+    protected virtual bool GuardsAgainstLiveSiblingOrSettledOrder => false;
+
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
         if (!TryReadPurchase(message.Payload, out var tenantId, out var purchaseId))
@@ -126,22 +139,84 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
             return;
         }
 
+        Order? preloadedOrder = null;
+        IReadOnlyList<Payment>? preloadedAttempts = null;
+
+        if (GuardsAgainstLiveSiblingOrSettledOrder)
+        {
+            var (defer, order, attempts) = await EvaluateLiveSiblingOrSettledOrderAsync(tenantId, purchaseId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (defer)
+                return;
+
+            // Reused by VoidOrderAsync below, so the guarded route reads the order and its attempts once,
+            // not twice — the read above already IS the read VoidOrderAsync would otherwise repeat for the
+            // ordinary case (no pending sibling, order not settled) this guard exists to let through (#6426).
+            preloadedOrder = order;
+            preloadedAttempts = attempts;
+        }
+
         // Idempotent on the aggregate: a second delivery finds it already Cancelled and returns without
         // raising a second event or overwriting the first reason.
         purchase.Cancel(ReasonCode, DateTimeOffset.UtcNow);
         await _purchases.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        await VoidOrderAsync(tenantId, purchaseId, cancellationToken).ConfigureAwait(false);
+        await VoidOrderAsync(tenantId, purchaseId, preloadedOrder, preloadedAttempts, cancellationToken).ConfigureAwait(false);
 
         _logger.LogInformation(
             "Membership purchase {PurchaseId} cancelled ({ReasonCode}) after {EventType}.",
             purchaseId, ReasonCode, EventType);
     }
 
-    private async Task VoidOrderAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
+    /// <summary>
+    /// THIS EVENT IS ABOUT ONE ATTEMPT; THE PURCHASE ANSWERS TO THE ORDER (#6426, mirroring Booking's
+    /// <c>SeatReleaseOnPaymentAbandonmentHandler</c>). A retry mints its own <c>Payment</c> row against the
+    /// SAME order — <c>MembershipPurchaseOrderId</c>'s <c>:retry:&lt;hex&gt;</c> convention strips back to
+    /// the one purchase id — so a trigger that fires after a retry has already settled the order, or while
+    /// a retry is still in flight, must not cancel a purchase that is (or may yet be) paid. A live sibling's
+    /// own eventual outcome brings this handler back here.
+    /// </summary>
+    /// <remarks>
+    /// Returns the order and attempts it read, alongside the verdict, so <see cref="HandleAsync"/> can hand
+    /// them to <see cref="VoidOrderAsync"/> instead of that method reading them a second time.
+    /// </remarks>
+    private async Task<(bool Defer, Order? Order, IReadOnlyList<Payment> Attempts)> EvaluateLiveSiblingOrSettledOrderAsync(
+        TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
     {
         var subjectRef = MembershipPurchaseOrderId.For(purchaseId);
         var order = await _orders.FindBySubjectRefAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
+
+        if (order is null || order.CurrentSubjectRef != subjectRef)
+            return (false, order, []);
+
+        var attempts = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+
+        if (order.IsSettled(attempts.Select(SettlementLine.From)))
+        {
+            _logger.LogInformation(
+                "Ignoring {EventType} for membership purchase {PurchaseId}: its order is already settled.",
+                EventType, purchaseId);
+            return (true, order, attempts);
+        }
+
+        if (attempts.Any(p => p.Status is PaymentStatus.Pending))
+        {
+            _logger.LogInformation(
+                "Ignoring {EventType} for membership purchase {PurchaseId}: another payment attempt on its order is still pending.",
+                EventType, purchaseId);
+            return (true, order, attempts);
+        }
+
+        return (false, order, attempts);
+    }
+
+    private async Task VoidOrderAsync(
+        TenantId tenantId, Guid purchaseId, Order? preloadedOrder, IReadOnlyList<Payment>? preloadedAttempts,
+        CancellationToken cancellationToken)
+    {
+        var subjectRef = MembershipPurchaseOrderId.For(purchaseId);
+        var order = preloadedOrder ?? await _orders.FindBySubjectRefAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
 
         // No order under this purchase: #3736's handler has not drained yet, or never ran. Nothing to void,
         // and nothing to repair — that handler is idempotent and will provision against a purchase that is
@@ -154,7 +229,7 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
         if (order.CurrentSubjectRef != subjectRef)
             return;
 
-        var settlements = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+        var settlements = preloadedAttempts ?? await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
 
         // Money already collected is owed BACK, not voided away — Order.Void refuses such an order with
         // payment.order_has_settlements, and mirroring the check here keeps that refusal from surfacing as
