@@ -102,8 +102,11 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var order = await sp.GetRequiredService<IOrderRepository>().FindBySubjectRefAsync(tenant, orderRef, cancellationToken).ConfigureAwait(false);
 
         // Only before any order exists: a person asked to pay once owes what their order says, whatever they hold
-        // since. S7 (drawing the visit from the membership at the seal) is not built — until it is, «covered» means
-        // «not charged», which is what a walk-in with a membership already was.
+        // since. S7 (#6398 — drawing the visit from the membership at the seal) is now built, on the membership
+        // ParticipantPart.MembershipId recorded at admission, not this read: this is a fresh, independent check of
+        // whether they hold a usable membership RIGHT NOW, at the moment payment is requested, which may differ
+        // from what was true at admission (a membership bought or expired in between) — deliberately, since this
+        // decides whether to charge money today, not what the seal will draw on later.
         if (order is null && await HoldsUsableMembershipAsync(sp, tenant, person, cancellationToken).ConfigureAwait(false))
             return new WalkInPaymentState(WalkInPaymentKind.Covered);
 

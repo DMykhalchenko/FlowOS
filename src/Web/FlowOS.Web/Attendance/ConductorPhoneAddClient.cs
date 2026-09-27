@@ -5,6 +5,7 @@ using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Identity;
@@ -237,11 +238,23 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
         var alreadyConfirmed = occurrence?.Parts.Any(p =>
             p.Role == ActRole.Student && p.Subject == person.Value && p.Fulfilment == PartFulfilment.Present && p.SelfAttested) ?? false;
 
+        // #6398 — resolved once, here, at admission: the same read-once discipline BookingAdminClient
+        // uses for Booking.MembershipId (#3096/#3104), so the seal later draws on whatever was true when
+        // the person walked in rather than re-deriving it at spend time. Null is pay-per-class, not a
+        // failure. Mirrors WalkInPaymentClient.HoldsUsableMembershipAsync's own client lookup.
+        var client = await sp.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenant, person, cancellationToken).ConfigureAwait(false);
+        var membershipId = client is null
+            ? null
+            : await sp.GetRequiredService<UsableMembershipLookup>()
+                .FindForAsync(tenant, client.Id.Value, cancellationToken).ConfigureAwait(false);
+
         try
         {
             await sp.GetRequiredService<AttachConfirmedWalkInHandler>().HandleAsync(
                 new AttachConfirmedWalkInCommand(
-                    tenant, new ActOccurrenceId(occurrenceId.Value), TrustSubjectRef.From(person), TrustSubjectRef.From(actor), confirmedAt),
+                    tenant, new ActOccurrenceId(occurrenceId.Value), TrustSubjectRef.From(person), TrustSubjectRef.From(actor), confirmedAt,
+                    membershipId),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
