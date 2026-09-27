@@ -1418,7 +1418,10 @@
                               OnMessageClick="@(() => OpenSendFromClient(clientItem.Client))"
                               OnBookClick="@(() => Nav.NavigateTo($"/admin/bookings/new?clientId={clientItem.Client.Id}"))"
                               OnPaymentClick="@(() => OpenRecordFromClient(clientItem.Client))"
-                              OnEnrolClick="@(() => OpenEnrolFromClient(clientItem.Client))" />
+                              OnEnrolClick="@(() => OpenEnrolFromClient(clientItem.Client))"
+                              OnCheckoutClick="@(_onlineProviderConnected
+                                  ? EventCallback.Factory.Create(this, () => Nav.NavigateTo($"/admin/payments/checkout?clientId={clientItem.Client.Id}"))
+                                  : default)" />
             }
             else if (_selectedBooking is { } bookingItem)
             {

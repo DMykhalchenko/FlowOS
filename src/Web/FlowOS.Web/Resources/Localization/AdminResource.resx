@@ -361,6 +361,15 @@
   <data name="ClientCard.ActionPayment" xml:space="preserve">
     <value>Payment</value>
   </data>
+  <data name="ClientCard.ActionClass" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="ClientCard.ActionRecordPayment" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="ClientCard.ActionCheckout" xml:space="preserve">
+    <value>Checkout</value>
+  </data>
   <data name="ClientCard.ActionEnrol" xml:space="preserve">
     <value>Enrol</value>
   </data>
