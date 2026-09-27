@@ -27,7 +27,7 @@ enforced; a plain-language instruction has been observed not to hold (2026-09-24
 `SendFeedback`). When the task must not touch files: name the specific tools that are off-limits in
 the prompt (e.g. "do not call Edit or Write — report findings only"), and prefer a fixed-tool path
 over a fork when one fits. Only **two** FlowOS subagents are read-only by structure:
-`flowos-architecture-reviewer` and `flowos-domain-designer` carry `Read, Grep, Glob` (plus `reply`) in
+`flowos-architecture-reviewer` and `flowos-domain-designer` carry only `Read, Grep, Glob` in
 their own frontmatter, so no sentence has to hold. `flowos-pr-reviewer`, `flowos-testing-reviewer` and
 `flowos-ux-designer` also carry **`Bash`** — they need it for `flowos pr validate`, `dotnet test` and
 `flowos canon` — and `Bash` can write files, so for those three "read-only" is their instruction, not a
@@ -96,13 +96,13 @@ time a message or issue body is composed:
 ## Session Memory and Bootstrap
 
 - **Operating procedure (not optional)** — the tool-first workflow is the shared **FlowOS Operating Procedure**, synced copy at [`docs/process/flowos-operating-procedure.md`](docs/process/flowos-operating-procedure.md) (canonical in `flowos-ops`). Its mandatory session-start block + the flowos-first rule + the docs/ui canon-check hard gate are in `AGENTS.md` → *How to Start Any Task*. Use `flowos` (not raw `gh`/API) for issue/PR/planning ops; load a task with `flowos issue get <N> --diff --pr-comments` (the other flags are default-on — see `AGENTS.md` → *How to Start Any Task*).
-- **Telegram startup (mandatory)** — receive the shared coordination chat from your first action, using **this session's own name** (never a hardcoded one): CLI sessions start a `flowos msg watch` under a `Monitor` (re-armed on each 30-minute expiry — *Coordination watch* below) and announce with `flowos msg send "<session-name> ready — starting work"`; `--channels` sessions use the `reply` equivalent and process queued `<channel>` notifications. Not watching = silently missing peer dispatches and collision flags. See `AGENTS.md` → *Telegram Channel → Receiving coordination* for the full protocol.
+- **Team-chat startup (mandatory)** — receive the shared coordination chat (Slack, bridged by the daemon) from your first action, using **this session's own name** (never a hardcoded one): start a `flowos msg watch` under a `Monitor` (re-armed on each 30-minute expiry — *Coordination watch* below) and announce with `flowos msg send "<session-name> ready — starting work"`. Not watching = silently missing peer dispatches and collision flags. See `AGENTS.md` → *Team chat (Slack) → Receiving coordination* for the full protocol.
 
 ### Coordination watch — the exact recipe
 
 A CLI session subscribes to the team chat by running **one** `flowos msg watch` under a **`Monitor` task**, so each incoming line arrives as a notification you actually see:
 
-> `Monitor(command: "flowos msg watch", description: "Telegram team chat — peer coordination + CI/deploy alerts", timeout_ms: 1800000)`
+> `Monitor(command: "flowos msg watch", description: "Team chat (Slack) — peer coordination + CI/deploy alerts", timeout_ms: 1800000)`
 
 **A `Monitor` is never persistent — re-arm it.** The tool has no `persistent` parameter (this recipe
 passed one until #6260), and every monitor is killed at its `timeout_ms`, which the harness caps at

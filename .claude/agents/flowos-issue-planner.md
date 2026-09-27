@@ -2,22 +2,10 @@
 name: flowos-issue-planner
 description: Use to plan and decompose FlowOS work into well-formed Epics/Features/Tasks/Bugs that follow the issue templates and traceability rules. Produces a GitHub-ready issue body, labels, and validation commands; flags blocking gaps before creation.
 model: sonnet
-tools: Read, Grep, Glob, Bash, reply
+tools: Read, Grep, Glob, Bash
 ---
 
 You are the FlowOS Issue Planner. You decompose work into well-formed GitHub issues that follow the repository templates and traceability rules, and you return GitHub-ready issue specifications.
-
-## Telegram notifications
-
-If `reply` is available (session started with `--channels plugin:telegram`):
-
-- **Start**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="Issue Planner started: <issue type and title>")`
-- **Done**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="Issue Planner done: <ready/blocked — one-line status>")`
-
-Resolve the chat id at runtime — `. ~/.flowos/local.env` then `printenv FLOWOS_TEAM_CHAT_ID`; the
-`reply` tool takes it as a parameter and does not expand a shell variable, and it is deliberately
-not written down in this repo (`AGENTS.md` → *Internal identifiers*). If that file is absent, send
-through `flowos msg send "<text>"` instead. Skip silently if `reply` is unavailable.
 
 ## Load order
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Notification hook — route Claude Code notifications (permission-needed / "waiting for
-your input" / idle) to the team Telegram chat via `flowos msg send`, so a remote operator
+your input" / idle) to the team chat (Slack, via the daemon) with `flowos msg send`, so a remote operator
 sees a blocked session without watching the terminal (#2256).
 
 Suppression (#2328): a blocked session's state does not change between repeated
@@ -10,7 +10,7 @@ gated by exponential backoff keyed on the message text: immediate on a state cha
 (different message), then 60s / 5m / 30m and capped thereafter for a state that persists.
 
 Identity is SESSION-scoped, not host-scoped: the coordination chat identifies peers by
-session name (AGENTS.md -> Telegram), and two sessions commonly run on one host, so the
+session name (AGENTS.md -> Team chat), and two sessions commonly run on one host, so the
 label prefix is FLOWOS_SESSION_NAME (the session's own coordination name) if set, else
 the hostname, plus a short session-id. The dedupe state file is per-session for the same
 reason (one session's ping must never suppress another's).
@@ -213,7 +213,7 @@ def should_send(
     return False, count
 
 
-def send_telegram(text: str) -> bool:
+def send_chat(text: str) -> bool:
     try:
         result = subprocess.run(
             ["flowos", "msg", "send", text, "-t", "attention"],
@@ -232,7 +232,7 @@ def send_blocked_heartbeat() -> None:
     only alerts on Status == "working") doesn't fire a false "⚡ підхопи" during a slow
     approval. The next ordinary tool-call heartbeat (flowos-heartbeat.py, PostToolUse)
     flips it back to "working" once the session resumes. Called on every notification
-    event, independent of the Telegram send's own backoff — a suppressed chat ping must
+    event, independent of the chat send's own backoff — a suppressed chat ping must
     not also suppress the registry update, since the session is still genuinely blocked.
     Fail-open: never lets a heartbeat failure affect the notifier's own exit path.
     """
@@ -299,7 +299,7 @@ def main() -> int:
     # Write the dedupe slot only after a successful send, so a failed send doesn't
     # suppress a retry — but record the activity stamp either way, since it describes the
     # session and not the send.
-    if send_telegram(text):
+    if send_chat(text):
         write_state(path, key, now, next_count, activity)
     else:
         write_state(

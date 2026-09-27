@@ -3,7 +3,7 @@
 
 Two layers: (1) pure should_send() cases assert the exponential-backoff decision table
 directly (60s / 5m / 30m / cap, and immediate-on-state-change), and (2) a functional case
-drives main() end to end with a fake send_telegram to prove the DoD's two behaviors:
+drives main() end to end with a fake send_chat to prove the DoD's two behaviors:
 repeated identical notifications within a blocked state produce one send; a state change
 produces a new send.
 """
@@ -136,7 +136,7 @@ def run_functional_case():
     a state change -> a new send. Drives main() end to end with a fake sender."""
     sent = []
     heartbeats = []
-    hook.send_telegram = lambda text: (sent.append(text), True)[1]
+    hook.send_chat = lambda text: (sent.append(text), True)[1]
     hook.send_blocked_heartbeat = lambda: heartbeats.append(1)
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -167,7 +167,7 @@ def run_functional_case():
 
         # flowos-ops#554: the blocked-status heartbeat must NOT be gated by the chat
         # backoff — the session is genuinely blocked on all 3 calls, even though only 1
-        # produced a Telegram send.
+        # produced a chat send.
         if len(heartbeats) != 3:
             print(
                 f"  ✗ expected a blocked heartbeat on all 3 notifications (independent of chat backoff), got {len(heartbeats)}"
@@ -246,7 +246,7 @@ def run_activity_confirmation_case():
         ("parked session (no tool calls) — control", False, 1),
     ):
         sent = []
-        hook.send_telegram = lambda text: (sent.append(text), True)[1]
+        hook.send_chat = lambda text: (sent.append(text), True)[1]
         hook.send_blocked_heartbeat = lambda: None
 
         with tempfile.TemporaryDirectory() as tmp:
