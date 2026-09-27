@@ -614,6 +614,15 @@ This is a source of truth for:
 - Error Code: n/a (a checkout that cannot be opened degrades to a confirmed, unpaid booking and is logged — never a failed booking)
 - Note: Written as an invariant because it had lived only in code comments twice — #5569 fixed the in-app door and named the bot and the JSON API as out of scope; #6336 closed them.
 
+### INV-PAY-023
+- Context: Payments (enforced — `ConfirmTerminalChargeHandler`, #6408; DEC-151)
+- Rule: A monobank Tap-to-Phone payment settles or fails **only** on monobank's own answer to `GET /api/merchant/t2p/terminal/payment/external/status`, asked with **that studio's** merchant token for **that payment's** id (the deeplink `id`, which is the PaymentId). A callback body is never evidence — it only triggers the read. `success` → Completed on the bank's `transactionId` (else monobank's `internalPaymentId`; with neither the answer is inconclusive); `rejected`, `failed` or any `*_not_completed` → Failed with a code only (`responseCode`, else the code before `:` in `errorMessage`); `pending`, a 404, an undocumented status, or any unreadable answer → no change. A confirmed amount that differs from the payment's still settles and is flagged `RefundOwed(amount_mismatch)` in the same commit (#5889). Settlement never requires `rrn`/`approvalCode`/`maskedPan`, which monobank fills only once its statement is built.
+- Severity: Critical
+- Error Code: n/a (a refused or unreadable status is an unchanged row, never an error to the caller)
+- Note: Why not the callback. monobank signs its callback with a key it hands out only through support and does not document the scheme (#6410, blocked). Until that key exists the callback is exactly as trustworthy as any anonymous POST, so it is treated as a wake-up signal: a forged "success" makes FlowOS ask the bank and hear the truth, and the per-payment read limit monobank asks for (one per 5 s) bounds what a flood of forged callbacks can cost. Verifying the signature later hardens the trigger; it does not replace this rule.
+- Note: Tenant isolation (INV-PAY-013) holds without a cross-tenant lookup: the callback URL carries the tenant and payment FlowOS generated, the payment is read tenant-scoped from that pair, and the status read is authenticated with that tenant's token — so a mismatched pair finds nothing here and monobank answers 404 for another merchant's payment.
+- Note: A new link for an order whose last attempt is still Pending first asks the bank about that attempt (`StartMonobankTerminalChargeHandler`, #6408). Only a conclusive `pending`/404 on an attempt older than two minutes lets the new link replace it, the old one expired in the same commit; an inconclusive read refuses (`payment.terminal_charge_in_progress`) and expires nothing, because that payment may have just succeeded.
+
 ---
 
 ## Notifications

@@ -126,13 +126,23 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<LapseUnattemptedOrdersHandler>();
         services.AddHeartbeatWorker<PaymentExpiryWorker>(
             "payments-expiry", PaymentExpiryWorker.SweepInterval);
-        // #2872 — the PrivatBank «Термінал» (NFC POS) charge handlers (InitiatePosCharge /
-        // MarkPosChargeCompleted / MarkPosChargeFailed) are intentionally NOT registered here yet: their
-        // production caller is the Web-layer NFC POS client (#2871). Registering them now would make them
-        // orphaned handlers — the exact "registered but nobody resolves it" defect OrphanedHandlerGuardTests
-        // guards against — so #2871 registers them together with the caller that resolves them.
-        // #6407 — the same holds for StartMonobankTerminalChargeHandler and its MonobankTerminalDeeplinkBuilder:
-        // no Web caller yet (the desk charge UI, #6359), so both are registered with it rather than now.
+        // #2872 — the in-person charge START handlers (InitiatePosCharge, and #6407's StartMonobankTerminalCharge with
+        // its MonobankTerminalDeeplinkBuilder) are intentionally NOT registered here yet: their production caller is
+        // the Web-layer desk charge UI (#2871/#6359). Registering them now would make them orphaned handlers — the
+        // exact "registered but nobody resolves it" defect OrphanedHandlerGuardTests guards against — so that UI
+        // registers them together with itself.
+        //
+        // #6408 — the SETTLEMENT half now has its caller: the monobank Tap-to-Phone callback endpoint resolves
+        // ConfirmTerminalChargeHandler, which settles through MarkPosChargeCompleted / MarkPosChargeFailed on
+        // monobank's authenticated status answer (INV-PAY-023). The status client is its own typed HttpClient
+        // (registered by concrete type, see the refund note above), and its per-payment rate limit is process-wide.
+        services.AddScoped<MarkPosChargeCompletedHandler>();
+        services.AddScoped<MarkPosChargeFailedHandler>();
+        services.AddScoped<ConfirmTerminalChargeHandler>();
+        services.AddSingleton<MonobankTerminalStatusThrottle>(sp =>
+            new MonobankTerminalStatusThrottle(sp.GetService<TimeProvider>()));
+        services.AddHttpClient<MonobankTerminalApiClient>();
+        services.AddTransient<IMonobankTerminalApiClient>(sp => sp.GetRequiredService<MonobankTerminalApiClient>());
 
         services.AddHttpClient<MonobankPublicKeyCache>();
         services.AddSingleton<IMonobankPublicKeyCache>(sp =>

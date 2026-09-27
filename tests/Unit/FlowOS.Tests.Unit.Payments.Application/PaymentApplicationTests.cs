@@ -606,11 +606,28 @@ public sealed class PaymentApplicationTests
             ["MonobankTerminal:IntegratorId"] = integratorId,
         }).Build());
 
+    private static readonly string T2PCredential = MonobankTerminalCredential.Create("uXtoken", "MT012345").Encode();
+
+    private static ConfirmTerminalChargeHandler ConfirmHandler(
+        IPaymentRepository payments, IPaymentProviderConnectionRepository connections, IMonobankTerminalApiClient monobank) =>
+        new(payments, new FixedCredentialResolver(T2PCredential), monobank,
+            new MarkPosChargeCompletedHandler(payments, connections), new MarkPosChargeFailedHandler(payments));
+
     private static StartMonobankTerminalChargeHandler StartHandler(
-        IPaymentRepository payments, IPaymentProviderConnectionRepository connections, string? integratorId = "integrator-6407") =>
-        new(new InitiatePosChargeHandler(payments, Fakes.Orders(), connections), connections,
-            new FixedCredentialResolver(MonobankTerminalCredential.Create("uXtoken", "MT012345").Encode()),
-            Deeplinks(integratorId));
+        IPaymentRepository payments, IPaymentProviderConnectionRepository connections, string? integratorId = "integrator-6407",
+        IMonobankTerminalApiClient? monobank = null, OrderProvisioner? orders = null, TimeProvider? clock = null)
+    {
+        orders ??= Fakes.Orders();
+        return new(new InitiatePosChargeHandler(payments, orders, connections), connections,
+            new FixedCredentialResolver(T2PCredential), Deeplinks(integratorId),
+            payments, orders, ConfirmHandler(payments, connections, monobank ?? new ScriptedTerminalStatus()), clock);
+    }
+
+    // Opens one T2P attempt and returns its id, through the real initiate path.
+    private static async Task<PaymentId> OpenT2PAttemptAsync(
+        IPaymentRepository payments, IPaymentProviderConnectionRepository connections, string orderId, OrderProvisioner? orders = null) =>
+        await new InitiatePosChargeHandler(payments, orders ?? Fakes.Orders(), connections).HandleAsync(new InitiatePosChargeCommand(
+            Tenant, Client, orderId, 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None);
 
     private static StartMonobankTerminalChargeCommand StartCommand(string orderId) =>
         new(Tenant, Client, orderId, 85000, "Хатха йога", "https://app.test/payments/mono-terminal/callback", "https://app.test/terminal/return");
@@ -797,6 +814,246 @@ public sealed class PaymentApplicationTests
 
         Assert.Equal(DomainErrorCodes.Payment.TerminalIntegratorNotConfigured, ex.Message);
         Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "order-start-nocfg", CancellationToken.None));
+    }
+
+    // ── Settle-by-status: INV-PAY-023 (#6408) ─────────────────────────────
+
+    private static MonobankTerminalStatusAnswer Found(string status, long? amount = 85000, string? txn = "21255300123",
+        string? internalId = "cddd581a-5e7c-41bb-b855-b620987de280", string? responseCode = null, string? errorMessage = null, string? ccy = "UAH") =>
+        new(MonobankTerminalStatusKind.Found, status, amount, ccy, txn, internalId, responseCode, errorMessage, "MT012345");
+
+    [Fact]
+    public async Task ConfirmTerminalCharge_Success_SettlesOnTheBanksReference_AndStampsTheMonobankConnection()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-ok");
+        var monobank = new ScriptedTerminalStatus(Found("success"));
+
+        var outcome = await ConfirmHandler(payments, connections, monobank).HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.Completed, outcome);
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+        Assert.Equal("21255300123", payment.CallbackData);
+        // Asked about THIS payment's own id, with THIS studio's token.
+        Assert.Equal((id.Value.ToString("D"), "uXtoken"), monobank.Calls.Single());
+        Assert.NotNull((await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal, CancellationToken.None))!.LastVerifiedAt);
+    }
+
+    // rrn/approvalCode/transactionId may still be missing on the first success read; monobank's internal id is enough.
+    [Fact]
+    public async Task ConfirmTerminalCharge_SuccessWithoutTransactionId_FallsBackToTheInternalId()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-int");
+
+        await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("success", txn: null)))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal("cddd581a-5e7c-41bb-b855-b620987de280", (await payments.FindAsync(id, Tenant, CancellationToken.None))!.CallbackData);
+    }
+
+    [Fact]
+    public async Task ConfirmTerminalCharge_SuccessWithNoReferenceAtAll_IsInconclusive_AndChangesNothing()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-noref");
+
+        var outcome = await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("success", txn: null, internalId: null)))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.Inconclusive, outcome);
+        Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // The money is real, so it settles — and the discrepancy is flagged in the same commit (#5889).
+    [Fact]
+    public async Task ConfirmTerminalCharge_AmountMismatch_SettlesAndFlagsRefundOwed()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-amt");
+
+        await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("success", amount: 90000)))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.Equal(RefundOwedReason.AmountMismatch, payment.RefundReason);
+    }
+
+    [Theory]
+    [InlineData("rejected", null, "801-55:Невірний пін-код", "801-55")]
+    [InlineData("rejected", "05", "801-55:Невірний пін-код", "05")]
+    [InlineData("payment_not_completed", null, null, "monobank.payment_not_completed")]
+    public async Task ConfirmTerminalCharge_DeclineOrUnfinished_FailsWithACodeOnly(
+        string status, string? responseCode, string? errorMessage, string expectedCode)
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, $"order-t2p-{status}-{responseCode}");
+
+        var outcome = await ConfirmHandler(payments, connections,
+                new ScriptedTerminalStatus(Found(status, txn: null, internalId: null, responseCode: responseCode, errorMessage: errorMessage)))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.Failed, outcome);
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, payment!.Status);
+        Assert.Equal(expectedCode, payment.FailureCode);
+    }
+
+    // INV-PAY-023's point: a forged "success" POST only makes FlowOS ask the bank. The bank says pending (or has
+    // never heard of it, or cannot be read, or says something undocumented) — and nothing moves.
+    [Theory]
+    [InlineData("pending", TerminalChargeOutcome.Pending)]
+    [InlineData("notfound", TerminalChargeOutcome.NotFound)]
+    [InlineData("inconclusive", TerminalChargeOutcome.Inconclusive)]
+    [InlineData("processing_somehow", TerminalChargeOutcome.Inconclusive)]
+    public async Task ConfirmTerminalCharge_WhatTheBankDidNotConfirm_ChangesNothing(string answer, TerminalChargeOutcome expected)
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, $"order-t2p-{answer}");
+        var scripted = answer switch
+        {
+            "notfound" => MonobankTerminalStatusAnswer.NotFound,
+            "inconclusive" => null,
+            _ => Found(answer),
+        };
+
+        var outcome = await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(scripted))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal(expected, outcome);
+        Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // INV-PAY-013: the callback URL names a tenant; another tenant's id with this payment finds nothing, and the bank
+    // is never asked.
+    [Fact]
+    public async Task ConfirmTerminalCharge_AnotherTenantsId_IsNotApplicable_AndAsksNobody()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-xt");
+        var monobank = new ScriptedTerminalStatus(Found("success"));
+
+        var outcome = await ConfirmHandler(payments, connections, monobank)
+            .HandleAsync(new ConfirmTerminalChargeCommand(TenantId.New(), id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.NotApplicable, outcome);
+        Assert.Empty(monobank.Calls);
+        Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // A PrivatBank POS row is settled by check.php, never by monobank's status read.
+    [Fact]
+    public async Task ConfirmTerminalCharge_PrivatBankPayment_IsNotApplicable()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
+        var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections)
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-privat-c", 85000, "Mat", PosToken), CancellationToken.None);
+        var monobank = new ScriptedTerminalStatus(Found("success"));
+
+        Assert.Equal(TerminalChargeOutcome.NotApplicable,
+            await ConfirmHandler(payments, connections, monobank).HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None));
+        Assert.Empty(monobank.Calls);
+    }
+
+    // An expiry is a presumption; a success monobank confirms afterwards still lands (INV-PAY-016).
+    [Fact]
+    public async Task ConfirmTerminalCharge_LateSuccessOnAnExpiredAttempt_StillSettles()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-late");
+        (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Expire(DateTimeOffset.UtcNow);
+
+        var outcome = await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("success")))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.Completed, outcome);
+        Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // ── The live-attempt pre-step on a new T2P link (#6408) ───────────────
+
+    [Fact]
+    public async Task StartMonobankTerminalCharge_LiveAttemptStillPending_AndYoung_Refuses()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var orders = Fakes.Orders();
+        await StartHandler(payments, connections, orders: orders).HandleAsync(StartCommand("order-live-young"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => StartHandler(
+                payments, connections, monobank: new ScriptedTerminalStatus(Found("pending")), orders: orders)
+            .HandleAsync(StartCommand("order-live-young"), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.TerminalChargeInProgress, ex.Message);
+    }
+
+    // A used link cannot be reused: past the retry window, a conclusively-unfinished attempt is expired and a new
+    // one opened — the old one is no longer Pending, the new one is.
+    [Theory]
+    [InlineData("pending")]
+    [InlineData("notfound")]
+    public async Task StartMonobankTerminalCharge_LiveAttemptConclusivelyUnfinished_AndOld_IsReplaced(string answer)
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var orders = Fakes.Orders();
+        var first = await StartHandler(payments, connections, orders: orders).HandleAsync(StartCommand($"order-live-old-{answer}"), CancellationToken.None);
+        var later = new ShiftedClock(StartMonobankTerminalChargeHandler.RetryWindow + TimeSpan.FromSeconds(1));
+        var scripted = answer == "notfound" ? MonobankTerminalStatusAnswer.NotFound : Found("pending");
+
+        var second = await StartHandler(payments, connections, monobank: new ScriptedTerminalStatus(scripted), orders: orders, clock: later)
+            .HandleAsync(StartCommand($"order-live-old-{answer}"), CancellationToken.None);
+
+        Assert.NotEqual(first.PaymentId, second.PaymentId);
+        Assert.Equal(PaymentStatus.Expired, (await payments.FindAsync(first.PaymentId, Tenant, CancellationToken.None))!.Status);
+        Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(second.PaymentId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // An inconclusive read (rate limit, outage) never expires anything, however old — that payment may have just
+    // succeeded.
+    [Fact]
+    public async Task StartMonobankTerminalCharge_LiveAttemptUnreadable_IsNeverExpired()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var orders = Fakes.Orders();
+        var first = await StartHandler(payments, connections, orders: orders).HandleAsync(StartCommand("order-live-unread"), CancellationToken.None);
+        var later = new ShiftedClock(TimeSpan.FromHours(1));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => StartHandler(
+                payments, connections, monobank: new ScriptedTerminalStatus(null), orders: orders, clock: later)
+            .HandleAsync(StartCommand("order-live-unread"), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.TerminalChargeInProgress, ex.Message);
+        Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(first.PaymentId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // The live attempt turns out to have been paid: it is recorded, and the order — now settled — refuses a new link.
+    [Fact]
+    public async Task StartMonobankTerminalCharge_LiveAttemptTurnsOutPaid_SettlesItAndRefusesANewLink()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var orders = Fakes.Orders();
+        var first = await StartHandler(payments, connections, orders: orders).HandleAsync(StartCommand("order-live-paid"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => StartHandler(
+                payments, connections, monobank: new ScriptedTerminalStatus(Found("success")), orders: orders)
+            .HandleAsync(StartCommand("order-live-paid"), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.OrderAlreadySettled, ex.Message);
+        Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(first.PaymentId, Tenant, CancellationToken.None))!.Status);
     }
 
     // ── GenerateLiqPayCheckoutHandler ─────────────────────────────────────
@@ -3722,4 +3979,22 @@ file sealed class FixedCredentialResolver(string plaintext) : IPaymentProviderCr
 {
     public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken cancellationToken)
         => Task.FromResult(new ResolvedProviderCredential(plaintext, IsPlatformFallback: false));
+}
+
+// #6408 — answers every status read with one scripted answer (null = inconclusive) and records who was asked.
+file sealed class ScriptedTerminalStatus(MonobankTerminalStatusAnswer? answer = null) : IMonobankTerminalApiClient
+{
+    public List<(string ExternalPaymentId, string Token)> Calls { get; } = [];
+
+    public Task<MonobankTerminalStatusAnswer?> GetPaymentStatusAsync(string externalPaymentId, string merchantToken, CancellationToken cancellationToken)
+    {
+        Calls.Add((externalPaymentId, merchantToken));
+        return Task.FromResult(answer);
+    }
+}
+
+// #6408 — "now" moved forward by a fixed offset, for the retry window.
+file sealed class ShiftedClock(TimeSpan offset) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + offset;
 }

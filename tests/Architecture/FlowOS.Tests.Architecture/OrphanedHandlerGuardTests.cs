@@ -154,8 +154,8 @@ public sealed class OrphanedHandlerGuardTests
         // waiting for, and it registers them in the same commit it consumes them (#3096 rule).
         // #6407 removed InitiatePosChargeHandler: StartMonobankTerminalChargeHandler calls it now. That caller is
         // itself orphaned (below), so the chain as a whole still waits on the desk charge UI.
-        ["MarkPosChargeCompletedHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
-        ["MarkPosChargeFailedHandler"] = "#2873 — the in-person POS charge UI is its intended caller",
+        // #6408 removed MarkPosChargeCompletedHandler/MarkPosChargeFailedHandler: ConfirmTerminalChargeHandler calls
+        // both, and the monobank T2P callback endpoint resolves it.
         // #6407 — the monobank Tap-to-Phone start; same caller-to-come as the three above (the desk charge UI
         // needs its docs/ui canon first), registered together with it (#3096 rule).
         ["StartMonobankTerminalChargeHandler"] = "#6359 — the in-person terminal charge UI is its intended caller",

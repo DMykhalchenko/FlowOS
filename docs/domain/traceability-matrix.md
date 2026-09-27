@@ -143,7 +143,10 @@ Primary chain:
   race handling
 - Milestone: M3 Payments, M5 Practitioner Platform (Shop subject added by #6088)
 - Notes: three subjects fund an `Order` today — Booking, Membership, Shop (#6088, closing #3911's audit
-  gap). `PaymentOutcomeConsumerCensusTests` is the machine-derived guard keeping this row honest as new
+  gap). **In-person terminal rails (#6359):** `InitiatePosCharge` (rail-neutral and retryable since #6407),
+  `MarkPosChargeCompleted`/`MarkPosChargeFailed` (events `PosChargeInitiated`/`PosChargeCompleted`/`PosChargeFailed`,
+  provider-neutral — the rail is on the row), `StartMonobankTerminalCharge` and `ConfirmTerminalCharge`, which
+  settles a monobank Tap-to-Phone payment only on monobank's authenticated status read (INV-PAY-023, #6408). `PaymentOutcomeConsumerCensusTests` is the machine-derived guard keeping this row honest as new
   subjects or terminal transitions are added; its own committed artifact
   (`payment-outcome-consumer-census.generated.json`) is the per-cell detail this summary row does not
   restate.
