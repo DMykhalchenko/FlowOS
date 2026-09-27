@@ -1020,6 +1020,25 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(second.PaymentId, Tenant, CancellationToken.None))!.Status);
     }
 
+    // A replaceable attempt is expired only once the new one is certain to be written: a start the order then
+    // refuses (here an over-charge) leaves it Pending, not expired-in-memory for whatever commits next on the scope.
+    [Fact]
+    public async Task StartMonobankTerminalCharge_ReplaceableAttempt_ButTheOrderRefuses_StaysPending()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var orders = Fakes.Orders();
+        var first = await StartHandler(payments, connections, orders: orders).HandleAsync(StartCommand("order-live-refused"), CancellationToken.None);
+        var later = new ShiftedClock(StartMonobankTerminalChargeHandler.RetryWindow + TimeSpan.FromSeconds(1));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => StartHandler(
+                payments, connections, monobank: new ScriptedTerminalStatus(Found("pending")), orders: orders, clock: later)
+            .HandleAsync(StartCommand("order-live-refused") with { AmountKopecks = 85001 }, CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.AmountExceedsOutstanding, ex.Message);
+        Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(first.PaymentId, Tenant, CancellationToken.None))!.Status);
+    }
+
     // An inconclusive read (rate limit, outage) never expires anything, however old — that payment may have just
     // succeeded.
     [Fact]

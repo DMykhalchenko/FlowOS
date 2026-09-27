@@ -174,8 +174,10 @@ internal static class PaymentEndpoints
         // is as trustworthy as any anonymous POST — and it carries the payer's masked card number. The route pair
         // is the one the monobank terminal Start command generated, so the confirm resolves the payment
         // tenant-scoped from it; a forged or mismatched pair finds nothing. Settlement happens only on monobank's
-        // own status answer (INV-PAY-023), rate-limited per payment. Always 200: a refusal here would only teach
-        // monobank to retry, and there is nothing a caller could change about the request.
+        // own status answer (INV-PAY-023), rate-limited per payment. Every OUTCOME answers 200, not-applicable
+        // included: a refusal would only teach monobank to retry a request nobody could change. An unexpected
+        // failure (a lost concurrency race, the database) is left to surface as a 500 on purpose — a retried
+        // callback only re-triggers the same idempotent, throttled read, and is the one thing that re-asks the bank.
         app.MapPost("/payments/mono-terminal/callback/{tenantId:guid}/{paymentId:guid}", async (
             Guid tenantId,
             Guid paymentId,
