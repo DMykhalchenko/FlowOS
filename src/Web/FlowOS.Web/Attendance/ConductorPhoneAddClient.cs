@@ -4,7 +4,11 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Identity;
@@ -19,6 +23,8 @@ using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using SlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
 
 namespace FlowOS.Web.Attendance;
 
@@ -50,8 +56,11 @@ public enum PhoneAddConfirmKind { Added, Refused }
 
 // AsBooking: attached as a booking (before the start) rather than a walk-in. AlreadyOnClass: the person was on
 // the class already and nothing new was made (re-adding is not an error — AC «idempotency»).
+// WalkInPartId (#6362 PR 4b): the walk-in's part, which keys its payment order (WalkInPaymentOrderId); null for a booking.
+// BookingId (#6397): the booking made — or found, on a re-add — before the start, which keys ITS order; null for a walk-in.
 public sealed record PhoneAddConfirmResult(
-    PhoneAddConfirmKind Kind, string? DisplayName = null, bool AsBooking = false, bool AlreadyOnClass = false, string? ErrorCode = null)
+    PhoneAddConfirmKind Kind, string? DisplayName = null, bool AsBooking = false, bool AlreadyOnClass = false, string? ErrorCode = null,
+    Guid? WalkInPartId = null, Guid? BookingId = null)
 {
     public static PhoneAddConfirmResult Refused(string code) => new(PhoneAddConfirmKind.Refused, ErrorCode: code);
 }
@@ -202,12 +211,16 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
         try
         {
             // The #6125 host-add path, unchanged: the same call «Додати учасника» makes for a picked client.
-            await _bookings.CreateBookingAsync(tenant, clientId.Value, detail.SlotId, detail.Capacity, cancellationToken).ConfigureAwait(false);
-            return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true);
+            var booking = await _bookings.CreateBookingAsync(tenant, clientId.Value, detail.SlotId, detail.Capacity, cancellationToken).ConfigureAwait(false);
+            return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, BookingId: booking.Id);
         }
         catch (InvalidOperationException ex) when (ex.Message == "booking.duplicate_active_booking")
         {
-            return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, AlreadyOnClass: true);
+            // The booking that exists is the one phase 3 charges; the duplicate refusal names none, so it is read back.
+            var existing = (await sp.GetRequiredService<IBookingRepository>()
+                    .GetBySlotAsync(tenant, new BookingSlotId(detail.SlotId), cancellationToken).ConfigureAwait(false))
+                .FirstOrDefault(b => b.Status == BookingStatus.Confirmed && b.SubjectKind == BookingSubjectKind.Client && b.SubjectId == clientId.Value);
+            return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, AlreadyOnClass: true, BookingId: existing?.Id.Value);
         }
         catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
@@ -235,11 +248,23 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
         var alreadyConfirmed = occurrence?.Parts.Any(p =>
             p.Role == ActRole.Student && p.Subject == person.Value && p.Fulfilment == PartFulfilment.Present && p.SelfAttested) ?? false;
 
+        // #6398 — resolved once, here, at admission: the same read-once discipline BookingAdminClient
+        // uses for Booking.MembershipId (#3096/#3104), so the seal later draws on whatever was true when
+        // the person walked in rather than re-deriving it at spend time. Null is pay-per-class, not a
+        // failure. Mirrors WalkInPaymentClient.HoldsUsableMembershipAsync's own client lookup.
+        var client = await sp.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenant, person, cancellationToken).ConfigureAwait(false);
+        var membershipId = client is null
+            ? null
+            : await sp.GetRequiredService<UsableMembershipLookup>()
+                .FindForAsync(tenant, client.Id.Value, cancellationToken).ConfigureAwait(false);
+
         try
         {
             await sp.GetRequiredService<AttachConfirmedWalkInHandler>().HandleAsync(
                 new AttachConfirmedWalkInCommand(
-                    tenant, new ActOccurrenceId(occurrenceId.Value), TrustSubjectRef.From(person), TrustSubjectRef.From(actor), confirmedAt),
+                    tenant, new ActOccurrenceId(occurrenceId.Value), TrustSubjectRef.From(person), TrustSubjectRef.From(actor), confirmedAt,
+                    membershipId),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
@@ -247,7 +272,13 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
             return PhoneAddConfirmResult.Refused(ex.Message);
         }
 
-        return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AlreadyOnClass: alreadyConfirmed);
+        // Re-read after the attach: the part it laid (or found) is what the payment phase keys the order by. A booked
+        // person who confirmed stays a booking (AttachConfirmedWalkIn keeps its CommitKind) and has no walk-in order.
+        var attached = await sp.GetRequiredService<GetActOccurrenceQueryHandler>()
+            .HandleAsync(new GetActOccurrenceQuery(tenant, new ActOccurrenceId(occurrenceId.Value)), cancellationToken).ConfigureAwait(false);
+        var walkInPart = attached?.Parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == person.Value && p.CommitKind == CommitKind.WalkIn);
+
+        return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AlreadyOnClass: alreadyConfirmed, WalkInPartId: walkInPart?.PartId);
     }
 
     // Who may add by phone (canon table): before the start, a Host of the studio or the class's teacher —

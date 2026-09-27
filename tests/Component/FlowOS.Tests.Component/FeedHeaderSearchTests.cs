@@ -251,6 +251,34 @@ public sealed class FeedHeaderSearchTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input"));
     }
 
+    // #6394 — a navigation to a page without the top bar (/p/<slug>, LandingLayout) disposes this component
+    // from inside the Router's own LocationChanged handler. The event's invocation list was captured before
+    // that, so this component's handler still runs — after Dispose() had disposed the search's token source.
+    // The subscriber registered first stands in for the Router, which subscribes before any page renders.
+    // The navigation is raised on the renderer's dispatcher, as CircuitHost raises it, so InvokeAsync runs the
+    // handler's body inline. bUnit swallows what a LocationChanged handler throws (neither NavigateTo nor the
+    // renderer's UnhandledException sees it), so the observable is the one prod shares: a throw aborts the
+    // invocation list, and a subscriber after this component never hears of the navigation.
+    [Fact]
+    public async Task ANavigationThatDisposesTheSearch_AfterASearch_StillReachesLaterSubscribers()
+    {
+        UseStore(new StubStore(Group("clients", FeedRole.Clients, _ => [Row("Olena K.", Now)])));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.LocationChanged += (_, _) => DisposeComponentsAsync().GetAwaiter().GetResult();
+        var cut = RenderSearch();
+        cut.Find(".hs-open").Click();
+        cut.Find("input.hs-input").Input("olena");
+        cut.Find("input.hs-input").KeyDown("Enter");
+        cut.WaitForAssertion(() => Assert.Equal("1", cut.Find(".hs-gc").TextContent.Trim()));
+
+        var laterSubscriberHeard = false;
+        nav.LocationChanged += (_, _) => laterSubscriberHeard = true;
+
+        await cut.InvokeAsync(() => nav.NavigateTo("/p/380000000000"));
+
+        Assert.True(laterSubscriberHeard);
+    }
+
     private CrossFeedSearch NewSearch(StubStore store)
     {
         var services = new ServiceCollection();

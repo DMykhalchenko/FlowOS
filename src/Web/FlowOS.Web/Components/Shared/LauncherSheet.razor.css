@@ -52,43 +52,9 @@
     opacity: .6;
 }
 
-/* ✕ — 44×44 hit area, the glyph at 20px. */
-.ls-close {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: var(--sumi-2);
-    cursor: pointer;
-}
-
-.ls-close svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-}
-
-@media (hover: hover) {
-    .ls-close:hover {
-        color: var(--sumi);
-    }
-}
-
-.ls-close:active {
-    background: var(--key-press);
-}
-
-.ls-close:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+/* A container, not a control: it takes focus on open (spec → Focus and keyboard) but draws no ring. */
+.ls-sheet:focus {
+    outline: none;
 }
 
 @keyframes ls-sheet-in {
@@ -99,20 +65,28 @@
 /* WIDE — a floating window above the dock, in the dock's language: the --paper plane (see NARROW for
    why not --paper-1), --r-xl all round, a --line-1 edge instead of a shadow (TRC-UI-LIGHTNESS-001) —
    on --paper over a dimmed --paper page, the tone alone does not draw the window's boundary. Centred over the dock, 16px above it, exactly
-   as wide as the grid. 880px is FlowMasterDetail's own narrow/wide line. */
+   as wide as the grid. 880px is FlowMasterDetail's own narrow/wide line.
+   Centring is `left/right: 0` + `margin-inline: auto` on the fixed, fit-content box — NOT a transform.
+   `ls-window-in` used to carry the -50% X offset itself (`animation-fill-mode: both` makes an
+   animation's own transform win over the rule's static one for as long as the animation is in
+   effect, i.e. forever with `both`), so centring existed only because the keyframes' end value
+   happened to restate it. Reopening after a dock navigation restarts the animation from its `from`
+   frame — an intermediate paint of a mid-flight restart could land on any interpolated value, and one
+   observed case showed no -50% at all (#6383). The margin-auto technique needs no transform, so the
+   animation is free to move only on Y. */
 @media (min-width: 880px) {
     .ls-scrim {
         background: rgba(0, 0, 0, .14);
     }
 
     .ls-sheet {
-        left: 50%;
-        right: auto;
+        left: 0;
+        right: 0;
+        margin-inline: auto;
         bottom: calc(var(--dock-h) + 16px);
         width: fit-content;
         max-width: calc(100% - 32px);
         max-height: calc(100% - var(--dock-h) - 64px);
-        transform: translateX(-50%);
         background: var(--paper);
         border: 1px solid var(--line-1);
         border-radius: var(--r-xl);
@@ -126,8 +100,8 @@
 }
 
 @keyframes ls-window-in {
-    from { opacity: 0; transform: translate(-50%, 12px); }
-    to { opacity: 1; transform: translate(-50%, 0); }
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -136,11 +110,12 @@
     }
 }
 
-/* The ✕ sits in the band above the content; the grid itself is unchanged from the page. */
+/* 16px below the grab handle (narrow); with the window's own 8px, the wide top matches its 24px sides.
+   The grid itself is unchanged from the page. */
 .ws-shell {
     display: flex;
     flex-direction: column;
-    padding-top: 40px;
+    padding-top: 16px;
 }
 
 /* Bottom-anchored, rows read top-down (spec.md → Layout and Rows, #5387/#6264).

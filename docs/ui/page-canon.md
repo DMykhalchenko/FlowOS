@@ -192,6 +192,16 @@ Thirteen more cells is a real crowding problem, and it is **not a gate**. Fold a
 
 The **launcher grid is not the ring** (#6264, owner sketch 2026-09-25 — «без груп и линий»; a sheet since #6368): it takes explicit rows read top-down, work first and the consumer lenses (Актуальне · Обране · Сторінки) last, with no section headers or hairlines — `docs/ui/pages/workspace/spec.md` → *Rows*. The ring keeps its fan-out and its sections.
 
+#### A narrowing names itself (#2500, #2724, #6382 — owner 2026-09-27)
+
+**A list narrowed below what its cell holds says so, on screen, in words, and offers the way back.** Narrowings include a declared filter (the student's practices on Discover, the practices a studio welcomes on «Викладачі») and a chosen scope (the period «Сьогодні · Тиждень»). Otherwise the narrowed list reads as the whole truth: an empty one as "nothing exists", a short one as "this is all there is". Three cases, one rule:
+
+- **Empty because of the narrowing:** its own message names the narrowing and carries the move that widens it. That is Discover/«Викладачі» (#2500, #2724: which declaration, and a link to where it is changed) and period-filtered-empty (#6172: «За цей період нічого немає.» + «Усе»).
+- **Not empty, and the narrowing's control does not show its state:** a line at the list's **«зараз» end** (where the feed lands, #6388) names it and carries the same widening move. The case is the period behind the §6a-subview key: «Період: Тиждень · Усе» (#6382).
+- **Not empty, and the control already shows its state** (the period segmented on a plain timeline cell; the header search field holding its query): nothing is added. A second statement of the same state is noise.
+
+**A sub-view is not a narrowing** (component-canon §6a-subview): it is a part of the cell, named by its own selected segment, and it gets no line. Where each case renders: `pages/me/feed/spec.md` → state table.
+
 ### Practitioner orphan-route resolutions (#2311 audit → #2315 canon decision)
 
 Five practitioner routes were found reachable only by typed URL (zero inbound links from any nav/shell/ring), plus `/practitioner/payments` as a named canon violation. Ratified resolutions (spec-first per this section; each links a follow-up implementation issue — all six are shipped: `schedule`/`calendar`/`spaces`/`trust`/`media-library`/`collaborations*`/`payments`):

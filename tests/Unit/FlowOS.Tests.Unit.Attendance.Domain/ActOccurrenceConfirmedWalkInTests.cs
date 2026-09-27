@@ -119,6 +119,63 @@ public sealed class ActOccurrenceConfirmedWalkInTests
         Assert.Equal("act.corroborated_walk_in_not_removable", ex.Message);
     }
 
+    // #6398 — the membership the caller resolved (UsableMembershipLookup, at admission) is stamped onto a
+    // genuinely NEW walk-in part, so the seal can draw on it without re-resolving (#3104's discipline,
+    // repeated for the walk-in path).
+    [Fact]
+    public void ANewWalkIn_RecordsTheMembershipTheCallerResolved()
+    {
+        var (occ, _, teacher) = TeacherConducted();
+        var person = ASubject();
+        var membershipId = Guid.NewGuid();
+
+        occ.AttachConfirmedWalkIn(person, teacher, ConfirmedAt, membershipId);
+
+        Assert.Equal(membershipId, Assert.Single(occ.Parts, p => p.Subject == person).MembershipId);
+    }
+
+    // Null is pay-per-class, not a failure (#3096) — same convention as Booking.MembershipId.
+    [Fact]
+    public void ANewWalkIn_WithNoUsableMembership_RecordsNone()
+    {
+        var (occ, _, teacher) = TeacherConducted();
+        var person = ASubject();
+
+        occ.AttachConfirmedWalkIn(person, teacher, ConfirmedAt, membershipId: null);
+
+        Assert.Null(Assert.Single(occ.Parts, p => p.Subject == person).MembershipId);
+    }
+
+    // Read once, never re-resolved (#3104's discipline): a second attach for the same, already-corroborated
+    // person is the early-return no-op ReAddingTheSamePerson_MakesNoSecondPart already proves; this shows the
+    // membership specifically survives that no-op rather than being overwritten by a different value.
+    [Fact]
+    public void ReAddingTheSamePerson_DoesNotOverwriteTheRecordedMembership()
+    {
+        var (occ, _, teacher) = TeacherConducted();
+        var person = ASubject();
+        var originalMembership = Guid.NewGuid();
+        occ.AttachConfirmedWalkIn(person, teacher, ConfirmedAt, originalMembership);
+
+        occ.AttachConfirmedWalkIn(person, teacher, ConfirmedAt.AddMinutes(2), Guid.NewGuid());
+
+        Assert.Equal(originalMembership, Assert.Single(occ.Parts, p => p.Subject == person).MembershipId);
+    }
+
+    // A booked person's membership lives on Booking.MembershipId, resolved by the booking path — never on
+    // the ParticipantPart. Passing one here must not create a second, competing record of it.
+    [Fact]
+    public void ABookedPerson_WhoConfirms_RecordsNoMembershipOnThePart()
+    {
+        var (occ, _, teacher) = TeacherConducted();
+        var booked = ASubject();
+        occ.ExpectPart(ActRole.Student, booked);
+
+        occ.AttachConfirmedWalkIn(booked, teacher, ConfirmedAt, Guid.NewGuid());
+
+        Assert.Null(Assert.Single(occ.Parts, p => p.Subject == booked).MembershipId);
+    }
+
     [Fact]
     public void OnlyTheConductor_MayAttach()
     {

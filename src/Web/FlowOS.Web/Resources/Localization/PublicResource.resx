@@ -1777,7 +1777,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Waitlist</value>
   </data>
   <data name="Feed.ViewBookingsAll" xml:space="preserve">
-    <value>All</value>
+    <value>Bookings</value>
   </data>
   <data name="Feed.ViewBookingsQueue" xml:space="preserve">
     <value>Queue</value>
@@ -4337,7 +4337,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Drafts</value>
   </data>
   <data name="Feed.ViewClassesAll" xml:space="preserve">
-    <value>All</value>
+    <value>All classes</value>
   </data>
   <data name="Feed.ViewMembershipPlans" xml:space="preserve">
     <value>Plans</value>
@@ -4440,5 +4440,77 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.PresentAria" xml:space="preserve">
     <value>Who came</value>
+  </data>
+  <data name="Detail.WalkInPay.For" xml:space="preserve">
+    <value>Payment: {0}</value>
+  </data>
+  <data name="Detail.WalkInPay.Covered" xml:space="preserve">
+    <value>A membership covers this class</value>
+  </data>
+  <data name="Detail.WalkInPay.Settled" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Detail.WalkInPay.CashRecorded" xml:space="preserve">
+    <value>Cash payment recorded</value>
+  </data>
+  <data name="Detail.WalkInPay.CheckoutOpen" xml:space="preserve">
+    <value>A payment of {0} is already open — show the QR again.</value>
+  </data>
+  <data name="Detail.WalkInPay.PartlyPaid" xml:space="preserve">
+    <value>Cash recorded. {0} is still owed.</value>
+  </data>
+  <data name="Detail.WalkInPay.Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Detail.WalkInPay.Later" xml:space="preserve">
+    <value>They can pay now, after the class or at closing.</value>
+  </data>
+  <data name="Detail.WalkInPay.NoRail" xml:space="preserve">
+    <value>No online payment is connected — cash remains.</value>
+  </data>
+  <data name="Detail.WalkInPay.Qr" xml:space="preserve">
+    <value>Payment QR</value>
+  </data>
+  <data name="Detail.WalkInPay.Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Detail.WalkInPay.QrAria" xml:space="preserve">
+    <value>QR code of the payment page</value>
+  </data>
+  <data name="Detail.WalkInPay.QrCaption" xml:space="preserve">
+    <value>Scan with the phone camera — the payment page opens</value>
+  </data>
+  <data name="Detail.WalkInPay.OpenPayPage" xml:space="preserve">
+    <value>Open the payment page</value>
+  </data>
+  <data name="Detail.WalkInPay.Owes" xml:space="preserve">
+    <value>Payment due</value>
+  </data>
+  <data name="Detail.WalkInPay.RosterPay" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.TooMuch" xml:space="preserve">
+    <value>The amount is more than is still owed.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.AmountInvalid" xml:space="preserve">
+    <value>Enter an amount above zero.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.StillOpen" xml:space="preserve">
+    <value>The previous payment is still open at the bank — try again in a minute.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.NoRail" xml:space="preserve">
+    <value>No online payment is connected.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.Generic" xml:space="preserve">
+    <value>That did not work — try again.</value>
+  </data>
+  <data name="Detail.WalkInPay.RestOnline" xml:space="preserve">
+    <value>The rest can be paid by QR.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.OrderPending" xml:space="preserve">
+    <value>The booking is saved, but the bill for this class is not ready yet — the payment cannot be taken right now.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.CashMustCoverAll" xml:space="preserve">
+    <value>Without online payment, cash has to cover the whole amount.</value>
   </data>
 </root>

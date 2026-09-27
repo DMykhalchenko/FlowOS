@@ -47,7 +47,7 @@ public sealed class GetSlotWaitlistQueryHandlerTests
     private static WaitlistEntry Queued(int position)
         => WaitlistEntry.Join(
             Tenant, ClientId.New(), Slot,
-            slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position,
+            bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position,
             slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
     // Only the one method the handler calls is implemented; the rest throw so a handler that quietly began

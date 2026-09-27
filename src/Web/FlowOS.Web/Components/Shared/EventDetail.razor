@@ -37,6 +37,7 @@
 @inject FlowOS.Web.Student.IFollowClient Follow
 @inject FlowOS.Web.Attendance.IAttendanceAdminClient AttendanceClient
 @inject FlowOS.Web.Attendance.IConductorPhoneAddClient PhoneAdd
+@inject FlowOS.Web.Attendance.IWalkInPaymentClient WalkInPayment
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ShellDockState Dock
 @inject NavigationManager Nav
@@ -446,10 +447,83 @@
                         </div>
                         break;
                     case PhoneAddPhase.Added:
+                        @if (_payFromRoster)
+                        {
+                            <p class="ev-step-title">@string.Format(Localizer["Detail.WalkInPay.For"].Value, _phoneAddAddedName)</p>
+                        }
+                        else
+                        {
+                            <p class="ev-phone-done" role="status">
+                                <FlowIcon Name="check" Size="18" />
+                                @string.Format(Localizer[_phoneAddAlreadyOnClass ? "Detail.PhoneAdd.AlreadyOnClass" : "Detail.PhoneAdd.Added"].Value, _phoneAddAddedName)
+                            </p>
+                        }
+                        @* #6362 PR 4b — what covers the class decides the rest of phase 3: nothing (free), one line
+                           (a membership), or the amount + «QR для оплати» / «Готівкою» on the dock. *@
+                        @* #6397 — a booking's order arrives from the outbox a few seconds after the add; the step says it
+                           is working rather than sitting on a disabled dock. *@
+                        @if (_paySubject is not null && _payState is null)
+                        {
+                            <p class="ev-step-hint" role="status">@Localizer["Detail.PayLoading"]</p>
+                        }
+                        @switch (_payState)
+                        {
+                            case { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Covered }:
+                                <p class="ev-step-hint">@Localizer["Detail.WalkInPay.Covered"]</p>
+                                break;
+                            case { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Settled }:
+                                <p class="ev-phone-done" role="status">
+                                    <FlowIcon Name="check" Size="18" />
+                                    @Localizer[_payCashRecorded ? "Detail.WalkInPay.CashRecorded" : "Detail.WalkInPay.Settled"]
+                                </p>
+                                break;
+                            case { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, CheckoutOpen: true } open:
+                                <p class="ev-step-hint">@string.Format(Localizer["Detail.WalkInPay.CheckoutOpen"].Value, FlowOS.Web.Payments.AdminMoneyDisplay.Format(open.OutstandingKopecks))</p>
+                                break;
+                            case { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } payable:
+                                @if (_payCashRecorded)
+                                {
+                                    <p class="ev-step-hint">@string.Format(Localizer["Detail.WalkInPay.PartlyPaid"].Value, FlowOS.Web.Payments.AdminMoneyDisplay.Format(payable.OutstandingKopecks))</p>
+                                }
+                                <FlowLineField Label="@Localizer["Detail.WalkInPay.Amount"]" Name="wi-amount" Type="text"
+                                               inputmode="decimal" data-money-input="true" Autocomplete="off"
+                                               @bind-Value="_payAmountText" OnValueChange="OnPayAmountChanged" />
+                                <p class="ev-step-hint">@Localizer["Detail.WalkInPay.Later"]</p>
+                                @if (!payable.HasOnlineRail)
+                                {
+                                    <p class="ev-step-hint">@Localizer["Detail.WalkInPay.NoRail"]</p>
+                                }
+                                else if (!payable.CashAvailable)
+                                {
+                                    <p class="ev-step-hint">@Localizer["Detail.WalkInPay.RestOnline"]</p>
+                                }
+                                break;
+                        }
+                        break;
+                    case PhoneAddPhase.Qr when _payCheckout?.Checkout is { } checkout:
                         <p class="ev-phone-done" role="status">
                             <FlowIcon Name="check" Size="18" />
-                            @string.Format(Localizer[_phoneAddAlreadyOnClass ? "Detail.PhoneAdd.AlreadyOnClass" : "Detail.PhoneAdd.Added"].Value, _phoneAddAddedName)
+                            @_phoneAddAddedName · @FlowOS.Web.Payments.AdminMoneyDisplay.Format(_payChargedKopecks)
                         </p>
+                        @* The checkout page's own plate (#6360), dark on light in both themes, with the link beside it for
+                           a phone that cannot scan. LiqPay's handoff is a signed POST, not an address a camera can carry:
+                           no plate, and the form is the link. *@
+                        @if (checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
+                        {
+                            @if (_payCheckout.Qr is { } qr)
+                            {
+                                <FlowQrCode Code="qr" AriaLabel="@Localizer["Detail.WalkInPay.QrAria"]" Caption="@Localizer["Detail.WalkInPay.QrCaption"]" />
+                            }
+                            <a class="ev-qr-link" href="@checkout.MonobankRedirectUrl" target="_blank" rel="noopener">@checkout.MonobankRedirectUrl</a>
+                        }
+                        else
+                        {
+                            <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8" target="_blank" rel="noopener">
+                                <input type="hidden" name="data" value="@checkout.LiqPayData" />
+                                <input type="hidden" name="signature" value="@checkout.LiqPaySignature" />
+                                <button type="submit" class="ev-walkin-cancel">@Localizer["Detail.WalkInPay.OpenPayPage"]</button>
+                            </form>
+                        }
                         break;
                 }
                 @if (_phoneAddError is not null)
@@ -721,6 +795,12 @@
                                 {
                                     <span class="ev-roster-badge ev-roster-badge--walkin">@Localizer["Detail.RosterWalkIn"]</span>
                                 }
+                                @* #6362 PR 4b — outlined like «Без запису»: a state of the RECORD (their order still owes money),
+                                   never a fulfilment badge. Only a walk-in who was asked to pay has an order at all. *@
+                                @if (WalkInOwes(row))
+                                {
+                                    <span class="ev-roster-badge ev-roster-badge--owes">@Localizer["Detail.WalkInPay.Owes"]</span>
+                                }
                                 @if (row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending && row.Role != FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host)
                                 {
                                     <span class="ev-roster-actions">
@@ -734,10 +814,27 @@
                                    (act.corroborated_walk_in_not_removable) — both are retracted via «Неявка» →
                                    NotFulfilled, never deleted. IsRemovableWalkIn asks the same two questions the
                                    aggregate asks, in the same order, so the key cannot drift from the guard. *@
-                                @if (row.IsRemovableWalkIn && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                                @* #6362 PR 4b — «Оплата» on a walk-in the class is priced for and who has not settled: while it
+                                   runs, while it closes and after it is sealed (payment is not a roster edit). «Прибрати» only
+                                   while the walk-in may still be deleted; once asked to pay — or confirmed by their own code — a
+                                   Present walk-in is retracted with «Не з'явився» instead (HostResolvePresence, in place). *@
+                                @{ var payable = WalkInPayable(row);
+                                   var retractable = IsRetractableWalkIn(row); }
+                                @if (payable || (row.IsRemovableWalkIn && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open) || retractable)
                                 {
                                     <span class="ev-roster-actions">
-                                        <button type="button" class="ev-roster-btn ev-roster-btn--remove" disabled="@_conductBusy" @onclick="@(() => RemoveWalkInAsync(row))">@Localizer["Detail.RosterRemoveWalkIn"]</button>
+                                        @if (payable)
+                                        {
+                                            <button type="button" class="ev-roster-btn ev-roster-btn--pay" disabled="@_conductBusy" @onclick="@(() => OpenWalkInPaymentFromRosterAsync(row))">@Localizer["Detail.WalkInPay.RosterPay"]</button>
+                                        }
+                                        @if (row.IsRemovableWalkIn && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                                        {
+                                            <button type="button" class="ev-roster-btn ev-roster-btn--remove" disabled="@_conductBusy" @onclick="@(() => RemoveWalkInAsync(row))">@Localizer["Detail.RosterRemoveWalkIn"]</button>
+                                        }
+                                        else if (retractable)
+                                        {
+                                            <button type="button" class="ev-roster-btn ev-roster-btn--absent" disabled="@_conductBusy" @onclick="@(() => RetractWalkInAsync(row))">@Localizer["Detail.RosterAbsent"]</button>
+                                        }
                                     </span>
                                 }
                             </li>
@@ -1285,6 +1382,22 @@
                             Enabled: !string.IsNullOrWhiteSpace(_phoneAddCode) && (!_phoneAddNeedsName || !string.IsNullOrWhiteSpace(_phoneAddName)) && !_busy));
                         break;
                     case PhoneAddPhase.Added:
+                    {
+                        // #6362 PR 4b — «Готово» · «QR для оплати» (Primary) · «Готівкою». No «QR» without an online rail
+                        // (a key must not offer what it cannot do, #5014/#5175), and no «Готівкою» while a checkout is
+                        // open: the open attempt can still settle, and cash on top of it would over-settle the order.
+                        var payable = _payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable };
+                        keys.Add(new DockKey(Localizer["Detail.PhoneAdd.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep),
+                            payable ? DockKeyKind.Default : DockKeyKind.Primary, Enabled: !_busy));
+                        if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, HasOnlineRail: true } rail)
+                            keys.Add(new DockKey(Localizer["Detail.WalkInPay.Qr"].Value, "payment", EventCallback.Factory.Create(this, ShowWalkInQrAsync),
+                                DockKeyKind.Primary, Enabled: !_busy && (rail.CheckoutOpen || PayAmountKopecks is not null)));
+                        if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, CheckoutOpen: false, CashAvailable: true })
+                            keys.Add(new DockKey(Localizer["Detail.WalkInPay.Cash"].Value, "receipt", EventCallback.Factory.Create(this, RecordWalkInCashAsync),
+                                Enabled: !_busy && PayAmountKopecks is not null));
+                        break;
+                    }
+                    case PhoneAddPhase.Qr:
                         keys.Add(new DockKey(Localizer["Detail.PhoneAdd.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep), DockKeyKind.Primary));
                         break;
                 }
@@ -1782,7 +1895,7 @@
         // just added is on it) or, before the class, the default view whose sign-up list shows them.
         if (_step == Step.AddByPhone)
         {
-            var returnTo = _phoneAddPhase == PhoneAddPhase.Added && _phoneAddReturnStep == Step.AddParticipant ? Step.None : _phoneAddReturnStep;
+            var returnTo = _phoneAddPhase is PhoneAddPhase.Added or PhoneAddPhase.Qr && _phoneAddReturnStep == Step.AddParticipant ? Step.None : _phoneAddReturnStep;
             ResetPhoneAdd();
             _step = returnTo;
             RefreshDock();
@@ -1810,7 +1923,7 @@
     }
 
     // ── #6362 — add a person by phone + the code they say aloud ─────────────────────────────────────
-    private enum PhoneAddPhase { Phone, Code, Added }
+    private enum PhoneAddPhase { Phone, Code, Added, Qr }
 
     private PhoneAddPhase _phoneAddPhase;
     private Step _phoneAddReturnStep;
@@ -1821,6 +1934,17 @@
     private string? _phoneAddAddedName;
     private bool _phoneAddAlreadyOnClass;
     private string? _phoneAddError;
+
+    // #6362 PR 4b — phase 3's payment half, for a walk-in (the phone door after the start, or the roster's «Оплата»);
+    // #6397 — or for the booking the phone door made before the start.
+    private FlowOS.Web.Attendance.ClassPaymentSubject? _paySubject;
+    private bool _payFromRoster;
+    private FlowOS.Web.Attendance.WalkInPaymentState? _payState;
+    private string _payAmountText = string.Empty;
+    private FlowOS.Web.Attendance.WalkInCheckout? _payCheckout;
+    private long _payChargedKopecks;
+    private bool _payCashRecorded;
+    private FlowOS.Web.Attendance.WalkInRosterPayments _rosterPayments = FlowOS.Web.Attendance.WalkInRosterPayments.None;
 
     private void OpenPhoneAdd(Step returnTo)
     {
@@ -1845,6 +1969,12 @@
         _phoneAddPhase = PhoneAddPhase.Phone;
         _phoneAddPhone = _phoneAddCode = _phoneAddName = _phoneAddAddedName = _phoneAddError = null;
         _phoneAddNeedsName = _phoneAddAlreadyOnClass = false;
+        _paySubject = null;
+        _payFromRoster = _payCashRecorded = false;
+        _payState = null;
+        _payAmountText = string.Empty;
+        _payCheckout = null;
+        _payChargedKopecks = 0;
     }
 
     private void PhoneAddOtherNumber()
@@ -1896,6 +2026,11 @@
             _phoneAddAlreadyOnClass = result.AlreadyOnClass;
             if (!result.AlreadyOnClass)
                 await OnBookingChanged.InvokeAsync();
+            // Phase 3 asks for payment: a walk-in's own order after the start, the booking's order before it (#6397).
+            if (result.WalkInPartId is { } partId)
+                await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(partId));
+            else if (result.BookingId is { } bookingId)
+                await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(bookingId));
         }
         else
         {
@@ -1903,6 +2038,145 @@
         }
         RefreshDock();
         StateHasChanged();
+    }
+
+    // ── #6362 PR 4b — taking a walk-in's payment ────────────────────────────────────────────────────────
+    //
+    // Opening phase 3 IS the request to pay (canon): on a priced class the client stamps the request on the part and
+    // only then mints the order, so from here the row loses «Прибрати». A free or membership-covered class does
+    // neither — there is nothing to ask for. A booking (#6397) is not stamped: it charges the order its confirmation made.
+    private async Task BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject subject)
+    {
+        if (_actor is null) return;
+        _paySubject = subject;
+        _busy = true;
+        RefreshDock();
+        StateHasChanged();
+
+        _payState = await WalkInPayment.RequestAsync(SlotId, subject, _actor.Value, CancellationToken.None);
+        _busy = false;
+        if (_payState.Kind == FlowOS.Web.Attendance.WalkInPaymentKind.Refused)
+            _phoneAddError = WalkInPaymentErrorMessage(_payState.ErrorCode);
+        else if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, CheckoutOpen: false })
+            _payAmountText = FlowOS.Web.Payments.AdminMoneyDisplay.Format(_payState.OutstandingKopecks);
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // The roster's «Оплата»: the same phase 3, for a walk-in already on the class — while it runs, while it closes and
+    // after it is sealed (payment is not a roster edit).
+    private async Task OpenWalkInPaymentFromRosterAsync(FlowOS.Web.Attendance.RosterRowDto row)
+    {
+        ResetPhoneAdd();
+        _phoneAddReturnStep = Step.Conduct;
+        _phoneAddPhase = PhoneAddPhase.Added;
+        _phoneAddAddedName = RosterRowName(row);
+        _payFromRoster = true;
+        _step = Step.AddByPhone;
+        await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(row.PartId));
+    }
+
+    private long? PayAmountKopecks => FlowOS.Web.Payments.AdminMoneyDisplay.TryParsePositiveKopecks(_payAmountText);
+
+    private void OnPayAmountChanged(ChangeEventArgs e)
+    {
+        if (PayAmountKopecks is { } kopecks)
+            _payAmountText = FlowOS.Web.Payments.AdminMoneyDisplay.Format(kopecks);
+        RefreshDock();
+    }
+
+    private async Task ShowWalkInQrAsync()
+    {
+        if (_busy || _actor is null || _paySubject is not { } subject || _payState is not { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } state) return;
+        // An open attempt is resumed at ITS amount — the field is not offered then, so nothing typed can disagree.
+        var amount = state.CheckoutOpen ? state.OutstandingKopecks : PayAmountKopecks;
+        if (amount is not { } kopecks) return;
+
+        _busy = true;
+        _phoneAddError = null;
+        RefreshDock();
+        StateHasChanged();
+
+        var result = await WalkInPayment.OpenCheckoutAsync(SlotId, subject, _actor.Value, kopecks, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+        _busy = false;
+        if (result.Checkout is null)
+        {
+            _phoneAddError = WalkInPaymentErrorMessage(result.ErrorCode);
+        }
+        else
+        {
+            _payCheckout = result;
+            _payChargedKopecks = kopecks;
+            _phoneAddPhase = PhoneAddPhase.Qr;
+        }
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private async Task RecordWalkInCashAsync()
+    {
+        if (_busy || _actor is null || _paySubject is not { } subject || PayAmountKopecks is not { } kopecks) return;
+        _busy = true;
+        _phoneAddError = null;
+        RefreshDock();
+        StateHasChanged();
+
+        var state = await WalkInPayment.RecordCashAsync(SlotId, subject, _actor.Value, kopecks, CancellationToken.None);
+        _busy = false;
+        if (state.Kind == FlowOS.Web.Attendance.WalkInPaymentKind.Refused)
+        {
+            _phoneAddError = WalkInPaymentErrorMessage(state.ErrorCode);
+        }
+        else
+        {
+            _payState = state;
+            _payCashRecorded = true;
+            if (state is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable })
+                _payAmountText = FlowOS.Web.Payments.AdminMoneyDisplay.Format(state.OutstandingKopecks);
+        }
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private string WalkInPaymentErrorMessage(string? code) => code switch
+    {
+        "payment.amount_exceeds_outstanding" => Localizer["Detail.WalkInPay.Error.TooMuch"],
+        "payment.amount_invalid" => Localizer["Detail.WalkInPay.Error.AmountInvalid"],
+        "payment.checkout_still_open" => Localizer["Detail.WalkInPay.Error.StillOpen"],
+        "payment.order_already_settled" => Localizer["Detail.WalkInPay.Settled"],
+        "payment.provider_not_connected" => Localizer["Detail.WalkInPay.Error.NoRail"],
+        "walk_in_pay.cash_must_cover_all" => Localizer["Detail.WalkInPay.Error.CashMustCoverAll"],
+        "walk_in_pay.order_pending" => Localizer["Detail.WalkInPay.Error.OrderPending"],
+        "act.not_conductor" => Localizer["Detail.PhoneAdd.Error.NotAllowed"],
+        // The provider's own refusals (the Pro gate, a demo or incomplete credential) already have sentences in the
+        // shared localizer — the checkout page says them the same way. Only a code nothing names falls to the generic line.
+        { } other when FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.TryLocalize(other, out var text) => text,
+        _ => Localizer["Detail.WalkInPay.Error.Generic"],
+    };
+
+    private static bool IsWalkIn(FlowOS.Web.Attendance.RosterRowDto row)
+        => row.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn && row.PartId != Guid.Empty;
+
+    private bool WalkInOwes(FlowOS.Web.Attendance.RosterRowDto row)
+        => IsWalkIn(row) && _rosterPayments.Owed.TryGetValue(row.PartId, out var owed) && owed > 0;
+
+    // Priced, and not settled: no order yet (never asked) or an order still owing.
+    private bool WalkInPayable(FlowOS.Web.Attendance.RosterRowDto row)
+        => IsWalkIn(row) && _rosterPayments.IsPriced && (!_rosterPayments.Owed.TryGetValue(row.PartId, out var owed) || owed > 0);
+
+    private bool IsRetractableWalkIn(FlowOS.Web.Attendance.RosterRowDto row)
+        => IsWalkIn(row) && !row.IsRemovableWalkIn
+           && row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present
+           && _roster?.State == FlowOS.Web.Attendance.RosterStateKind.Open;
+
+    private async Task RetractWalkInAsync(FlowOS.Web.Attendance.RosterRowDto row)
+    {
+        if (_model is null || _conductBusy || _actor is null || row.ActorId is not { } actorId || _roster?.OccurrenceId is not { } occurrenceId) return;
+        _conductBusy = true;
+        StateHasChanged();
+        await AttendanceClient.RetractPresenceAsync(_model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
+        _conductBusy = false;
+        await LoadRosterAsync();
     }
 
     // The refusal is a notice written for the person reading it (the pay step's own law, #3408), never an
@@ -2097,6 +2371,13 @@
         _conductLoading = true;
         StateHasChanged();
         _roster = await AttendanceClient.GetRosterForSlotAsync(_model.TenantId, SlotId, CancellationToken.None);
+        // #6362 PR 4b — what each walk-in who was asked to pay still owes, for «Очікує оплату» / «Оплата».
+        var walkInParts = _roster?.Rows
+            .Where(r => r.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn && r.PartId != Guid.Empty)
+            .Select(r => r.PartId).ToList() ?? [];
+        _rosterPayments = _actor is { } viewer && walkInParts.Count > 0
+            ? await WalkInPayment.GetRosterAsync(SlotId, walkInParts, viewer, CancellationToken.None)
+            : FlowOS.Web.Attendance.WalkInRosterPayments.None;
         _conductLoading = false;
         // The dock carries the seal key, and a sealed act has nothing left to confirm — so the dock must be
         // rebuilt whenever the roster changes, or «Завершити» would linger after the act was closed.

@@ -11,7 +11,13 @@ namespace FlowOS.Modules.Attendance.Application.Queries;
 /// <c>attendance_id</c> is what makes a redelivery idempotent — so the token is reused rather than
 /// invented, and no schema changes.
 /// </param>
-public readonly record struct SealedPresence(Guid AttendanceId, TrustSubjectRef Subject);
+/// <param name="MembershipId">
+/// #6398 — the membership recorded directly on this part at admission, when it is a WALK-IN with no
+/// confirmed booking. Null for a booked attendee (their membership travels via the booking instead, resolved
+/// separately by the port) and for a walk-in nothing covers. The port draws on this only when no confirmed
+/// booking claims the subject, so a real booking always wins and nobody is charged twice (#6398 review).
+/// </param>
+public readonly record struct SealedPresence(Guid AttendanceId, TrustSubjectRef Subject, Guid? MembershipId = null);
 
 /// <summary>
 /// Draws a visit from the membership that admitted each person present, at the moment the occurrence

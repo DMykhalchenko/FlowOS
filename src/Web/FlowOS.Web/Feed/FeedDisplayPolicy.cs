@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Components.Shared;
+
 namespace FlowOS.Web.Feed;
 
 // What a feed cell paints while it loads — the decision FeedPage's top render branch makes, extracted
@@ -22,4 +24,11 @@ internal static class FeedDisplayPolicy
     // never flashes a skeleton on and off.
     public static bool ShowsSkeleton(FeedState state, bool skeletonArmed, int itemCount)
         => ShowsLoadingPlaceholder(state, skeletonArmed, itemCount) && skeletonArmed;
+
+    // #6388 — the period-narrowed line (page spec → *period-narrowed*) sits at the list's «зараз» end, where
+    // the feed lands: whichever end holds the row nearest now. Not a fixed side — a later-first cell under a
+    // forward period has it at the bottom, one under a backward period (rows behind «зараз») at the top — so
+    // comparing the two ends needs neither the cell's order nor its period's direction. `rows` is non-empty.
+    public static bool PeriodLineAtEnd(IReadOnlyList<IEventFeedItem> rows, DateTimeOffset now)
+        => (rows[^1].FeedTime - now).Duration() < (rows[0].FeedTime - now).Duration();
 }

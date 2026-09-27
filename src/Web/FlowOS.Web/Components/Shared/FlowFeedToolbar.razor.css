@@ -75,12 +75,19 @@
     min-width: 88px;
 }
 
-/* The collapsed period — a 44px key at the LEFT end, mirroring «Прочитати все» at the right, out of flow so
-   the centred axis never shifts (spans 12–56px at 390px). */
+/* §6a-subview (#6267, #6382 B) — the axis is the key's containing block, so the key follows the axis instead
+   of the plate edge. Two segments span 107–283px at 390px, putting the key at 59–103px; «Розклад»'s wider
+   three segments put it at 26–70px — clear of the 12px gutter either way. */
+.ftb-axis {
+    position: relative;
+    display: inline-flex;
+}
+
+/* The collapsed period — a 44px key 4px left of the axis, out of flow so the centred axis never shifts. */
 .ftb-period-key {
     position: absolute;
-    left: 12px;
-    top: 2px;
+    right: calc(100% + 4px);
+    top: 0;
     width: 44px;
     height: 44px;
     display: inline-flex;
@@ -100,6 +107,23 @@
 
 .ftb-period-key[aria-expanded="true"],
 .ftb-period-key:active { color: var(--sumi); background: var(--paper-2); }
+
+/* #6382 B — lit while the period is not «Усе»: take ink (--take-ink, the text-safe green, InkContrastGuard)
+   AND a dot, so the state is carried by a shape as well as a colour. Declared after the neutral states so it
+   survives hover and the open state. */
+.ftb-period-key.is-narrowed,
+.ftb-period-key.is-narrowed[aria-expanded="true"] { color: var(--take-ink); }
+
+.ftb-period-key.is-narrowed::after {
+    content: "";
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--take);
+}
 
 .ftb-period-key:focus-visible {
     outline: 2px solid var(--take);

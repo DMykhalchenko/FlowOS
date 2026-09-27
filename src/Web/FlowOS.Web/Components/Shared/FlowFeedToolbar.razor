@@ -18,25 +18,33 @@
     @if (HasSubViews)
     {
         @* §6a-subview (#6267) — ONE axis at a time. The sub-view axis holds the centre; the period collapses
-           into a 44px key at the left end and, opened, takes that same centre slot until a period is picked.
-           A timeless sub-view has no period at all, so no key. The plate's height never changes (#3332). *@
-        @if (HasTimelineAxis)
-        {
-            <button type="button" class="ftb-period-key" @onclick="TogglePeriod" aria-expanded="@(_periodOpen ? "true" : "false")"
-                    aria-label="@PeriodKeyLabel" title="@PeriodKeyLabel">
-                <FlowIcon Name="calendar" Size="20" />
-            </button>
-        }
-        @if (_periodOpen && HasTimelineAxis)
-        {
-            <FlowSegmented Items="_labels" ActiveIndex="@((int)Period)" ActiveIndexChanged="OnSegment"
-                           Class="ftb-period" AriaLabel="@Localizer["Feed.Period"]" />
-        }
-        else
-        {
-            <FlowSegmented Items="_viewLabels" ActiveIndex="@ActiveViewIndex" ActiveIndexChanged="OnView"
-                           Class="@(SubViews.Count == 2 ? "ftb-views ftb-views--two" : "ftb-views")" AriaLabel="@SubViewsLabel" />
-        }
+           into a 44px key and, opened, takes that same centre slot until a period is picked. A timeless
+           sub-view has no period at all, so no key. The plate's height never changes (#3332).
+           #6382 (owner ruling B) — the key is anchored to the AXIS's left edge, not the plate's: at the plate
+           edge it sat 216px from the segments at 1440 and proximity bound it to nothing. Out of flow inside
+           .ftb-axis, so the axis stays centred whether the key renders or not. It draws `filter`, not the
+           dock's `calendar` (a navigation), and is lit while a period is narrowed — until then the narrowed
+           plate was pixel-identical to the «Усе» one. *@
+        <div class="ftb-axis">
+            @if (HasTimelineAxis)
+            {
+                <button type="button" class="@(Period == FeedPeriod.All ? "ftb-period-key" : "ftb-period-key is-narrowed")"
+                        @onclick="TogglePeriod" aria-expanded="@(_periodOpen ? "true" : "false")"
+                        aria-label="@PeriodKeyLabel" title="@PeriodKeyLabel">
+                    <FlowIcon Name="filter" Size="20" />
+                </button>
+            }
+            @if (_periodOpen && HasTimelineAxis)
+            {
+                <FlowSegmented Items="_labels" ActiveIndex="@((int)Period)" ActiveIndexChanged="OnSegment"
+                               Class="ftb-period" AriaLabel="@Localizer["Feed.Period"]" />
+            }
+            else
+            {
+                <FlowSegmented Items="_viewLabels" ActiveIndex="@ActiveViewIndex" ActiveIndexChanged="OnView"
+                               Class="@(SubViews.Count == 2 ? "ftb-views ftb-views--two" : "ftb-views")" AriaLabel="@SubViewsLabel" />
+            }
+        </div>
     }
     else if (HasTimelineAxis)
     {

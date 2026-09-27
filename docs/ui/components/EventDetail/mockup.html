@@ -454,7 +454,7 @@
       <button class="dk primary"><span class="g">▦</span>QR для оплати</button>
       <button class="dk"><span class="g">₴</span>Готівкою</button>
     </div>
-    <p class="note">Before the start the person is now a <b>confirmed booking</b>; from the start, a <b>walk-in confirmed by their own code</b> — Present, and <b>not dormant</b> (DEC-148, proposed). The amount prefills with what they owe for this class and is editable: lower leaves the rest owed on the same order (ADR-0017), higher is refused. «Готівкою» records the desk marker (DEC-071/072). <b>Free class</b> → the line alone and «Готово» (no order). <b>Membership covers it</b> → «Абонемент покриває це заняття», no amount, no QR. <b>No online rail</b> → no «QR для оплати» key; «Готівкою» stays.</p>
+    <p class="note">Before the start the person is now a <b>confirmed booking</b>, and this same phase charges <b>the booking's own order</b> (#6397); from the start, a <b>walk-in confirmed by their own code</b> — Present, and <b>not dormant</b> (DEC-148, proposed). The amount prefills with what they owe for this class and is editable: lower leaves the rest owed on the same order (ADR-0017), higher is refused. «Готівкою» records the desk marker (DEC-071/072). <b>Free class</b> → the line alone and «Готово» (no order). <b>Membership covers it</b> → «Абонемент покриває це заняття», no amount, no QR. <b>No online rail</b> → no «QR для оплати» key; «Готівкою» stays.</p>
   </div>
 
   <div class="frame">
@@ -501,6 +501,10 @@
         </li>
         <li class="rrow">
           <span class="rname">Оксана Лисенко</span><span class="badge present">Присутній</span><span class="badge walkin">Без запису</span><span class="badge owes">Очікує оплату</span>
+          <div class="ractions"><button class="sbtn pay">Оплата</button><button class="sbtn absent">Не з'явився</button></div>
+        </li>
+        <li class="rrow">
+          <span class="rname">Богдан Лисак</span><span class="badge present">Присутній</span><span class="badge walkin">Без запису</span>
           <div class="ractions"><button class="sbtn pay">Оплата</button><button class="sbtn remove">Прибрати</button></div>
         </li>
       </ul>
@@ -509,7 +513,7 @@
       <button class="sealbtn">Завершити заняття</button>
     </div>
     <p class="note"><b>Conduct belongs to the class's teacher as fixed at the start</b> (owner ruling 2026-09-26; DEC-147 proposed) — not to the Host facet. The host appears by name; the teacher cannot mark them, and a host part still «Очікується» at «Завершити заняття» closes as not fulfilled by timeout, which the host may correct with their own word within the reflection window. The host conducts only when the class has no teacher with a platform account. The domain refuses every conduct write from anyone else (<code>act.not_conductor</code>) — the key's absence is not the gate.</p>
-    <p class="note"><b>Олена</b> joined by phone after the start: a walk-in confirmed by her own code, so <b>no «Прибрати»</b> — the row is her fact, not the teacher's guess (<code>act.corroborated_walk_in_not_removable</code>); a mistake is corrected with «Не з'явився». <b>Оксана</b> was added from the picker (no code): «Прибрати» as before (#3932), dormant for trust until she corroborates, or until her own online payment settles and «Присутній» still stands at «Завершити заняття» — payment alone never wakes it, and cash does not count (DEC-148 proposed). «Очікує оплату» is <b>outlined</b>, a state of the record like «Без запису», never a fulfilment badge; «Оплата» opens the QR phase for that person, while the class runs, while it closes and after it is sealed — payment is not a roster edit.</p>
+    <p class="note"><b>Олена</b> joined by phone after the start: a walk-in confirmed by her own code, so <b>no «Прибрати»</b> — the row is her fact, not the teacher's guess (<code>act.corroborated_walk_in_not_removable</code>); a mistake is corrected with «Не з'явився». <b>Оксана</b> and <b>Богдан</b> were added from the picker (no code): dormant for trust until they corroborate, or until their own online payment settles and «Присутній» still stands at «Завершити заняття» — payment alone never wakes it, and cash does not count (DEC-148 proposed). <b>Богдан</b> has not been asked to pay: no order, no badge, and «Прибрати» as before (#3932). <b>Оксана</b> has — her order exists and money can land on it at any moment — so her row lost «Прибрати» for «Не з'явився» (<code>act.walk_in_with_own_payment_not_removable</code>, corrected in #6362 PR 4b). «Очікує оплату» is <b>outlined</b>, a state of the record like «Без запису», never a fulfilment badge; «Оплата» opens the QR phase for that person, while the class runs, while it closes and after it is sealed — payment is not a roster edit.</p>
   </div>
 </body>
 </html>

@@ -218,10 +218,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.phone_not_confirmed");
         }
 
-        if (bookerIsSlotInstructor)
-        {
-            throw new InvalidOperationException("booking.instructor_cannot_book_own_class");
-        }
+        SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
 
         // #4343 — the STATUS half of IsBookableAt, enforced here as an invariant rather than left to a
         // predicate a caller may forget to ask (see the comment above).
@@ -278,10 +275,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // person's identity, exactly as Create()'s own callers resolve ClientId today.
     public static Booking CreateForVenuelessEvent(PlatformActorId participantActorId, SlotId slotId, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null)
     {
-        if (bookerIsSlotInstructor)
-        {
-            throw new InvalidOperationException("booking.instructor_cannot_book_own_class");
-        }
+        SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
 
         if (!slotStatusIsBookingOpen)
         {

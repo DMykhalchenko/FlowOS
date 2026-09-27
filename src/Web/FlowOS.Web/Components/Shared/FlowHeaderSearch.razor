@@ -146,6 +146,7 @@ else
     private IReadOnlyList<FeedGroup>? _cells;
     private IReadOnlyList<CrossFeedHit> _hits = [];
     private CancellationTokenSource? _searchCts;
+    private bool _disposed;
 
     protected override void OnInitialized()
     {
@@ -179,9 +180,14 @@ else
         _mode = PanelMode.None;
     }
 
+    // #6394 — a navigation to a page without the top bar disposes this component from the Router's own
+    // LocationChanged handler, but the event's invocation list was captured before that, so this still runs
+    // afterwards — on a disposed token source. A throw here also aborts every later subscriber.
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) =>
         InvokeAsync(() =>
         {
+            if (_disposed)
+                return;
             _searchCts?.Cancel();
             SyncFromUri();
             StateHasChanged();
@@ -286,8 +292,10 @@ else
         if (string.IsNullOrWhiteSpace(_query) || await ResolveActorAsync() is not { } who)
             return;
 
-        _searchCts?.Cancel();
+        var superseded = _searchCts;
+        superseded?.Cancel();
         var cts = _searchCts = new CancellationTokenSource();
+        superseded?.Dispose();
         _searchedFor = _query.Trim();
         _mode = PanelMode.Searching;
         StateHasChanged();
@@ -347,6 +355,7 @@ else
 
     public void Dispose()
     {
+        _disposed = true;
         Nav.LocationChanged -= OnLocationChanged;
         Facets.Changed -= OnFacetChanged;
         _searchCts?.Cancel();

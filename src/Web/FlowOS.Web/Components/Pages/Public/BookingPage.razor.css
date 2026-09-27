@@ -358,19 +358,34 @@
     /* #6354 — the way to pay an unpaid seat online; the same take-ink link as the sign-in hint below. */
     .bk-pay-retry { color: var(--take-ink, #4b6132); }
 
-    /* #6215 — the unauthenticated booking form (phone/name/email + registration checkbox + OTP step). */
+    /* #6215 — the unauthenticated booking form (phone/name/email + registration checkbox + OTP step).
+       #6378 — gap was 4px, visibly glued to the field above it against the slot card's 18-20px
+       separators elsewhere on this page; 16px matches SignInPage.razor.css .auth-view's own gap
+       (ForgotPasswordPage.razor.css .forgot-form is 20px, a related but different number — not cited
+       here), not a new one. margin-top trimmed from 20px to 18px to match .bk-pay-prompt/
+       .bk-membership-covers's own top margin elsewhere on this page. The field's own 18px label-reserve
+       padding (FlowLineField.razor.css) stacks on top of this 18px, so the visual weight above the
+       field (18+18=36px) still outweighs the 16px flex gap below it — about 2:1, down from about 9:1
+       before this fix (38px : 4px) — reduced, not removed. */
     .bk-guest-form {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        margin-top: 20px;
+        gap: 16px;
+        margin-top: 18px;
     }
+
+    /* #6378 — a flex `gap` does not collapse with a child's own margin, so .bk-pay-prompt/
+       .bk-guest-register's own vertical margins (needed where they render standalone, e.g. .bk-pay-prompt
+       at line ~347) would ADD to this container's 16px gap rather than being absorbed by it. Zeroed here,
+       same reasoning as .bk-guest-signin-hint below, so the 16px gap is the only vertical rhythm inside
+       this form. */
+    .bk-guest-form > .bk-pay-prompt { margin: 0; }
 
     .bk-guest-register {
         display: flex;
         align-items: flex-start;
         gap: 8px;
-        margin: 8px 0 16px;
+        margin: 0;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
         line-height: 1.4;
@@ -383,8 +398,14 @@
         accent-color: var(--take, #5e7a3f);
     }
 
+    /* #6378 — centred, matching every sibling auth-facet hint under a primary button
+       (SignInPage.razor.css .auth-hint, ForgotPasswordPage.razor.css .forgot-hint); it read as
+       arbitrarily left-offset against the centred Confirm key above it. Own margin dropped to 0 — the
+       container's 16px gap (above) already supplies the button-to-hint rhythm, so keeping both stacked
+       the two on top of each other. */
     .bk-guest-signin-hint {
-        margin: 12px 0 0;
+        margin: 0;
+        text-align: center;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
         color: var(--sumi-3, #897e6c);
