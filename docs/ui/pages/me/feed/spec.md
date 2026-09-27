@@ -373,6 +373,7 @@ A creator feed (teacher/host) carries a **«Додати подію» assist row
 | partial failure | Plain error text (`Feed.Error`) + a `Retry` button — reloads only the active tab's data. |
 | search-filtered-empty | Distinct from true-empty: plain "no results" message; the filter stays visible and clearable in the top-bar field (see *The header search*). |
 | period-filtered-empty (#6172; was #6140's hide-past-filtered-empty) | A cell whose rows all fall outside a narrowed period must not read as true-empty (page-canon §6a, #2500/#2724 — "a hard-filtered cell must name its filter when it comes up empty"). Own message «За цей період нічого немає.», with an inline action labelled «Усе» (the segment's own label) that restores the full period. |
+| period-narrowed (#6382, owner ruling 2026-09-27) | On a cell with sub-views (§6a-subview) the period lives behind a key, so a narrowed period is otherwise invisible once the plate returns to the sub-view axis. While the period is not «Усе» and the list is not empty, its first line names the period — «Період: Тиждень · Усе» — and «Усе» restores it, the same action as period-filtered-empty. It scrolls with the rows; the plate is unchanged. A plain timeline cell needs no line: its plate already shows the active segment. |
 | unauthorized (401) | Handled upstream by the base `[Authorize]` attribute. |
 
 ## Discrepancies / backlog
