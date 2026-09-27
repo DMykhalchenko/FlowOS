@@ -17,6 +17,7 @@ using FlowOS.Web.Booking;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Presentation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Attendance;
 
@@ -47,9 +48,12 @@ public interface IWalkInPaymentClient
 public enum WalkInPaymentKind { Refused, Free, Covered, Payable, Settled }
 
 // OutstandingKopecks is what the order still owes; CheckoutOpen means an attempt is pending and «QR для оплати»
-// resumes it rather than minting another (#3637), so the amount is not editable then.
+// resumes it rather than minting another (#3637), so the amount is not editable then. CashAvailable: nothing has
+// been recorded under this order yet — the desk path records ONE settlement per order reference (#4671's double-tap
+// guard; DebtDetail refuses a partial for the same reason), so once anything is recorded, the rest goes online.
 public sealed record WalkInPaymentState(
-    WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, string? ErrorCode = null)
+    WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, string? ErrorCode = null,
+    bool CashAvailable = false)
 {
     public static WalkInPaymentState Refused(string code) => new(WalkInPaymentKind.Refused, ErrorCode: code);
 }
@@ -71,12 +75,14 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IAttendanceAdminClient _attendance;
     private readonly TimeProvider _clock;
+    private readonly ILogger<WalkInPaymentClient> _logger;
 
-    public WalkInPaymentClient(IServiceScopeFactory scopeFactory, IAttendanceAdminClient attendance, TimeProvider clock)
+    public WalkInPaymentClient(IServiceScopeFactory scopeFactory, IAttendanceAdminClient attendance, TimeProvider clock, ILogger<WalkInPaymentClient> logger)
     {
         _scopeFactory = scopeFactory;
         _attendance = attendance;
         _clock = clock;
+        _logger = logger;
     }
 
     public async Task<WalkInPaymentState> RequestAsync(Guid slotId, Guid partId, PlatformActorId conductor, CancellationToken cancellationToken)
@@ -176,6 +182,9 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         }
         catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
+            // A refusal is an answer, not an error — but the surface turns it into a sentence and nothing else would record
+            // WHICH one, so it is logged (found live: a provider refusal read only as «не вдалося»).
+            _logger.LogInformation("Walk-in checkout for part {PartId} on slot {SlotId} refused: {Code}", partId, slotId, ex.Message);
             return new WalkInCheckout(null, null, ex.Message);
         }
     }
@@ -197,6 +206,15 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         if (amountKopecks <= 0)
             return WalkInPaymentState.Refused("payment.amount_invalid");
 
+        // A partial cash payment leaves the rest to be paid online — and one desk settlement per order is all the
+        // payments model records (CashAvailable). With no online rail there would be no way left to take the rest, so
+        // cash must then cover all of it.
+        var before = await StateAsync(sp, tenant, detail, orderRef, cancellationToken).ConfigureAwait(false);
+        if (before is not { Kind: WalkInPaymentKind.Payable, CashAvailable: true })
+            return WalkInPaymentState.Refused("payment.order_already_recorded");
+        if (!before.HasOnlineRail && amountKopecks < before.OutstandingKopecks)
+            return WalkInPaymentState.Refused("walk_in_pay.cash_must_cover_all");
+
         // The desk marker (DEC-071/072): the conductor's word that money changed hands. It settles the order, and by
         // DEC-148 it never wakes a walk-in — only a provider's settlement does.
         try
@@ -210,6 +228,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         }
         catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
+            _logger.LogInformation("Walk-in cash for part {PartId} on slot {SlotId} refused: {Code}", partId, slotId, ex.Message);
             return WalkInPaymentState.Refused(ex.Message);
         }
 
@@ -287,7 +306,8 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
             .GetByOwnerAsync(detail.Owner.ToPayee(), cancellationToken).ConfigureAwait(false);
         var hasOnlineRail = connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider.IsOnline());
 
-        return new WalkInPaymentState(WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout);
+        return new WalkInPaymentState(
+            WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout, CashAvailable: !status.HasAttemptUnderThisRef);
     }
 
     private static async Task<bool> HoldsUsableMembershipAsync(IServiceProvider sp, TenantId tenant, PlatformActorId person, CancellationToken cancellationToken)

@@ -2669,7 +2669,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var (cut, pay) = ConductWithWalkIns(
             new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
             WalkInRow("Богдан Лисак", part));
-        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true);
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CashAvailable: true);
         pay.NextCheckout = new FlowOS.Web.Attendance.WalkInCheckout(
             new FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult(
                 FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.mbnk.biz/abc"),
@@ -2697,7 +2697,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var (cut, pay) = ConductWithWalkIns(
             new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
             WalkInRow("Богдан Лисак", part));
-        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: false);
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: false, CashAvailable: true);
 
         await OpenPaymentForAsync(cut, "Богдан Лисак");
 
@@ -2723,6 +2723,29 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Payment QR" && k.Enabled));
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Cash");
         Assert.Empty(cut.FindAll("input[name='wi-amount']"));
+    }
+
+    // The desk path records ONE settlement per order (#4671). Once anything is recorded — a partial cash payment, a
+    // settled attempt — «Готівкою» is not offered again and the step says the rest goes by QR. The control is the same
+    // state with nothing recorded, which offers cash.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Payment_CashIsOffered_OnlyWhileNothingIsRecorded(bool cashAvailable)
+    {
+        var part = Guid.NewGuid();
+        var (cut, pay) = ConductWithWalkIns(
+            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 25000 }),
+            WalkInRow("Богдан Лисак", part, requested: true));
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(
+            FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CashAvailable: cashAvailable);
+
+        await OpenPaymentForAsync(cut, "Богдан Лисак");
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Payment QR"));
+        Assert.Equal(cashAvailable, dock.Current!.Keys!.Any(k => k.Label == "Cash"));
+        Assert.Equal(!cashAvailable, cut.Markup.Contains("The rest can be paid by QR."));
     }
 
     [Fact]

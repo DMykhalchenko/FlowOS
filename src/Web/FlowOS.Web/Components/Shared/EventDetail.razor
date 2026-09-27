@@ -487,6 +487,10 @@
                                 {
                                     <p class="ev-step-hint">@Localizer["Detail.WalkInPay.NoRail"]</p>
                                 }
+                                else if (!payable.CashAvailable)
+                                {
+                                    <p class="ev-step-hint">@Localizer["Detail.WalkInPay.RestOnline"]</p>
+                                }
                                 break;
                         }
                         break;
@@ -1382,7 +1386,7 @@
                         if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, HasOnlineRail: true } rail)
                             keys.Add(new DockKey(Localizer["Detail.WalkInPay.Qr"].Value, "payment", EventCallback.Factory.Create(this, ShowWalkInQrAsync),
                                 DockKeyKind.Primary, Enabled: !_busy && (rail.CheckoutOpen || PayAmountKopecks is not null)));
-                        if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, CheckoutOpen: false })
+                        if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, CheckoutOpen: false, CashAvailable: true })
                             keys.Add(new DockKey(Localizer["Detail.WalkInPay.Cash"].Value, "receipt", EventCallback.Factory.Create(this, RecordWalkInCashAsync),
                                 Enabled: !_busy && PayAmountKopecks is not null));
                         break;
@@ -2132,7 +2136,11 @@
         "payment.checkout_still_open" => Localizer["Detail.WalkInPay.Error.StillOpen"],
         "payment.order_already_settled" => Localizer["Detail.WalkInPay.Settled"],
         "payment.provider_not_connected" => Localizer["Detail.WalkInPay.Error.NoRail"],
+        "walk_in_pay.cash_must_cover_all" => Localizer["Detail.WalkInPay.Error.CashMustCoverAll"],
         "act.not_conductor" => Localizer["Detail.PhoneAdd.Error.NotAllowed"],
+        // The provider's own refusals (the Pro gate, a demo or incomplete credential) already have sentences in the
+        // shared localizer — the checkout page says them the same way. Only a code nothing names falls to the generic line.
+        { } other when FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.TryLocalize(other, out var text) => text,
         _ => Localizer["Detail.WalkInPay.Error.Generic"],
     };
 

@@ -4507,4 +4507,10 @@
   <data name="Detail.WalkInPay.Error.Generic" xml:space="preserve">
     <value>Не вдалося — спробуйте ще раз.</value>
   </data>
+  <data name="Detail.WalkInPay.RestOnline" xml:space="preserve">
+    <value>Решту можна оплатити за QR.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.CashMustCoverAll" xml:space="preserve">
+    <value>Без онлайн-оплати готівкою записується вся сума.</value>
+  </data>
 </root>

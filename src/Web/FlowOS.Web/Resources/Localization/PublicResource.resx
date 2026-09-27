@@ -4504,4 +4504,10 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.WalkInPay.Error.Generic" xml:space="preserve">
     <value>That did not work — try again.</value>
   </data>
+  <data name="Detail.WalkInPay.RestOnline" xml:space="preserve">
+    <value>The rest can be paid by QR.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.CashMustCoverAll" xml:space="preserve">
+    <value>Without online payment, cash has to cover the whole amount.</value>
+  </data>
 </root>
