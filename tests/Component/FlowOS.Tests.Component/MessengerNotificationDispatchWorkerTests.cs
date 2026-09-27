@@ -15,6 +15,7 @@ using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Web.Notifications;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -69,8 +70,10 @@ public sealed class MessengerNotificationDispatchWorkerTests
             new FakeMessengerSender(sendResult),
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            NullLogger.Instance,
             CancellationToken.None);
 
         return (outcome, notification);
@@ -91,8 +94,10 @@ public sealed class MessengerNotificationDispatchWorkerTests
         Assert.Equal(DomainErrorCodes.Notification.RecipientNotResolved, notification.FailureCode);
     }
 
+    // #6412 — the person IS known; they simply have no active Messenger binding. Undeliverable, not
+    // Failed: nothing will ever retry it and nothing could.
     [Fact]
-    public async Task ProcessOneAsync_NoActiveBinding_MarksFailedNotResolved()
+    public async Task ProcessOneAsync_NoActiveBinding_MarksUndeliverable()
     {
         var client = MakeClient();
         var (outcome, notification) = await RunAsync(
@@ -100,12 +105,15 @@ public sealed class MessengerNotificationDispatchWorkerTests
             MessengerSendResult.Sent("ignored"));
 
         Assert.False(outcome);
-        Assert.Equal(DomainErrorCodes.Notification.RecipientNotResolved, notification.FailureCode);
+        Assert.Equal(NotificationDeliveryStatus.Undeliverable, notification.Status);
+        Assert.Equal(DomainErrorCodes.Notification.RecipientHasNoAddress, notification.FailureCode);
+        Assert.False(notification.WillRetry);
     }
 
     // A revoked binding is not a deliverable one, and FindAllForActorAsync does not filter by status.
+    // #6412 — same "no active binding" shape as above, so this is Undeliverable too.
     [Fact]
-    public async Task ProcessOneAsync_RevokedBinding_MarksFailedNotResolved()
+    public async Task ProcessOneAsync_RevokedBinding_MarksUndeliverable()
     {
         var client = MakeClient();
         var binding = MakeBinding(client.LinkedActorId!.Value, insideWindow: true);
@@ -116,7 +124,8 @@ public sealed class MessengerNotificationDispatchWorkerTests
             MessengerSendResult.Sent("ignored"));
 
         Assert.False(outcome);
-        Assert.Equal(DomainErrorCodes.Notification.RecipientNotResolved, notification.FailureCode);
+        Assert.Equal(NotificationDeliveryStatus.Undeliverable, notification.Status);
+        Assert.Equal(DomainErrorCodes.Notification.RecipientHasNoAddress, notification.FailureCode);
     }
 
     // AC2 — `actor:` is the form a teacher or host is addressed by; they hold no CRM client at all.
@@ -213,8 +222,10 @@ public sealed class MessengerNotificationDispatchWorkerTests
             sender,
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            NullLogger.Instance,
             CancellationToken.None);
 
         Assert.False(outcome);
@@ -245,8 +256,10 @@ public sealed class MessengerNotificationDispatchWorkerTests
             sender,
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            NullLogger.Instance,
             CancellationToken.None);
 
         Assert.True(outcome);
@@ -275,8 +288,10 @@ public sealed class MessengerNotificationDispatchWorkerTests
             sender,
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            NullLogger.Instance,
             CancellationToken.None);
 
         Assert.True(outcome);
@@ -436,8 +451,10 @@ public sealed class MessengerNotificationDispatchWorkerTests
             sender,
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            NullLogger.Instance,
             CancellationToken.None);
 
         Assert.Equal(Psid, sender.LastPsid);
@@ -476,8 +493,10 @@ public sealed class MessengerNotificationDispatchWorkerTests
                 new FakeMessengerSender(MessengerSendResult.Sent("never")),
                 new MarkNotificationSentHandler(notifications),
                 new MarkNotificationFailedHandler(notifications),
+                new MarkNotificationUndeliverableHandler(notifications),
                 new MarkMessengerPageDegradedHandler(pages),
                 new MarkMessengerPageHealthyHandler(pages),
+                NullLogger.Instance,
                 CancellationToken.None);
         }
 
@@ -509,8 +528,10 @@ public sealed class MessengerNotificationDispatchWorkerTests
             sender,
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            NullLogger.Instance,
             CancellationToken.None);
 
         Assert.True(outcome);

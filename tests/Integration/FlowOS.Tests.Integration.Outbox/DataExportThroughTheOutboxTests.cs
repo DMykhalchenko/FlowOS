@@ -183,6 +183,13 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         new FailDataExportPackageHandler(new DataExportPackageRepository(Platform())),
         NullLogger<DataExportPackageUndeliverableHandler>.Instance);
 
+    // #6412 — the sibling that reacts to NotificationUndeliverable rather than a final NotificationFailed.
+    private DataExportPackageUndeliverableViaNoAddressHandler UndeliverableViaNoAddress(INotificationRepository notifications) => new(
+        notifications,
+        new GetDataExportPackageByIdQueryHandler(new DataExportPackageRepository(Platform())),
+        new FailDataExportPackageHandler(new DataExportPackageRepository(Platform())),
+        NullLogger<DataExportPackageUndeliverableViaNoAddressHandler>.Instance);
+
     private CompletePrivacyRequestOnPackageDeliveryHandler Completion() => new(
         new ResolvePrivacyRequestHandler(
             new PrivacyRequestRepository(Platform()),
@@ -365,11 +372,37 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         await DrainAsync(Assembly(notifications));
 
         var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
-        email.MarkFailed("attempt-1", "recipient_has_no_email", DateTimeOffset.UtcNow, willRetry: false);
+        // #6412 — a genuine transport rejection (the mailbox exists, the server refused it), not the
+        // no-address case: that shape now raises NotificationUndeliverable instead, covered below.
+        email.MarkFailed("attempt-1", "notification.email_mailbox_rejected", DateTimeOffset.UtcNow, willRetry: false);
 
         await PublishAsync(email.DomainEvents.OfType<NotificationFailed>().Last());
 
         await DrainAsync(Undeliverable(notifications));
+
+        var package = (await PackageOfAsync(actor))!;
+        Assert.Equal(DataExportPackageStatus.Failed, package.Status);
+        Assert.Equal("privacy.export_notification_undeliverable", package.FailureReason);
+        Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
+    }
+
+    // #6412 — the no-address shape: the recipient had nowhere to send the link at all, which raises
+    // NotificationUndeliverable rather than NotificationFailed. The package must still fail exactly as
+    // it does for a genuine transport rejection above — the privacy request must not look completed
+    // when the link never had anywhere to go.
+    [Fact]
+    public async Task ANotificationWithNoAddressAtAll_FailsThePackage_ViaTheUndeliverableEvent()
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+        await DrainAsync(Assembly(notifications));
+
+        var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
+        email.MarkUndeliverable("attempt-1", "recipient_has_no_email", DateTimeOffset.UtcNow);
+
+        await PublishAsync(email.DomainEvents.OfType<NotificationUndeliverable>().Last());
+
+        await DrainAsync(UndeliverableViaNoAddress(notifications));
 
         var package = (await PackageOfAsync(actor))!;
         Assert.Equal(DataExportPackageStatus.Failed, package.Status);

@@ -70,4 +70,23 @@ public sealed class NotificationRepositoryGetDueForDeliveryTests
 
         Assert.Empty(due);
     }
+
+    // #6412 — an Undeliverable row is never retried: nothing about a missing address changes with
+    // time, so it must not come back due however generous the retry ceiling is.
+    [Fact]
+    public async Task Row_MarkedUndeliverable_IsNeverReturned()
+    {
+        using var db = CreateDb();
+        var repo = new NotificationRepository(db);
+        var notification = NotificationRequest.Create(
+            TenantId.New(), NotificationChannel.Telegram, "booking.confirmation",
+            "client:1", $"booking:{Guid.NewGuid()}:telegram", channelConfigured: true, duplicateRequest: false);
+        notification.MarkUndeliverable("attempt-1", "notification.recipient_has_no_address", DateTimeOffset.UtcNow);
+        db.Notifications.Add(notification);
+        await db.SaveChangesAsync();
+
+        var due = await repo.GetDueForDeliveryAsync(NotificationChannel.Telegram, maxRetryCount: 100, batchSize: 10, CancellationToken.None);
+
+        Assert.Empty(due);
+    }
 }

@@ -202,6 +202,31 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         return true;
     }
 
+    // #6412 — the recipient is known, but nothing at all reaches them on this channel: no address to
+    // send to, ever, not a transport that rejected one. Distinct from MarkFailed because there is no
+    // retry verdict to carry — WillRetry is unconditionally false and RetryCount does not move, since
+    // this is not a failed ATTEMPT, it is the absence of anywhere to attempt.
+    public bool MarkUndeliverable(string attemptKey, string reasonCode, DateTimeOffset occurredAtUtc)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(attemptKey);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
+
+        if (!_processedAttemptKeys.Add(attemptKey)) return false;
+        if (Status == NotificationDeliveryStatus.Sent) return false;
+
+        Status = NotificationDeliveryStatus.Undeliverable;
+        FailedAtUtc = occurredAtUtc;
+        FailureCode = reasonCode;
+        WillRetry = false;
+
+        // No further attempt is EVER coming — there is no address for one to reach (#3915's rule, the
+        // same conclusion MarkFailed reaches only when willRetry is false).
+        ForgetRecipientAddress();
+
+        AddDomainEvent(new NotificationUndeliverable(TenantId, Id, Channel, reasonCode, occurredAtUtc, attemptKey));
+        return true;
+    }
+
     /// <summary>
     /// Drops <see cref="NotificationParameterKeys.RecipientAddress"/> once delivery is over.
     /// </summary>

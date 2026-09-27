@@ -88,6 +88,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.DeliveryFailed] = "Не вдалося доставити сповіщення.",
         [DomainErrorCodes.Notification.NotFound] = "Сповіщення не знайдено.",
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Некоректний отримувач для цього каналу сповіщень.",
+        [DomainErrorCodes.Notification.RecipientHasNoAddress] = "У отримувача немає адреси для цього каналу сповіщень.",
 
         [DomainErrorCodes.Messenger.PageNotConnected] = "Сторінку Facebook або Instagram не підключено.",
         [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "Минуло понад 24 години з останнього повідомлення — Messenger не дозволяє надіслати це сповіщення.",
@@ -313,6 +314,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.DeliveryFailed] = "Failed to deliver the notification.",
         [DomainErrorCodes.Notification.NotFound] = "Notification not found.",
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Invalid recipient for this notification channel.",
+        [DomainErrorCodes.Notification.RecipientHasNoAddress] = "The recipient has no address on this notification channel.",
 
         [DomainErrorCodes.Messenger.PageNotConnected] = "No Facebook or Instagram Page is connected.",
         [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "More than 24 hours have passed since the last message — Messenger will not deliver this notification.",

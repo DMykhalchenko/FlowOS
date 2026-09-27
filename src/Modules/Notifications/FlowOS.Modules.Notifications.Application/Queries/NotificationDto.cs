@@ -50,6 +50,10 @@ public sealed record NotificationDto(
     // things of the reader: one is news, the other is nothing to act on yet.
     public bool DeliveryRetrying => Status == nameof(NotificationDeliveryStatus.Failed) && WillRetry;
 
+    // #6412 — distinct from DeliveryFailedForGood: the recipient has no address on this channel at
+    // all, an expected outcome rather than a transport that rejected the message.
+    public bool DeliveryUndeliverable => Status == nameof(NotificationDeliveryStatus.Undeliverable);
+
     public bool DeliveryConfirmed => Status == nameof(NotificationDeliveryStatus.Sent);
 
     public static NotificationDto From(NotificationRequest n) => new(

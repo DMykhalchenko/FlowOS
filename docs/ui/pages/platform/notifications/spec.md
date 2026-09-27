@@ -30,6 +30,12 @@ independently, so one section's outage never blanks the other (spec → *Require
    no message body anywhere on this page — every row is a count, never a subject (ADR-0022 §2: "not
    audited: queue lists that carry no personal data" — this section writes no operator-audit entry for
    the same reason `/platform/metrics`'s counts don't).
+   **A recipient with no address on the channel is not a delivery failure (#6412)** — a phone-only client
+   has nothing wrong for the platform team to fix, only a channel that was never applicable to them.
+   `NotificationRequest.MarkUndeliverable` records that as its own `Status == Undeliverable`, distinct
+   from `Failed`, so `PlatformAdminNotificationRepository.ListFailureGroupsAsync`'s `Status == Failed`
+   predicate excludes it without any change to this page — the count here now means what the section
+   title says, rather than including every phone-only booking alongside genuine transport errors.
 2. **SMS** — how many `PhoneVerificationCode` rows were issued in the same 30-day window, across every
    purpose (sign-in/registration, forgot-password, account-key change) and every phone. **Not tenant data**
    (`PhoneVerificationCode` is `IPlatformGlobal` — the subject is a phone, not a studio), so this is not a

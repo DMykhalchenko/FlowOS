@@ -523,6 +523,9 @@
   <data name="MyNotifications.Delivery.Retrying" xml:space="preserve">
     <value>{0} delivery failed — trying again</value>
   </data>
+  <data name="MyNotifications.Delivery.Undeliverable" xml:space="preserve">
+    <value>No {0} address on file</value>
+  </data>
   <data name="MyNotifications.Delivery.Pending" xml:space="preserve">
     <value>Sending via {0}…</value>
   </data>

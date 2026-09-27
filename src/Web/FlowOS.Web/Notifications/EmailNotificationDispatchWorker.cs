@@ -77,7 +77,7 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         {
             try
             {
-                if (await ProcessOneAsync(notification, sp, sender, cancellationToken).ConfigureAwait(false))
+                if (await ProcessOneAsync(notification, sp, sender, _logger, cancellationToken).ConfigureAwait(false))
                     sent++;
                 else
                     failed++;
@@ -100,6 +100,7 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         NotificationRequest notification,
         IServiceProvider sp,
         IEmailSender sender,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
@@ -107,16 +108,22 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
 
         var markSent = sp.GetRequiredService<MarkNotificationSentHandler>();
         var markFailed = sp.GetRequiredService<MarkNotificationFailedHandler>();
+        var markUndeliverable = sp.GetRequiredService<MarkNotificationUndeliverableHandler>();
 
         var address = await ResolveAddressAsync(notification, sp, cancellationToken).ConfigureAwait(false);
 
         if (address is null)
         {
-            // No address is PERMANENT for this recipient: retrying cannot conjure one. Say which, rather than
-            // failing silently — «RecipientNotResolved» with no reason is how #2570's Telegram bug hid.
-            await markFailed.HandleAsync(new MarkNotificationFailedCommand(
+            // #6412 — no address is an EXPECTED outcome for a phone-only client, not a delivery
+            // failure: nothing will ever retry it and nothing could. Undeliverable, not MarkFailed, so
+            // *Failed alerting stops firing on every phone-only booking.
+            //
+            // Logged here (flowos-ops#2097, section Also) so Loki answers "why" without a DB read.
+            logger.LogInformation(
+                "Email notification {NotificationId} is undeliverable: recipient_has_no_email", notification.Id);
+            await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
                 notification.Id, notification.TenantId, attemptKey,
-                "recipient_has_no_email", DateTimeOffset.UtcNow, WillRetry: false), cancellationToken)
+                "recipient_has_no_email", DateTimeOffset.UtcNow), cancellationToken)
                 .ConfigureAwait(false);
             return false;
         }
@@ -143,6 +150,9 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
                 return true;
             }
 
+            logger.LogInformation(
+                "Email notification {NotificationId} failed: smtp_transient (willRetry={WillRetry})",
+                notification.Id, willRetry);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
                 notification.Id, notification.TenantId, attemptKey,
                 "smtp_transient", DateTimeOffset.UtcNow, willRetry), cancellationToken)
@@ -153,6 +163,8 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         {
             // The sender throws only for PERMANENT failures (a malformed address, a mailbox the server
             // refuses). Retrying those is a loop that never ends.
+            logger.LogInformation(
+                "Email notification {NotificationId} failed: {FailureCode}", notification.Id, ex.Message);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
                 notification.Id, notification.TenantId, attemptKey,
                 ex.Message, DateTimeOffset.UtcNow, WillRetry: false), cancellationToken)

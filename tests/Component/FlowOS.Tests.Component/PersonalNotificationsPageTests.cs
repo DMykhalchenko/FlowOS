@@ -199,6 +199,57 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // #6412 — a phone-only client has no address on Email at all: an EXPECTED outcome, never a failure.
+    // The caption must say so without the word "delivered", and it must not merge with a Failed row.
+    [Fact]
+    public void AnUndeliverableNotification_ShowsNoAddressCaption_NeverPhrasedAsAFailure()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Undeliverable", DateTimeOffset.UtcNow, IsRead: false,
+                WillRetry: false, FailureCode: "recipient_has_no_email")
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("No Email address on file", cut.Markup);
+            Assert.DoesNotContain("Not delivered via", cut.Markup);
+            Assert.DoesNotContain("delivery failed", cut.Markup);
+        });
+    }
+
+    // The two states must render as SEPARATE lines even on the same card — "no address, never will be"
+    // and "failed, retrying" are different facts a reader must be able to tell apart (#6412).
+    [Fact]
+    public void UndeliverableAndFailedChannelsOnTheSameEvent_RenderAsSeparateLines()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.InApp.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Sent", DateTimeOffset.UtcNow, IsRead: false,
+                Deliveries:
+                [
+                    new NotificationDeliveryDto(NotificationChannel.Email.ToString(), "Undeliverable", WillRetry: false, FailureCode: "recipient_has_no_email"),
+                    new NotificationDeliveryDto(NotificationChannel.Messenger.ToString(), "Failed", WillRetry: false, FailureCode: "messenger.page_not_connected"),
+                ])
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            var lines = cut.FindAll(".mn-delivery").Select(e => e.TextContent.Trim()).ToList();
+            Assert.Equal(["Not delivered via Messenger", "No Email address on file"], lines);
+        });
+    }
+
     // #4771 — the page used to render @notification.RequestedAtUtc.ToLocalTime(), which in Blazor Server
     // answers in the SERVER's zone, not the studio's. Both stands run UTC, so every practitioner saw the
     // host container's clock — three hours behind for Kyiv. Assert against the SAME StudioTime the page

@@ -8,6 +8,7 @@ using FlowOS.Web.Localization;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Notifications.Letter;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -127,8 +128,10 @@ public sealed class DigestDispatchWorkerTests
         Assert.All(items, n => Assert.Equal(NotificationDeliveryStatus.Sent, n.Status));
     }
 
+    // #6412 — a phone-only group has no address at all: an EXPECTED outcome, not a delivery failure.
+    // Undeliverable, not MarkFailed — nothing will ever retry it and nothing could.
     [Fact]
-    public async Task NoResolvableAddress_MarksEveryItemFailedAndNotRetryable()
+    public async Task NoResolvableAddress_MarksEveryItemUndeliverable()
     {
         var tenant = TenantId.New();
         var items = new[] { Digest(tenant, "booking.confirmed") };
@@ -137,7 +140,7 @@ public sealed class DigestDispatchWorkerTests
 
         Assert.All(items, n =>
         {
-            Assert.Equal(NotificationDeliveryStatus.Failed, n.Status);
+            Assert.Equal(NotificationDeliveryStatus.Undeliverable, n.Status);
             Assert.False(n.WillRetry);
             Assert.Equal("recipient_has_no_email", n.FailureCode);
         });
@@ -152,6 +155,8 @@ public sealed class DigestDispatchWorkerTests
             items, address, sender, new FakeTemplates(), new FakeLocalizer(), new NoLetterComposer(),
             new MarkNotificationSentHandler(repository),
             new MarkNotificationFailedHandler(repository),
+            new MarkNotificationUndeliverableHandler(repository),
+            NullLogger.Instance,
             CancellationToken.None);
     }
 

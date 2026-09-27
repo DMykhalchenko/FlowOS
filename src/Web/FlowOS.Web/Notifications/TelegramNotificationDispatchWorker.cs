@@ -58,6 +58,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         var sender = scope.ServiceProvider.GetRequiredService<INotificationSender>();
         var markSent = scope.ServiceProvider.GetRequiredService<MarkNotificationSentHandler>();
         var markFailed = scope.ServiceProvider.GetRequiredService<MarkNotificationFailedHandler>();
+        var markUndeliverable = scope.ServiceProvider.GetRequiredService<MarkNotificationUndeliverableHandler>();
 
         var sentCount = 0;
         var failedCount = 0;
@@ -66,7 +67,8 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         {
             try
             {
-                var outcome = await ProcessOneAsync(notification, bindings, clients, sender, markSent, markFailed, cancellationToken);
+                var outcome = await ProcessOneAsync(
+                    notification, bindings, clients, sender, markSent, markFailed, markUndeliverable, _logger, cancellationToken);
                 if (outcome) sentCount++; else failedCount++;
             }
             catch (Exception ex)
@@ -94,6 +96,8 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         INotificationSender sender,
         MarkNotificationSentHandler markSent,
         MarkNotificationFailedHandler markFailed,
+        MarkNotificationUndeliverableHandler markUndeliverable,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
@@ -102,6 +106,12 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         var actor = await ResolveActorAsync(notification, clients, cancellationToken).ConfigureAwait(false);
         if (actor is null)
         {
+            // The reference itself could not be resolved to anyone — a data problem, not "no address",
+            // so this stays MarkFailed (#6412 only reclassifies the shape below, a known person with no
+            // bound channel address).
+            logger.LogInformation(
+                "Telegram notification {NotificationId} failed: {FailureCode}",
+                notification.Id, DomainErrorCodes.Notification.RecipientNotResolved);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
                 notification.Id, notification.TenantId, attemptKey,
                 DomainErrorCodes.Notification.RecipientNotResolved, DateTimeOffset.UtcNow, willRetryOnPermanentFailure),
@@ -115,9 +125,14 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
             notification.TenantId, actor.Value, bindings, cancellationToken);
         if (binding?.TelegramChatId is not { } chatId)
         {
-            await markFailed.HandleAsync(new MarkNotificationFailedCommand(
+            // #6412 — the person IS known; they simply have no Telegram address bound. Same shape as
+            // Email's "address is null": expected, never retried, never MarkFailed.
+            logger.LogInformation(
+                "Telegram notification {NotificationId} is undeliverable: {ReasonCode}",
+                notification.Id, DomainErrorCodes.Notification.RecipientHasNoAddress);
+            await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
                 notification.Id, notification.TenantId, attemptKey,
-                DomainErrorCodes.Notification.RecipientNotResolved, DateTimeOffset.UtcNow, willRetryOnPermanentFailure),
+                DomainErrorCodes.Notification.RecipientHasNoAddress, DateTimeOffset.UtcNow),
                 cancellationToken);
             return false;
         }
@@ -135,6 +150,9 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
             return true;
         }
 
+        logger.LogInformation(
+            "Telegram notification {NotificationId} failed: {FailureCode} (willRetry={WillRetry})",
+            notification.Id, DomainErrorCodes.Notification.DeliveryFailed, willRetryOnPermanentFailure);
         await markFailed.HandleAsync(new MarkNotificationFailedCommand(
             notification.Id, notification.TenantId, attemptKey,
             DomainErrorCodes.Notification.DeliveryFailed, DateTimeOffset.UtcNow, willRetryOnPermanentFailure),

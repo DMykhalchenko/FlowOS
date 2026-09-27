@@ -12,6 +12,7 @@ using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Web.Notifications;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -44,6 +45,8 @@ public sealed class TelegramNotificationDispatchWorkerTests
             new FakeSender(new TelegramSendResult(true, "ignored")),
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
+            NullLogger.Instance,
             CancellationToken.None);
 
         Assert.False(result);
@@ -51,8 +54,10 @@ public sealed class TelegramNotificationDispatchWorkerTests
         Assert.Equal(DomainErrorCodes.Notification.RecipientNotResolved, notification.FailureCode);
     }
 
+    // #6412 — the person IS known; they simply have no Telegram binding. Undeliverable, not Failed:
+    // nothing will ever retry it and nothing could.
     [Fact]
-    public async Task ProcessOneAsync_NoActiveBinding_MarksFailedNotResolved()
+    public async Task ProcessOneAsync_NoActiveBinding_MarksUndeliverable()
     {
         var client = MakeClient();
         var notification = MakeRequest($"client:{client.Id.Value}");
@@ -66,11 +71,14 @@ public sealed class TelegramNotificationDispatchWorkerTests
             new FakeSender(new TelegramSendResult(true, "ignored")),
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
+            NullLogger.Instance,
             CancellationToken.None);
 
         Assert.False(result);
-        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
-        Assert.Equal(DomainErrorCodes.Notification.RecipientNotResolved, notification.FailureCode);
+        Assert.Equal(NotificationDeliveryStatus.Undeliverable, notification.Status);
+        Assert.Equal(DomainErrorCodes.Notification.RecipientHasNoAddress, notification.FailureCode);
+        Assert.False(notification.WillRetry);
     }
 
     [Fact]
@@ -91,6 +99,8 @@ public sealed class TelegramNotificationDispatchWorkerTests
             new FakeSender(new TelegramSendResult(true, "provider-msg-1")),
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
+            NullLogger.Instance,
             CancellationToken.None);
 
         Assert.True(result);
@@ -116,6 +126,8 @@ public sealed class TelegramNotificationDispatchWorkerTests
             new FakeSender(new TelegramSendResult(false, null)),
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
+            NullLogger.Instance,
             CancellationToken.None);
 
         Assert.False(result);
