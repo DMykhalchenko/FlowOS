@@ -20,6 +20,8 @@
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Relationships
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IFollowClient Follow
@@ -28,6 +30,9 @@
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<PractitionerDetail> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Scheduling.IStudioInstructorClient StudioInstructors
 @implements IDisposable
@@ -80,19 +85,74 @@
             </div>
         </div>
 
-        @* #6337 — icon-only, beside the identity it expands: "there is more about this person" is one
-           fact, and a full-sentence row at the foot of the sheet gave it the weight of a section. It is
-           navigation, not an action, so the accessible name carries the words. Canon: spec.md →
-           "Link to full profile". *@
+        @* #6420 REVERSES #6337's icon-only ruling — a green text link, beside the identity it expands,
+           carries the same «there is more about this person» fact but as visible words rather than a
+           glyph alone (owner finding, 2026-09-27: the icon-only affordance went undiscovered). Canon:
+           spec.md → "Link to full profile". *@
         @if (!string.IsNullOrEmpty(Practitioner.Slug))
         {
-            <a class="prd-profile-link" href="@($"/p/{Practitioner.Slug}")"
-               aria-label="@Localizer["Feed.Practitioner.ViewProfile"]"
-               title="@Localizer["Feed.Practitioner.ViewProfile"]">
-                <FlowIcon Name="profile" Size="20" Decorative="true" />
+            <a class="prd-profile-link" href="@($"/p/{Practitioner.Slug}")">
+                @Localizer["Feed.Practitioner.ViewProfile"]
             </a>
         }
     </header>
+
+    @* #6420 — the studio's own relationship with this practitioner: the standing (same word as the
+       row's own marker), since when, and the classes they run at THIS studio. Read-only body content
+       per the family's allowance (DetailSheet/spec.md) — the dock keys live below, on the dock.
+       Canon: spec.md → "Relationship". Absent for the student viewer and for a practitioner with no
+       standing at all (the invitable case). *@
+    @if (IsStudio && Practitioner.CollaborationStatus is not null)
+    {
+        <section class="prd-relationship" aria-label="@Practitioner.StandingLabel">
+            <div class="prd-rel-row">
+                <span class="prd-rel-standing">@Practitioner.StandingLabel</span>
+                @if (Practitioner.CollaborationInvitedAt is { } invitedAt)
+                {
+                    <span class="prd-rel-since">@Localizer["Feed.Practitioner.SinceInvited", StudioTime.ToDisplay(invitedAt).ToString("d MMMM")]</span>
+                }
+            </div>
+
+            @if (Practitioner.StudioClasses.Count > 0)
+            {
+                <div class="prd-rows">
+                    @foreach (var c in VisibleStudioClasses)
+                    {
+                        var slot = c;
+                        <div class="prd-row">
+                            <span class="prd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
+                            <span class="prd-row-tx">
+                                <span class="prd-row-title">@slot.Title</span>
+                                <span class="prd-row-when">@StudioTime.ToDisplay(slot.StartUtc).ToString("dddd, d MMMM")</span>
+                            </span>
+                            <span class="prd-row-rt">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
+                        </div>
+                    }
+                </div>
+                @if (!_relClassesExpanded && Practitioner.StudioClasses.Count > ClassesInitialCap)
+                {
+                    <button type="button" class="prd-classes-more" @onclick="() => _relClassesExpanded = true">
+                        @Localizer["Feed.Practitioner.ShowMoreClasses", Practitioner.StudioClasses.Count - ClassesInitialCap]
+                    </button>
+                }
+            }
+
+            @* #6420 — Завершити follows BookingDetail's in-body reason shape (spec.md → "Relationship"):
+               pressing the Danger key reveals this picker in place, never a second sheet. Vocabulary
+               shared with the «Викладачі» roster page's own End flow (InstructorsPage), so "why a
+               collaboration ended" reads the same regardless of which surface ended it. *@
+            @if (_askingEnd)
+            {
+                <OptionPicker TValue="string"
+                              Label="@AdminLocalizer["Instructors.EndReasonLabel"]"
+                              Placeholder="@AdminLocalizer["Instructors.EndReasonPlaceholder"]"
+                              Name="end-collaboration-reason"
+                              Options="@_endReasonOptions"
+                              Value="@_endReasonCode"
+                              ValueChanged="@(v => { _endReasonCode = v; RefreshDock(); })" />
+            }
+        </section>
+    }
 
     @* #6316 — the content the hero alone cannot answer: who this person is beyond the identity line,
        and how to reach or follow their work. Canon: spec.md → "Content below the hero". Order: bio →
@@ -233,8 +293,11 @@
     // the sheet.
     [Parameter] public TenantId? StudioTenantId { get; set; }
 
-    // Raised after a successful invite so the cell can refresh the row's standing.
-    [Parameter] public EventCallback OnInvited { get; set; }
+    // Raised after a successful collaboration mutation (invite, withdraw, pause, resume, end) — #6420
+    // generalises this from the invite-only OnInvited, carrying the domain's own resulting state back
+    // so the cell updates the row's standing from the SAME source of truth this sheet used, never a
+    // guess. Closes the sheet on success, same as CollaborationRequestDetail's OnResolved.
+    [Parameter] public EventCallback<CollaborationDto> OnCollaborationChanged { get; set; }
 
     // #4953 — DEC-123 point 2's named-exception establisher: a teacher, browsing Discover in their
     // Teacher facet, may establish an edge by hand for a relationship formed outside any booking
@@ -272,6 +335,12 @@
     private IEnumerable<PractitionerClassDto> VisibleClasses =>
         _classesExpanded ? Practitioner.Classes : Practitioner.Classes.Take(ClassesInitialCap);
 
+    // #6420 — same cap-plus-expand shape, applied to the relationship region's studio-scoped subset
+    // (spec.md → "Relationship"), independent of the unscoped list's own expand state above.
+    private bool _relClassesExpanded;
+    private IEnumerable<PractitionerClassDto> VisibleStudioClasses =>
+        _relClassesExpanded ? Practitioner.StudioClasses : Practitioner.StudioClasses.Take(ClassesInitialCap);
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -280,6 +349,14 @@
     private bool _isMyStudent;
     private bool _busy;
     private string? _notice;
+
+    // #6420 — Завершити asks for a reason before it fires (BookingDetail's in-body shape, spec.md →
+    // "Relationship"), from the same vocabulary the «Викладачі» roster page's own End flow uses.
+    private bool _askingEnd;
+    private string? _endReasonCode;
+
+    private IReadOnlyList<PickerOption<string>> _endReasonOptions =>
+        [.. StudioCollaborationEndReasons.All.Select(code => new PickerOption<string>(code, AdminLocalizer[$"Instructors.EndReason.{code}"]))];
 
     // #4468 — unlinked (LinkedActorId == null) StudioInstructor placeholders on the inviting tenant's
     // roster, and the one the host designated (if any). Guid, not the row itself: OptionPicker's Options
@@ -313,6 +390,9 @@
         _selectedInstructorId = null;
         _unlinkedInstructors = [];
         _classesExpanded = false;
+        _relClassesExpanded = false;
+        _askingEnd = false;
+        _endReasonCode = null;
         BuildFace();
         await ResolveIdentityAsync();
         if (!IsStudio)
@@ -391,21 +471,57 @@
 
         if (IsStudio)
         {
-            // ASK THE DOMAIN, do not invent the key. InviteCollaborationHandler refuses a second invite
-            // while a live standing exists (practitioner.collaboration_already_exists, #2543) — so where
-            // the studio already asked, or already works with this person, the dock SAYS SO instead of
-            // offering a key that would be refused. A key that does nothing is the defect #2520 shipped.
-            if (Practitioner.AlreadyEngaged)
+            // #6420 — ASK THE DOMAIN, do not invent the key (DetailSheet/spec.md's PractitionerDetail
+            // row names the exact StudioCollaboration guard behind each branch below). The disabled
+            // standing label — a key that does nothing (#2520's shape) — is now offered ONLY for the
+            // one case no live key can safely cover: an Invited row the PRACTITIONER sent, which is
+            // the addressee's (not the studio's) to answer, and stays exclusive to «Запити» (DEC-129).
+            switch (Practitioner.CollaborationStatus)
             {
-                keys.Add(new DockKey(
-                    Localizer[$"Feed.Practitioner.Standing.{Practitioner.CollaborationStatus}"].Value,
-                    "check", default, DockKeyKind.Primary, Enabled: false));
-            }
-            else if (Practitioner.ProfileId is not null)
-            {
-                keys.Add(new DockKey(
-                    Localizer["Feed.Practitioner.Invite"].Value,
-                    "add", EventCallback.Factory.Create(this, InviteAsync), DockKeyKind.Primary, Enabled: !_busy));
+                case null:
+                    if (Practitioner.ProfileId is not null)
+                        keys.Add(new DockKey(
+                            Localizer["Feed.Practitioner.Invite"].Value,
+                            "add", EventCallback.Factory.Create(this, InviteAsync), DockKeyKind.Primary, Enabled: !_busy));
+                    break;
+
+                case nameof(CollaborationStatus.Invited):
+                    // Withdraw refuses a caller who is not the invite's own initiator
+                    // (studio_collaboration.not_the_initiator) — offered only when the STUDIO sent it.
+                    if (Practitioner.CollaborationInitiatedBy == CollaborationPartyRole.Practitioner)
+                        keys.Add(new DockKey(Practitioner.StandingLabel ?? "", "check", default, DockKeyKind.Primary, Enabled: false));
+                    else
+                        keys.Add(new DockKey(
+                            Localizer["Feed.Practitioner.Withdraw"].Value,
+                            "cancel", EventCallback.Factory.Create(this, WithdrawAsync), DockKeyKind.Primary, Enabled: !_busy));
+                    break;
+
+                case nameof(CollaborationStatus.Active):
+                    keys.Add(new DockKey(
+                        Localizer["Feed.Practitioner.Pause"].Value,
+                        "pause_circle", EventCallback.Factory.Create(this, PauseAsync), DockKeyKind.Primary, Enabled: !_busy));
+                    AddEndKey(keys);
+                    break;
+
+                case nameof(CollaborationStatus.Paused):
+                    // Resume refuses a caller who is not the one who paused it
+                    // (studio_collaboration.not_the_pausing_party, DEC-129 point 3) — offered only when
+                    // the STUDIO paused it (or a legacy row with no recorded pauser).
+                    if (Practitioner.CollaborationPausedBy != CollaborationPartyRole.Practitioner)
+                        keys.Add(new DockKey(
+                            Localizer["Feed.Practitioner.Resume"].Value,
+                            "refresh", EventCallback.Factory.Create(this, ResumeAsync), DockKeyKind.Primary, Enabled: !_busy));
+                    AddEndKey(keys);
+                    break;
+
+                default:
+                    // Declined/Withdrawn/Ended — InviteCollaborationHandler.IsLive excludes exactly
+                    // these three, so a fresh invite is accepted, not a duplicate.
+                    if (Practitioner.ProfileId is not null)
+                        keys.Add(new DockKey(
+                            Localizer["Feed.Practitioner.InviteAgain"].Value,
+                            "add", EventCallback.Factory.Create(this, InviteAsync), DockKeyKind.Primary, Enabled: !_busy));
+                    break;
             }
         }
         else if (_actor is not null)
@@ -432,6 +548,25 @@
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
+    // #5544 — the host's OWN identities, so the aggregate records each transition as the studio's and
+    // refuses a caller who holds neither side. Shared by every mutation below rather than resolved five
+    // times: the aggregate decides which party the caller is, and none of these callers may pre-empt it.
+    private async Task<CollaborationParty> ResolveActingPartyAsync() =>
+        AuthenticationStateTask is null
+            ? CollaborationParty.Caller(null, null)
+            : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
+
+    // #6420 — Завершити is offered on both Active and Paused (StudioCollaboration.End accepts either),
+    // and relabels itself to the family's confirm shape once a reason is chosen (BookingDetail's own
+    // in-body pattern) rather than opening a second sheet (law 1).
+    private void AddEndKey(List<DockKey> keys)
+    {
+        keys.Add(_askingEnd
+            ? new DockKey(Shared["Common.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmEndAsync), DockKeyKind.Danger,
+                          Enabled: !_busy && !string.IsNullOrWhiteSpace(_endReasonCode))
+            : new DockKey(Localizer["Feed.Practitioner.End"].Value, "cancel", EventCallback.Factory.Create(this, AskEndReason), DockKeyKind.Danger, Enabled: !_busy));
+    }
+
     private async Task InviteAsync()
     {
         if (StudioTenantId is not { } tenant || Practitioner.ProfileId is not { } profileId || _busy)
@@ -443,29 +578,177 @@
         try
         {
             var targetStudioInstructorId = Guid.TryParse(_selectedInstructorId, out var linkedId) ? linkedId : (Guid?)null;
-            // #5544 — the host's OWN identities, so the aggregate records this invite as the studio's and
-            // refuses a caller who holds neither side. The direction matters afterwards: the practitioner
-            // answers a studio's invitation, and only the studio may withdraw it.
-            var invitedBy = AuthenticationStateTask is null
-                ? CollaborationParty.Caller(null, null)
-                : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
-            await Collaborations.InviteAsync(
+            // #5544 — the direction matters afterwards: the practitioner answers a studio's invitation,
+            // and only the studio may withdraw it.
+            var invitedBy = await ResolveActingPartyAsync();
+            var updated = await Collaborations.InviteAsync(
                 tenant, new PlatformActorId(Practitioner.ActorId),
                 PractitionerProfileId.From(profileId), invitedBy, CancellationToken.None, targetStudioInstructorId);
-            await OnInvited.InvokeAsync();
+            _busy = false;
+            await OnCollaborationChanged.InvokeAsync(updated);
+            return;
         }
         catch (InvalidOperationException ex)
         {
             // A domain refusal is shown, not swallowed — the sheet stays open and says why (#2487/#2492:
             // a swallowed exception is a key that silently does nothing).
-            _notice = ex.Message;
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
         }
-        finally
+        catch (Exception ex)
         {
-            _busy = false;
-            RefreshDock();
-            StateHasChanged();
+            Logger.LogError(ex, "Inviting practitioner {ActorId} to collaborate failed", Practitioner.ActorId);
+            _notice = Shared["Common.UnexpectedError"];
         }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private async Task WithdrawAsync()
+    {
+        if (Practitioner.CollaborationId is not { } collaborationId || _busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var withdrawnBy = await ResolveActingPartyAsync();
+            var updated = await Collaborations.WithdrawAsync(
+                CollaborationId.From(collaborationId), withdrawnBy, CancellationToken.None);
+            _busy = false;
+            await OnCollaborationChanged.InvokeAsync(updated);
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Withdrawing collaboration {CollaborationId} failed", collaborationId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private async Task PauseAsync()
+    {
+        if (Practitioner.CollaborationId is not { } collaborationId || _busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var pausedBy = await ResolveActingPartyAsync();
+            var updated = await Collaborations.PauseAsync(
+                CollaborationId.From(collaborationId), pausedBy, CancellationToken.None);
+            _busy = false;
+            await OnCollaborationChanged.InvokeAsync(updated);
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Pausing collaboration {CollaborationId} failed", collaborationId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private async Task ResumeAsync()
+    {
+        if (Practitioner.CollaborationId is not { } collaborationId || _busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var resumedBy = await ResolveActingPartyAsync();
+            var updated = await Collaborations.ResumeAsync(
+                CollaborationId.From(collaborationId), resumedBy, CancellationToken.None);
+            _busy = false;
+            await OnCollaborationChanged.InvokeAsync(updated);
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Resuming collaboration {CollaborationId} failed", collaborationId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // Invoked from the DOCK — outside this component's event context — so the explicit StateHasChanged
+    // is what makes the reason picker appear at all (same reasoning as BookingDetail.AskReason, #2529).
+    private Task AskEndReason()
+    {
+        _askingEnd = true;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task ConfirmEndAsync()
+    {
+        if (Practitioner.CollaborationId is not { } collaborationId || _busy || string.IsNullOrWhiteSpace(_endReasonCode))
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var endedBy = await ResolveActingPartyAsync();
+            var updated = await Collaborations.EndAsync(
+                CollaborationId.From(collaborationId), _endReasonCode, endedBy, CancellationToken.None);
+            _busy = false;
+            await OnCollaborationChanged.InvokeAsync(updated);
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Ending collaboration {CollaborationId} failed", collaborationId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
     }
 
     private async Task EstablishAsync()

@@ -7,6 +7,7 @@ using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
@@ -118,11 +119,15 @@ internal sealed class PractitionerDiscoveryFeedSource
 
         // One read for the whole cell, not one per row: the studio's standing with every practitioner it
         // has ever engaged. A row with no entry has no standing — and that is exactly the invitable case.
-        var standing = new Dictionary<Guid, string>();
+        // #6420 — carries InitiatedBy/PausedBy/InvitedAt alongside Status: the dock's keys are gated on
+        // WHO initiated/paused, not only on the status word (DetailSheet/spec.md's PractitionerDetail row,
+        // "keys = the guards") — without these, a key could be offered that StudioCollaboration itself
+        // would refuse (the #2520 shape).
+        var standing = new Dictionary<Guid, StandingInfo>();
         if (studioTenantId is { } tenant)
         {
             foreach (var c in await collaborations.GetByTenantAsync(tenant, 0, int.MaxValue, cancellationToken).ConfigureAwait(false))
-                standing[c.PractitionerActorId.Value] = c.Status.ToString();
+                standing[c.PractitionerActorId.Value] = new StandingInfo(c.Id.Value, c.Status.ToString(), c.InitiatedBy, c.PausedBy, c.InvitedAt);
         }
 
         // #2681 — the row IS a person, so its face comes from the person, not from the practitioner
@@ -185,15 +190,30 @@ internal sealed class PractitionerDiscoveryFeedSource
         }
 
         var upcoming = new Dictionary<Guid, List<PractitionerClassDto>>();
+        // #6420 — the relationship region's "classes at this studio" needs a subset of the same
+        // classes, scoped to studioTenantId, kept separate from the unscoped Classes list rendered
+        // lower on the sheet (PractitionerDetail/spec.md → "Relationship"). Built in the same loop
+        // rather than a second pass, so the booked-count read (below) is not doubled.
+        var studioUpcoming = new Dictionary<Guid, List<PractitionerClassDto>>();
         foreach (var s in eligible.OrderBy(s => s.StartUtc))
         {
             var booked = await bookings
                 .CountConfirmedForSlotAsync(new TenantId(s.TenantId!.Value), new Modules.Booking.Domain.ValueObjects.SlotId(s.SlotId), cancellationToken)
                 .ConfigureAwait(false);
-            var list = upcoming.TryGetValue(s.InstructorActorId!.Value, out var existing) ? existing : upcoming[s.InstructorActorId!.Value] = [];
-            list.Add(new PractitionerClassDto(
+            var dto = new PractitionerClassDto(
                 s.SlotId, s.Title, s.StartUtc, s.EndUtc,
-                studioNames.GetValueOrDefault(s.TenantId.Value, ""), s.Capacity, booked));
+                studioNames.GetValueOrDefault(s.TenantId.Value, ""), s.Capacity, booked);
+
+            var list = upcoming.TryGetValue(s.InstructorActorId!.Value, out var existing) ? existing : upcoming[s.InstructorActorId!.Value] = [];
+            list.Add(dto);
+
+            if (studioTenantId is { } ownTenant && s.TenantId.Value == ownTenant.Value)
+            {
+                var studioList = studioUpcoming.TryGetValue(s.InstructorActorId!.Value, out var studioExisting)
+                    ? studioExisting
+                    : studioUpcoming[s.InstructorActorId!.Value] = [];
+                studioList.Add(dto);
+            }
         }
 
         return byActor.Values
@@ -228,6 +248,13 @@ internal sealed class PractitionerDiscoveryFeedSource
                         .ToList()
                     : (IReadOnlyList<PractitionerStudioDto>)[];
 
+                // #6420 — the row's own status marker (IEventFeedItem.StatusSuffix) and the detail
+                // sheet's relationship region both render this SAME localized word — resolved upstream,
+                // here, per that slot's own law, never inside the component.
+                var standingInfo = standing.GetValueOrDefault(p.ActorId);
+                var standingLabel = standingInfo is null ? null : _localizer[$"Feed.Practitioner.Standing.{standingInfo.Status}"].Value;
+                var studioClasses = studioUpcoming.TryGetValue(p.ActorId, out var sc) ? sc : (IReadOnlyList<PractitionerClassDto>)[];
+
                 return new PractitionerFeedItemDto(
                     p.ActorId,
                     p.DisplayName,
@@ -239,7 +266,7 @@ internal sealed class PractitionerDiscoveryFeedSource
                     p.CreatedAtUtc,
                     subLine,
                     ProfileId: p.Id,
-                    CollaborationStatus: standing.GetValueOrDefault(p.ActorId),
+                    CollaborationStatus: standingInfo?.Status,
                     ConductedClasses: conductedCount,
                     PracticeSinceYear: p.PracticeSinceYear,
                     Slug: p.Slug,
@@ -247,10 +274,26 @@ internal sealed class PractitionerDiscoveryFeedSource
                     SocialLinks: p.SocialLinks,
                     GalleryRefs: p.GalleryRefs,
                     DefaultGalleryRef: p.DefaultGalleryRef,
-                    Studios: studios);
+                    Studios: studios,
+                    CollaborationId: standingInfo?.CollaborationId,
+                    CollaborationInitiatedBy: standingInfo?.InitiatedBy ?? CollaborationPartyRole.Unknown,
+                    CollaborationPausedBy: standingInfo?.PausedBy ?? CollaborationPartyRole.Unknown,
+                    CollaborationInvitedAt: standingInfo?.InvitedAt,
+                    StandingLabel: standingLabel,
+                    StudioClasses: studioClasses);
             })
             .ToList();
     }
+
+    // #6420 — one round trip's worth of the studio's own standing with a practitioner, extracted from
+    // the aggregate into a plain record so nothing downstream holds a reference into the disposed scope's
+    // DbContext. See DetailSheet/spec.md's PractitionerDetail row for what each field gates.
+    private sealed record StandingInfo(
+        Guid CollaborationId,
+        string Status,
+        CollaborationPartyRole InitiatedBy,
+        CollaborationPartyRole PausedBy,
+        DateTimeOffset InvitedAt);
 }
 
 // A practitioner as a feed row. It implements IEventFeedItem because that is what FlowCard consumes,
@@ -289,12 +332,28 @@ public sealed record PractitionerFeedItemDto(
     IReadOnlyList<SocialLinkDto>? SocialLinks = null,
     IReadOnlyList<string>? GalleryRefs = null,
     string? DefaultGalleryRef = null,
-    IReadOnlyList<PractitionerStudioDto>? Studios = null) : IEventFeedItem
+    IReadOnlyList<PractitionerStudioDto>? Studios = null,
+    // #6420 — the studio's own standing, beyond the status word: the collaboration's id (Withdraw/
+    // Pause/Resume/End all act on it) and who initiated/paused it, which the family's "keys = the
+    // guards" law needs to gate Відкликати/Відновити correctly (StudioCollaboration.Withdraw/Resume
+    // refuse a caller who is not the initiator/pausing party). Unknown, not null, when there is no
+    // collaboration at all or the fact predates #5544 — matching the domain's own default. StandingLabel
+    // is the ONE localized word both the row's StatusSuffix and the detail's relationship region render.
+    Guid? CollaborationId = null,
+    CollaborationPartyRole CollaborationInitiatedBy = CollaborationPartyRole.Unknown,
+    CollaborationPartyRole CollaborationPausedBy = CollaborationPartyRole.Unknown,
+    DateTimeOffset? CollaborationInvitedAt = null,
+    string? StandingLabel = null,
+    // #6420 — this practitioner's upcoming classes AT THIS STUDIO ONLY, a subset of Classes (which is
+    // cross-studio, #6316) — the relationship region renders this, never the unscoped list. Empty on
+    // the student's Discover, which has no studio to scope to.
+    IReadOnlyList<PractitionerClassDto>? StudioClasses = null) : IEventFeedItem
 {
     // Records constructed with `[]`/null collection literals still need a non-null instance the view
     // can enumerate without a null-check at every call site — same posture as Classes/Disciplines above.
     public IReadOnlyList<string> GalleryRefs { get; init; } = GalleryRefs ?? [];
     public IReadOnlyList<PractitionerStudioDto> Studios { get; init; } = Studios ?? [];
+    public IReadOnlyList<PractitionerClassDto> StudioClasses { get; init; } = StudioClasses ?? [];
 
     public bool HasUpcoming => Classes.Count > 0;
 
@@ -345,6 +404,13 @@ public sealed record PractitionerFeedItemDto(
     int IEventFeedItem.CapacityTotal => HasUpcoming ? Classes[0].CapacityTotal : 0;
     int? IEventFeedItem.CapacityBooked => HasUpcoming ? Classes[0].CapacityBooked : null;
     Guid? IEventFeedItem.BookingId => null;
+
+    // #6420 — the row's status-axis slot (component-canon, FlowCard's fc-status-label, #6108): the
+    // studio's own standing with this practitioner, the one fact the host cell exists to surface.
+    // Absent (null) when there is no collaboration — including always, on the student's Discover,
+    // which never populates StandingLabel. The word itself is resolved upstream in
+    // PractitionerDiscoveryFeedSource, per this slot's own law — never here.
+    string? IEventFeedItem.StatusSuffix => StandingLabel;
 }
 
 // One of the practitioner's upcoming classes, carried on the row so the detail needs no query of its

@@ -2148,6 +2148,36 @@
   <data name="Feed.Practitioner.Standing.Paused" xml:space="preserve">
     <value>Призупинено</value>
   </data>
+  <data name="Feed.Practitioner.Standing.Declined" xml:space="preserve">
+    <value>Відхилено</value>
+  </data>
+  <data name="Feed.Practitioner.Standing.Withdrawn" xml:space="preserve">
+    <value>Відкликано</value>
+  </data>
+  <data name="Feed.Practitioner.Standing.Ended" xml:space="preserve">
+    <value>Завершено</value>
+  </data>
+  <data name="Feed.Practitioner.Withdraw" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="Feed.Practitioner.Pause" xml:space="preserve">
+    <value>Призупинити</value>
+  </data>
+  <data name="Feed.Practitioner.Resume" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="Feed.Practitioner.End" xml:space="preserve">
+    <value>Завершити</value>
+  </data>
+  <data name="Feed.Practitioner.InviteAgain" xml:space="preserve">
+    <value>Запросити знову</value>
+  </data>
+  <data name="Feed.Practitioner.SinceInvited" xml:space="preserve">
+    <value>Запрошено {0}</value>
+  </data>
+  <data name="Feed.Practitioner.ClassesAtThisStudio" xml:space="preserve">
+    <value>Заняття в цій студії</value>
+  </data>
   <data name="Feed.Practitioner.LinkInstructor.Label" xml:space="preserve">
     <value>Це хтось із вашого розкладу?</value>
   </data>
