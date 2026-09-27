@@ -33,6 +33,7 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
 
 - A web app manifest declares name/short_name, start_url (workspace), scope, display `standalone`, theme/background colors from the washi tokens (`design-policy.md`), and orientation `any`.
 - Manifest is served same-origin (CSP-compatible); no externally-hosted manifest assets.
+- Because orientation is `any`, the shell must survive rotation both ways (#6391): the viewport meta declares `viewport-fit=cover`, `html` pins `text-size-adjust: 100%` so WebKit does not inflate text in landscape, and `body` / `.flow-shell` pad `env(safe-area-inset-left|right)` so landscape content clears the notch. Held by `IosRotationShellGuardTests`; the rotation itself is verified on a device.
 
 ## Icon Requirements
 

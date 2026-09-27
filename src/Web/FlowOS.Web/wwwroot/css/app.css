@@ -132,6 +132,20 @@ html, body {
     font-family: var(--sans);
 }
 
+/* #6391 — iOS WebKit inflates text on a landscape rotation unless told not to, and does not reliably
+   deflate it on rotating back; 100% (not `none`) keeps user-initiated zoom working. */
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* #6391 — with viewport-fit=cover the notch sits on a SIDE in landscape; nothing else pads
+   left/right. body covers the flowing pages (landing, sign-in); .flow-shell is position:fixed and
+   ignores body padding, so it pays its own below. */
+body {
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+
 /* `rem` resolves against HTML's font-size, so --text-base (a body-text token, 14px) must land on
    body only — putting it on html as well silently rescaled every rem-sized value app-wide to 87.5%
    of its declared px, including canon's 44px touch targets (measured live at 38.5px, #3755). */
@@ -542,6 +556,7 @@ a {
     inset: 0;
     overflow: hidden;
     grid-template-columns: minmax(0, 1fr);
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
 /* Brand link in header */

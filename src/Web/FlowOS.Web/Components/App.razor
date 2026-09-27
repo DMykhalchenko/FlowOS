@@ -9,8 +9,11 @@
     @* interactive-widget=resizes-content (#2803): when the on-screen keyboard opens, the browser
        shrinks the layout viewport instead of overlaying it, so `position:fixed; bottom:0` docks
        (FlowDock — where Save lives) stay above the keyboard rather than behind it. Graceful fallback:
-       browsers without support (older iOS Safari) ignore the token and behave as before. *@
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+       browsers without support (older iOS Safari) ignore the token and behave as before.
+       viewport-fit=cover (#6391): without it every env(safe-area-inset-*) evaluates to 0 and iOS
+       letterboxes the page itself, which the docks' `max(env(...) - 10px, 8px)` offsets were never
+       written for. The side insets it exposes in landscape are paid in app.css (html/body, .flow-shell). *@
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <base href="/" />
     <link rel="icon" href="favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=@FlowOS.Web.AssetVersion.Current" />
