@@ -4,8 +4,9 @@
      to the viewport edges, sliding up under the dock (the dock stays the topmost, interactive layer —
      same z-band law as FlowMasterDetail's sheet). Wide (>=880px): a floating window above the dock in
      the dock's own language — --paper plane, --r-xl all round, a --line-1 edge, no shadow
-     (TRC-UI-LIGHTNESS-001), sized to the grid. Both close by ✕ (top-right), by the dock's lit
-     «Закрити» key, by a tap on the dimmed page, by Escape, and by a downward swipe.
+     (TRC-UI-LIGHTNESS-001), sized to the grid. Both close by the dock's lit «Закрити» key, by a tap on
+     the dimmed page, by Escape, and by a downward swipe. No ✕ on the sheet (#6392): it repeated the lit
+     dock key directly below it. Focus lands on the sheet itself on open.
      Tiles: the dock's key language (owner 2026-09-27) — --dock plane at rest, --key-press layered on
      press/focus-visible with the icon sinking 1.5px (replaces #6107's ring-only rest); one NEW state: the tile of the page under the sheet is CURRENT
      (--take ring + --take icon/label + aria-current), the reopened-sheet half of #6107 (owner 2026-09-26).
@@ -52,11 +53,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 @media (min-width:600px){ .sheet{--cols:6} }
 /* the grab handle — the visible half of «смахиванием» */
 .grab{display:block;width:36px;height:4px;border-radius:2px;background:var(--sumi-4);margin:0 auto 4px;opacity:.6}
-.sh-close{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--sumi-2);border-radius:50%;cursor:pointer}
-.sh-close svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
-@media (hover:hover){ .sh-close:hover{color:var(--sumi);background:var(--key-hover)} }
-.sh-close:focus-visible{outline:2px solid var(--take);outline-offset:2px}
-.sh-body{display:flex;flex-direction:column;gap:28px;padding-top:40px}
+.sh-body{display:flex;flex-direction:column;gap:28px;padding-top:16px}
 @keyframes sh-in{from{transform:translateY(100%)}to{transform:translateY(0)}}
 
 /* WIDE — a floating window above the dock, in the dock's language. */
@@ -74,6 +71,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   .scrim{background:rgba(0,0,0,.14)}
 }
 @keyframes sh-pop{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+.sheet:focus{outline:none}
 @media (prefers-reduced-motion:reduce){ .sheet{animation:none} }
 
 /* Fixed 74px track (label field, 20px wider than the tile) rather than a stretched
@@ -162,14 +160,13 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 </p>
   <h1 id="underTitle">Календар</h1>
   <div class="ln" style="width:80%"></div><div class="ln" style="width:60%"></div><div class="ln" style="width:72%"></div>
-  <p class="note"><b>«Меню» піднімає шторку над будь-якою сторінкою й нікуди не веде.</b> Тайл веде на сторінку й закриває шторку. Закриття: ✕, лита клавіша «Закрити» в доці, тап по затемненню, Escape, свайп донизу. Тайл сторінки під шторкою — поточний (#6107).</p>
+  <p class="note"><b>«Меню» піднімає шторку над будь-якою сторінкою й нікуди не веде.</b> Тайл веде на сторінку й закриває шторку. Закриття: лита клавіша «Закрити» в доці, тап по затемненню, Escape, свайп донизу. Тайл сторінки під шторкою — поточний (#6107).</p>
   <div class="rowcount" id="rowcount"></div>
 </div>
 
 <div class="scrim" id="scrim" hidden onclick="setOpen(false)"></div>
-<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Меню" hidden>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Меню" tabindex="-1" hidden>
   <span class="grab" aria-hidden="true"></span>
-  <button class="sh-close" type="button" aria-label="Закрити" onclick="setOpen(false)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="sh-body">
     <div class="grid" id="grid"></div>
   </div>
@@ -282,7 +279,8 @@ let open=false;
 function setOpen(v){open=v;
   document.getElementById('sheet').hidden=!v;document.getElementById('scrim').hidden=!v;
   const k=document.getElementById('kMenu');k.classList.toggle('is-on',v);k.setAttribute('aria-expanded',v);
-  k.innerHTML=v?X_SVG+'Закрити':GRID_SVG+'Меню';markCurrent();}
+  k.innerHTML=v?X_SVG+'Закрити':GRID_SVG+'Меню';markCurrent();
+  if(v)document.getElementById('sheet').focus();}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&open)setOpen(false);});
 // swipe down on the sheet closes it (only when its own scroll is at the top)
 (()=>{const sh=document.getElementById('sheet');let y0=null;
