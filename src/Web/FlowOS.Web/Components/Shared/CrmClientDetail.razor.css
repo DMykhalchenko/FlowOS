@@ -96,7 +96,8 @@
 /* FlowPlate action bar */
 .cc-plate-wrap {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
     padding: var(--space-4) var(--space-4) var(--space-3);
     border-bottom: 1px solid var(--line);
 }
@@ -133,6 +134,39 @@
 
 .cc-ak-prim {
     color: var(--take-ink);
+}
+
+/* #6433 — labels never wrap: three keys at the 340px cap leave ~113px each. */
+.cc-ak span { white-space: nowrap; }
+.cc-ak-lbl { display: inline-flex; align-items: center; gap: 2px; }
+.cc-chev { display: inline-flex; color: var(--sumi-3); }
+
+/* The open group's key reads pressed. */
+.cc-ak-open,
+.cc-ak-open .cc-chev { background: var(--take-lo); color: var(--take-ink); }
+
+/* The disclosed sub-row: same key geometry, one step sunken, directly under the plate — inline in the
+   sheet body, never a sheet over it (component-canon §6b). */
+.cc-sub {
+    display: flex;
+    width: 100%;
+    max-width: 340px;
+    margin-top: 6px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.cc-sub .cc-ak { position: relative; font-weight: 500; padding: 10px 8px; border-radius: 0; }
+/* A static hairline slit between sub-row keys (FlowPlate's separator language), not a per-key border. */
+.cc-sub .cc-ak + .cc-ak::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 1px;
+    background: var(--line-1);
 }
 
 /* Trust disclaimer */

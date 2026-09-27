@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* CrmClientCard detail panel — M2c (#1631).
-   Shows: hero + stats + FlowPlate (Написати·Абонемент·Записати·Оплата) +
+   Shows: hero + stats + FlowPlate (Написати · Записати ▸ · Оплата ▸, #6433) +
    Абонемент + Активність + Контакт + Нотатка sections + trust disclaimer.
    Trust is NEVER shown (invariant: довіра never exposed on client card). *@
 @using FlowOS.Web.CRM
@@ -41,11 +41,13 @@
         </div>
     </div>
 
-    @* FlowPlate — quick actions (Написати · Абонемент · Записати · Оплата) *@
+    @* FlowPlate — quick actions grouped by intent (#6433, owner ruling 2026-09-27): Написати · Записати ▸
+       Заняття/Навчання · Оплата ▸ Внести/Абонемент/Чек. Five equal keys overflowed the 340px plate; a group
+       discloses its sub-row INLINE below the plate — never a sheet over this detail sheet (component-canon
+       §6b). One group open at a time; a group with one wired action acts directly; with none it is absent.
+       Every key renders only when the host wired its handler — never a dead button (#2067). *@
     <div class="cc-plate-wrap">
         <FlowPlate Class="cc-plate" Role="toolbar" AriaLabel="@Localizer["ClientCard.PlateAria"]">
-            @* Render an action only when the host wired its handler — never a dead button (#2067).
-               Message/Book/Payment light up once their flows (notifications/booking/payments) exist. *@
             @if (OnMessageClick.HasDelegate)
             {
                 <button class="cc-ak cc-ak-prim" @onclick="@(async () => await OnMessageClick.InvokeAsync())">
@@ -53,37 +55,21 @@
                     <span>@Localizer["ClientCard.ActionMessage"]</span>
                 </button>
             }
-            @if (OnMembershipClick.HasDelegate)
-            {
-                <button class="cc-ak" @onclick="@(async () => await OnMembershipClick.InvokeAsync())">
-                    <FlowIcon Name="membership" Size="19" />
-                    <span>@Localizer["ClientCard.ActionMembership"]</span>
-                </button>
-            }
-            @if (OnBookClick.HasDelegate)
-            {
-                <button class="cc-ak" @onclick="@(async () => await OnBookClick.InvokeAsync())">
-                    <FlowIcon Name="schedule" Size="19" />
-                    <span>@Localizer["ClientCard.ActionBook"]</span>
-                </button>
-            }
-            @if (OnPaymentClick.HasDelegate)
-            {
-                <button class="cc-ak" @onclick="@(async () => await OnPaymentClick.InvokeAsync())">
-                    <FlowIcon Name="payment" Size="19" />
-                    <span>@Localizer["ClientCard.ActionPayment"]</span>
-                </button>
-            }
-            @* #5245 — EnrolSheet's own entry point; unlike the four above, this one has no other trigger
-               at all (no «Навчання» create «+»), so the client is always locked when it opens. *@
-            @if (OnEnrolClick.HasDelegate)
-            {
-                <button class="cc-ak" @onclick="@(async () => await OnEnrolClick.InvokeAsync())">
-                    <FlowIcon Name="content" Size="19" />
-                    <span>@Localizer["ClientCard.ActionEnrol"]</span>
-                </button>
-            }
+            @GroupKey(PlateGroup.Book, "schedule", "ClientCard.ActionBook", BookActions)
+            @GroupKey(PlateGroup.Pay, "payment", "ClientCard.ActionPayment", PayActions)
         </FlowPlate>
+        @if (_openGroup is { } open && ActionsOf(open) is { Count: > 1 } subActions)
+        {
+            <div class="cc-sub" role="group" id="cc-sub" aria-label="@Localizer[open == PlateGroup.Book ? "ClientCard.ActionBook" : "ClientCard.ActionPayment"]">
+                @foreach (var action in subActions)
+                {
+                    <button class="cc-ak" @onclick="@(async () => await action.Callback.InvokeAsync())">
+                        <FlowIcon Name="@action.Icon" Size="19" />
+                        <span>@Localizer[action.LabelKey]</span>
+                    </button>
+                }
+            </div>
+        }
     </div>
 
     @* Абонемент section *@
@@ -247,6 +233,9 @@
     // above: the caller already knows which client this card is, so EnrolSheet opens with that client
     // already locked rather than asking the picker's question again.
     [Parameter] public EventCallback OnEnrolClick { get; set; }
+    // #6433 — «Оплата» ▸ «Чек»: an online checkout for this client. The host wires it only when the studio
+    // has a Connected online rail (IsOnline()), so an unwired callback IS the "no rail" state here.
+    [Parameter] public EventCallback OnCheckoutClick { get; set; }
     [Parameter] public Func<string?, Task<string?>>? SaveNote { get; set; }
 
     private string _initial = "?";
@@ -284,9 +273,58 @@
         _           => status
     };
 
+    private enum PlateGroup { Book, Pay }
+
+    private sealed record PlateAction(EventCallback Callback, string Icon, string LabelKey);
+
+    private PlateGroup? _openGroup;
+    private Guid? _plateClientId;
+
+    private List<PlateAction> BookActions => Wired(
+        new(OnBookClick, "calendar", "ClientCard.ActionClass"),
+        new(OnEnrolClick, "content", "ClientCard.ActionEnrol"));
+
+    private List<PlateAction> PayActions => Wired(
+        new(OnPaymentClick, "check", "ClientCard.ActionRecordPayment"),
+        new(OnMembershipClick, "membership", "ClientCard.ActionMembership"),
+        new(OnCheckoutClick, "receipt", "ClientCard.ActionCheckout"));
+
+    private static List<PlateAction> Wired(params PlateAction[] actions) =>
+        actions.Where(a => a.Callback.HasDelegate).ToList();
+
+    private List<PlateAction> ActionsOf(PlateGroup group) => group == PlateGroup.Book ? BookActions : PayActions;
+
+    private RenderFragment GroupKey(PlateGroup group, string icon, string labelKey, List<PlateAction> actions) => __builder =>
+    {
+        if (actions.Count == 0)
+        {
+            return;
+        }
+        if (actions.Count == 1)
+        {
+            var only = actions[0];
+            <button class="cc-ak" @onclick="@(async () => await only.Callback.InvokeAsync())">
+                <FlowIcon Name="@icon" Size="19" />
+                <span>@Localizer[labelKey]</span>
+            </button>
+            return;
+        }
+        var isOpen = _openGroup == group;
+        <button class="cc-ak cc-ak-group @(isOpen ? "cc-ak-open" : null)" aria-expanded="@(isOpen ? "true" : "false")"
+                aria-controls="cc-sub" @onclick="@(() => _openGroup = isOpen ? null : group)">
+            <FlowIcon Name="@icon" Size="19" />
+            <span class="cc-ak-lbl">@Localizer[labelKey]<span class="cc-chev" aria-hidden="true"><FlowIcon Name="@(isOpen ? "chevron-up" : "chevron-down")" Size="12" Decorative="true" /></span></span>
+        </button>
+    };
+
     protected override void OnParametersSet()
     {
         if (Card is null) return;
+        if (_plateClientId != Card.Id)
+        {
+            _plateClientId = Card.Id;
+            _openGroup = null;
+        }
         var name = $"{Card.FirstName} {Card.LastName}".Trim();
         _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
         _editingNote = false;

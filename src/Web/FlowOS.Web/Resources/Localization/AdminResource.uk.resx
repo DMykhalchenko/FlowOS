@@ -361,8 +361,17 @@
   <data name="ClientCard.ActionPayment" xml:space="preserve">
     <value>Оплата</value>
   </data>
+  <data name="ClientCard.ActionClass" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="ClientCard.ActionRecordPayment" xml:space="preserve">
+    <value>Внести</value>
+  </data>
+  <data name="ClientCard.ActionCheckout" xml:space="preserve">
+    <value>Чек</value>
+  </data>
   <data name="ClientCard.ActionEnrol" xml:space="preserve">
-    <value>На навчання</value>
+    <value>Навчання</value>
   </data>
   <data name="EnrolSheet.Title" xml:space="preserve">
     <value>Записати на план навчання</value>

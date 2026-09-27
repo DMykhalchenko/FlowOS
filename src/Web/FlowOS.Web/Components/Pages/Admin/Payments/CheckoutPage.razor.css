@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #6433 — the locked client, same shape as CreateBookingPage's (.cb-client-locked). */
+.co-client-locked {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 18px 0 12px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.co-client-locked-label {
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+.co-client-locked-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi);
+}

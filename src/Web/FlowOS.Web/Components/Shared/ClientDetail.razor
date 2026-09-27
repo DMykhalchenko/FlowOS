@@ -41,6 +41,7 @@
                          OnBookClick="@OnBookClick"
                          OnPaymentClick="@OnPaymentClick"
                          OnEnrolClick="@OnEnrolClick"
+                         OnCheckoutClick="@OnCheckoutClick"
                          SaveNote="@SaveNoteAsync" />
 
         @if (!string.IsNullOrWhiteSpace(_inviteLink))
@@ -96,6 +97,8 @@
     // #5245 — forwarded to CrmClientDetail's «Записати на шлях» action, same reasoning as OnPaymentClick
     // above.
     [Parameter] public EventCallback OnEnrolClick { get; set; }
+    // #6433 — forwarded to CrmClientDetail's «Оплата» ▸ «Чек»; wired by the host only with an online rail.
+    [Parameter] public EventCallback OnCheckoutClick { get; set; }
 
     private ClientCardModel? _card;
     private bool _loading = true;
