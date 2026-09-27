@@ -1,4 +1,7 @@
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Scheduling;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -67,4 +70,25 @@ public sealed class FeedDisplayPolicyTests
         Assert.False(FeedDisplayPolicy.ShowsSkeleton(FeedState.Loaded, skeletonArmed: true, itemCount: 0));
         Assert.False(FeedDisplayPolicy.ShowsSkeleton(FeedState.Error, skeletonArmed: true, itemCount: 0));
     }
+
+    // #6388 — the period-narrowed line sits at the list's «зараз» end. Cells render later-first, so under a
+    // forward period (rows ahead of «зараз») the nearest row is the LAST one and the line goes to the bottom…
+    [Fact]
+    public void PeriodLine_UnderAForwardPeriod_OnALaterFirstList_SitsAtTheEnd()
+    {
+        var now = DateTimeOffset.UtcNow;
+        Assert.True(FeedDisplayPolicy.PeriodLineAtEnd([Row(now.AddDays(5)), Row(now.AddDays(2)), Row(now.AddHours(3))], now));
+    }
+
+    // …and under a backward period (rows behind «зараз», e.g. «Клієнти») the nearest row is the FIRST one,
+    // so the same rule puts it at the top. The two cases are each other's control.
+    [Fact]
+    public void PeriodLine_UnderABackwardPeriod_OnALaterFirstList_SitsAtTheStart()
+    {
+        var now = DateTimeOffset.UtcNow;
+        Assert.False(FeedDisplayPolicy.PeriodLineAtEnd([Row(now.AddHours(-3)), Row(now.AddDays(-2)), Row(now.AddDays(-5))], now));
+    }
+
+    private static SlotFeedItem Row(DateTimeOffset at) =>
+        new(new ScheduleSlotDto(Guid.NewGuid(), "Клас", at, at.AddHours(1), 10, "BookingOpen", InstructorActorId: null, InstructorDisplayName: ""), "BookingOpen");
 }

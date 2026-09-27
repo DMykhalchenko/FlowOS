@@ -1780,7 +1780,7 @@
     <value>Черга</value>
   </data>
   <data name="Feed.ViewBookingsAll" xml:space="preserve">
-    <value>Усі</value>
+    <value>Записи</value>
   </data>
   <data name="Feed.ViewBookingsQueue" xml:space="preserve">
     <value>Черга</value>

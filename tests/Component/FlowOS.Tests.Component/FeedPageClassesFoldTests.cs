@@ -43,7 +43,7 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", cut.Markup));
         Assert.DoesNotContain("Відкритий клас", cut.Markup);
         var views = cut.FindAll(".ftb-views .seg-item");
-        Assert.Equal(["Open", "Drafts", "All"], views.Select(e => e.TextContent.Trim()));
+        Assert.Equal(["Open", "Drafts", "All classes"], views.Select(e => e.TextContent.Trim()));
         Assert.Equal("true", views[1].GetAttribute("aria-checked"));
         // The old cell's create triggers survive the fold.
         Assert.Contains("/admin/schedule/new", cut.Markup);
@@ -76,6 +76,68 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
         var uri = Services.GetRequiredService<NavigationManager>().Uri;
         Assert.Contains($"group={FeedGroupPolicy.ScheduleId}", uri);
         Assert.Contains($"view={FeedGroupPolicy.ViewAll}", uri);
+    }
+
+    // #6382 C (owner ruling; page-canon §6 → *A narrowing names itself*) — on a sub-view cell the period
+    // hides behind the key, so a narrowed period that still leaves rows is named by a line at the list's «зараз» end,
+    // and its «Усе» restores the whole cell.
+    [Fact]
+    public async Task NarrowedPeriod_OnASubViewCell_IsNamedAtTheZarazEnd_WhoseAllRestoresIt()
+    {
+        var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewAll}");
+        cut.WaitForAssertion(() => Assert.Contains("Скасований клас", cut.Markup));
+        Assert.Empty(cut.FindAll(".fd-period-line"));
+
+        await cut.InvokeAsync(() => cut.Find(".ftb-period-key").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".ftb-period .seg-item")[1].Click()); // «Тиждень»
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Скасований клас", cut.Markup));
+        var line = cut.Find(".fd-period-line");
+        Assert.Equal("Period: Week · All", line.TextContent.Trim());
+        Assert.Equal("Week", line.QuerySelector("b")!.TextContent);
+        Assert.Contains("is-narrowed", cut.Find(".ftb-period-key").ClassName);
+        // Later classes first here, so «зараз» is at the bottom: the line is the list's LAST child, right after
+        // the rows where the feed lands (#6388), sharing the list box without being one of its rows.
+        Assert.Null(line.Closest("[role=listitem]"));
+        Assert.Equal("fd-period-line", cut.Find("[role=list]").LastElementChild!.ClassName);
+
+        await cut.InvokeAsync(() => cut.Find(".fd-period-line-action").Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("Скасований клас", cut.Markup));
+        Assert.Empty(cut.FindAll(".fd-period-line"));
+        Assert.DoesNotContain("is-narrowed", cut.Find(".ftb-period-key").ClassName);
+    }
+
+    // A period that empties the list says so through period-filtered-empty instead — one statement, not two.
+    [Fact]
+    public async Task NarrowedPeriod_ThatEmptiesTheList_ShowsPeriodFilteredEmpty_AndNoLine()
+    {
+        var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewAll}");
+        cut.WaitForAssertion(() => Assert.Contains("Скасований клас", cut.Markup));
+
+        await cut.InvokeAsync(() => cut.Find(".ftb-period-key").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".ftb-period .seg-item")[0].Click()); // «Сьогодні»
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-empty-msg")));
+        Assert.Empty(cut.FindAll(".fd-period-line"));
+    }
+
+    // Under a header search the period does not apply (the search reads the whole window), so nothing names
+    // it — the same persisted «Тиждень» without the query is the control that shows the line does render.
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("клас", false)]
+    public void PersistedNarrowedPeriod_IsNamed_OnlyWhileNotSearching(string? query, bool expected)
+    {
+        var prefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
+        prefs.Setup<string>("getPeriod").SetResult(nameof(FeedPeriod.Week));
+        prefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
+        var q = query is null ? "" : $"&q={Uri.EscapeDataString(query)}";
+
+        var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewAll}{q}");
+
+        cut.WaitForAssertion(() => Assert.Contains("Відкритий клас", cut.Markup));
+        Assert.Equal(expected, cut.FindAll(".fd-period-line").Count == 1);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string role, string url)
