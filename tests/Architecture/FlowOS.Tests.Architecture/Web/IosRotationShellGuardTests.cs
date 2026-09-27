@@ -48,7 +48,7 @@ public sealed class IosRotationShellGuardTests
     }
 
     private static string RuleBody(string css, string selector) =>
-        Assert.Single(RuleBodies(css, selector).Where(b => b.Contains("text-size-adjust")));
+        Assert.Single(RuleBodies(css, selector), b => b.Contains("text-size-adjust"));
 
     // Rules whose selector is exactly `selector` (not a grouped `html, body` nor a descendant rule),
     // matched at line start so `.lp-root body` or `body:has(...)` never count.
