@@ -2768,7 +2768,7 @@
     <value>Студія</value>
   </data>
   <data name="Collaborations.PorukaGranted" xml:space="preserve">
-    <value>Поруку надано</value>
+    <value>Студія ручається</value>
   </data>
   <data name="Collaborations.StatusInvited" xml:space="preserve">
     <value>Запрошено</value>
@@ -2795,7 +2795,7 @@
     <value>Призупинити</value>
   </data>
   <data name="Collaborations.GrantPoruka" xml:space="preserve">
-    <value>Надати Поруку</value>
+    <value>Поручитися</value>
   </data>
   <data name="Collaborations.End" xml:space="preserve">
     <value>Завершити</value>
@@ -2837,7 +2837,7 @@
     <value>Співпрацю завершено.</value>
   </data>
   <data name="Collaborations.PorukaGrantedMsg" xml:space="preserve">
-    <value>Поруку надано.</value>
+    <value>Поручилися.</value>
   </data>
   <data name="PractitionerSchedule.PageTitle" xml:space="preserve">
     <value>Розклад студій</value>
@@ -2885,7 +2885,7 @@
     <value>Співпраця активна</value>
   </data>
   <data name="Spaces.PorukaGranted" xml:space="preserve">
-    <value>Поруку надано</value>
+    <value>Студія ручається</value>
   </data>
   <data name="Spaces.ViewScheduleAria" xml:space="preserve">
     <value>Переглянути мій розклад у {0}</value>
@@ -3014,7 +3014,7 @@
     <value>Неявка</value>
   </data>
   <data name="TrustLedger.ActType.PorukaGranted" xml:space="preserve">
-    <value>Поруку надано</value>
+    <value>Студія ручається</value>
   </data>
   <data name="TrustLedger.ActType.SubstitutionHandledWithNotice" xml:space="preserve">
     <value>Заміну оформлено завчасно</value>
@@ -4991,22 +4991,22 @@
     <value>Співпрацю з {0} завершено. Заняття, які вже стоять у розкладі, залишаються за студією.</value>
   </data>
   <data name="Instructors.GrantPoruka" xml:space="preserve">
-    <value>Дати поруку</value>
+    <value>Поручитися</value>
   </data>
   <data name="Instructors.PorukaConfirmTitle" xml:space="preserve">
-    <value>Дати поруку за {0}?</value>
+    <value>Поручитися за {0}?</value>
   </data>
   <data name="Instructors.PorukaConfirmBody" xml:space="preserve">
-    <value>Порука — це ваше поручительство за цю людину, і студія ставить на кін власну Довіру. Запис у реєстрі довіри неможливо скасувати: його можна лише компенсувати наступними діями. Дати поруку можна один раз.</value>
+    <value>Поручившись за цю людину, студія ставить на кін власну Довіру. Запис у реєстрі довіри неможливо скасувати: його можна лише компенсувати наступними діями. Поручитися можна лише один раз.</value>
   </data>
   <data name="Instructors.PorukaConfirmConfirm" xml:space="preserve">
-    <value>Дати поруку</value>
+    <value>Поручитися</value>
   </data>
   <data name="Instructors.Granting" xml:space="preserve">
     <value>Збереження…</value>
   </data>
   <data name="Instructors.PorukaDone" xml:space="preserve">
-    <value>Поруку за {0} записано до реєстру довіри.</value>
+    <value>Поручилися за {0}. Це записано до реєстру довіри.</value>
   </data>
   <data name="Collaborations.PausedByStudio" xml:space="preserve">
     <value>Співпрацю призупинила студія — відновити її може лише вона.</value>

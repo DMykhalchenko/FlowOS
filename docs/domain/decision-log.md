@@ -388,6 +388,14 @@ code-anchor) and are removed from that file as they are formalized.
   problem persists within individual studio contexts.
 - Next Action: define Порука credit magnitude, expiry, and attribution model in
   StudioCollaboration blueprint
+- UI Copy Amendment (#6312, 2026-09-27): the user-facing term is renamed. Badge/state:
+  «Студія ручається» (EN "Vouched for by the studio"); action/confirm: «Поручитися» /
+  «Поручитися за {0}?» (EN "Vouch for" / "Vouch for {0}?") — owner decision, same shape
+  as #6263's «Шлях» → «План навчання» rename. This is copy only: the domain identifier
+  (`GrantPoruka`, `PorukaGranted`, `TrustActType.PorukaGranted`, the append-only trust
+  ledger) is unchanged, and this DEC's own prose above still names the mechanism Порука.
+  «Кругова порука» (mutual cover-up) and the loan-guarantor register («поручитель»,
+  «договір поруки») were the reasons the old UI word was replaced.
 
 ## DEC-021
 - Title: Довіра privacy model — aggregated public signals, no individual act exposure

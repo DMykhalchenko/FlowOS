@@ -2768,7 +2768,7 @@
     <value>Studio</value>
   </data>
   <data name="Collaborations.PorukaGranted" xml:space="preserve">
-    <value>Poruka granted</value>
+    <value>Vouched for by the studio</value>
   </data>
   <data name="Collaborations.StatusInvited" xml:space="preserve">
     <value>Invited</value>
@@ -2795,7 +2795,7 @@
     <value>Pause</value>
   </data>
   <data name="Collaborations.GrantPoruka" xml:space="preserve">
-    <value>Grant Poruka</value>
+    <value>Vouch for</value>
   </data>
   <data name="Collaborations.End" xml:space="preserve">
     <value>End</value>
@@ -2837,7 +2837,7 @@
     <value>Collaboration ended.</value>
   </data>
   <data name="Collaborations.PorukaGrantedMsg" xml:space="preserve">
-    <value>Poruka granted.</value>
+    <value>Vouched for.</value>
   </data>
   <data name="PractitionerSchedule.PageTitle" xml:space="preserve">
     <value>Studio schedule</value>
@@ -2885,7 +2885,7 @@
     <value>Collaboration active</value>
   </data>
   <data name="Spaces.PorukaGranted" xml:space="preserve">
-    <value>Poruka granted</value>
+    <value>Vouched for by the studio</value>
   </data>
   <data name="Spaces.ViewScheduleAria" xml:space="preserve">
     <value>View my schedule at {0}</value>
@@ -3014,7 +3014,7 @@
     <value>No-show</value>
   </data>
   <data name="TrustLedger.ActType.PorukaGranted" xml:space="preserve">
-    <value>Poruka granted</value>
+    <value>Vouched for by the studio</value>
   </data>
   <data name="TrustLedger.ActType.SubstitutionHandledWithNotice" xml:space="preserve">
     <value>Substitution handled with notice</value>
@@ -4991,22 +4991,22 @@
     <value>The collaboration with {0} has ended. The classes already in the schedule stay with the studio.</value>
   </data>
   <data name="Instructors.GrantPoruka" xml:space="preserve">
-    <value>Grant Poruka</value>
+    <value>Vouch for</value>
   </data>
   <data name="Instructors.PorukaConfirmTitle" xml:space="preserve">
-    <value>Grant Poruka for {0}?</value>
+    <value>Vouch for {0}?</value>
   </data>
   <data name="Instructors.PorukaConfirmBody" xml:space="preserve">
-    <value>Poruka is your studio vouching for this person, and it stakes the studio's own Dovira on them. The trust-ledger entry cannot be undone — only compensated by later acts. Poruka can be granted once.</value>
+    <value>Vouching for this person stakes your studio's own Dovira on them. The trust-ledger entry cannot be undone — only compensated by later acts. You can vouch for them once.</value>
   </data>
   <data name="Instructors.PorukaConfirmConfirm" xml:space="preserve">
-    <value>Grant Poruka</value>
+    <value>Vouch for</value>
   </data>
   <data name="Instructors.Granting" xml:space="preserve">
     <value>Recording…</value>
   </data>
   <data name="Instructors.PorukaDone" xml:space="preserve">
-    <value>Poruka for {0} has been recorded in the trust ledger.</value>
+    <value>Vouched for {0}. It's recorded in the trust ledger.</value>
   </data>
   <data name="Collaborations.PausedByStudio" xml:space="preserve">
     <value>The studio paused this collaboration — only the studio can resume it.</value>

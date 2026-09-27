@@ -320,6 +320,13 @@ There is no administrative reset or shortcut. Recovery is earned.
 > Довіра balance. What remains deferred: the accountability leg is tracked as #4370; the
 > tenant-local visibility boost described below has no discovery/ranking mechanism to attach
 > to yet. See gap-map GAP-4 for scope status.
+>
+> **UI copy renamed, this mechanism's name did not (#6312, DEC-020 amendment).** «Порука» below
+> is the domain/product name for the mechanism — unchanged. What a user reads in the product
+> is a different term as of #6312: badge «Студія ручається» (EN "Vouched for by the studio"),
+> action «Поручитися» (EN "Vouch for"). The old word read as «кругова порука» (mutual
+> cover-up) or loan-guarantor vocabulary to a Ukrainian reader — the opposite of what this
+> section describes.
 
 **Порука** is a trust delegation mechanism that operates at the **tenant level**,
 not the platform level.
