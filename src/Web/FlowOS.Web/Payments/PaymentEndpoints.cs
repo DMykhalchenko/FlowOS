@@ -172,7 +172,7 @@ internal static class PaymentEndpoints
         // #6408 — monobank Tap-to-Phone result callback (callbackSuccess AND callbackFail point here). The body is
         // NOT read, parsed or logged: monobank's signature key is issued only through support (#6410), so the body
         // is as trustworthy as any anonymous POST — and it carries the payer's masked card number. The route pair
-        // is the one StartMonobankTerminalChargeHandler generated, so the confirm resolves the payment
+        // is the one the monobank terminal Start command generated, so the confirm resolves the payment
         // tenant-scoped from it; a forged or mismatched pair finds nothing. Settlement happens only on monobank's
         // own status answer (INV-PAY-023), rate-limited per payment. Always 200: a refusal here would only teach
         // monobank to retry, and there is nothing a caller could change about the request.
