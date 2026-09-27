@@ -12,11 +12,22 @@ namespace FlowOS.Modules.Payments.Application.Orders;
 // booking's stale row and wrongly refuse (or wrongly report) a checkout for the new one. Matching on the
 // subject ref itself — not merely "this order's newest row" — is what keeps that boundary intact now that
 // a retry's reference is no longer identical to the subject ref it was minted under.
+//
+// #6396 (DEC-150) — a desk settlement past the first on a subject carries "{subjectRef}:desk:{n}". It is not an
+// online attempt, so BelongsTo leaves it out; it maps back to its subject all the same, so SubjectRefOf strips it.
 public static class LiqPayAttemptReference
 {
     private const string RetrySeparator = ":retry:";
+    private const string DeskSeparator = ":desk:";
 
     public static string NewRetryRef(string subjectRef) => $"{subjectRef}{RetrySeparator}{Guid.NewGuid():N}";
+
+    // Derived from the desk rows already recorded, never random: two concurrent taps derive the same reference, and
+    // uq_payments_tenant_order_id refuses the second — #4671's double-tap guard, kept.
+    public static string DeskRef(string subjectRef, int priorDeskSettlements) => $"{subjectRef}{DeskSeparator}{priorDeskSettlements + 1}";
+
+    public static bool IsDeskRefUnder(string providerOrderRef, string subjectRef) =>
+        providerOrderRef.StartsWith(subjectRef + DeskSeparator, StringComparison.Ordinal);
 
     public static bool BelongsTo(string providerOrderRef, string subjectRef) =>
         providerOrderRef == subjectRef
@@ -42,6 +53,8 @@ public static class LiqPayAttemptReference
     public static string SubjectRefOf(string providerOrderRef)
     {
         var separator = providerOrderRef.IndexOf(RetrySeparator, StringComparison.Ordinal);
+        if (separator < 0)
+            separator = providerOrderRef.IndexOf(DeskSeparator, StringComparison.Ordinal);
         return separator < 0 ? providerOrderRef : providerOrderRef[..separator];
     }
 }

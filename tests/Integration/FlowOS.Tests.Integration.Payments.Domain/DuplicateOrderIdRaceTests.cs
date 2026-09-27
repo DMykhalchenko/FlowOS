@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Tests.TestKit;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
@@ -114,6 +115,45 @@ public sealed class DuplicateOrderIdRaceTests(SharedPostgresContainer postgres) 
 
         Assert.True(await new PaymentRepository(ctx).TrySaveChangesAsync(payment, CancellationToken.None));
     }
+
+    // #6396 (DEC-150) — a desk settlement past the first derives its ref from the desk rows already recorded, so two
+    // taps that read the same state derive the SAME ref, and this index is what keeps the second off the ledger. The
+    // bare ref is held (the online attempt), as in the case the rule exists for. The control is the next derived ref,
+    // which a sequential second payment takes and which must commit — or a ref that always collided would pass too.
+    [Fact]
+    public async Task TwoDeskSettlementsDerivedFromTheSameState_Collide_AndTheNextOneCommits()
+    {
+        var orderId = await AnOrderAsync();
+        await using (var attempt = new PaymentsDbContext(Options()))
+        {
+            var online = APaymentFor(orderId, OrderRef);
+            await new PaymentRepository(attempt).AddAsync(online, CancellationToken.None);
+            Assert.True(await new PaymentRepository(attempt).TrySaveChangesAsync(online, CancellationToken.None));
+        }
+
+        await using var winner = new PaymentsDbContext(Options());
+        await using var loser = new PaymentsDbContext(Options());
+        var winnersCash = ACashPaymentFor(orderId, LiqPayAttemptReference.DeskRef(OrderRef, 0));
+        var losersCash = ACashPaymentFor(orderId, LiqPayAttemptReference.DeskRef(OrderRef, 0));
+        await new PaymentRepository(winner).AddAsync(winnersCash, CancellationToken.None);
+        await new PaymentRepository(loser).AddAsync(losersCash, CancellationToken.None);
+
+        Assert.True(await new PaymentRepository(winner).TrySaveChangesAsync(winnersCash, CancellationToken.None));
+        Assert.False(await new PaymentRepository(loser).TrySaveChangesAsync(losersCash, CancellationToken.None));
+
+        await using var next = new PaymentsDbContext(Options());
+        var nextCash = ACashPaymentFor(orderId, LiqPayAttemptReference.DeskRef(OrderRef, 1));
+        await new PaymentRepository(next).AddAsync(nextCash, CancellationToken.None);
+        Assert.True(await new PaymentRepository(next).TrySaveChangesAsync(nextCash, CancellationToken.None));
+
+        await using var reader = new PaymentsDbContext(Options());
+        Assert.Equal(3, await reader.Payments.CountAsync(p => p.TenantId == Tenant));
+    }
+
+    private static Payment ACashPaymentFor(OrderId orderId, string providerOrderRef) =>
+        Payment.Create(
+            Tenant, orderId, PaymentClientId.ForCrmClient(Guid.NewGuid()), providerOrderRef,
+            5000, "Хатха-йога", SettlementKind.Cash);
 
     // A losing attempt must leave NOTHING behind on its context. Payment.Create raises PaymentCreated, and
     // the outbox interceptor drains that during SaveChanges — so the failed commit leaves rows describing

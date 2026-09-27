@@ -54,8 +54,8 @@ internal sealed class PaymentsFeedSource
         // The payment row is kept because it carries the live attempt and the move that follows it. The
         // debt row is dropped because its key CANNOT WORK here: DebtDetail's «Записати» calls
         // RecordOfflineAsync under the order's subject ref, and RecordOfflinePaymentHandler refuses with
-        // payment.order_already_recorded when any row already exists there — which the in-flight attempt
-        // is. So this removes a key that would be offered and then refused (§6b), not information.
+        // payment.checkout_still_open while an attempt under it is in flight (DEC-150). So this removes a
+        // key that would be offered and then refused (§6b), not information.
         //
         // Nothing has to put the debt back: once the attempt expires or fails it settles nothing and is
         // no longer in flight, so the order returns to this list on the next read.

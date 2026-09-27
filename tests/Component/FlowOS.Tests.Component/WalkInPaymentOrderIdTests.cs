@@ -28,6 +28,18 @@ public sealed class WalkInPaymentOrderIdTests
         Assert.Equal(partId, parsed);
     }
 
+    // DEC-150 (#6396) — cash taken for the rest carries ":desk:<n>"; read as "not mine", a walk-in's or a booking's
+    // consumer would lose the settlement that paid it.
+    [Fact]
+    public void RoundTrips_ThroughADeskReference()
+    {
+        var id = Guid.NewGuid();
+
+        Assert.True(WalkInPaymentOrderId.TryParsePartId(LiqPayAttemptReference.DeskRef(WalkInPaymentOrderId.For(id), 0), out var part));
+        Assert.True(BookingPaymentOrderId.TryParseBookingId(LiqPayAttemptReference.DeskRef(BookingPaymentOrderId.For(id), 2), out var booking));
+        Assert.Equal((id, id), (part, booking));
+    }
+
     // monobank receives the ref verbatim and documents no limit; the longest it has accepted from us is a booking
     // retry (83, measured on staging 2026-09-27). A walk-in retry must not be longer than that proven shape.
     [Fact]

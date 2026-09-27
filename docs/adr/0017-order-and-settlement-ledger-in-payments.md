@@ -98,6 +98,12 @@ from the balance and is never stored.**
   window is bounded by however long LiqPay itself keeps a hosted checkout alive, which this
   repository does not control and cannot verify from source. Detection of an over-settled order
   from this specific path is not yet built — tracked separately (see the payments epic #3411).
+- **#6396 (DEC-150) — a desk settlement past the first gets its own reference too**,
+  `"{subjectRef}:desk:{n}"`, `n` one past the desk rows already under the subject — so the rest of
+  an order can be taken at the desk after an online attempt holds the bare subject ref. Derived, not
+  random, so a concurrent double tap still collides on `uq_payments_tenant_order_id` (#4671).
+  `SubjectRefOf` strips it; `BelongsTo` does not count it as an online attempt, and it is never sent
+  to a provider.
 - **"Is this paid?"** is computed from the order's balance. No field stores it, on either side.
 - **The `Booking` aggregate gains no payment-adjacent field.** The link stays an opaque subject
   reference held on the Payments side — the same string coupling that exists today, not a new

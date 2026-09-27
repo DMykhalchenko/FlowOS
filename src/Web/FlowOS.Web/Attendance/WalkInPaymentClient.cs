@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
@@ -56,12 +57,10 @@ public interface IWalkInPaymentClient
 public enum WalkInPaymentKind { Refused, Free, Covered, Payable, Settled }
 
 // OutstandingKopecks is what the order still owes; CheckoutOpen means an attempt is pending and «QR для оплати»
-// resumes it rather than minting another (#3637), so the amount is not editable then. CashAvailable: nothing has
-// been recorded under this order yet — the desk path records ONE settlement per order reference (#4671's double-tap
-// guard; DebtDetail refuses a partial for the same reason), so once anything is recorded, the rest goes online.
+// resumes it rather than minting another (#3637), so the amount is not editable and cash is not taken then — the
+// attempt can still settle. Otherwise the rest can always be taken at the desk, however much was paid (DEC-150).
 public sealed record WalkInPaymentState(
-    WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, string? ErrorCode = null,
-    bool CashAvailable = false)
+    WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, string? ErrorCode = null)
 {
     public static WalkInPaymentState Refused(string code) => new(WalkInPaymentKind.Refused, ErrorCode: code);
 }
@@ -222,14 +221,15 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         if (amountKopecks <= 0)
             return WalkInPaymentState.Refused("payment.amount_invalid");
 
-        // A partial cash payment leaves the rest to be paid online — and one desk settlement per order is all the
-        // payments model records (CashAvailable). With no online rail there would be no way left to take the rest, so
-        // cash must then cover all of it.
+        // The payments side refuses each of these too (RecordOfflinePayment, DEC-150); asked here so the step says it
+        // before anything is written.
         var before = await StateAsync(sp, tenant, detail, orderRef, cancellationToken).ConfigureAwait(false);
-        if (before is not { Kind: WalkInPaymentKind.Payable, CashAvailable: true })
-            return WalkInPaymentState.Refused("payment.order_already_recorded");
-        if (!before.HasOnlineRail && amountKopecks < before.OutstandingKopecks)
-            return WalkInPaymentState.Refused("walk_in_pay.cash_must_cover_all");
+        if (before.Kind is not WalkInPaymentKind.Payable)
+            return WalkInPaymentState.Refused(DomainErrorCodes.Payment.OrderAlreadySettled);
+        if (before.CheckoutOpen)
+            return WalkInPaymentState.Refused(DomainErrorCodes.Payment.CheckoutStillOpen);
+        if (amountKopecks > before.OutstandingKopecks)
+            return WalkInPaymentState.Refused(DomainErrorCodes.Payment.AmountExceedsOutstanding);
 
         // The desk marker (DEC-071/072): the teacher's word that money changed hands. It settles the order, and by
         // DEC-148 it never wakes a walk-in — only a provider's settlement does.
@@ -398,7 +398,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var hasOnlineRail = connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider.IsOnline());
 
         return new WalkInPaymentState(
-            WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout, CashAvailable: !status.HasAttemptUnderThisRef);
+            WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout);
     }
 
     private static async Task<bool> HoldsUsableMembershipAsync(IServiceProvider sp, TenantId tenant, PlatformActorId person, CancellationToken cancellationToken)

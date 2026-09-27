@@ -1484,6 +1484,116 @@ public sealed class PaymentApplicationTests
         Assert.Equal(DomainErrorCodes.Payment.OrderAlreadyRecorded, refusal.Message);
     }
 
+    // DEC-150 (#6396) — the rest of an order taken at the desk after the bare subject ref is already held (DeskFixture).
+    private const string DeskSubject = DeskFixture.Subject;
+
+    [Fact]
+    public async Task RecordOfflinePayment_AfterAFailedOnlineAttempt_TakesTheRestUnderADeskRef()
+    {
+        var (handler, payments, order) = await DeskFixture.AnOrderOwing(Tenant, Client, 50000);
+        (await DeskFixture.AnOnlineAttempt(Tenant, Client, payments, order, 50000)).MarkFailed("declined", "{}", DateTimeOffset.UtcNow);
+
+        var id = await DeskFixture.Cash(Tenant, Client, handler, 50000);
+
+        var cash = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal($"{DeskSubject}:desk:1", cash!.ProviderOrderRef);
+        Assert.Equal((SettlementKind.Cash, PaymentStatus.Accepted), (cash.Kind, cash.Status));
+        Assert.Equal(order.Id, cash.OrderId);
+        Assert.Equal(0, await DeskFixture.Outstanding(Tenant, payments, order));
+    }
+
+    // After a partial online payment and after a partial cash one alike: each further desk settlement takes the next n.
+    // The first keeps the bare subject ref — unchanged for every order that never needed a second.
+    [Fact]
+    public async Task RecordOfflinePayment_EachFurtherDeskSettlement_TakesTheNextDeskRef()
+    {
+        var (handler, payments, order) = await DeskFixture.AnOrderOwing(Tenant, Client, 50000);
+
+        var refs = new List<string>();
+        foreach (var kopecks in new long[] { 20000, 15000, 15000 })
+            refs.Add((await payments.FindAsync(await DeskFixture.Cash(Tenant, Client, handler, kopecks), Tenant, CancellationToken.None))!.ProviderOrderRef);
+
+        Assert.Equal([DeskSubject, $"{DeskSubject}:desk:1", $"{DeskSubject}:desk:2"], refs);
+        Assert.Equal(0, await DeskFixture.Outstanding(Tenant, payments, order));
+    }
+
+    [Fact]
+    public async Task RecordOfflinePayment_AfterAPartialOnlinePayment_TakesTheRest()
+    {
+        var (handler, payments, order) = await DeskFixture.AnOrderOwing(Tenant, Client, 50000);
+        (await DeskFixture.AnOnlineAttempt(Tenant, Client, payments, order, 20000)).MarkCompleted("{}", DateTimeOffset.UtcNow);
+
+        await DeskFixture.Cash(Tenant, Client, handler, 30000);
+
+        Assert.Equal(0, await DeskFixture.Outstanding(Tenant, payments, order));
+    }
+
+    // Cash beside an attempt that can still settle would over-settle the order (DEC-150 rule 3). The control is the
+    // same attempt once it has failed, which the test above takes cash beside.
+    [Fact]
+    public async Task RecordOfflinePayment_WhileAnOnlineAttemptIsPending_Refuses_AndRecordsNothing()
+    {
+        var (handler, payments, order) = await DeskFixture.AnOrderOwing(Tenant, Client, 50000);
+        await DeskFixture.AnOnlineAttempt(Tenant, Client, payments, order, 50000);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => DeskFixture.Cash(Tenant, Client, handler, 50000));
+
+        Assert.Equal(DomainErrorCodes.Payment.CheckoutStillOpen, refusal.Message);
+        Assert.Single(await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None));
+    }
+
+    // The second tap of a full payment, one moment late: the answer #4671 gives the concurrent one.
+    [Fact]
+    public async Task RecordOfflinePayment_OnASettledOrder_AnswersAsTheDoubleTapDoes()
+    {
+        var (handler, payments, order) = await DeskFixture.AnOrderOwing(Tenant, Client, 50000);
+        await DeskFixture.Cash(Tenant, Client, handler, 50000);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => DeskFixture.Cash(Tenant, Client, handler, 50000));
+
+        Assert.Equal(DomainErrorCodes.Payment.OrderAlreadyRecorded, refusal.Message);
+        Assert.Single(await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task RecordOfflinePayment_AboveWhatIsStillOwed_Refuses()
+    {
+        var (handler, _, _) = await DeskFixture.AnOrderOwing(Tenant, Client, 50000);
+        await DeskFixture.Cash(Tenant, Client, handler, 20000);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => DeskFixture.Cash(Tenant, Client, handler, 30001));
+
+        Assert.Equal(DomainErrorCodes.Payment.AmountExceedsOutstanding, refusal.Message);
+    }
+
+    // #4671 on the desk ref: two taps derive the same :desk:<n>, and the loser of the index gets the sequential answer.
+    // That the index refuses the derived ref is PostgreSQL's half, proved in DuplicateOrderIdRaceTests.
+    [Fact]
+    public async Task RecordOfflinePayment_LosingTheRaceOnADeskRef_ThrowsOrderAlreadyRecorded()
+    {
+        var (handler, payments, _) = await DeskFixture.AnOrderOwing(Tenant, Client, 50000);
+        await DeskFixture.Cash(Tenant, Client, handler, 20000);
+        payments.NextSaveLosesTheOrderIdRace = true;
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => DeskFixture.Cash(Tenant, Client, handler, 30000));
+
+        Assert.Equal(DomainErrorCodes.Payment.OrderAlreadyRecorded, refusal.Message);
+    }
+
+    // A desk ref maps back to its subject for every settlement consumer, and is never read as an online attempt —
+    // resume, retry and monobank reconciliation must keep seeing the checkout, not the cash beside it.
+    [Fact]
+    public void ADeskRef_BelongsToItsSubjectForConsumers_ButIsNotAnOnlineAttempt()
+    {
+        var desk = LiqPayAttemptReference.DeskRef(DeskSubject, 0);
+
+        Assert.Equal(DeskSubject, LiqPayAttemptReference.SubjectRefOf(desk));
+        Assert.False(LiqPayAttemptReference.BelongsTo(desk, DeskSubject));
+        Assert.True(LiqPayAttemptReference.IsDeskRefUnder(desk, DeskSubject));
+        Assert.False(LiqPayAttemptReference.IsDeskRefUnder(LiqPayAttemptReference.NewRetryRef(DeskSubject), DeskSubject));
+        Assert.False(LiqPayAttemptReference.IsDeskRefUnder(LiqPayAttemptReference.DeskRef(DeskSubject + "0", 0), DeskSubject));
+    }
+
     [Fact]
     public async Task RecordComp_LosingTheRaceAtTheCommit_ThrowsOrderAlreadyRecorded()
     {
@@ -3368,4 +3478,35 @@ file sealed class RefusesTheFirstCallResolver : IPaymentProviderCredentialResolv
             ? Task.FromException<ResolvedProviderCredential>(
                 new InvalidOperationException("payment.provider_not_connected"))
             : Task.FromResult(new ResolvedProviderCredential("token", IsPlatformFallback: false, PublicKey: "key"));
+}
+
+// DEC-150 (#6396) — the order is provisioned first at the class price, as every real caller's is; left to
+// RecordOfflinePayment, the first receipt would create it at its own amount and nothing would ever be left to take.
+// File-local because its signatures name this file's fakes.
+file static class DeskFixture
+{
+    public const string Subject = "walk-in-6396";
+
+    public static async Task<(RecordOfflinePaymentHandler Handler, FakePaymentRepository Payments, Order Order)> AnOrderOwing(
+        TenantId tenant, PaymentClientId client, long dueKopecks)
+    {
+        var orders = new FakeOrderRepository();
+        var order = await Fakes.Orders(orders).EnsureAsync(
+            tenant, ConnectionOwner.Studio(tenant), client, Subject, dueKopecks, "Class", CancellationToken.None);
+        var payments = new FakePaymentRepository();
+        return (new RecordOfflinePaymentHandler(payments, Fakes.Orders(orders)), payments, order);
+    }
+
+    public static async Task<Payment> AnOnlineAttempt(TenantId tenant, PaymentClientId client, FakePaymentRepository payments, Order order, long kopecks)
+    {
+        var attempt = Payment.Create(tenant, order.Id, client, Subject, kopecks, "Class", provider: PaymentProvider.Monobank);
+        await payments.AddAsync(attempt, CancellationToken.None);
+        return attempt;
+    }
+
+    public static Task<PaymentId> Cash(TenantId tenant, PaymentClientId client, RecordOfflinePaymentHandler handler, long kopecks) =>
+        handler.HandleAsync(new RecordOfflinePaymentCommand(tenant, client, Subject, kopecks, "Class", "cash"), CancellationToken.None);
+
+    public static async Task<long> Outstanding(TenantId tenant, FakePaymentRepository payments, Order order) =>
+        order.OutstandingKopecks((await payments.GetByOrderAsync(order.Id, tenant, CancellationToken.None)).Select(SettlementLine.From));
 }
