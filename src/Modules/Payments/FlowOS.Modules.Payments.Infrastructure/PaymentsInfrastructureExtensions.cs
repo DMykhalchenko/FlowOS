@@ -139,6 +139,10 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<MarkPosChargeCompletedHandler>();
         services.AddScoped<MarkPosChargeFailedHandler>();
         services.AddScoped<ConfirmTerminalChargeHandler>();
+        // #6409 — the lost-callback sweep over the same status read, handler and worker registered together.
+        services.AddScoped<ReconcileTerminalChargesHandler>();
+        services.AddHeartbeatWorker<TerminalChargeReconciliationWorker>(
+            "payments-terminal-charge-reconciliation", TerminalChargeReconciliationWorker.SweepInterval);
         services.AddSingleton<MonobankTerminalStatusThrottle>(sp =>
             new MonobankTerminalStatusThrottle(sp.GetService<TimeProvider>()));
         services.AddHttpClient<MonobankTerminalApiClient>();
