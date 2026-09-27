@@ -7659,6 +7659,14 @@ broken one (#4788).
   4. **Settle by status, not by callback** (INV-PAY-023, implemented in #6408): a callback only triggers FlowOS
      to ask monobank, with the tenant's own token, for that payment's status. A forged callback therefore
      cannot settle anything, independent of signature verification (#6410, blocked on the key).
+  5. **A stale attempt is replaced, not waited out** — owner ruling 2026-09-27 on #6408 («Заменять»). A used
+     link cannot be reused, so when the operator starts a new charge and monobank CONCLUSIVELY answers
+     `pending` or 404 for an attempt older than two minutes, that attempt is expired in the same commit as
+     the new one. Accepted cost: an operator still finishing the first tap after two minutes can complete
+     both links; the late success still settles (INV-PAY-016), and the over-settled order raises the existing
+     host alert (#3782, once per order) — no refund is recorded automatically; the host decides whether to
+     refund or apply the credit. The rejected alternative — refusing on `pending` — would block T2P for that
+     order for 24 h if monobank reports an abandoned link as `pending`. An inconclusive read never replaces.
 - Consequences: a studio using both monobank rails enters its merchant token twice. The PrivatBank POS commands
   gain their first production caller and a retry path (#6407).
 - Impacted Docs: `ubiquitous-language.md` (Payment Rail, Terminal, Integrator Id), `docs/architecture/feature-flags.md`,
