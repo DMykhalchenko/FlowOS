@@ -290,6 +290,65 @@ async function passDisciplinesGate(send) {
   return !(await isDisciplinesGateActive(send));
 }
 
+// captureFullPage(send, w, h, opts) — flowos-ops#1092: full-page capture that never asks the browser
+// to rasterize more than one viewport at a time. `Page.captureScreenshot({captureBeyondViewport:
+// true})` is unreliable on `chromedp/headless-shell` past some page height — sometimes it throws or
+// times out, and once it returned decodable PNG bytes that were simply WRONG (the hero rendered
+// twice, the rest of the page blank), with no error at all. So this only ever asks for one viewport's
+// worth of pixels per capture: scroll to a position, take an ordinary viewport-clipped shot (the shape
+// already documented as reliable at both 390px and 1440px), and composite the slices with the
+// BROWSER's own <canvas> — nothing in this toolkit has a Node-side PNG encoder/decoder, and canvas
+// already does exactly that job. `window.scrollTo` clamps to the page's max scroll position on its
+// own, so the final slice can overlap the previous one; that overlap redraws identical pixels and is
+// harmless. A page that fits inside one viewport takes the single-shot path — no stitching needed.
+//
+// Known trade-off, not solved here: a `position: fixed`/`sticky` header or dock is captured fresh in
+// every slice, so it appears once per slice in the composite rather than once at the top. The manual
+// workaround this replaces had the same property; deduplicating a repeated fixed element is future
+// work, not part of this fix.
+async function captureFullPage(send, w, h, opts = {}) {
+  const settleMs = opts.settleMs ?? 350;
+  const dsf = await evaluate(send, 'window.devicePixelRatio');
+  const fullHeight = await evaluate(send, `Math.max(
+    document.body.scrollHeight, document.documentElement.scrollHeight,
+    document.body.offsetHeight, document.documentElement.offsetHeight,
+    document.body.clientHeight, document.documentElement.clientHeight
+  )`);
+
+  if (fullHeight <= h)
+    return (await send('Page.captureScreenshot', { format: 'png' })).data;
+
+  const canvasId = '__flowos_stitch__';
+  await evaluate(send, `(() => {
+    let c = document.getElementById(${JSON.stringify(canvasId)});
+    if (!c) { c = document.createElement('canvas'); c.id = ${JSON.stringify(canvasId)}; c.style.display = 'none'; document.body.appendChild(c); }
+    c.width = ${Math.ceil(w * dsf)};
+    c.height = ${Math.ceil(fullHeight * dsf)};
+  })()`);
+
+  try {
+    for (let y = 0; y < fullHeight; y += h) {
+      await evaluate(send, `window.scrollTo({ top: ${y}, left: 0, behavior: 'instant' })`);
+      await sleep(settleMs);
+      const actualY = await evaluate(send, 'window.scrollY');
+      const shot = await send('Page.captureScreenshot', { format: 'png' });
+      const ok = await evaluate(send, `(async () => {
+        const img = new Image();
+        img.src = 'data:image/png;base64,' + ${JSON.stringify(shot.data)};
+        await img.decode();
+        document.getElementById(${JSON.stringify(canvasId)}).getContext('2d').drawImage(img, 0, Math.round(${actualY} * ${dsf}));
+        return true;
+      })()`, { awaitPromise: true });
+      if (ok !== true)
+        throw new Error(`captureFullPage: stitch draw failed at scrollY=${actualY}`);
+    }
+    const dataUrl = await evaluate(send, `document.getElementById(${JSON.stringify(canvasId)}).toDataURL('image/png')`);
+    return dataUrl.replace(/^data:image\/png;base64,/, '');
+  } finally {
+    await evaluate(send, `document.getElementById(${JSON.stringify(canvasId)})?.remove()`).catch(() => {});
+  }
+}
+
 async function setDeviceMetrics(send, w, h, opts = {}) {
   await send('Emulation.setDeviceMetricsOverride', {
     width: w, height: h,
@@ -347,5 +406,5 @@ module.exports = {
   enableDomains, neverCache, clearCookies, setup, setTheme,
   nav, clickSelector, fillAndSubmitLogin,
   isDisciplinesGateActive, passDisciplinesGate,
-  setDeviceMetrics, readPointerMedia, assertPointerMedia,
+  setDeviceMetrics, readPointerMedia, assertPointerMedia, captureFullPage,
 };
