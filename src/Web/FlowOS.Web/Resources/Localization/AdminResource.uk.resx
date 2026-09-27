@@ -3295,6 +3295,15 @@
   <data name="Payments.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
   </data>
+  <data name="Payments.AwaitingOnline" xml:space="preserve">
+    <value>Чекаємо на оплату клієнта</value>
+  </data>
+  <data name="Payments.AwaitingOnlineSub" xml:space="preserve">
+    <value>Платіж зарахується сам, щойно його підтвердить банк.</value>
+  </data>
+  <data name="Payments.AwaitingOnlineQrCaption" xml:space="preserve">
+    <value>Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</value>
+  </data>
   <data name="Payments.Settle" xml:space="preserve">
     <value>Повернути</value>
   </data>

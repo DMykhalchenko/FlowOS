@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PaymentDetail — mockup (#2434 / canon #2441; contact reach + CRM link #6142; record rows #6317)</title>
+<title>PaymentDetail — mockup (#2434 / canon #2441; contact reach + CRM link #6142; record rows #6317; pending-online waiting state #6436)</title>
 <style>
   :root{
     --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
@@ -84,6 +84,16 @@
   .rrow.link{min-height:44px;align-items:center;text-decoration:none;cursor:pointer}
   .rrow.link .rrow-rt{color:var(--sumi);font-weight:600}
   .rrow.link .rrow-rt::after{content:' ›';color:var(--sumi-3);font-weight:400}
+  /* #6436 — a pending ONLINE payment: a checkout in flight. A waiting line instead of the method chooser,
+     and for monobank the invoice's QR again (the FlowQrCode plate: dark on light in both themes). */
+  .wait{display:flex;align-items:center;gap:10px;padding:12px 4px 4px;font-size:14px;color:var(--sumi)}
+  .wait-dot{width:8px;height:8px;border-radius:50%;background:var(--take);box-shadow:0 0 6px var(--take-glow);flex:none}
+  .wait-sub{display:block;font-size:12px;color:var(--sumi-3)}
+  .qr{margin:12px auto 0;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .qr-code{width:168px;height:168px;background:#fff;border-radius:10px;padding:10px;
+    background-image:repeating-linear-gradient(0deg,#111 0 6px,#fff 6px 12px),repeating-linear-gradient(90deg,#111 0 6px,transparent 6px 12px);
+    background-blend-mode:multiply;background-clip:content-box}
+  .qr-cap{font-size:12px;color:var(--sumi-3);text-align:center;max-width:280px}
 </style>
 </head>
 <body>
@@ -250,6 +260,30 @@
     </div>
   </div>
   <p class="note">The reason is a stored CODE, translated; an unrecognised one is omitted, never printed raw. No reach row here: a payer CRM cannot resolve renders none (#6142). «За що» leads to what was paid for (#6322) — here the membership the purchase granted, opened in «Абонементи» via <code>?item=</code>.</p>
+</div>
+
+<div class="frame">
+  <p class="cap">PaymentDetail · pending ONLINE (monobank) · a checkout in flight → waiting + QR, no manual accept (#6436)</p>
+  <div class="shell" style="height:700px">
+    <div class="sheet" style="min-height:92%">
+      <div class="hero">
+        <div class="hero-ctx">Ірина Левченко</div>
+        <h1 class="hero-title">400,00 ₴</h1>
+        <div class="hero-sub">Оплата CO-20260927-a1b2</div>
+        <div class="reach"><span class="reach-btn">☎</span><span class="reach-btn">✉</span><span class="reach-btn">👤</span></div>
+      </div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Спосіб</span><span class="rrow-rt">онлайн · monobank</span></div>
+        <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">27 вер., 19:58</span></div>
+      </div>
+      <div class="wait" role="status"><span class="wait-dot"></span><span>Чекаємо на оплату клієнта<span class="wait-sub">Платіж зарахується сам, щойно його підтвердить банк.</span></span></div>
+      <div class="qr"><div class="qr-code"></div><div class="qr-cap">Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</div></div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+    </div>
+  </div>
+  <p class="note">Where «Чек» lands (<code>/me/feed?group=payments&amp;item=&lt;PaymentId&gt;</code>, #6435). The provider's callback settles it, so there is no method to choose and no «Прийняти» — a manual accept here would record money the client may still pay online. LiqPay: the same shape without the QR (its handoff is a signed form POST, not an address). Owner ruling 2026-09-27, #6433 point 4.</p>
 </div>
 
 </body>

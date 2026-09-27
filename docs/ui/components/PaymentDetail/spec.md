@@ -8,7 +8,7 @@
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · **PaymentDetail** · [`DebtDetail`](../DebtDetail/spec.md) |
 | **Vocabulary** | FeedItem (expanded) — payment kind |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done — shipped (#2434, the third and final slice of #2416; canon written #2441); settle action added #3444; settle action calls the real LiqPay refund API #3419; contact reach + CRM link added #6142; the record rows (method · created · failed · refund reason) added #6317; the «За що» link to what was paid for added #6322 |
+| **Status** | spec-done — shipped (#2434, the third and final slice of #2416; canon written #2441); settle action added #3444; settle action calls the real LiqPay refund API #3419; contact reach + CRM link added #6142; the record rows (method · created · failed · refund reason) added #6317; the «За що» link to what was paid for added #6322; the pending-online waiting state (+ monobank QR) added #6436 |
 
 The **expanded view of one pending client payment** — the drill-in of Стрічка's «Оплати» cell (`pages/me/feed`, teacher/host facet). Before #2434 the row opened a bespoke `.pay-*` Accept dialog directly; folding it onto the standard row law made acceptance a **dock action on an item-open sheet**, with the payment-method choice as the sheet's own body input.
 
@@ -49,8 +49,11 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState`.
 | The payment is… | The sheet shows | The dock offers |
 |---|---|---|
 | **pending** | amount hero + **Створено** (+ **Спосіб** when a rail is known, #6317) + the three payment-method rows (the accept's input) | «Назад» + **«Прийняти»** (primary, gated on a method being chosen) |
+| **pending online (#6436)** — pending, and its rail is an online one (`PaymentProvider.IsOnline()`: monobank · LiqPay) | amount hero + the record rows + a **waiting line** («Чекаємо на оплату клієнта» / «Платіж зарахується сам, щойно його підтвердить банк.», `role="status"`) + for **monobank** the invoice's **QR** (`FlowQrCode`, the same plate as the checkout page, #6360) — **no method chooser** | **«Назад» only** |
 | **settled** (accepted · completed without a host present · failed · refunded) | amount hero + a **record** of what happened — method, created-on, accepted-on / completed-on / failed-on, refunded-on with its reason (#6317) — no method chooser, because there is nothing to accept | **«Назад» only** |
 | **refund-owed (#3444/#3419)** | amount hero + the record rows + the refund-owed-on line-row **with its reason** (#6317) — the obligation is still open; **+ an "awaiting verification" line-row (#3419)** when the last attempt came back ambiguous | «Назад» + **«Повернути»** (the settle action) — stays enabled on an ambiguous outcome, since the obligation is still open and a host may retry |
+
+**Why a pending online payment has no «Прийняти» (#6436, owner ruling 2026-09-27, #6433 point 4).** A checkout in flight is settled by the provider's callback, not by a person — so landing on one (which is where «Чек» lands, `?group=payments&item=<PaymentId>`, #6435) must not steer the admin into a manual accept. A manual accept there would also be wrong on its own terms: the client can still complete the online page, and the ledger would then hold the same money twice. The sheet instead says it is waiting and, for monobank, shows the invoice's QR again (`Payment.MonobankPageUrl`, stored since `AttachMonobankInvoice`), so a client who walked off the checkout page can scan it without a new checkout being minted. The URL is read **only by the sheet's own fetch** (`IHostPaymentClient.GetAsync`), never on the feed row, and only while the row is Pending on monobank — a settled invoice's page is not drawn. LiqPay gets the waiting line without a QR: its handoff is a signed form POST, not an address. **A pending row on the POS terminal rail or with no rail is unchanged** — those are the manual accept's reason to exist. **Not added:** a live refresh of the open sheet when the callback lands (the row updates on the next load), and a secondary «Прийняти вручну» escape — neither was asked for; both are follow-ups if a real need shows.
 
 A key that acts on state which no longer applies is exactly what the family law forbids (component-canon §6b) — the same reason `StudentDetail` drops «Привітати» once a student is greeted.
 
@@ -60,6 +63,7 @@ There is no loading or error *load* state — the item is fully known from the f
 
 | State | Dock |
 |---|---|
+| **Pending online (#6436)** | «Назад» only — the waiting line (+ monobank QR) in the body |
 | No method chosen yet | «Назад» + «Прийняти» (`check`, primary) **disabled** |
 | Method chosen | «Назад» + **«Прийняти»** enabled |
 | Accept in flight | «Назад» + «Прийняти» disabled |

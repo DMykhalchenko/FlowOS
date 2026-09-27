@@ -315,6 +315,49 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.False(dock.ContextActive);
     }
 
+    // #6436 — a checkout in flight (pending on an online rail) settles by the provider's callback: the sheet
+    // waits, draws monobank's invoice again as a QR, and offers no manual accept.
+    [Fact]
+    public void PendingMonobankPayment_ShowsWaitingAndQr_AndNoManualAccept()
+    {
+        var item = PendingOnlineItem("Monobank");
+        var view = new HostPaymentView(
+            item.Payment.Id, "order-1", 40000, "Checkout", "Pending", "Daria Koval",
+            DateTimeOffset.UtcNow, null, null, null, null, null, "Charge", null,
+            Provider: "Monobank", MonobankPageUrl: "https://pay.monobank.ua/p/abc123");
+        var (cut, _) = RenderDetailWithViewer(new FakePaymentClient(contactView: view), item);
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".flow-qr-code")));
+        Assert.Contains(AdminText.Get("Payments.AwaitingOnline"), cut.Find(".pd-wait").TextContent);
+        Assert.Empty(cut.FindAll(".pd-opt"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.IconName == "check");
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "back-arrow");
+    }
+
+    // LiqPay's handoff is a signed form POST, not an address — the same waiting state, no QR.
+    [Fact]
+    public void PendingLiqPayPayment_ShowsWaiting_WithoutQr_AndNoManualAccept()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: PendingOnlineItem("LiqPay"));
+
+        Assert.NotNull(cut.Find(".pd-wait"));
+        Assert.Empty(cut.FindAll(".flow-qr-code"));
+        Assert.Empty(cut.FindAll(".pd-opt"));
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+    }
+
+    // The control: the terminal rail is not online, so a pending terminal charge keeps the manual accept.
+    [Fact]
+    public void PendingTerminalPayment_KeepsTheManualAccept()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: PendingOnlineItem("PrivatBankTerminal"));
+
+        Assert.Empty(cut.FindAll(".pd-wait"));
+        Assert.Equal(3, cut.FindAll(".pd-opt").Count);
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+    }
+
     // #6142 — contact reach, resolved by PaymentDetail's own fetch (never the feed row's, #5698).
     [Fact]
     public void ContactResolved_ShowsCallMailAndCrmLink()
@@ -423,6 +466,12 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 35000,
             "Хатха-йога", "Completed", DateTimeOffset.UtcNow,
             DateTimeOffset.UtcNow, null, null, "Марта Дорошенко", null, null, null, null, null, "Charge", "Monobank"));
+
+    private static PaymentFeedItem PendingOnlineItem(string provider) => new(
+        new PaymentDto(
+            Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 40000,
+            "Checkout", "Pending", DateTimeOffset.UtcNow,
+            null, null, null, "Daria Koval", null, null, null, null, null, "Charge", provider));
 
     // #3444 — the one settled state with a next move: the obligation still needs a human to settle it.
     private static PaymentFeedItem RefundOwedItem() => new(

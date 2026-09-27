@@ -3295,6 +3295,15 @@
   <data name="Payments.Confirm" xml:space="preserve">
     <value>Confirm</value>
   </data>
+  <data name="Payments.AwaitingOnline" xml:space="preserve">
+    <value>Waiting for the client's payment</value>
+  </data>
+  <data name="Payments.AwaitingOnlineSub" xml:space="preserve">
+    <value>It settles on its own as soon as the bank confirms it.</value>
+  </data>
+  <data name="Payments.AwaitingOnlineQrCaption" xml:space="preserve">
+    <value>Let the client scan it with their phone camera — the monobank payment page opens.</value>
+  </data>
   <data name="Payments.Settle" xml:space="preserve">
     <value>Settle</value>
   </data>
