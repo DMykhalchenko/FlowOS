@@ -1239,7 +1239,7 @@ public sealed class ActOccurrenceTests
         // Dormant before: a host-marked walk-in sees none of their reflection edges.
         Assert.Empty(occ.PendingReflectionEdgesFor(walkIn, at));
 
-        occ.CorroborateWalkInAfterSeal(walkIn, at);
+        occ.CorroborateWalkInAfterSeal(walkIn, AlwaysAssembled, at);
 
         var part = Assert.Single(occ.Parts, p => p.Subject == walkIn);
         Assert.Equal(PresenceEvidence.Corroborated, part.Evidence);
@@ -1252,16 +1252,17 @@ public sealed class ActOccurrenceTests
     }
 
     [Fact]
-    public void CorroborateWalkInAfterSeal_DoesNotReRaiseEligibilities()
+    public void CorroborateWalkInAfterSeal_RaisesTheLedgerEdgesTheSealWithheld()
     {
-        // The part was Present at seal, so Seal already emitted its eligibility edges. Corroboration only
-        // wakes the reflection surface; re-raising would double-count.
-        var (occ, _, walkIn) = SealedWithHostMarkedWalkIn();
-        var before = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().Count();
+        // #6366 — the seal offered the sleeping walk-in's host edge to no ledger; waking offers it, once.
+        var (occ, host, walkIn) = SealedWithHostMarkedWalkIn();
+        Assert.DoesNotContain(occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>(), e => e.From == walkIn);
+        occ.ClearDomainEvents();
 
-        occ.CorroborateWalkInAfterSeal(walkIn, occ.SealedAt!.Value);
+        occ.CorroborateWalkInAfterSeal(walkIn, AlwaysAssembled, occ.SealedAt!.Value);
 
-        Assert.Equal(before, occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().Count());
+        var raised = Assert.Single(occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>());
+        Assert.Equal((walkIn, host, ActRole.Host), (raised.From, raised.To, raised.EdgeKind));
     }
 
     [Fact]
@@ -1273,7 +1274,7 @@ public sealed class ActOccurrenceTests
         occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => occ.CorroborateWalkInAfterSeal(walkIn, DateTimeOffset.UtcNow));
+            () => occ.CorroborateWalkInAfterSeal(walkIn, AlwaysAssembled, DateTimeOffset.UtcNow));
         Assert.Equal("act.occurrence_not_sealed", ex.Message);
     }
 
@@ -1284,7 +1285,7 @@ public sealed class ActOccurrenceTests
         var tooLate = occ.ExpectedEndAt + ActOccurrence.ReflectionWindow + TimeSpan.FromMinutes(1);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => occ.CorroborateWalkInAfterSeal(walkIn, tooLate));
+            () => occ.CorroborateWalkInAfterSeal(walkIn, AlwaysAssembled, tooLate));
         Assert.Equal("act.reflection_window_closed", ex.Message);
     }
 
@@ -1299,7 +1300,7 @@ public sealed class ActOccurrenceTests
         occ.SealOnTimeout(AlwaysAssembled);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => occ.CorroborateWalkInAfterSeal(booked, occ.SealedAt!.Value));
+            () => occ.CorroborateWalkInAfterSeal(booked, AlwaysAssembled, occ.SealedAt!.Value));
         Assert.Equal("act.not_uncorroborated_host_marked_walkin", ex.Message);
     }
 
@@ -1308,10 +1309,10 @@ public sealed class ActOccurrenceTests
     {
         var (occ, _, walkIn) = SealedWithHostMarkedWalkIn();
         var at = occ.SealedAt!.Value;
-        occ.CorroborateWalkInAfterSeal(walkIn, at);
+        occ.CorroborateWalkInAfterSeal(walkIn, AlwaysAssembled, at);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => occ.CorroborateWalkInAfterSeal(walkIn, at));
+            () => occ.CorroborateWalkInAfterSeal(walkIn, AlwaysAssembled, at));
         Assert.Equal("act.not_uncorroborated_host_marked_walkin", ex.Message);
     }
 
@@ -1322,7 +1323,7 @@ public sealed class ActOccurrenceTests
         var stranger = ASubject();
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => occ.CorroborateWalkInAfterSeal(stranger, occ.SealedAt!.Value));
+            () => occ.CorroborateWalkInAfterSeal(stranger, AlwaysAssembled, occ.SealedAt!.Value));
         Assert.Equal("act.no_expected_part_for_subject", ex.Message);
     }
 
@@ -1334,7 +1335,7 @@ public sealed class ActOccurrenceTests
 
         Assert.True(occ.IsWalkInCorroborableBy(walkIn, at));
 
-        occ.CorroborateWalkInAfterSeal(walkIn, at);
+        occ.CorroborateWalkInAfterSeal(walkIn, AlwaysAssembled, at);
         Assert.False(occ.IsWalkInCorroborableBy(walkIn, at));
     }
 

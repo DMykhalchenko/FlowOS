@@ -249,8 +249,12 @@ not offered. It wakes in one of three ways, each of which is the walk-in's own a
   at the seal (rule 2). Cash at the desk is the conductor's word and does not count; payment
   alone, or the mark alone, never wakes.
 
-Waking only makes the reflection edges offerable — each still needs a person's signal — so
-money never becomes Довіра (`trust-economy.md` §4). Neither a code nor a payment proves identity;
+Waking makes the reflection edges offerable — each still needs a person's signal, so money
+never becomes Довіра (`trust-economy.md` §4). It also releases the attendance credit the seal
+withheld (DEC-149): while a walk-in sleeps, neither the host's nor the teacher's ledger gains the
+`AttendanceConfirmed` entry its presence would give, because the host who marked it is the one
+that entry credits. The credit is deferred, not dropped — it lands when the walk-in wakes, as it
+would have for a booked student, and never if it does not. Neither a code nor a payment proves identity;
 that limit is accepted under RES-010 (DEC-148).
 
 ---

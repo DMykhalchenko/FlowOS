@@ -7531,7 +7531,7 @@ broken one (#4788).
      events; no module references another.
   3. Payment alone never wakes a walk-in, and neither does a Present mark alone. A wake is one-way: a later
      refund does not put the walk-in back to sleep.
-  4. Waking raises no `TrustEdgeEligibilityRaised` and appends nothing to a ledger. It only makes the
+  4. *(Amended by DEC-149: waking also releases the ledger credit the seal withheld.)* Waking raises no `TrustEdgeEligibilityRaised` and appends nothing to a ledger. It only makes the
      reflection edges offerable, and those still need a human signal — which keeps non-convertibility
      (§4): money never becomes Довіра.
   5. An anonymous visitor (DEC-057 surrogate, #6365) has no platform identity and is untouched by both.
@@ -7553,3 +7553,36 @@ broken one (#4788).
 - Impacted Docs: `invariants.md` (Attendance), `docs/ui/components/EventDetail/spec.md` (#6370),
   `trust-mechanism-spec.md` (dormancy) with rule 2.
 - Next Action: none for the decision; the payment step (#6362 PR 4b) is what first mints a walk-in order, so rule 2 is inert until it ships.
+
+## DEC-149
+- Title: A sleeping walk-in earns the host and the teacher no ledger credit until it wakes — the seal defers
+  its `AttendanceConfirmed` entries, it does not drop them
+- Status: **Accepted** (owner, 2026-09-27, on #6366: «Да, я не против "ні"»).
+- Priority: P2
+- Owner: Danylo
+- Amends: DEC-148 rule 4; the #3241/#3254/#3089 dormancy rule.
+- Related: #6366, #6362, #6377, #4385, #4378; DEC-148, DEC-057; `trust-mechanism-spec.md` RES-010.
+- Context: a walk-in the host marks (no code, no booking, no own payment) is dormant for REFLECTIONS because
+  the marker is both the only source and the beneficiary. Measured on #6366: the seal still raised that
+  walk-in's `TrustEdgeEligibilityRaised` edges exactly as for a booked student, so the host's ledger (Space)
+  and the teacher's (Knowledge) gained +1 `AttendanceConfirmed` from an act only the host attested.
+- Decision:
+  1. Not intended. `ActOccurrence.ComputeEligibleEdges` — shared by the seal, `PendingLedgerEdges` and
+     `ReconcileLedgerEligibilities` — leaves out a student part that is an uncorroborated host-marked walk-in,
+     by the same predicate that puts its reflections to sleep. The post-seal presence path does the same.
+  2. **Deferred, not dropped.** The edges surface again the moment the walk-in wakes, by any of DEC-148's ways:
+     - their own word before the seal, or a code at adding (rule 1) → the seal offers them as for a booking;
+     - their own provider-settled payment before the seal (rule 2) → the same;
+     - `CorroborateWalkInAfterSeal` → raises the walk-in's own pending edges, composed in the same request;
+     - their own payment settling AFTER the seal → the settlement consumer is a background handler and may
+       not compose a ledger entry (inv 3), so the edges wait in `PendingLedgerEdges` until the host's own
+       sealed-roster reopen settles them (#4385).
+  3. **DEC-148 rule 4 now reads:** waking makes the reflection edges offerable AND releases the ledger credit
+     the seal withheld — the same `AttendanceConfirmed` a booked student's presence gives, never more. It
+     raises nothing a booked, host-marked student would not have raised; money still buys no Довіра signal.
+  4. A walk-in who never wakes leaves no ledger credit. Fail-safe: an under-credited real walk-in, never a
+     fabricated one.
+- Consequences: `CorroborateWalkInAfterSeal` takes the presence proof and its handler returns the raised
+  eligibilities, which `TrustReflectionClient` composes.
+- Impacted Docs: `invariants.md` (INV-ACT-008), `trust-mechanism-spec.md` (dormancy).
+- Next Action: none.

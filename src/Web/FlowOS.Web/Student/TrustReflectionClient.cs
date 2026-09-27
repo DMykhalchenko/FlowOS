@@ -234,8 +234,12 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                 // #4068 — checked first: a walk-in already holds a part (hasPart is true), but its
                 // corroboration is a distinct domain action from SelfAttestAfterSeal (which only raises a
                 // Timeout-recorded NotFulfilled — a Present part throws act.already_present there).
-                await sp.GetRequiredService<CorroborateWalkInAfterSealHandler>().HandleAsync(
+                var result = await sp.GetRequiredService<CorroborateWalkInAfterSealHandler>().HandleAsync(
                     new CorroborateWalkInAfterSealCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
+
+                // #6366 — the ledger edges the seal withheld from this sleeping walk-in, released by their own «Так».
+                await TrustEligibilityLedgerComposer.AppendAsync(sp, result.RaisedEligibilities, cancellationToken)
+                    .ConfigureAwait(false);
             }
             else if (hasPart)
             {

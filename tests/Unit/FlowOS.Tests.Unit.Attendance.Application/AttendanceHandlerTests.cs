@@ -1169,12 +1169,18 @@ public sealed class CorroborateWalkInAfterSealHandlerTests
         // Dormant before the handler runs — the whole reason #4068 exists.
         Assert.Empty(occ.PendingReflectionEdgesFor(walkIn, occ.SealedAt!.Value));
 
-        await new CorroborateWalkInAfterSealHandler(repo)
+        var result = await new CorroborateWalkInAfterSealHandler(repo, Assembled)
             .HandleAsync(new CorroborateWalkInAfterSealCommand(Tenant, occ.Id, walkIn), CancellationToken.None);
 
         var part = occ.Parts.Single(p => p.Subject == walkIn);
         Assert.Equal(PresenceEvidence.Corroborated, part.Evidence);
         Assert.NotEmpty(occ.PendingReflectionEdgesFor(walkIn, occ.SealedAt!.Value));
+
+        // #6366 — the withheld host edge is returned for the caller to compose, and recorded as composed so the
+        // host's deferred settlement does not offer it a second time.
+        var raised = Assert.Single(result.RaisedEligibilities);
+        Assert.Equal((walkIn, host), (raised.From, raised.To));
+        Assert.Empty(occ.PendingLedgerEdges(Assembled));
     }
 
     private sealed class AssembledStub : IPresenceProof
