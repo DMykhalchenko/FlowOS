@@ -13,9 +13,16 @@ public sealed record GetActOccurrenceQuery(TenantId TenantId, ActOccurrenceId Oc
 // or the two drift and the host gets a key that throws.
 // DEC-148 rule 2 — PartId keys a walk-in's payment order (WalkInPaymentOrderId); OwnPaymentRequested/Settled are
 // the two stamps RemoveWalkInPart also refuses on, carried for the same reason as SelfAttested.
+// IsPlatformRooted (#6365) — true for a picked/phone-confirmed walk-in (a real platform actor), false
+// for DEC-057's tenant-local surrogate (an anonymous visitor: Subject is the surrogate's CRM ClientId,
+// never a PlatformActorId). Every Web-layer consumer that reconstructs a TrustSubjectRef from `Subject`
+// alone, or resolves a CRM client from it, must branch on this — Subject is only ever the Guid, never
+// enough on its own to say which identity space it names (found live, #6365: reconstructing it as a
+// PlatformActorId unconditionally silently refused every walk-in action and the roster's own payment
+// resolution for a surrogate row, matching nothing the aggregate actually holds).
 public sealed record ParticipantPartDto(
     ActRole Role, Guid? Subject, PartFulfilment Fulfilment, CommitKind CommitKind, bool SelfAttested = false,
-    Guid PartId = default, bool OwnPaymentRequested = false, bool OwnPaymentSettled = false);
+    Guid PartId = default, bool OwnPaymentRequested = false, bool OwnPaymentSettled = false, bool IsPlatformRooted = true);
 
 public sealed record ActOccurrenceDto(
     Guid OccurrenceId,
@@ -43,7 +50,7 @@ public sealed class GetActOccurrenceQueryHandler
 
         var parts = occurrence.Parts
             .Select(p => new ParticipantPartDto(p.Role, p.Subject?.Opaque, p.Fulfilment, p.CommitKind, p.SelfAttestedAt.HasValue,
-                p.Id.Value, p.OwnPaymentRequestedAt.HasValue, p.OwnPaymentSettledAt.HasValue))
+                p.Id.Value, p.OwnPaymentRequestedAt.HasValue, p.OwnPaymentSettledAt.HasValue, p.Subject?.IsPlatformRooted ?? true))
             .ToList();
 
         return new ActOccurrenceDto(

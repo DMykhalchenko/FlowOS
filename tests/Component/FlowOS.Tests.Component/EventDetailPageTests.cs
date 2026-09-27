@@ -60,6 +60,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
         Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
         Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+        // #6365 — EventDetail now unconditionally @injects ICrmAdminClient for the visitor door; every
+        // render needs a registration, not only the pre-existing pre-class add-participant tests.
+        Services.AddScoped<FlowOS.Web.CRM.ICrmAdminClient>(_ => new FakeCrmAdminClient());
     }
 
     // #3172 — a plain student viewer (a linked actor, no host/tenant), so the Book key appears and the
@@ -559,6 +562,70 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("wrong or no longer valid", cut.Find(".ev-phone-error").TextContent));
         Assert.NotEmpty(cut.FindAll("input[name='pa-code']"));
+    }
+
+    // ── #6365 — the third door: a visitor who gives no data at all (DEC-057 surrogate) ────────────────
+
+    private async Task OpenVisitorAddAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        await PressDockKeyAsync(cut, "Add participant");
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll(".ev-phone-line").Count >= 2));
+        // The phone door renders first (#6362); this door is the second line, below it.
+        await cut.InvokeAsync(() => cut.FindAll(".ev-phone-line")[1].Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='va-label']")));
+    }
+
+    // The door asks for nothing but an optional roster label — no phone field, no name, no code phase —
+    // which is the whole point of a visitor who gives no data at all.
+    [Fact]
+    public async Task AddParticipantStep_OffersTheVisitorDoor_WithNoPersonalFields()
+    {
+        var (cut, _) = RenderHostOnFutureClass();
+
+        await OpenVisitorAddAsync(cut);
+
+        Assert.Empty(cut.FindAll(".ev-sheet"));
+        Assert.Empty(cut.FindAll("input[name='pa-phone']"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add" && k.Enabled);
+    }
+
+    // Before the start the visitor is a booking, composed the same two calls AddParticipantFromClient
+    // already makes for a picked client — and phase 3 charges that booking's own order (#6397's rule,
+    // reused unchanged).
+    [Fact]
+    public async Task VisitorAdd_BeforeTheStart_OnAPricedClass_OpensPhaseThree_ForTheBooking()
+    {
+        var pay = new FakeWalkInPaymentClient
+        {
+            NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CashAvailable: true),
+        };
+        var (cut, _) = RenderHostOnFutureClass(pay);
+
+        await OpenVisitorAddAsync(cut);
+        cut.Find("input[name='va-label']").Change("Гість 2");
+        await PressDockKeyAsync(cut, "Add");
+
+        cut.WaitForAssertion(() => Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value")));
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubjectKind.Booking, pay.RequestedSubject!.Value.Kind);
+        Assert.Contains("Гість 2", cut.Find(".ev-phone-done").TextContent);
+    }
+
+    // Left blank, the label defaults to the domain's own «Гість» (Client.CreateAnonymousVisitor) — never
+    // reimplemented here. A free class stops at «Added»: nothing owed, no amount field, no payment key.
+    [Fact]
+    public async Task VisitorAdd_BeforeTheStart_OnAFreeClass_StopsAtAdded_WithTheDomainsDefaultLabel()
+    {
+        var (cut, _) = RenderHostOnFutureClass(new FakeWalkInPaymentClient());
+
+        await OpenVisitorAddAsync(cut);
+        await PressDockKeyAsync(cut, "Add");
+
+        cut.WaitForAssertion(() => Assert.Contains("Гість", cut.Find(".ev-phone-done").TextContent));
+        Assert.Empty(cut.FindAll("input[name='wi-amount']"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Done");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Payment QR" or "Cash");
     }
 
     private sealed class FakePhoneAddClient : FlowOS.Web.Attendance.IConductorPhoneAddClient
@@ -2299,7 +2366,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #6365 — anonymous visitor walk-in.
         public List<string?> AddedAnonymousVisitors { get; } = [];
         public FlowOS.Web.Attendance.AnonymousVisitorResult NextAnonymousVisitorResult { get; set; } =
-            FlowOS.Web.Attendance.AnonymousVisitorResult.Success(Guid.NewGuid());
+            FlowOS.Web.Attendance.AnonymousVisitorResult.Success(Guid.NewGuid(), "Гість", Guid.NewGuid());
 
         public Task<FlowOS.Web.Attendance.AnonymousVisitorResult> AddAnonymousVisitorWalkInAsync(Guid tenantId, Guid occurrenceId, string? displayLabel, Guid recordedByActorId, CancellationToken ct)
         {
@@ -2571,6 +2638,39 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(_attendanceClient.AddedWalkIns));
         Assert.Equal(newcomerActorId, _attendanceClient.AddedWalkIns[0]);
+    }
+
+    // #6365 — from the start the visitor is a walk-in via AddAnonymousVisitorWalkInAsync (conduct-authority
+    // checked first, #6376); phase 3 then charges that walk-in's own order, exactly as for a phone-confirmed
+    // one (#6362 PR 4b) — the same subject shape, ClassPaymentSubject.WalkIn, reused unchanged.
+    [Fact]
+    public async Task ConductSheet_VisitorAdd_AttachesAWalkIn_AndOpensPhaseThree()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [], []);
+        var partId = Guid.NewGuid();
+        _attendanceClient.NextAnonymousVisitorResult = FlowOS.Web.Attendance.AnonymousVisitorResult.Success(Guid.NewGuid(), "Гість", partId);
+        var pay = new FakeWalkInPaymentClient
+        {
+            NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CashAvailable: true),
+        };
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => pay);
+
+        // Both doors sit below the roster's own picker regardless of whether it is open (#6362/#6365) —
+        // the phone line renders first, this one second.
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll(".ev-phone-line").Count >= 2));
+        await cut.InvokeAsync(() => cut.FindAll(".ev-phone-line")[1].Click());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='va-label']")));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Add").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(_attendanceClient.AddedAnonymousVisitors));
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(partId), pay.RequestedSubject);
+        cut.WaitForAssertion(() => Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value")));
     }
 
     // A walk-in who has since vouched for their own presence is NOT removable — corroboration is what

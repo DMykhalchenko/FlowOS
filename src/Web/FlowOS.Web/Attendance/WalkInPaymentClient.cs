@@ -128,7 +128,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         // Only before any order exists: a person asked to pay once owes what their order says, whatever they hold
         // since. S7 (drawing the visit from the membership at the seal) is not built — until it is, «covered» means
         // «not charged», which is what a walk-in with a membership already was.
-        if (order is null && await HoldsUsableMembershipAsync(sp, tenant, context.Person, cancellationToken).ConfigureAwait(false))
+        if (order is null && await HoldsUsableMembershipAsync(sp, tenant, context, cancellationToken).ConfigureAwait(false))
             return new WalkInPaymentState(WalkInPaymentKind.Covered);
 
         // The request is saved BEFORE the order: from here on money may land for this part, so it must stay.
@@ -278,12 +278,17 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         return new WalkInRosterPayments(true, owed);
     }
 
-    // Person: the walk-in's platform subject. Booking: the confirmed booking whose order this charges (#6397).
+    // Person: the walk-in's platform subject (default when the walk-in is DEC-057's surrogate — see
+    // SurrogateClientId instead). Booking: the confirmed booking whose order this charges (#6397).
+    // SurrogateClientId (#6365): set instead of Person for a walk-in whose Subject carries no platform
+    // actor at all — an anonymous visitor's own CRM ClientId. Membership/payer/display-name resolve
+    // against this id directly, the same way a booking's payer already resolves against its ClientId,
+    // never through an actor link that does not exist for this subject.
     private sealed record Context(
         EventDetailDto? Detail, TenantId Tenant, ClassPaymentSubject Subject, string OrderRef, PlatformActorId Person, BookingAggregate? Booking,
-        string? Refusal)
+        Guid? SurrogateClientId, string? Refusal)
     {
-        public static Context Refuse(string code) => new(null, default, default, string.Empty, default, null, code);
+        public static Context Refuse(string code) => new(null, default, default, string.Empty, default, null, null, code);
     }
 
     private async Task<Context> LoadAsync(
@@ -311,11 +316,17 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var occurrence = await sp.GetRequiredService<IActOccurrenceRepository>()
             .FindByPartAsync(new ParticipantPartId(partId), tenant, cancellationToken).ConfigureAwait(false);
         var part = occurrence?.Parts.FirstOrDefault(p => p.Id.Value == partId);
+        // #6365 — the domain guard this mirrors (ActOccurrence.WalkInPart) does not require platform-rootedness
+        // either: DEC-057's surrogate walk-in is Role.Student/CommitKind.WalkIn like any other, just with no
+        // platform actor behind it. Requiring IsPlatformRooted here refused every surrogate walk-in's payment
+        // outright (found live) — a stricter rule than the domain's own, invented in the Web layer.
         if (occurrence is null || occurrence.SlotId.Value != detail.SlotId
-            || part is not { Role: ActRole.Student, CommitKind: CommitKind.WalkIn, Subject: { IsPlatformRooted: true } subject })
+            || part is not { Role: ActRole.Student, CommitKind: CommitKind.WalkIn, Subject: { } subject })
             return Context.Refuse("act.own_payment_only_for_walk_in");
 
-        return new Context(detail, tenant, ClassPaymentSubject.WalkIn(partId), WalkInPaymentOrderId.For(partId), PlatformActorId.From(subject.Opaque), null, null);
+        return subject.IsPlatformRooted
+            ? new Context(detail, tenant, ClassPaymentSubject.WalkIn(partId), WalkInPaymentOrderId.For(partId), PlatformActorId.From(subject.Opaque), null, null, null)
+            : new Context(detail, tenant, ClassPaymentSubject.WalkIn(partId), WalkInPaymentOrderId.For(partId), default, null, subject.Opaque, null);
     }
 
     // #6397 — a Host of the studio or the class's teacher, at any time, or the class's conductor; and a CONFIRMED booking
@@ -337,7 +348,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         if (booking is not { Status: BookingStatus.Confirmed, SubjectKind: BookingSubjectKind.Client } || booking.SlotId.Value != detail.SlotId)
             return Context.Refuse("booking.not_found");
 
-        return new Context(detail, tenant, ClassPaymentSubject.Booking(bookingId), BookingPaymentOrderId.For(bookingId), default, booking, null);
+        return new Context(detail, tenant, ClassPaymentSubject.Booking(bookingId), BookingPaymentOrderId.For(bookingId), default, booking, null, null);
     }
 
     private static async Task<bool> PaymentRequestedAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)
@@ -375,13 +386,16 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
     }
 
     // A booking's payer is its CRM client — what OrderOnBookingConfirmedHandler resolves — so both writers of the one
-    // order name the same party.
+    // order name the same party. #6365 — a surrogate walk-in's payer is its own CRM client for the same reason: it
+    // has no platform actor to resolve one from.
     private static Task<PaymentClientId> PayerAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)
     {
         var resolver = sp.GetRequiredService<IPaymentPayerResolver>();
         return context.Booking is { } booking
             ? resolver.ResolveFromCrmClientAsync(context.Tenant, booking.ClientId.Value, cancellationToken)
-            : resolver.ResolveFromActorAsync(context.Tenant, context.Person, cancellationToken);
+            : context.SurrogateClientId is { } surrogateClientId
+                ? resolver.ResolveFromCrmClientAsync(context.Tenant, surrogateClientId, cancellationToken)
+                : resolver.ResolveFromActorAsync(context.Tenant, context.Person, cancellationToken);
     }
 
     private static async Task<WalkInPaymentState> StateAsync(
@@ -401,9 +415,15 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
             WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout, CashAvailable: !status.HasAttemptUnderThisRef);
     }
 
-    private static async Task<bool> HoldsUsableMembershipAsync(IServiceProvider sp, TenantId tenant, PlatformActorId person, CancellationToken cancellationToken)
+    // #6365 — a surrogate walk-in's client IS its subject (SurrogateClientId), found directly rather than
+    // through an actor link it never had. DEC-057 gives it no membership to hold anyway (a fresh, contact-
+    // less CRM record), but the read must still name the RIGHT client rather than silently matching none.
+    private static async Task<bool> HoldsUsableMembershipAsync(IServiceProvider sp, TenantId tenant, Context context, CancellationToken cancellationToken)
     {
-        var client = await sp.GetRequiredService<IClientRepository>().FindByLinkedActorAsync(tenant, person, cancellationToken).ConfigureAwait(false);
+        var clients = sp.GetRequiredService<IClientRepository>();
+        var client = context.SurrogateClientId is { } surrogateClientId
+            ? await clients.FindAsync(new CrmClientId(surrogateClientId), tenant, cancellationToken).ConfigureAwait(false)
+            : await clients.FindByLinkedActorAsync(tenant, context.Person, cancellationToken).ConfigureAwait(false);
         return client is not null
             && await sp.GetRequiredService<UsableMembershipLookup>().FindForAsync(tenant, client.Id.Value, cancellationToken).ConfigureAwait(false) is not null;
     }
@@ -413,7 +433,9 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var clients = sp.GetRequiredService<IClientRepository>();
         var client = context.Booking is { } booking
             ? await clients.FindAsync(new CrmClientId(booking.ClientId.Value), context.Tenant, cancellationToken).ConfigureAwait(false)
-            : await clients.FindByLinkedActorAsync(context.Tenant, context.Person, cancellationToken).ConfigureAwait(false);
+            : context.SurrogateClientId is { } surrogateClientId
+                ? await clients.FindAsync(new CrmClientId(surrogateClientId), context.Tenant, cancellationToken).ConfigureAwait(false)
+                : await clients.FindByLinkedActorAsync(context.Tenant, context.Person, cancellationToken).ConfigureAwait(false);
         return client is null ? null : $"{client.FirstName} {client.LastName}".Trim();
     }
 

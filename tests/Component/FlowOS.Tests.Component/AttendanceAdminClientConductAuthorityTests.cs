@@ -86,8 +86,12 @@ public sealed class AttendanceAdminClientConductAuthorityTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(visitorClientId, result.ClientId);
+        Assert.Equal("Гість 1", result.DisplayName);
         var part = Assert.Single(occ.Parts, p => p.Role == ActRole.Student);
         Assert.False(part.Subject!.Value.IsPlatformRooted);
+        // #6365 — re-read after the attach, same rule ConductorPhoneAddClient.AttachAsWalkInAsync follows:
+        // the part it laid is what phase 3's payment step (EventDetail) keys the order by.
+        Assert.Equal(part.Id.Value, result.WalkInPartId);
     }
 
     // The fallback, both halves. A class with no conductor named is conducted by a Host of the studio — and by

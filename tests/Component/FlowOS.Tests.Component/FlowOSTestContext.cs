@@ -292,6 +292,9 @@ public abstract class FlowOSTestContext : BunitContext
         // EventDetail injects IBookingAdminClient for the «Додати учасника» pre-class add step (#6125).
         Services.AddScoped<FlowOS.Web.Booking.IBookingAdminClient, NullBookingAdminClient>();
 
+        // EventDetail injects ICrmAdminClient for the «Додати гостя без даних» visitor door (#6365).
+        Services.AddScoped<FlowOS.Web.CRM.ICrmAdminClient, NullCrmAdminClient>();
+
         // #2981 — CreateSlotPage injects IPaymentProviderConnectionsClient to decide whether a free class
         // should carry the "online prepay will not be offered" note. Registered HERE rather than in that
         // page's own test file: a new @inject on a rendered page breaks every test that renders it, and
@@ -557,6 +560,37 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>> GetSlotBookingsAsync(
             TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>>([]);
+    }
+
+    private sealed class NullCrmAdminClient : FlowOS.Web.CRM.ICrmAdminClient
+    {
+        public Task<FlowOS.BuildingBlocks.Application.Pagination.PagedResult<FlowOS.Modules.CRM.Application.Queries.ClientDto>> SearchClientsAsync(
+            TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.BuildingBlocks.Application.Pagination.PagedResult<FlowOS.Modules.CRM.Application.Queries.ClientDto>([], 0, page, pageSize));
+        public Task<IReadOnlyList<FlowOS.Modules.CRM.Application.Queries.ClientDto>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Modules.CRM.Application.Queries.ClientDto>>([]);
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.CRM.ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        // #6365 — the visitor door composes this call directly (EventDetail.ConfirmVisitorAddAsync); tests
+        // for that path register their own FakeCrmAdminClient, so a stub here need not be reachable.
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> CreateAnonymousVisitorAsync(TenantId tenantId, string? displayLabel, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Modules.CRM.Application.Queries.ClientDto?>(null);
+        public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>>([]);
     }
 
     private sealed class NullWaitlistClient : FlowOS.Web.Booking.IWaitlistClient

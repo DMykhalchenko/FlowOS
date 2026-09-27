@@ -397,9 +397,27 @@
         <li class="wirow"><span class="winame">Марина Коваль</span><span class="badge unlinked">Без облікованки</span></li>
       </ul>
       <button class="phline"><span class="g">☎</span>Додати за номером телефону</button>
+      <button class="phline"><span class="g">◌</span>Додати гостя без даних</button>
     </div>
     <div class="dock"><button class="dk"><span class="g">←</span>Назад</button></div>
     <p class="note">The #6125 step had no mockup frame until this one. Each picked row books on pick (unchanged). The phone line is a <b>second door, not a replacement</b>: the picker adds someone the studio already knows; «за номером» asks the person themselves and ends with a platform account. The picker's no-match state (#6245) offers the same line beside «Створити нову людину» — which makes a studio record <i>without</i> asking the person, a different act that stays separate. Offered to the host of the tenant and to the class's teacher, before <code>StartUtc</code>.</p>
+    <p class="note"><b>#6365</b> — a <b>third door</b>, «Додати гостя без даних»: for someone who wants neither. DEC-057's surrogate subject — counted, can pay, earns no trust.</p>
+  </div>
+
+  <!-- ─────────────── #6365 — the anonymous-visitor door: one optional field, then phase 3 unchanged ─────────────── -->
+  <div class="frame">
+    <p class="cap">Add a visitor with no data (#6365) — the only phase, before phase 3</p>
+    <div class="sheet">
+      <div class="grip"></div>
+      <p class="steph">Додати гостя без даних</p>
+      <p class="stepp">Гість не називає себе. Він враховується в занятті й може оплатити його, але не отримує довіру.</p>
+      <div class="lf"><label for="va1">Позначення в списку (необов'язково)</label><input id="va1" placeholder="Гість"></div>
+    </div>
+    <div class="dock">
+      <button class="dk"><span class="g">←</span>Назад</button>
+      <button class="dk primary"><span class="g">✓</span>Додати</button>
+    </div>
+    <p class="note">No name field, no phone field, no consent checkbox — <b>nothing personal is asked</b>, which is the door's whole point. Blank label defaults to «Гість» (the domain's own default, <code>Client.CreateAnonymousVisitor</code>). Confirming attaches — a booking before the start, a walk-in from it — and lands on <b>the same phase 3</b> the phone door uses (below): free / membership / amount + QR + cash, unchanged. On the roster afterwards the row is an ordinary walk-in with «Прибрати» available (nobody corroborated anything with a code, unlike a phone-confirmed walk-in) until payment is asked, exactly as a picker-added walk-in already behaves.</p>
   </div>
 
   <div class="frame">
@@ -507,13 +525,19 @@
           <span class="rname">Богдан Лисак</span><span class="badge present">Присутній</span><span class="badge walkin">Без запису</span>
           <div class="ractions"><button class="sbtn pay">Оплата</button><button class="sbtn remove">Прибрати</button></div>
         </li>
+        <li class="rrow">
+          <span class="rname">Гість</span><span class="badge present">Присутній</span><span class="badge walkin">Без запису</span>
+          <div class="ractions"><button class="sbtn pay">Оплата</button><button class="sbtn remove">Прибрати</button></div>
+        </li>
       </ul>
       <button class="addwi">Додати учасника</button>
       <button class="phline" style="margin:-6px 0 8px"><span class="g">☎</span>Додати за номером телефону</button>
+      <button class="phline" style="margin:-6px 0 8px"><span class="g">◌</span>Додати гостя без даних</button>
       <button class="sealbtn">Завершити заняття</button>
     </div>
     <p class="note"><b>Conduct belongs to the class's teacher as fixed at the start</b> (owner ruling 2026-09-26; DEC-147 proposed) — not to the Host facet. The host appears by name; the teacher cannot mark them, and a host part still «Очікується» at «Завершити заняття» closes as not fulfilled by timeout, which the host may correct with their own word within the reflection window. The host conducts only when the class has no teacher with a platform account. The domain refuses every conduct write from anyone else (<code>act.not_conductor</code>) — the key's absence is not the gate.</p>
     <p class="note"><b>Олена</b> joined by phone after the start: a walk-in confirmed by her own code, so <b>no «Прибрати»</b> — the row is her fact, not the teacher's guess (<code>act.corroborated_walk_in_not_removable</code>); a mistake is corrected with «Не з'явився». <b>Оксана</b> and <b>Богдан</b> were added from the picker (no code): dormant for trust until they corroborate, or until their own online payment settles and «Присутній» still stands at «Завершити заняття» — payment alone never wakes it, and cash does not count (DEC-148 proposed). <b>Богдан</b> has not been asked to pay: no order, no badge, and «Прибрати» as before (#3932). <b>Оксана</b> has — her order exists and money can land on it at any moment — so her row lost «Прибрати» for «Не з'явився» (<code>act.walk_in_with_own_payment_not_removable</code>, corrected in #6362 PR 4b). «Очікує оплату» is <b>outlined</b>, a state of the record like «Без запису», never a fulfilment badge; «Оплата» opens the QR phase for that person, while the class runs, while it closes and after it is sealed — payment is not a roster edit.</p>
+    <p class="note"><b>#6365 — «Гість»</b> is DEC-057's surrogate visitor: no phone, no code, so it behaves exactly like <b>Богдан</b> above — «Прибрати» stays available until payment is asked, same as any picker-added walk-in. Its trust edge is not merely dormant like theirs; it is <b>permanently</b> so — a surrogate subject can never corroborate anything, so the wake-on-payment rule above never applies to it either.</p>
   </div>
 </body>
 </html>

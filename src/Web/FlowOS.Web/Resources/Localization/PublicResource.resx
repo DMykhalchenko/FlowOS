@@ -2827,6 +2827,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.PhoneAdd.Error.Generic" xml:space="preserve">
     <value>The participant could not be added.</value>
   </data>
+  <data name="Detail.VisitorAdd.Line" xml:space="preserve">
+    <value>Add a visitor with no data</value>
+  </data>
+  <data name="Detail.VisitorAdd.Hint" xml:space="preserve">
+    <value>The visitor gives no personal data. They count for the class and can pay, but earn no trust.</value>
+  </data>
+  <data name="Detail.VisitorAdd.LabelField" xml:space="preserve">
+    <value>Roster label (optional)</value>
+  </data>
+  <data name="Detail.VisitorAdd.LabelHint" xml:space="preserve">
+    <value>Left blank, they show as "Guest".</value>
+  </data>
+  <data name="Detail.VisitorAdd.Confirm" xml:space="preserve">
+    <value>Add</value>
+  </data>
   <data name="Detail.RosterWalkIn" xml:space="preserve">
     <value>No booking</value>
   </data>

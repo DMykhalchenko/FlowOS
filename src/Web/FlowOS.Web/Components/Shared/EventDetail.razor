@@ -33,6 +33,7 @@
 @inject IEventDetailClient Client
 @inject IJSRuntime JS
 @inject IBookingAdminClient BookingAdmin
+@inject FlowOS.Web.CRM.ICrmAdminClient CrmAdmin
 @inject IRescheduleClient Reschedule
 @inject FlowOS.Web.Student.IFollowClient Follow
 @inject FlowOS.Web.Attendance.IAttendanceAdminClient AttendanceClient
@@ -413,6 +414,10 @@
                 <button type="button" class="ev-phone-line" @onclick="@(() => OpenPhoneAdd(Step.AddParticipant))">
                     <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
                 </button>
+                @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. *@
+                <button type="button" class="ev-phone-line" @onclick="@(() => OpenVisitorAdd(Step.AddParticipant))">
+                    <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
+                </button>
             </div>
         }
 
@@ -423,6 +428,14 @@
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.PhoneAdd.Line"]" @ref="_stepRef">
                 @switch (_phoneAddPhase)
                 {
+                    case PhoneAddPhase.Visitor:
+                        @* #6365 — no phone, no code: one optional field, straight to the same phase 3 below. *@
+                        <p class="ev-step-title">@Localizer["Detail.VisitorAdd.Line"]</p>
+                        <p class="ev-step-hint">@Localizer["Detail.VisitorAdd.Hint"]</p>
+                        <FlowLineField Label="@Localizer["Detail.VisitorAdd.LabelField"]" Name="va-label" Autocomplete="off"
+                                       Hint="@Localizer["Detail.VisitorAdd.LabelHint"]"
+                                       @bind-Value="_visitorLabel" @bind-Value:after="RefreshDock" />
+                        break;
                     case PhoneAddPhase.Phone:
                         <p class="ev-step-title">@Localizer["Detail.PhoneAdd.Line"]</p>
                         <p class="ev-step-hint">@Localizer["Detail.PhoneAdd.Hint"]</p>
@@ -918,6 +931,10 @@
                         <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
                             <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
                         </button>
+                        @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. *@
+                        <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenVisitorAdd(Step.Conduct))">
+                            <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
+                        </button>
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
                     {
@@ -1372,6 +1389,10 @@
             {
                 switch (_phoneAddPhase)
                 {
+                    case PhoneAddPhase.Visitor:
+                        keys.Add(new DockKey(Localizer["Detail.VisitorAdd.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmVisitorAddAsync),
+                            DockKeyKind.Primary, Enabled: !_busy));
+                        break;
                     case PhoneAddPhase.Phone:
                         keys.Add(new DockKey(Localizer["Detail.PhoneAdd.SendCode"].Value, "phone", EventCallback.Factory.Create(this, SendPhoneAddCodeAsync),
                             DockKeyKind.Primary, Enabled: !string.IsNullOrWhiteSpace(_phoneAddPhone) && !_busy));
@@ -1923,7 +1944,8 @@
     }
 
     // ── #6362 — add a person by phone + the code they say aloud ─────────────────────────────────────
-    private enum PhoneAddPhase { Phone, Code, Added, Qr }
+    // #6365 adds Visitor: no phone, no code, straight to Added — the same phase 3 below either way.
+    private enum PhoneAddPhase { Phone, Code, Visitor, Added, Qr }
 
     private PhoneAddPhase _phoneAddPhase;
     private Step _phoneAddReturnStep;
@@ -1934,6 +1956,7 @@
     private string? _phoneAddAddedName;
     private bool _phoneAddAlreadyOnClass;
     private string? _phoneAddError;
+    private string? _visitorLabel;
 
     // #6362 PR 4b — phase 3's payment half, for a walk-in (the phone door after the start, or the roster's «Оплата»);
     // #6397 — or for the booking the phone door made before the start.
@@ -1957,6 +1980,19 @@
         StateHasChanged();
     }
 
+    // #6365 — the third door: no phone, no code, straight to the label field above.
+    private void OpenVisitorAdd(Step returnTo)
+    {
+        ResetPhoneAdd();
+        _phoneAddReturnStep = returnTo;
+        _phoneAddPhase = PhoneAddPhase.Visitor;
+        _walkInOpen = false;
+        _addParticipantPickerOpen = false;
+        _step = Step.AddByPhone;
+        RefreshDock();
+        StateHasChanged();
+    }
+
     // After a pre-class phone add the person is a confirmed booking; the inline «Хто записався» list should show them.
     private async Task ReloadSignUpsAsync()
     {
@@ -1969,6 +2005,7 @@
         _phoneAddPhase = PhoneAddPhase.Phone;
         _phoneAddPhone = _phoneAddCode = _phoneAddName = _phoneAddAddedName = _phoneAddError = null;
         _phoneAddNeedsName = _phoneAddAlreadyOnClass = false;
+        _visitorLabel = null;
         _paySubject = null;
         _payFromRoster = _payCashRecorded = false;
         _payState = null;
@@ -2036,6 +2073,59 @@
         {
             _phoneAddError = PhoneAddErrorMessage(result.ErrorCode);
         }
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // #6365 — DEC-057's surrogate visitor: no phone, no code, straight into the same phase 3 the phone
+    // door and the picker share. Before the start it is a booking, composed the same two calls
+    // AddParticipantFromClient already makes for a picked client; from the start it is a walk-in
+    // (AddAnonymousVisitorWalkInAsync creates the CRM record and attaches it in one call).
+    private async Task ConfirmVisitorAddAsync()
+    {
+        if (_busy || _actor is null || _model is null) return;
+        _busy = true;
+        _phoneAddError = null;
+        RefreshDock();
+        StateHasChanged();
+
+        var label = string.IsNullOrWhiteSpace(_visitorLabel) ? null : _visitorLabel.Trim();
+
+        if (_phoneAddReturnStep == Step.AddParticipant)
+        {
+            try
+            {
+                var visitor = await CrmAdmin.CreateAnonymousVisitorAsync(new TenantId(_model.TenantId), label, CancellationToken.None);
+                var booking = await BookingAdmin.CreateBookingAsync(new TenantId(_model.TenantId), visitor.Id, SlotId, _model.Capacity, CancellationToken.None);
+                _phoneAddPhase = PhoneAddPhase.Added;
+                _phoneAddAddedName = visitor.FirstName;
+                await LoadAsync();
+                await OnBookingChanged.InvokeAsync();
+                await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(booking.Id));
+            }
+            catch (InvalidOperationException ex)
+            {
+                _phoneAddError = DomainErrorLocalizer.Localize(ex.Message);
+            }
+        }
+        else if (_roster?.OccurrenceId is { } occurrenceId)
+        {
+            var result = await AttendanceClient.AddAnonymousVisitorWalkInAsync(_model.TenantId, occurrenceId, label, _actor.Value.Value, CancellationToken.None);
+            if (result.IsSuccess)
+            {
+                _phoneAddPhase = PhoneAddPhase.Added;
+                _phoneAddAddedName = result.DisplayName;
+                await LoadRosterAsync();
+                if (result.WalkInPartId is { } partId)
+                    await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(partId));
+            }
+            else
+            {
+                _phoneAddError = PhoneAddErrorMessage(result.ErrorCode);
+            }
+        }
+
+        _busy = false;
         RefreshDock();
         StateHasChanged();
     }
