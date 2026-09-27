@@ -1929,8 +1929,9 @@
     private bool _phoneAddAlreadyOnClass;
     private string? _phoneAddError;
 
-    // #6362 PR 4b — phase 3's payment half, for a walk-in (the phone door after the start, or the roster's «Оплата»).
-    private Guid? _payPartId;
+    // #6362 PR 4b — phase 3's payment half, for a walk-in (the phone door after the start, or the roster's «Оплата»);
+    // #6397 — or for the booking the phone door made before the start.
+    private FlowOS.Web.Attendance.ClassPaymentSubject? _paySubject;
     private bool _payFromRoster;
     private FlowOS.Web.Attendance.WalkInPaymentState? _payState;
     private string _payAmountText = string.Empty;
@@ -1962,7 +1963,7 @@
         _phoneAddPhase = PhoneAddPhase.Phone;
         _phoneAddPhone = _phoneAddCode = _phoneAddName = _phoneAddAddedName = _phoneAddError = null;
         _phoneAddNeedsName = _phoneAddAlreadyOnClass = false;
-        _payPartId = null;
+        _paySubject = null;
         _payFromRoster = _payCashRecorded = false;
         _payState = null;
         _payAmountText = string.Empty;
@@ -2019,9 +2020,11 @@
             _phoneAddAlreadyOnClass = result.AlreadyOnClass;
             if (!result.AlreadyOnClass)
                 await OnBookingChanged.InvokeAsync();
-            // A walk-in (after the start) — phase 3 asks for payment. A booking has its own pay flows and no walk-in order.
+            // Phase 3 asks for payment: a walk-in's own order after the start, the booking's order before it (#6397).
             if (result.WalkInPartId is { } partId)
-                await BeginWalkInPaymentAsync(partId);
+                await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(partId));
+            else if (result.BookingId is { } bookingId)
+                await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(bookingId));
         }
         else
         {
@@ -2035,16 +2038,16 @@
     //
     // Opening phase 3 IS the request to pay (canon): on a priced class the client stamps the request on the part and
     // only then mints the order, so from here the row loses «Прибрати». A free or membership-covered class does
-    // neither — there is nothing to ask for.
-    private async Task BeginWalkInPaymentAsync(Guid partId)
+    // neither — there is nothing to ask for. A booking (#6397) is not stamped: it charges the order its confirmation made.
+    private async Task BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject subject)
     {
         if (_actor is null) return;
-        _payPartId = partId;
+        _paySubject = subject;
         _busy = true;
         RefreshDock();
         StateHasChanged();
 
-        _payState = await WalkInPayment.RequestAsync(SlotId, partId, _actor.Value, CancellationToken.None);
+        _payState = await WalkInPayment.RequestAsync(SlotId, subject, _actor.Value, CancellationToken.None);
         _busy = false;
         if (_payState.Kind == FlowOS.Web.Attendance.WalkInPaymentKind.Refused)
             _phoneAddError = WalkInPaymentErrorMessage(_payState.ErrorCode);
@@ -2064,7 +2067,7 @@
         _phoneAddAddedName = RosterRowName(row);
         _payFromRoster = true;
         _step = Step.AddByPhone;
-        await BeginWalkInPaymentAsync(row.PartId);
+        await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(row.PartId));
     }
 
     private long? PayAmountKopecks => FlowOS.Web.Payments.AdminMoneyDisplay.TryParsePositiveKopecks(_payAmountText);
@@ -2078,7 +2081,7 @@
 
     private async Task ShowWalkInQrAsync()
     {
-        if (_busy || _actor is null || _payPartId is not { } partId || _payState is not { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } state) return;
+        if (_busy || _actor is null || _paySubject is not { } subject || _payState is not { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } state) return;
         // An open attempt is resumed at ITS amount — the field is not offered then, so nothing typed can disagree.
         var amount = state.CheckoutOpen ? state.OutstandingKopecks : PayAmountKopecks;
         if (amount is not { } kopecks) return;
@@ -2088,7 +2091,7 @@
         RefreshDock();
         StateHasChanged();
 
-        var result = await WalkInPayment.OpenCheckoutAsync(SlotId, partId, _actor.Value, kopecks, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+        var result = await WalkInPayment.OpenCheckoutAsync(SlotId, subject, _actor.Value, kopecks, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
         _busy = false;
         if (result.Checkout is null)
         {
@@ -2106,13 +2109,13 @@
 
     private async Task RecordWalkInCashAsync()
     {
-        if (_busy || _actor is null || _payPartId is not { } partId || PayAmountKopecks is not { } kopecks) return;
+        if (_busy || _actor is null || _paySubject is not { } subject || PayAmountKopecks is not { } kopecks) return;
         _busy = true;
         _phoneAddError = null;
         RefreshDock();
         StateHasChanged();
 
-        var state = await WalkInPayment.RecordCashAsync(SlotId, partId, _actor.Value, kopecks, CancellationToken.None);
+        var state = await WalkInPayment.RecordCashAsync(SlotId, subject, _actor.Value, kopecks, CancellationToken.None);
         _busy = false;
         if (state.Kind == FlowOS.Web.Attendance.WalkInPaymentKind.Refused)
         {
