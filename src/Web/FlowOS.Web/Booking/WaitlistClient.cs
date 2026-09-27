@@ -70,6 +70,12 @@ public sealed class WaitlistClient : IWaitlistClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
 
+        // #6379 — the rule holds when a STUDIO queues the client, not only when the teacher queues
+        // themselves: an operator queueing the teacher for their own class is the same impossible roster
+        // one step removed, mirroring BookingAdminClient.CreateBookingAsync's own #3006 resolve.
+        var bookerIsSlotInstructor = await scope.ServiceProvider.GetRequiredService<SlotInstructorBookerCheck>()
+            .ForClientAsync(tenantId, clientId.Value, slotId.Value, cancellationToken).ConfigureAwait(false);
+
         // #3067/#4350 — resolved inside the same child scope, so this read shares the scope's DbContext
         // rather than the circuit's (ADR-0014, the #2453 hazard this class exists to avoid).
         var slotFacts = await scope.ServiceProvider.GetRequiredService<SlotStartLookup>()
@@ -78,7 +84,8 @@ public sealed class WaitlistClient : IWaitlistClient
 
         return await scope.ServiceProvider.GetRequiredService<JoinWaitlistHandler>()
             .HandleAsync(new JoinWaitlistCommand(tenantId, clientId, slotId, slotCapacity,
-                slotFacts.StartUtc, SlotStatusIsBookingOpen: slotFacts.IsBookingOpen), cancellationToken)
+                slotFacts.StartUtc, SlotStatusIsBookingOpen: slotFacts.IsBookingOpen,
+                BookerIsSlotInstructor: bookerIsSlotInstructor), cancellationToken)
             .ConfigureAwait(false);
     }
 

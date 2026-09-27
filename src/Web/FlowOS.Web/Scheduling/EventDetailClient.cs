@@ -598,6 +598,10 @@ public sealed class EventDetailClient : IEventDetailClient
                     // #4350 — same expression as RegisterAsync's SlotStatusIsBookingOpen above: this path
                     // asked nothing either, so a Cancelled or Draft slot's waitlist accepted entries silently.
                     SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
+                    // #6379 — same actor-to-actor comparison as RegisterAsync's BookerIsSlotInstructor above:
+                    // this path resolved and passed nothing, so a class's own instructor could queue for (and
+                    // be promoted into) their own full class with no domain-level refusal at all.
+                    BookerIsSlotInstructor: detail.InstructorActorId == actor.Value,
                     // #5317 — this path passed NEITHER contact-channel flag, so the early returns above were
                     // the only thing enforcing the gate here and the aggregate guard was a lock with nothing
                     // wired to it. RegisterAsync re-passes its flags for exactly this reason (#4787/#4788);
