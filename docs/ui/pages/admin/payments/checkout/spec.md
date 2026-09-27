@@ -45,9 +45,13 @@ which navigates to `/admin/payments/checkout?clientId={ClientId}`.
   | entered from «Новий чек», nothing generated yet | `/admin/payments` (→ the «Оплати» cell), unchanged |
   | a checkout was generated (either entry) | the created payment — `/me/feed?group=payments&item={PaymentId}` (`OnlineCheckoutResult.PaymentId`; `pages/me/feed/spec.md` → `?item=`) |
 
-- **Out of scope here, open:** the provider `returnUrl` (`{baseUrl}/admin/payments`) is where the
-  **payer's** browser lands after paying — at the desk that is the client's own phone, not the operator's,
-  so an admin route is the wrong destination whoever is focused. Raised for a ruling, not changed by #6433.
+- **Where each side lands after paying (owner ruling 2026-09-27):** the **payer** (the client, on their
+  own phone after scanning) is returned to the **event card** of what they paid for — `/me/event/{SlotId}`
+  — and the **operator** lands on the **payment card** (`/me/feed?group=payments&item={PaymentId}`, the
+  «Назад» row above). Today both rails send the payer to an admin route (`/admin/payments` here) or the
+  site root (`/`, the walk-in step in `EventDetail`), neither of which is theirs. Implemented by the
+  returnUrl task under #6433. **Open:** a checkout issued from the client card has no event behind it —
+  where its payer lands is not yet ruled.
 - **After «Чек», manual operations stay minimal** (owner ruling): the payment settles by the provider's
   callback. The landing (`PaymentDetail` for a pending online payment) is specified by #6436.
 
