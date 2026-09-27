@@ -45,8 +45,9 @@ public sealed class PaymentProviderCredentialResolver : IPaymentProviderCredenti
             var plaintext = _encryption.Decrypt(connection.CredentialRef.CipherText, connection.Owner);
 
             // #3392 — LiqPay packs private+public key into one opaque string (LiqPayCredential.Encode),
-            // the same trick PrivatBankTerminalCredential uses for its two-part secret. Every other
-            // provider's plaintext is the credential itself.
+            // the same trick PrivatBankTerminalCredential and MonobankTerminalCredential use for their
+            // two-part secrets. Every other provider's plaintext is returned as-is (the terminal pairs are
+            // decoded at their own outbound call sites).
             if (provider == PaymentProvider.LiqPay)
             {
                 var pair = LiqPayCredential.Decode(plaintext);
@@ -83,6 +84,8 @@ public sealed class PaymentProviderCredentialResolver : IPaymentProviderCredenti
             // #2870 — the dev/demo fallback carries the encoded clid+key pair as one string, same shape
             // the tenant connection stores (PrivatBankTerminalCredential.Encode). Never a real merchant.
             PaymentProvider.PrivatBankTerminal => "PrivatBankTerminal:Credential",
+            // #6406 — same convention: the encoded merchant-token + MT terminal id (MonobankTerminalCredential.Encode).
+            PaymentProvider.MonobankTerminal => "MonobankTerminal:Credential",
             _ => throw new InvalidOperationException("payment.provider_not_supported"),
         };
 

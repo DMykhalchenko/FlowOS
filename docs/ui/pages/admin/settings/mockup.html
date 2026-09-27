@@ -225,7 +225,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
      untouched on Free — existing data stays readable and Від'єднати must always work.
 
      #5368 — the order below reads from what the studio already owns to what it would have to pay for:
-     Фіскальні чеки → Час оплати → Пробне заняття → Термінал → Онлайн-оплати. And the online rails are
+     Фіскальні чеки → Час оплати → Пробне заняття → Термінал ПриватБанку → Термінал monobank (#6406) → Онлайн-оплати. And the online rails are
      ONE group behind ONE «Розблокувати»: the entitlement decision belongs to the RAIL, not to each
      provider on it, so it is taken once instead of repeating an identical lock per acquirer. Until
      then the provider groups came first in the enum's ordinal order, and a Free studio met two
@@ -294,6 +294,25 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="lf">
         <input class="lf-input" type="password" placeholder=" " />
         <label class="lf-label">Ключ підпису</label>
+        <div class="lf-bar"></div>
+      </div>
+      <div class="grp-actions"><button class="row-action">Під'єднати</button></div>
+    </div>
+
+    <!-- #6406 — the second in-person rail: monobank Tap-to-Phone («Термінал by mono»). Ungated for the same
+         reason as PrivatBank's (card at the desk = «Оплата в студії», ruling 2026-09-26). Rendered only while
+         the platform holds monobank's integrator id. The terminal id is not a secret, so it is a text field. -->
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">Термінал monobank</span><span class="rule"></span></div>
+      <p class="grp-intro">Оплата карткою на місці, у застосунку «Термінал by mono» — токен мерчанта і ID терміналу.</p>
+      <div class="lf">
+        <input class="lf-input" type="password" placeholder=" " />
+        <label class="lf-label">Токен мерчанта</label>
+        <div class="lf-bar"></div>
+      </div>
+      <div class="lf">
+        <input class="lf-input" type="text" placeholder=" " />
+        <label class="lf-label">ID терміналу (MT…)</label>
         <div class="lf-bar"></div>
       </div>
       <div class="grp-actions"><button class="row-action">Під'єднати</button></div>

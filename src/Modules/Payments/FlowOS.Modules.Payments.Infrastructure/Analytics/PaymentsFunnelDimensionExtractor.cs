@@ -200,7 +200,8 @@ public sealed class PaymentsFunnelDimensionExtractor : IAnalyticsDimensionExtrac
         {
             PaymentProvider.LiqPay => "LiqPay",
             PaymentProvider.Monobank => "Monobank",
-            PaymentProvider.PrivatBankTerminal => "POS",
+            // #6406 — both in-person terminals share one bucket: the funnel asks which RAIL took the money.
+            PaymentProvider.PrivatBankTerminal or PaymentProvider.MonobankTerminal => "POS",
             // Null is a settlement that never touched a real-money provider (Cash/Comp/WriteOff); an
             // unmapped number is a PaymentProvider added without a bucket here. Both are "Unknown"
             // rather than a guess, and neither may stop the row being counted.

@@ -652,6 +652,18 @@
   <data name="PaymentsSettings.ConnectIntroPrivatBankTerminal" xml:space="preserve">
     <value>Приймайте оплату картою та Apple Pay / Google Pay офлайн через застосунок «Термінал» ПриватБанку. Введіть ID мерчанта та ключ підпису з «Приват24 для бізнесу».</value>
   </data>
+  <data name="PaymentsSettings.ProviderLabelMonobankTerminal" xml:space="preserve">
+    <value>Термінал monobank</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelMonobankTerminalToken" xml:space="preserve">
+    <value>Токен мерчанта</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelMonobankTerminalId" xml:space="preserve">
+    <value>ID терміналу (MT…)</value>
+  </data>
+  <data name="PaymentsSettings.ConnectIntroMonobankTerminal" xml:space="preserve">
+    <value>Приймайте оплату картою на місці, на власному телефоні, через застосунок «Термінал by mono» — рахунок у «Приват24 для бізнесу» не потрібен. Введіть токен мерчанта з кабінету monobank для бізнесу та ID терміналу (починається з MT).</value>
+  </data>
   <data name="PaymentsSettings.CredentialLabelGeneric" xml:space="preserve">
     <value>Облікові дані</value>
   </data>
@@ -693,6 +705,9 @@
   </data>
   <data name="PaymentsSettings.ErrLiqPayCredentialInvalid" xml:space="preserve">
     <value>Потрібні і приватний, і публічний ключі.</value>
+  </data>
+  <data name="PaymentsSettings.ErrMonobankTerminalCredentialInvalid" xml:space="preserve">
+    <value>Перевірте токен мерчанта та ID терміналу — ID терміналу починається з MT.</value>
   </data>
   <data name="PaymentsSettings.ErrPayoutInvalid" xml:space="preserve">
     <value>Некоректні реквізити для виплат.</value>

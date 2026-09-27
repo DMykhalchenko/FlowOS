@@ -32,8 +32,9 @@ correction 2026-08-26), superseding DEC-088. The 500 / 2700 / 5000 UAH figures a
 
 - Shop (#3181)
 - Gamification / Achievements (#3182)
-- Online payment-provider connect (#4337) — LiqPay / Monobank. Cash, manual record and a PrivatBank
-  «Термінал» stay free permanently (`PaymentProviderRail.IsOnline` is false for the terminal).
+- Online payment-provider connect (#4337) — LiqPay / Monobank. Cash, manual record and the in-person
+  terminals — PrivatBank «Термінал» and monobank «Термінал by mono» (DEC-151) — stay free permanently
+  (`PaymentProviderRail.IsOnline` is false for both).
 - Non-revenue integrations (e.g. Telegram reminders, Google Calendar sync) stay core/Free, ungated.
 
 AI Assistant and Advanced Analytics were DEC-088 "Бізнес tier" examples and **do not exist in code**
@@ -81,6 +82,14 @@ if (!await _capabilityRegistry.IsEnabledAsync(tenantId, ExternalCapability.Teleg
 - Changing a capability flag state is audited (see `docs/security/audit-system.md`).
 - Capability flag checks are the first guard in any integration command handler — before domain validation, before provider API calls.
 - Infrastructure must not call provider APIs when the capability flag is disabled, even if credentials are present.
+
+### Payment providers (`IPaymentFeatureFlags`)
+
+Which studio payment providers the settings tab offers is `IPaymentFeatureFlags` (`StaticPaymentFeatureFlags`,
+#2874) — a platform-wide list, not a per-tenant capability. One entry depends on configuration (#6406, DEC-151):
+`MonobankTerminal` is offered only while `MonobankTerminal:IntegratorId` is set, because monobank issues that id
+to FlowOS and no Tap-to-Phone charge can be built without it. Blank on every stand until monobank issues it —
+deliberately not a required environment key.
 
 ## Rules
 

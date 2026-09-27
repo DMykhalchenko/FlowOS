@@ -3259,6 +3259,9 @@
   <data name="Payments.MethodPrivatBankTerminal" xml:space="preserve">
     <value>Термінал · ПриватБанк</value>
   </data>
+  <data name="Payments.MethodMonobankTerminal" xml:space="preserve">
+    <value>Термінал · monobank</value>
+  </data>
   <data name="Payments.RefundReason.BookingCancelled" xml:space="preserve">
     <value>бронювання скасовано</value>
   </data>
@@ -5511,6 +5514,9 @@
   </data>
   <data name="Studios.Provider.PrivatBankTerminal" xml:space="preserve">
     <value>ПриватБанк Термінал</value>
+  </data>
+  <data name="Studios.Provider.MonobankTerminal" xml:space="preserve">
+    <value>Термінал monobank</value>
   </data>
   <data name="Studios.SectionIntegrations" xml:space="preserve">
     <value>Інтеграції</value>

@@ -254,6 +254,35 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Must not be confused with: any FlowOS-issued identifier — it is entirely provider-owned.
 - Example: "ProviderToken persisted as an opaque string; never surfaced through any query or log."
 
+## Payment Rail
+- Meaning: whether a Payment Provider settles money from a payer who is **not** in the room (online) or from a
+  card present at the studio's desk (in person) — `PaymentProviderRail.IsOnline`, an exhaustive switch so a new
+  provider is classified deliberately. The Pro gate applies to the online rail only (DEC-093, #4337); in person
+  is «Оплата в студії» in plastic and stays free (owner rulings 2026-08-23 and 2026-09-26, DEC-151).
+- Context: Payments.
+- Related terms: Payment Provider, Terminal, Pro entitlement.
+- Must not be confused with: the issuing bank — monobank has an online provider AND an in-person one.
+- Example: "Monobank and LiqPay are online; PrivatBank Terminal and monobank Terminal are in person."
+
+## Terminal (Tap-to-Phone)
+- Meaning: an in-person Payment Provider through which the studio's operator takes a card at the desk in a
+  bank's own app — PrivatBank's «Термінал» (`PrivatBankTerminal`, #2870) or monobank's «Термінал by mono»
+  (`MonobankTerminal`, Tap-to-Phone / T2P, #6359). Its settlements are `PosCharge*` transitions of a Payment.
+- Context: Payments.
+- Related terms: Payment Rail, Integrator Id, Payment.
+- Must not be confused with: the online Monobank checkout — a separate provider with its own connection, even
+  when the studio uses the same monobank merchant token for both (DEC-151).
+- Example: "A monobank-only studio connects the monobank Terminal and takes cards without a Privat24 account."
+
+## Integrator Id
+- Meaning: monobank's identifier for **FlowOS** as a Tap-to-Phone integrator, issued by monobank support and
+  sent in every T2P charge deeplink. Platform configuration (`MonobankTerminal:IntegratorId`), never tenant
+  data; the monobank Terminal is offered to studios only while it is set (DEC-151).
+- Context: Payments / Platform configuration.
+- Related terms: Terminal (Tap-to-Phone).
+- Must not be confused with: the studio's merchant token or terminal id (MT…), which are per-tenant credential.
+- Example: "Without an integrator id no T2P deeplink can be built, so the settings tab hides the group."
+
 ## Notification
 - Meaning: system-triggered communication intent/delivery artifact.
 - Context: Notifications.
