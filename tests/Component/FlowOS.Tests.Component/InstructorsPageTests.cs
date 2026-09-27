@@ -368,6 +368,29 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ins-end"));
     }
 
+    // #6312 — the owner-picked term is «Поручитися» / "Vouch for"; «Порука»/"Poruka" read as mutual
+    // cover-up or loan-guarantor vocabulary to a Ukrainian reader and must not reach this dialog.
+    [Fact]
+    public void Vouch_Confirm_Uses_The_New_Term_Not_The_Old_Word()
+    {
+        var linkedActor = Guid.NewGuid();
+        _client.Roster = [new StudioInstructorDto(Guid.NewGuid(), "Linked Teacher", linkedActor)];
+        _collaborations.Live = [Collaboration(Guid.NewGuid(), linkedActor)];
+
+        var cut = RenderPage(_tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-poruka")));
+        cut.Find(".ins-poruka").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm h3")));
+        var dialogText = cut.FindAll("dialog.ins-confirm")
+            .Select(d => d.TextContent)
+            .Single(t => !string.IsNullOrWhiteSpace(t));
+
+        Assert.Contains("Vouch for", dialogText);
+        Assert.DoesNotContain("Порук", dialogText);
+        Assert.DoesNotContain("Poruka", dialogText);
+    }
+
     private static CollaborationDto Collaboration(Guid id, Guid actorId) =>
         new(id, Guid.NewGuid(), actorId, Guid.NewGuid(), nameof(CollaborationStatus.Active), false);
 

@@ -98,10 +98,10 @@ h2.demo { font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.0
     <div class="card">
       <div class="avatar" aria-hidden="true">◕</div>
       <div class="card-info"><span class="card-name">Тестова Практикиня</span></div>
-      <!-- #5544 — Порука sits BEFORE the end key: a studio reaching this row is far likelier to be
+      <!-- #5544 — vouching sits BEFORE the end key: a studio reaching this row is far likelier to be
            vouching for someone than letting them go. Active collaboration only, and only until it is
            granted — it can be given once and never taken back. -->
-      <button class="card-poruka" aria-label="Дати поруку" title="Дати поруку">
+      <button class="card-poruka" aria-label="Поручитися" title="Поручитися">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 7v5c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V7Z"/></svg>
       </button>
       <button class="card-end" aria-label="Завершити співпрацю" title="Завершити співпрацю">
@@ -146,18 +146,18 @@ h2.demo { font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.0
   </div>
 </div>
 
-<h2 class="demo" style="max-width:560px;margin:28px auto 0;padding:0 20px;">Grant Порука — confirm (#5544)</h2>
+<h2 class="demo" style="max-width:560px;margin:28px auto 0;padding:0 20px;">Vouch for — confirm (#5544)</h2>
 <!-- The same `.ins-confirm` surface, with two deliberate differences from ending: NO reason field (an
      endorsement needs no justification — that is what separates it from letting someone go), and an
      AFFIRMATIVE confirm key rather than a destructive one. The body says the thing that actually
      matters: this entry goes into an append-only ledger and cannot be undone, only compensated. -->
 <div class="shell">
   <div class="sheet">
-    <h3>Дати поруку за Тестова Практикиня?</h3>
-    <p>Порука — це ваше поручительство за цю людину, і студія ставить на кон власну Довіру. Запис до реєстру довіри неможливо скасувати: його можна лише компенсувати наступними діями. Дати поруку можна один раз.</p>
+    <h3>Поручитися за Тестова Практикиня?</h3>
+    <p>Поручившись за цю людину, студія ставить на кін власну Довіру. Запис до реєстру довіри неможливо скасувати: його можна лише компенсувати наступними діями. Поручитися можна лише один раз.</p>
     <div class="sheet-acts">
       <button>Скасувати</button>
-      <button class="affirmative">Дати поруку</button>
+      <button class="affirmative">Поручитися</button>
     </div>
   </div>
 </div>

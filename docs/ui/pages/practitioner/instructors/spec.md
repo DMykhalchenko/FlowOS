@@ -73,14 +73,14 @@ than master-detail; each row already carries its full record and there is no det
   **person** — the requester's display name, joined once per distinct actor the way `TenantName` is on
   the mirror surface — because a request identified by a guid is not one anybody can answer; a profile
   that fails to resolve falls back to a neutral label rather than dropping the row, since refusing to
-  render a request is refusing to answer it. **No confirm dialog**, unlike ending and Порука: both
+  render a request is refusing to answer it. **No confirm dialog**, unlike ending and vouching: both
   outcomes are reversible in the way that matters (a declined request can be sent again, an accepted
   collaboration can be ended), so a confirm would tax the common case for nothing.
-- **Grant Порука (#5544)** — the same trailing slot, **before** the end key when both are offered, and
+- **Vouch for (#5544)** — the same trailing slot, **before** the end key when both are offered, and
   the only ADDITIVE act on a roster row: the `trust` glyph, not `cancel`. Offered when the viewer can
   act as the studio (the same `Host` condition the end key uses), the row's live collaboration is
-  **Active** — a paused collaboration is not a working relation to vouch for — and Порука has not been
-  granted yet, since it can be granted exactly once. It **moved here from the practitioner's own
+  **Active** — a paused collaboration is not a working relation to vouch for — and the studio has not
+  vouched for them yet, since it can be done exactly once. It **moved here from the practitioner's own
   collaborations page** (DEC-129): the ledger entry is keyed to the *studio's* actor, so the person
   pressing it there was the person being endorsed, staking someone else's Довіра on themselves.
   Opens the same canon confirm `<dialog>`, with **no reason field** — an endorsement needs no
@@ -103,7 +103,7 @@ than master-detail; each row already carries its full record and there is no det
   this line the click reads as «нічого не сталося», the exact defect #3335 created this page to close.
   It states the same thing the confirm body promised: the classes already in the schedule stay with the
   studio.
-- **Порука notice (#5544)** — the mirror of the end notice, and for the same reason: granting Порука
+- **Vouching notice (#5544)** — the mirror of the end notice, and for the same reason: vouching for them
   changes nothing visible on the row (the key simply stops being offered), so without a `role="status"`
   line the click reads as nothing having happened. This one also names where the record went, because
   it is the only act on this page that cannot be taken back.
@@ -142,7 +142,7 @@ and useful thing to create (assignable to a slot today) even before anyone is li
   same as VenuesPage). No tenant → the practitioner facet is not active; the page shows its empty state rather than
   a raw error (the create surface itself gates on tenant with a forbidden panel).
 - **#5505/#5544** — a second, secondary read (`ICollaborationClient.GetLiveCollaborationsByTenantAsync`)
-  maps each linked row to its live collaboration. The whole DTO is kept, not just its id: whether Порука
+  maps each linked row to its live collaboration. The whole DTO is kept, not just its id: whether vouching
   is still available to offer depends on that row's status and its `PorukaGranted` flag. A **third**
   read (`GetPendingRequestsByTenantAsync`) feeds the requests block, in its own `try` rather than the
   same one: the two answer different questions, and losing the live map costs a row action while losing
@@ -167,7 +167,7 @@ and useful thing to create (assignable to a slot today) even before anyone is li
 | No tenant | empty state (no crash, no raw GUID) |
 | Ending (#5505) | confirm `<dialog>`; destructive key disabled while no reason is chosen and while the call is in flight (label → «Завершення…»); refusal renders inline in the dialog, success closes it and leaves the `role="status"` notice on the roster |
 | Pending requests (#5544) | plate above the roster, rendered only when non-empty; both keys disabled while a call is in flight; a domain refusal (`not_invited` — someone answered first, `not_the_addressee`) renders inline under the block and the row stays until the next load |
-| Granting Порука (#5544) | confirm `<dialog>`, no reason field; affirmative key disabled while the call is in flight (label → «Запис…»); refusal renders inline and keeps the dialog open, success closes it, drops the key from that row and leaves a `role="status"` notice |
+| Vouching (#5544) | confirm `<dialog>`, no reason field; affirmative key disabled while the call is in flight (label → «Збереження…»); refusal renders inline and keeps the dialog open, success closes it, drops the key from that row and leaves a `role="status"` notice |
 
 ## Traceability
 

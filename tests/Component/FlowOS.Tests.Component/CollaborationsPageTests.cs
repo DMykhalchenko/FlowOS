@@ -221,7 +221,26 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-poruka-badge")));
         var badge = cut.Find(".cl-poruka-badge");
         Assert.Null(badge.GetAttribute("title"));
-        Assert.Contains("Poruka granted", badge.TextContent);
+        Assert.Contains("Vouched for by the studio", badge.TextContent);
+    }
+
+    // #6312 — «Порука»/«Poruka» read as mutual cover-up or loan-guarantor vocabulary to a Ukrainian
+    // reader; the owner-picked replacement is «Студія ручається» / "Vouched for by the studio".
+    [Fact]
+    public void PorukaBadge_DoesNotShowTheOldWord()
+    {
+        var client = new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Active") with { PorukaGranted = true }],
+        };
+        Services.AddSingleton<ICollaborationClient>(client);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-poruka-badge")));
+        var badge = cut.Find(".cl-poruka-badge");
+        Assert.DoesNotContain("Порук", badge.TextContent);
+        Assert.DoesNotContain("Poruka", badge.TextContent);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(AppFacet? activeFacet = null)
