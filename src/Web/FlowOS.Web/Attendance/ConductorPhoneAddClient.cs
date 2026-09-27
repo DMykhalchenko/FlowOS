@@ -4,6 +4,9 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Application.Identity;
@@ -20,6 +23,8 @@ using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using SlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
 
 namespace FlowOS.Web.Attendance;
 
@@ -52,9 +57,10 @@ public enum PhoneAddConfirmKind { Added, Refused }
 // AsBooking: attached as a booking (before the start) rather than a walk-in. AlreadyOnClass: the person was on
 // the class already and nothing new was made (re-adding is not an error — AC «idempotency»).
 // WalkInPartId (#6362 PR 4b): the walk-in's part, which keys its payment order (WalkInPaymentOrderId); null for a booking.
+// BookingId (#6397): the booking made — or found, on a re-add — before the start, which keys ITS order; null for a walk-in.
 public sealed record PhoneAddConfirmResult(
     PhoneAddConfirmKind Kind, string? DisplayName = null, bool AsBooking = false, bool AlreadyOnClass = false, string? ErrorCode = null,
-    Guid? WalkInPartId = null)
+    Guid? WalkInPartId = null, Guid? BookingId = null)
 {
     public static PhoneAddConfirmResult Refused(string code) => new(PhoneAddConfirmKind.Refused, ErrorCode: code);
 }
@@ -205,12 +211,16 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
         try
         {
             // The #6125 host-add path, unchanged: the same call «Додати учасника» makes for a picked client.
-            await _bookings.CreateBookingAsync(tenant, clientId.Value, detail.SlotId, detail.Capacity, cancellationToken).ConfigureAwait(false);
-            return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true);
+            var booking = await _bookings.CreateBookingAsync(tenant, clientId.Value, detail.SlotId, detail.Capacity, cancellationToken).ConfigureAwait(false);
+            return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, BookingId: booking.Id);
         }
         catch (InvalidOperationException ex) when (ex.Message == "booking.duplicate_active_booking")
         {
-            return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, AlreadyOnClass: true);
+            // The booking that exists is the one phase 3 charges; the duplicate refusal names none, so it is read back.
+            var existing = (await sp.GetRequiredService<IBookingRepository>()
+                    .GetBySlotAsync(tenant, new BookingSlotId(detail.SlotId), cancellationToken).ConfigureAwait(false))
+                .FirstOrDefault(b => b.Status == BookingStatus.Confirmed && b.SubjectKind == BookingSubjectKind.Client && b.SubjectId == clientId.Value);
+            return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, AlreadyOnClass: true, BookingId: existing?.Id.Value);
         }
         catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {

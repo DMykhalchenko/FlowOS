@@ -18,28 +18,36 @@ using FlowOS.Web.Payments;
 using FlowOS.Web.Presentation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+using BookingStatus = FlowOS.Modules.Booking.Domain.Entities.BookingStatus;
+using BookingSubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+using IBookingRepository = FlowOS.Modules.Booking.Application.Queries.IBookingRepository;
 
 namespace FlowOS.Web.Attendance;
 
 /// <summary>
 /// #6362 PR 4b — taking a walk-in's payment for the class, from the conduct surface: phase 3 of the phone door and
 /// the roster's «Оплата». Every operation is refused to anyone but the conductor (DEC-147), checked here server-side;
-/// the surface's key is a courtesy.
+/// the surface's key is a courtesy. #6397 — the same phase 3 for a booking made by phone before the start, against
+/// the booking's own order and the audience that may add before the start.
 /// </summary>
 public interface IWalkInPaymentClient
 {
     /// <summary>
-    /// Phase 3 opens for this walk-in: the conductor asks them to pay. On a priced class that nothing covers, this
-    /// stamps the request on the part FIRST and then ensures the order — so a checkout never exists for a part that
-    /// could still be removed (DEC-148). A free or membership-covered class stamps nothing and mints no order.
+    /// Phase 3 opens for this walk-in or booking: the person is asked to pay. For a walk-in on a priced class that
+    /// nothing covers, this stamps the request on the part FIRST and then ensures the order — so a checkout never exists
+    /// for a part that could still be removed (DEC-148). A booking is not stamped and never gets an order from here: its
+    /// order is the one confirmation provisions through the outbox, which this waits for. A free or covered class mints none.
     /// </summary>
-    Task<WalkInPaymentState> RequestAsync(Guid slotId, Guid partId, PlatformActorId conductor, CancellationToken cancellationToken);
+    Task<WalkInPaymentState> RequestAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken);
 
     Task<WalkInCheckout> OpenCheckoutAsync(
-        Guid slotId, Guid partId, PlatformActorId conductor, long amountKopecks, string baseUrl, CancellationToken cancellationToken);
+        Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken);
 
     Task<WalkInPaymentState> RecordCashAsync(
-        Guid slotId, Guid partId, PlatformActorId conductor, long amountKopecks, CancellationToken cancellationToken);
+        Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, CancellationToken cancellationToken);
 
     /// <summary>The roster's view: is the class priced, and what does each walk-in who was asked to pay still owe.</summary>
     Task<WalkInRosterPayments> GetRosterAsync(Guid slotId, IReadOnlyList<Guid> walkInPartIds, PlatformActorId conductor, CancellationToken cancellationToken);
@@ -71,6 +79,8 @@ public sealed record WalkInRosterPayments(bool IsPriced, IReadOnlyDictionary<Gui
 public sealed class WalkInPaymentClient : IWalkInPaymentClient
 {
     private const string CashMethod = "cash";
+    private const int BookingOrderPolls = 20;
+    private static readonly TimeSpan BookingOrderPollInterval = TimeSpan.FromMilliseconds(500);
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IAttendanceAdminClient _attendance;
@@ -85,69 +95,73 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         _logger = logger;
     }
 
-    public async Task<WalkInPaymentState> RequestAsync(Guid slotId, Guid partId, PlatformActorId conductor, CancellationToken cancellationToken)
+    public async Task<WalkInPaymentState> RequestAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
-        var context = await LoadAsync(sp, slotId, partId, conductor, cancellationToken).ConfigureAwait(false);
+        var context = await LoadAsync(sp, slotId, subject, actor, cancellationToken).ConfigureAwait(false);
         if (context.Refusal is { } refusal)
             return WalkInPaymentState.Refused(refusal);
-        var (detail, tenant, person) = (context.Detail!, context.Tenant, context.Person);
+        var (detail, tenant) = (context.Detail!, context.Tenant);
 
         if (detail.PriceKopecks is not > 0)
             return new WalkInPaymentState(WalkInPaymentKind.Free);
 
-        var orderRef = WalkInPaymentOrderId.For(partId);
-        var order = await sp.GetRequiredService<IOrderRepository>().FindBySubjectRefAsync(tenant, orderRef, cancellationToken).ConfigureAwait(false);
+        var order = await sp.GetRequiredService<IOrderRepository>().FindBySubjectRefAsync(tenant, context.OrderRef, cancellationToken).ConfigureAwait(false);
+
+        if (context.Booking is { } booking)
+        {
+            // The membership the booking recorded (#3106) is what covers it — the same fact its order was priced by.
+            if (booking.MembershipId is not null)
+                return new WalkInPaymentState(WalkInPaymentKind.Covered);
+            // The booking's order has ONE writer: OrderOnBookingConfirmedHandler, draining BookingConfirmed a moment after
+            // the add. This step waits for it rather than provisioning its own — EnsureAsync is check-then-insert behind a
+            // non-unique index, so a second writer racing the drain could leave the booking two orders, one paid and one
+            // owing, and the owing one would release the paid seat (#5566).
+            if (order is null && !await AwaitBookingOrderAsync(sp, context, cancellationToken).ConfigureAwait(false))
+                return WalkInPaymentState.Refused("walk_in_pay.order_pending");
+
+            return await StateAsync(sp, tenant, detail, context.OrderRef, cancellationToken).ConfigureAwait(false);
+        }
 
         // Only before any order exists: a person asked to pay once owes what their order says, whatever they hold
-        // since. S7 (#6398 — drawing the visit from the membership at the seal) is now built, on the membership
-        // ParticipantPart.MembershipId recorded at admission, not this read: this is a fresh, independent check of
-        // whether they hold a usable membership RIGHT NOW, at the moment payment is requested, which may differ
-        // from what was true at admission (a membership bought or expired in between) — deliberately, since this
-        // decides whether to charge money today, not what the seal will draw on later.
-        if (order is null && await HoldsUsableMembershipAsync(sp, tenant, person, cancellationToken).ConfigureAwait(false))
+        // since. S7 (drawing the visit from the membership at the seal) is not built — until it is, «covered» means
+        // «not charged», which is what a walk-in with a membership already was.
+        if (order is null && await HoldsUsableMembershipAsync(sp, tenant, context.Person, cancellationToken).ConfigureAwait(false))
             return new WalkInPaymentState(WalkInPaymentKind.Covered);
 
         // The request is saved BEFORE the order: from here on money may land for this part, so it must stay.
         await sp.GetRequiredService<RecordOwnPaymentRequestedHandler>().HandleAsync(
-            new RecordOwnPaymentRequestedCommand(tenant, new ParticipantPartId(partId), TrustSubjectRef.From(conductor), _clock.GetUtcNow()),
+            new RecordOwnPaymentRequestedCommand(tenant, new ParticipantPartId(subject.Id), TrustSubjectRef.From(actor), _clock.GetUtcNow()),
             cancellationToken).ConfigureAwait(false);
 
         if (order is null)
-        {
-            var payer = await sp.GetRequiredService<IPaymentPayerResolver>().ResolveFromActorAsync(tenant, person, cancellationToken).ConfigureAwait(false);
-            await sp.GetRequiredService<OrderProvisioner>().EnsureAsync(
-                tenant, detail.Owner.ToPayee(), payer, orderRef, detail.PriceKopecks.Value, detail.Title, cancellationToken,
-                await DisplayNameAsync(sp, tenant, person, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
-            await sp.GetRequiredService<IOrderRepository>().SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
+            await EnsureOrderAsync(sp, context, detail.PriceKopecks.Value, cancellationToken).ConfigureAwait(false);
 
-        return await StateAsync(sp, tenant, detail, orderRef, cancellationToken).ConfigureAwait(false);
+        return await StateAsync(sp, tenant, detail, context.OrderRef, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<WalkInCheckout> OpenCheckoutAsync(
-        Guid slotId, Guid partId, PlatformActorId conductor, long amountKopecks, string baseUrl, CancellationToken cancellationToken)
+        Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
-        var context = await LoadAsync(sp, slotId, partId, conductor, cancellationToken).ConfigureAwait(false);
+        var context = await LoadAsync(sp, slotId, subject, actor, cancellationToken).ConfigureAwait(false);
         if (context.Refusal is { } refusal)
             return new WalkInCheckout(null, null, refusal);
-        var (detail, tenant, person) = (context.Detail!, context.Tenant, context.Person);
+        var (detail, tenant, orderRef) = (context.Detail!, context.Tenant, context.OrderRef);
 
-        var orderRef = WalkInPaymentOrderId.For(partId);
         var liqPayCallbackUrl = $"{baseUrl}/payments/callback?tenantId={tenant.Value}";
         var monobankWebHookUrl = $"{baseUrl}/payments/mono/callback";
         // The payer scans on their own phone and may be signed out; the provider shows its own receipt, so the
         // return is a neutral page, never an admin route.
         var returnUrl = $"{baseUrl}/";
 
-        // Asked-for first: this is what makes the part unremovable, and an order minted by RequestAsync is the only
-        // order this path charges against.
-        var requested = await OwnPaymentRequestedAsync(sp, tenant, partId, cancellationToken).ConfigureAwait(false);
+        // Asked-for first: for a walk-in this is what makes the part unremovable, and an order minted by RequestAsync is
+        // the only order this path charges against. A booking's order is its own, provisioned at confirmation.
+        var requested = await PaymentRequestedAsync(sp, context, cancellationToken).ConfigureAwait(false);
         var existing = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
             .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, orderRef), cancellationToken).ConfigureAwait(false);
         if (!requested || existing.OutstandingKopecks is null)
@@ -172,14 +186,14 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         if (amountKopecks > existing.OutstandingKopecks)
             return new WalkInCheckout(null, null, "payment.amount_exceeds_outstanding");
 
-        var payer = await sp.GetRequiredService<IPaymentPayerResolver>().ResolveFromActorAsync(tenant, person, cancellationToken).ConfigureAwait(false);
+        var payer = await PayerAsync(sp, context, cancellationToken).ConfigureAwait(false);
         try
         {
             var checkout = await sp.GetRequiredService<GenerateOnlineCheckoutHandler>().HandleAsync(
                 new GenerateOnlineCheckoutCommand(
                     tenant, detail.Owner.ToPayee(), payer, orderRef, amountKopecks, detail.Title,
                     liqPayCallbackUrl, monobankWebHookUrl, returnUrl,
-                    ClientDisplayName: await DisplayNameAsync(sp, tenant, person, cancellationToken).ConfigureAwait(false)),
+                    ClientDisplayName: await DisplayNameAsync(sp, context, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);
             return new WalkInCheckout(checkout, QrFor(checkout));
         }
@@ -187,24 +201,23 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         {
             // A refusal is an answer, not an error — but the surface turns it into a sentence and nothing else would record
             // WHICH one, so it is logged (found live: a provider refusal read only as «не вдалося»).
-            _logger.LogInformation("Walk-in checkout for part {PartId} on slot {SlotId} refused: {Code}", partId, slotId, ex.Message);
+            _logger.LogInformation("Class checkout for {SubjectKind} {SubjectId} on slot {SlotId} refused: {Code}", subject.Kind, subject.Id, slotId, ex.Message);
             return new WalkInCheckout(null, null, ex.Message);
         }
     }
 
     public async Task<WalkInPaymentState> RecordCashAsync(
-        Guid slotId, Guid partId, PlatformActorId conductor, long amountKopecks, CancellationToken cancellationToken)
+        Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
-        var context = await LoadAsync(sp, slotId, partId, conductor, cancellationToken).ConfigureAwait(false);
+        var context = await LoadAsync(sp, slotId, subject, actor, cancellationToken).ConfigureAwait(false);
         if (context.Refusal is { } refusal)
             return WalkInPaymentState.Refused(refusal);
-        var (detail, tenant, person) = (context.Detail!, context.Tenant, context.Person);
+        var (detail, tenant, orderRef) = (context.Detail!, context.Tenant, context.OrderRef);
 
-        var orderRef = WalkInPaymentOrderId.For(partId);
-        if (!await OwnPaymentRequestedAsync(sp, tenant, partId, cancellationToken).ConfigureAwait(false))
+        if (!await PaymentRequestedAsync(sp, context, cancellationToken).ConfigureAwait(false))
             return WalkInPaymentState.Refused("payment.order_not_found");
         if (amountKopecks <= 0)
             return WalkInPaymentState.Refused("payment.amount_invalid");
@@ -218,20 +231,20 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         if (!before.HasOnlineRail && amountKopecks < before.OutstandingKopecks)
             return WalkInPaymentState.Refused("walk_in_pay.cash_must_cover_all");
 
-        // The desk marker (DEC-071/072): the conductor's word that money changed hands. It settles the order, and by
+        // The desk marker (DEC-071/072): the teacher's word that money changed hands. It settles the order, and by
         // DEC-148 it never wakes a walk-in — only a provider's settlement does.
         try
         {
-            var payer = await sp.GetRequiredService<IPaymentPayerResolver>().ResolveFromActorAsync(tenant, person, cancellationToken).ConfigureAwait(false);
+            var payer = await PayerAsync(sp, context, cancellationToken).ConfigureAwait(false);
             await sp.GetRequiredService<RecordOfflinePaymentHandler>().HandleAsync(
                 new RecordOfflinePaymentCommand(
                     tenant, payer, orderRef, amountKopecks, detail.Title, CashMethod,
-                    await DisplayNameAsync(sp, tenant, person, cancellationToken).ConfigureAwait(false)),
+                    await DisplayNameAsync(sp, context, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
-            _logger.LogInformation("Walk-in cash for part {PartId} on slot {SlotId} refused: {Code}", partId, slotId, ex.Message);
+            _logger.LogInformation("Class cash for {SubjectKind} {SubjectId} on slot {SlotId} refused: {Code}", subject.Kind, subject.Id, slotId, ex.Message);
             return WalkInPaymentState.Refused(ex.Message);
         }
 
@@ -265,35 +278,110 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         return new WalkInRosterPayments(true, owed);
     }
 
-    private sealed record Context(EventDetailDto? Detail, TenantId Tenant, PlatformActorId Person, string? Refusal);
+    // Person: the walk-in's platform subject. Booking: the confirmed booking whose order this charges (#6397).
+    private sealed record Context(
+        EventDetailDto? Detail, TenantId Tenant, ClassPaymentSubject Subject, string OrderRef, PlatformActorId Person, BookingAggregate? Booking,
+        string? Refusal)
+    {
+        public static Context Refuse(string code) => new(null, default, default, string.Empty, default, null, code);
+    }
 
-    // The three checks every operation shares: the class exists, the caller conducts it (server-side — DEC-147), and
-    // the part is a walk-in on THIS class. Payment is not a roster edit, so a sealed class is not refused.
-    private async Task<Context> LoadAsync(IServiceProvider sp, Guid slotId, Guid partId, PlatformActorId conductor, CancellationToken cancellationToken)
+    private async Task<Context> LoadAsync(
+        IServiceProvider sp, Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken)
     {
         var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
         if (detail?.TenantId is not { } tenantGuid)
-            return new Context(null, default, default, "schedule.slot_not_found");
-        if (!await _attendance.MayConductAsync(tenantGuid, slotId, conductor.Value, cancellationToken).ConfigureAwait(false))
-            return new Context(null, default, default, "act.not_conductor");
-
+            return Context.Refuse("schedule.slot_not_found");
         var tenant = new TenantId(tenantGuid);
+
+        return subject.Kind == ClassPaymentSubjectKind.Booking
+            ? await LoadBookingAsync(sp, detail, tenant, subject.Id, actor, cancellationToken).ConfigureAwait(false)
+            : await LoadWalkInAsync(sp, detail, tenant, subject.Id, actor, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The three checks every walk-in operation shares: the class exists, the caller conducts it (server-side — DEC-147),
+    // and the part is a walk-in on THIS class. Payment is not a roster edit, so a sealed class is not refused.
+    private async Task<Context> LoadWalkInAsync(
+        IServiceProvider sp, EventDetailDto detail, TenantId tenant, Guid partId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        if (!await _attendance.MayConductAsync(tenant.Value, detail.SlotId, actor.Value, cancellationToken).ConfigureAwait(false))
+            return Context.Refuse("act.not_conductor");
+
         var occurrence = await sp.GetRequiredService<IActOccurrenceRepository>()
             .FindByPartAsync(new ParticipantPartId(partId), tenant, cancellationToken).ConfigureAwait(false);
         var part = occurrence?.Parts.FirstOrDefault(p => p.Id.Value == partId);
-        if (occurrence is null || occurrence.SlotId.Value != slotId
+        if (occurrence is null || occurrence.SlotId.Value != detail.SlotId
             || part is not { Role: ActRole.Student, CommitKind: CommitKind.WalkIn, Subject: { IsPlatformRooted: true } subject })
-            return new Context(null, default, default, "act.own_payment_only_for_walk_in");
+            return Context.Refuse("act.own_payment_only_for_walk_in");
 
-        return new Context(detail, tenant, PlatformActorId.From(subject.Opaque), null);
+        return new Context(detail, tenant, ClassPaymentSubject.WalkIn(partId), WalkInPaymentOrderId.For(partId), PlatformActorId.From(subject.Opaque), null, null);
     }
 
-    private static async Task<bool> OwnPaymentRequestedAsync(IServiceProvider sp, TenantId tenant, Guid partId, CancellationToken cancellationToken)
+    // #6397 — a Host of the studio or the class's teacher, at any time, or the class's conductor; and a CONFIRMED booking
+    // of a studio client on THIS class. Not the add audience's clock split: payment is not a roster edit, and a Host who
+    // added someone a minute before the start must not lose the step to the start itself. A cancelled booking owes nothing.
+    private async Task<Context> LoadBookingAsync(
+        IServiceProvider sp, EventDetailDto detail, TenantId tenant, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
     {
+        if (detail.Status == "Cancelled")
+            return Context.Refuse("schedule.slot_cancelled");
+        var mayTakePayment = detail.InstructorActorId == actor.Value
+            || await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, actor, cancellationToken).ConfigureAwait(false)
+            || await _attendance.MayConductAsync(tenant.Value, detail.SlotId, actor.Value, cancellationToken).ConfigureAwait(false);
+        if (!mayTakePayment)
+            return Context.Refuse("act.not_conductor");
+
+        var booking = await sp.GetRequiredService<IBookingRepository>()
+            .FindAsync(new BookingId(bookingId), tenant, cancellationToken).ConfigureAwait(false);
+        if (booking is not { Status: BookingStatus.Confirmed, SubjectKind: BookingSubjectKind.Client } || booking.SlotId.Value != detail.SlotId)
+            return Context.Refuse("booking.not_found");
+
+        return new Context(detail, tenant, ClassPaymentSubject.Booking(bookingId), BookingPaymentOrderId.For(bookingId), default, booking, null);
+    }
+
+    private static async Task<bool> PaymentRequestedAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)
+    {
+        if (context.Booking is not null)
+            return true;
+        var partId = context.Subject.Id;
         var occurrence = await sp.GetRequiredService<IActOccurrenceRepository>()
-            .FindByPartAsync(new ParticipantPartId(partId), tenant, cancellationToken).ConfigureAwait(false);
+            .FindByPartAsync(new ParticipantPartId(partId), context.Tenant, cancellationToken).ConfigureAwait(false);
         return occurrence?.Parts.FirstOrDefault(p => p.Id.Value == partId)?.OwnPaymentRequestedAt is not null;
+    }
+
+    // Bounded: two drain ticks. Past that the outbox is behind for a reason this step cannot fix, and the step says so.
+    private async Task<bool> AwaitBookingOrderAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)
+    {
+        var orders = sp.GetRequiredService<IOrderRepository>();
+        for (var attempt = 0; attempt < BookingOrderPolls; attempt++)
+        {
+            await Task.Delay(BookingOrderPollInterval, _clock, cancellationToken).ConfigureAwait(false);
+            if (await orders.FindBySubjectRefAsync(context.Tenant, context.OrderRef, cancellationToken).ConfigureAwait(false) is not null)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static async Task EnsureOrderAsync(IServiceProvider sp, Context context, long amountKopecks, CancellationToken cancellationToken)
+    {
+        var detail = context.Detail!;
+        var payer = await PayerAsync(sp, context, cancellationToken).ConfigureAwait(false);
+        await sp.GetRequiredService<OrderProvisioner>().EnsureAsync(
+            context.Tenant, detail.Owner.ToPayee(), payer, context.OrderRef, amountKopecks, detail.Title, cancellationToken,
+            await DisplayNameAsync(sp, context, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+        await sp.GetRequiredService<IOrderRepository>().SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // A booking's payer is its CRM client — what OrderOnBookingConfirmedHandler resolves — so both writers of the one
+    // order name the same party.
+    private static Task<PaymentClientId> PayerAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)
+    {
+        var resolver = sp.GetRequiredService<IPaymentPayerResolver>();
+        return context.Booking is { } booking
+            ? resolver.ResolveFromCrmClientAsync(context.Tenant, booking.ClientId.Value, cancellationToken)
+            : resolver.ResolveFromActorAsync(context.Tenant, context.Person, cancellationToken);
     }
 
     private static async Task<WalkInPaymentState> StateAsync(
@@ -320,9 +408,12 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
             && await sp.GetRequiredService<UsableMembershipLookup>().FindForAsync(tenant, client.Id.Value, cancellationToken).ConfigureAwait(false) is not null;
     }
 
-    private static async Task<string?> DisplayNameAsync(IServiceProvider sp, TenantId tenant, PlatformActorId person, CancellationToken cancellationToken)
+    private static async Task<string?> DisplayNameAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)
     {
-        var client = await sp.GetRequiredService<IClientRepository>().FindByLinkedActorAsync(tenant, person, cancellationToken).ConfigureAwait(false);
+        var clients = sp.GetRequiredService<IClientRepository>();
+        var client = context.Booking is { } booking
+            ? await clients.FindAsync(new CrmClientId(booking.ClientId.Value), context.Tenant, cancellationToken).ConfigureAwait(false)
+            : await clients.FindByLinkedActorAsync(context.Tenant, context.Person, cancellationToken).ConfigureAwait(false);
         return client is null ? null : $"{client.FirstName} {client.LastName}".Trim();
     }
 

@@ -377,7 +377,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     // ── #6362 — add a person by phone + the code they say aloud ─────────────────────────────────────
 
-    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, FakePhoneAddClient PhoneAdd) RenderHostOnFutureClass()
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, FakePhoneAddClient PhoneAdd) RenderHostOnFutureClass(
+        FakeWalkInPaymentClient? pay = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -386,7 +387,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Booking.IBookingAdminClient>(_ => new FakeBookingAdminClient());
         var phoneAdd = new FakePhoneAddClient();
         Services.AddScoped<FlowOS.Web.Attendance.IConductorPhoneAddClient>(_ => phoneAdd);
-        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => pay ?? (FlowOS.Web.Attendance.IWalkInPaymentClient)new NullWalkInPaymentClient());
 
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -451,6 +452,61 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Find(".ev-phone-done").TextContent));
         Assert.Equal(("481207", "Олена Коваль"), (phoneAdd.ConfirmedCode, phoneAdd.ConfirmedName));
         var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Done");
+    }
+
+    private async Task ConfirmPhoneAddAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        await OpenPhoneAddAsync(cut);
+        cut.Find("input[name='pa-phone']").Change("+380 67 123 45 67");
+        await PressDockKeyAsync(cut, "Send code");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='pa-code']")));
+        cut.Find("input[name='pa-code']").Change("481207");
+        await PressDockKeyAsync(cut, "Confirm");
+    }
+
+    // #6397 — before the start the person is a booking, and phase 3 asks for payment against THAT booking's order:
+    // the amount the booking owes, prefilled and editable, with «QR для оплати» and «Готівкою» on the dock.
+    [Fact]
+    public async Task PhoneAdd_BeforeTheStart_OnAPricedClass_OpensPhaseThree_ForTheBooking()
+    {
+        var booking = Guid.NewGuid();
+        var pay = new FakeWalkInPaymentClient
+        {
+            NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CashAvailable: true),
+        };
+        var (cut, phoneAdd) = RenderHostOnFutureClass(pay);
+        phoneAdd.NextSend = new FlowOS.Web.Attendance.PhoneAddSendResult(FlowOS.Web.Attendance.PhoneAddSendKind.CodeSent);
+        phoneAdd.NextConfirm = new FlowOS.Web.Attendance.PhoneAddConfirmResult(
+            FlowOS.Web.Attendance.PhoneAddConfirmKind.Added, "Олена Коваль", AsBooking: true, BookingId: booking);
+
+        await ConfirmPhoneAddAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value")));
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(booking), pay.RequestedSubject);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Payment QR" && k.Enabled);
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Cash" && k.Enabled);
+    }
+
+    // A free class stops at «Added»: the booking is asked about, nothing is owed, and no amount or payment key appears.
+    [Fact]
+    public async Task PhoneAdd_BeforeTheStart_OnAFreeClass_StopsAtAdded()
+    {
+        var booking = Guid.NewGuid();
+        var pay = new FakeWalkInPaymentClient();
+        var (cut, phoneAdd) = RenderHostOnFutureClass(pay);
+        phoneAdd.NextSend = new FlowOS.Web.Attendance.PhoneAddSendResult(FlowOS.Web.Attendance.PhoneAddSendKind.CodeSent);
+        phoneAdd.NextConfirm = new FlowOS.Web.Attendance.PhoneAddConfirmResult(
+            FlowOS.Web.Attendance.PhoneAddConfirmKind.Added, "Олена Коваль", AsBooking: true, BookingId: booking);
+
+        await ConfirmPhoneAddAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Find(".ev-phone-done").TextContent));
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(booking), pay.RequestedSubject);
+        Assert.Empty(cut.FindAll("input[name='wi-amount']"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Payment QR" or "Cash");
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Done");
     }
 
@@ -2678,7 +2734,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await OpenPaymentForAsync(cut, "Богдан Лисак");
 
         cut.WaitForAssertion(() => Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value")));
-        Assert.Equal(part, pay.RequestedPart);
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(part), pay.RequestedSubject);
         var dock = Services.GetRequiredService<ShellDockState>();
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Cash" && k.Enabled);
 
@@ -2791,22 +2847,22 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public FlowOS.Web.Attendance.WalkInRosterPayments Roster { get; set; } = FlowOS.Web.Attendance.WalkInRosterPayments.None;
         public FlowOS.Web.Attendance.WalkInPaymentState NextRequest { get; set; } = new(FlowOS.Web.Attendance.WalkInPaymentKind.Free);
         public FlowOS.Web.Attendance.WalkInCheckout NextCheckout { get; set; } = new(null, null, "payment.order_not_found");
-        public Guid? RequestedPart { get; private set; }
+        public FlowOS.Web.Attendance.ClassPaymentSubject? RequestedSubject { get; private set; }
         public long? CheckoutAmount { get; private set; }
 
-        public Task<FlowOS.Web.Attendance.WalkInPaymentState> RequestAsync(Guid slotId, Guid partId, PlatformActorId conductor, CancellationToken cancellationToken)
+        public Task<FlowOS.Web.Attendance.WalkInPaymentState> RequestAsync(Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken)
         {
-            RequestedPart = partId;
+            RequestedSubject = subject;
             return Task.FromResult(NextRequest);
         }
 
-        public Task<FlowOS.Web.Attendance.WalkInCheckout> OpenCheckoutAsync(Guid slotId, Guid partId, PlatformActorId conductor, long amountKopecks, string baseUrl, CancellationToken cancellationToken)
+        public Task<FlowOS.Web.Attendance.WalkInCheckout> OpenCheckoutAsync(Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken)
         {
             CheckoutAmount = amountKopecks;
             return Task.FromResult(NextCheckout);
         }
 
-        public Task<FlowOS.Web.Attendance.WalkInPaymentState> RecordCashAsync(Guid slotId, Guid partId, PlatformActorId conductor, long amountKopecks, CancellationToken cancellationToken)
+        public Task<FlowOS.Web.Attendance.WalkInPaymentState> RecordCashAsync(Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, CancellationToken cancellationToken)
             => Task.FromResult(new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Settled));
 
         public Task<FlowOS.Web.Attendance.WalkInRosterPayments> GetRosterAsync(Guid slotId, IReadOnlyList<Guid> walkInPartIds, PlatformActorId conductor, CancellationToken cancellationToken)
