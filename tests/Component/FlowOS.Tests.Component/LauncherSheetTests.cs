@@ -55,13 +55,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6269 folded «Заняття» into «Розклад» (§6a-subview): 18 → 17.
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only (studio business): 16 → 12.
-        Assert.Equal(12, hrefs.Count);
+        // #6295 folded «Простори» into «Розклад» as a sub-view (§6a-subview): 12 → 11.
+        Assert.Equal(11, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ClientsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ProductsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.OrdersId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.SpacesId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", hrefs);
@@ -160,7 +162,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6299 made the four studio-business cells Host-only: 16 → 12.
-        Assert.Equal(12, rows.Sum(r => r.Length));
+        // #6295 folded «Простори» into «Розклад» as a sub-view: 12 → 11.
+        Assert.Equal(11, rows.Sum(r => r.Length));
         // «Досягнення» is named by no Teacher row, so GridRowsFor appends it here, never drops it (#6274).
         Assert.Equal(
             [FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.CollaborationRequestsId, FeedGroupPolicy.PaymentsId,
@@ -231,9 +234,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.NotNull(bookingsTile.QuerySelector(".ws-badge"));
         Assert.Equal("3", bookingsTile.QuerySelector(".ws-badge")!.TextContent);
 
-        var spacesTile = cut.FindAll("a.ws-tile")
-            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.SpacesId}");
-        Assert.Null(spacesTile.QuerySelector(".ws-badge"));
+        // #6295 folded «Простори» into «Розклад» as a sub-view, so it is no longer a launcher tile of its
+        // own — «Навч. шляхи» (never in FeedNotificationCells.CountedTemplateKeys) is the uncounted control now.
+        var learningPathsTile = cut.FindAll("a.ws-tile")
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.LearningPathsId}");
+        Assert.Null(learningPathsTile.QuerySelector(".ws-badge"));
     }
 
     // #6275 — epic #6263's before/after GA4 baseline: every tile carries the active facet and its
@@ -310,14 +315,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // assertions below (same reasoning as AdminSettingsPageTests' gate release).
         await cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher));
 
-        // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only: Teacher has 12.
-        cut.WaitForAssertion(() => Assert.Equal(12, TileHrefs(cut).Count), Liveness);
+        // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only, then #6295 folded «Простори»
+        // into «Розклад» as a sub-view: Teacher has 11.
+        cut.WaitForAssertion(() => Assert.Equal(11, TileHrefs(cut).Count), Liveness);
         Assert.Equal(2, gated.CallCount);
 
         // The stale first run's read finally resolves with the Student cells — discarded.
         await cut.InvokeAsync(gated.ReleaseFirst);
 
-        Assert.Equal(12, TileHrefs(cut).Count);
+        Assert.Equal(11, TileHrefs(cut).Count);
         Assert.DoesNotContain("/me/settings?active=disciplines", TileHrefs(cut));
     }
 
