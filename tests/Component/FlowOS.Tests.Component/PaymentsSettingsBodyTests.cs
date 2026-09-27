@@ -139,6 +139,67 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         Assert.Equal("sk_live_abc123", decoded.SigningKey);
     }
 
+    // #6406 — the monobank terminal needs the platform's integrator id before any charge can be started, so
+    // without it the group must not offer a connect form at all (the suite's default flags model that).
+    [Fact]
+    public void MonobankTerminal_IsAbsent_WhileThePlatformHasNoIntegratorId()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]), tenant: TenantId.New());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.lf-input[name^='connect-PrivatBankTerminal']")));
+        Assert.Empty(cut.FindAll("input.lf-input[name^='connect-MonobankTerminal']"));
+    }
+
+    // #6406 — once enabled it is an IN-PERSON rail (ruling 2026-09-26): a Free studio gets its two fields, not
+    // a lock, it sits after PrivatBank's terminal and before the paid rail, and Connect encodes token + MT id
+    // into the one opaque credential. The terminal id is not a secret, so it is a plain text field.
+    [Fact]
+    public async Task MonobankTerminal_Enabled_IsUngated_AndConnectEncodesThePair()
+    {
+        EnableEveryProvider();
+        var client = new FakePaymentProviderConnectionsClient([]) { IsPro = false };
+        var cut = RenderWith(client, tenant: TenantId.New());
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            ["Fiscal receipts", "Booking payment", "Trial class for newcomers", "PrivatBank Terminal", "monobank Terminal", "Online payments"],
+            cut.FindAll("section.ps-grp").Select(s => s.GetAttribute("aria-label") ?? string.Empty).ToArray()));
+
+        var fields = GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input");
+        Assert.Equal(2, fields.Length);
+        Assert.Equal("password", fields[0].GetAttribute("type"));
+        Assert.Equal("text", fields[1].GetAttribute("type"));
+
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input")[0].Change("uXmerchantToken"));
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input")[1].Change("mt012345"));
+        await cut.InvokeAsync(() => ConnectButton(cut, PaymentProvider.MonobankTerminal).Click());
+
+        cut.WaitForAssertion(() => Assert.Equal(PaymentProvider.MonobankTerminal, client.LastProvider));
+        var decoded = MonobankTerminalCredential.Decode(client.LastCredential!);
+        Assert.Equal("uXmerchantToken", decoded.MerchantToken);
+        Assert.Equal("MT012345", decoded.TerminalId);
+    }
+
+    // #6406 — both fields filled, so CredentialComplete enables Connect, but the terminal id is not a monobank
+    // T2P id. The VO refuses it in the body itself, before the client; that refusal must land as the tab's
+    // inline error — uncaught it would take the whole settings surface down — and nothing may be connected.
+    [Fact]
+    public async Task MonobankTerminal_MalformedTerminalId_ShowsInlineError_AndConnectsNothing()
+    {
+        EnableEveryProvider();
+        var client = new FakePaymentProviderConnectionsClient([]);
+        var cut = RenderWith(client, tenant: TenantId.New());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.lf-input[name^='connect-MonobankTerminal']")));
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input")[0].Change("uXmerchantToken"));
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input")[1].Change("4444555566"));
+        await cut.InvokeAsync(() => ConnectButton(cut, PaymentProvider.MonobankTerminal).Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup, StringComparison.Ordinal));
+        Assert.Contains("starts with MT", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("payment.monobank_terminal_credential_invalid", cut.Markup, StringComparison.Ordinal);
+        Assert.False(client.ConnectCalled);
+    }
+
     // #3392 — LiqPay is a two-part credential too: the private key (already existed) plus the public key
     // GenerateLiqPayCheckoutHandler needs in every checkout payload. Connect encodes the pair into the ONE
     // opaque credential the connection stores, same trick as PrivatBank Terminal above.
@@ -461,6 +522,16 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, PaymentProvider provider)
         => ConnectedGroupOf(cut, provider).QuerySelectorAll(".ps-rotate-editor button")
             .First(b => b.TextContent.Contains("Update", StringComparison.Ordinal));
+
+    // #6406 — overrides the suite default (monobank terminal off, as on a stand with no integrator id).
+    private void EnableEveryProvider()
+        => Services.AddSingleton<FlowOS.Modules.Payments.Application.Registry.IPaymentProviderRegistry>(
+            new FlowOS.Modules.Payments.Application.Registry.PaymentProviderRegistry(new EveryProviderEnabled()));
+
+    private sealed class EveryProviderEnabled : FlowOS.Modules.Payments.Application.Registry.IPaymentFeatureFlags
+    {
+        public bool IsProviderEnabled(PaymentProvider provider) => true;
+    }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(
         FakePaymentProviderConnectionsClient client, TenantId? tenant = null, FakeStudioSettingsClient? studioSettings = null)

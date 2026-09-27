@@ -19,6 +19,9 @@ public static class PaymentProviderRail
         PaymentProvider.Monobank => true,
         PaymentProvider.LiqPay => true,
         PaymentProvider.PrivatBankTerminal => false,
+        // #6406 — owner ruling 2026-09-26: what DEC-082/DEC-093 make free is a card present at the desk, not
+        // which bank issued the terminal app, so monobank's Tap-to-Phone is the same rail as PrivatBank's.
+        PaymentProvider.MonobankTerminal => false,
         _ => throw new InvalidOperationException("payment.provider_rail_unclassified"),
     };
 }

@@ -322,7 +322,7 @@ public abstract class FlowOSTestContext : BunitContext
         // @inject on a rendered component must not break every test that renders it. The real registry over
         // an all-enabled flag set = the three providers the body used to hardcode, so behaviour is preserved.
         Services.AddSingleton<FlowOS.Modules.Payments.Application.Registry.IPaymentProviderRegistry>(
-            new FlowOS.Modules.Payments.Application.Registry.PaymentProviderRegistry(new AllEnabledPaymentFeatureFlags()));
+            new FlowOS.Modules.Payments.Application.Registry.PaymentProviderRegistry(new DefaultPaymentFeatureFlags()));
 
         // #3720 — the two storefront pages now list their published Content Hub pages, so they inject a
         // public content client. Registered here for the same reason as the two above: a new @inject on a
@@ -891,10 +891,11 @@ public abstract class FlowOSTestContext : BunitContext
         public Task SetFollowerBlockedAsync(PlatformActorId owner, PlatformActorId follower, bool blocked, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
-    // #2874 — all providers enabled, so the registry yields exactly what PaymentsSettingsBody used to hardcode.
-    private sealed class AllEnabledPaymentFeatureFlags : FlowOS.Modules.Payments.Application.Registry.IPaymentFeatureFlags
+    // #2874 — the providers PaymentsSettingsBody used to hardcode. #6406 — the monobank terminal is OFF, as it
+    // is on every stand until the platform holds monobank's integrator id; a suite exercising it enables it.
+    private sealed class DefaultPaymentFeatureFlags : FlowOS.Modules.Payments.Application.Registry.IPaymentFeatureFlags
     {
-        public bool IsProviderEnabled(PaymentProvider provider) => true;
+        public bool IsProviderEnabled(PaymentProvider provider) => provider is not PaymentProvider.MonobankTerminal;
     }
 
     // #3720 — "this studio/practitioner has published nothing", the quiet default. A page's own suite

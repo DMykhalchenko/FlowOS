@@ -85,6 +85,25 @@ public sealed class PaymentProviderCredentialResolverTests
         Assert.True(result.IsPlatformFallback);
     }
 
+    // #6406 — the monobank terminal's dev/demo fallback is its own key, carrying the encoded token + MT id the
+    // tenant connection would store; before this the fallback switch threw payment.provider_not_supported.
+    [Fact]
+    public async Task Resolve_MonobankTerminal_NoConnectionRow_InDevelopment_FallsBackToItsOwnKey()
+    {
+        var encoded = MonobankTerminalCredential.Create("platform-token", "MT000001").Encode();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Monobank:Token"] = "online-token",
+            ["MonobankTerminal:Credential"] = encoded,
+        }).Build();
+
+        var result = await Resolver(new FakeConnectionRepository(), config)
+            .ResolveAsync(ConnectionOwner.Studio(TenantId.New()), PaymentProvider.MonobankTerminal, CancellationToken.None);
+
+        Assert.Equal(encoded, result.PlaintextCredential);
+        Assert.True(result.IsPlatformFallback);
+    }
+
     [Fact]
     public async Task Resolve_DisconnectedConnectionRow_ThrowsInsteadOfFallingBack()
     {

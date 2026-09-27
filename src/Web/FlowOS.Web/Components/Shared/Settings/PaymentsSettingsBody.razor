@@ -127,7 +127,7 @@ else
     </section>
 }
 
-@* In-person rails — PrivatBank's «Термінал» today. NOT gated (owner ruling 2026-08-23 on PR #4340):
+@* In-person rails — PrivatBank's «Термінал» and monobank's «Термінал by mono» (#6406). NOT gated (owner ruling 2026-08-23 on PR #4340):
    a card handed over at the desk is «Оплата в студії» in plastic instead of cash, which is the free
    plan's defining capability, so pricing it would charge for the free plan itself. One group per
    provider, its own name as the heading — there is one decision per provider here, unlike the online
@@ -188,7 +188,7 @@ else
                         {
                             <FlowLineField Label="@rotateSecondaryLabel"
                                            Name="@($"rotate-{provider}-key")"
-                                           Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
+                                           Type="@SecondaryInputType(provider)"
                                            Value="@row.SecondaryInput"
                                            OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
                                            OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
@@ -230,7 +230,7 @@ else
                 {
                     <FlowLineField Label="@connectSecondaryLabel"
                                    Name="@($"connect-{provider}-key")"
-                                   Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
+                                   Type="@SecondaryInputType(provider)"
                                    Value="@row.SecondaryInput"
                                    OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
                                    OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
@@ -313,7 +313,7 @@ else
                         {
                             <FlowLineField Label="@rotateSecondaryLabel"
                                            Name="@($"rotate-{provider}-key")"
-                                           Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
+                                           Type="@SecondaryInputType(provider)"
                                            Value="@row.SecondaryInput"
                                            OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
                                            OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
@@ -355,7 +355,7 @@ else
                 {
                     <FlowLineField Label="@connectSecondaryLabel"
                                    Name="@($"connect-{provider}-key")"
-                                   Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
+                                   Type="@SecondaryInputType(provider)"
                                    Value="@row.SecondaryInput"
                                    OnValueChange="@(e => { row.SecondaryInput = e.Value?.ToString() ?? string.Empty; row.SecondaryLive = null; })"
                                    OnLiveInput="@(v => row.SecondaryLive = v ?? string.Empty)" />
@@ -645,6 +645,14 @@ else
                 row.Message = MapError(result.ErrorCode);
             }
         }
+        // #6406 — EncodeCredential builds the credential VO here, before the client is reached, and the monobank
+        // terminal's Create refuses a well-filled but malformed terminal id (no MT prefix) that CredentialComplete
+        // cannot see. Uncaught, that domain refusal would take the whole tab down (the #2453 class).
+        catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            row.IsError = true;
+            row.Message = MapError(ex.Message);
+        }
         finally
         {
             row.IsBusy = false;
@@ -676,6 +684,14 @@ else
                 row.IsError = true;
                 row.Message = MapError(result.ErrorCode);
             }
+        }
+        // #6406 — EncodeCredential builds the credential VO here, before the client is reached, and the monobank
+        // terminal's Create refuses a well-filled but malformed terminal id (no MT prefix) that CredentialComplete
+        // cannot see. Uncaught, that domain refusal would take the whole tab down (the #2453 class).
+        catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            row.IsError = true;
+            row.Message = MapError(ex.Message);
         }
         finally
         {
@@ -776,6 +792,7 @@ else
         PaymentProvider.Monobank => "Monobank",
         PaymentProvider.LiqPay => "LiqPay",
         PaymentProvider.PrivatBankTerminal => Shared["PaymentsSettings.ProviderLabelPrivatBankTerminal"],
+        PaymentProvider.MonobankTerminal => Shared["PaymentsSettings.ProviderLabelMonobankTerminal"],
         _ => provider.ToString(),
     };
 
@@ -785,6 +802,8 @@ else
         PaymentProvider.LiqPay => Shared["PaymentsSettings.CredentialLabelLiqPay"],
         // For PrivatBank Terminal this is the FIRST field — the clid; the key is a second field (#2870).
         PaymentProvider.PrivatBankTerminal => Shared["PaymentsSettings.CredentialLabelPrivatBankClid"],
+        // #6406 — the monobank terminal's FIRST field is the merchant token; the MT terminal id is the second.
+        PaymentProvider.MonobankTerminal => Shared["PaymentsSettings.CredentialLabelMonobankTerminalToken"],
         _ => Shared["PaymentsSettings.CredentialLabelGeneric"],
     };
 
@@ -793,16 +812,19 @@ else
         PaymentProvider.Monobank => Shared["PaymentsSettings.ConnectIntroMonobank"],
         PaymentProvider.LiqPay => Shared["PaymentsSettings.ConnectIntroLiqPay"],
         PaymentProvider.PrivatBankTerminal => Shared["PaymentsSettings.ConnectIntroPrivatBankTerminal"],
+        PaymentProvider.MonobankTerminal => Shared["PaymentsSettings.ConnectIntroMonobankTerminal"],
         _ => string.Empty,
     };
 
     // #2870/#3392 — PrivatBank Terminal and LiqPay are two-part secrets: the Terminal needs the clid
     // (CredentialInput) plus the signing key (SecondaryInput); LiqPay needs the private key
     // (CredentialInput) plus the public key LiqPay requires in every checkout payload (SecondaryInput).
-    // Every other provider is a single secret. null means "no second field for this provider".
+    // #6406 — the monobank terminal needs the merchant token (CredentialInput) plus the MT terminal id
+    // (SecondaryInput). Every other provider is a single secret. null means "no second field for this provider".
     private string? SecondaryLabel(PaymentProvider provider) => provider switch
     {
         PaymentProvider.PrivatBankTerminal => Shared["PaymentsSettings.CredentialLabelPrivatBankKey"].Value,
+        PaymentProvider.MonobankTerminal => Shared["PaymentsSettings.CredentialLabelMonobankTerminalId"].Value,
         PaymentProvider.LiqPay => Shared["PaymentsSettings.CredentialLabelLiqPayPublicKey"].Value,
         _ => null,
     };
@@ -826,12 +848,20 @@ else
 
     private static bool CredentialComplete(PaymentProvider provider, RowState row) =>
         !string.IsNullOrWhiteSpace(ResolvedCredential(row))
-        && (provider is not (PaymentProvider.PrivatBankTerminal or PaymentProvider.LiqPay) || !string.IsNullOrWhiteSpace(ResolvedSecondary(row)));
+        && (!SecondaryRequired(provider) || !string.IsNullOrWhiteSpace(ResolvedSecondary(row)));
+
+    private static bool SecondaryRequired(PaymentProvider provider)
+        => provider is PaymentProvider.PrivatBankTerminal or PaymentProvider.LiqPay or PaymentProvider.MonobankTerminal;
+
+    // The second field is masked unless its value is not a secret: LiqPay's public key, the monobank terminal id.
+    private static string SecondaryInputType(PaymentProvider provider)
+        => provider is PaymentProvider.LiqPay or PaymentProvider.MonobankTerminal ? "text" : "password";
 
     private static string EncodeCredential(PaymentProvider provider, RowState row) => provider switch
     {
         PaymentProvider.PrivatBankTerminal => PrivatBankTerminalCredential.Create(ResolvedCredential(row), ResolvedSecondary(row)).Encode(),
         PaymentProvider.LiqPay => LiqPayCredential.Create(ResolvedCredential(row), ResolvedSecondary(row)).Encode(),
+        PaymentProvider.MonobankTerminal => MonobankTerminalCredential.Create(ResolvedCredential(row), ResolvedSecondary(row)).Encode(),
         _ => ResolvedCredential(row),
     };
 
@@ -845,6 +875,7 @@ else
         "payment.provider_not_connected" => Shared["PaymentsSettings.ErrNotConnected"],
         "payment.credential_required" => Shared["PaymentsSettings.ErrCredentialRequired"],
         "payment.liqpay_credential_invalid" => Shared["PaymentsSettings.ErrLiqPayCredentialInvalid"],
+        "payment.monobank_terminal_credential_invalid" => Shared["PaymentsSettings.ErrMonobankTerminalCredentialInvalid"],
         "payment.payout_destination_invalid" => Shared["PaymentsSettings.ErrPayoutInvalid"],
         "payment.provider_disconnect_blocked_pending_payments" => Shared["PaymentsSettings.ErrPendingPayments"],
         _ => Shared["PaymentsSettings.ErrGeneric"],

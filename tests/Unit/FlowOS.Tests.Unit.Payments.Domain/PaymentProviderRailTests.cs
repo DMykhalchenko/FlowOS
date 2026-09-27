@@ -18,6 +18,11 @@ public sealed class PaymentProviderRailTests
     [Fact]
     public void PrivatBankTerminal_IsInPerson() => Assert.False(PaymentProvider.PrivatBankTerminal.IsOnline());
 
+    // #6406 — owner ruling 2026-09-26: the free thing is a card present at the desk, not which bank issued the
+    // terminal app. Misread as online, a monobank-only studio would be charged Pro for «Оплата в студії».
+    [Fact]
+    public void MonobankTerminal_IsInPerson() => Assert.False(PaymentProvider.MonobankTerminal.IsOnline());
+
     // The switch is exhaustive on purpose: a provider added to the enum and not classified here must fail
     // loudly rather than default into (or out of) the paywall. This is the assertion that makes the next
     // author's build stop, so it guards the rule rather than restating today's answer.

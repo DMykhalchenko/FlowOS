@@ -23,6 +23,7 @@ internal static class PaymentRecordFormatter
             nameof(PaymentProvider.Monobank) => AdminText.Get("Payments.MethodMonobank"),
             nameof(PaymentProvider.LiqPay) => AdminText.Get("Payments.MethodLiqPay"),
             nameof(PaymentProvider.PrivatBankTerminal) => AdminText.Get("Payments.MethodPrivatBankTerminal"),
+            nameof(PaymentProvider.MonobankTerminal) => AdminText.Get("Payments.MethodMonobankTerminal"),
             _ => null,
         },
         _ => null,
