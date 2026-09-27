@@ -141,6 +141,13 @@ public interface IPaymentRepository
     Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(
         DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken cancellationToken);
 
+    // #6409 — every tenant's Pending monobank Tap-to-Phone charges inside the sweep's window, oldest first, for
+    // TerminalChargeReconciliationWorker. Cross-tenant for the same reason as the sweeps above; each row is then
+    // asked about with its OWN tenant's token (ConfirmTerminalChargeHandler). A row with no operation handle was
+    // never handed to the terminal app, so there is nothing to ask monobank about. Same window shape (#5073).
+    Task<IReadOnlyList<Payment>> GetStuckTerminalChargesAsync(
+        DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken cancellationToken);
+
     // #6093, DEC-137 §4/§6 — every settlement row this PLATFORM ACTOR is billed under, across every
     // tenant they have ever paid in. Platform-wide like the sweeps above, for the same reason: an
     // operator account merge has no tenant in context, and PlatformActorId is tenant-less (DEC-011).

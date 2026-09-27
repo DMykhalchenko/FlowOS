@@ -184,6 +184,13 @@ file sealed class FakePaymentRepository : IPaymentRepository
                      && p.CreatedAt < createdBefore && p.CreatedAt >= createdNotBefore)
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
 
+    public Task<IReadOnlyList<Payment>> GetStuckTerminalChargesAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store
+            .Where(p => p.Kind == SettlementKind.Charge && p.Status == PaymentStatus.Pending
+                     && p.Provider == PaymentProvider.MonobankTerminal && p.PosOperationToken is not null
+                     && p.CreatedAt < createdBefore && p.CreatedAt >= createdNotBefore)
+            .OrderBy(p => p.CreatedAt).Take(take).ToList());
+
     public Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.ClientId == clientId).ToList());
 
@@ -979,6 +986,169 @@ public sealed class PaymentApplicationTests
 
         Assert.Equal(TerminalChargeOutcome.Completed, outcome);
         Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // ── The lost-callback sweep (#6409) ───────────────
+
+    private static readonly TimeSpan SweepGrace = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan SweepNotFoundExpiry = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan SweepRecentHorizon = TimeSpan.FromHours(1);
+    private static readonly TimeSpan SweepMaxAge = TimeSpan.FromHours(24);
+
+    private static ReconcileTerminalChargesHandler SweepHandler(
+        IPaymentRepository payments, IPaymentProviderConnectionRepository connections, IMonobankTerminalApiClient monobank) =>
+        new(payments, ConfirmHandler(payments, connections, monobank), NullLogger<ReconcileTerminalChargesHandler>.Instance);
+
+    // "now" as seen by the sweep, this far after the attempt was opened.
+    private static ReconcileTerminalChargesCommand SweepAt(TimeSpan after) =>
+        new(DateTimeOffset.UtcNow + after, SweepGrace, SweepNotFoundExpiry, SweepRecentHorizon, SweepMaxAge);
+
+    [Fact]
+    public async Task ReconcileTerminalCharges_LostCallback_SettlesOnTheStatusRead()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-sweep-ok");
+        var monobank = new ScriptedTerminalStatus(Found("success"));
+
+        var result = await SweepHandler(payments, connections, monobank).HandleAsync(SweepAt(TimeSpan.FromMinutes(3)), CancellationToken.None);
+
+        Assert.Equal(new TerminalChargesReconciled(1, 0), result);
+        Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+        Assert.Equal((id.Value.ToString("D"), "uXtoken"), monobank.Calls.Single());
+    }
+
+    [Fact]
+    public async Task ReconcileTerminalCharges_LostDeclineCallback_Fails()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-sweep-rejected");
+
+        var result = await SweepHandler(payments, connections, new ScriptedTerminalStatus(Found("rejected", responseCode: "05")))
+            .HandleAsync(SweepAt(TimeSpan.FromMinutes(3)), CancellationToken.None);
+
+        Assert.Equal(new TerminalChargesReconciled(1, 0), result);
+        Assert.Equal(PaymentStatus.Failed, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // The operator may still be tapping: an attempt inside the grace window is not asked about at all.
+    [Fact]
+    public async Task ReconcileTerminalCharges_YoungAttempt_IsNotAsked()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        await OpenT2PAttemptAsync(payments, connections, "order-sweep-young");
+        var monobank = new ScriptedTerminalStatus(Found("success"));
+
+        await SweepHandler(payments, connections, monobank).HandleAsync(SweepAt(TimeSpan.FromMinutes(1)), CancellationToken.None);
+
+        Assert.Empty(monobank.Calls);
+    }
+
+    // A 404 that persists past the window: the link was never opened in the terminal app — presumed never started.
+    [Fact]
+    public async Task ReconcileTerminalCharges_PersistentNotFound_PastTheWindow_Expires()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-sweep-404");
+
+        var result = await SweepHandler(payments, connections, new ScriptedTerminalStatus(MonobankTerminalStatusAnswer.NotFound))
+            .HandleAsync(SweepAt(SweepNotFoundExpiry + TimeSpan.FromMinutes(1)), CancellationToken.None);
+
+        Assert.Equal(new TerminalChargesReconciled(0, 1), result);
+        Assert.Equal(PaymentStatus.Expired, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // Inside the window a 404 decides nothing (the phone may sync late); and a `pending` is never expired here — the
+    // bank says the operation exists. An unreadable answer is not a 404 either.
+    [Theory]
+    [InlineData("notfound", 10)]
+    [InlineData("pending", 31)]
+    [InlineData("inconclusive", 31)]
+    public async Task ReconcileTerminalCharges_WhatIsNotAPersistentNotFound_StaysPending(string answer, int minutesAfter)
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, $"order-sweep-stay-{answer}");
+        var scripted = answer switch
+        {
+            "notfound" => MonobankTerminalStatusAnswer.NotFound,
+            "inconclusive" => null,
+            _ => Found(answer),
+        };
+
+        var result = await SweepHandler(payments, connections, new ScriptedTerminalStatus(scripted))
+            .HandleAsync(SweepAt(TimeSpan.FromMinutes(minutesAfter)), CancellationToken.None);
+
+        Assert.Equal(new TerminalChargesReconciled(0, 0), result);
+        Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // The expiry is a presumption (INV-PAY-016): a success monobank reports afterwards still settles the row — and
+    // if the order was meanwhile paid by a new attempt, both rows stand, so the order reads over-settled instead of
+    // the second payment being hidden.
+    [Fact]
+    public async Task ReconcileTerminalCharges_ExpiredAttempt_LateSuccessAfterANewAttemptPaid_BothSettle()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var orders = Fakes.Orders();
+        var first = await OpenT2PAttemptAsync(payments, connections, "order-sweep-late", orders);
+        await SweepHandler(payments, connections, new ScriptedTerminalStatus(MonobankTerminalStatusAnswer.NotFound))
+            .HandleAsync(SweepAt(SweepNotFoundExpiry + TimeSpan.FromMinutes(1)), CancellationToken.None);
+        var second = await OpenT2PAttemptAsync(payments, connections, "order-sweep-late", orders);
+        var success = new ScriptedTerminalStatus(Found("success"));
+        await ConfirmHandler(payments, connections, success).HandleAsync(new ConfirmTerminalChargeCommand(Tenant, second), CancellationToken.None);
+
+        var outcome = await ConfirmHandler(payments, connections, success)
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, first), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.Completed, outcome);
+        Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(first, Tenant, CancellationToken.None))!.Status);
+        Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(second, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // The review finding this split exists for: rows monobank keeps calling `pending` are left Pending and sit at the
+    // head of an oldest-first batch for a day. A full batch of them must not keep a fresh lost callback from being asked.
+    [Fact]
+    public async Task ReconcileTerminalCharges_AFullBatchOfUnresolvedOldRows_DoesNotStarveAFreshLostCallback()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var now = DateTimeOffset.UtcNow;
+        const int batch = 3;
+        for (var i = 0; i < batch + 1; i++)
+        {
+            var old = await OpenT2PAttemptAsync(payments, connections, $"order-sweep-stale-{i}");
+            Backdate((await payments.FindAsync(old, Tenant, CancellationToken.None))!, now - TimeSpan.FromHours(3) + TimeSpan.FromMinutes(i));
+        }
+        var fresh = await OpenT2PAttemptAsync(payments, connections, "order-sweep-fresh");
+        Backdate((await payments.FindAsync(fresh, Tenant, CancellationToken.None))!, now - TimeSpan.FromMinutes(5));
+        var monobank = new PerPaymentTerminalStatus(fresh.Value.ToString("D"), Found("success"), Found("pending"));
+
+        await SweepHandler(payments, connections, monobank).HandleAsync(
+            new ReconcileTerminalChargesCommand(now, SweepGrace, SweepNotFoundExpiry, SweepRecentHorizon, SweepMaxAge, batch),
+            CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(fresh, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // Payment.Create stamps CreatedAt from the wall clock and nothing may overwrite it; a sweep over rows of different
+    // ages needs them to have different ages.
+    private static void Backdate(Payment payment, DateTimeOffset createdAt) =>
+        typeof(Payment).GetProperty(nameof(Payment.CreatedAt))!.SetValue(payment, createdAt);
+
+    [Fact]
+    public void ReconcileTerminalChargesCommand_InvertedWindow_Refuses()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ReconcileTerminalChargesCommand(DateTimeOffset.UtcNow, SweepNotFoundExpiry, SweepGrace, SweepRecentHorizon, SweepMaxAge));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ReconcileTerminalChargesCommand(DateTimeOffset.UtcNow, SweepGrace, SweepRecentHorizon, SweepNotFoundExpiry, SweepMaxAge));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ReconcileTerminalChargesCommand(DateTimeOffset.UtcNow, SweepGrace, SweepNotFoundExpiry, SweepMaxAge, SweepRecentHorizon));
     }
 
     // ── The live-attempt pre-step on a new T2P link (#6408) ───────────────
@@ -4010,6 +4180,13 @@ file sealed class ScriptedTerminalStatus(MonobankTerminalStatusAnswer? answer = 
         Calls.Add((externalPaymentId, merchantToken));
         return Task.FromResult(answer);
     }
+}
+
+// #6409 — one answer for one payment id, another for every other.
+file sealed class PerPaymentTerminalStatus(string externalPaymentId, MonobankTerminalStatusAnswer forIt, MonobankTerminalStatusAnswer forOthers) : IMonobankTerminalApiClient
+{
+    public Task<MonobankTerminalStatusAnswer?> GetPaymentStatusAsync(string id, string merchantToken, CancellationToken cancellationToken)
+        => Task.FromResult<MonobankTerminalStatusAnswer?>(id == externalPaymentId ? forIt : forOthers);
 }
 
 // #6408 — "now" moved forward by a fixed offset, for the retry window.
