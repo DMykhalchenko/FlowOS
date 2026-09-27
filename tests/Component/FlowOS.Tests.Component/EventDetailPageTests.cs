@@ -2956,7 +2956,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             return Task.FromResult(NextRequest);
         }
 
-        public Task<FlowOS.Web.Attendance.WalkInCheckout> OpenCheckoutAsync(Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken)
+        public Task<FlowOS.Web.Attendance.WalkInCheckout> OpenCheckoutAsync(Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken, string? description = null)
         {
             CheckoutAmount = amountKopecks;
             return Task.FromResult(NextCheckout);

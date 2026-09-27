@@ -10,7 +10,7 @@ internal sealed class NullWalkInPaymentClient : IWalkInPaymentClient
     public Task<WalkInPaymentState> RequestAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken)
         => Task.FromResult(new WalkInPaymentState(WalkInPaymentKind.Free));
 
-    public Task<WalkInCheckout> OpenCheckoutAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken)
+    public Task<WalkInCheckout> OpenCheckoutAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken, string? description = null)
         => Task.FromResult(new WalkInCheckout(null, null, "payment.order_not_found"));
 
     public Task<WalkInPaymentState> RecordCashAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, CancellationToken cancellationToken)
