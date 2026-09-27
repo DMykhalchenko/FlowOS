@@ -598,7 +598,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var pay = new FakeWalkInPaymentClient
         {
-            NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CashAvailable: true),
+            NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true),
         };
         var (cut, _) = RenderHostOnFutureClass(pay);
 
@@ -2654,7 +2654,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextAnonymousVisitorResult = FlowOS.Web.Attendance.AnonymousVisitorResult.Success(Guid.NewGuid(), "Гість", partId);
         var pay = new FakeWalkInPaymentClient
         {
-            NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CashAvailable: true),
+            NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true),
         };
         Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => pay);
 
