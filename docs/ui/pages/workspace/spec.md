@@ -480,7 +480,9 @@ so the grid is a second projection of the same destination set, not a competing 
 `FlowOSRoles.Student` is universal (#5246's "always also a student" placement) — a live tester read
 this as student-only content leaking into the Host/Teacher grid. Owner ruling: learning happens in
 the Student facet, and a Host/Teacher's own discovery needs are already served by dedicated pages
-(«Практики», studio-scoped, #2543, for a host; the teacher/studio-side search pages for the rest), so
+(«Викладачі», studio-scoped, #2543, for a host — the internal/code name is «Практики»,
+`PractitionerDiscoveryFeedSource`; the on-screen label is «Викладачі», `Feed.GroupPractitioners`, see
+PractitionerDetail/spec.md → "Relationship" for the naming note — the teacher/studio-side search pages for the rest), so
 neither cell belongs on a Host/Teacher grid or ring. `FeedGroupPolicy.Resolve` now gates both ids on
 the pure-Student facet only — see the `#6136` comment there. This reverses #5246's placement for
 Host/Teacher without touching the Student facet, whose own «Навчання»/«Досліджуй» (`me/feed/spec.md`)

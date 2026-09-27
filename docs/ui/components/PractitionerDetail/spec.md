@@ -81,6 +81,61 @@ per the canon-check gate this spec does not invent one. #4953 ships the referral
 case (a person already discoverable through Discover) as sufficient for its own scope; a genuine
 no-profile walk-in remains unreachable by hand until a follow-up names the surface for it.
 
+## Relationship — the studio's own standing, on the row and in the body (#6420)
+
+Before this, a studio's standing with a practitioner surfaced only as a **disabled** dock key
+(«Запрошено»/«Співпрацюєте»/«Призупинено», `Feed.Practitioner.Standing.<Status>`) — the single fact a
+host scans the «Викладачі» cell for was reachable only by opening the sheet, and even then offered no
+next-move. Two changes, one fact:
+
+**On the row**, `CollaborationStatus` (already threaded onto `PractitionerFeedItemDto`, #2543) now
+renders in the row's existing status-axis slot — `IEventFeedItem.StatusSuffix` (component-canon,
+`FlowCard`'s `fc-status-label`, #6108) — never a new text line. Resolved upstream in
+`PractitionerDiscoveryFeedSource`, per that slot's own law ("a projection that owns this slot resolves
+the localized word upstream... never here"), from the same `Feed.Practitioner.Standing.<Status>` keys
+the dock already uses. Absent (no marker shown) when the practitioner carries no collaboration record at
+all. **Student Discover never populates `CollaborationStatus`** (`PractitionerDiscoveryFeedSource`
+only reads standing `if (studioTenantId is { } tenant)`) — this is existing behaviour, restated so a
+later change does not accidentally cross that line.
+
+**In the body**, a read-only relationship region — the family's "body may own a READ-ONLY detail, a
+region the dock has no action for" allowance (`DetailSheet/spec.md`) — renders directly below the
+hero, before the bio (#6316's own content order continues below it), and **only for the studio
+viewer with a non-null `CollaborationStatus`**:
+
+| element | source | rule |
+|---|---|---|
+| **Standing** | `CollaborationStatus` | the same localized word as the row's own marker — one fact, not two vocabularies |
+| **Since** | `InvitedAt` | «Запрошено \<date\>», honestly labeled as the invite date regardless of current status — the aggregate carries no `ActivatedAt`/`PausedAt`/`EndedAt` (see Open question below), so nothing later can be claimed |
+| **Classes at this studio (upcoming)** | `Classes`, filtered to `studioTenantId` for this region only | the sheet's existing `Classes` list (below) is NOT scoped to the viewing studio — it is the practitioner's classes across every studio matching the discovery discipline filter. This region reads a studio-scoped subset, kept separate from the unscoped list rendered lower on the sheet |
+
+Dock keys live on the contextual dock per the family's law (never in this region) — see
+[`DetailSheet/spec.md`](../DetailSheet/spec.md) → the members table's `PractitionerDetail` row for the
+full `CollaborationStatus` → key mapping, each verified against `StudioCollaboration`'s own guards.
+
+**Завершити follows `BookingDetail`'s in-body reason shape, not a native `<dialog>`.** Pressing
+«Завершити» (Danger) reveals a reason picker over `StudioCollaborationEndReasons.All`'s codes in this
+same region (shared vocabulary with the «Викладачі» roster page's own End flow, `InstructorsPage`) and
+relabels the SAME dock key to the family's confirm shape (Danger, disabled until a reason is chosen) —
+never a second sheet, per law 1.
+
+**Open question, not resolved by this spec:** `StudioCollaboration` records only `InvitedAt` — there is
+no `ActivatedAt`/`PausedAt`/`EndedAt`. "Since when Active/Paused" cannot be stated precisely without a
+follow-up to add per-transition timestamps to the aggregate; this spec renders the one honest fact
+available (`InvitedAt`) rather than approximating one that does not exist.
+
+**Open question, not resolved by this spec:** whether a practitioner-initiated request (`InitiatedBy ==
+Practitioner`, #4785) surfacing in this same discovery list should also offer Прийняти/Відхилити here,
+or stay exclusive to the dedicated «Запити»/`CollaborationRequestDetail` surface (DEC-129). This spec
+assumes the latter (no duplicate action surface) pending an owner ruling.
+
+**Naming note:** this section and the issue that requested it (#6420) refer to the host's discovery
+cell by its internal/code name, «Практики» (`PractitionerDiscoveryFeedSource`, #2543 comments). The
+actual on-screen, localized label is **«Викладачі»** (`FeedGroupPolicy.PractitionersId` →
+`Feed.GroupPractitioners`) — this spec and the family table above use the correct on-screen name.
+Whether «Практики» should be restored as the visible label, or the code comments are simply stale, is
+an open question for the owner; it does not change anything in this section.
+
 ## Content below the hero — filling the empty sheet (#6316)
 
 Before this, the sheet was hero-only: everything below it was either the classes list or, absent
@@ -104,7 +159,7 @@ to the full public profile lives in the hero instead (#6337, table below). The b
 | **Social links** | `SocialLinks` | one link-button per network, same shape as the public page's `pub-ak-social` (brand icon + localized network label, `rel="me noopener noreferrer"`, opens in a new tab). Body content, not a dock key — see *Body handoffs are not dock keys* in [the family spec](../DetailSheet/spec.md#body-handoffs-are-not-dock-keys-4805): each link navigates to a destination outside this sheet's own aggregate, the same reasoning that already lets `ClientDetail`'s quick actions live in the body. |
 | **Where they teach** | roster linkage (`IStudioInstructorRepository.GetByLinkedActorIdsAsync`, DEC-032 consent) | the same data the feed ROW's own sub-line already reads (`Feed.Practitioner.NowTeachesAt`) — not a second, parallel "active collaboration" read. One **identity chip** per studio, linking to `/s/{TenantSlug}`: the studio's own logo (`Tenant.LogoRef`, a squircle `FlowAvatar` at 24px — squircle = place, component-canon §6; the name's initial when no logo is set) beside its name. Chips wrap inline, the same compact link shape as the social links above (no fill, no border, a tonal plane on hover only — §0), not one full-width bulleted row per studio (#6337). Absent when the practitioner has no linked roster entry anywhere. |
 | **Gallery** | `Gallery`/`DefaultGalleryItem` | the canonical `<Gallery>` drum (component-canon §6a), read-only, opening on the default photo when one is set. Absent when empty. |
-| **Link to full profile** | `Slug` | an **icon-only** link (`profile` glyph, 44px hit area, the localized «Переглянути повний профіль» as `aria-label` and `title`) at the trailing edge of the **hero**, beside the identity it expands, to `/p/{Slug}` — the same destination `EventDetail`'s teacher-name link and the studio home page already use. Not a full-sentence row at the foot of the sheet (#6337): it carries one piece of information, "there is more about this person", and the hero is where that question is asked. It is navigation, not an action, so the icon-system's "never icon-alone for actions" rule does not apply; the accessible name carries the words. Always present when the profile has a slug (every practitioner profile does). |
+| **Link to full profile** | `Slug` | **#6420 REVERSES #6337's icon-only ruling.** A green **text link**, «Переглянути профіль» (reusing the existing `Feed.Practitioner.ViewProfile` string, previously an `aria-label`/`title` only — now the visible label), at the trailing edge of the **hero**, beside the identity it expands, to `/p/{Slug}` — same destination as before. **Why the reversal**: #6337 held that "there is more about this person" is one piece of information the hero can carry as a glyph alone, because it is navigation, not an action. Live use (owner, 2026-09-27) found the icon-only affordance was not discovered — a link with no visible words competes poorly against a hero built entirely of visible text. The information carried does not change; only its legibility does. Not a full-sentence row at the foot of the sheet — that part of #6337's reasoning still holds, and is why this stays a short label at the hero's trailing edge rather than growing into a sentence. Always present when the profile has a slug (every practitioner profile does). Applies identically on the anonymous `/p/{slug}` context (`PractitionerPublicProfilePage`) where this same component's copy is reused, per the shared-component note above — the wording change is not studio-viewer-specific. |
 
 ### Where the data comes from — extends the existing rule, does not relax it
 

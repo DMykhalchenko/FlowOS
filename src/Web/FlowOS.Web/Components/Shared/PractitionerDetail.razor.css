@@ -17,6 +17,7 @@
 .prd-hero {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
     padding-bottom: var(--space-3);
@@ -253,26 +254,67 @@
     outline-offset: -2px;
 }
 
-/* #6337 — icon-only, the hero's trailing edge; 44px is the hit area, not the glyph. */
+/* #6420 REVERSES #6337's icon-only rule — a green text link, the hero's trailing edge. A short label,
+   not a button: no fill, no border, same bare-text-link family as .prd-social/.prd-studio, tinted
+   take-ink (bamboo green — primary action) so it reads as the one navigational affordance in a hero
+   built otherwise of identity text. min-height 44px keeps the same hit area the icon-only version had.
+   flex-basis 100% ALWAYS wraps it onto its own line below avatar+identity, at every viewport — the
+   44px icon it replaces fit "beside the identity" at any width, but this text does not: measured live,
+   sharing the row with a long display name squeezed `.prd-hero-id` to 84px, and — with no
+   overflow-wrap on `.prd-hero-title` — the name overflowed its own box on top of this link rather than
+   wrapping (a long CJK/Cyrillic word does not break without one). A fixed line under the identity is
+   simpler than a width threshold that only fails on long names, and correct at every width instead of
+   only the ones this fix happened to test. margin-left:auto right-aligns it on that line. */
 .prd-profile-link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    margin-left: auto;
+    min-height: 44px;
+    padding: 0 4px;
     border-radius: 8px;
-    color: var(--sumi-2);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--take-ink);
     text-decoration: none;
 }
 
 @media (hover: hover) {
-    .prd-profile-link:hover { background: var(--key-press, rgba(42, 38, 32, .07)); color: var(--sumi); }
+    .prd-profile-link:hover { background: var(--key-press, rgba(42, 38, 32, .07)); }
 }
 
 .prd-profile-link:focus-visible {
     outline: 2px solid var(--take);
     outline-offset: -2px;
+}
+
+/* #6420 — the studio's own standing: one row (word + since-date), then this practitioner's classes at
+   THIS studio, reusing .prd-row's own icon·text·value grammar (kept last, right before the End reason
+   picker). No card fill — §0 — a fading hairline under the hero already separates it from the identity
+   block above. */
+.prd-relationship {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.prd-rel-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+
+.prd-rel-standing {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.prd-rel-since {
+    font-size: 12px;
+    color: var(--sumi-3);
 }
 
 /* «ще N» — same bare-text-key shape as PractitionerPublicProfilePage's .pub-sessions-more. */

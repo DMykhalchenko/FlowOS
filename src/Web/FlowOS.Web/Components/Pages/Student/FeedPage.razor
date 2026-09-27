@@ -1317,7 +1317,7 @@
                 <PractitionerDetail Practitioner="practitioner"
                                     StudioTenantId="@(_active?.Role == FeedRole.Practitioners ? _tenantId : null)"
                                     ViewerIsTeacher="@(Facets.Active == AppFacet.Teacher)"
-                                    OnInvited="@(() => PractitionerInvited(practitioner))"
+                                    OnCollaborationChanged="@(dto => PractitionerCollaborationChanged(practitioner, dto))"
                                     OnClose="ClearSelection" />
             }
             else if (_selectedSpace is { } space)
@@ -3054,15 +3054,27 @@
         ClearSelection();
     }
 
-    // «Практики» (#2543) — the invite landed, so the studio's standing with this person IS «Invited» now.
-    // The row is updated in place rather than removed: the practitioner does not stop being someone the
-    // studio welcomes just because it has asked them. The dock will say «Запрошено» on the next open,
-    // because the row now carries the standing the domain would refuse a second invite for.
-    private void PractitionerInvited(PractitionerFeedItemDto item)
+    // «Викладачі» (#2543, generalised #6420) — a collaboration mutation (invite, withdraw, pause,
+    // resume, end) landed, so the row's standing is updated from the DOMAIN's own resulting state —
+    // never a guess (the invite-only version of this hardcoded `CollaborationStatus = "Invited"`,
+    // which a Withdraw/Pause/Resume/End would have gotten wrong). The row is updated in place rather
+    // than removed: the practitioner does not stop being someone the studio welcomes because of any of
+    // these transitions, including Ended — Discover shows who exists, not only who is currently live.
+    private void PractitionerCollaborationChanged(PractitionerFeedItemDto item, CollaborationDto updated)
     {
         var i = _items.FindIndex(x => x.Id == item.ActorId);
         if (i >= 0)
-            _items[i] = item with { CollaborationStatus = "Invited" };
+        {
+            _items[i] = item with
+            {
+                CollaborationId = updated.Id,
+                CollaborationStatus = updated.Status,
+                CollaborationInitiatedBy = updated.InitiatedBy,
+                CollaborationPausedBy = updated.PausedBy,
+                CollaborationInvitedAt = updated.InvitedAt,
+                StandingLabel = Localizer[$"Feed.Practitioner.Standing.{updated.Status}"].Value,
+            };
+        }
         ClearSelection();
     }
 

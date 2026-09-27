@@ -131,14 +131,15 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
         Assert.Equal("/p/olena-teacher", link.GetAttribute("href"));
     }
 
+    // #6420 REVERSES #6337's icon-only ruling — the link now carries its own visible words rather
+    // than relying on an aria-label/title over a bare glyph.
     [Fact]
-    public void ProfileLink_IsIconOnly_WithAnAccessibleName()
+    public void ProfileLink_IsAVisibleTextLink_NotIconOnly()
     {
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(slug: "olena-teacher")));
 
         var link = cut.Find(".prd-profile-link");
-        Assert.Equal(string.Empty, link.TextContent.Trim());
-        Assert.False(string.IsNullOrWhiteSpace(link.GetAttribute("aria-label")));
+        Assert.False(string.IsNullOrWhiteSpace(link.TextContent.Trim()));
     }
 
     [Fact]
