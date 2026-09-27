@@ -99,6 +99,25 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
         Assert.Empty(cut.FindComponents<BookingDetail>());
     }
 
+    // #6388 — a period that empties «Бронювання» names itself (page-canon §6 → *A narrowing names itself*);
+    // before, the cell rendered an empty list and said nothing. The booking's class is tomorrow, so «Сьогодні»
+    // empties it and «Усе» brings it back.
+    [Fact]
+    public async Task NarrowedPeriod_ThatEmptiesBookings_ShowsPeriodFilteredEmpty_WhoseAllRestoresTheRow()
+    {
+        var cut = RenderFeedAs(AppFacet.Host, FlowOSRoles.Host, withTenant: true);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-item")));
+
+        await cut.InvokeAsync(() => cut.FindAll(".ftb-period .seg-item")[0].Click()); // «Сьогодні»
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-ct .fd-item")));
+        Assert.Equal("Nothing in this period.", cut.Find(".fd-ct .fd-empty-msg").TextContent.Trim());
+
+        await cut.InvokeAsync(() => cut.Find(".fd-ct .fd-empty-action").Click());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-item")));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeedAs(
         AppFacet facet, string role, bool withTenant, Guid? item = null)
     {

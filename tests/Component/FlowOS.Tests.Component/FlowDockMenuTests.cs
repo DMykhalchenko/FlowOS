@@ -1,3 +1,4 @@
+using Bunit;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
@@ -9,7 +10,7 @@ namespace FlowOS.Tests.Component;
 
 // #6368 — the dock's «Меню» key raises the launcher sheet over the current page without navigating
 // (FlowDock spec → Modes; docs/ui/pages/workspace/spec.md → The launcher sheet). It is lit only while
-// the sheet is up, reading «Закрити» with ✕, and only one key is lit at a time.
+// the sheet is up, reading «Закрити» with ✕ (the sheet's only ✕, #6392), and only one key is lit at a time.
 public sealed class FlowDockMenuTests : FlowOSTestContext
 {
     [Fact]
@@ -60,16 +61,27 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
         Assert.Contains(Text("Nav.Menu"), cut.Find(".dk-key--menu").TextContent, StringComparison.Ordinal);
     }
 
+    // #6392 — no ✕ on the sheet: the lit dock key directly below it already reads «Закрити» with ✕.
     [Fact]
-    public void The_SheetsCross_ClosesIt()
+    public void The_Sheet_CarriesNoCloseButtonOfItsOwn()
     {
         var cut = Render<FlowDock>();
         cut.Find(".dk-key--menu").Click();
 
-        cut.Find(".ls-close").Click();
+        Assert.Empty(cut.Find(".ls-sheet").QuerySelectorAll("button"));
+    }
 
-        Assert.Empty(cut.FindAll(".ls-sheet"));
-        Assert.DoesNotContain("is-on", cut.Find(".dk-key--menu").GetAttribute("class") ?? string.Empty);
+    // #6392 — with the ✕ gone, the dialog itself takes focus on open, so no tile is pre-focused.
+    [Fact]
+    public void On_Open_FocusLandsOnTheSheetItself()
+    {
+        var cut = Render<FlowDock>();
+        cut.Find(".dk-key--menu").Click();
+
+        var sheet = cut.Find(".ls-sheet");
+        Assert.Equal("-1", sheet.GetAttribute("tabindex"));
+        cut.WaitForAssertion(() => JSInterop.VerifyFocusAsyncInvoke());
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(sheet);
     }
 
     [Fact]

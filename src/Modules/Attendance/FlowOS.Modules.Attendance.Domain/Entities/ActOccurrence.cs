@@ -239,7 +239,13 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     // Idempotent per subject: re-adding the same person resolves the part they already hold rather than
     // laying a second one. A Pending booked part becomes Present and stays a booking; a walk-in the picker
     // added (no code) is corroborated; one already corroborated is left as it is.
-    public void AttachConfirmedWalkIn(TrustSubjectRef student, TrustSubjectRef recordedBy, DateTimeOffset confirmedAt)
+    //
+    // #6398 — membershipId is read by the CALLER, once, the same discipline #3104 established for
+    // Booking.MembershipId: it is stamped only when a genuinely NEW walk-in part is laid below. A part that
+    // already exists (a Pending booking being confirmed present, or an already-corroborated walk-in) keeps
+    // whatever it already carries — a booking's membership lives on Booking.MembershipId, not here, and
+    // re-resolving on every call is exactly the trap #3104's comment on the booking path warns against.
+    public void AttachConfirmedWalkIn(TrustSubjectRef student, TrustSubjectRef recordedBy, DateTimeOffset confirmedAt, Guid? membershipId = null)
     {
         EnsureOpen();
         EnsureConductor(recordedBy);
@@ -253,7 +259,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
         if (part is null)
         {
-            part = ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, CommitKind.WalkIn, recordedBy);
+            part = ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, CommitKind.WalkIn, recordedBy, membershipId);
             _parts.Add(part);
         }
         else if (part.Fulfilment != PartFulfilment.Present)

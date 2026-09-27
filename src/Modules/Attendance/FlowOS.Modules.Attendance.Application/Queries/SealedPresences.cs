@@ -28,6 +28,6 @@ internal static class SealedPresences
             .Where(p => p.Role == ActRole.Student
                      && p.Fulfilment == PartFulfilment.Present
                      && p.Subject is not null)
-            .Select(p => new SealedPresence(p.Id.Value, p.Subject!.Value))
+            .Select(p => new SealedPresence(p.Id.Value, p.Subject!.Value, p.MembershipId))
             .ToList();
 }

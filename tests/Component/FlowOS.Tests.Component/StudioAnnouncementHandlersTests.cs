@@ -452,7 +452,7 @@ public sealed class StudioAnnouncementHandlersTests
         var cancelledBooking = BookingId.New();
         var promoted = WaitlistEntry.Join(
             tenantId, ClientId.New(), new SlotId(slot.Id.Value),
-            slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true,
+            bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true,
             nextPosition: 1, slotStartUtc: slot.TimeRange.StartUtc, nowUtc: Now);
         promoted.TryPromote(membershipValid: true, promotedForBookingId: cancelledBooking);
 

@@ -14,6 +14,14 @@ public sealed class ParticipantPart
     public CommitKind CommitKind { get; private set; }
     public TrustSubjectRef RecordedBy { get; private set; }
 
+    /// <summary>
+    /// #6398 — the membership that covers a WALK-IN, read once when the part is first laid and never
+    /// re-resolved (the same read-once discipline <c>Booking.MembershipId</c> established, so the seal
+    /// draws on whatever was true at admission, not at spend time). Null for a Booked part — that path's
+    /// membership lives on <c>Booking.MembershipId</c> instead — and for a walk-in nothing covers.
+    /// </summary>
+    public Guid? MembershipId { get; private set; }
+
     // #3155 — WHY this part is NotFulfilled, null unless it is. The timeout path and the host's roster
     // no-show both left RecordedBy=default, so they could not be told apart; this records the difference,
     // because only a Timeout non-fulfilment may be raised back to Present by a post-seal self-attestation
@@ -77,7 +85,8 @@ public sealed class ParticipantPart
         ActRole role,
         TrustSubjectRef subject,
         CommitKind commitKind,
-        TrustSubjectRef recordedBy)
+        TrustSubjectRef recordedBy,
+        Guid? membershipId = null)
         => new()
         {
             Id = id,
@@ -86,6 +95,7 @@ public sealed class ParticipantPart
             Fulfilment = PartFulfilment.Present,
             CommitKind = commitKind,
             RecordedBy = recordedBy,
+            MembershipId = membershipId,
         };
 
     // Only the host records a fresh not-fulfilled part (a roster no-show for someone with no pending

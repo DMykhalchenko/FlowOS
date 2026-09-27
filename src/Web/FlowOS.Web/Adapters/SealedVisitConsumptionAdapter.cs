@@ -12,15 +12,19 @@ using Microsoft.Extensions.Logging;
 namespace FlowOS.Web.Adapters;
 
 /// <summary>
-/// Draws each present student's visit from the membership their BOOKING recorded, at seal (#3120).
-/// Lives in the web host because it is the only layer that may see Attendance, Booking, CRM and
-/// Memberships at once (#1904).
+/// Draws each present student's visit from the membership that admitted them, at seal (#3120): the
+/// membership their BOOKING recorded, or — when no confirmed booking claims them — the one recorded
+/// directly on their WALK-IN part at admission (#6398, DEC-148 rule 1's phone door, scenario S7). Lives
+/// in the web host because it is the only layer that may see Attendance, Booking, CRM and Memberships at
+/// once (#1904).
 ///
 /// <para><b>The membership is READ, never re-resolved.</b> <c>Booking.MembershipId</c> is written when the
-/// booking is made (#3108/#3096). A client may hold several memberships at once and the owner's rule
-/// draws on the one expiring soonest, so resolving again at spend time can legitimately pick a
-/// different one than the booking did — and then the wrong person's visit is spent, silently. This is
-/// the whole reason #3104 threaded the recorded id instead of re-deriving it.</para>
+/// booking is made (#3108/#3096), and <c>ParticipantPart.MembershipId</c> is written the same way, once,
+/// when a walk-in is first attached (#6398). A client may hold several memberships at once and the
+/// owner's rule draws on the one expiring soonest, so resolving again at spend time can legitimately pick
+/// a different one than admission did — and then the wrong person's visit is spent, silently. This is the
+/// whole reason #3104 threaded the recorded id instead of re-deriving it, and #6398 repeats the same
+/// discipline for the walk-in path rather than calling <c>UsableMembershipLookup</c> a second time here.</para>
 ///
 /// <para><b>Subjects are matched forward.</b> Bookings resolve to actors, actors are wrapped with
 /// <c>TrustSubjectRef.From</c>, and the resulting refs are compared to the parts'. The opaque value is
@@ -122,36 +126,50 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
 
         foreach (var presence in present)
         {
-            if (!admittedBy.TryGetValue(presence.Subject, out var admission))
+            if (admittedBy.TryGetValue(presence.Subject, out var admission))
             {
-                // Present, but no confirmed booking carries them — a walk-in the host added on the day,
-                // or a booking cancelled after the roster opened. Nothing to draw on; recorded rather
-                // than swallowed, because "attended and never charged" is a real thing to see.
-                _logger.LogInformation(
-                    "Sealed occurrence for slot {SlotId}: attendance {AttendanceId} has no confirmed booking — no visit consumed.",
-                    slotId, presence.AttendanceId);
+                // Null is pay-per-class, not a failure (#3096). They attended having paid another way.
+                if (admission.MembershipId is { } membershipId)
+                    await DrawAsync(membershipId, presence.AttendanceId, admission.BookingId).ConfigureAwait(false);
                 continue;
             }
 
-            // Null is pay-per-class, not a failure (#3096). They attended having paid another way.
-            if (admission.MembershipId is not { } membershipId)
+            // #6398 — no confirmed booking claims this subject, but the walk-in itself recorded a
+            // membership at admission (AttachConfirmedWalkIn, the phone door's S7). A confirmed booking
+            // always wins when one exists — checked above, before this branch is ever reached — so the
+            // same person is never drawn on twice. There is no real booking to name here, so bookingId is
+            // Guid.Empty rather than an invented one; the event's BookingId is descriptive, not a key
+            // (#3093/#3114 — idempotency rests on AttendanceId alone).
+            if (presence.MembershipId is { } walkInMembershipId)
+            {
+                await DrawAsync(walkInMembershipId, presence.AttendanceId, Guid.Empty).ConfigureAwait(false);
                 continue;
+            }
 
-            // #3125 review — EVERY STUDENT IS DRAWN INDEPENDENTLY, and a failure is loud and named.
-            //
-            // Nothing retries this (see ISealedVisitConsumptionPort): the seal is already durable, the
-            // host path refuses a second Seal, and the timeout sweep only ever selects OPEN occurrences.
-            // So an exception escaping here would abandon every student after this one — a half-charged
-            // class, permanently, with no record of where it stopped. Worse, it would propagate into the
-            // timeout sweep, where one unpaid class would stop every other occurrence being sealed.
-            //
-            // Catching per student turns a silent partial loss into a list someone can act on. It is not
-            // a substitute for the outbox (#2544); it is the honest interim.
+            // Present, but nothing — no confirmed booking, no membership recorded on the walk-in itself —
+            // carries them: a walk-in the host added on the day with nothing covering them, or a booking
+            // cancelled after the roster opened. Nothing to draw on; recorded rather than swallowed,
+            // because "attended and never charged" is a real thing to see.
+            _logger.LogInformation(
+                "Sealed occurrence for slot {SlotId}: attendance {AttendanceId} has no confirmed booking — no visit consumed.",
+                slotId, presence.AttendanceId);
+        }
+
+        // #3125 review — EVERY STUDENT IS DRAWN INDEPENDENTLY, and a failure is loud and named.
+        //
+        // Nothing retries this (see ISealedVisitConsumptionPort): the seal is already durable, the host
+        // path refuses a second Seal, and the timeout sweep only ever selects OPEN occurrences. So an
+        // exception escaping here would abandon every student after this one — a half-charged class,
+        // permanently, with no record of where it stopped. Worse, it would propagate into the timeout
+        // sweep, where one unpaid class would stop every other occurrence being sealed.
+        //
+        // Catching per student turns a silent partial loss into a list someone can act on. It is not a
+        // substitute for the outbox (#2544); it is the honest interim.
+        async Task DrawAsync(Guid membershipId, Guid attendanceId, Guid bookingId)
+        {
             try
             {
-                await consume
-                    .ConsumeVisitAsync(tenantId, membershipId, presence.AttendanceId, admission.BookingId, cancellationToken)
-                    .ConfigureAwait(false);
+                await consume.ConsumeVisitAsync(tenantId, membershipId, attendanceId, bookingId, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -162,7 +180,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
                     "Sealed occurrence for slot {SlotId}: FAILED to draw a visit from membership {MembershipId} "
                     + "for attendance {AttendanceId} (booking {BookingId}). Nothing will retry this — the seal is "
                     + "already durable and no path re-visits a sealed occurrence. Manual repair required.",
-                    slotId, membershipId, presence.AttendanceId, admission.BookingId);
+                    slotId, membershipId, attendanceId, bookingId);
             }
         }
     }

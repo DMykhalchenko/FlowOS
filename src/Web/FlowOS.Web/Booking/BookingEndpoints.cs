@@ -122,11 +122,18 @@ internal static class BookingEndpoints
             [FromBody] JoinWaitlistRequest request,
             ClaimsPrincipal user,
             JoinWaitlistHandler handler,
+            SlotInstructorBookerCheck instructorCheck,
             SlotStartLookup slotStart,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
+
+            // #6379 — same resolve-and-pass as the booking-create endpoint above (#3006): this door
+            // resolved nothing, so a class's own instructor could queue for their own full class through it
+            // with no domain-level refusal at all.
+            var bookerIsSlotInstructor = await instructorCheck
+                .ForClientAsync(tenantId, request.ClientId, request.SlotId, ct);
 
             // #4350 — same server-resolved facts as the booking-create endpoint above (#3067/#4343): never
             // taken from the request.
@@ -136,7 +143,8 @@ internal static class BookingEndpoints
 
             var entry = await handler.HandleAsync(
                 new JoinWaitlistCommand(tenantId, new ClientId(request.ClientId), new SlotId(request.SlotId), request.SlotCapacity,
-                    slotFacts.Value.StartUtc, SlotStatusIsBookingOpen: slotFacts.Value.IsBookingOpen), ct);
+                    slotFacts.Value.StartUtc, SlotStatusIsBookingOpen: slotFacts.Value.IsBookingOpen,
+                    BookerIsSlotInstructor: bookerIsSlotInstructor), ct);
             return Results.Created($"/bookings/waitlist/{entry.Id}", entry);
         });
 

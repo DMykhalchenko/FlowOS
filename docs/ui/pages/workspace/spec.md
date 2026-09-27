@@ -77,13 +77,18 @@ never by `if (IsMobile)`:**
   the dock stays the topmost, visible and interactive layer, so its lit «Закрити» key is always
   reachable. The scrim sits below the sheet and covers the page, the top bar included.
 
-**Closing — five ways, all to the same state:**
-1. the **✕** in the sheet's top-right corner (44×44 hit area, `aria-label` «Закрити»);
-2. the dock's lit **«Закрити»** key;
-3. a tap on the **scrim**;
-4. **Escape**;
-5. a **downward swipe** that starts while the sheet's own scroll is at the top (≥60px of travel,
+**Closing — four ways, all to the same state:**
+1. the dock's lit **«Закрити»** key;
+2. a tap on the **scrim**;
+3. **Escape**;
+4. a **downward swipe** that starts while the sheet's own scroll is at the top (≥60px of travel,
    dominantly vertical). A swipe that starts mid-scroll is the sheet's own scroll, not a close.
+
+There is **no ✕ on the sheet** (owner ruling 2026-09-27, #6392). It sat in the top-right corner and
+repeated the lit dock key directly below it, which already reads «Закрити» with ✕. The owner's «или
+смахиванием или крестиком» is met by that key and the swipe. The ✕'s 40px band above the grid went
+with it: the grid now starts 16px below the grab handle (narrow), or 24px below the window's top edge,
+the window's own side padding (wide).
 
 **A tile navigates and closes the sheet.** Any other navigation closes it too (a Календар/Профіль key,
 browser back), because `FlowDock` closes it on every location change. The sheet never outlives the
@@ -100,15 +105,17 @@ The #6107 ruling below said no tile could ever be current, because the page unmo
 destination rendered. That reasoning belonged to the page and ends with it.
 
 **Focus and keyboard.** The sheet is a `role="dialog"` with `aria-modal="true"` and the accessible name
-«Меню». On open, focus moves to the ✕. On close, it returns to the dock's «Меню» key. Tab moves through
-the upcoming rows, then the tiles, in visual order.
+«Меню». On open, focus moves to **the sheet itself** (`tabindex="-1"` on the dialog, no focus ring:
+it is a container, not a control), so no tile is pre-focused and a screen reader announces «Меню».
+Escape is heard from there. On close, focus returns to the dock's «Меню» key. Tab moves through the
+tiles in visual order.
 
 **Loading.** The sheet reads its tiles each time it opens, so counts are current. Until the read
 returns it shows the grid's own footprint, empty: no skeleton flash for a read that is normally
 instant, and no layout jump when the tiles arrive at the sheet's bottom edge.
 
 **Not added:** a search field, a title or eyebrow on the sheet (the lit dock key already names it), a
-second close button, any drag-to-resize or half-height detent (the sheet is either up or down), and the
+close button on the sheet (#6392: the lit dock key is the ✕), any drag-to-resize or half-height detent (the sheet is either up or down), and the
 Student upcoming widget (owner: icons only).
 
 ## Canon exception — scoped, and narrower than it first looked
@@ -677,7 +684,7 @@ computed; where a figure appears it is a rendered measurement at the stated view
 ## States
 
 The sheet: `closed` · `open` (the dock key lit, «Закрити»/✕). It opens only from the nav-mode dock and
-closes on ✕, the dock key, the scrim, Escape, a downward swipe from the top of its scroll, and any
+closes on the dock key, the scrim, Escape, a downward swipe from the top of its scroll, and any
 navigation (*The launcher sheet* above).
 
 The grid: `ready` only. `loading`/`empty`/`error` are open for it — an "empty" grid barely exists

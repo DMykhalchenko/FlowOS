@@ -52,43 +52,9 @@
     opacity: .6;
 }
 
-/* ✕ — 44×44 hit area, the glyph at 20px. */
-.ls-close {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: var(--sumi-2);
-    cursor: pointer;
-}
-
-.ls-close svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-}
-
-@media (hover: hover) {
-    .ls-close:hover {
-        color: var(--sumi);
-    }
-}
-
-.ls-close:active {
-    background: var(--key-press);
-}
-
-.ls-close:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+/* A container, not a control: it takes focus on open (spec → Focus and keyboard) but draws no ring. */
+.ls-sheet:focus {
+    outline: none;
 }
 
 @keyframes ls-sheet-in {
@@ -144,11 +110,12 @@
     }
 }
 
-/* The ✕ sits in the band above the content; the grid itself is unchanged from the page. */
+/* 16px below the grab handle (narrow); with the window's own 8px, the wide top matches its 24px sides.
+   The grid itself is unchanged from the page. */
 .ws-shell {
     display: flex;
     flex-direction: column;
-    padding-top: 40px;
+    padding-top: 16px;
 }
 
 /* Bottom-anchored, rows read top-down (spec.md → Layout and Rows, #5387/#6264).

@@ -28,14 +28,12 @@
 @* The scrim covers the page (top bar included) and closes on a tap. It is a sibling of the sheet, not
    its parent, so a tap inside the sheet can never reach it. Both sit BELOW the dock's z-band: the dock
    stays the topmost, interactive layer, so its lit «Закрити» key is always reachable (spec →
-   The launcher sheet → Stacking). No header (spec → Layout, #5387): the lit dock key names it. *@
+   The launcher sheet → Stacking). No header (spec → Layout, #5387): the lit dock key names it. No ✕
+   either (#6392): the lit dock key directly below is the ✕. *@
 <div class="ls-scrim" aria-hidden="true" @onclick="CloseAsync"></div>
 <section id="@SheetId" class="ls-sheet" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]"
-         @ref="_sheet" @onkeydown="OnKeyDown">
+         tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
     <span class="ls-grab" aria-hidden="true"></span>
-    <button type="button" class="ls-close" aria-label="@Shared["Common.Close"]" @ref="_close" @onclick="CloseAsync">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-    </button>
     <div class="ws-shell">
         @* Icons only (owner, 2026-09-27: «В шторке только иконки», «Без ближайших занятий»): the
            Student upcoming widget the page carried (#5605/#6351) did not move into the sheet. *@
@@ -95,7 +93,6 @@
     public EventCallback OnClose { get; set; }
 
     private ElementReference _sheet;
-    private ElementReference _close;
     private IJSObjectReference? _module;
     private DotNetObjectReference<LauncherSheet>? _self;
     private bool _closing;
@@ -129,8 +126,9 @@
         if (!firstRender)
             return;
 
-        // Focus moves into the dialog on open (spec → Focus and keyboard); Escape is heard from there.
-        await _close.FocusAsync();
+        // Focus moves onto the dialog itself on open, so no tile is pre-focused and a screen reader
+        // announces «Меню» (spec → Focus and keyboard); Escape is heard from there.
+        await _sheet.FocusAsync();
         _module = await JS.InvokeAsync<IJSObjectReference>(
             "import", $"./js/launcher-sheet.js?v={FlowOS.Web.AssetVersion.Current}");
         _self = DotNetObjectReference.Create(this);
@@ -143,7 +141,7 @@
 
     private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
 
-    // Every close path (✕, scrim, Escape, swipe, a tile) lands here once; the dock may also close the
+    // Every close path (scrim, Escape, swipe, a tile) lands here once; the dock may also close the
     // sheet itself, which simply disposes this component.
     private async Task CloseAsync()
     {
