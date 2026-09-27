@@ -2830,6 +2830,21 @@
   <data name="Detail.PhoneAdd.Error.Generic" xml:space="preserve">
     <value>Не вдалося додати учасника.</value>
   </data>
+  <data name="Detail.VisitorAdd.Line" xml:space="preserve">
+    <value>Додати гостя без даних</value>
+  </data>
+  <data name="Detail.VisitorAdd.Hint" xml:space="preserve">
+    <value>Гість не називає себе. Він враховується в занятті й може оплатити його, але не отримує довіру.</value>
+  </data>
+  <data name="Detail.VisitorAdd.LabelField" xml:space="preserve">
+    <value>Позначення в списку (необов'язково)</value>
+  </data>
+  <data name="Detail.VisitorAdd.LabelHint" xml:space="preserve">
+    <value>Якщо не заповнити, буде «Гість».</value>
+  </data>
+  <data name="Detail.VisitorAdd.Confirm" xml:space="preserve">
+    <value>Додати</value>
+  </data>
   <data name="Detail.RosterWalkIn" xml:space="preserve">
     <value>Без запису</value>
   </data>

@@ -374,14 +374,19 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                      p.Role == ActRole.Student && p.Subject is { } s && !bookedActorIds.Contains(s)))
         {
             var actorId = part.Subject!.Value;
-            var client = await _crmClient.GetClientByActorAsync(tenant, actorId, cancellationToken).ConfigureAwait(false);
+            // #6365 — DEC-057's surrogate walk-in carries a CRM ClientId as its Subject, never a
+            // PlatformActorId: GetClientByActorAsync looks for a client LINKED to that actor and can
+            // never match one, so every anonymous visitor rendered as an unresolvable walk-in (found live).
+            var client = part.IsPlatformRooted
+                ? await _crmClient.GetClientByActorAsync(tenant, actorId, cancellationToken).ConfigureAwait(false)
+                : await _crmClient.GetClientAsync(tenant, actorId, cancellationToken).ConfigureAwait(false);
 
             // No CRM record (or an erased one) is not a reason to drop the row: the part is in the
             // aggregate, the body was in the room, and dropping it would take «Прибрати» with it — the host
             // could neither see nor undo what they recorded. Same ruling as #3126's unresolvable booking.
             var displayName = client is null || client.IsErased
                 ? string.Empty
-                : $"{client.FirstName} {client.LastName}";
+                : $"{client.FirstName} {client.LastName}".Trim();
 
             if (displayName.Length == 0)
                 _logger.LogWarning(
@@ -536,6 +541,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             .ConfigureAwait(false);
 
         var recordStudentPresent = scope.ServiceProvider.GetRequiredService<RecordStudentPresentHandler>();
+        var subject = TrustSubjectRef.From(new TenantId(tenantId), new ClientId(visitor.Id));
 
         try
         {
@@ -543,16 +549,40 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 new RecordStudentPresentCommand(
                     new TenantId(tenantId),
                     new ActOccurrenceId(occurrenceId),
-                    TrustSubjectRef.From(new TenantId(tenantId), new ClientId(visitor.Id)),
+                    subject,
                     TrustSubjectRef.From(new PlatformActorId(recordedByActorId)),
                     CommitKind.WalkIn),
                 cancellationToken).ConfigureAwait(false);
-            return AnonymousVisitorResult.Success(visitor.Id);
+
+            // Re-read after the attach, same rule ConductorPhoneAddClient.AttachAsWalkInAsync follows: the part
+            // it laid is what phase 3 (#6365) keys the payment order by.
+            var attached = await scope.ServiceProvider.GetRequiredService<GetActOccurrenceQueryHandler>()
+                .HandleAsync(new GetActOccurrenceQuery(new TenantId(tenantId), new ActOccurrenceId(occurrenceId)), cancellationToken).ConfigureAwait(false);
+            var walkInPart = attached?.Parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == subject.Opaque && p.CommitKind == CommitKind.WalkIn);
+
+            return AnonymousVisitorResult.Success(visitor.Id, visitor.FirstName, walkInPart?.PartId);
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             return AnonymousVisitorResult.Failed(ex.Message);
         }
+    }
+
+    // #6365 — a walk-in row is identified by its Subject's Opaque value regardless of kind, but
+    // reconstructing TrustSubjectRef.From(PlatformActorId(opaque)) unconditionally silently builds the
+    // WRONG subject for DEC-057's surrogate (Kind: TenantSurrogate) — the aggregate then matches no part
+    // at all (found live: every walk-in action on an anonymous visitor's row refused with no code the
+    // caller could act on). Re-reading the occurrence recovers the real Kind the same way
+    // ConductorPhoneAddClient.AttachAsWalkInAsync re-reads after an attach.
+    private static async Task<TrustSubjectRef> ResolveWalkInSubjectAsync(
+        IServiceProvider sp, TenantId tenant, Guid occurrenceId, Guid opaqueId, CancellationToken cancellationToken)
+    {
+        var occurrence = await sp.GetRequiredService<GetActOccurrenceQueryHandler>()
+            .HandleAsync(new GetActOccurrenceQuery(tenant, new ActOccurrenceId(occurrenceId)), cancellationToken).ConfigureAwait(false);
+        var part = occurrence?.Parts.FirstOrDefault(p => p.Subject == opaqueId);
+        return part is not null
+            ? new TrustSubjectRef(part.IsPlatformRooted ? TrustSubjectKind.PlatformActor : TrustSubjectKind.TenantSurrogate, opaqueId)
+            : TrustSubjectRef.From(new PlatformActorId(opaqueId));
     }
 
     public async Task<RosterActionResult> RemoveWalkInAsync(
@@ -562,6 +592,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         if (!await MayConductOccurrenceAsync(scope.ServiceProvider, new TenantId(tenantId), occurrenceId, new PlatformActorId(removedByActorId), cancellationToken).ConfigureAwait(false))
             return RosterActionResult.Failed("act.not_conductor");
         var removeWalkIn = scope.ServiceProvider.GetRequiredService<RemoveWalkInPartHandler>();
+        var subject = await ResolveWalkInSubjectAsync(scope.ServiceProvider, new TenantId(tenantId), occurrenceId, studentActorId, cancellationToken).ConfigureAwait(false);
 
         try
         {
@@ -569,7 +600,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 new RemoveWalkInPartCommand(
                     new TenantId(tenantId),
                     new ActOccurrenceId(occurrenceId),
-                    TrustSubjectRef.From(new PlatformActorId(studentActorId)),
+                    subject,
                     TrustSubjectRef.From(new PlatformActorId(removedByActorId))),
                 cancellationToken).ConfigureAwait(false);
             return RosterActionResult.Success();
@@ -589,6 +620,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         if (!await MayConductOccurrenceAsync(scope.ServiceProvider, new TenantId(tenantId), occurrenceId, new PlatformActorId(ruledByActorId), cancellationToken).ConfigureAwait(false))
             return RosterActionResult.Failed("act.not_conductor");
+        var subject = await ResolveWalkInSubjectAsync(scope.ServiceProvider, new TenantId(tenantId), occurrenceId, studentActorId, cancellationToken).ConfigureAwait(false);
 
         try
         {
@@ -596,7 +628,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 new HostResolvePresenceCommand(
                     new TenantId(tenantId),
                     new ActOccurrenceId(occurrenceId),
-                    TrustSubjectRef.From(new PlatformActorId(studentActorId)),
+                    subject,
                     PartFulfilment.NotFulfilled,
                     TrustSubjectRef.From(new PlatformActorId(ruledByActorId))),
                 cancellationToken).ConfigureAwait(false);
@@ -800,10 +832,12 @@ public sealed record RosterActionResult(bool IsSuccess, string? ErrorCode = null
     public static RosterActionResult Failed(string errorCode) => new(false, errorCode);
 }
 
-// #6365 — carries the newly-created anonymous visitor's ClientId back to the caller (needed for the
-// booking/payment step that follows), unlike RosterActionResult which has nothing to hand back.
-public sealed record AnonymousVisitorResult(bool IsSuccess, Guid? ClientId = null, string? ErrorCode = null)
+// #6365 — carries the newly-created anonymous visitor's ClientId, assigned display label and (after the
+// start) walk-in PartId back to the caller — the part id is what phase 3's payment step keys the order
+// by (ClassPaymentSubject.WalkIn), the same way ConductorPhoneAddClient.PhoneAddConfirmResult does for a
+// phone-confirmed walk-in.
+public sealed record AnonymousVisitorResult(bool IsSuccess, Guid? ClientId = null, string? DisplayName = null, Guid? WalkInPartId = null, string? ErrorCode = null)
 {
-    public static AnonymousVisitorResult Success(Guid clientId) => new(true, clientId);
+    public static AnonymousVisitorResult Success(Guid clientId, string displayName, Guid? walkInPartId = null) => new(true, clientId, displayName, walkInPartId);
     public static AnonymousVisitorResult Failed(string errorCode) => new(false, ErrorCode: errorCode);
 }
