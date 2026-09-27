@@ -76,11 +76,14 @@ function check(name, ok, detail) {
   check('calendar: no tile is current', up.current.length === 0, JSON.stringify(up.current));
   await shot('calendar-sheet');
 
-  // 3. ✕ and Escape close it.
-  await clickSelector(send, '.ls-close');
+  // 3. The lit dock key and Escape close it. The sheet has no ✕ of its own (#6392), and it holds focus.
+  const focus = await evaluate(send, `(() => { const s = document.querySelector('.ls-sheet'); return JSON.stringify({ noButton: !!s && s.querySelectorAll('button').length === 0, focused: document.activeElement === s }); })()`);
+  const f = JSON.parse(focus);
+  check('the sheet carries no ✕ and holds focus on open', f.noButton && f.focused, focus);
+  await clickSelector(send, '.dk-key--menu');
   await sleep(700);
   const afterX = await state();
-  check('✕ closes the sheet (menu back to «Меню»)', !afterX.sheet && afterX.menu && !afterX.menu.on && /Меню|Menu/.test(afterX.menu.text), JSON.stringify(afterX));
+  check('the lit «Закрити» key closes the sheet (menu back to «Меню»)', !afterX.sheet && afterX.menu && !afterX.menu.on && /Меню|Menu/.test(afterX.menu.text), JSON.stringify(afterX));
   await openMenu();
   const reopened = await state();
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
