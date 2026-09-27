@@ -460,6 +460,12 @@
                         }
                         @* #6362 PR 4b — what covers the class decides the rest of phase 3: nothing (free), one line
                            (a membership), or the amount + «QR для оплати» / «Готівкою» on the dock. *@
+                        @* #6397 — a booking's order arrives from the outbox a few seconds after the add; the step says it
+                           is working rather than sitting on a disabled dock. *@
+                        @if (_paySubject is not null && _payState is null)
+                        {
+                            <p class="ev-step-hint" role="status">@Localizer["Detail.PayLoading"]</p>
+                        }
                         @switch (_payState)
                         {
                             case { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Covered }:
@@ -2140,6 +2146,7 @@
         "payment.order_already_settled" => Localizer["Detail.WalkInPay.Settled"],
         "payment.provider_not_connected" => Localizer["Detail.WalkInPay.Error.NoRail"],
         "walk_in_pay.cash_must_cover_all" => Localizer["Detail.WalkInPay.Error.CashMustCoverAll"],
+        "walk_in_pay.order_pending" => Localizer["Detail.WalkInPay.Error.OrderPending"],
         "act.not_conductor" => Localizer["Detail.PhoneAdd.Error.NotAllowed"],
         // The provider's own refusals (the Pro gate, a demo or incomplete credential) already have sentences in the
         // shared localizer — the checkout page says them the same way. Only a code nothing names falls to the generic line.

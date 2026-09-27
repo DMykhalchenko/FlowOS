@@ -4510,6 +4510,9 @@
   <data name="Detail.WalkInPay.RestOnline" xml:space="preserve">
     <value>Решту можна оплатити за QR.</value>
   </data>
+  <data name="Detail.WalkInPay.Error.OrderPending" xml:space="preserve">
+    <value>Запис збережено, але рахунок за заняття ще не готовий — оплату зараз прийняти не вийде.</value>
+  </data>
   <data name="Detail.WalkInPay.Error.CashMustCoverAll" xml:space="preserve">
     <value>Без онлайн-оплати готівкою записується вся сума.</value>
   </data>

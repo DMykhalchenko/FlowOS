@@ -72,18 +72,47 @@ public sealed class WalkInPaymentClientBookingTests
         await h.Orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
     }
 
+    // A Host who added someone a minute before the start still takes their payment after it: payment is not a roster
+    // edit, so the add door's before/after split does not apply here.
+    [Fact]
+    public async Task AfterTheStart_AHostWhoDoesNotConduct_StillTakesTheBookingsPayment()
+    {
+        var h = new Harness(isHost: true, startsIn: TimeSpan.FromMinutes(-5));
+        var booking = h.ConfirmedBooking(h.SlotId, membershipId: Guid.NewGuid());
+
+        var state = await h.Client.RequestAsync(h.SlotId, ClassPaymentSubject.Booking(booking.Id.Value), PlatformActorId.New(), CancellationToken.None);
+
+        Assert.Equal(WalkInPaymentKind.Covered, state.Kind);
+    }
+
+    // The booking's order has one writer — the outbox. When it has not drained, the step waits and then says so; it
+    // never provisions a second order that could race the drain into two.
+    [Fact]
+    public async Task WhenTheOutboxHasNotWrittenTheOrder_TheStepWaits_ThenSaysSo_AndWritesNoOrder()
+    {
+        var h = new Harness(isHost: true);
+        var booking = h.ConfirmedBooking(h.SlotId);
+
+        var state = await h.Client.RequestAsync(h.SlotId, ClassPaymentSubject.Booking(booking.Id.Value), PlatformActorId.New(), CancellationToken.None);
+
+        Assert.Equal("walk_in_pay.order_pending", state.ErrorCode);
+        await h.Orders.Received(21).FindBySubjectRefAsync(h.Tenant, $"booking-{booking.Id.Value}", Arg.Any<CancellationToken>());
+        await h.Orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
     private sealed class Harness
     {
         private readonly IBookingRepository _bookings = Substitute.For<IBookingRepository>();
-        private readonly DateTimeOffset _start = DateTimeOffset.UtcNow.AddHours(2);
+        private readonly DateTimeOffset _start;
 
         public TenantId Tenant { get; } = TenantId.New();
         public Guid SlotId { get; }
         public IOrderRepository Orders { get; } = Substitute.For<IOrderRepository>();
         public WalkInPaymentClient Client { get; }
 
-        public Harness(bool isHost)
+        public Harness(bool isHost, TimeSpan? startsIn = null)
         {
+            _start = DateTimeOffset.UtcNow + (startsIn ?? TimeSpan.FromHours(2));
             var slot = ScheduleSlot.CreateHistoricalFixture(
                 Tenant, "Вечірня Виньяса", new TimeRange(_start, _start.AddHours(1)), 10, "Vinyasa", HallId.New(), priceKopecks: 25000);
             SlotId = slot.Id.Value;
@@ -107,7 +136,7 @@ public sealed class WalkInPaymentClientBookingTests
                 .BuildServiceProvider();
 
             Client = new WalkInPaymentClient(
-                services.GetRequiredService<IServiceScopeFactory>(), Substitute.For<IAttendanceAdminClient>(), TimeProvider.System,
+                services.GetRequiredService<IServiceScopeFactory>(), Substitute.For<IAttendanceAdminClient>(), new ImmediateTimeProvider(),
                 NullLogger<WalkInPaymentClient>.Instance);
         }
 
@@ -117,11 +146,32 @@ public sealed class WalkInPaymentClientBookingTests
         {
             var booking = FlowOS.Modules.Booking.Domain.Entities.Booking.Create(
                 Tenant, new BookingClientId(Guid.NewGuid()), new BookingSlotId(slotId), tenantSuspended: false, bookerIsSlotInstructor: false,
-                slotStatusIsBookingOpen: true, _start, DateTimeOffset.UtcNow, membershipId: membershipId);
+                slotStatusIsBookingOpen: true, _start, _start.AddHours(-1), membershipId: membershipId);
             if (confirm)
                 booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
             _bookings.FindAsync(booking.Id, Tenant, Arg.Any<CancellationToken>()).Returns(booking);
             return booking;
+        }
+    }
+
+    // Every delay elapses at once, so the bounded wait for the outbox runs its polls without real time passing.
+    private sealed class ImmediateTimeProvider : TimeProvider
+    {
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            callback(state);
+            return new DoneTimer();
+        }
+
+        private sealed class DoneTimer : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => false;
+
+            public void Dispose()
+            {
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
         }
     }
 }

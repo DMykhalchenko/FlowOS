@@ -93,7 +93,11 @@ const dockKeys = send => evaluate(send, `[...document.querySelectorAll('button')
   console.log('code fill:', await fill(send, 'pa-code', code));
   await sleep(400);
   console.log('confirm:', await clickWhere(send, byText('/Підтвердити/')));
-  await sleep(3000);
+  await sleep(800);
+  console.log('while the order drains:', await evaluate(send, `document.querySelector('.ev-step')?.innerText ?? 'NO STEP'`));
+  // The booking's order is written by the outbox (a 5 s drain), so phase 3 fills in a few seconds after the add.
+  for (let i = 0; i < 30 && !(await evaluate(send, `!!document.querySelector('input[name="wi-amount"], .ev-phone-error')`)); i++)
+    await sleep(500);
   await shot(send, '1-phase-three');
 
   const amount = await evaluate(send, `document.querySelector('input[name="wi-amount"]')?.value ?? 'NO AMOUNT FIELD'`);

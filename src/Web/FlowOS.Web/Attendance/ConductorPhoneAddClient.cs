@@ -268,8 +268,27 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
         return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AlreadyOnClass: alreadyConfirmed, WalkInPartId: walkInPart?.PartId);
     }
 
-    private Task<string?> RefusalForAsync(IServiceProvider sp, EventDetailDto detail, PlatformActorId actor, CancellationToken cancellationToken)
-        => ClassAddAudience.RefusalForAsync(sp, _attendance, _clock.GetUtcNow(), detail, actor, cancellationToken);
+    // Who may add by phone (canon table): before the start, a Host of the studio or the class's teacher —
+    // the #6125 audience plus the teacher; from the start, the conductor only (DEC-147). Never a cancelled class.
+    private async Task<string?> RefusalForAsync(IServiceProvider sp, EventDetailDto detail, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        if (detail.TenantId is not { } tenantGuid)
+            return "schedule.slot_not_found";
+        if (detail.Status == "Cancelled")
+            return "schedule.slot_cancelled";
+
+        if (_clock.GetUtcNow() < detail.StartUtc)
+        {
+            var isTeacher = detail.InstructorActorId == actor.Value;
+            var isHost = await sp.GetRequiredService<ITenantHostResolver>()
+                .IsHostOfTenantAsync(new TenantId(tenantGuid), actor, cancellationToken).ConfigureAwait(false);
+            return isTeacher || isHost ? null : "act.not_conductor";
+        }
+
+        return await _attendance.MayConductAsync(tenantGuid, detail.SlotId, actor.Value, cancellationToken).ConfigureAwait(false)
+            ? null
+            : "act.not_conductor";
+    }
 
     private static Task<EventDetailDto?> LoadAsync(IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
         => sp.GetRequiredService<GetEventDetailHandler>().HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken);

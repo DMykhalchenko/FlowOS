@@ -38,8 +38,8 @@ public interface IWalkInPaymentClient
     /// <summary>
     /// Phase 3 opens for this walk-in or booking: the person is asked to pay. For a walk-in on a priced class that
     /// nothing covers, this stamps the request on the part FIRST and then ensures the order — so a checkout never exists
-    /// for a part that could still be removed (DEC-148). A booking is not stamped: its order is the one confirmation
-    /// provisions, ensured here only if the outbox has not yet drained. A free or covered class mints no order.
+    /// for a part that could still be removed (DEC-148). A booking is not stamped and never gets an order from here: its
+    /// order is the one confirmation provisions through the outbox, which this waits for. A free or covered class mints none.
     /// </summary>
     Task<WalkInPaymentState> RequestAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken);
 
@@ -79,6 +79,8 @@ public sealed record WalkInRosterPayments(bool IsPriced, IReadOnlyDictionary<Gui
 public sealed class WalkInPaymentClient : IWalkInPaymentClient
 {
     private const string CashMethod = "cash";
+    private const int BookingOrderPolls = 20;
+    private static readonly TimeSpan BookingOrderPollInterval = TimeSpan.FromMilliseconds(500);
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IAttendanceAdminClient _attendance;
@@ -113,16 +115,12 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
             // The membership the booking recorded (#3106) is what covers it — the same fact its order was priced by.
             if (booking.MembershipId is not null)
                 return new WalkInPaymentState(WalkInPaymentKind.Covered);
-            if (order is null)
-            {
-                // A trial owes what the trial policy said at confirmation; that is the outbox's to read, never this step's.
-                if (booking.IsTrial)
-                    return WalkInPaymentState.Refused("payment.order_not_found");
-                // Confirmation provisions this order through the outbox, a moment after the add. Ensured here by the
-                // same derivation (price, class owner, the booking's client); EnsureAsync keys on the subject reference,
-                // so whichever write comes first stands and the other finds it.
-                await EnsureOrderAsync(sp, context, detail.PriceKopecks.Value, cancellationToken).ConfigureAwait(false);
-            }
+            // The booking's order has ONE writer: OrderOnBookingConfirmedHandler, draining BookingConfirmed a moment after
+            // the add. This step waits for it rather than provisioning its own — EnsureAsync is check-then-insert behind a
+            // non-unique index, so a second writer racing the drain could leave the booking two orders, one paid and one
+            // owing, and the owing one would release the paid seat (#5566).
+            if (order is null && !await AwaitBookingOrderAsync(sp, context, cancellationToken).ConfigureAwait(false))
+                return WalkInPaymentState.Refused("walk_in_pay.order_pending");
 
             return await StateAsync(sp, tenant, detail, context.OrderRef, cancellationToken).ConfigureAwait(false);
         }
@@ -320,13 +318,19 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         return new Context(detail, tenant, ClassPaymentSubject.WalkIn(partId), WalkInPaymentOrderId.For(partId), PlatformActorId.From(subject.Opaque), null, null);
     }
 
-    // #6397 — the audience that may add before the start (a Host or the class's teacher; the conductor from the start),
-    // and a CONFIRMED booking of a studio client on THIS class. A cancelled booking has nothing left to pay for.
+    // #6397 — a Host of the studio or the class's teacher, at any time, or the class's conductor; and a CONFIRMED booking
+    // of a studio client on THIS class. Not the add audience's clock split: payment is not a roster edit, and a Host who
+    // added someone a minute before the start must not lose the step to the start itself. A cancelled booking owes nothing.
     private async Task<Context> LoadBookingAsync(
         IServiceProvider sp, EventDetailDto detail, TenantId tenant, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
     {
-        if (await ClassAddAudience.RefusalForAsync(sp, _attendance, _clock.GetUtcNow(), detail, actor, cancellationToken).ConfigureAwait(false) is { } refusal)
-            return Context.Refuse(refusal);
+        if (detail.Status == "Cancelled")
+            return Context.Refuse("schedule.slot_cancelled");
+        var mayTakePayment = detail.InstructorActorId == actor.Value
+            || await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, actor, cancellationToken).ConfigureAwait(false)
+            || await _attendance.MayConductAsync(tenant.Value, detail.SlotId, actor.Value, cancellationToken).ConfigureAwait(false);
+        if (!mayTakePayment)
+            return Context.Refuse("act.not_conductor");
 
         var booking = await sp.GetRequiredService<IBookingRepository>()
             .FindAsync(new BookingId(bookingId), tenant, cancellationToken).ConfigureAwait(false);
@@ -344,6 +348,20 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var occurrence = await sp.GetRequiredService<IActOccurrenceRepository>()
             .FindByPartAsync(new ParticipantPartId(partId), context.Tenant, cancellationToken).ConfigureAwait(false);
         return occurrence?.Parts.FirstOrDefault(p => p.Id.Value == partId)?.OwnPaymentRequestedAt is not null;
+    }
+
+    // Bounded: two drain ticks. Past that the outbox is behind for a reason this step cannot fix, and the step says so.
+    private async Task<bool> AwaitBookingOrderAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)
+    {
+        var orders = sp.GetRequiredService<IOrderRepository>();
+        for (var attempt = 0; attempt < BookingOrderPolls; attempt++)
+        {
+            await Task.Delay(BookingOrderPollInterval, _clock, cancellationToken).ConfigureAwait(false);
+            if (await orders.FindBySubjectRefAsync(context.Tenant, context.OrderRef, cancellationToken).ConfigureAwait(false) is not null)
+                return true;
+        }
+
+        return false;
     }
 
     private static async Task EnsureOrderAsync(IServiceProvider sp, Context context, long amountKopecks, CancellationToken cancellationToken)
