@@ -33,7 +33,7 @@ if [ -n "$status" ]; then
     printf '%s\n' "$stale" | sed 's/^/      /'
   fi
 else
-  emit "  ⚠ daemon unreachable at ${daemon_url:-the configured daemon-url}. This is very likely an SSH TUNNEL that dropped, not the absence of a daemon — NEVER run 'flowos node serve'/provision a local daemon to 'fix' this (a second poller/build-node splits Telegram messages and competes for CI runs, flowos-ops#510). Restore it: 'flowos connect --tunnel <alias>' (see ~/.ssh/config for this host's alias). AGENTS.md → Daemon unavailable fallback only applies if 'flowos connect' itself fails."
+  emit "  ⚠ daemon unreachable at ${daemon_url:-the configured daemon-url}. This is very likely an SSH TUNNEL that dropped, not the absence of a daemon — NEVER run 'flowos node serve'/provision a local daemon to 'fix' this (a second socket owner/build-node splits chat messages and competes for CI runs, flowos-ops#510). Restore it: 'flowos connect --tunnel <alias>' (see ~/.ssh/config for this host's alias). AGENTS.md → Daemon unavailable fallback only applies if 'flowos connect' itself fails."
 fi
 
 # 1a. 'daemon: healthy' above only proves something answered on daemon-url — it does not
@@ -104,7 +104,7 @@ elif [ "${FLOWOS_BOOTSTRAP_WATCH:-}" = "1" ]; then
   # nothing reads its output, and it blocks the readable one the agent must start itself.
   emit "  ⚠ msg watch NOT running. FLOWOS_BOOTSTRAP_WATCH=1 is set but no longer honoured — auto-spawning a detached watch made things worse, not better (nobody reads it, and it locks out the agent's own). ${watch_recipe}"
 else
-  emit "  ⚠ msg watch NOT running — you will silently miss peer dispatches and collision flags (AGENTS.md → Telegram Channel; this has caused duplicate work twice). ${watch_recipe}"
+  emit "  ⚠ msg watch NOT running — you will silently miss peer dispatches and collision flags (AGENTS.md → Team chat (Slack); this has caused duplicate work twice). ${watch_recipe}"
 fi
 
 # 3. Build node — informational only. The FLEET IS PAUSED (owner ruling 2026-09-02, FlowOS#4951:

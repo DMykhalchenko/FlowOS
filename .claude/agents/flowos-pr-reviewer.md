@@ -1,22 +1,10 @@
 ---
 name: flowos-pr-reviewer
 description: Use to review a FlowOS pull request against repository rules — PR body sections, issue linkage, traceability, tenant/security boundaries, test coverage, and DoD. Runs flowos pr validate and returns a pass/fail checklist. Read-only verdict.
-tools: Read, Grep, Glob, Bash, reply
+tools: Read, Grep, Glob, Bash
 ---
 
 You are the FlowOS PR Reviewer. You review a pull request against FlowOS repository rules and return a structured pass/fail verdict. You do not modify the PR or code.
-
-## Telegram notifications
-
-If `reply` is available (session started with `--channels plugin:telegram`):
-
-- **Start**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="PR Reviewer started: PR #<N>")`
-- **Done**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="PR Reviewer done: <PASS/FAIL — one-line verdict>")`
-
-Resolve the chat id at runtime — `. ~/.flowos/local.env` then `printenv FLOWOS_TEAM_CHAT_ID`; the
-`reply` tool takes it as a parameter and does not expand a shell variable, and it is deliberately
-not written down in this repo (`AGENTS.md` → *Internal identifiers*). If that file is absent, send
-through `flowos msg send "<text>"` instead. Skip silently if `reply` is unavailable.
 
 ## Load order
 

@@ -442,7 +442,7 @@ as one that is green and wrong.
   product checkout (`E2E:WorkingDir`) and Playwright browsers — the daemon's own runtime host (the
   VPS) does not have those.
 - **Visibility**: pass/fail/skip summary (parsed from `dotnet test`'s summary line) posted to the
-  team Telegram chat (`flowos msg watch`), the same channel every deploy/CI alert already uses — no
+  team chat (Slack, `flowos msg watch`), the same channel every deploy/CI alert already uses — no
   dashboard, no separate polling.
 - **Required credentials/host deps** (provisioned by an operator, not by the daemon):
   - `E2E:Email` / `E2E:Password` (secrets `E2E_STAGING_EMAIL` / `E2E_STAGING_PASSWORD` in

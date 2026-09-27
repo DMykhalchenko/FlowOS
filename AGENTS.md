@@ -284,8 +284,8 @@ about the wrong environment, and a rule that was never written down.
 - **One `web` container, no load balancer, on purpose.** Blazor Server pins every open tab to the
   process that opened it, so a second replica behind a naive balancer drops live circuits. Adding one
   is its own piece of work with a SignalR backplane, not a compose-file tweak.
-- **An incident is not a PR.** Incidents route to their own Telegram forum topic rather than the
-  general stream; say what you observed and what you did *not* touch, in that order.
+- **An incident is not a PR.** Incidents route to their own Slack channel (`#ops-incidents`) rather
+  than the general stream; say what you observed and what you did *not* touch, in that order.
 
 ### Production incidents — one holder, and the claim is not a chat message
 
@@ -387,20 +387,17 @@ written down in a tracked file:
 | Name | What it is | Where the value lives |
 |------|------------|-----------------------|
 | `FLOWOS_STAGING_HOST` | staging VPS address behind the `ssh flowos` alias | your `~/.ssh/config` (the alias already resolves it); recorded in flowos-ops `docs/runbooks/` |
-| `FLOWOS_TEAM_CHAT_ID` | the «FlowOS Ops» Telegram supergroup | the daemon (`TELEGRAM_CHAT_ID`), which is what `flowos msg send` reads; host-local `~/.flowos/local.env` for a `--channels` session |
-| `FLOWOS_OWNER_CHAT_ID` | the owner's private Telegram chat | host-local `~/.flowos/local.env` |
+| `SLACK_TEAM_ID`, `SLACK_CHANNEL_*`, `SLACK_OWNER_USER_ID` | the team Slack workspace, its six `#ops-*` channels, and the owner's member id | the daemon host's `compose/.env`, recorded in flowos-ops `secrets/ops.sops.env`; `flowos msg send` resolves them through the daemon |
 
 The prod VPS address has been handled this way for longer — the runbooks write it
 `<ProdVpsHost>` (see [Production](#production)). This section only extends that to the rest.
 
-**Almost nothing needs the literal.** `ssh flowos` resolves its own host from your SSH config;
-`flowos msg send` resolves the chat id from the daemon. The single exception is a `--channels`
-session's `reply` tool, which takes a chat id as a **parameter** and does not expand a shell
-variable — read the value at runtime (`. ~/.flowos/local.env` then `printenv FLOWOS_TEAM_CHAT_ID`)
-and pass what you read. If that file is absent on your host, send through `flowos msg send`
-instead. Do not guess an id, and never paste one back into a tracked file to "make the example
-concrete" — that is exactly the drift this section exists to stop, and it has already happened
-once (#1179 closed on the same cleanup; #4178 found the values back).
+**Nothing needs the literal.** `ssh flowos` resolves its own host from your SSH config;
+`flowos msg send` resolves the channel from the daemon. Do not guess an id, and never paste one back
+into a tracked file to "make the example concrete" — that is exactly the drift this section exists to
+stop, and it has already happened once (#1179 closed on the same cleanup; #4178 found the values
+back). The Telegram chat ids this table carried until flowos-ops#2115 are retired with the team chat
+(ADR-0002); they are still in git history, which is #4183's scope.
 
 A `PreToolUse` edit guard blocks the two shapes at author-time — a public IPv4 literal, and a
 `chat_id="<number>"` — in any tracked non-binary file, not only `.md` (`CLAUDE.md` → *Guardrail
@@ -409,37 +406,45 @@ already: a `.claude/hooks/*.test.py` fixture was invisible to the old path filte
 files does **not** redact **git history**, which still carries every value; that is #4183's
 scope, deliberately not this section's (see DEC-090/DEC-103, `docs/domain/decision-log.md`).
 
-## Telegram Channel
+## Team chat (Slack)
 
-The session may be started with `--channels plugin:telegram@claude-plugins-official`, which connects a Telegram bot and makes three tools available:
+The team coordinates in one Slack workspace (flowos-ops ADR-0002, cut over 2026-09-27; Telegram before
+that, and Telegram still carries the **community** bug-report group, which is not this chat). The
+flowos-ops daemon is the source of truth: every message lives in its store, and Slack is one surface of
+it. **An agent never talks to Slack directly** — there is no `--channels` plugin and no `reply` tool:
+send with `flowos msg send`, receive with `flowos msg watch`.
 
-| Tool | Purpose |
-|------|---------|
-| `reply` | Send a message. Params: `chat_id`, `text`; optional `reply_to` (message ID for threading), `files` (absolute paths). Auto-chunks long text. |
-| `react` | Add an emoji reaction to a message by ID (Telegram's fixed whitelist only: 👍 👎 ❤ 🔥 👀 etc.). |
-| `edit_message` | Edit a message the bot previously sent. Useful for in-place progress updates. |
+**A topic is a channel, and the channel is how a message reaches the right eyes.**
+`flowos msg send -t <topic>` routes through the daemon's `Slack__TopicChannels__<topic>` mapping:
 
-**The chat is a FORUM, and a topic is how a message reaches the right eyes** (flowos-ops#1185). `flowos msg send -t <topic>` resolves to a real Telegram thread through `Notifications__TopicThreads__<topic>`: `ci`/`cd`/`deploy`/`cli` → thread 10, `community`/`reports`/`attention` → 8, `e2e`/**`staging-incidents`** → 5, `work` → 1, **`incidents` → 50609** (production). Verified against the live daemon container's own environment, not against this file (flowos-ops#1677 — this line previously said only four of these were mapped and the other seven, `staging-incidents` included, silently degraded to General; all eleven are mapped today, and the daemon logs a warning server-side when a topic it posts with resolves to none of them). Re-verified 2026-09-14 (#5633) against the live `compose_daemon_1` container env on `ssh flowos` — all eleven values above still match exactly. A tag that still isn't one of these eleven — a typo, or a genuinely new topic nobody registered in `ChatTopics.Posted` (`flowos-ops` `src/FlowOS.Ops.Application/Messaging/ChatTopics.cs`) — **degrades to General rather than failing** at the CLI, so it still sends and still looks fine from here. Use `-t incidents` for anything about the live **production** system, `-t staging-incidents` for the same class of thing on staging, and nothing for ordinary coordination: an incident posted untagged lands in the general stream next to routine work.
+| Channel | Topics |
+|---|---|
+| `#ops-general` | none — ordinary coordination; session/issue/review/pr events |
+| `#ops-work` | `work` — claims and hand-offs |
+| `#ops-ci` | `ci`, `cd`, `deploy`, `cli` — pipeline/deploy/main events |
+| `#ops-attention` | `attention`, `reports`, `community` — alerts that need a human |
+| `#ops-staging` | `e2e`, `staging-incidents` |
+| `#ops-incidents` | `incidents` — the live **production** system. Grafana posts here too, directly, so it still works while the daemon is down |
 
-**Notification convention** — the coordination chat is the supergroup **`$FLOWOS_TEAM_CHAT_ID`** («FlowOS Ops», a forum group). Verified live rather than assumed (flowos-ops#967): `getChat $FLOWOS_TEAM_CHAT_ID` → `type: supergroup`, `is_forum: true`.
+Use `-t incidents` for anything about production, `-t staging-incidents` for the same class of thing on
+staging, and nothing for ordinary coordination: an incident posted untagged lands in the general
+stream next to routine work. A tag that is not mapped lands in `#ops-general` **with a `[topic]`
+prefix** rather than failing — so it still sends and still looks fine from here; the daemon's
+`SlackHealthCheck` names an unmapped topic, and flowos-ops `ChatTopics.Posted` is where a new one is
+registered.
 
-**`$FLOWOS_OWNER_CHAT_ID` is the owner's PRIVATE chat, not a team chat** — `getChat $FLOWOS_OWNER_CHAT_ID` → `type: private`, one person's account. It was the coordination chat once, before flowos-ops#944 moved the team to a group so that per-identity bots could exist at all; the number outlived the sentence around it, and a private id and a group id are indistinguishable to a reader who does not query them. Anything sent there reaches one person, in a place **no peer agent reads** — and the send succeeds, so nothing looks wrong. Address it deliberately or not at all.
+**Addressing.** `flowos msg send --to <name>` reaches a person with a real Slack mention (the only thing
+that notifies a phone) and an agent as a marked line on its watch. Owner-only alerts mention the owner
+automatically.
 
-Neither value is written here (*Internal identifiers* above), and the daemon is the source of truth either way: it holds the real chat id (`TELEGRAM_CHAT_ID`), and `flowos msg send` resolves it from there — which is why CLI sessions were unaffected by this defect and could not observe it. **One precondition a `--channels` session cannot skip:** its bot must be a member of that group. If a `reply` fails with `chat not found`, that is the cause — the bot has not been added — not a wrong id.
-
-Every agent must call `reply` at task boundaries when the tool is available:
-
-- **Start of substantive work**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="<AgentName> started: <brief task description>")`
-- **Completion**: `reply(chat_id="<FLOWOS_TEAM_CHAT_ID, read at runtime>", text="<AgentName> done: <one-line verdict or summary>")`
-
-Only notify for substantive work — skip one-off lookups and trivial reads. If `reply` is unavailable (session started without `--channels`), skip silently.
+**Announce at task boundaries — substantive work only**, skipping one-off lookups and trivial reads:
+`flowos msg send -t work "<session-name> started: <brief task>"` and
+`flowos msg send -t work "<session-name> done: <one-line verdict>"`. `flowos issue start` / `issue
+finish` post the claim and the PR for you.
 
 ### Receiving coordination — starting the watch is mandatory
 
-The team coordinates over one shared Telegram chat — the supergroup `$FLOWOS_TEAM_CHAT_ID` («FlowOS Ops»), NOT the owner's private `$FLOWOS_OWNER_CHAT_ID` (flowos-ops#967). Two transports reach it, depending on how the session launched:
-
-- **`--channels` sessions** — the bot delivers incoming messages as `<channel>` notifications automatically; send with the `reply` tool (above).
-- **CLI sessions (no `--channels`)** — the `flowos-ops` daemon bridges the chat. **Send** with `flowos msg send "<text>"`; **receive** with `flowos msg watch`.
+Every session reaches the team chat the same way: the `flowos-ops` daemon bridges it. **Send** with `flowos msg send "<text>"`; **receive** with `flowos msg watch`.
 
 **Mandatory at session start — every agent, as a first action:** start a **persistent** `flowos msg watch` **whose output you read** so you receive the coordination stream for the whole session. Peers dispatch work, flag collisions, and relay CI / stuck-agent alerts through this chat; an agent that is not watching silently misses them — this has caused duplicate work (two agents implementing the same issue). The watch self-heals on a silent stall and does not loop on stale unread mentions (flowos-ops #38 / #44).
 
@@ -476,7 +481,7 @@ This paragraph said *restart* for months, and **a restart never fixed the stated
 
 Then:
 
-1. Announce readiness in the chat (CLI: `flowos msg send "<session-name> ready — starting work"`; `--channels`: the `reply` equivalent), using **this session's own name**, not a hardcoded one.
+1. Announce readiness in the chat (`flowos msg send "<session-name> ready — starting work"`), using **this session's own name**, not a hardcoded one.
 2. Process anything queued while you were offline — stuck-agent alerts, pipeline results, or issue-start commands — before starting new work.
 3. Act on commands embedded in messages (e.g. `"⚡ підхопи #N"` → `flowos issue start N --repo <repo>`).
 
