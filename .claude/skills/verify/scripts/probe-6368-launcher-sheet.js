@@ -3,7 +3,7 @@
 // Blazor Server handler) and reads back what each action did, rather than trusting a screenshot:
 //   1. sign-in lands on «Актуальне» (/me/feed);
 //   2. on /calendar, «Меню» raises the sheet WITHOUT navigating, lights only itself and reads «Закрити»;
-//   3. ✕ closes it; Escape closes it;
+//   3. the sheet has no ✕ of its own and holds focus (#6392); the lit dock key, Escape and a scrim tap close it;
 //   4. a tile navigates and closes it;
 //   5. reopened over /me/feed, the «Актуальне» tile is the current one (and only that one);
 //   6. on the profile, «Меню» raises it too.
@@ -91,6 +91,15 @@ function check(name, ok, detail) {
   await sleep(700);
   const afterEsc = await state();
   check('Escape closes the sheet', reopened.sheet && !afterEsc.sheet, `${reopened.sheet} → ${afterEsc.sheet}`);
+
+  // A real tap on the scrim, near the top of the viewport (clear of the sheet at every width).
+  await openMenu();
+  const beforeScrim = await state();
+  for (const type of ['mousePressed', 'mouseReleased'])
+    await send('Input.dispatchMouseEvent', { type, x: Math.round(W / 2), y: 60, button: 'left', clickCount: 1 });
+  await sleep(700);
+  const afterScrim = await state();
+  check('a tap on the scrim closes the sheet', beforeScrim.sheet && !afterScrim.sheet && !!afterScrim.menu, `${beforeScrim.sheet} → ${afterScrim.sheet}`);
 
   // 4. A tile navigates and closes it.
   await openMenu();
