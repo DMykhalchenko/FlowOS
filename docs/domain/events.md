@@ -682,6 +682,33 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by PaymentId — `LapseAfterFailure` records `FailureLapsedAt` and returns early on a repeat, so an at-least-once sweep raises no second event
 
+### PosChargeInitiated
+- Classification: Domain Event
+- Description: An in-person terminal charge was handed to the bank's terminal app and its operation handle recorded on the Payment (#2872). **Rail-neutral** (#6407): the same event for PrivatBank «Термінал» and monobank Tap-to-Phone — the rail is the payment's `PaymentProvider`, never a separate event type. A handle in flight is not money received; nothing may be fulfilled on this event.
+- Producer Context: Payments
+- Consumer Contexts: none — analytics funnel dimension only (`PaymentsFunnelDimensionExtractor`)
+- Required Data: TenantId, PaymentId, OrderId, OccurredAt (the operation handle is deliberately not carried)
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: `InitiatePosCharge` refuses a second handle on the same row (`payment.pos_charge_already_initiated`); a retry is a new attempt row, not a re-raise
+
+### PosChargeCompleted
+- Classification: Domain Event
+- Description: The bank confirmed the in-person charge; the order may now be fulfilled. Rail-neutral (#6407). What counts as confirmation is per rail: PrivatBank's `check.php`, and for monobank Tap-to-Phone **only** its authenticated status read asked with the studio's own token — a callback is a trigger, never evidence (INV-PAY-023, #6408). An amount that differs from the payment's still completes and is flagged `PaymentRefundOwed(amount_mismatch)` in the same commit.
+- Producer Context: Payments
+- Consumer Contexts: Memberships (`MembershipOnPosChargeCompletedHandler`); Payments/Web (`WalkInOwnPaymentOnPosChargeCompletedHandler`, `OverSettledOrderOnPosChargeCompletedHandler`, `PosChargeCompletedOnVoidedOrderHandler`); Notifications (`PosChargeCompletedHostNotificationHandler`)
+- Required Data: TenantId, PaymentId, OrderId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by PaymentId — `MarkPosChargeCompleted` returns early once the row is not settleable, so a repeated status read or a replayed callback raises no second event
+
+### PosChargeFailed
+- Classification: Domain Event
+- Description: The bank reported the in-person charge did not succeed (declined, cancelled at the terminal, or monobank's `rejected` / `failed` / `*_not_completed`). Rail-neutral (#6407); for monobank Tap-to-Phone decided by the same authenticated read as completion (INV-PAY-023). Carries a code only — never a card detail or a raw bank message body.
+- Producer Context: Payments
+- Consumer Contexts: Memberships (`MembershipPurchaseOnPosChargeFailedHandler`). Seat release deliberately waits for `PaymentAbandonmentLapsed`, not this event (#3832).
+- Required Data: TenantId, PaymentId, OrderId, FailureCode, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by PaymentId — same settleable guard as completion
+
 ### OrderCreated
 - Classification: Domain Event
 - Note: the **Payments** order (ADR-0017). Commerce raises a same-named event for its own aggregate below; the two are different concepts and are dispatched by full type name, so they never collide at runtime.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -31,19 +32,34 @@ public sealed record MonobankTerminalChargeStarted(PaymentId PaymentId, string D
 
 public sealed class StartMonobankTerminalChargeHandler
 {
+    // #6408 — how long a Pending attempt monobank still calls pending (or has not seen) is left alone before a new
+    // attempt replaces it. The docs put a finished operation's final state "within seconds"; two minutes covers an
+    // operator still tapping the card, and is the ceiling monobank itself suggests for polling one payment.
+    public static readonly TimeSpan RetryWindow = TimeSpan.FromMinutes(2);
+
     private readonly InitiatePosChargeHandler _initiate;
     private readonly IPaymentProviderConnectionRepository _connections;
     private readonly IPaymentProviderCredentialResolver _credentials;
     private readonly IMonobankTerminalDeeplinkBuilder _deeplinks;
+    private readonly IPaymentRepository _payments;
+    private readonly OrderProvisioner _orders;
+    private readonly ConfirmTerminalChargeHandler _confirm;
+    private readonly TimeProvider _clock;
 
     public StartMonobankTerminalChargeHandler(
         InitiatePosChargeHandler initiate, IPaymentProviderConnectionRepository connections,
-        IPaymentProviderCredentialResolver credentials, IMonobankTerminalDeeplinkBuilder deeplinks)
+        IPaymentProviderCredentialResolver credentials, IMonobankTerminalDeeplinkBuilder deeplinks,
+        IPaymentRepository payments, OrderProvisioner orders, ConfirmTerminalChargeHandler confirm,
+        TimeProvider? clock = null)
     {
         _initiate = initiate;
         _connections = connections;
         _credentials = credentials;
         _deeplinks = deeplinks;
+        _payments = payments;
+        _orders = orders;
+        _confirm = confirm;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<MonobankTerminalChargeStarted> HandleAsync(StartMonobankTerminalChargeCommand command, CancellationToken cancellationToken)
@@ -70,10 +86,12 @@ public sealed class StartMonobankTerminalChargeHandler
             .ConfigureAwait(false);
         var credential = MonobankTerminalCredential.Decode(resolved.PlaintextCredential);
 
+        var supersedes = await ResolveTheLiveAttemptAsync(command, cancellationToken).ConfigureAwait(false);
+
         var paymentId = await _initiate.HandleAsync(
             new InitiatePosChargeCommand(
                 command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description,
-                Token: null, command.ClientDisplayName, PaymentProvider.MonobankTerminal),
+                Token: null, command.ClientDisplayName, PaymentProvider.MonobankTerminal, supersedes),
             cancellationToken).ConfigureAwait(false);
 
         var externalId = paymentId.Value.ToString("D");
@@ -86,5 +104,39 @@ public sealed class StartMonobankTerminalChargeHandler
             command.ReturnUrlBase is { Length: > 0 } returnBase ? $"{returnBase.TrimEnd('/')}/{externalId}" : null));
 
         return new MonobankTerminalChargeStarted(paymentId, deeplink);
+    }
+
+    // #6408 — a used monobank link cannot be reused, so the operator's next tap must be able to replace a Pending
+    // attempt instead of being refused until the 24h expiry. The attempt is first put to the bank: settled or failed
+    // is recorded (and a settled order then refuses the new attempt through EnsureChargeable). Only a CONCLUSIVE
+    // "still pending" or "never seen", on an attempt older than the retry window, lets a new one replace it — named
+    // as Supersedes and expired by InitiatePosCharge after its own refusals, in the SAME SaveChanges as the new
+    // attempt, so the seat-release consumer, which waits while a sibling attempt is Pending, never sees the expiry
+    // alone, and a refused start (a settled order, an over-charge) expires nothing. An inconclusive read never
+    // supersedes anything: a suppressed or failed read says nothing about a payment that may have just succeeded.
+    private async Task<PaymentId?> ResolveTheLiveAttemptAsync(StartMonobankTerminalChargeCommand command, CancellationToken cancellationToken)
+    {
+        var order = await _orders.FindAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
+        if (order is null)
+            return null;
+
+        var attempts = await _payments.GetByOrderAsync(order.Id, command.TenantId, cancellationToken).ConfigureAwait(false);
+        var live = attempts.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, command.OrderId));
+        if (live is not { Status: PaymentStatus.Pending, Provider: PaymentProvider.MonobankTerminal })
+            return null;
+
+        var outcome = await _confirm.HandleAsync(new ConfirmTerminalChargeCommand(command.TenantId, live.Id), cancellationToken)
+            .ConfigureAwait(false);
+
+        switch (outcome)
+        {
+            case TerminalChargeOutcome.Completed or TerminalChargeOutcome.Failed or TerminalChargeOutcome.AlreadyResolved:
+                return null;
+            case TerminalChargeOutcome.Pending or TerminalChargeOutcome.NotFound
+                when _clock.GetUtcNow() - live.CreatedAt >= RetryWindow:
+                return live.Id;
+            default:
+                throw new InvalidOperationException(DomainErrorCodes.Payment.TerminalChargeInProgress);
+        }
     }
 }

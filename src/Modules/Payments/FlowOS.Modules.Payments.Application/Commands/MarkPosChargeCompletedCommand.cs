@@ -4,24 +4,33 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
 // #2872 — the bank confirmed the in-person charge (PrivatBank's check.php; monobank's status read, #6408);
 // record the bank reference and settle the Payment.
 // Idempotent at the aggregate (a repeated poll on an already-settled charge is a no-op).
-public sealed record MarkPosChargeCompletedCommand(TenantId TenantId, PaymentId PaymentId, string BankReference);
+// #6408 — ReportedAmountKopecks is what the bank says it charged (monobank's status read carries it; PrivatBank's
+// check.php result is not read for it). A settled row whose amount differs is still settled — the money is real —
+// and then flagged RefundOwed(amount_mismatch) in the same commit (#5889).
+public sealed record MarkPosChargeCompletedCommand(
+    TenantId TenantId, PaymentId PaymentId, string BankReference, long? ReportedAmountKopecks = null);
 
 public sealed class MarkPosChargeCompletedHandler
 {
     private readonly IPaymentRepository _payments;
     private readonly IPaymentProviderConnectionRepository _connections;
+    private readonly ILogger<MarkPosChargeCompletedHandler> _logger;
 
     public MarkPosChargeCompletedHandler(
-        IPaymentRepository payments, IPaymentProviderConnectionRepository connections)
+        IPaymentRepository payments, IPaymentProviderConnectionRepository connections,
+        ILogger<MarkPosChargeCompletedHandler>? logger = null)
     {
         _payments = payments;
         _connections = connections;
+        _logger = logger ?? NullLogger<MarkPosChargeCompletedHandler>.Instance;
     }
 
     public async Task HandleAsync(MarkPosChargeCompletedCommand command, CancellationToken cancellationToken)
@@ -55,6 +64,7 @@ public sealed class MarkPosChargeCompletedHandler
         // the transition is an idempotent no-op: a repeat check.php result is fresh proof the credential
         // works, the same reading ProcessLiqPayCallbackCommand takes.
         payment.MarkPosChargeCompleted(command.BankReference, now);
+        ProviderReportedAmount.Flag(payment, command.ReportedAmountKopecks, now, _logger, command.BankReference);
 
         // #5064 — Payment now carries an xmin concurrency token: PaymentExpiryWorker (or another
         // authoritative writer) can settle this exact row between our read above and this write.
@@ -66,6 +76,7 @@ public sealed class MarkPosChargeCompletedHandler
                 ?? throw new InvalidOperationException("payment.not_found");
 
             reloaded.MarkPosChargeCompleted(command.BankReference, now);
+            ProviderReportedAmount.Flag(reloaded, command.ReportedAmountKopecks, now, _logger, command.BankReference);
 
             if (!await _payments.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
                 throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);

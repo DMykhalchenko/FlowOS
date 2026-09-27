@@ -173,6 +173,9 @@ public static class DomainErrorCodes
         // #6406 — MonobankTerminalCredential's refusal (a missing part, or a terminal id that is not MT…). The
         // Domain VO throws the same literal: Domain cannot reference this Application-layer class.
         public const string MonobankTerminalCredentialInvalid = "payment.monobank_terminal_credential_invalid";
+        // #6408 — a monobank Tap-to-Phone attempt on this order is still in progress at the terminal (or its status
+        // could not be read), so a second link would risk two charges for one order.
+        public const string TerminalChargeInProgress = "payment.terminal_charge_in_progress";
         public const string NotFound = "payment.not_found";
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";

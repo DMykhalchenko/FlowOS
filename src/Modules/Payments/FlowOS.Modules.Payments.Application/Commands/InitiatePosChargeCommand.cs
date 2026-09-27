@@ -16,6 +16,10 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // #6407 — rail-neutral: the provider is a parameter, and any IN-PERSON provider is accepted (PrivatBank's
 // «Термінал», whose operation token token.php issues and the caller passes in; monobank's Tap-to-Phone, whose
 // handle FlowOS mints itself — the deeplink id — so the caller passes none and it is the new PaymentId).
+//
+// #6408 — Supersedes names a live (Pending) attempt the caller has already put to the bank and may replace. It is
+// expired HERE, after every refusal and in the same SaveChanges as the new attempt, so a refused start leaves it
+// untouched rather than expired-in-memory on the scope for whatever commits next.
 public sealed record InitiatePosChargeCommand(
     TenantId TenantId,
     PaymentClientId ClientId,
@@ -24,7 +28,8 @@ public sealed record InitiatePosChargeCommand(
     string Description,
     PosOperationToken? Token,
     string? ClientDisplayName = null,
-    PaymentProvider Provider = PaymentProvider.PrivatBankTerminal);
+    PaymentProvider Provider = PaymentProvider.PrivatBankTerminal,
+    PaymentId? Supersedes = null);
 
 public sealed class InitiatePosChargeHandler
 {
@@ -74,7 +79,10 @@ public sealed class InitiatePosChargeHandler
         var existingAttempts = await _payments.GetByOrderAsync(order.Id, command.TenantId, cancellationToken).ConfigureAwait(false);
         var subjectAttempts = existingAttempts.Where(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, command.OrderId)).ToList();
         var mostRecentAttempt = subjectAttempts.LastOrDefault();
-        if (mostRecentAttempt is { Status: PaymentStatus.Pending })
+        var superseded = mostRecentAttempt is { Status: PaymentStatus.Pending } && mostRecentAttempt.Id == command.Supersedes
+            ? mostRecentAttempt
+            : null;
+        if (mostRecentAttempt is { Status: PaymentStatus.Pending } && superseded is null)
             throw new InvalidOperationException(DomainErrorCodes.Payment.OrderAlreadyRecorded);
 
         order.EnsureChargeable(command.AmountKopecks, existingAttempts.Select(SettlementLine.From));
@@ -97,6 +105,8 @@ public sealed class InitiatePosChargeHandler
             provider: command.Provider);
 
         payment.InitiatePosCharge(command.Token ?? new PosOperationToken(payment.Id.Value.ToString("D")), DateTimeOffset.UtcNow);
+
+        superseded?.Expire(DateTimeOffset.UtcNow);
 
         await _payments.AddAsync(payment, cancellationToken).ConfigureAwait(false);
 

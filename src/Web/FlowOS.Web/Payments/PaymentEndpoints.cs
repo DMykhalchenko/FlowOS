@@ -169,6 +169,35 @@ internal static class PaymentEndpoints
             return Results.Ok();
         });
 
+        // #6408 — monobank Tap-to-Phone result callback (callbackSuccess AND callbackFail point here). The body is
+        // NOT read, parsed or logged: monobank's signature key is issued only through support (#6410), so the body
+        // is as trustworthy as any anonymous POST — and it carries the payer's masked card number. The route pair
+        // is the one the monobank terminal Start command generated, so the confirm resolves the payment
+        // tenant-scoped from it; a forged or mismatched pair finds nothing. Settlement happens only on monobank's
+        // own status answer (INV-PAY-023), rate-limited per payment. Every OUTCOME answers 200, not-applicable
+        // included: a refusal would only teach monobank to retry a request nobody could change. An unexpected
+        // failure (a lost concurrency race, the database) is left to surface as a 500 on purpose — a retried
+        // callback only re-triggers the same idempotent, throttled read, and is the one thing that re-asks the bank.
+        app.MapPost("/payments/mono-terminal/callback/{tenantId:guid}/{paymentId:guid}", async (
+            Guid tenantId,
+            Guid paymentId,
+            HttpRequest httpRequest,
+            ConfirmTerminalChargeHandler handler,
+            ILogger<PaymentEndpointsMarker> logger,
+            CancellationToken ct) =>
+        {
+            var origin = CallbackOrigin.From(httpRequest);
+            logger.LogInformation(
+                "monobank T2P callback received for tenant {TenantId} payment {PaymentId} from CF-Connecting-IP {ConnectingIp}, "
+                + "X-Forwarded-For {ForwardedFor}, remote address {RemoteIp}.",
+                tenantId, paymentId, origin.ConnectingIp, origin.ForwardedFor, origin.RemoteIp);
+
+            var outcome = await handler.HandleAsync(
+                new ConfirmTerminalChargeCommand(new TenantId(tenantId), new PaymentId(paymentId)), ct);
+            logger.LogInformation("monobank T2P callback for payment {PaymentId}: {Outcome}.", paymentId, outcome);
+            return Results.Ok();
+        });
+
         return app;
     }
 
