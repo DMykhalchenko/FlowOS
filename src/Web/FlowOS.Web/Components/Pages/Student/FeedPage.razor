@@ -87,6 +87,16 @@
     }
     else if (_actorId is not null)
     {
+        @* #6382 C (owner ruling; page-canon §6 → *A narrowing names itself*) — on a cell with sub-views the
+           period lives behind a key, so once the plate returns to the sub-view axis a narrowed period is
+           otherwise invisible. The list's first line names it and carries the same «Усе» restore as
+           period-filtered-empty. Outside the cell chain below so it is one line for every sub-view cell, and
+           outside the role=list so it is not read as a row. It scrolls with the rows; the plate is unchanged. *@
+        @if (ShowsPeriodNarrowedLine)
+        {
+            var (before, after) = PeriodLineParts;
+            <p class="fd-period-line">@before<b>@PeriodLabel(_period)</b>@after · <button type="button" class="fd-period-line-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</button></p>
+        }
         @* A loading cell shows the skeleton once it arms (SkeletonDelayMs), and before that renders
            NOTHING when there is no prior content to hold — an initial load or an empty cell — rather
            than falling through to the empty-state branch below (the #3192 flash: a feed merely still
@@ -845,7 +855,19 @@
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.MembershipsNew"]"
                                Href="/admin/memberships/new" />
-                    @if (_items.Count == 0)
+                    @{ var rows = Visible.OfType<MembershipFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
+                    {
+                        @* #6388 — same gap as «Розклад»'s (see the Slots branch): a period that emptied this
+                           sub-view cell rendered an empty list and never named the narrowing. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.MembershipsEmpty"]</p>
@@ -854,7 +876,6 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupMemberships"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<MembershipFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (MembershipFeedItem)rows[i];
@@ -928,7 +949,20 @@
                     <AssistRow Icon="content"
                                Title="@Localizer["Feed.SlotsImport"]"
                                Href="/admin/schedule/import" />
-                    @if (_items.Count == 0)
+                    @{ var rows = Visible.OfType<SlotFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
+                    {
+                        @* #6388 — the one timeline branch #6172 never gave period-filtered-empty: a period that
+                           emptied «Розклад»'s «Чернетки»/«Усі» rendered an empty list and said nothing, the
+                           invisible narrowing page-canon §6 → *A narrowing names itself* rules out. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.SlotsEmpty"]</p>
@@ -937,7 +971,6 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupSlots"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<SlotFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (SlotFeedItem)rows[i];
@@ -970,7 +1003,19 @@
                                    Title="@Localizer["Feed.BookingsNew"]"
                                    Href="/admin/bookings/new" />
                     }
-                    @if (_items.Count == 0)
+                    @{ var rows = Visible.OfType<BookingFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
+                    {
+                        @* #6388 — same gap as «Розклад»'s (see the Slots branch): a period that emptied this
+                           sub-view cell rendered an empty list and never named the narrowing. *@
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.BookingsEmpty"]</p>
@@ -979,7 +1024,6 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupBookings"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<BookingFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (BookingFeedItem)rows[i];
@@ -1684,6 +1728,32 @@
     // not be hidden again by a period chosen for browsing. So the period applies only while not searching,
     // and its control leaves the plate for as long as a search is applied (the plate keeps its height).
     private bool PeriodNarrowed => _period != FeedPeriod.All && HasTimelineAxis && !Searching;
+
+    // #6382 C — the period-narrowed line: only where the period hides behind the §6a-subview key (a plain
+    // timeline cell's plate already shows the active segment), and only while the narrowed list still has
+    // rows (an emptied one says the same thing through period-filtered-empty). PeriodNarrowed already
+    // excludes a header search, where the period does not apply.
+    private bool ShowsPeriodNarrowedLine =>
+        _cell is { HasSubViews: true } && PeriodNarrowed && _feedState == FeedState.Loaded && Visible.Count > 0;
+
+    private string PeriodLabel(FeedPeriod period) => period switch
+    {
+        FeedPeriod.Today => Localizer["Feed.PeriodToday"],
+        FeedPeriod.Week => Localizer["Feed.PeriodWeek"],
+        _ => Localizer["Feed.PeriodAll"],
+    };
+
+    // The key's own accessible name («Період: {0}») is the line's wording, split around the placeholder so
+    // the period itself can carry the emphasis the mockup gives it — one string, not a second copy of it.
+    private (string Before, string After) PeriodLineParts
+    {
+        get
+        {
+            var format = Localizer["Feed.PeriodKey"].Value;
+            var at = format.IndexOf("{0}", StringComparison.Ordinal);
+            return at < 0 ? (format + " ", "") : (format[..at], format[(at + 3)..]);
+        }
+    }
 
     // Client-side search over the loaded window (title / studio / instructor — the header search's own
     // predicate, FeedFilter) and, on a timeline cell, the period scope (#6172) — a second, independent

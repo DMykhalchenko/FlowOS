@@ -1777,7 +1777,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Waitlist</value>
   </data>
   <data name="Feed.ViewBookingsAll" xml:space="preserve">
-    <value>All</value>
+    <value>Bookings</value>
   </data>
   <data name="Feed.ViewBookingsQueue" xml:space="preserve">
     <value>Queue</value>
@@ -4337,7 +4337,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Drafts</value>
   </data>
   <data name="Feed.ViewClassesAll" xml:space="preserve">
-    <value>All</value>
+    <value>All classes</value>
   </data>
   <data name="Feed.ViewMembershipPlans" xml:space="preserve">
     <value>Plans</value>

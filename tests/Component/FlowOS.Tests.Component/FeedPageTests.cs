@@ -479,6 +479,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains(TimeAxisFeedStore.NowTitle, cut.Markup);
         Assert.Contains("Far Future", cut.Markup);
         Assert.Empty(cut.FindAll(".fd-now"));
+        // #6382 C — a plain timeline cell's plate already shows the active segment, so no line names it.
+        Assert.Empty(cut.FindAll(".fd-period-line"));
         var setCalls = feedPrefs.Invocations["setPeriod"];
         Assert.Single(setCalls);
         Assert.Equal("Week", setCalls[0].Arguments[0]);

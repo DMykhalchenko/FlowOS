@@ -200,6 +200,46 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ftb-period"));
     }
 
+    // #6382 B (owner ruling) — the key draws `filter`, not the dock's `calendar` (a navigation), and is lit
+    // exactly while the period is narrowed: before, the «Тиждень» plate was pixel-identical to the «Усе» one.
+    [Theory]
+    [InlineData(FeedPeriod.Today, true)]
+    [InlineData(FeedPeriod.Week, true)]
+    [InlineData(FeedPeriod.All, false)]
+    public void Toolbar_PeriodKey_DrawsTheFilterGlyph_AndIsLitExactlyWhileNarrowed(FeedPeriod period, bool lit)
+    {
+        var cut = Render<FlowFeedToolbar>(ps => ps
+            .Add(p => p.HasTimelineAxis, true)
+            .Add(p => p.Period, period)
+            .Add(p => p.SubViews, MembershipViews)
+            .Add(p => p.ActiveSubView, FeedGroupPolicy.ViewIssued));
+
+        var key = cut.Find(".ftb-period-key");
+        Assert.Equal(lit, key.ClassList.Contains("is-narrowed"));
+        var glyph = key.QuerySelector("svg")!.InnerHtml;
+        Assert.Equal(Render<FlowIcon>(ps => ps.Add(p => p.Name, "filter").Add(p => p.Size, 20)).Find("svg").InnerHtml, glyph);
+        Assert.NotEqual(Render<FlowIcon>(ps => ps.Add(p => p.Name, "calendar").Add(p => p.Size, 20)).Find("svg").InnerHtml, glyph);
+    }
+
+    // #6382 B — the key lives inside the axis's own box (anchored to it, not to the plate edge), in both
+    // states of the centre slot, so it can never drift away from the segments it swaps.
+    [Fact]
+    public void Toolbar_PeriodKey_IsAnchoredInsideTheAxis_WhicheverAxisHoldsTheCentre()
+    {
+        var cut = Render<FlowFeedToolbar>(ps => ps
+            .Add(p => p.HasTimelineAxis, true)
+            .Add(p => p.SubViews, MembershipViews)
+            .Add(p => p.ActiveSubView, FeedGroupPolicy.ViewIssued));
+
+        Assert.Single(cut.FindAll(".ftb-axis > .ftb-period-key"));
+        Assert.Single(cut.FindAll(".ftb-axis > .ftb-views"));
+
+        cut.Find(".ftb-period-key").Click();
+
+        Assert.Single(cut.FindAll(".ftb-axis > .ftb-period-key"));
+        Assert.Single(cut.FindAll(".ftb-axis > .ftb-period"));
+    }
+
     [Fact]
     public void Toolbar_SubViewTap_ReportsTheViewId()
     {

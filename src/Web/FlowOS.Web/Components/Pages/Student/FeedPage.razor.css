@@ -469,6 +469,41 @@
 
 .fd--stream .fd-item:has(.fc-card--clickable:active)::after { width: 94%; }
 
+/* #6382 C — the period-narrowed line: the list's first line while a period hidden behind the §6a-subview
+   key is narrowed. Muted text, the period named in full ink, and the same «Усе» restore as
+   period-filtered-empty (hence the same take-ink action). The action's hit area is 44px tall. */
+.fd-period-line {
+    margin: 0;
+    padding: 0 var(--space-3);
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.fd-period-line b {
+    color: var(--sumi);
+    font-weight: 600;
+}
+
+.fd-period-line-action {
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    color: var(--take-ink);
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 11px;
+}
+
+.fd-period-line-action:focus-visible { background: var(--take-lo); outline: none; }
+
+@media (hover: hover) {
+    .fd-period-line-action:hover { background: var(--take-lo); }
+}
+
 /* Empty feed → a suggested action, never a blank state */
 .fd-empty {
     display: flex;
