@@ -20,6 +20,12 @@ h1 { font-family:var(--serif); font-size:var(--text-2xl); margin:0; }
 .field label { display:block; font-size:12px; color:var(--sumi-3); margin-bottom:4px; }
 .field input, .field textarea { width:100%; font:14px var(--sans); color:var(--sumi); background:var(--paper); border:none; border-bottom:1px solid var(--line-1); border-radius:0; padding:8px 10px; }
 .field input[readonly] { color:var(--sumi-3); }
+/* #6443 — the optional class picker's selected chip (FlowEntityPicker's flow-picker-selected, folded
+   shape — see FlowClassCheckoutPicker/spec.md): name + muted detail line, with a Change action to clear
+   back to no class picked (the free-amount form, unchanged). */
+.flow-picker-selected { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--line-1); }
+.flow-picker-selected .muted { color:var(--sumi-3); }
+.change-btn { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; padding:4px 8px; }
 .result { border-top:1px dashed var(--line-1); margin-top:20px; padding-top:16px; }
 .result .hint { font-size:13px; color:var(--sumi-3); margin:4px 0 12px; }
 .result .pay { display:inline-flex; align-items:center; min-height:44px; font:14px var(--sans); color:var(--take); text-decoration:none; }
@@ -45,6 +51,16 @@ button.submit { margin-top:16px; font:14px var(--sans); font-weight:normal; colo
 </div>
 <div class="flow-content">
   <div class="field"><label>Клієнт</label><input placeholder="Пошук клієнта…"></div>
+  <!-- #6443 — OPTIONAL: FlowClassCheckoutPicker. Clearing it (✕) returns to the free-amount form exactly
+       as it renders today; picking an occurrence pre-fills the amount below (still editable) and builds
+       the payer-facing description from title+time+instructor+hall instead of "Замовлення {orderId}". -->
+  <div class="field">
+    <label>Заняття (необов'язково)</label>
+    <div class="flow-picker-selected">
+      <span>Ранкова йога <span class="muted">· пн, 15 верес · 09:00 · Олена К. · Зал 1</span></span>
+      <button type="button" class="change-btn">Змінити</button>
+    </div>
+  </div>
   <div class="field"><label>Номер замовлення</label><input value="CO-20260914-a1b2c3" readonly></div>
   <div class="field"><label>Сума, грн</label><input type="text" inputmode="decimal" value="1&nbsp;500,50 ₴"></div>
   <div class="result">

@@ -44,8 +44,12 @@ public interface IWalkInPaymentClient
     /// </summary>
     Task<WalkInPaymentState> RequestAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken);
 
+    // #6443 — description defaults to the bare class title (unchanged for every existing caller); the
+    // admin class-checkout picker passes a richer title+time+instructor+hall line built from metadata this
+    // client does not itself resolve. Scoped to that one new call site, per owner ruling — the roster's own
+    // payment step keeps the bare title.
     Task<WalkInCheckout> OpenCheckoutAsync(
-        Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken);
+        Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken, string? description = null);
 
     Task<WalkInPaymentState> RecordCashAsync(
         Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, CancellationToken cancellationToken);
@@ -142,7 +146,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
     }
 
     public async Task<WalkInCheckout> OpenCheckoutAsync(
-        Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken)
+        Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken, string? description = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -190,7 +194,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         {
             var checkout = await sp.GetRequiredService<GenerateOnlineCheckoutHandler>().HandleAsync(
                 new GenerateOnlineCheckoutCommand(
-                    tenant, detail.Owner.ToPayee(), payer, orderRef, amountKopecks, detail.Title,
+                    tenant, detail.Owner.ToPayee(), payer, orderRef, amountKopecks, description ?? detail.Title,
                     liqPayCallbackUrl, monobankWebHookUrl, returnUrl,
                     ClientDisplayName: await DisplayNameAsync(sp, context, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);

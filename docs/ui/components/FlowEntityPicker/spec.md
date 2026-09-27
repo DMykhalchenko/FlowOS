@@ -46,7 +46,7 @@ Replace the three with `FlowEntityPicker<Client\|ScheduleSlot\|Product>` + an `I
 ## Composition
 
 - **Composes:** `FlowLineField` (search), the washi list-row language (shared with `FlowSelect` listbox), `FlowButton`.
-- **Composed by:** admin booking/CRM/shop/checkout forms.
+- **Composed by:** admin booking/CRM/shop/checkout forms — including `FlowClassCheckoutPicker` (#6443, `Load` + single-select over `CheckoutableOccurrenceDto`, backing `/admin/payments/checkout`'s optional class picker), a fourth thin wrapper alongside the three below.
 
 ## Discrepancies / backlog
 

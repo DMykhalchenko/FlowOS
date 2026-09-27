@@ -1372,6 +1372,39 @@
   <data name="Checkout.GenerateCheckout" xml:space="preserve">
     <value>Generate checkout</value>
   </data>
+  <data name="Checkout.ClassLabel" xml:space="preserve">
+    <value>Class (optional)</value>
+  </data>
+  <data name="Checkout.ClassHelp" xml:space="preserve">
+    <value>Upcoming and recent classes in this studio.</value>
+  </data>
+  <data name="Checkout.ClassLoading" xml:space="preserve">
+    <value>Loading classes…</value>
+  </data>
+  <data name="Checkout.ClassEmpty" xml:space="preserve">
+    <value>No classes in this window.</value>
+  </data>
+  <data name="Checkout.ClassFree" xml:space="preserve">
+    <value>This class is free — no payment is needed.</value>
+  </data>
+  <data name="Checkout.ClassCovered" xml:space="preserve">
+    <value>This client's membership already covers this class — no payment is needed.</value>
+  </data>
+  <data name="Checkout.ClassNotConductor" xml:space="preserve">
+    <value>Only whoever conducts this class can add a walk-in for it.</value>
+  </data>
+  <data name="Checkout.ClassSealed" xml:space="preserve">
+    <value>This class has already ended and its roster is closed. Pick a different class, or use a free-amount checkout instead.</value>
+  </data>
+  <data name="Checkout.ClassNeverConducted" xml:space="preserve">
+    <value>This class already happened and its conduct was never opened, so there's nothing to attach a payment to. Pick a different class, or use a free-amount checkout instead.</value>
+  </data>
+  <data name="Checkout.ClassNoPlatformActor" xml:space="preserve">
+    <value>This client can't be added to a class already in progress — pick a class before it starts, or use a free-amount checkout instead.</value>
+  </data>
+  <data name="Checkout.ClassOrderPending" xml:space="preserve">
+    <value>The order is still being set up — try again in a few seconds.</value>
+  </data>
   <data name="MembershipList.Title" xml:space="preserve">
     <value>Memberships</value>
   </data>

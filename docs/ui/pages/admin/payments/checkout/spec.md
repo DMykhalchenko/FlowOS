@@ -17,7 +17,52 @@ Manually generate an online checkout for a client — order id, amount — reach
 
 ## Component inventory
 
-`FlowClientPicker` · a read-only order number display · `FlowLineField` (amount, UAH) · `FlowButton` (back-link, submit) · an inline-SVG QR plate on the monobank success state (#6360) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies).
+`FlowClientPicker` · `FlowClassCheckoutPicker` (#6443, optional) · a read-only order number display · `FlowLineField` (amount, UAH) · `FlowButton` (back-link, submit) · an inline-SVG QR plate on the monobank success state (#6360) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies).
+
+## Picking a class to pay for (#6443, owner ruling 2026-09-27)
+
+The order-id-and-free-amount form above is still the default: `FlowClassCheckoutPicker` sits above the
+amount field and is **optional** — clearing it (or never picking anything) leaves the page exactly as
+described above, unchanged. Picking an occurrence instead:
+
+- **Which occurrences.** Upcoming AND recent-past (owner ruling): a studio may generate a checkout for a
+  class that already happened, not only one still ahead. Filtered to `BookingOpen` status only — a draft
+  is not yet published and a cancelled one no longer happens, so neither is a class to charge for. Window:
+  14 days back, 60 days ahead (`ClassCheckoutClient`'s own constants — no product requirement pins these
+  exactly, they exist so the list stays short rather than showing the studio's whole history).
+- **Amount.** Pre-fills from the occurrence's price (`Money`-formatted, same live-formatting field as
+  today) but stays **editable** (owner ruling) — a discount or partial payment is still expressible. Amount
+  is checked against the resulting order's outstanding balance exactly as any other class-bound payment is
+  (`Order.EnsureChargeable`) — raising it above the class price is refused, same as it is everywhere else
+  this order-ref convention is used.
+- **Description.** Built from the occurrence's metadata — title, studio-time date/time, instructor, hall —
+  instead of the generic «Замовлення {orderId}». Scoped to this one flow (owner ruling): the roster's own
+  «Оплата» step (`WalkInPaymentClient`) still sends the bare class title, unchanged.
+- **Binding to the class**, in order of preference:
+  1. **An existing confirmed booking** for the picked client on that occurrence — the checkout goes through
+     exactly as the roster's own resumed payment would (`ClassPaymentSubject.Booking`,
+     `BookingPaymentOrderId`), so it is visible from that occurrence's `EventDetail` and cannot duplicate.
+  2. **No booking, occurrence not yet conducted** (no `ActOccurrence` opened) — a plain booking is created
+     first (the same path `/admin/bookings/new` uses), then bound as above. This is refused by the domain
+     itself, not by this page, once the occurrence has already started (`Booking.Create`:
+     `booking.class_already_started`) — which is exactly the right refusal for a **past** occurrence whose
+     conduct was never opened: there is no roster to attach a walk-in to either, so neither path exists and
+     the page names it (found live, dev-server verification, #6443: this code has no
+     `DomainErrorLocalizer` entry — it names no aggregate an operator recognises as "booking" — so the page
+     maps it to its own sentence rather than falling through to the generic "unexpected error" line).
+  3. **No booking, occurrence conducting now** (Open or Closing) — a walk-in participation is created
+     (`ClassPaymentSubject.WalkIn`), matching `EventDetail`'s own walk-in flow, and gated by the same
+     conductor rule that flow already enforces (DEC-147, owner ruling: the operator must be the named
+     conductor, or no conductor is named yet).
+  4. **No booking, occurrence already Sealed** — refused. Nothing can be retroactively attached to a sealed
+     roster today (owner ruling: refuse rather than build that capability for this page); pick a different
+     occurrence, or use the free-amount path.
+- **Known gap: a client with no linked platform actor cannot be added as a walk-in to a conducting
+  occurrence from this page.** The only existing capability for an actor-less person is
+  `AddAnonymousVisitorWalkInAsync`, which mints a brand-new anonymous CRM client — not the one already
+  picked here — so this page refuses instead (`checkout.client_has_no_platform_actor`) rather than silently
+  charging a different person than the one shown. Affects only case 3 above; cases 1, 2 and 4 need no
+  platform actor at all. No product decision has ruled on closing this gap.
 
 ## Behaviour
 
@@ -71,6 +116,15 @@ which navigates to `/admin/payments/checkout?clientId={ClientId}`.
 
 ## Change log
 
+- **#6443** — added the optional `FlowClassCheckoutPicker` (see *Picking a class to pay for* above): the
+  operator can bind this checkout to a class occurrence instead of only a bare client + free amount.
+  `GenerateOnlineCheckoutCommand`/`Order` untouched — the class-bound path reuses the existing
+  `ClassPaymentSubject`/`BookingPaymentOrderId`/`WalkInPaymentOrderId` conventions and delegates to
+  `IWalkInPaymentClient.RequestAsync`/`OpenCheckoutAsync` (which gained an optional `description` override,
+  scoped to this one call site). New composition-only Web-layer type: `ClassCheckoutClient`
+  (`src/Web/FlowOS.Web/Payments/ClassCheckoutClient.cs`), built entirely from existing scope-isolated
+  clients (`IScheduleAdminClient`, `IBookingAdminClient`, `IAttendanceAdminClient`, `ICrmAdminClient`) —
+  no new Scheduling/Attendance/Payments Application-layer query or command.
 - **#6362 PR 4b** — the QR plate moved into the shared `FlowQrCode` component (`Components/Shared/FlowQrCode.razor`), which EventDetail's walk-in payment step renders too, so the two plates cannot drift. The rendering is unchanged (same colours, size, caption; the CSS moved with it), and the amount parse moved to `AdminMoneyDisplay.TryParseUah` for the same reason.
 - **#6360** — the monobank handoff gained an on-screen QR code of the same `MonobankRedirectUrl`, next to the link rather than instead of it, so a client at the desk can pay from their own phone. Server-rendered SVG (`QrCodeSvg`), no new script, no backend change: `GenerateOnlineCheckoutCommand` and `CreateMonobankInvoiceCommand` are untouched. Deliberately still the online/Pro rail (owner ruling 2026-09-26, #6358/#6359). The mockup's success state was also stale — it still showed LiqPay's raw `Data`/`Signature` textareas that #5180 retired — and now shows the monobank handoff it actually renders.
 - **#5727** — follow-up to #5607, reported on staging 2026-09-16: the amount field was `type=number` and still showed a bare `1500.5` after blur, and the payments feed rendered the invariant `Money.ToDisplay()` shape (`"1500.50 UAH"`) rather than money. The field is now `Type="text"` with `money-format.js` live-formatting it (`1 500,50 ₴`) and a commit-time reformat to the same canonical shape via the new `AdminMoneyDisplay`, which the payments feed row (`PaymentFeedItem.Location`) now also uses.

@@ -1372,6 +1372,39 @@
   <data name="Checkout.GenerateCheckout" xml:space="preserve">
     <value>Створити посилання</value>
   </data>
+  <data name="Checkout.ClassLabel" xml:space="preserve">
+    <value>Заняття (необов'язково)</value>
+  </data>
+  <data name="Checkout.ClassHelp" xml:space="preserve">
+    <value>Найближчі та нещодавні заняття цієї студії.</value>
+  </data>
+  <data name="Checkout.ClassLoading" xml:space="preserve">
+    <value>Завантаження занять…</value>
+  </data>
+  <data name="Checkout.ClassEmpty" xml:space="preserve">
+    <value>Немає занять у цьому вікні.</value>
+  </data>
+  <data name="Checkout.ClassFree" xml:space="preserve">
+    <value>Це заняття безкоштовне — оплата не потрібна.</value>
+  </data>
+  <data name="Checkout.ClassCovered" xml:space="preserve">
+    <value>Абонемент клієнта вже покриває це заняття — оплата не потрібна.</value>
+  </data>
+  <data name="Checkout.ClassNotConductor" xml:space="preserve">
+    <value>Додати відвідувача на це заняття може лише той, хто його проводить.</value>
+  </data>
+  <data name="Checkout.ClassSealed" xml:space="preserve">
+    <value>Це заняття вже завершено, і його список закрито. Оберіть інше заняття або скористайтеся довільною сумою.</value>
+  </data>
+  <data name="Checkout.ClassNeverConducted" xml:space="preserve">
+    <value>Це заняття вже минуло, а його проведення так і не відкрили — прив'язати оплату нема до чого. Оберіть інше заняття або скористайтеся довільною сумою.</value>
+  </data>
+  <data name="Checkout.ClassNoPlatformActor" xml:space="preserve">
+    <value>Цього клієнта не можна додати на заняття, що вже почалося, — оберіть заняття до початку або скористайтеся довільною сумою.</value>
+  </data>
+  <data name="Checkout.ClassOrderPending" xml:space="preserve">
+    <value>Замовлення ще формується — спробуйте ще раз за кілька секунд.</value>
+  </data>
   <data name="MembershipList.Title" xml:space="preserve">
     <value>Абонементи</value>
   </data>

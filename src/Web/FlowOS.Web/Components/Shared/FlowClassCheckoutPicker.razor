@@ -1,0 +1,90 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #6443 — the admin checkout page's OPTIONAL class picker: upcoming and recent-past occurrences with a
+   Connected online rail can be paid for from here, so the operator sees the price and the payer-facing
+   metadata (instructor, hall) before generating a link. A thin wrapper over FlowEntityPicker, mirroring
+   FlowSlotPicker's shape — deliberately a separate component rather than a parameter on FlowSlotPicker,
+   since that one's "upcoming, bookable-capacity" contract (used by /admin/bookings/new) is a different
+   question from "what can this admin charge money against, including what already happened". *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IClassCheckoutClient ClassCheckoutClient
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+<FlowEntityPicker T="CheckoutableOccurrenceDto"
+                  RootClass="flow-class-checkout-picker"
+                  AutoLoad="@(TenantId != default)"
+                  Help="@Help"
+                  Label="@Label"
+                  Load="@LoadOccurrencesAsync"
+                  Columns="@DisplayColumns"
+                  Selected="@Selected"
+                  OnSelect="@OnSelectedAsync"
+                  OnClear="@OnClearedAsync"
+                  LoadingText="@LoadingText"
+                  EmptyText="@EmptyText"
+                  EmptyMessage="@EmptyText">
+    <SelectedTemplate Context="occurrence">
+        <span>
+            @occurrence.Title <span class="flow-muted">· @FormatWhen(occurrence)</span>
+            @if (!string.IsNullOrWhiteSpace(occurrence.InstructorDisplayName))
+            {
+                <span class="flow-muted">· @occurrence.InstructorDisplayName</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(occurrence.HallName))
+            {
+                <span class="flow-muted">· @occurrence.HallName</span>
+            }
+        </span>
+    </SelectedTemplate>
+</FlowEntityPicker>
+
+@code {
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+
+    [Parameter] public CheckoutableOccurrenceDto? Selected { get; set; }
+
+    [Parameter] public EventCallback<CheckoutableOccurrenceDto?> SelectedChanged { get; set; }
+
+    [Parameter] public string Label { get; set; } = "Class";
+
+    [Parameter] public string? Help { get; set; }
+
+    [Parameter] public string LoadingText { get; set; } = "Loading classes…";
+
+    [Parameter] public string EmptyText { get; set; } = "No classes in this window.";
+
+    private IReadOnlyList<FlowDataGridColumn<CheckoutableOccurrenceDto>> DisplayColumns => _columns ??= BuildColumns();
+    private IReadOnlyList<FlowDataGridColumn<CheckoutableOccurrenceDto>>? _columns;
+
+    private IReadOnlyList<FlowDataGridColumn<CheckoutableOccurrenceDto>> BuildColumns() =>
+    [
+        new() { Header = "Class", Value = o => o.Title },
+        new() { Header = "When", Value = o => FormatWhen(o) },
+        new() { Header = "Hall", Value = o => string.IsNullOrWhiteSpace(o.HallName) ? "—" : o.HallName },
+    ];
+
+    private async Task<IReadOnlyList<CheckoutableOccurrenceDto>> LoadOccurrencesAsync(string? query)
+    {
+        var occurrences = await ClassCheckoutClient.GetOccurrencesAsync(TenantId, CancellationToken.None);
+        return string.IsNullOrWhiteSpace(query)
+            ? occurrences
+            : [.. occurrences.Where(o => o.Title.Contains(query, StringComparison.OrdinalIgnoreCase))];
+    }
+
+    private async Task OnSelectedAsync(CheckoutableOccurrenceDto occurrence)
+    {
+        Selected = occurrence;
+        await SelectedChanged.InvokeAsync(occurrence);
+    }
+
+    private async Task OnClearedAsync()
+    {
+        Selected = null;
+        await SelectedChanged.InvokeAsync(null);
+    }
+
+    // Studio time, not raw UTC (#2023), matching FlowSlotPicker's own formatting.
+    private string FormatWhen(CheckoutableOccurrenceDto occurrence) =>
+        StudioTime.ToDisplay(occurrence.StartUtc).ToString("ddd, dd MMM · HH:mm");
+}

@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -50,6 +51,13 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         // to render at all; the base FlowOSTestContext fake returns none. Registered here so every test
         // in this class keeps its prior premise unless it overrides this explicitly (see NoOnlineRail_*).
         Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOnlineRail());
+        // #6443 — CheckoutPage now @injects both unconditionally (FlowClassCheckoutPicker needs the first
+        // to render its empty state). Null defaults (no occurrences, every subject refused) keep every
+        // pre-existing test's premise unchanged — none of them ever pick a class. Tests that DO exercise
+        // the class-bound path override these with the configurable fakes below (see ConnectedOnlineRail /
+        // NoRailConnections for the same override shape).
+        Services.AddSingleton<IClassCheckoutClient>(new NullClassCheckoutClient());
+        Services.AddSingleton<FlowOS.Web.Attendance.IWalkInPaymentClient>(new NullWalkInPaymentClient());
     }
 
     [Fact]
@@ -331,15 +339,197 @@ public sealed class CheckoutPageTests : FlowOSTestContext
             => throw new NotSupportedException();
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
+    // #6443 — picking a class pre-fills the (still editable) amount from its price, without needing a
+    // submit at all: OnClassSelected runs synchronously off SelectedChanged. The Null defaults from the
+    // constructor are enough here — nothing is submitted.
+    [Fact]
+    public async Task PickingAClass_PreFillsTheAmount_FromItsPrice()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var occurrence = new CheckoutableOccurrenceDto(
+            Guid.NewGuid(), "Ранкова йога", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, "Олена К.", "Зал 1", 30000);
+
+        var cut = RenderPage();
+        var picker = cut.FindComponent<FlowClassCheckoutPicker>();
+        await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(occurrence));
+
+        // #6443 — pre-filled from PriceKopecks (30000 = 300,00 ₴), same canonical shape AdminMoneyDisplay
+        // renders everywhere else, and still a plain editable text box (no readonly attribute).
+        var amountField = cut.Find("input[name=checkout-amount]");
+        Assert.Equal("300,00 ₴", amountField.GetAttribute("value"));
+        Assert.False(amountField.HasAttribute("disabled"));
+    }
+
+    // #6443 — the class-bound path resolves a subject, ensures the order (RequestAsync), then opens a
+    // checkout with a description built from the class's own metadata — not the free-amount path's
+    // generic "Order {orderId}", and not WalkInPaymentClient's own bare-title default either.
+    [Fact]
+    public async Task SubmittingWithAClassPicked_BindsThePaymentAndSendsAMetadataDescription()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var bookingId = Guid.NewGuid();
+        var occurrence = new CheckoutableOccurrenceDto(
+            Guid.NewGuid(), "Ранкова йога", new DateTimeOffset(2026, 9, 28, 9, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 9, 28, 10, 0, 0, TimeSpan.Zero), 10, "Олена К.", "Зал 1", 30000);
+        var classCheckoutClient = new FakeClassCheckoutClient
+        {
+            NextSubject = ClassCheckoutSubjectResult.Resolved(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(bookingId)),
+        };
+        var walkInPaymentClient = new FakeWalkInPaymentClient
+        {
+            NextState = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, OutstandingKopecks: 30000),
+            NextCheckout = new FlowOS.Web.Attendance.WalkInCheckout(
+                OnlineCheckoutResult.FromLiqPay(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid())), null),
+        };
+        // #5175/NoOnlineRail_* — same override-before-render shape: the constructor's Null defaults are
+        // registered first, this call replaces them for THIS test only.
+        Services.AddSingleton<IClassCheckoutClient>(classCheckoutClient);
+        Services.AddSingleton<FlowOS.Web.Attendance.IWalkInPaymentClient>(walkInPaymentClient);
+
+        var cut = RenderPage(actorId: Guid.NewGuid());
+        var picker = cut.FindComponent<FlowClassCheckoutPicker>();
+        await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(occurrence));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        // The resolver was asked about THIS occurrence and THIS client — proof the page wired the picked
+        // class through rather than falling back to the free-amount path.
+        Assert.Equal(occurrence.SlotId, classCheckoutClient.LastSlotId);
+        Assert.Equal(client.Id, classCheckoutClient.LastClientId);
+        Assert.True(walkInPaymentClient.RequestCalled);
+
+        // The description is built from the class's own metadata — never the generated order number
+        // (which the free-amount path's "Order {orderId}" description names instead).
+        Assert.Contains("Ранкова йога", walkInPaymentClient.LastDescription);
+        Assert.Contains("Олена К.", walkInPaymentClient.LastDescription);
+        Assert.Contains("Зал 1", walkInPaymentClient.LastDescription);
+        Assert.DoesNotContain(OrderNumberOn(cut), walkInPaymentClient.LastDescription ?? string.Empty);
+    }
+
+    // #6443 — clearing the class picker (or never touching it) must leave the free-amount path exactly as
+    // it was: the generic order-based description, through IPaymentAdminClient, never IWalkInPaymentClient.
+    [Fact]
+    public async Task WithNoClassPicked_TheFreeAmountPathIsUnchanged()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var walkInPaymentClient = new FakeWalkInPaymentClient();
+        Services.AddSingleton<FlowOS.Web.Attendance.IWalkInPaymentClient>(walkInPaymentClient);
+
+        var cut = RenderPage();
+        cut.Find("input[name=checkout-amount]").Change("100.00");
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        Assert.NotNull(_paymentClient.LastOrderId);
+        Assert.False(walkInPaymentClient.RequestCalled);
+    }
+
+    // #6443 (found LIVE, staging-equivalent dev-server verification) — picking a past occurrence whose
+    // conduct was never opened falls back to booking creation (ClassCheckoutClient), which Booking.Create
+    // itself refuses with "booking.class_already_started" — a code DomainErrorLocalizer does not map.
+    // Before this test's fix landed, the operator saw the generic "unexpected error" for what is an
+    // entirely ordinary, nameable refusal.
+    [Fact]
+    public async Task PickingAPastNeverConductedClass_ShowsANamedRefusal_NotTheGenericError()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var occurrence = new CheckoutableOccurrenceDto(
+            Guid.NewGuid(), "Хатха-йога", DateTimeOffset.UtcNow.AddDays(-10), DateTimeOffset.UtcNow.AddDays(-10).AddHours(1),
+            10, "Демо Викладач", "Простір студії", 35000);
+        var classCheckoutClient = new FakeClassCheckoutClient
+        {
+            NextSubject = ClassCheckoutSubjectResult.Refused("booking.class_already_started"),
+        };
+        Services.AddSingleton<IClassCheckoutClient>(classCheckoutClient);
+
+        var cut = RenderPage(actorId: Guid.NewGuid());
+        var picker = cut.FindComponent<FlowClassCheckoutPicker>();
+        await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(occurrence));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        var message = cut.Find(".flow-inline-message-error").TextContent;
+        Assert.DoesNotContain("unexpected error", message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("already happened", message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string OrderNumberOn(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.Find("input[name=checkout-order-number]").GetAttribute("value") ?? string.Empty;
+
+    private sealed class FakeClassCheckoutClient : IClassCheckoutClient
+    {
+        public IReadOnlyList<CheckoutableOccurrenceDto> Occurrences { get; set; } = [];
+        public ClassCheckoutSubjectResult NextSubject { get; set; } = ClassCheckoutSubjectResult.Refused("schedule.slot_not_found");
+        public Guid? LastSlotId { get; private set; }
+        public Guid? LastClientId { get; private set; }
+
+        public Task<IReadOnlyList<CheckoutableOccurrenceDto>> GetOccurrencesAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(Occurrences);
+
+        public Task<ClassCheckoutSubjectResult> ResolveSubjectAsync(
+            TenantId tenantId, Guid slotId, Guid clientId, PlatformActorId actor, CancellationToken cancellationToken)
+        {
+            LastSlotId = slotId;
+            LastClientId = clientId;
+            return Task.FromResult(NextSubject);
+        }
+    }
+
+    private sealed class FakeWalkInPaymentClient : FlowOS.Web.Attendance.IWalkInPaymentClient
+    {
+        public FlowOS.Web.Attendance.WalkInPaymentState NextState { get; set; } = new(FlowOS.Web.Attendance.WalkInPaymentKind.Free);
+        public FlowOS.Web.Attendance.WalkInCheckout NextCheckout { get; set; } = new(null, null, "payment.order_not_found");
+        public string? LastDescription { get; private set; }
+        public bool RequestCalled { get; private set; }
+
+        public Task<FlowOS.Web.Attendance.WalkInPaymentState> RequestAsync(
+            Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken)
+        {
+            RequestCalled = true;
+            return Task.FromResult(NextState);
+        }
+
+        public Task<FlowOS.Web.Attendance.WalkInCheckout> OpenCheckoutAsync(
+            Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks,
+            string baseUrl, CancellationToken cancellationToken, string? description = null)
+        {
+            LastDescription = description;
+            return Task.FromResult(NextCheckout);
+        }
+
+        public Task<FlowOS.Web.Attendance.WalkInPaymentState> RecordCashAsync(
+            Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Attendance.WalkInRosterPayments> GetRosterAsync(
+            Guid slotId, IReadOnlyList<Guid> walkInPartIds, PlatformActorId conductor, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid? actorId = null)
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/admin/payments/checkout");
 
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim("tenant_id", TenantGuid.ToString()),
-        ], "test"));
+        // #6443 — the class-bound path needs the resolved current-actor claim to call
+        // ClassCheckoutClient.ResolveSubjectAsync / WalkInPaymentClient.RequestAsync; tests that never pick
+        // a class never reach that code, so this stays optional rather than a fixed default everywhere.
+        List<Claim> claims = [new Claim("tenant_id", TenantGuid.ToString())];
+        if (actorId is { } actor)
+            claims.Add(new Claim("platform_actor_id", actor.ToString()));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
