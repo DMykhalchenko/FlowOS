@@ -79,10 +79,10 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
     }
 
     // #6382 C (owner ruling; page-canon §6 → *A narrowing names itself*) — on a sub-view cell the period
-    // hides behind the key, so a narrowed period that still leaves rows is named by the list's first line,
+    // hides behind the key, so a narrowed period that still leaves rows is named by a line at the list's «зараз» end,
     // and its «Усе» restores the whole cell.
     [Fact]
-    public async Task NarrowedPeriod_OnASubViewCell_IsNamedByTheFirstLine_WhoseAllRestoresIt()
+    public async Task NarrowedPeriod_OnASubViewCell_IsNamedAtTheZarazEnd_WhoseAllRestoresIt()
     {
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewAll}");
         cut.WaitForAssertion(() => Assert.Contains("Скасований клас", cut.Markup));
@@ -96,8 +96,10 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
         Assert.Equal("Period: Week · All", line.TextContent.Trim());
         Assert.Equal("Week", line.QuerySelector("b")!.TextContent);
         Assert.Contains("is-narrowed", cut.Find(".ftb-period-key").ClassName);
-        // The line precedes the list and is not one of its rows.
-        Assert.Null(line.Closest("[role=list]"));
+        // Later classes first here, so «зараз» is at the bottom: the line is the list's LAST child, right after
+        // the rows where the feed lands (#6388), sharing the list box without being one of its rows.
+        Assert.Null(line.Closest("[role=listitem]"));
+        Assert.Equal("fd-period-line", cut.Find("[role=list]").LastElementChild!.ClassName);
 
         await cut.InvokeAsync(() => cut.Find(".fd-period-line-action").Click());
 

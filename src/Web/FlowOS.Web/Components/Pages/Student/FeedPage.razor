@@ -87,16 +87,6 @@
     }
     else if (_actorId is not null)
     {
-        @* #6382 C (owner ruling; page-canon §6 → *A narrowing names itself*) — on a cell with sub-views the
-           period lives behind a key, so once the plate returns to the sub-view axis a narrowed period is
-           otherwise invisible. The list's first line names it and carries the same «Усе» restore as
-           period-filtered-empty. Outside the cell chain below so it is one line for every sub-view cell, and
-           outside the role=list so it is not read as a row. It scrolls with the rows; the plate is unchanged. *@
-        @if (ShowsPeriodNarrowedLine)
-        {
-            var (before, after) = PeriodLineParts;
-            <p class="fd-period-line">@before<b>@PeriodLabel(_period)</b>@after · <button type="button" class="fd-period-line-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</button></p>
-        }
         @* A loading cell shows the skeleton once it arms (SkeletonDelayMs), and before that renders
            NOTHING when there is no prior content to hold — an initial load or an empty cell — rather
            than falling through to the empty-state branch below (the #3192 flash: a feed merely still
@@ -779,6 +769,7 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupWaitlist"]" @ref="_drum">
+                            @PeriodLineAt(end: false)
                             @{ var rows = Visible.OfType<WaitlistFeedItem>().Cast<IEventFeedItem>().ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
@@ -791,6 +782,7 @@
                                     <FlowCard Item="@item" OnOpen="@(() => OpenWaitlistEntry(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
+                            @PeriodLineAt(end: true)
                         </div>
                     }
                 </div>
@@ -876,6 +868,7 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupMemberships"]" @ref="_drum">
+                            @PeriodLineAt(end: false)
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (MembershipFeedItem)rows[i];
@@ -887,6 +880,7 @@
                                     <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
+                            @PeriodLineAt(end: true)
                         </div>
                     }
                 </div>
@@ -971,6 +965,7 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupSlots"]" @ref="_drum">
+                            @PeriodLineAt(end: false)
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (SlotFeedItem)rows[i];
@@ -982,6 +977,7 @@
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
+                            @PeriodLineAt(end: true)
                         </div>
                     }
                 </div>
@@ -1024,6 +1020,7 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupBookings"]" @ref="_drum">
+                            @PeriodLineAt(end: false)
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var item = (BookingFeedItem)rows[i];
@@ -1035,6 +1032,7 @@
                                     <FlowCard Item="@item" OnOpen="@(() => OpenBooking(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                                 </div>
                             }
+                            @PeriodLineAt(end: true)
                         </div>
                     }
                 </div>
@@ -1264,6 +1262,7 @@
                    ended-class past-mark so a finished row ages out unmarked. The operational teacher/host
                    commitment feeds (the other roles reaching this branch) keep the drum and the mark. *@
                 <div class="fd @(_active?.Role == FeedRole.Student ? "fd--stream" : "")" @ref="_drum">
+                    @PeriodLineAt(end: false)
                     @{
                         var rows = Visible;
                         var nowAt = NowBoundaryIndex(rows);
@@ -1284,6 +1283,7 @@
                     {
                         <FeedNowMarker Descending="@NowAxisDescending(rows)" />
                     }
+                    @PeriodLineAt(end: true)
                 </div>
 
                 @* «в календар» terminus — the feed's finite tail (#1955): end-of-feed is
@@ -1741,6 +1741,24 @@
         FeedPeriod.Today => Localizer["Feed.PeriodToday"],
         FeedPeriod.Week => Localizer["Feed.PeriodWeek"],
         _ => Localizer["Feed.PeriodAll"],
+    };
+
+    // #6382 C (owner ruling; page-canon §6 → *A narrowing names itself*) — on a cell with sub-views the period
+    // lives behind a key, so once the plate returns to the sub-view axis a narrowed period is otherwise
+    // invisible; a line names it and carries period-filtered-empty's «Усе» restore. #6388 (owner) — at the
+    // list's «зараз» end, where the feed lands: as the list's first line it sat 347px above the viewport on
+    // a narrowed «Розклад». It renders INSIDE the drums the sub-view cells use, beside the rows, because
+    // .fd stretches to the column's bottom and carries a 30vh lead-out (#6241) — rendered after it, the line
+    // landed under the dock. Like the day separators it shares the list box without being a row.
+    private RenderFragment PeriodLineAt(bool end) =>
+        ShowsPeriodNarrowedLine && FeedDisplayPolicy.PeriodLineAtEnd(Visible, DateTimeOffset.UtcNow) == end
+            ? PeriodNarrowedLine
+            : _ => { };
+
+    private RenderFragment PeriodNarrowedLine => __builder =>
+    {
+        var (before, after) = PeriodLineParts;
+        <p class="fd-period-line">@before<b>@PeriodLabel(_period)</b>@after · <button type="button" class="fd-period-line-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</button></p>
     };
 
     // The key's own accessible name («Період: {0}») is the line's wording, split around the placeholder so

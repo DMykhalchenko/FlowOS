@@ -197,7 +197,7 @@ The **launcher grid is not the ring** (#6264, owner sketch 2026-09-25 — «бе
 **A list narrowed below what its cell holds says so, on screen, in words, and offers the way back.** Narrowings include a declared filter (the student's practices on Discover, the practices a studio welcomes on «Викладачі») and a chosen scope (the period «Сьогодні · Тиждень»). Otherwise the narrowed list reads as the whole truth: an empty one as "nothing exists", a short one as "this is all there is". Three cases, one rule:
 
 - **Empty because of the narrowing:** its own message names the narrowing and carries the move that widens it. That is Discover/«Викладачі» (#2500, #2724: which declaration, and a link to where it is changed) and period-filtered-empty (#6172: «За цей період нічого немає.» + «Усе»).
-- **Not empty, and the narrowing's control does not show its state:** the list's first line names it and carries the same widening move. The case is the period behind the §6a-subview key: «Період: Тиждень · Усе» (#6382).
+- **Not empty, and the narrowing's control does not show its state:** a line at the list's **«зараз» end** (where the feed lands, #6388) names it and carries the same widening move. The case is the period behind the §6a-subview key: «Період: Тиждень · Усе» (#6382).
 - **Not empty, and the control already shows its state** (the period segmented on a plain timeline cell; the header search field holding its query): nothing is added. A second statement of the same state is noise.
 
 **A sub-view is not a narrowing** (component-canon §6a-subview): it is a part of the cell, named by its own selected segment, and it gets no line. Where each case renders: `pages/me/feed/spec.md` → state table.
