@@ -154,9 +154,10 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
 
         var liqPayCallbackUrl = $"{baseUrl}/payments/callback?tenantId={tenant.Value}";
         var monobankWebHookUrl = $"{baseUrl}/payments/mono/callback";
-        // The payer scans on their own phone and may be signed out; the provider shows its own receipt, so the
-        // return is a neutral page, never an admin route.
-        var returnUrl = $"{baseUrl}/";
+        // #6438 (owner ruling 2026-09-27) — the payer returns to the event card of what they paid for, not a
+        // neutral page: a signed-out payer hits /me/event's own [Authorize] sign-in gate (RedirectToSignIn),
+        // which preserves this URL as its own returnUrl and lands them back here once signed in.
+        var returnUrl = BuildEventReturnUrl(baseUrl, slotId);
 
         // Asked-for first: for a walk-in this is what makes the part unremovable, and an order minted by RequestAsync is
         // the only order this path charges against. A booking's order is its own, provisioned at confirmation.
@@ -443,4 +444,9 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         => checkout.Provider == PaymentProvider.Monobank && !string.IsNullOrWhiteSpace(checkout.MonobankRedirectUrl)
             ? QrCodeSvg.Encode(checkout.MonobankRedirectUrl)
             : null;
+
+    // #6438 — shared by both online rails (GenerateOnlineCheckoutHandler threads ReturnUrl through to whichever
+    // one is Connected), so fixing it once here fixes it for LiqPay and Monobank alike.
+    // internal, not private — FlowOS.Tests.Component exercises this directly (InternalsVisibleTo).
+    internal static string BuildEventReturnUrl(string baseUrl, Guid slotId) => $"{baseUrl}/me/event/{slotId}";
 }
