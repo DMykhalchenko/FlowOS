@@ -5,10 +5,45 @@
 | **Type** | `CrmClientDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor` |
 | **Status** | **folded** → see [`FlowFeedItem`](../FlowFeedItem/spec.md) |
+| **Mockup** | [`./mockup.html`](./mockup.html) — the FlowPlate's grouped actions (#6434) |
 
 CRM projection expanded (detail = same item expanded, §6).
 
 This component is **not a separate blueprint** — its behaviour is documented under **[FlowFeedItem](../FlowFeedItem/spec.md)**. Retire/migrate per the consolidation (component-canon; #1881 summary).
+
+## Content rule — FlowPlate grouped by intent (#6433, owner ruling 2026-09-27)
+
+**Supersedes the flat five-key row described in the #4805/#5245 section below.** Five equal keys
+(Написати · Абонемент · Записати · Оплата · На навчання) in a plate capped at 340px left each label
+~52px at 10.5px/600 with no `nowrap` — «На навчання» wrapped, «Абонемент» sat on the edge — and a sixth
+key («Чек», below) would have left ~40px. Shortening labels (#6338) treated the symptom; the owner ruled
+the row itself was the defect: too many keys, all alike. The plate now holds **three intent keys**, two of
+which disclose a **sub-row inline in the sheet body** — the detail-sheet form of component-canon §4
+«Grouped actions» shape (a), ratified by the same ruling (see §4 and §6b there):
+
+| Key | Kind | Sub-row (only the wired ones render) |
+|---|---|---|
+| **Написати** (primary tone) | acts directly | — |
+| **Записати** | group | **Заняття** → `/admin/bookings/new?clientId=` (client locked) · **Навчання** → `EnrolSheet` (client locked) |
+| **Оплата** | group | **Внести** → `RecordPaymentSheet` (money already taken, client locked) · **Абонемент** → `/admin/memberships/new?clientId=` · **Чек** → `/admin/payments/checkout?clientId=` (client locked) |
+
+- **One group open at a time.** Tapping an open group's key closes it; opening the other group closes the
+  first. The open key reads pressed (`--take-lo` tone, take ink) and carries `aria-expanded="true"`; the
+  sub-row is a `role="group"` named after its key, placed directly under the plate, same key geometry,
+  one step sunken. Opening a group is not an action on any aggregate — nothing is created until a sub-row
+  key is tapped.
+- **Chevron = "this key holds a group".** A group whose host wired only ONE of its actions shows no
+  chevron and acts directly — a disclosure of one choice is a wasted tap. A group with none wired is
+  absent. Never a dead key (#2067).
+- **«Чек» is present only when the studio has a Connected online rail** — `PaymentProviderRail.IsOnline()`,
+  the same predicate `CheckoutPage` gates its own form on and the feed's «Новий чек» uses (#5175, #6430).
+  Absent, not disabled, otherwise.
+- **«Абонемент» moved under «Оплата»** (owner ruling): issuing a membership is a sale. The label stays
+  «Абонемент»; the record-payment sub-action is renamed **«Внести»** because «Оплата» is now the group's
+  own name.
+- **Labels are one short word and `nowrap`.** Three keys at the 340px cap give ~113px each; a sub-row holds
+  at most three. A fourth sub-action is a canon question, not a wrap.
+- **Host facet only**, unchanged — «Клієнти» is Host-gated (`FeedGroupPolicy`, #6299).
 
 ## Content rule — no-membership stated once, not by both the chip and the section (#5733)
 
@@ -77,6 +112,9 @@ A client may legitimately hold **several** memberships at one studio at the same
 **What this replaced, and why it mattered:** the card sorted `OrderByDescending(m => m.ValidUntil)` and rendered a single row — so it showed the **latest**-expiring membership while consumption draws the **soonest**-expiring. The operator and the booking path disagreed about which membership was in play, and any second membership was invisible entirely (#3802).
 
 ## Content rule — FlowPlate quick actions (#4805, extended #5245)
+
+> **Layout superseded by *FlowPlate grouped by intent* (#6433) above** — the hand-offs below still hold;
+> only their arrangement into one flat row does not.
 
 The FlowPlate's «Записати» action (`OnBookClick`) is now wired: `ClientDetail` forwards it to a
 navigation into `/admin/bookings/new?clientId={ClientId}`, which renders the client locked rather than
