@@ -160,6 +160,9 @@ public static class DomainErrorCodes
         // The three host-initiated paths (cash, comp, POS) answered with this string as a literal and it
         // had no translation, so a host who hit it read «Error: payment.order_already_recorded» on screen.
         public const string OrderAlreadyRecorded = "payment.order_already_recorded";
+        // #6396 (DEC-150) — an online attempt under this order is still Pending and can still settle, so a desk
+        // settlement beside it would over-settle the order.
+        public const string CheckoutStillOpen = "payment.checkout_still_open";
         public const string NotFound = "payment.not_found";
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";

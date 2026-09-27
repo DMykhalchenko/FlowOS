@@ -7586,3 +7586,40 @@ broken one (#4788).
   eligibilities, which `TrustReflectionClient` composes.
 - Impacted Docs: `invariants.md` (INV-ACT-008), `trust-mechanism-spec.md` (dormancy).
 - Next Action: none.
+
+## DEC-150
+- Title: An order takes more than one desk settlement — each carries its own `:desk:<n>` reference, and none is
+  taken while an online checkout is still live
+- Status: **Accepted** (owner, 2026-09-27, on #6396 — chose a second desk settlement on the same order over a
+  follow-on order, and refusing cash while a checkout is live over accepting the over-settlement).
+- Priority: P3
+- Owner: Danylo
+- Amends: ADR-0017 (the provider-reference convention, beside #3655's retry reference).
+- Related: #6396, #6362, #6387, #4671, #3655, #5566; DEC-071, DEC-072, DEC-148.
+- Context: «one desk settlement per order» was never a rule — it fell out of `RecordOfflinePayment` keying its
+  row by the order's subject ref, which is unique per tenant (`uq_payments_tenant_order_id`). The first online
+  attempt under a subject takes that same ref, so after any attempt — failed, expired, or a partial that
+  settled — the teacher could no longer take the rest in cash, and a partial cash payment could not be topped
+  up in cash either.
+- Decision:
+  1. **Same order, another row.** A desk settlement whose subject ref is already held by a row is recorded
+     under `{subjectRef}:desk:{n}`, `n` one past the desk rows already under that subject. The first desk
+     settlement on a subject no row holds keeps the bare subject ref, unchanged. A follow-on order is rejected:
+     every consumer resolves ONE order per subject, and two orders under one subject is #5566's class.
+  2. **The double-tap guard holds by the same index.** `n` is derived from what is already recorded, so two
+     concurrent taps derive the same reference and the loser trips `uq_payments_tenant_order_id` →
+     `payment.order_already_recorded`, the answer #4671 gives. A later desk row on a settled order gets the
+     same answer; one above what is still owed is `payment.amount_exceeds_outstanding`.
+  3. **Not while a checkout is live.** A desk settlement is refused (`payment.checkout_still_open`) while an
+     attempt under the subject is `Pending`: that attempt can still settle, and cash beside it would
+     over-settle the order. The teacher resumes the QR or waits for the attempt to end.
+  4. **A desk reference is not an online attempt.** `LiqPayAttemptReference.SubjectRefOf` strips `:desk:<n>`
+     as it strips `:retry:<hex>`, so every consumer that maps a settlement back to its booking or walk-in finds
+     it; `BelongsTo` does NOT count it, so resume, retry and monobank reconciliation keep reading the online
+     attempt. A desk reference is never sent to a provider.
+- Consequences: the walk-in and booking phase 3 offers «Готівкою» whenever no checkout is open, including after
+  a partial cash payment or a failed or partial online one; «Решту можна оплатити за QR» and «with no online
+  rail cash must cover all» are retired, since the rest can always be taken at the desk again. `DebtDetail`'s
+  «partial remainder not supported» is now a UI gap, not a model one.
+- Impacted Docs: ADR-0017, `docs/ui/components/EventDetail/spec.md` (phase 3).
+- Next Action: a remainder key on `DebtDetail` (follow-up).

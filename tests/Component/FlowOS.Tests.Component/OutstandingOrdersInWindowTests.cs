@@ -86,7 +86,7 @@ public sealed class OutstandingOrdersInWindowTests
 
         // #3638 — and it is REPORTED as in flight. The balance is genuinely owed, so the row stays here;
         // what changes is what a surface may offer on it, which the surface decides. The feed drops such
-        // a row because DebtDetail's «Записати» would be refused (payment.order_already_recorded).
+        // a row because DebtDetail's «Записати» would be refused (payment.checkout_still_open, DEC-150).
         Assert.True(debt.HasSettlementInFlight);
     }
 

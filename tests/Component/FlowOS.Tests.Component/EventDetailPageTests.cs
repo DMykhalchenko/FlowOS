@@ -473,7 +473,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var booking = Guid.NewGuid();
         var pay = new FakeWalkInPaymentClient
         {
-            NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CashAvailable: true),
+            NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true),
         };
         var (cut, phoneAdd) = RenderHostOnFutureClass(pay);
         phoneAdd.NextSend = new FlowOS.Web.Attendance.PhoneAddSendResult(FlowOS.Web.Attendance.PhoneAddSendKind.CodeSent);
@@ -2725,7 +2725,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var (cut, pay) = ConductWithWalkIns(
             new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
             WalkInRow("Богдан Лисак", part));
-        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CashAvailable: true);
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true);
         pay.NextCheckout = new FlowOS.Web.Attendance.WalkInCheckout(
             new FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult(
                 FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.mbnk.biz/abc"),
@@ -2753,7 +2753,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var (cut, pay) = ConductWithWalkIns(
             new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
             WalkInRow("Богдан Лисак", part));
-        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: false, CashAvailable: true);
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: false);
 
         await OpenPaymentForAsync(cut, "Богдан Лисак");
 
@@ -2781,27 +2781,27 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name='wi-amount']"));
     }
 
-    // The desk path records ONE settlement per order (#4671). Once anything is recorded — a partial cash payment, a
-    // settled attempt — «Готівкою» is not offered again and the step says the rest goes by QR. The control is the same
-    // state with nothing recorded, which offers cash.
+    // DEC-150 (#6396) — the rest can always be taken at the desk again: after a partial payment of either kind the step
+    // still offers «Готівкою», and no longer sends the rest to QR. The control is the same order with a checkout open,
+    // which offers no cash — the attempt can still settle.
     [Theory]
-    [InlineData(true)]
     [InlineData(false)]
-    public async Task Payment_CashIsOffered_OnlyWhileNothingIsRecorded(bool cashAvailable)
+    [InlineData(true)]
+    public async Task Payment_CashIsOffered_AfterAPartialPayment_UnlessACheckoutIsOpen(bool checkoutOpen)
     {
         var part = Guid.NewGuid();
         var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 25000 }),
+            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 12500 }),
             WalkInRow("Богдан Лисак", part, requested: true));
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(
-            FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CashAvailable: cashAvailable);
+            FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 12500, HasOnlineRail: true, CheckoutOpen: checkoutOpen);
 
         await OpenPaymentForAsync(cut, "Богдан Лисак");
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Payment QR"));
-        Assert.Equal(cashAvailable, dock.Current!.Keys!.Any(k => k.Label == "Cash"));
-        Assert.Equal(!cashAvailable, cut.Markup.Contains("The rest can be paid by QR."));
+        Assert.Equal(!checkoutOpen, dock.Current!.Keys!.Any(k => k.Label == "Cash"));
+        Assert.DoesNotContain("The rest can be paid by QR.", cut.Markup);
     }
 
     [Fact]

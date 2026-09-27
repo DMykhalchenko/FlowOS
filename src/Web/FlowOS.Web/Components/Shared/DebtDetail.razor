@@ -61,13 +61,10 @@
     }
     else
     {
-        @* A partially settled order cannot be topped up from here — and the honest response is to offer
-           nothing rather than a key that refuses. RecordOfflinePayment keys the settlement by the order's
-           subject reference, which is UNIQUE per tenant (uq_payments_tenant_order_id), so a second row
-           under the same reference is refused by the domain (payment.order_already_recorded). Settling a
-           remainder needs a command that appends to a KNOWN order under a fresh provider reference; it
-           does not exist yet, and is filed rather than faked. A key that is offered and then refuses is
-           worse than one that was never offered (component-canon §6b). *@
+        @* A partially settled order cannot be topped up from here yet. The payments side can take it since
+           DEC-150 (#6396 — a desk settlement past the first gets its own :desk:<n> reference on the same
+           order); this sheet's remainder key is the follow-up that decision names, and until it exists the
+           honest response is to offer nothing (component-canon §6b). *@
         <p class="dd-note">@AdminLocalizer["Payments.PartialRemainderNotSupported"]</p>
     }
 
