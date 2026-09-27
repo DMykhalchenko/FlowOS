@@ -486,6 +486,11 @@ a.ev-hero-studio:focus-visible,
 .ev-roster-badge--walkin {
     color: var(--sumi-3); background: transparent; box-shadow: inset 0 0 0 1px var(--line-1);
 }
+/* #6362 PR 4b — «Очікує оплату»: their order still owes money. A state of the RECORD like «Без запису», so
+   outlined, never filled — but in the warn ink, because it is the one record state here that asks for an action. */
+.ev-roster-badge--owes {
+    color: var(--ouchre-ink); background: transparent; box-shadow: inset 0 0 0 1px var(--ouchre-ink);
+}
 
 /* The reason line. Full row width so the name column never reflows against it, and the row keeps
    the same left edge as every markable row above — one list, read top to bottom. */
@@ -512,6 +517,14 @@ a.ev-hero-studio:focus-visible,
     .ev-roster-btn--remove:hover { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
 }
 .ev-roster-btn--remove:active { background: var(--paper-2); }
+/* #6362 PR 4b — «Оплата»: ghost, like «Прибрати», so it never reads as a third choice about attendance. */
+.ev-roster-btn--pay {
+    color: var(--sumi); background: transparent; box-shadow: inset 0 0 0 1px var(--line-1);
+}
+@media (hover: hover) {
+    .ev-roster-btn--pay:hover { box-shadow: inset 0 0 0 1px var(--sumi-3); }
+}
+.ev-roster-btn--pay:active { background: var(--paper-2); }
 .ev-roster-btn:disabled { opacity: .5; cursor: default; }
 .ev-roster-btn:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
 
@@ -613,3 +626,6 @@ a.ev-hero-studio:focus-visible,
 .ev-phone-done { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--take-ink); margin: 0 0 12px; }
 /* A refusal is a warn-tone line, not a crash and not a generic notice (#3408's notice law). */
 .ev-phone-error { font-size: 13px; color: var(--ouchre-ink); margin: 4px 0 0; }
+/* #6362 PR 4b — the checkout link beside the QR plate, for a phone that cannot scan. Wraps: it is a long URL. */
+.ev-qr-link { display: block; margin: 8px 0 0; font-size: 13px; color: var(--sumi-3); overflow-wrap: anywhere; }
+.ev-qr-link:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }

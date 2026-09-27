@@ -841,47 +841,15 @@ public sealed class EventDetailClient : IEventDetailClient
         // payer walked away from. Hand THAT one back: the provider-facing reference is unique per tenant, so
         // a second one cannot be created for this booking anyway, and re-deriving the same payload keeps this
         // the same charge rather than a second aimed at the same debt.
-        if (existing.CanResumeCheckout)
+        switch (await CheckoutResumption.TryResumeAsync(sp, tenantId, orderId, existing, callbackUrl, returnUrl, cancellationToken).ConfigureAwait(false))
         {
-            var resumed = await sp.GetRequiredService<ResumeLiqPayCheckoutHandler>().HandleAsync(
-                new ResumeLiqPayCheckoutQuery(tenantId, orderId, callbackUrl, returnUrl),
-                cancellationToken).ConfigureAwait(false);
-            // #5047 — null here means "nothing to resume", the same answer this branch always returned when
-            // the resume handler declined (a missing/placeholder credential) — including the monobank case
-            // ResumeLiqPayCheckoutHandler now also declines rather than mis-resolving a LiqPay credential
-            // for it.
-            if (resumed is not null)
-                return OnlineCheckoutResult.FromLiqPay(resumed);
-
-            // #5582 follow-up — ResumeLiqPayCheckoutHandler declines a monobank attempt (it re-SIGNS a
-            // payload; monobank's hosted page is a URL it minted once and there is nothing to re-derive).
-            // That used to dead-end right here: the payer saw "спробуйте трохи згодом" no matter how soon
-            // they retried, because the row's own still-live checkout was never offered back — only ever
-            // waited out. ResumeMonobankCheckoutHandler is the purely local counterpart: it hands back the
-            // SAME page from Payment.MonobankPageUrl, so a payer who closed the window and immediately
-            // clicks pay again gets the identical checkout, exactly as LiqPay's resume already does.
-            var monoResumed = await sp.GetRequiredService<ResumeMonobankCheckoutHandler>()
-                .HandleAsync(new ResumeMonobankCheckoutQuery(tenantId, orderId), cancellationToken).ConfigureAwait(false);
-            if (monoResumed is not null)
-                return new OnlineCheckoutResult(
-                    PaymentProvider.Monobank, monoResumed.PaymentId, LiqPayData: null, LiqPaySignature: null, monoResumed.PageUrl);
-
-            // Nothing stored to resume — a row written before MonobankPageUrl existed, or the attempt has
-            // moved off Pending since `existing` was read. Ask monobank about THIS attempt right now rather
-            // than wait on the background sweep's Grace window or the 24h reaper: `ReconcileNowAsync`
-            // returns true only when the attempt is still genuinely live at the provider (or there was
-            // nothing monobank-Pending to ask about) — in both of those cases there is still nothing to
-            // hand back.
-            var stillLive = await sp.GetRequiredService<ReconcileMonobankInvoicesHandler>()
-                .ReconcileNowAsync(tenantId, orderId, cancellationToken).ConfigureAwait(false);
-            if (stillLive)
+            case CheckoutResumption.Outcome.Resumed resumed:
+                return resumed.Checkout;
+            case CheckoutResumption.Outcome.StillLive:
                 return null;
-
-            // The reconciliation above may have settled the order outright (a lost callback that actually
-            // succeeded) rather than merely expiring the attempt — re-read rather than assume "expired", so
-            // that case falls through to CanOpenCheckout being false below instead of a second charge.
-            existing = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
-                .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, orderId), cancellationToken).ConfigureAwait(false);
+            case CheckoutResumption.Outcome.Proceed proceed:
+                existing = proceed.Status;
+                break;
         }
 
         if (!existing.CanOpenCheckout)

@@ -24,4 +24,40 @@ public static class AdminMoneyDisplay
 
     public static string Format(long kopecks) =>
         Money.FromKopecks(kopecks).Uah.ToString("N2", UkUa) + " ₴";
+
+    // Past this a typed value overflows Money.FromUah's checked decimal->long conversion (a render crash, #5607).
+    public const decimal MaxUah = long.MaxValue / 100m;
+
+    // #5727 — the reverse of Format for a field money-format.js live-formats («1 200 ₴», «1 200,5 ₴»): keep a leading
+    // '-', digits and the LAST comma/dot (the decimal point the person typed; the grouping separator is never a
+    // comma or dot), then parse as invariant UAH. The sign survives on purpose — a pasted or script-blocked value can
+    // still carry one, and the caller's own "> 0" check is what must see and reject it. Moved here from CheckoutPage
+    // (#6362) so the walk-in payment step parses money the same way.
+    public static bool TryParseUah(string? text, out decimal amountUah)
+    {
+        amountUah = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+
+        var kept = new string(text.Where(c => char.IsAsciiDigit(c) || c is ',' or '.' or '-').ToArray());
+        if (kept.Length == 0) return false;
+
+        var negative = kept.StartsWith('-');
+        if (negative) kept = kept[1..];
+
+        var sepIndex = kept.LastIndexOfAny([',', '.']);
+        var normalized = sepIndex < 0
+            ? kept
+            : kept[..sepIndex].Replace(",", "").Replace(".", "") + "." + kept[(sepIndex + 1)..].Replace(",", "").Replace(".", "");
+
+        return decimal.TryParse(
+            negative ? "-" + normalized : normalized,
+            NumberStyles.Number, CultureInfo.InvariantCulture, out amountUah);
+    }
+
+    // A positive whole-kopeck amount, or null: a sub-kopeck value rounds to 0 in Money.FromUah and must not reach a
+    // provider as a zero-value charge (#5607).
+    public static long? TryParsePositiveKopecks(string? text)
+        => TryParseUah(text, out var uah) && uah is > 0 and <= MaxUah && Money.FromUah(uah).Kopecks is > 0 and var kopecks
+            ? kopecks
+            : null;
 }

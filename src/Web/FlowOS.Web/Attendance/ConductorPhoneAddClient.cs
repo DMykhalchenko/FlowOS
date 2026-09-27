@@ -50,8 +50,10 @@ public enum PhoneAddConfirmKind { Added, Refused }
 
 // AsBooking: attached as a booking (before the start) rather than a walk-in. AlreadyOnClass: the person was on
 // the class already and nothing new was made (re-adding is not an error — AC «idempotency»).
+// WalkInPartId (#6362 PR 4b): the walk-in's part, which keys its payment order (WalkInPaymentOrderId); null for a booking.
 public sealed record PhoneAddConfirmResult(
-    PhoneAddConfirmKind Kind, string? DisplayName = null, bool AsBooking = false, bool AlreadyOnClass = false, string? ErrorCode = null)
+    PhoneAddConfirmKind Kind, string? DisplayName = null, bool AsBooking = false, bool AlreadyOnClass = false, string? ErrorCode = null,
+    Guid? WalkInPartId = null)
 {
     public static PhoneAddConfirmResult Refused(string code) => new(PhoneAddConfirmKind.Refused, ErrorCode: code);
 }
@@ -247,7 +249,13 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
             return PhoneAddConfirmResult.Refused(ex.Message);
         }
 
-        return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AlreadyOnClass: alreadyConfirmed);
+        // Re-read after the attach: the part it laid (or found) is what the payment phase keys the order by. A booked
+        // person who confirmed stays a booking (AttachConfirmedWalkIn keeps its CommitKind) and has no walk-in order.
+        var attached = await sp.GetRequiredService<GetActOccurrenceQueryHandler>()
+            .HandleAsync(new GetActOccurrenceQuery(tenant, new ActOccurrenceId(occurrenceId.Value)), cancellationToken).ConfigureAwait(false);
+        var walkInPart = attached?.Parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == person.Value && p.CommitKind == CommitKind.WalkIn);
+
+        return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AlreadyOnClass: alreadyConfirmed, WalkInPartId: walkInPart?.PartId);
     }
 
     // Who may add by phone (canon table): before the start, a Host of the studio or the class's teacher —

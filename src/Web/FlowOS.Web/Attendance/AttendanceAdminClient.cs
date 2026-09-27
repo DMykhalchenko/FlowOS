@@ -53,9 +53,15 @@ public interface IAttendanceAdminClient
     // RecordStudentPresentAsync so the roster's «Присутність» key cannot pass WalkIn by accident.
     Task<RosterActionResult> AddWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken);
 
-    // Hard-delete, walk-in-only, pre-seal (act.only_walk_in_removable). A booked or self-attested part is a
-    // real prior fact and is retracted via RecordPartNotFulfilledAsync instead — never removed.
+    // Hard-delete, walk-in-only, pre-seal (act.only_walk_in_removable). A walk-in that is not removable — self-attested,
+    // or asked to pay (DEC-148) — is retracted via RetractPresenceAsync instead, never removed.
     Task<RosterActionResult> RemoveWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid removedByActorId, CancellationToken cancellationToken);
+
+    // #6362 — «Не з'явився» on a row already PRESENT: the conductor rules it NotFulfilled in place
+    // (HostResolvePresence). Not RecordPartNotFulfilledAsync: that converts only a Pending placeholder and otherwise
+    // LAYS A SECOND part, so on a Present row it would leave the person both present and absent. A person who had
+    // confirmed with their own code keeps that word on the part, and the contradiction is raised (PresenceDisputed).
+    Task<RosterActionResult> RetractPresenceAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid ruledByActorId, CancellationToken cancellationToken);
 
     // #6365 — a visitor who gives no personal data at all: no phone, no account, not even a name. Creates
     // a tenant-local, contact-less CRM client (CrmAdminClient.CreateAnonymousVisitorAsync) and attaches it
@@ -571,6 +577,31 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         // act.only_walk_in_removable and act.no_expected_part_for_subject are the aggregate's two refusals
         // here; the surface offers «Прибрати» only on a walk-in row, so both fire on a stale-list race
         // rather than on a key that should not have been there.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    public async Task<RosterActionResult> RetractPresenceAsync(
+        Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid ruledByActorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        if (!await MayConductOccurrenceAsync(scope.ServiceProvider, new TenantId(tenantId), occurrenceId, new PlatformActorId(ruledByActorId), cancellationToken).ConfigureAwait(false))
+            return RosterActionResult.Failed("act.not_conductor");
+
+        try
+        {
+            await scope.ServiceProvider.GetRequiredService<HostResolvePresenceHandler>().HandleAsync(
+                new HostResolvePresenceCommand(
+                    new TenantId(tenantId),
+                    new ActOccurrenceId(occurrenceId),
+                    TrustSubjectRef.From(new PlatformActorId(studentActorId)),
+                    PartFulfilment.NotFulfilled,
+                    TrustSubjectRef.From(new PlatformActorId(ruledByActorId))),
+                cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             return RosterActionResult.Failed(ex.Message);

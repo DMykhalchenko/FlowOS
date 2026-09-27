@@ -45,6 +45,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => new NullAttendanceAdminClient());
         Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -86,6 +87,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => new NullAttendanceAdminClient());
         Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -1412,6 +1414,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RetractPresenceAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid ruledByActorId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Attendance.RosterActionResult.Success());
         public Task<FlowOS.Web.Attendance.RosterActionResult> RemoveWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid removedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
         public Task<IReadOnlyList<FlowOS.Web.Attendance.WalkInCandidateDto>> SearchWalkInCandidatesAsync(Guid tenantId, string searchTerm, IReadOnlyCollection<Guid> excludeActorIds, CancellationToken ct)

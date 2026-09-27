@@ -4444,4 +4444,73 @@
   <data name="Detail.PresentAria" xml:space="preserve">
     <value>Хто прийшов</value>
   </data>
+  <data name="Detail.WalkInPay.For" xml:space="preserve">
+    <value>Оплата: {0}</value>
+  </data>
+  <data name="Detail.WalkInPay.Covered" xml:space="preserve">
+    <value>Абонемент покриває це заняття</value>
+  </data>
+  <data name="Detail.WalkInPay.Settled" xml:space="preserve">
+    <value>Оплачено</value>
+  </data>
+  <data name="Detail.WalkInPay.CashRecorded" xml:space="preserve">
+    <value>Оплату готівкою записано</value>
+  </data>
+  <data name="Detail.WalkInPay.CheckoutOpen" xml:space="preserve">
+    <value>Оплата на {0} вже відкрита — покажіть QR ще раз.</value>
+  </data>
+  <data name="Detail.WalkInPay.PartlyPaid" xml:space="preserve">
+    <value>Готівку записано. Залишилось сплатити {0}.</value>
+  </data>
+  <data name="Detail.WalkInPay.Amount" xml:space="preserve">
+    <value>Сума</value>
+  </data>
+  <data name="Detail.WalkInPay.Later" xml:space="preserve">
+    <value>Можна оплатити зараз, після заняття або під час закриття.</value>
+  </data>
+  <data name="Detail.WalkInPay.NoRail" xml:space="preserve">
+    <value>Онлайн-оплату не підключено — лишається готівка.</value>
+  </data>
+  <data name="Detail.WalkInPay.Qr" xml:space="preserve">
+    <value>QR для оплати</value>
+  </data>
+  <data name="Detail.WalkInPay.Cash" xml:space="preserve">
+    <value>Готівкою</value>
+  </data>
+  <data name="Detail.WalkInPay.QrAria" xml:space="preserve">
+    <value>QR-код сторінки оплати</value>
+  </data>
+  <data name="Detail.WalkInPay.QrCaption" xml:space="preserve">
+    <value>Відскануйте камерою телефону — відкриється сторінка оплати</value>
+  </data>
+  <data name="Detail.WalkInPay.OpenPayPage" xml:space="preserve">
+    <value>Відкрити сторінку оплати</value>
+  </data>
+  <data name="Detail.WalkInPay.Owes" xml:space="preserve">
+    <value>Очікує оплату</value>
+  </data>
+  <data name="Detail.WalkInPay.RosterPay" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.TooMuch" xml:space="preserve">
+    <value>Сума більша, ніж залишилось сплатити.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.AmountInvalid" xml:space="preserve">
+    <value>Вкажіть суму, більшу за нуль.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.StillOpen" xml:space="preserve">
+    <value>Попередня оплата ще відкрита в банку — спробуйте за хвилину.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.NoRail" xml:space="preserve">
+    <value>Онлайн-оплату не підключено.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.Generic" xml:space="preserve">
+    <value>Не вдалося — спробуйте ще раз.</value>
+  </data>
+  <data name="Detail.WalkInPay.RestOnline" xml:space="preserve">
+    <value>Решту можна оплатити за QR.</value>
+  </data>
+  <data name="Detail.WalkInPay.Error.CashMustCoverAll" xml:space="preserve">
+    <value>Без онлайн-оплати готівкою записується вся сума.</value>
+  </data>
 </root>
