@@ -127,6 +127,30 @@ Single primary action button (`bk-confirm-btn`, plain — not yet the canon lit-
 
    - **Phase 1 — the phone alone (#6230).** A single phone field (required, `AccountPhoneKey`-shaped) and a «Далі» key. Nothing else renders until the page knows whether the number already has an account, because that answer decides every field that follows. On submit the page asks `PublicBookingPhoneStandingLookup.ResolveAsync` — the SAME two questions the register door and every other phone-keyed door ask (`FindByNameAsync(phoneKey)`, then `AccountPhoneConflictLookup`), asked **before any code is sent** — and branches four ways:
 
+     **Guest-form rhythm (#6378).** `.bk-guest-form` stacks its children (field, action key, hint) with a
+     **16px flex gap**, matching `SignInPage.razor.css` `.auth-view`'s own gap (`ForgotPasswordPage.razor.css`
+     `.forgot-form` is a related but different 20px, so it is not cited as a match here). The mockup
+     (`mockup.html`) already specified `gap: 10px; margin-top: 20px` for this container — the CSS had
+     drifted to 4px, not started there — so this fix also brings `mockup.html` back in line with the CSS
+     rather than leaving the two disagreeing; the corrected canon value is 16px/18px on both. `margin-top`
+     is trimmed from 20px to 18px, matching `.bk-pay-prompt`/`.bk-membership-covers`'s own top margin
+     elsewhere on this page. Because a flex `gap` does not collapse with a child's own margin,
+     `.bk-guest-register` and `.bk-guest-form > .bk-pay-prompt` (used as this container's first child in
+     three of its four renders) carry no margin of their own any more — the 16px gap is the whole vertical
+     rhythm inside this form now, the same reasoning already applied to `.bk-guest-signin-hint` below.
+     `.bk-guest-signin-hint` (Phase 1 only) is centred (`text-align: center`) and carries no margin of its
+     own, matching every sibling auth-facet hint under a primary button (`.auth-hint`, `.forgot-hint`)
+     rather than the left-aligned, independently-margined default it had — the issue's wording ("not
+     vertically centred") is read here as the hint's own text alignment within the stacked column, not a
+     cross-axis centering claim; `text-align: center` is the fix for that reading. Applies to every
+     `.bk-guest-form` render (Phase 1, 1b, and both OTP variants) — the same container class, so a rhythm
+     fixed in one phase and left alone in another would itself be the next inconsistency.
+
+     The imbalance above vs. below the field is **reduced, not removed**: the field's own 18px
+     label-reserve padding (`FlowLineField.razor.css`) stacks with this container's 18px `margin-top`, so
+     about 36px of visual weight sits above the field against the 16px gap below it — roughly 2:1, down
+     from roughly 9:1 before this fix (38px : 4px).
+
      | Standing | What the visitor sees next | Code sent? |
      |---|---|---|
      | `NoAccount` | Phase 1b below — name, email, checkbox | only after 1b |
