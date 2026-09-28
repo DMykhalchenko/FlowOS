@@ -77,6 +77,23 @@ server but before freeze (normal Blazor Server latency window, unrelated to free
 the persisted render tree and are not restored by `resumeCircuit()` either — that is a pre-existing,
 general Blazor Server limitation, not something this task's DoD scoped in.
 
+**Verified live (2026-09-28, PR review follow-up):** `pauseCircuit()` requires its own async
+round-trip SignalR invoke (`await this._connection.invoke("PauseCircuit")`) that has to complete
+*after* `freeze` fires but *before* the socket actually dies — the exact ~50ms window measured
+above. Its `catch` block swallows a failed invoke and resolves anyway, so a lost race would
+silently fall through to the pre-fix behavior (fresh circuit, discarded state) with no visible
+error. Reproduced against a local dev server via raw CDP `Page.setWebLifecycleState`
+(`/platform/users`'s search field, `@bind:event="oninput"` — every keystroke is a real server
+round-trip, not client-only state): typed a marker value, froze, resumed, read the field back.
+**5/5 trials preserved the typed value**, and `Network.webSocketFrameError`/`webSocketClosed`
+events confirmed the socket genuinely died each run (not a freeze too brief to matter) — the
+reconnect modal only ever reached `components-reconnect-paused`, never `rejected`/`failed`. This
+confirms the round trip reliably wins the race **on this measured host** (near-zero loopback
+latency); it does not rule out losing the race under real-world network latency between a mobile
+client and the server, which a local repro cannot reproduce. If a losing race is ever observed
+live, the failure is silent by design (`pause()`'s own catch swallows it) — watch for a
+`resume-failed`/plain-reconnect state paired with a freeze rather than expecting an error.
+
 ## Authorization Model
 
 Two orthogonal dimensions — see `authorization-model.md` (TRC-AUTHZ-001) for the full model:
