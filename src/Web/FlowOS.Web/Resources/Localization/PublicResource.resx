@@ -2076,9 +2076,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="NewStudents.AllWelcomed" xml:space="preserve">
     <value>You've welcomed all new students.</value>
   </data>
-  <data name="NewStudents.GoToCrm" xml:space="preserve">
-    <value>Go to CRM</value>
-  </data>
   <data name="NewStudents.Sever" xml:space="preserve">
     <value>Remove</value>
   </data>
@@ -2276,12 +2273,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="FeedAssist.NewStudents.Sub" xml:space="preserve">
     <value>Those who join your practices will appear here.</value>
-  </data>
-  <data name="FeedAssist.NewStudents.CrmTitle" xml:space="preserve">
-    <value>Open the CRM</value>
-  </data>
-  <data name="FeedAssist.NewStudents.CrmDetail" xml:space="preserve">
-    <value>Your students and contacts in one place.</value>
   </data>
   <data name="FeedAssist.End.Headline" xml:space="preserve">
     <value>That's all for now</value>

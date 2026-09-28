@@ -200,9 +200,13 @@
 
                 if (nsNew.Count == 0 && !Searching)
                 {
+                    @* #6502 — this cell IS the Teacher's own student roster (GetStudentsForTeacherHandler
+                       above is a separate, unrelated query); there is no other Teacher-facing place to
+                       send them. The former link here pointed at /admin/crm, a Host-only route
+                       ([Authorize(Policy = StudioStaff)]) that no Teacher role can ever satisfy — a
+                       guaranteed 403 for every Teacher who reached this state. *@
                     <div class="fd-empty">
                         <p class="fd-empty-msg">@Localizer["NewStudents.AllWelcomed"]</p>
-                        <a href="/admin/crm" class="fd-empty-action">@Localizer["NewStudents.GoToCrm"]</a>
                     </div>
                 }
                 else
