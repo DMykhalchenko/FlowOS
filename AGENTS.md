@@ -387,7 +387,7 @@ written down in a tracked file:
 | Name | What it is | Where the value lives |
 |------|------------|-----------------------|
 | `FLOWOS_STAGING_HOST` | staging VPS address behind the `ssh flowos` alias | your `~/.ssh/config` (the alias already resolves it); recorded in flowos-ops `docs/runbooks/` |
-| `SLACK_TEAM_ID`, `SLACK_CHANNEL_*`, `SLACK_OWNER_USER_ID` | the team Slack workspace, its six `#ops-*` channels, and the owner's member id | the daemon host's `compose/.env`, recorded in flowos-ops `secrets/ops.sops.env`; `flowos msg send` resolves them through the daemon |
+| `Slack__TeamId`, `Slack__TopicChannels__<topic>` / `Slack__GeneralChannel`, `Slack__People__<n>__UserId` | the team Slack workspace, its six `#ops-*` channels, and the owner's member id (re-verified live on `compose_daemon_1`, #6447) | the daemon host's `compose/.env`, recorded in flowos-ops `secrets/ops.sops.env`; `flowos msg send` resolves them through the daemon |
 
 The prod VPS address has been handled this way for longer — the runbooks write it
 `<ProdVpsHost>` (see [Production](#production)). This section only extends that to the rest.
