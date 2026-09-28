@@ -551,21 +551,24 @@ public static class FeedGroupPolicy
     // takes neither Arrange's fan-out nor its SectionIds. Each facet reads work first and the consumer
     // lenses LAST, because the grid is bottom-anchored and the last row is the one under the thumb.
     //
-    // #6490 — the business cells split into a FIXED number of balanced rows, filled bottom-up: the
-    // owner's follow-up correction (2026-09-28) to this same issue's first shipped shape ("no groups
-    // and no lines" flattened into one greedily-packed flow, which still wrapped a 10-tile Host business
-    // set into 3 uneven lines at 4 columns — visually 4 lines total once the fixed last row is counted,
-    // not the "два/три ряди" the owner asked for). «Pro» is ALSO retired as a ring/grid cell in the same
-    // correction (below) — a promotional nag competing for a tile slot in a "fill it evenly" layout read
-    // as clutter, and it now lives in FlowAccountMenu instead.
-    //
-    // Sizes are as equal as possible (differ by at most 1), with the LARGER remainder rows placed LAST —
-    // closest to the fixed consumer row and the thumb — so any shortfall floats to the row FARTHEST from
-    // the thumb, the same "снизу вверх" direction #6472 established and this task's first pass had
-    // superseded. Item order is untouched: the owner's own cluster-then-rank sequence fills row 0's slots
-    // first, then row 1's, then row 2's — only the ROW BOUNDARY within that sequence moves. This is
-    // deliberately NOT column-capacity/viewport-aware (this task's first pass was): a fixed target row
-    // count is what "три ряди" asks for, and Blazor Server has no live viewport width to key off anyway.
+    // #6490 — the business cells are ONE flat, packed flow, not one row per owner-sketch cluster, and
+    // not a fixed row-count split either (#6518 reverts PR #6514's PackBalanced/BusinessRows: dividing a
+    // facet's tiles evenly across a fixed row target stopped filling each row to the grid's actual column
+    // capacity — Teacher's 6 tiles split 3+3 instead of the desired 4+2 — which is the opposite of what
+    // "заповненість сітки" asked for). The two owner-sketch clusters are concatenated (GridOrderFor)
+    // rather than rendered as separate rows: grouping survives as an ORDERING key, not a rendering
+    // boundary. `.ws-row`'s own `flex-wrap` (unchanged CSS) then does real column-capacity packing on
+    // that one list at whatever tier applies (4/6/8 columns, docs/ui/pages/workspace/spec.md → Layout) —
+    // no server-side viewport knowledge needed, and the row count this produces (1/2/3 at current tile
+    // counts for Student/Teacher/Host) is a byproduct of tile count, not a target this code picks. An id
+    // the facet's order does not name is appended to the END of the business flow, never dropped — where
+    // a cell still waiting for its fold (#6267/#6270/#6274) stays reachable until the fold removes it.
+    // The one exception is an id the facet OMITS on purpose (GridOmitsFor): it stays a ring cell, not a
+    // tile. The fixed last row (the consumer lenses) is never part of this flow and never resequenced —
+    // merging it in risks splitting it across two lines depending on remainder math, which would break
+    // "Актуальне is bottom-left for every facet" (*Rows* below). «Pro» stays retired as a ring/grid cell
+    // (PR #6514) — that half of the correction was unrelated to row math and is not reverted here; it
+    // lives in FlowAccountMenu.
     public static IReadOnlyList<IReadOnlyList<string>> GridRowsFor(
         IReadOnlyList<string> ids, IReadOnlyCollection<string> roles)
     {
@@ -579,40 +582,13 @@ public static class FeedGroupPolicy
         var named = order.Business.Concat(order.Last).ToHashSet();
         business.AddRange(ids.Where(id => !named.Contains(id) && !omitted.Contains(id)).Distinct());
 
-        var businessRows = PackBalanced(business, order.BusinessRows);
-        return [.. businessRows.Append((IReadOnlyList<string>)last).Where(row => row.Count > 0)];
-    }
-
-    // Splits `items` (in order) into at most `targetRows` rows of near-equal size — never more rows than
-    // items (a 2-item business set does not force a 3rd, empty row), and never fewer than 1 when items is
-    // non-empty. Remainder items land in the LAST rows, per the bottom-up rule above.
-    private static List<IReadOnlyList<string>> PackBalanced(List<string> items, int targetRows)
-    {
-        if (items.Count == 0 || targetRows <= 0)
-            return [];
-
-        var rows = Math.Min(targetRows, items.Count);
-        var baseSize = items.Count / rows;
-        var remainder = items.Count % rows;
-
-        var result = new List<IReadOnlyList<string>>(rows);
-        var index = 0;
-        for (var r = 0; r < rows; r++)
-        {
-            // The first (rows - remainder) rows get baseSize; the LAST `remainder` rows get one more —
-            // ascending sizes toward the bottom, matching "shortest farthest from the thumb".
-            var size = baseSize + (r >= rows - remainder ? 1 : 0);
-            result.Add(items.GetRange(index, size));
-            index += size;
-        }
-        return result;
+        return [.. new[] { (IReadOnlyList<string>)business, last }.Where(row => row.Count > 0)];
     }
 
     // One facet's grid order: `Business` is every owner-sketch cluster concatenated (member order within
-    // a cluster, and cluster order, both untouched — the rendered ROW BOUNDARY is decided by BusinessRows,
-    // not by cluster membership, #6490); `Last` is the fixed, always-full consumer-lens row that never
-    // merges with it; `BusinessRows` is the target row count the business flow balances across.
-    private readonly record struct GridOrder(string[] Business, string[] Last, int BusinessRows);
+    // a cluster, and cluster order, both untouched — only the rendered ROW BOUNDARY between clusters is
+    // gone, #6490); `Last` is the fixed, always-full consumer-lens row that never merges with it.
+    private readonly record struct GridOrder(string[] Business, string[] Last);
 
     // Host is the owner's sketch verbatim, clusters concatenated: "the studio's day" then "money and
     // goods". «Черга» is gone from the grid entirely — #6268 folds it into «Бронювання» as a sub-view, not
@@ -625,8 +601,7 @@ public static class FeedGroupPolicy
             StudioId, PractitionersId, ClientsId, BookingsId,
             PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId,
         ],
-        Last: [ActualId, FavoritesId, ContentId],
-        BusinessRows: 3);
+        Last: [ActualId, FavoritesId, ContentId]);
 
     // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); #6295 folded
     // «Простори» into «Розклад» as its «Вільні» sub-view, and #6296 merged «Запити»/«Оренда залів» into
@@ -634,16 +609,14 @@ public static class FeedGroupPolicy
     // #6298 finalises them after the remaining Teacher Features land.
     private static readonly GridOrder TeacherGridOrder = new(
         Business: [ScheduleId, BookingsId, LearningPathsId, NewStudentsId, StudioRelationsId, PaymentsId],
-        Last: [ActualId, FavoritesId, ContentId],
-        BusinessRows: 3);
+        Last: [ActualId, FavoritesId, ContentId]);
 
     // #6351 — one sequence in the owner's order. #6368 took «Обране» out of it (below), so the four
     // tiles are one line at every width, «Актуальне» next to the dock. No business cluster: Student was
-    // already the one-row shape #6490 generalises to Host/Teacher (as a fixed 3-row balance instead).
+    // already the one-flat-row shape #6490 generalises to Host/Teacher.
     private static readonly GridOrder StudentGridOrder = new(
         Business: [],
-        Last: [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId],
-        BusinessRows: 0);
+        Last: [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId]);
 
     // Cells a facet's launcher grid leaves out on purpose — they stay ring cells, one swipe from
     // «Актуальне», and GridRowsFor does not append them back as unnamed. #6368 (owner, 2026-09-27): a

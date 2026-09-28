@@ -87,11 +87,12 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   margin:0 auto;
 }
 
-/* #6264 — explicit rows, read top-down; no header, no hairline between rows. #6490 — the business
-   cells split into 3 balanced rows (PackBalanced), not one row per owner-sketch cluster; the fixed
-   last row (consumer lenses) stays separate, always full. A business row longer than --cols still
-   wraps inside itself at narrow widths — the 3-row split is fixed regardless of viewport, independent
-   of how many tiles fit per rendered line. */
+/* #6264 — explicit rows, read top-down; no header, no hairline between rows. #6490/#6518 — the
+   business row is ONE flat, packed flow (every owner-sketch cluster concatenated), not one row per
+   cluster and not a fixed row-count split either (PR #6514's PackBalanced, reverted); only the fixed
+   last row (consumer lenses) stays separate. A row longer than --cols wraps inside itself before the
+   next row starts — this is real column-capacity packing, not an artifact of per-cluster splitting or
+   a fixed row target. */
 .grid .row{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:8px;row-gap:44px;}
 .grid .tile{width:74px;flex:0 0 74px;}
 .tile{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;padding:0;font:inherit;cursor:pointer;color:inherit;text-decoration:none;}
@@ -227,24 +228,22 @@ const LABEL = {
   content:'Сторінки', notifications:'Повідомлення', achievements:'Досягнення', practitioners:'Викладачі', 'studio-relations':'Студії',
   leases:'Оренда', disciplines:'Дисципліни', 'learning-paths':'Навч. плани', enrollments:'Навчання',
 };
-// #6264/#6490 — mirrors FeedGroupPolicy.GridRowsFor (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs): the
-// owner's sketch clusters concatenate into one sequence, then split into `BusinessRows` (3) balanced
-// rows — sizes differ by at most one, the larger remainder LAST (closest to the fixed row and the
-// thumb), per PackBalanced. The fixed last row (consumer lenses) is always its own separate row. None
-// of «Заняття» (→ Студія, #6269), «Черга»
+// #6264/#6490/#6518 — mirrors FeedGroupPolicy.GridRowsFor (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs):
+// the owner's sketch clusters concatenate into ONE flat business row (grouping survives as an
+// ordering key, not a rendering boundary, #6490) — a same-day fixed 3-row split (PR #6514) was tried
+// and reverted (#6518) for stopping short of the grid's actual column capacity. Consumer lenses are
+// last, always their own separate row. None of «Заняття» (→ Студія, #6269), «Черга»
 // (→ Бронювання, #6268) or «Види абонементів» (→ Абонементи, #6267) are cells any more — each is a
 // sub-view of its new parent (component-canon §6a-subview) — so the mockup shows the target and it
 // is also the live state. Nor is «Простори» (→
 // «Вільні» sub-view of «Розклад», Teacher only, #6295). «Запити»/«Оренда залів» merge into «Студії»
-// (#6296) for the same reason. «Pro» (#3183) is gone entirely — moved to FlowAccountMenu, #6490.
+// (#6296) for the same reason. «Pro» (#3183) is gone entirely — moved to FlowAccountMenu, #6490 (kept
+// by #6518).
 const ROWS = {
   student: [['actual','discover','disciplines','enrollments']], // #6368 — no «Обране» (a ring cell only); one line at every width
-  // 6 items / 3 rows = [2,2,2] — this illustrative (non-Pro) set divides evenly.
-  teacher: [['schedule','bookings'], ['learning-paths','new-students'], ['studio-relations','payments'],
+  teacher: [['schedule','bookings','learning-paths','new-students','studio-relations','payments'],
             ['actual','favorites','content']],
-  // 10 items / 3 rows = [3,3,4] — the remainder row is LAST, closest to the fixed row.
-  host:    [['studio','practitioners','clients'], ['bookings','payments','memberships'],
-            ['leases','products','orders','notifications'],
+  host:    [['studio','practitioners','clients','bookings','payments','memberships','leases','products','orders','notifications'],
             ['actual','favorites','content']],
 };
 // No generic filler (Календар/Профіль/Налаштування already live on the dock/account menu —
