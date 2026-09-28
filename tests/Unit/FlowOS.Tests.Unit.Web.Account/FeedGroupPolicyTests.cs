@@ -63,38 +63,43 @@ public sealed class FeedGroupPolicyTests
         Assert.Contains(FeedGroupPolicy.FavoritesId, rows.SelectMany(r => r));
     }
 
-    // #6490 — owner correction: a template row hard-capped at 3-4 ids wasted width at wider column
-    // tiers, and a single flat packed flow (this task's first pass) still wrapped unevenly. The business
-    // portion now splits into a FIXED 3 rows of near-equal size (GridOrder.BusinessRows), sizes
-    // non-decreasing toward the fixed last row — #6472's old ascending-length resequencing is now a
-    // structural guarantee of the size formula, not a separate step.
+    // #6490 / #6518 — owner report: a template row hard-capped at 3-4 ids rendered as its own line
+    // regardless of how many columns the current tier actually offered, wasting width whenever a cluster
+    // was shorter than the tier's column count. PR #6514 tried a FIXED 3-row balanced split instead, but
+    // that stopped filling each row to the grid's actual column capacity (a 6-tile Teacher set became
+    // 3+3, not 4+2) — #6518 reverts to this: the business portion is ONE flat, packed flow instead of one
+    // row per owner-sketch cluster or a fixed row count, so #6472's old ascending-length resequencing
+    // (below) no longer applies — there is only one business row to place ids into, and `.ws-row`'s own
+    // CSS `flex-wrap` does the actual column-capacity packing client-side.
     [Fact]
-    public void GridRowsFor_Teacher_SplitsBusinessCluster_IntoThreeBalancedRows_RankOrderPreserved()
+    public void GridRowsFor_Teacher_PacksAllBusinessClusters_IntoOneFlatRow_RankOrderPreserved()
     {
         string[] roles = [FlowOSRoles.Teacher];
         string[] ids =
         [
             FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
-            FeedGroupPolicy.NewStudentsId,
+            FeedGroupPolicy.PaymentsId,
             FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
         ];
 
         var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
 
-        // 4 business ids / 3 rows = sizes [1,1,2] (remainder last) + the fixed last row = 4 total.
-        Assert.Equal(4, rows.Count);
-        Assert.Equal([FeedGroupPolicy.ScheduleId], rows[0]);
-        Assert.Equal([FeedGroupPolicy.BookingsId], rows[1]);
-        Assert.Equal([FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.NewStudentsId], rows[2]);
-        // The fixed last row (the consumer lenses) never moves and is never part of the business split.
+        Assert.Equal(2, rows.Count);
+        // Both owner-sketch clusters concatenate into one row, in the owner's own order — «Оплати» (the
+        // second cluster's own member) trails «Розклад»/«Бронювання»/«Шляхи» (the first cluster), it does
+        // not float above them the way #6472's old resequencing would have placed a shorter cluster.
+        Assert.Equal(
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            rows[0]);
+        // The fixed last row (the consumer lenses) never moves and is never part of the business flow.
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
     }
 
-    // DoD (#6490): an account missing enough named business ids that fewer than 3 remain packs into
-    // FEWER business rows — never a padded, empty 3rd row — while a fully-populated account still gets
-    // its full 3.
+    // DoD (#6490/#6518): an account missing some named business ids (feature-gated, or nothing to show
+    // yet) packs into a SHORTER business row than a fully-populated account — never a separate extra row,
+    // and never the same length regardless of how much is actually present.
     [Fact]
-    public void GridRowsFor_Teacher_FewerPresentIds_ProducesFewerBusinessRows_NeverPadded()
+    public void GridRowsFor_Teacher_FewerPresentIds_PacksIntoAShorterRow_NotAnExtraRow()
     {
         string[] roles = [FlowOSRoles.Teacher];
         string[] full =
@@ -103,23 +108,20 @@ public sealed class FeedGroupPolicyTests
             FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId,
             FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
         ];
-        // Only 2 business ids present for this account — everything else feature-gated/absent.
-        string[] partial =
-        [
-            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId,
-            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
-        ];
+        // Two business ids feature-gated/absent for this account — everything else present.
+        string[] partial = [.. full.Where(id => id != FeedGroupPolicy.NewStudentsId && id != FeedGroupPolicy.StudioRelationsId)];
 
         var fullRows = FeedGroupPolicy.GridRowsFor(full, roles);
         var partialRows = FeedGroupPolicy.GridRowsFor(partial, roles);
 
-        // Full: 6 business ids / 3 rows = [2,2,2] + fixed last row = 4 total.
-        Assert.Equal(4, fullRows.Count);
-        // Partial: only 2 business ids present — min(3, 2) = 2 rows, never a padded empty 3rd —
-        // + fixed last row = 3 total, fewer than the full case.
-        Assert.Equal(3, partialRows.Count);
-        Assert.Equal([FeedGroupPolicy.ScheduleId], partialRows[0]);
-        Assert.Equal([FeedGroupPolicy.BookingsId], partialRows[1]);
+        Assert.Equal(2, fullRows.Count);
+        Assert.Equal(2, partialRows.Count);
+        Assert.True(partialRows[0].Count < fullRows[0].Count);
+        // Rank order is respected across what remains — the two absent ids simply drop out, nothing else
+        // in the flow moves or gets reordered.
+        Assert.Equal(
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            partialRows[0]);
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], partialRows[^1]);
     }
 
