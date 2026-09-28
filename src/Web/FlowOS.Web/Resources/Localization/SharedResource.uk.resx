@@ -166,6 +166,9 @@
   <data name="Common.ConnectionLost" xml:space="preserve">
     <value>З’єднання втрачено. Оновіть сторінку, щоб продовжити — незбережені зміни на цьому екрані можуть бути втрачені.</value>
   </data>
+  <data name="Common.ResumeFailed" xml:space="preserve">
+    <value>Не вдалося відновити сеанс після згортання вкладки. Оновіть сторінку, щоб продовжити.</value>
+  </data>
   <data name="Common.ReloadPage" xml:space="preserve">
     <value>Оновити сторінку</value>
   </data>

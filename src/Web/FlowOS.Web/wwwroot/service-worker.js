@@ -33,6 +33,7 @@ const SHELL_ASSETS = [
     '/js/theme.js',
     '/js/app.js',
     '/js/circuit-reconnect.js',
+    '/js/circuit-pause-resume.js',
     '/js/sw-register.js',
 ];
 
