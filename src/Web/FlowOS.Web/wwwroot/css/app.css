@@ -1177,7 +1177,8 @@ a {
 }
 
 #components-reconnect-modal .components-reconnect-failed-text,
-#components-reconnect-modal .components-reconnect-rejected-text {
+#components-reconnect-modal .components-reconnect-rejected-text,
+#components-reconnect-modal .components-reconnect-resume-failed-text {
     display: none;
 }
 
@@ -1187,12 +1188,19 @@ a {
 
 #components-reconnect-modal.components-reconnect-show,
 #components-reconnect-modal.components-reconnect-failed,
-#components-reconnect-modal.components-reconnect-rejected {
+#components-reconnect-modal.components-reconnect-rejected,
+#components-reconnect-modal.components-reconnect-resume-failed {
     display: block;
 }
 
+/* Deliberately NOT display:block here (#6475): `components-reconnect-paused` falls through to the
+   base `display:none` above. See App.razor's comment on the modal for why — nobody is there to
+   read a banner while the tab is frozen, and the whole point of pauseCircuit()/resumeCircuit() is
+   that the round trip is silent. */
+
 #components-reconnect-modal.components-reconnect-failed .components-reconnect-show-text,
-#components-reconnect-modal.components-reconnect-rejected .components-reconnect-show-text {
+#components-reconnect-modal.components-reconnect-rejected .components-reconnect-show-text,
+#components-reconnect-modal.components-reconnect-resume-failed .components-reconnect-show-text {
     display: none;
 }
 
@@ -1201,6 +1209,10 @@ a {
 }
 
 #components-reconnect-modal.components-reconnect-rejected .components-reconnect-rejected-text {
+    display: flex;
+}
+
+#components-reconnect-modal.components-reconnect-resume-failed .components-reconnect-resume-failed-text {
     display: flex;
 }
 

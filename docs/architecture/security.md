@@ -46,6 +46,37 @@ Follow-up (the fix itself, out of this investigation's scope — see the task's 
 #6475, since neither of the two candidate mechanisms in the original hypothesis is the actual
 cause and no config-only change is known to address a circuit that never attempts to resume.
 
+#### Mitigation (#6475)
+
+Traced against the actual shipped client (`blazor.web.js`, `Microsoft.AspNetCore.App.Internal.Assets`
+10.0.8 — the app's target framework's runtime build): the SignalR `HubConnection` **does** listen for
+the Page Lifecycle `freeze` event, but its listener only logs a warning
+(`"The page is being frozen, this will likely lead to the connection being closed..."`) — it never
+calls `Blazor.pauseCircuit()` itself. The framework separately ships a first-class, opt-in
+pause/resume circuit mechanism (`Blazor.pauseCircuit()` / `Blazor.resumeCircuit()`, the
+`PauseCircuit`/`ResumeCircuit` hub RPCs, persisted render/application state, and dedicated
+`components-reconnect-paused`/`components-reconnect-resume-failed` states on the reconnect display)
+purpose-built to survive exactly this kind of abrupt, expected disconnect — but nothing wires it to
+the `freeze`/`resume` events automatically. Because that call never happened, the freeze-triggered
+socket death went through the *ordinary* `reconnect()` retry loop (an unplanned-disconnect path)
+instead of the resume-with-persisted-state path, which is what produced the fresh circuit boot #6474
+observed.
+
+**Fix:** `js/circuit-pause-resume.js` wires `document.addEventListener('freeze', ...)` to
+`Blazor.pauseCircuit()` and `document.addEventListener('resume', ...)` to `Blazor.resumeCircuit()`,
+scoped to exactly the Page Lifecycle events #6474 reproduced against — not the broader
+`visibilitychange`, which would pause on every ordinary tab switch. `App.razor`'s reconnect modal
+gained the two states the framework already drives but this app never styled:
+`components-reconnect-paused` (deliberately renders nothing — the tab is frozen, there is no user to
+show a banner to) and `components-reconnect-resume-failed` (the one edge needing a visible prompt:
+the persisted state was gone by the time `resumeCircuit()` ran, e.g. the retention window elapsed
+during a very long freeze — same reload prompt as the pre-existing `rejected` state).
+
+**Not fixed by this change:** client-side field edits made after the last `@bind` round-trip to the
+server but before freeze (normal Blazor Server latency window, unrelated to freezing) are not part of
+the persisted render tree and are not restored by `resumeCircuit()` either — that is a pre-existing,
+general Blazor Server limitation, not something this task's DoD scoped in.
+
 ## Authorization Model
 
 Two orthogonal dimensions — see `authorization-model.md` (TRC-AUTHZ-001) for the full model:
