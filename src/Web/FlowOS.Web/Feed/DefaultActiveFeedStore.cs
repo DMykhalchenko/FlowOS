@@ -416,7 +416,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // with no tenant of their own is exactly who most needs this cell — so there is
                 // deliberately no tenantId guard here.
                 case FeedRole.CollaborationRequests:
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("collaboration-requests", () => _collaborationRequests.GetAsync(actorId, CancellationToken.None))));
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("studio-relations-sent", () => _collaborationRequests.GetAsync(actorId, CancellationToken.None))));
                     break;
                 // Window params unused, for «Оренда»'s reason: a lease carries a SPAN, not an instant, so
                 // there is no axis to bound this cell by. ACTOR-scoped with NO tenant guard (#5953), like
@@ -424,7 +424,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // answer an offer is acting as a person, and a dependent teacher with no tenant is exactly
                 // who most needs to be told the offer exists.
                 case FeedRole.LeasedHalls:
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("leased-halls", () => _leasedHalls.GetAsync(actorId, CancellationToken.None))));
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("studio-relations-leases", () => _leasedHalls.GetAsync(actorId, CancellationToken.None))));
                     break;
                 case FeedRole.NewStudents:
                     // Window params unused — relationship feed is not time-windowed.

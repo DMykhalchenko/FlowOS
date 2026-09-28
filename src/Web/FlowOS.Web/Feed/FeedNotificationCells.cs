@@ -13,10 +13,12 @@ namespace FlowOS.Web.Feed;
 // same answer the bell page acts on — so the badge and the card agree about where a notification belongs.
 public static class FeedNotificationCells
 {
-    // «Оренда залів» is read across every venue that offered the practitioner a hall (actor-scoped), and its
-    // notification is written under the OFFERING studio's tenant, never the reader's. Every other counted
-    // cell lists one studio's rows, so a notification from another tenant does not belong to it.
-    private static readonly HashSet<string> ActorScoped = [FeedGroupPolicy.LeasedHallsId];
+    // «Оренда залів» (a sub-view of «Студії» since #6296) is read across every venue that offered the
+    // practitioner a hall (actor-scoped), and its notification is written under the OFFERING studio's
+    // tenant, never the reader's. Every other counted cell lists one studio's rows, so a notification
+    // from another tenant does not belong to it. The set names the PARENT cell id, since CellOf resolves
+    // through ResolveAlias to the parent before this check runs.
+    private static readonly HashSet<string> ActorScoped = [FeedGroupPolicy.StudioRelationsId];
 
     // The booking trio is placed by its SUBJECT rather than by its card. Its card deep-links by who received
     // it (#4139): the tenant's Host to «Бронювання», the class's linked instructor to /practitioner/schedule.

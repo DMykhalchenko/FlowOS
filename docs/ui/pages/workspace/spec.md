@@ -233,7 +233,7 @@ Teacher rows stay interim until #6298 finalises them after #6293–#6296:
 | Row | Teacher | Student |
 |---|---|---|
 | 1 | Розклад · Бронювання · Навч. плани | — |
-| 2 | Учні · Запити · Оплати · Оренда залів (+ «Досягнення», unnamed — see below) | — |
+| 2 | Учні · Студії · Оплати (+ «Досягнення», unnamed — see below) | — |
 | last | Актуальне · Обране · Сторінки | Актуальне · Досліджуйте · Дисципліни · Навчання (no «Обране», #6368) |
 
 **#6368 — no «Обране» tile for the Student** (owner, 2026-09-27: «одинокая кнопка "избранное" никуда
@@ -472,7 +472,7 @@ so the grid is a second projection of the same destination set, not a competing 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
 |---|---|---|---|---|
 | Student | Актуальне · Досліджуй · Навчання (`StudentRankOrder` less «Обране», which stays a ring cell only, #6368) | **Дисципліни** (`/me/settings?active=disciplines`) | 4 | 1 row (#6368; was 5, wrapping 4 + 1, #6351) |
-| Teacher | `TeacherRankOrder` (11 as of #6295 — includes «Учні»/`NewStudentsId`, restored by #4953; «Простори» left the tile set entirely by #6295 (folded into «Розклад» as a sub-view, 12 → 11); «Досягнення» is Pro-gated, so a non-Pro studio owner sees 10) | — | 11 | 3 |
+| Teacher | `TeacherRankOrder` (10 as of #6296 — includes «Учні»/`NewStudentsId`, restored by #4953; «Простори» left the tile set entirely by #6295 (folded into «Розклад» as a sub-view, 12 → 11); «Запити»/`CollaborationRequestsId` and «Оренда залів»/`LeasedHallsId` merged into one «Студії»/`StudioRelationsId` entry by #6296 (11 → 10); «Досягнення» is Pro-gated, so a non-Pro studio owner sees 9) | — | 10 | 3 |
 | Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
 
 **#6136 — Дослиджуй/Навчання are removed from the Teacher and Host tile sets, owner ruling

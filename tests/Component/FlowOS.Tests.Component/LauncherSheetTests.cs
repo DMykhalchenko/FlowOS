@@ -56,7 +56,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only (studio business): 16 → 12.
         // #6295 folded «Простори» into «Розклад» as a sub-view (§6a-subview): 12 → 11.
-        Assert.Equal(11, hrefs.Count);
+        // #6296 merged «Запити»/«Оренда залів» into one «Студії» tile (§6a-subview): 11 → 10.
+        Assert.Equal(10, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ClientsId}", hrefs);
@@ -65,8 +66,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.OrdersId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.SpacesId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", hrefs);
+        Assert.Contains($"/me/feed?group={FeedGroupPolicy.StudioRelationsId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", hrefs);
         Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
     }
 
@@ -163,11 +165,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6299 made the four studio-business cells Host-only: 16 → 12.
         // #6295 folded «Простори» into «Розклад» as a sub-view: 12 → 11.
-        Assert.Equal(11, rows.Sum(r => r.Length));
+        // #6296 merged «Запити»/«Оренда залів» into one «Студії» tile: 11 → 10.
+        Assert.Equal(10, rows.Sum(r => r.Length));
         // «Досягнення» is named by no Teacher row, so GridRowsFor appends it here, never drops it (#6274).
         Assert.Equal(
-            [FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.CollaborationRequestsId, FeedGroupPolicy.PaymentsId,
-             FeedGroupPolicy.LeasedHallsId, FeedGroupPolicy.AchievementsId],
+            [FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId,
+             FeedGroupPolicy.AchievementsId],
             rows[1]);
     }
 
@@ -316,14 +319,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         await cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher));
 
         // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only, then #6295 folded «Простори»
-        // into «Розклад» as a sub-view: Teacher has 11.
-        cut.WaitForAssertion(() => Assert.Equal(11, TileHrefs(cut).Count), Liveness);
+        // into «Розклад» as a sub-view, then #6296 merged «Запити»/«Оренда залів» into «Студії»:
+        // Teacher has 10.
+        cut.WaitForAssertion(() => Assert.Equal(10, TileHrefs(cut).Count), Liveness);
         Assert.Equal(2, gated.CallCount);
 
         // The stale first run's read finally resolves with the Student cells — discarded.
         await cut.InvokeAsync(gated.ReleaseFirst);
 
-        Assert.Equal(11, TileHrefs(cut).Count);
+        Assert.Equal(10, TileHrefs(cut).Count);
         Assert.DoesNotContain("/me/settings?active=disciplines", TileHrefs(cut));
     }
 

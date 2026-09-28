@@ -76,6 +76,32 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.Single(set!.Cards);
     }
 
+    // #6296 — «Запити» and «Оренда залів» fold into «Студії». Both sub-views' bound FeedGroup carries the
+    // PARENT's id (StudioRelationsId), never their own former id — the same shape the «Вільні»/ScheduleId
+    // arm above already established for #6295's fold — so both role arms must key on the parent id, not
+    // the (now retired) CollaborationRequestsId/LeasedHallsId consts.
+    [Theory]
+    [InlineData(FeedRole.CollaborationRequests)]
+    [InlineData(FeedRole.LeasedHalls)]
+    public void StudioRelationsSubView_Empty_OffersFindSpace(FeedRole role)
+    {
+        var set = _provider.GetAssist(role, FeedGroupPolicy.StudioRelationsId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        var card = Assert.Single(set!.Cards);
+        Assert.Equal("/practitioner/find-space", card.NavigateTo);
+    }
+
+    // The retired ids must no longer resolve anything — a group id is never both the parent's and a
+    // former sub-view's own, or this arm and the merged one above would silently double-match.
+    [Theory]
+    [InlineData(FeedRole.CollaborationRequests, FeedGroupPolicy.CollaborationRequestsId)]
+    [InlineData(FeedRole.LeasedHalls, FeedGroupPolicy.LeasedHallsId)]
+    public void RetiredSubViewId_NoLongerResolvesAssist(FeedRole role, string retiredGroupId)
+    {
+        Assert.Null(_provider.GetAssist(role, retiredGroupId, FeedAssistContext.Empty));
+    }
+
     [Theory]
     [InlineData(FeedRole.Student, FeedGroupPolicy.ActualId)]
     [InlineData(FeedRole.Teacher, FeedGroupPolicy.ScheduleId)]

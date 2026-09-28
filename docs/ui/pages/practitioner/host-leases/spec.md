@@ -12,7 +12,7 @@
 
 ## FOLDED (#5953) — the list is a feed cell, the route is a redirect
 
-`/practitioner/host-leases` → `/me/feed?group=leased-halls`, `replace: true` (the `ProductListPage` shape). The **propose form** at `/practitioner/host-leases/new` is untouched: a create/edit surface is a form and is not folded (page-canon §6).
+`/practitioner/host-leases` → `/me/feed?group=studio-relations&view=leases`, `replace: true` (the `ProductListPage` shape). **Since #6296**, «Оренда залів» is a sub-view of the merged «Студії» cell, so this redirect names that surface directly rather than bouncing through the retired `?group=leased-halls` alias (which still resolves permanently to the same place, §6a-subview). The **propose form** at `/practitioner/host-leases/new` is untouched: a create/edit surface is a form and is not folded (page-canon §6).
 
 **The argument this file used to make against folding was wrong, and it is recorded rather than deleted.** It read: *"the fold rule is per-tenant operational work; a practitioner's grants across venues have no single tenant to fold into."* «Запити» (#5655) then shipped an **actor-scoped, cross-tenant** feed cell with no tenant guard at all, which is the counterexample — the ring binds cells per ACTOR and only some of them narrow to a tenant, so "no single tenant" was never the obstacle it was taken for. What made the fold necessary rather than merely possible is #5953's own defect: the grantee needed a cell and a badge anyway, and leaving this page beside it would have left **two competing places to answer one offer** — the failure «Оплати» was consolidated to prevent (#3478).
 

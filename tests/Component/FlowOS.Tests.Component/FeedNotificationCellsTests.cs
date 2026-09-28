@@ -103,17 +103,19 @@ public sealed class FeedNotificationCellsTests
         Assert.Empty(FeedNotificationCells.Counts([FeedGroupPolicy.PaymentsId], unread, tenantId: null));
     }
 
-    // «Оренда залів» is the practitioner's across every venue, and the offer is written under the OFFERING
-    // studio's tenant — so it counts whatever tenant the reader stands in, including none.
+    // «Оренда залів» (a sub-view of «Студії» since #6296) is the practitioner's across every venue, and the
+    // offer is written under the OFFERING studio's tenant — so it counts whatever tenant the reader stands
+    // in, including none. The badge rolls up onto the PARENT cell id.
     [Fact]
     public void LeasedHalls_CountsAcrossVenues_EvenWithNoTenant()
     {
         IReadOnlyList<UnreadNotificationRef> unread =
         [
-            N("lease.proposed", Guid.NewGuid().ToString(), OtherStudio, $"/me/feed?group={FeedGroupPolicy.LeasedHallsId}"),
+            N("lease.proposed", Guid.NewGuid().ToString(), OtherStudio,
+                $"/me/feed?group={FeedGroupPolicy.StudioRelationsId}&view={FeedGroupPolicy.ViewLeases}"),
         ];
 
-        Assert.Equal(1, FeedNotificationCells.Counts([FeedGroupPolicy.LeasedHallsId], unread, tenantId: null)[FeedGroupPolicy.LeasedHallsId]);
+        Assert.Equal(1, FeedNotificationCells.Counts([FeedGroupPolicy.StudioRelationsId], unread, tenantId: null)[FeedGroupPolicy.StudioRelationsId]);
     }
 
     [Fact]

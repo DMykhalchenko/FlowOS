@@ -1163,7 +1163,10 @@
                    No create trigger, unlike «Оренда»: proposing a lease is the LANDLORD's act, and a
                    practitioner may not self-grant (DEC-032). So an empty cell falls through to the §6a
                    assist barrel — the card there is the path to a studio, which is what a lease needs
-                   first, and the ASSIST PROVIDER owns that destination (#1782: this page names none). *@
+                   first, and the ASSIST PROVIDER owns that destination (#1782: this page names none).
+                   #6296 — this role is now one of two sub-views under the merged «Студії»
+                   (`StudioRelationsId`) cell rather than its own ring cell; the render branch is
+                   unchanged because dispatch here is by `FeedRole`, not by group id. *@
                 <div class="fd-ct">
                     @if (Visible.Count == 0)
                     {
@@ -1175,7 +1178,7 @@
                     }
                     else
                     {
-                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupLeasedHalls"]" @ref="_drum">
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.ViewStudioRelationsLeases"]" @ref="_drum">
                             @* No day markers: the rows carry no time to separate by (HasTime is false). *@
                             @foreach (var item in Visible.OfType<LeasedHallFeedItem>())
                             {
@@ -1198,7 +1201,12 @@
                    dock key is «Скасувати пропозицію». «Прийняти»/«Відхилити» are NOT offered — only the
                    studio answers a request (DEC-129).
                    No create trigger: sending a request needs a studio you have looked at, which is the
-                   find-space SEARCH surface — the cell's §6a assist card is the path to it. *@
+                   find-space SEARCH surface — the cell's §6a assist card is the path to it.
+                   #6296 — this role is now the second sub-view of the merged «Студії»
+                   (`StudioRelationsId`) cell, a same-job (not same-subject) split — see
+                   component-canon.md §6a-subview. Incoming, not-yet-answered studio invitations
+                   (#2325, `/practitioner/collaborations`) stay OUT of this cell by explicit ruling
+                   (docs/ui/pages/me/feed/spec.md → open questions). *@
                 @* An EMPTY «Запити» never reaches here: the cell is deliberately absent from the
                    assist-barrel exclusion list above, so a practitioner with nothing in flight — the
                    normal state — gets the §6a card for the find-space surface, which the ASSIST
@@ -1218,7 +1226,7 @@
                     }
                     else
                     {
-                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupCollaborationRequests"]" @ref="_drum">
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.ViewStudioRelationsSent"]" @ref="_drum">
                             @* No day markers: the rows carry no time to separate by (HasTime is false). *@
                             @foreach (var item in Visible.OfType<CollaborationRequestFeedItem>())
                             {
