@@ -121,7 +121,7 @@ public sealed class SpaceDetailTests : FlowOSTestContext
         public TenantId? LastTenantId { get; private set; }
 
         public Task<IReadOnlyList<PractitionerCalendarDayDto>> GetCalendarAsync(
-            IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            PlatformActorId actorId, IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PractitionerCalendarDayDto>>([]);
 
         public Task<IReadOnlyList<ScheduleSlotDto>> GetUnclaimedOpenSlotsAsync(

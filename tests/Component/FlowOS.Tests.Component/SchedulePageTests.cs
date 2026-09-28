@@ -218,7 +218,7 @@ public sealed class SchedulePageTests : FlowOSTestContext
         public int CalendarCalls { get; private set; }
 
         public Task<IReadOnlyList<PractitionerCalendarDayDto>> GetCalendarAsync(
-            IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            PlatformActorId actorId, IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         {
             CalendarCalls++;
             return Task.FromResult(days);

@@ -3,7 +3,9 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Commands;
@@ -16,6 +18,7 @@ namespace FlowOS.Web.Scheduling;
 public interface IPractitionerScheduleClient
 {
     Task<IReadOnlyList<PractitionerCalendarDayDto>> GetCalendarAsync(
+        PlatformActorId actorId,
         IReadOnlyList<TenantId> tenantIds,
         DateTimeOffset from,
         DateTimeOffset to,
@@ -47,6 +50,7 @@ public sealed class PractitionerScheduleClient : IPractitionerScheduleClient
     }
 
     public async Task<IReadOnlyList<PractitionerCalendarDayDto>> GetCalendarAsync(
+        PlatformActorId actorId,
         IReadOnlyList<TenantId> tenantIds,
         DateTimeOffset from,
         DateTimeOffset to,
@@ -56,6 +60,38 @@ public sealed class PractitionerScheduleClient : IPractitionerScheduleClient
         var handler = scope.ServiceProvider.GetRequiredService<GetPractitionerCalendarHandler>();
         var days = await handler.HandleAsync(new GetPractitionerCalendarQuery(tenantIds, from, to), cancellationToken).ConfigureAwait(false);
 
+        var allSlotIds = days.SelectMany(d => d.Slots).Select(s => new SlotId(s.Id)).ToList();
+        if (allSlotIds.Count == 0)
+            return days;
+
+        var bookings = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+
+        // #6473 — this page deliberately shows every colleague's session at a collaborating studio
+        // (ratified #2329, "regardless of who teaches it"), but a session where THIS actor is themselves
+        // the booked participant is their student facet's business, not the teacher facet's coordination
+        // view — showing it here is the role/facet leak the bug reports. Excluded by cross-referencing
+        // the slot's own bookings, since Scheduling has no reference to Booking (same composition-at-the-
+        // Web-layer pattern as the booked-count enrichment below).
+        var allBookings = await bookings.GetBySlotIdsAsync(allSlotIds, cancellationToken).ConfigureAwait(false);
+        var myClientIds = (await scope.ServiceProvider.GetRequiredService<IClientRepository>()
+                .GetByLinkedActorAcrossTenantsAsync(actorId, cancellationToken)
+                .ConfigureAwait(false))
+            .Select(c => c.Id.Value)
+            .ToHashSet();
+
+        var myOwnBookedSlotIds = allBookings
+            .Where(b => b.Status != BookingStatus.Cancelled)
+            .Where(b => b.Subject.Kind == BookingSubjectKind.PlatformActor
+                ? b.Subject.AsPlatformActorId() == actorId
+                : myClientIds.Contains(b.Subject.AsClientId().Value))
+            .Select(b => b.SlotId)
+            .ToHashSet();
+
+        days = days
+            .Select(d => d with { Slots = d.Slots.Where(s => !myOwnBookedSlotIds.Contains(new SlotId(s.Id))).ToList() })
+            .Where(d => d.Slots.Count > 0)
+            .ToList();
+
         // Booked-count enrichment — Scheduling has no reference to Booking, so this composes here, same
         // pattern as DefaultActiveFeedStore's feed enrichment (#3191). Reported live (#5018): the host
         // calendar kept showing full availability after a real booking, because this field was never
@@ -64,7 +100,6 @@ public sealed class PractitionerScheduleClient : IPractitionerScheduleClient
         if (slotIds.Count == 0)
             return days;
 
-        var bookings = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
         var counts = await bookings.CountConfirmedForSlotsAsync(slotIds, cancellationToken).ConfigureAwait(false);
 
         return days
