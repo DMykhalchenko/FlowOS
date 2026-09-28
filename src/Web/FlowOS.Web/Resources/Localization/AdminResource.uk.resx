@@ -1369,6 +1369,12 @@
   <data name="Checkout.Pay" xml:space="preserve">
     <value>Оплатити</value>
   </data>
+  <data name="Checkout.ShowToClient" xml:space="preserve">
+    <value>Показати клієнту</value>
+  </data>
+  <data name="Checkout.PresentationCaption" xml:space="preserve">
+    <value>Скануйте камерою телефону, щоб оплатити</value>
+  </data>
   <data name="Checkout.Data" xml:space="preserve">
     <value>Дані</value>
   </data>

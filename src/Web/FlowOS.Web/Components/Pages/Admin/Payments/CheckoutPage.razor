@@ -145,6 +145,18 @@
                                Pro-gated rail (owner ruling 2026-09-26) — a scanned PageUrl is the same hosted
                                checkout as a clicked one. *@
                             <FlowQrCode Code="_checkoutQr" AriaLabel="@Localizer["Checkout.QrAria"]" Caption="@Localizer["Checkout.QrCaption"]" />
+                            @* #6455 — component-canon §4c: opens the full-screen FlowPresentationOverlay so the
+                               operator can hand their own device across the counter. Monobank only — LiqPay has
+                               no address to present (see the spec's own "Client-facing full-screen presentation"
+                               paragraph). *@
+                            <button type="button" class="co-show-client-btn" @onclick="ShowToClientAsync">
+                                <FlowIcon Name="visibility" Size="16" />
+                                @Localizer["Checkout.ShowToClient"]
+                            </button>
+                            <FlowPresentationOverlay @ref="_presentationOverlay">
+                                <div class="co-presentation-amount">@_amountText</div>
+                                <FlowQrCode Code="_checkoutQr" AriaLabel="@Localizer["Checkout.QrAria"]" Caption="@Localizer["Checkout.PresentationCaption"]" />
+                            </FlowPresentationOverlay>
                         }
                     }
                     else
@@ -205,6 +217,7 @@
     private OnlineCheckoutResult? _checkoutResult;
     private QrCodeSvg? _checkoutQr;
     private TenantId? _tenantId;
+    private FlowPresentationOverlay? _presentationOverlay;
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -271,6 +284,8 @@
                     Enum.TryParse<PaymentProvider>(c.Provider, out var provider) &&
                     provider.IsOnline());
     }
+
+    private Task ShowToClientAsync() => _presentationOverlay?.OpenAsync() ?? Task.CompletedTask;
 
     private void OnClassSelected(CheckoutableOccurrenceDto? occurrence)
     {

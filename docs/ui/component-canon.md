@@ -259,6 +259,33 @@ here.
 context already stated by the surrounding assist card's own message, not a standalone
 action, so it carries no separate hint of its own (`FeedAssistLink.cs`'s own doc comment).
 
+## 4c. Client-facing presentation overlay (`FlowPresentationOverlay`, #6455)
+
+A **third dialog kind**, distinct from both §4's confirmation dialogs and §6b's drill-in sheets — first
+identified as a canon gap by #6455 (no existing pattern covered it). It exists for exactly one job: putting
+a generated code or address on screen for the **payer**, not the operator, when the operator hands their own
+device across a desk or counter. Today's one caller is `/admin/payments/checkout`'s monobank result — see
+`pages/admin/payments/checkout/spec.md` → *Behaviour* for the call site.
+
+- **Not a confirmation** (§4's own rule: "confirmation dialogs are allowed for destructive or irreversible
+  actions only") — nothing here is being confirmed, and no action is taken on dismissal.
+- **Not a drill-in** (§6b) — the operator did not navigate INTO this content, they are showing existing
+  content TO someone else. So its exit key is **«Закрити» (`close` glyph)**, never «Назад» — §6b's own
+  distinction: "`close` is reserved for a dialog/overlay you dismiss, not something you drilled into."
+- **Full-viewport, not a bottom sheet or a centred card** — the content it shows (a QR code) must be legible
+  at arm's length across a counter, competing with nothing: no admin nav, no page chrome, no secondary text
+  beyond what identifies the transaction (amount). Same native `<dialog>` + `showModal()` mechanism as every
+  other FlowOS dialog (`window.flowosDialog`, #4529) — full-bleed sizing is the ONLY thing that
+  distinguishes it from `OptionPicker`'s own `.op-sheet` chrome, not a new dismiss/focus-trap mechanism.
+- **Reached from a `FlowIcon="visibility"` trigger beside the content it will present** (proximity — the
+  trigger sits next to the on-screen plate it enlarges, not on a separate control elsewhere on the page).
+- **Preserves whatever the presented content's own theme rule is.** A QR plate that is deliberately
+  dark-on-light in both themes (§ the checkout spec's own QR paragraph) stays that way inside the overlay —
+  the overlay's own chrome (background, close key) follows the app theme; the content it wraps does not
+  inherit that decision from the overlay.
+- **One-action dismissal**: the close key, Escape, or tapping the backdrop — all native `<dialog>` behaviour,
+  no bespoke JS. There is nothing to confirm or discard on the way out.
+
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
 
 - Month grid of **rounded day cells separated by a gap** (not a hairline table grid). The **day number is fixed at the top of every cell** — an identical baseline across the row, so numbers never shift when event counts differ. Below it, **type-spines stack vertically** (one coloured line per event type — teacher: заняття `--take` · оплати `--el` · нові учні `--ai`; student: booked-record spines), **up to 5**; any remainder shows as a small **`+N`** count. **Today = take number; the active date is lifted by tone** (a raised tonal plane — `--paper-2`/`--sel`), never a border or shadow. Mobile calendar fills the full screen height.
