@@ -1369,6 +1369,12 @@
   <data name="Checkout.Pay" xml:space="preserve">
     <value>Pay</value>
   </data>
+  <data name="Checkout.ShowToClient" xml:space="preserve">
+    <value>Show to client</value>
+  </data>
+  <data name="Checkout.PresentationCaption" xml:space="preserve">
+    <value>Scan with your phone camera to pay</value>
+  </data>
   <data name="Checkout.Data" xml:space="preserve">
     <value>Data</value>
   </data>
