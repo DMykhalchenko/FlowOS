@@ -17,6 +17,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 
 _HOOK = pathlib.Path(__file__).with_name("flowos-first-guard.py")
 _spec = importlib.util.spec_from_file_location("flowos_first_guard", _HOOK)
@@ -233,6 +234,47 @@ def _run_subprocess(command):
     return proc.returncode
 
 
+def _run_in(cwd, command):
+    """Drive the real hook with a chosen cwd, returning (exit_code, stdout)."""
+    payload = json.dumps({"tool_input": {"command": command}})
+    proc = subprocess.run(
+        [sys.executable, str(_HOOK)],
+        input=payload,
+        capture_output=True,
+        text=True,
+        cwd=str(cwd),
+    )
+    return proc.returncode, proc.stdout
+
+
+def _git_repo(tmp_path, ahead_on_main=0):
+    """Build a throwaway repo: `main` at a base commit, `task/x` branched off it, then
+    `main` advanced by `ahead_on_main` further commits while `task/x` stays put and checked
+    out. No `origin` remote, so `_behind_main_count` falls back to the local `main` ref —
+    the host-with-no-fetch-yet case its own docstring names.
+    """
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    run = lambda *a: subprocess.run(
+        ["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True
+    )
+    run("init", "-q", "-b", "main")
+    run("config", "user.email", "test@example.com")
+    run("config", "user.name", "Test")
+    (tmp_path / "f.txt").write_text("0")
+    run("add", "f.txt")
+    run("commit", "-q", "-m", "base")
+    run("switch", "-q", "-c", "task/x")
+    (tmp_path / "f.txt").write_text("task")
+    run("commit", "-aq", "-m", "on task branch")
+    if ahead_on_main:
+        run("switch", "-q", "main")
+        for i in range(ahead_on_main):
+            (tmp_path / "f.txt").write_text(f"main-{i}")
+            run("commit", "-aq", "-m", f"on main {i}")
+        run("switch", "-q", "task/x")
+    return tmp_path
+
+
 def run():
     failures = []
     for command, expected in CASES:
@@ -323,7 +365,74 @@ def run():
         if proc.returncode != 0:
             failures.append((bad, "exit 0 (fail-open)", f"exit {proc.returncode}"))
 
-    total = len(CASES) + len(sub_cases) + 4
+    # Non-blocking stale-base reminder — real temp repos, real git, exercised through main().
+    print("\n  -- stale-base reminder (real git repos) --")
+    stale_cases = []
+    with tempfile.TemporaryDirectory() as tmp:
+        behind = _git_repo(pathlib.Path(tmp) / "behind", ahead_on_main=2)
+        code, out = _run_in(behind, "flowos issue finish 42")
+        stale_cases.append(
+            (
+                "flowos issue finish (2 behind) → exit 0, reminder present",
+                code == 0
+                and '"permissionDecision": "allow"' in out
+                and "2 commit(s) behind main" in out,
+            )
+        )
+        code, out = _run_in(behind, "flowos pr open")
+        stale_cases.append(
+            (
+                "flowos pr open (2 behind) → exit 0, reminder present",
+                code == 0 and "2 commit(s) behind main" in out,
+            )
+        )
+        code, out = _run_in(
+            behind, "gh pr create --repo DMykhalchenko/flowos-ops --fill"
+        )
+        stale_cases.append(
+            (
+                "gh pr create --repo …/flowos-ops (2 behind) → reminder still applies",
+                code == 0 and "2 commit(s) behind main" in out,
+            )
+        )
+        code, out = _run_in(behind, "git status")
+        stale_cases.append(
+            (
+                "git status (not a PR-creation command) → silent",
+                code == 0 and out == "",
+            ),
+        )
+        code, out = _run_in(behind, "FLOWOS_GUARD_OFF=1 flowos issue finish 42")
+        stale_cases.append(
+            (
+                "override prefix still resolves the real command → reminder still fires",
+                code == 0 and "2 commit(s) behind main" in out,
+            )
+        )
+
+        uptodate = _git_repo(pathlib.Path(tmp) / "uptodate", ahead_on_main=0)
+        code, out = _run_in(uptodate, "flowos issue finish 42")
+        stale_cases.append(
+            ("flowos issue finish (up to date) → silent", code == 0 and out == ""),
+        )
+
+        # gh pr create for a non-flowos-ops repo is BLOCKED by rule 2 before the reminder is
+        # ever reached — the two must not both fire.
+        code, out = _run_in(behind, "gh pr create --title x")
+        stale_cases.append(
+            (
+                "gh pr create (non-ops) → blocked by rule 2, no reminder JSON",
+                code == 2 and out == "",
+            )
+        )
+
+    for label, ok in stale_cases:
+        mark = "✓" if ok else "✗"
+        print(f"  {mark} {label}")
+        if not ok:
+            failures.append((label, "pass", "fail"))
+
+    total = len(CASES) + len(sub_cases) + 4 + len(stale_cases)
     print(f"\n{total - len(failures)}/{total} passed")
     if failures:
         for command, expected, actual in failures:

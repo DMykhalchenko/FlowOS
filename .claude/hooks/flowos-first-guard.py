@@ -39,11 +39,18 @@ failed open behind the most ordinary shape there is (write a long body to a file
 the command). Stripping the body without splitting on newlines would still hide the `gh`;
 splitting on newlines without stripping the body would falsely block a body that merely
 QUOTES a guarded command — a PR body describing this very rule. Both are needed.
+
+One check does not fit the block-and-override shape above: opening a PR (`flowos issue
+finish`, `flowos pr open`, or an exempted `gh pr create`) from a branch measurably behind
+`origin/main` is not a process violation, so it is not blocked — it is surfaced as a
+non-blocking `additionalContext` reminder (`_stale_base_reminder`) and the tool call still
+proceeds. See that function's docstring for why it deliberately does not go through check().
 """
 
 import json
 import re
 import shlex
+import subprocess
 import sys
 
 _ENV_ASSIGN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
@@ -273,12 +280,19 @@ def _is_bare_pr_review(name, rest, has_gh_token_prefix):
     return name == "gh" and rest[:2] == ["pr", "review"] and not has_gh_token_prefix
 
 
-def check(argv):
-    """Return a guidance message if argv is a process violation, else None."""
-    if not argv:
-        return None
+def _resolve(argv):
+    """Resolve argv past leading env-assignments and wrapper words.
 
-    # Resolve the real command past leading env-assignments and wrapper words.
+    Returns (name, rest, override, has_gh_token_prefix), or (None, None, False, False) for
+    an argv that resolves to nothing (e.g. only env-assignments). Shared by check() and
+    _stale_base_reminder() so both see the same command past a `FLOWOS_GUARD_OFF=1 …` or
+    `sudo …` prefix — before this was factored out, `_stale_base_reminder` looked at the raw
+    argv and silently missed a prefixed `flowos issue finish`, which is misleading in the
+    other direction from a guard rule: not a bypass (the reminder isn't a violation to bypass),
+    just a reminder that quietly didn't fire when it should have.
+    """
+    if not argv:
+        return None, None, False, False
     override = False
     has_gh_token_prefix = False
     i = 0
@@ -297,9 +311,15 @@ def check(argv):
         break
     argv = argv[i:]
     if not argv:
-        return None
+        return None, None, override, has_gh_token_prefix
+    return argv[0], argv[1:], override, has_gh_token_prefix
 
-    name, rest = argv[0], argv[1:]
+
+def check(argv):
+    """Return a guidance message if argv is a process violation, else None."""
+    name, rest, override, has_gh_token_prefix = _resolve(argv)
+    if name is None:
+        return None
 
     # 1. --no-verify — absolute, not overridable.
     if name == "git" and "--no-verify" in rest:
@@ -348,6 +368,94 @@ def check(argv):
         return GH_PR_EDIT_TITLE
 
     return None
+
+
+PR_STALE_BASE_REMIND = """👉 This branch is {n} commit(s) behind main — pull main in before opening the PR:
+  git fetch origin main && git merge origin/main   (or rebase, if you prefer linear history)
+
+AGENTS.md → Implementation Lifecycle already says this for the OTHER end of a branch's life
+("git switch main && git pull --ff-only BEFORE issue start, every time") — the same reason
+applies again here, before handing the branch off as a PR: main has moved since this branch
+was cut, and a PR opened against a stale base can pass CI and review on a diff that never
+accounted for it, then turn CONFLICTING or get flagged `pr.behind_base` only after the fact
+(FlowOS#3541).
+
+This is a reminder, not a block — the PR will still be created."""
+
+
+def _is_pr_creation(name, rest):
+    """`flowos issue finish <N>`, `flowos pr open`, or `gh pr create` (any repo).
+
+    All three actually open a PR, so the stale-base reminder below applies to each — including
+    a flowos-ops `gh pr create --repo …/flowos-ops`, which the create-redirect rule (2) above
+    exempts from the "use flowos instead" message but which is still, itself, opening a PR.
+    """
+    if name == "flowos":
+        return rest[:2] == ["issue", "finish"] or rest[:2] == ["pr", "open"]
+    if name == "gh":
+        return rest[:2] == ["pr", "create"]
+    return False
+
+
+def _git(args):
+    """Run `git <args>` and return stripped stdout, or None on any failure.
+
+    Fail-open by construction (AGENTS.md → Evidence: "unknown is not a claim") — a guard that
+    cannot measure the branch state (no git, not a repo, no network-fetched `origin/main`,
+    detached HEAD) must stay silent, not guess. A 3s timeout keeps a hung `git` from adding
+    latency to every PR-creation command this fires on.
+    """
+    try:
+        result = subprocess.run(
+            ["git", *args], capture_output=True, text=True, timeout=3
+        )
+    except Exception:
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip()
+
+
+def _behind_main_count():
+    """How many commits `origin/main` (falling back to a local `main`) has that HEAD lacks.
+
+    None means "could not measure" (no git, detached HEAD, HEAD already on main, no `main`
+    ref at all) — never treated as "0 behind". Prefers `origin/main` since that is what the
+    merge gate actually compares against; falls back to a local `main` for a host that has
+    not fetched yet, on the theory that a stale local `main` still ancestors true main and so
+    undercounts rather than false-alarms.
+    """
+    branch = _git(["rev-parse", "--abbrev-ref", "HEAD"])
+    if not branch or branch in ("main", "HEAD"):
+        return None
+    for ref in ("origin/main", "main"):
+        if _git(["rev-parse", "--verify", "--quiet", ref]) is None:
+            continue
+        count = _git(["rev-list", "--count", f"HEAD..{ref}"])
+        if count is not None and count.isdigit():
+            return int(count)
+        return None
+    return None
+
+
+def _stale_base_reminder(subcmds):
+    """Non-blocking reminder for opening a PR from a branch measurably behind main.
+
+    Unlike every rule in check(), this is advisory, not a process violation, so it does not
+    go through check()'s block-and-override channel — it surfaces context and lets the tool
+    call proceed (git-add-guard's `permissionDecision: allow` + this hook's own docstring
+    philosophy: a guard that over-blocks gets switched off, costing every rule in the file).
+    """
+    resolved = [_resolve(argv) for argv in subcmds]
+    if not any(
+        name is not None and _is_pr_creation(name, rest)
+        for name, rest, _override, _token in resolved
+    ):
+        return None
+    behind = _behind_main_count()
+    if not behind:
+        return None
+    return PR_STALE_BASE_REMIND.format(n=behind)
 
 
 def _mask_command_substitutions(command):
@@ -572,6 +680,20 @@ def main():
         if message:
             sys.stderr.write(message.strip() + "\n")
             return 2
+
+    reminder = _stale_base_reminder(subcmds)
+    if reminder:
+        sys.stdout.write(
+            json.dumps(
+                {
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "allow",
+                        "additionalContext": reminder,
+                    }
+                }
+            )
+        )
     return 0
 
 
