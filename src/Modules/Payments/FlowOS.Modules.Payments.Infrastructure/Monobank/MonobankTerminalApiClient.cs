@@ -17,7 +17,9 @@ namespace FlowOS.Modules.Payments.Infrastructure.Monobank;
 public sealed class MonobankTerminalApiClient : IMonobankTerminalApiClient
 {
     private const string StatusUrl = "https://api.monobank.ua/api/merchant/t2p/terminal/payment/external/status";
+    private const string ListUrl = "https://api.monobank.ua/api/merchant/t2p/terminal/list";
     private static readonly TimeSpan StatusQueryTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan ListQueryTimeout = TimeSpan.FromSeconds(10);
 
     private readonly HttpClient _http;
     private readonly MonobankTerminalStatusThrottle _throttle;
@@ -72,6 +74,82 @@ public sealed class MonobankTerminalApiClient : IMonobankTerminalApiClient
             return Parse(raw);
         }
     }
+
+    /// <summary>
+    /// #6427/DEC-151 — <c>terminal/list</c> (monobank acquiring API `TerminalListResponse`, schema read
+    /// 2026-09-28): 200 carries <c>{"list":[{"code","name","terminal"}]}</c>, 403 <c>FORBIDDEN</c> means the
+    /// token itself is invalid — the one failure Connect/Rotate must refuse on, not retry. Every other
+    /// response (400/404/405/429/500, a transport error, a timeout, an unreadable body) is Unavailable:
+    /// inconclusive, so the caller lets the studio try again rather than treating the token as rejected.
+    /// </summary>
+    public async Task<MonobankTerminalListResult> ListTerminalsAsync(string merchantToken, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, ListUrl);
+        request.Headers.Add("X-Token", merchantToken);
+
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(ListQueryTimeout);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.SendAsync(request, deadline.Token).ConfigureAwait(false);
+        }
+        catch (HttpRequestException)
+        {
+            return MonobankTerminalListResult.Unavailable;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return MonobankTerminalListResult.Unavailable;
+        }
+
+        using (response)
+        {
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+                return MonobankTerminalListResult.Rejected;
+
+            if (!response.IsSuccessStatusCode)
+                return MonobankTerminalListResult.Unavailable;
+
+            var raw = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            var terminals = ParseTerminalList(raw);
+            return terminals is null ? MonobankTerminalListResult.Unavailable : MonobankTerminalListResult.Ok(terminals);
+        }
+    }
+
+    internal static IReadOnlyList<MonobankTerminalListItem>? ParseTerminalList(string raw)
+    {
+        TerminalListResponse? body;
+        try
+        {
+            body = JsonSerializer.Deserialize<TerminalListResponse>(raw);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        if (body is null)
+            return null;
+
+        // «якщо терміналів у клієнта немає, список може бути пустим, відсутнім або null» — all three
+        // shapes are a legitimate zero, not a parse failure.
+        if (body.List is null)
+            return [];
+
+        return body.List
+            .Where(t => !string.IsNullOrWhiteSpace(t.Terminal))
+            .Select(t => new MonobankTerminalListItem(t.Terminal!.Trim(), Blank(t.Name) ?? string.Empty))
+            .ToList();
+    }
+
+    private sealed record TerminalListResponse([property: JsonPropertyName("list")] IReadOnlyList<TerminalListEntry>? List);
+
+    private sealed record TerminalListEntry(
+        [property: JsonPropertyName("code")] string? Code,
+        [property: JsonPropertyName("name")] string? Name,
+        [property: JsonPropertyName("terminal")] string? Terminal);
 
     internal static MonobankTerminalStatusAnswer? Parse(string raw)
     {

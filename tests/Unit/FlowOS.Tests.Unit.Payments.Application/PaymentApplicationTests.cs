@@ -4180,6 +4180,9 @@ file sealed class ScriptedTerminalStatus(MonobankTerminalStatusAnswer? answer = 
         Calls.Add((externalPaymentId, merchantToken));
         return Task.FromResult(answer);
     }
+
+    public Task<MonobankTerminalListResult> ListTerminalsAsync(string merchantToken, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
 }
 
 // #6409 — one answer for one payment id, another for every other.
@@ -4187,6 +4190,9 @@ file sealed class PerPaymentTerminalStatus(string externalPaymentId, MonobankTer
 {
     public Task<MonobankTerminalStatusAnswer?> GetPaymentStatusAsync(string id, string merchantToken, CancellationToken cancellationToken)
         => Task.FromResult<MonobankTerminalStatusAnswer?>(id == externalPaymentId ? forIt : forOthers);
+
+    public Task<MonobankTerminalListResult> ListTerminalsAsync(string merchantToken, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
 }
 
 // #6408 — "now" moved forward by a fixed offset, for the retry window.

@@ -299,20 +299,18 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="grp-actions"><button class="row-action">Під'єднати</button></div>
     </div>
 
-    <!-- #6406 — the second in-person rail: monobank Tap-to-Phone («Термінал by mono»). Ungated for the same
-         reason as PrivatBank's (card at the desk = «Оплата в студії», ruling 2026-09-26). Rendered only while
-         the platform holds monobank's integrator id. The terminal id is not a secret, so it is a text field. -->
+    <!-- #6406/#6427 — the second in-person rail: monobank Tap-to-Phone («Термінал by mono»). Ungated for the
+         same reason as PrivatBank's (card at the desk = «Оплата в студії», ruling 2026-09-26). Rendered only
+         while the platform holds monobank's integrator id. ONE field now (#6427, DEC-151 point 8): the ID
+         терміналу is never typed — Під'єднати calls monobank's own terminal/list with the token, refuses a
+         rejected token inline, and stores whichever ONE terminal it returns. The connected state (not drawn
+         here, same status-row shape as Monobank's above) adds one more status row for that id. -->
     <div class="grp">
       <div class="grp-head"><span class="lbl">Термінал monobank</span><span class="rule"></span></div>
-      <p class="grp-intro">Оплата карткою на місці, у застосунку «Термінал by mono» — токен мерчанта і ID терміналу.</p>
+      <p class="grp-intro">Оплата карткою на місці, у застосунку «Термінал by mono» — токен мерчанта. ID терміналу підбирається автоматично.</p>
       <div class="lf">
         <input class="lf-input" type="password" placeholder=" " />
         <label class="lf-label">Токен мерчанта</label>
-        <div class="lf-bar"></div>
-      </div>
-      <div class="lf">
-        <input class="lf-input" type="text" placeholder=" " />
-        <label class="lf-label">ID терміналу (MT…)</label>
         <div class="lf-bar"></div>
       </div>
       <div class="grp-actions"><button class="row-action">Під'єднати</button></div>

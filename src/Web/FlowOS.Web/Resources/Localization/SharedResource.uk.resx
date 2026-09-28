@@ -661,11 +661,11 @@
   <data name="PaymentsSettings.CredentialLabelMonobankTerminalToken" xml:space="preserve">
     <value>Токен мерчанта</value>
   </data>
-  <data name="PaymentsSettings.CredentialLabelMonobankTerminalId" xml:space="preserve">
-    <value>ID терміналу (MT…)</value>
+  <data name="PaymentsSettings.TerminalId" xml:space="preserve">
+    <value>ID терміналу</value>
   </data>
   <data name="PaymentsSettings.ConnectIntroMonobankTerminal" xml:space="preserve">
-    <value>Приймайте оплату картою на місці, на власному телефоні, через застосунок «Термінал by mono» — рахунок у «Приват24 для бізнесу» не потрібен. Введіть токен мерчанта з кабінету monobank для бізнесу та ID терміналу (починається з MT).</value>
+    <value>Приймайте оплату картою на місці, на власному телефоні, через застосунок «Термінал by mono» — рахунок у «Приват24 для бізнесу» не потрібен. Введіть токен мерчанта з кабінету monobank для бізнесу — ID терміналу перевіряється й підбирається автоматично.</value>
   </data>
   <data name="PaymentsSettings.CredentialLabelGeneric" xml:space="preserve">
     <value>Облікові дані</value>
@@ -711,6 +711,18 @@
   </data>
   <data name="PaymentsSettings.ErrMonobankTerminalCredentialInvalid" xml:space="preserve">
     <value>Перевірте токен мерчанта та ID терміналу — ID терміналу починається з MT.</value>
+  </data>
+  <data name="PaymentsSettings.ErrMonobankTerminalTokenRejected" xml:space="preserve">
+    <value>monobank відхилив цей токен мерчанта. Перевірте його і спробуйте ще раз.</value>
+  </data>
+  <data name="PaymentsSettings.ErrMonobankTerminalVerificationUnavailable" xml:space="preserve">
+    <value>Не вдалося зв'язатися з monobank, щоб перевірити токен. Спробуйте ще раз за хвилину.</value>
+  </data>
+  <data name="PaymentsSettings.ErrMonobankTerminalNoneRegistered" xml:space="preserve">
+    <value>Для цього токена ще не зареєстровано жодного «Термінал by mono». Спочатку налаштуйте термінал у застосунку monobank.</value>
+  </data>
+  <data name="PaymentsSettings.ErrMonobankTerminalMultipleRegistered" xml:space="preserve">
+    <value>Для цього токена зареєстровано кілька «Термінал by mono». Зверніться в підтримку, щоб підключити один із них.</value>
   </data>
   <data name="PaymentsSettings.ErrPayoutInvalid" xml:space="preserve">
     <value>Некоректні реквізити для виплат.</value>

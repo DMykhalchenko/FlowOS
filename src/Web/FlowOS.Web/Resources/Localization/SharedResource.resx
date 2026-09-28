@@ -661,11 +661,11 @@
   <data name="PaymentsSettings.CredentialLabelMonobankTerminalToken" xml:space="preserve">
     <value>Merchant token</value>
   </data>
-  <data name="PaymentsSettings.CredentialLabelMonobankTerminalId" xml:space="preserve">
-    <value>Terminal ID (MT…)</value>
+  <data name="PaymentsSettings.TerminalId" xml:space="preserve">
+    <value>Terminal ID</value>
   </data>
   <data name="PaymentsSettings.ConnectIntroMonobankTerminal" xml:space="preserve">
-    <value>Accept cards in person on your own phone through the «Термінал by mono» app — no Privat24 for Business account needed. Enter the merchant token from the monobank business cabinet and the terminal ID (starts with MT).</value>
+    <value>Accept cards in person on your own phone through the «Термінал by mono» app — no Privat24 for Business account needed. Enter your merchant token from the monobank business cabinet; the terminal ID is verified and picked automatically.</value>
   </data>
   <data name="PaymentsSettings.CredentialLabelGeneric" xml:space="preserve">
     <value>Credential</value>
@@ -711,6 +711,18 @@
   </data>
   <data name="PaymentsSettings.ErrMonobankTerminalCredentialInvalid" xml:space="preserve">
     <value>Check the merchant token and the terminal ID — the terminal ID starts with MT.</value>
+  </data>
+  <data name="PaymentsSettings.ErrMonobankTerminalTokenRejected" xml:space="preserve">
+    <value>monobank rejected this merchant token. Check it and try again.</value>
+  </data>
+  <data name="PaymentsSettings.ErrMonobankTerminalVerificationUnavailable" xml:space="preserve">
+    <value>Couldn't reach monobank to verify the token right now. Try again in a moment.</value>
+  </data>
+  <data name="PaymentsSettings.ErrMonobankTerminalNoneRegistered" xml:space="preserve">
+    <value>No «Термінал by mono» terminal is registered for this token yet. Set one up in the monobank app first.</value>
+  </data>
+  <data name="PaymentsSettings.ErrMonobankTerminalMultipleRegistered" xml:space="preserve">
+    <value>This merchant token has more than one «Термінал by mono» registered. Contact support to connect one of them.</value>
   </data>
   <data name="PaymentsSettings.ErrPayoutInvalid" xml:space="preserve">
     <value>The payout destination is invalid.</value>

@@ -909,6 +909,12 @@ public sealed class EventDetailClientTests
             FlowOS.Web.Payments.PaymentsSubject subject, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider provider,
             string newCredential, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<FlowOS.Web.Payments.PaymentsAdminResult> ConnectMonobankTerminalAsync(
+            FlowOS.Web.Payments.PaymentsSubject subject, string merchantToken, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Payments.PaymentsAdminResult> RotateMonobankTerminalAsync(
+            FlowOS.Web.Payments.PaymentsSubject subject, string merchantToken, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
         public Task<FlowOS.Web.Payments.PaymentsAdminResult> UpdatePayoutAsync(
             FlowOS.Web.Payments.PaymentsSubject subject, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider provider,
             string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)

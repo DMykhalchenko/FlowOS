@@ -150,14 +150,15 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input.lf-input[name^='connect-MonobankTerminal']"));
     }
 
-    // #6406 — once enabled it is an IN-PERSON rail (ruling 2026-09-26): a Free studio gets its two fields, not
-    // a lock, it sits after PrivatBank's terminal and before the paid rail, and Connect encodes token + MT id
-    // into the one opaque credential. The terminal id is not a secret, so it is a plain text field.
+    // #6427 — once enabled it is an IN-PERSON rail (ruling 2026-09-26): a Free studio gets ONE field, not a
+    // lock, it sits after PrivatBank's terminal and before the paid rail. The terminal id is never typed —
+    // Connect routes to the dedicated ConnectMonobankTerminalAsync with the bare token, and the id monobank's
+    // own terminal/list would have resolved comes back on the connected row.
     [Fact]
-    public async Task MonobankTerminal_Enabled_IsUngated_AndConnectEncodesThePair()
+    public async Task MonobankTerminal_Enabled_ConnectsWithOnlyTheMerchantTokenField()
     {
         EnableEveryProvider();
-        var client = new FakePaymentProviderConnectionsClient([]) { IsPro = false };
+        var client = new FakePaymentProviderConnectionsClient([]) { IsPro = false, ResolvedTerminalId = "MT012345" };
         var cut = RenderWith(client, tenant: TenantId.New());
 
         cut.WaitForAssertion(() => Assert.Equal(
@@ -165,39 +166,57 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             cut.FindAll("section.ps-grp").Select(s => s.GetAttribute("aria-label") ?? string.Empty).ToArray()));
 
         var fields = GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input");
-        Assert.Equal(2, fields.Length);
+        Assert.Single(fields);
         Assert.Equal("password", fields[0].GetAttribute("type"));
-        Assert.Equal("text", fields[1].GetAttribute("type"));
 
-        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input")[0].Change("uXmerchantToken"));
-        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input")[1].Change("mt012345"));
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelector("input.lf-input")!.Change("uXmerchantToken"));
         await cut.InvokeAsync(() => ConnectButton(cut, PaymentProvider.MonobankTerminal).Click());
 
-        cut.WaitForAssertion(() => Assert.Equal(PaymentProvider.MonobankTerminal, client.LastProvider));
-        var decoded = MonobankTerminalCredential.Decode(client.LastCredential!);
-        Assert.Equal("uXmerchantToken", decoded.MerchantToken);
-        Assert.Equal("MT012345", decoded.TerminalId);
+        cut.WaitForAssertion(() => Assert.True(client.ConnectMonobankTerminalCalled));
+        Assert.Equal("uXmerchantToken", client.LastMerchantToken);
+        // The connected row shows the terminal id terminal/list resolved — never typed, never the token.
+        cut.WaitForAssertion(() => Assert.Contains("MT012345", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("uXmerchantToken", cut.Markup, StringComparison.Ordinal);
     }
 
-    // #6406 — both fields filled, so CredentialComplete enables Connect, but the terminal id is not a monobank
-    // T2P id. The VO refuses it in the body itself, before the client; that refusal must land as the tab's
-    // inline error — uncaught it would take the whole settings surface down — and nothing may be connected.
+    // #6427/DEC-151 point 8 — a token monobank rejects at terminal/list is refused inline, before anything
+    // is stored, exactly like a malformed credential used to be caught in the body — except now the refusal
+    // comes back from the client call rather than a local VO throw.
     [Fact]
-    public async Task MonobankTerminal_MalformedTerminalId_ShowsInlineError_AndConnectsNothing()
+    public async Task MonobankTerminal_TokenRejectedByMonobank_ShowsInlineError_AndConnectsNothing()
     {
         EnableEveryProvider();
-        var client = new FakePaymentProviderConnectionsClient([]);
+        var client = new FakePaymentProviderConnectionsClient([])
+        {
+            ConnectMonobankTerminalResult = PaymentsAdminResult.Fail("payment.monobank_terminal_token_rejected"),
+        };
         var cut = RenderWith(client, tenant: TenantId.New());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.lf-input[name^='connect-MonobankTerminal']")));
-        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input")[0].Change("uXmerchantToken"));
-        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input")[1].Change("4444555566"));
+        await cut.InvokeAsync(() => GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelector("input.lf-input")!.Change("bad-token"));
         await cut.InvokeAsync(() => ConnectButton(cut, PaymentProvider.MonobankTerminal).Click());
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup, StringComparison.Ordinal));
-        Assert.Contains("starts with MT", cut.Markup, StringComparison.Ordinal);
-        Assert.DoesNotContain("payment.monobank_terminal_credential_invalid", cut.Markup, StringComparison.Ordinal);
-        Assert.False(client.ConnectCalled);
+        Assert.Contains("rejected this merchant token", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("payment.monobank_terminal_token_rejected", cut.Markup, StringComparison.Ordinal);
+        Assert.True(client.ConnectMonobankTerminalCalled);
+        Assert.Empty(cut.FindAll(".ps-rows .ps-row"));
+    }
+
+    // #6427 — the connected-state counterpart: the status row is a plain read, never an edit control (that
+    // is what Rotate is for), and it shows the id, never the merchant token.
+    [Fact]
+    public void MonobankTerminalConnected_ShowsTerminalIdStatusRow()
+    {
+        var connection = new PaymentProviderConnectionDto(
+            Guid.NewGuid(), "MonobankTerminal", "Connected", 1,
+            null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, DateTimeOffset.UtcNow, "MT500001");
+
+        EnableEveryProvider();
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([connection]), tenant: TenantId.New());
+
+        cut.WaitForAssertion(() => Assert.Contains("MT500001", cut.Markup, StringComparison.Ordinal));
+        Assert.Contains("Terminal ID", cut.Markup, StringComparison.Ordinal);
     }
 
     // #3392 — LiqPay is a two-part credential too: the private key (already existed) plus the public key
@@ -821,6 +840,40 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         {
             RotateCalled = true;
             return Task.FromResult(PaymentsAdminResult.Ok());
+        }
+
+        // #6427 — MonobankTerminal's own connect/rotate: the caller supplies only the merchant token, and
+        // the id monobank's terminal/list would have returned is configured on the fake rather than typed.
+        public bool ConnectMonobankTerminalCalled { get; private set; }
+        public string? LastMerchantToken { get; private set; }
+        public PaymentsAdminResult ConnectMonobankTerminalResult { get; set; } = PaymentsAdminResult.Ok();
+        public string ResolvedTerminalId { get; set; } = "MT500001";
+
+        public Task<PaymentsAdminResult> ConnectMonobankTerminalAsync(PaymentsSubject subject, string merchantToken, Guid connectedByUserId, CancellationToken ct)
+        {
+            LastSubject = subject;
+            ConnectMonobankTerminalCalled = true;
+            LastMerchantToken = merchantToken;
+            if (ConnectMonobankTerminalResult.Success)
+            {
+                _connections = _connections
+                    .Where(c => c.Provider != PaymentProvider.MonobankTerminal.ToString())
+                    .Append(new PaymentProviderConnectionDto(
+                        Guid.NewGuid(), PaymentProvider.MonobankTerminal.ToString(), "Connected", 1, null, null,
+                        connectedByUserId, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, DateTimeOffset.UtcNow, ResolvedTerminalId))
+                    .ToList();
+            }
+            return Task.FromResult(ConnectMonobankTerminalResult);
+        }
+
+        public bool RotateMonobankTerminalCalled { get; private set; }
+        public PaymentsAdminResult RotateMonobankTerminalResult { get; set; } = PaymentsAdminResult.Ok();
+
+        public Task<PaymentsAdminResult> RotateMonobankTerminalAsync(PaymentsSubject subject, string merchantToken, CancellationToken ct)
+        {
+            RotateMonobankTerminalCalled = true;
+            LastMerchantToken = merchantToken;
+            return Task.FromResult(RotateMonobankTerminalResult);
         }
 
         public Task<PaymentsAdminResult> UpdatePayoutAsync(PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken ct)

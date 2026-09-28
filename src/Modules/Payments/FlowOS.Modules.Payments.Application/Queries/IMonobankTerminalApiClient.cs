@@ -17,12 +17,45 @@ public interface IMonobankTerminalApiClient
     /// </returns>
     Task<MonobankTerminalStatusAnswer?> GetPaymentStatusAsync(
         string externalPaymentId, string merchantToken, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// #6427/DEC-151 — <c>GET /api/merchant/t2p/terminal/list</c> (monobank acquiring API, `TerminalListResponse`):
+    /// the merchant's own registered «Термінал by mono» terminals for this token. UNLIKE
+    /// <see cref="GetPaymentStatusAsync"/> this is a WRITE-adjacent read — Connect and Rotate call it to prove the
+    /// token before anything is stored — so a rejected token is reported distinctly rather than folded into
+    /// "inconclusive": the caller must refuse a bad token, not silently retry it.
+    /// </summary>
+    Task<MonobankTerminalListResult> ListTerminalsAsync(string merchantToken, CancellationToken cancellationToken);
 }
 
 public enum MonobankTerminalStatusKind
 {
     Found = 1,
     NotFound = 2,
+}
+
+public enum MonobankTerminalListOutcome
+{
+    Success = 1,
+    // monobank's 403 FORBIDDEN — the token itself is invalid. The one outcome that must reach the caller
+    // as a hard refusal rather than "try again".
+    TokenRejected = 2,
+    // Every other failure: transport error, timeout, 4xx/5xx other than FORBIDDEN, an unreadable body.
+    // Inconclusive — the caller should let the studio retry, not treat the token as rejected.
+    Unavailable = 3,
+}
+
+/// <summary>One registered «Термінал by mono». <c>Terminal</c> is the <c>MT…</c> id
+/// <see cref="FlowOS.Modules.Payments.Domain.ValueObjects.MonobankTerminalCredential"/> stores; <c>Name</c> is the
+/// label monobank's business cabinet shows for it (used only to disambiguate when a token has more than one —
+/// picking among several is not resolved by this slice, #6427).</summary>
+public sealed record MonobankTerminalListItem(string TerminalId, string Name);
+
+public sealed record MonobankTerminalListResult(MonobankTerminalListOutcome Outcome, IReadOnlyList<MonobankTerminalListItem> Terminals)
+{
+    public static MonobankTerminalListResult Rejected { get; } = new(MonobankTerminalListOutcome.TokenRejected, []);
+    public static MonobankTerminalListResult Unavailable { get; } = new(MonobankTerminalListOutcome.Unavailable, []);
+    public static MonobankTerminalListResult Ok(IReadOnlyList<MonobankTerminalListItem> terminals) => new(MonobankTerminalListOutcome.Success, terminals);
 }
 
 /// <summary>
