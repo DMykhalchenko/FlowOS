@@ -2300,6 +2300,18 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
+        // #6424 — this page has no T2P surface, so these must throw like every other unrelated member here.
+        public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<HostTerminalChargeResult> StartTerminalChargeAsync(
+            Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+            string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public List<(Guid ClientId, string OrderId, long AmountKopecks, string? DisplayName)> Comps { get; } = [];
         public List<(Guid ClientId, string OrderId, long AmountKopecks, string Method)> Offline { get; } = [];
         public Exception? ThrowOnRecord { get; set; }

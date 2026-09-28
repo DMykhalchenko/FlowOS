@@ -651,6 +651,14 @@ public sealed class CheckoutPageTests : FlowOSTestContext
             Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        // #6424 — this page has no T2P surface either.
+        public Task<FlowOS.Web.Attendance.WalkInTerminalCharge> StartTerminalChargeAsync(
+            Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken, string? description = null)
+            => throw new NotSupportedException();
+
+        public Task<string?> GetTerminalChargeStatusAsync(Guid slotId, Guid paymentId, PlatformActorId actor, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<FlowOS.Web.Attendance.WalkInRosterPayments> GetRosterAsync(
             Guid slotId, IReadOnlyList<Guid> walkInPartIds, PlatformActorId conductor, CancellationToken cancellationToken)
             => throw new NotSupportedException();

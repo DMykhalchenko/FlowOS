@@ -131,6 +131,21 @@ public interface IHostPaymentClient
     Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken);
     Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken);
 
+    // #6424 — the desk record sheet's T2P method: unlike RecordOfflineAsync this does not settle immediately,
+    // it starts an async monobank Tap-to-Phone attempt and returns the deeplink that opens «Термінал by mono»
+    // on the operator's own phone. Refusals (no rail connected, a live attempt already in progress, the
+    // platform integratorId not configured) bubble as InvalidOperationException, same as RecordOfflineAsync's
+    // own callers already handle.
+    Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken);
+
+    Task<HostTerminalChargeResult> StartTerminalChargeAsync(
+        Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+        string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken);
+
+    // The same narrow status-only read WalkInPaymentClient's own poll uses (#6424) — never GetAsync, which
+    // re-runs order/CRM resolution and the disclosure-audit write on every tick.
+    Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken);
+
     // #3416 — the studio waives what this order owes (an invited guest, a make-good, one of their own).
     // Distinct from RecordOffline, which records money RECEIVED: a waiver receives nothing, and the row
     // exists precisely so «free» stops reading as «nobody has settled this yet».
@@ -158,6 +173,9 @@ public enum HostSettleRefundResult
     Rejected,
     AwaitingVerification,
 }
+
+// #6424 — the Start command's own new attempt, for the sheet's poll to watch.
+public sealed record HostTerminalChargeResult(Guid PaymentId, string DeeplinkUrl);
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
 // constructor-injecting them, so overlapping calls from a page and its children never share
@@ -331,6 +349,42 @@ public sealed class HostPaymentClient : IHostPaymentClient
                 clientDisplayName),
             cancellationToken).ConfigureAwait(false);
         return id.Value;
+    }
+
+    public async Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var connections = await scope.ServiceProvider.GetRequiredService<IPaymentProviderConnectionRepository>()
+            .GetByOwnerAsync(ConnectionOwner.Studio(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
+        return connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider == PaymentProvider.MonobankTerminal);
+    }
+
+    public async Task<HostTerminalChargeResult> StartTerminalChargeAsync(
+        Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+        string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<StartMonobankTerminalChargeHandler>();
+        var started = await handler.HandleAsync(
+            new StartMonobankTerminalChargeCommand(
+                new TenantId(tenantId),
+                PaymentClientId.ForCrmClient(clientId),
+                orderId,
+                amountKopecks,
+                description,
+                callbackUrlBase,
+                returnUrlBase,
+                clientDisplayName),
+            cancellationToken).ConfigureAwait(false);
+        return new HostTerminalChargeResult(started.PaymentId.Value, started.DeeplinkUrl);
+    }
+
+    public async Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
+        var payment = await repository.FindAsync(new PaymentId(paymentId), new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+        return payment?.Status.ToString();
     }
 
     public async Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)

@@ -4552,6 +4552,18 @@
   <data name="Detail.WalkInPay.Cash" xml:space="preserve">
     <value>Готівкою</value>
   </data>
+  <data name="Detail.WalkInPay.Terminal" xml:space="preserve">
+    <value>Термінал</value>
+  </data>
+  <data name="Detail.WalkInPay.TerminalWaiting" xml:space="preserve">
+    <value>Очікуємо підтвердження від банку…</value>
+  </data>
+  <data name="Detail.WalkInPay.TerminalOpen" xml:space="preserve">
+    <value>Відкрити «Термінал by mono»</value>
+  </data>
+  <data name="Detail.WalkInPay.TerminalDeclined" xml:space="preserve">
+    <value>Банк відхилив оплату. Спробуйте ще раз або скористайтеся іншим способом.</value>
+  </data>
   <data name="Detail.WalkInPay.QrAria" xml:space="preserve">
     <value>QR-код сторінки оплати</value>
   </data>

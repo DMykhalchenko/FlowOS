@@ -1,0 +1,130 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/payments/mono-terminal/return/{PaymentId:guid}"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Practitioner
+@inject IHostPaymentClient PaymentClient
+@inject NavigationManager Nav
+@inject IStringLocalizer<AdminResource> Localizer
+@implements IDisposable
+
+@* #6424 — the fallback landing for a T2P deeplink handoff that returns cold instead of resuming the tab
+   already running TerminalChargeSheet's own poll (canon: docs/ui/pages/payments/mono-terminal/return/spec.md).
+   Not the primary settlement path — the poll wherever the charge was started usually resolves first. *@
+
+<PageTitle>@Localizer["TerminalReturn.PageTitle"] — FlowOS</PageTitle>
+
+<div class="tcr-shell">
+    @switch (_state)
+    {
+        case ReturnState.Checking:
+            <p class="tcr-line" role="status">@Localizer["TerminalReturn.Checking"]</p>
+            break;
+        case ReturnState.Settled:
+            <p class="tcr-line">@Localizer["TerminalReturn.Settled"]</p>
+            <a class="tcr-action" href="@FeedLink">@Localizer["TerminalReturn.ToFeed"]</a>
+            break;
+        case ReturnState.Declined:
+            <p class="tcr-line">@Localizer["TerminalReturn.Declined"]</p>
+            <a class="tcr-action" href="@FeedLink">@Localizer["TerminalReturn.ToFeed"]</a>
+            break;
+        case ReturnState.StillPending:
+            <p class="tcr-line" role="status">@Localizer["TerminalReturn.Checking"]</p>
+            <p class="tcr-sub">@Localizer["TerminalReturn.StillPendingNote"]</p>
+            <a class="tcr-action" href="@FeedLink">@Localizer["TerminalReturn.ToFeed"]</a>
+            break;
+        case ReturnState.NotFound:
+            <p class="tcr-line">@Localizer["TerminalReturn.NotFound"]</p>
+            <a class="tcr-action" href="/me/feed?group=payments">@Localizer["TerminalReturn.ToFeed"]</a>
+            break;
+    }
+</div>
+
+@code {
+    [Parameter] public Guid PaymentId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private enum ReturnState { Checking, Settled, Declined, StillPending, NotFound }
+    private ReturnState _state = ReturnState.Checking;
+
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan PollTimeCap = TimeSpan.FromMinutes(10);
+    private CancellationTokenSource? _pollCts;
+
+    private string FeedLink => $"/me/feed?group=payments&item={PaymentId:D}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var tenantId = await ResolveTenantAsync();
+        if (tenantId is not { } tenant)
+        {
+            _state = ReturnState.NotFound;
+            return;
+        }
+
+        _pollCts = new CancellationTokenSource();
+        // The FIRST check runs inline so a settled/declined charge (the common case — the deeplink handoff
+        // usually takes longer than the bank's own answer) never flashes the "checking" line at all.
+        if (await CheckAsync(tenant.Value, _pollCts.Token))
+            return;
+
+        _ = PollAsync(tenant.Value, _pollCts.Token);
+    }
+
+    private async Task PollAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var deadline = DateTimeOffset.UtcNow + PollTimeCap;
+        using var timer = new PeriodicTimer(PollInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (DateTimeOffset.UtcNow >= deadline)
+                {
+                    await InvokeAsync(() => { _state = ReturnState.StillPending; StateHasChanged(); });
+                    return;
+                }
+                if (await CheckAsync(tenantId, cancellationToken).ConfigureAwait(false)) return;
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    // internal, not private — component tests drive one tick directly. Returns true once the state is final
+    // (Settled/Declined/NotFound) — false to keep polling.
+    internal async Task<bool> CheckAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var status = await PaymentClient.GetTerminalChargeStatusAsync(tenantId, PaymentId, cancellationToken);
+        if (status is null)
+        {
+            await InvokeAsync(() => { _state = ReturnState.NotFound; StateHasChanged(); });
+            return true;
+        }
+        if (string.Equals(status, "Pending", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        await InvokeAsync(() =>
+        {
+            _state = string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase)
+                ? ReturnState.Settled
+                : ReturnState.Declined;
+            StateHasChanged();
+        });
+        return true;
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    public void Dispose()
+    {
+        _pollCts?.Cancel();
+        _pollCts?.Dispose();
+    }
+}

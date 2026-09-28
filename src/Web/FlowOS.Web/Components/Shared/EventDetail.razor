@@ -534,6 +534,18 @@
                             </form>
                         }
                         break;
+                    case PhoneAddPhase.Terminal when _payTerminalCharge is { DeeplinkUrl: { } deeplink }:
+                        <p class="ev-phone-done" role="status">
+                            <FlowIcon Name="check" Size="18" />
+                            @_phoneAddAddedName · @FlowOS.Web.Payments.AdminMoneyDisplay.Format(_payChargedKopecks)
+                        </p>
+                        @* #6424 — the operator's OWN phone opens «Термінал by mono» via this universal link (the
+                           opposite handoff from the QR key, whose page the CLIENT opens). No accept key here: a
+                           charge in flight is settled by the bank, not a click (#6436's own reasoning, canon:
+                           TerminalChargeSheet). Settles itself via CheckTerminalChargeStatusAsync's bounded poll. *@
+                        <p class="ev-step-hint" role="status">@Localizer["Detail.WalkInPay.TerminalWaiting"]</p>
+                        <a class="ev-qr-link" href="@deeplink" target="_blank" rel="noopener">@Localizer["Detail.WalkInPay.TerminalOpen"]</a>
+                        break;
                 }
                 @if (_phoneAddError is not null)
                 {
@@ -1409,12 +1421,19 @@
                         if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, HasOnlineRail: true } rail)
                             keys.Add(new DockKey(Localizer["Detail.WalkInPay.Qr"].Value, "payment", EventCallback.Factory.Create(this, ShowWalkInQrAsync),
                                 DockKeyKind.Primary, Enabled: !_busy && (rail.CheckoutOpen || PayAmountKopecks is not null)));
+                        // #6424 — «Термінал» only with a Connected monobank-terminal rail, and only while no
+                        // checkout is open (same guard «Готівкою» already applies — two attempts against the same
+                        // order at once is the double-charge risk both share, canon: TerminalChargeSheet).
+                        if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, HasTerminalRail: true, CheckoutOpen: false })
+                            keys.Add(new DockKey(Localizer["Detail.WalkInPay.Terminal"].Value, "payment", EventCallback.Factory.Create(this, ShowWalkInTerminalAsync),
+                                Enabled: !_busy && PayAmountKopecks is not null));
                         if (_payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable, CheckoutOpen: false })
                             keys.Add(new DockKey(Localizer["Detail.WalkInPay.Cash"].Value, "receipt", EventCallback.Factory.Create(this, RecordWalkInCashAsync),
                                 Enabled: !_busy && PayAmountKopecks is not null));
                         break;
                     }
                     case PhoneAddPhase.Qr:
+                    case PhoneAddPhase.Terminal:
                         keys.Add(new DockKey(Localizer["Detail.PhoneAdd.Done"].Value, "check", EventCallback.Factory.Create(this, BackFromStep), DockKeyKind.Primary));
                         break;
                 }
@@ -1941,7 +1960,8 @@
 
     // ── #6362 — add a person by phone + the code they say aloud ─────────────────────────────────────
     // #6365 adds Visitor: no phone, no code, straight to Added — the same phase 3 below either way.
-    private enum PhoneAddPhase { Phone, Code, Visitor, Added, Qr }
+    // #6424 adds Terminal: the T2P in-flight state, entered from Added the same way Qr is.
+    private enum PhoneAddPhase { Phone, Code, Visitor, Added, Qr, Terminal }
 
     private PhoneAddPhase _phoneAddPhase;
     private Step _phoneAddReturnStep;
@@ -1964,6 +1984,12 @@
     private long _payChargedKopecks;
     private bool _payCashRecorded;
     private FlowOS.Web.Attendance.WalkInRosterPayments _rosterPayments = FlowOS.Web.Attendance.WalkInRosterPayments.None;
+
+    // #6424 — the T2P in-flight state's own bounded poll (mirrors PaymentDetail's #6441 pattern).
+    private FlowOS.Web.Attendance.WalkInTerminalCharge? _payTerminalCharge;
+    private static readonly TimeSpan TerminalPollInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan TerminalPollTimeCap = TimeSpan.FromMinutes(10);
+    private CancellationTokenSource? _terminalPollCts;
 
     private void OpenPhoneAdd(Step returnTo)
     {
@@ -2222,6 +2248,89 @@
         }
         RefreshDock();
         StateHasChanged();
+    }
+
+    private async Task ShowWalkInTerminalAsync()
+    {
+        if (_busy || _actor is null || _paySubject is not { } subject || _payState is not { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } || PayAmountKopecks is not { } kopecks) return;
+
+        _busy = true;
+        _phoneAddError = null;
+        RefreshDock();
+        StateHasChanged();
+
+        var result = await WalkInPayment.StartTerminalChargeAsync(SlotId, subject, _actor.Value, kopecks, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+        _busy = false;
+        if (result.DeeplinkUrl is null || result.PaymentId is not { } paymentId)
+        {
+            _phoneAddError = WalkInPaymentErrorMessage(result.ErrorCode);
+        }
+        else
+        {
+            _payTerminalCharge = result;
+            _payChargedKopecks = kopecks;
+            _phoneAddPhase = PhoneAddPhase.Terminal;
+
+            _terminalPollCts?.Cancel();
+            _terminalPollCts?.Dispose();
+            _terminalPollCts = new CancellationTokenSource();
+            _ = PollTerminalChargeAsync(SlotId, paymentId, _actor.Value, _terminalPollCts.Token);
+        }
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // #6424 — mirrors PaymentDetail's #6441 bounded poll (PeriodicTimer + linked CancellationTokenSource).
+    // Stops on: a status change (CheckTerminalChargeStatusAsync returns true), the step leaving Terminal (also
+    // caught inside that method), the component disposing (DisposeAsync cancels _terminalPollCts), or the cap.
+    private async Task PollTerminalChargeAsync(Guid slotId, Guid paymentId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        var deadline = DateTimeOffset.UtcNow + TerminalPollTimeCap;
+        using var timer = new PeriodicTimer(TerminalPollInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (DateTimeOffset.UtcNow >= deadline) return;
+                if (await CheckTerminalChargeStatusAsync(slotId, paymentId, actor, cancellationToken).ConfigureAwait(false)) return;
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    // internal, not private — mirrors PaymentDetail's CheckLiveStatusAsync (component tests drive one tick
+    // directly). Returns true once polling should stop: the step left Terminal (a different payment now, or
+    // the operator backed out), the payment/tenant could not be resolved, or the status left Pending.
+    internal async Task<bool> CheckTerminalChargeStatusAsync(Guid slotId, Guid paymentId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        if (_phoneAddPhase != PhoneAddPhase.Terminal || _payTerminalCharge?.PaymentId != paymentId) return true;
+
+        var status = await WalkInPayment.GetTerminalChargeStatusAsync(slotId, paymentId, actor, cancellationToken);
+        if (status is null) return true; // gone, or the conductor check no longer holds — stop either way
+        if (string.Equals(status, "Pending", StringComparison.OrdinalIgnoreCase)) return false; // still waiting
+
+        await InvokeAsync(() =>
+        {
+            if (_phoneAddPhase != PhoneAddPhase.Terminal || _payTerminalCharge?.PaymentId != paymentId) return;
+
+            if (string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase))
+            {
+                _payState = _payState! with { Kind = FlowOS.Web.Attendance.WalkInPaymentKind.Settled };
+                _phoneAddPhase = PhoneAddPhase.Added;
+            }
+            else
+            {
+                // Failed (or any other terminal status the bank returns): back to the method chooser, the same
+                // shape a refused RecordWalkInCashAsync/ShowWalkInQrAsync already renders — retry is just
+                // tapping «Термінал» again (DEC-151 point 5 handles the stale-attempt replace server-side).
+                _phoneAddError = Localizer["Detail.WalkInPay.TerminalDeclined"].Value;
+                _phoneAddPhase = PhoneAddPhase.Added;
+            }
+            _payTerminalCharge = null;
+            RefreshDock();
+            StateHasChanged();
+        });
+        return true;
     }
 
     private string WalkInPaymentErrorMessage(string? code) => code switch
@@ -2774,6 +2883,8 @@
     {
         FacetRoles.Changed -= OnFacetChanged;
         Dock.Exit(_dockToken);
+        _terminalPollCts?.Cancel();
+        _terminalPollCts?.Dispose();
 
         if (_stepScrollModule is null)
             return;

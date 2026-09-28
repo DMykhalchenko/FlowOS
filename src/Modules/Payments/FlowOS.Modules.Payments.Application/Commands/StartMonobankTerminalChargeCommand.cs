@@ -78,7 +78,7 @@ public sealed class StartMonobankTerminalChargeHandler
             .FindAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.MonobankTerminal, cancellationToken)
             .ConfigureAwait(false);
         if (connection is not { Status: PaymentProviderConnectionStatus.Connected })
-            throw new InvalidOperationException("payment.pos_provider_not_connected");
+            throw new InvalidOperationException(DomainErrorCodes.Payment.PosProviderNotConnected);
 
         // The terminal id lives inside the encrypted credential; decoded here, at the one place that needs it.
         var resolved = await _credentials

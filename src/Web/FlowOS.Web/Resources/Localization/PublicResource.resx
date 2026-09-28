@@ -4549,6 +4549,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.WalkInPay.Cash" xml:space="preserve">
     <value>Cash</value>
   </data>
+  <data name="Detail.WalkInPay.Terminal" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
+  <data name="Detail.WalkInPay.TerminalWaiting" xml:space="preserve">
+    <value>Waiting for the bank to confirm…</value>
+  </data>
+  <data name="Detail.WalkInPay.TerminalOpen" xml:space="preserve">
+    <value>Open monobank Terminal</value>
+  </data>
+  <data name="Detail.WalkInPay.TerminalDeclined" xml:space="preserve">
+    <value>The bank declined the payment. Try again or use another method.</value>
+  </data>
   <data name="Detail.WalkInPay.QrAria" xml:space="preserve">
     <value>QR code of the payment page</value>
   </data>

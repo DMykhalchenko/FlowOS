@@ -170,6 +170,11 @@ public static class DomainErrorCodes
         // #6407 (DEC-151) — monobank issues its Tap-to-Phone integrator id to FlowOS; without it no charge link can
         // be built, so a terminal charge refuses before anything is written.
         public const string TerminalIntegratorNotConfigured = "payment.terminal_integrator_not_configured";
+        // #2872/#6407 — the tenant's own in-person terminal rail (monobank or PrivatBank) is not Connected. Was a
+        // raw string literal with no DomainErrorLocalizer entry until #6424 gave it both: no UI caller could reach
+        // it before that task (InitiatePosChargeHandler/StartMonobankTerminalChargeHandler had none), so the gap
+        // was invisible.
+        public const string PosProviderNotConnected = "payment.pos_provider_not_connected";
         // #6406 — MonobankTerminalCredential's refusal (a missing part, or a terminal id that is not MT…). The
         // Domain VO throws the same literal: Domain cannot reference this Application-layer class.
         public const string MonobankTerminalCredentialInvalid = "payment.monobank_terminal_credential_invalid";

@@ -3424,6 +3424,42 @@
   <data name="Payments.MethodOnlineSub" xml:space="preserve">
     <value>переказ / еквайринг</value>
   </data>
+  <data name="Payments.MethodTerminal" xml:space="preserve">
+    <value>Tap-to-Phone</value>
+  </data>
+  <data name="Payments.MethodTerminalSub" xml:space="preserve">
+    <value>«Термінал by mono»</value>
+  </data>
+  <data name="Payments.TerminalWaiting" xml:space="preserve">
+    <value>Очікуємо підтвердження від банку…</value>
+  </data>
+  <data name="Payments.TerminalOpen" xml:space="preserve">
+    <value>Відкрити «Термінал by mono»</value>
+  </data>
+  <data name="Payments.TerminalDeclined" xml:space="preserve">
+    <value>Банк відхилив оплату. Спробуйте ще раз або скористайтеся іншим способом.</value>
+  </data>
+  <data name="TerminalReturn.PageTitle" xml:space="preserve">
+    <value>Статус оплати</value>
+  </data>
+  <data name="TerminalReturn.Checking" xml:space="preserve">
+    <value>Перевіряємо статус оплати…</value>
+  </data>
+  <data name="TerminalReturn.Settled" xml:space="preserve">
+    <value>Оплату підтверджено</value>
+  </data>
+  <data name="TerminalReturn.Declined" xml:space="preserve">
+    <value>Оплату не підтверджено</value>
+  </data>
+  <data name="TerminalReturn.StillPendingNote" xml:space="preserve">
+    <value>Це може зайняти хвилину. Запис можна перевірити пізніше.</value>
+  </data>
+  <data name="TerminalReturn.ToFeed" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="TerminalReturn.NotFound" xml:space="preserve">
+    <value>Платіж не знайдено</value>
+  </data>
   <data name="Venues.Title" xml:space="preserve">
     <value>Зали</value>
   </data>
