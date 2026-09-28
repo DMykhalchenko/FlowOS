@@ -247,6 +247,7 @@ public abstract class FlowOSTestContext : BunitContext
         // SeverAsync no-op, GetStudentsAsync empty — a test about Sever itself registers its own fake
         // (matching the rest of this file's convention).
         Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentEdgeClient, NullTeacherStudentEdgeClient>();
+        Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, NullSessionInterestClient>();
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.
@@ -771,6 +772,15 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task RevokeChannelAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken)
             => Task.CompletedTask;
+    }
+
+    // #6292
+    private sealed class NullSessionInterestClient : FlowOS.Web.Relationships.ISessionInterestClient
+    {
+        public Task<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId> RequestAsync(
+            PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt,
+            string? note, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? studioHint, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId.New());
     }
 
     // #4468

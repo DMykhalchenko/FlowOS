@@ -178,9 +178,8 @@ public sealed class OrphanedHandlerGuardTests
         ["DeactivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
 
         // TRC-INTEREST-001 (#6232) — the session-interest command layer, landed ahead of the surfaces that call
-        // it. Each entry names the issue that builds its caller. #6292 was filed while implementing #6232: no
-        // issue had yet planned the student's "request a session" entry point.
-        ["RequestSessionInterestHandler"] = "#6292 — student entry point for sending a session-interest request, not yet built",
+        // it. Each entry names the issue that builds its caller. #6292 wired RequestSessionInterestHandler to
+        // PractitionerDetail's new «Запросити на заняття» key, so it is no longer an orphan.
         ["AcknowledgeSessionInterestHandler"] = "#6236 — practitioner inbox Acknowledge dock, not yet built",
         ["DeclineSessionInterestHandler"] = "#6236 — practitioner inbox Decline dock, not yet built",
         ["GetPractitionerOpenInterestRequestsHandler"] = "#6236 — practitioner inbox list, not yet built",

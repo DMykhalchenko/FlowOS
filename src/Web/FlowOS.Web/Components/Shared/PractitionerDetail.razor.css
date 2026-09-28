@@ -289,6 +289,15 @@
     outline-offset: -2px;
 }
 
+/* #6292 — the in-body day/time + note step for «Запросити на заняття» (family law #1: input in the
+   body, the dock confirms). No card fill — §0 — each FlowDateTimeField/FlowLineField draws its own
+   underline; this wrapper only spaces them. */
+.prd-request {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
 /* #6420 — the studio's own standing: one row (word + since-date), then this practitioner's classes at
    THIS studio, reusing .prd-row's own icon·text·value grammar (kept last, right before the End reason
    picker). No card fill — §0 — a fading hairline under the hero already separates it from the identity

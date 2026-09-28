@@ -21,12 +21,15 @@
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Relationships.Domain.Aggregates
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Relationships
+@using System.Globalization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IFollowClient Follow
 @inject ICollaborationClient Collaborations
 @inject ITeacherStudentEdgeClient EdgeClient
+@inject ISessionInterestClient SessionInterest
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -96,6 +99,39 @@
             </a>
         }
     </header>
+
+    @* #6292 — the entry point to RequestSessionInterestCommand: pressing «Запросити на заняття» on the
+       dock reveals this in-body step (family law #1 — input lives in the body, the dock confirms),
+       never a second sheet. Non-studio viewer only — a studio does not send this kind of request.
+       Canon: spec.md → "«Запросити на заняття»". *@
+    @if (!IsStudio && (_askingRequest || _requestNotice is not null))
+    {
+        <section class="prd-request" aria-label="@Localizer["Feed.Practitioner.RequestSession"]">
+            @if (_askingRequest)
+            {
+                <FlowDateTimeField Name="interest-request-date"
+                                   Label="@AdminLocalizer["CreateSlot.Date"]"
+                                   DateOnlyMode="true"
+                                   Min="@_requestMinWindow"
+                                   @bind-Value="_requestWindow"
+                                   @bind-Value:after="OnRequestWindowChanged" />
+                <FlowDateTimeField Name="interest-request-time"
+                                   Label="@AdminLocalizer["CreateSlot.Start"]"
+                                   TimeOnlyMode="true"
+                                   @bind-Value="_requestWindow"
+                                   @bind-Value:after="OnRequestWindowChanged" />
+                <FlowLineField Name="interest-request-note"
+                               Label="@Localizer["Feed.Practitioner.RequestNoteLabel"]"
+                               Placeholder="@Localizer["Feed.Practitioner.RequestNotePlaceholder"]"
+                               MaxLength="SessionInterestRequest.MaxNoteLength"
+                               @bind-Value="_requestNote" />
+            }
+            @if (_requestNotice is not null)
+            {
+                <p class="@RequestMessageClass" role="@(_requestNoticeIsSuccess ? "status" : "alert")">@_requestNotice</p>
+            }
+        </section>
+    }
 
     @* #6420 — the studio's own relationship with this practitioner: the standing (same word as the
        row's own marker), since when, and the classes they run at THIS studio. Read-only body content
@@ -355,6 +391,23 @@
     private bool _askingEnd;
     private string? _endReasonCode;
 
+    // #6292 — the same in-body-step shape as _askingEnd, for RequestSessionInterestCommand. _requestWindow
+    // is the native "yyyy-MM-ddTHH:mm" string two FlowDateTimeField instances (Date/Time halves) share,
+    // parsed through StudioTime.TryParseWallClock exactly as CreateSlotPage's own Дата/Початок pair is.
+    private bool _askingRequest;
+    private string? _requestWindow;
+    private string? _requestNote;
+    private string? _requestNotice;
+    private bool _requestNoticeIsSuccess;
+
+    private string RequestMessageClass => _requestNoticeIsSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    // #3351's own courtesy floor (CreateSlotPage.MinStart) — day granularity, not minute; the aggregate's
+    // own guard (relationships.window_already_past) is what actually enforces the future-only rule.
+    private string _requestMinWindow => StudioTime.Today.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
     private IReadOnlyList<PickerOption<string>> _endReasonOptions =>
         [.. StudioCollaborationEndReasons.All.Select(code => new PickerOption<string>(code, AdminLocalizer[$"Instructors.EndReason.{code}"]))];
 
@@ -393,6 +446,10 @@
         _relClassesExpanded = false;
         _askingEnd = false;
         _endReasonCode = null;
+        _askingRequest = false;
+        _requestWindow = null;
+        _requestNote = null;
+        _requestNotice = null;
         BuildFace();
         await ResolveIdentityAsync();
         if (!IsStudio)
@@ -541,6 +598,15 @@
                     ? new DockKey(Localizer["Feed.Practitioner.AlreadyStudent"].Value, "check", default, Enabled: false)
                     : new DockKey(Localizer["Feed.Practitioner.MakeStudent"].Value, "add", EventCallback.Factory.Create(this, EstablishAsync), Enabled: !_busy));
             }
+
+            // #6292 — RequestSessionInterestCommand's entry point. Not gated on ViewerIsTeacher, unlike
+            // MakeStudent above: the aggregate checks no facet, only student != practitioner
+            // (relationships.self_request_forbidden), so self-exclusion is the only guard the key itself
+            // needs to respect (keys = the guards).
+            if (_actor.Value.Value != Practitioner.ActorId)
+            {
+                AddRequestSessionKey(keys);
+            }
         }
 
         _dockToken = Dock.Enter(new DockContext(
@@ -565,6 +631,32 @@
             ? new DockKey(Shared["Common.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmEndAsync), DockKeyKind.Danger,
                           Enabled: !_busy && !string.IsNullOrWhiteSpace(_endReasonCode))
             : new DockKey(Localizer["Feed.Practitioner.End"].Value, "cancel", EventCallback.Factory.Create(this, AskEndReason), DockKeyKind.Danger, Enabled: !_busy));
+    }
+
+    // #6292 — same in-body-step shape as AddEndKey, for RequestSessionInterestCommand. Primary, not
+    // Danger: sending a signal commits nothing and is fully reversible by the student's own Withdraw
+    // (SessionInterestDetail, #6235) — the non-destructive judgement already recorded there.
+    private void AddRequestSessionKey(List<DockKey> keys)
+    {
+        keys.Add(_askingRequest
+            ? new DockKey(Localizer["Feed.Practitioner.SendRequest"].Value, "check", EventCallback.Factory.Create(this, ConfirmRequestAsync), DockKeyKind.Primary,
+                          Enabled: !_busy && IsRequestWindowValid)
+            : new DockKey(Localizer["Feed.Practitioner.RequestSession"].Value, "add", EventCallback.Factory.Create(this, AskRequestSession), DockKeyKind.Primary, Enabled: !_busy));
+    }
+
+    // Mirrors relationships.window_already_past (INV-REL-009) — a courtesy check so the key disables
+    // rather than offering a submit the aggregate will refuse; the aggregate's own guard is what actually
+    // enforces the rule if this is ever bypassed.
+    private bool IsRequestWindowValid =>
+        StudioTime.TryParseWallClock(_requestWindow, out var utc) && utc > DateTimeOffset.UtcNow;
+
+    // #6292 — CreateSlotPage's own OnStartChanged shape: @bind-Value alone does not re-render the
+    // DOCK, so without this the confirm key's Enabled (bound to IsRequestWindowValid) stays whatever
+    // it was when the step opened — found live, clicking a valid future date left «Надіслати» disabled.
+    private void OnRequestWindowChanged()
+    {
+        RefreshDock();
+        StateHasChanged();
     }
 
     private async Task InviteAsync()
@@ -744,6 +836,63 @@
         {
             Logger.LogError(ex, "Ending collaboration {CollaborationId} failed", collaborationId);
             _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // Invoked from the DOCK — same reasoning as AskEndReason: outside this component's own event
+    // context, so the explicit StateHasChanged is what makes the in-body step appear at all.
+    private Task AskRequestSession()
+    {
+        _askingRequest = true;
+        _requestNotice = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // #6292 — no OnResolved-style callback: sending a session-interest signal changes nothing about the
+    // PractitionerFeedItemDto this sheet already rendered (spec.md → "«Запросити на заняття»"), so the
+    // in-body step simply closes and a transient confirmation renders in its place.
+    private async Task ConfirmRequestAsync()
+    {
+        if (_actor is null || _busy || !IsRequestWindowValid)
+            return;
+
+        _busy = true;
+        _requestNotice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            StudioTime.TryParseWallClock(_requestWindow, out var windowUtc);
+            await SessionInterest.RequestAsync(
+                _actor.Value, new PlatformActorId(Practitioner.ActorId), windowUtc,
+                _requestNote, null, CancellationToken.None);
+
+            _askingRequest = false;
+            _requestWindow = null;
+            _requestNote = null;
+            _requestNoticeIsSuccess = true;
+            _requestNotice = Localizer["Feed.Practitioner.RequestSent"];
+        }
+        catch (InvalidOperationException ex)
+        {
+            // relationships.interest_request_unavailable must read the same whichever of its two causes
+            // fired (owner decision, #6232) — this branch adds no distinction DomainErrorLocalizer doesn't
+            // already collapse.
+            _requestNoticeIsSuccess = false;
+            _requestNotice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Requesting a session with practitioner {ActorId} failed", Practitioner.ActorId);
+            _requestNoticeIsSuccess = false;
+            _requestNotice = Shared["Common.UnexpectedError"];
         }
 
         _busy = false;
