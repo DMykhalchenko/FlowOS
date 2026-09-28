@@ -98,6 +98,18 @@
                 <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
                 <span>@SettingsLabel</span>
             </a>
+            @* #6490 — «Розблокувати Pro», directly after Settings: the workspace grid's own «Pro» tile
+               (FeedGroupPolicy.ProUpgradeId) was retired in the same task (owner: it read as clutter in a
+               grid that's meant to pack evenly) and replaced by this plain nav row. MainLayout resolves
+               ProUpgradeHref to null for a Pro tenant, a non-Host facet, or a tenant-less account, so
+               nothing renders for anyone this doesn't apply to. *@
+            @if (ProUpgradeHref is not null)
+            {
+                <a class="fam-item" role="menuitem" href="@ProUpgradeHref" @onclick="Close">
+                    <span class="s-crest"><FlowIcon Name="crown" Size="18" /></span>
+                    <span>@ProUpgradeLabel</span>
+                </a>
+            }
             @* #5612 — the /platform/* routes, reachable only by URL until now (#4899 established that
                role-gated tools are reached via a projection — a Settings row, a Feed-cell AssistRow, a
                chained button — never an extra FlowDock key; FlowDock is guarded to exactly three keys).
@@ -152,6 +164,10 @@
     // empty for every non-platform-admin account, same "caller resolves, component just renders" shape
     // as HeldFacets/ActivatableFacets above.
     [Parameter] public IReadOnlyList<PlatformLink> PlatformLinks { get; set; } = [];
+    // #6490 — null hides the row (a Pro tenant, a non-Host facet, or no tenant at all); MainLayout
+    // resolves it, same "caller resolves, component just renders" shape as the parameters above.
+    [Parameter] public string? ProUpgradeHref { get; set; }
+    [Parameter, EditorRequired] public string ProUpgradeLabel { get; set; } = string.Empty;
     [Parameter] public AppFacet ActiveFacetValue { get; set; }
 
     private bool _open;

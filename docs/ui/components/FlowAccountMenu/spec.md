@@ -18,6 +18,30 @@ The header's single account trigger — supersedes the flat logout/language/gear
 
 **#2890 — activation moved here from the retired «Роль і студії» settings category.** Activating a facet is a quick identity action, not a setting — the same reasoning that moved the *switch* here (#2611). The menu now offers, for each facet the account does **not** hold, its activation: **«стати викладачем»** is a full-page **POST** `<form action="/account/activate-teacher">` (it refreshes the auth cookie server-side, which a circuit callback cannot — same reason as the sign-out form), and **«відкрити студію»** is a plain `<a href="/onboarding/host">`. An account holding every facet sees no activation section (mirrors the switch section vanishing at one facet). The teacher **Колаборації** working link did **not** move here — it becomes a teacher-feed assist row (§6a); the account menu carries identity/activation, not a facet's working surfaces.
 
+**#6490 — «Розблокувати Pro», a new row directly after «Налаштування», for a Host on a non-Pro
+tenant.** Owner correction, Slack 2026-09-28, on this same issue's first shipped shape (the workspace
+grid's business-cell packing): «нет!! лучше убрать кнопку Pro и разместить в три ряда» (drop the
+tile from the packed grid entirely) followed by, on the follow-up question of where it should go
+instead, «Лучше убрать полностью, и сделать отдельно, как меню айтем в выпадающем списке при
+нажатии на роль. Под меню айтемом с найтроками» (remove it completely; make it a separate menu item
+in the role-switcher dropdown, under the settings item). The affordance itself is unchanged — a
+non-Pro studio still has one discoverable path to `/admin/settings/billing/plans` — only its
+*surface* moves, from a ring/grid cell (`FeedGroupPolicy.ProUpgradeId`/`FeedRole.ProUpgrade`, #3183,
+retired by this same task) to a plain nav row here. Gated the same way the ring cell was
+(`ISubscriptionBillingClient.GetForTenantAsync(tenant).GrantsPro` — the Web-layer client the Pro
+"«Підписка»" settings body itself reads, ADR-0014-compliant, resolved once by `MainLayout` alongside
+`HeldFacets`/`PlatformLinks` above and passed down as `ProUpgradeHref`, null for a Pro tenant, a
+Teacher/Student facet, or a tenant-less account), not gated on which facet is *active* beyond that —
+if a Host account is non-Pro, the row shows whichever facet is currently worn, matching how
+Налаштування itself resolves by active facet rather than by held role. Icon: `FlowIcon Name="crown"`
+(a new case, reusing the exact Lucide "crown" path `WorkspaceTileIcons`' retired tile drew, for visual
+continuity with the surface it replaces) — a role-neutral generic icon like Settings/Feedback, not a
+role-icon эталон. Label reuses the existing `FeedAssist.ProUpgrade.Title` string («Розблокувати Pro»)
+rather than a new resx key, since it is the same offer in a new location. Placed immediately after
+Settings and before the `#5612` PlatformLinks group — both #5612 and #5404 already establish "directly
+after Settings" as this menu's slot for a projected, gated capability; this is a third instance of the
+same slot, not a new placement rule.
+
 **#5612 — the `/platform/*` routes (legal documents, privacy requests, subscriptions, conversion leads), after Налаштування and before the platform-admin hairline.** Owner-reported 2026-09-14: an account holding the platform-admin role had no navigation to these pages — they existed and were reachable only by typing the URL. `PlatformAdmin` is authorization, not a facet (DEC-075) and `sitemap.md`'s own Platform section says why: *"there is no ring to project these into."* The same reasoning rules out `FlowDock` — it is guarded to exactly three keys (`NavDockThreeKeysGuardTests`, page-canon §1) — and #4899 already established the idiom for role/authorization-gated tools generally: a projection (a Settings row, a Feed-cell AssistRow, a chained button), never a bolted-on dock key. This account menu is the projection: it already carries the other authorization/identity-driven rows (#2890's activation, #5404's Feedback), so the four platform routes join it as one more conditional group, resolved by `MainLayout` (`AuthorizationPolicies.PlatformAdmin`) and passed down as `PlatformLinks` — empty, and therefore invisible, for every other account. Placed directly after Settings: both are "manage things" actions, same grouping logic #5404 used to place Feedback ahead of the terminal Sign-out.
 
 **#5972 — the platform group collapses to one entry, «Платформа» → `/platform`.** The platform home (`pages/platform/home/spec.md`) now carries a row for every platform page — queues with their counts, and plain «Розділи» rows for the rest — so the account menu needs only the door, and stays one row long as the backoffice epic (#5878) adds a dozen pages. The four per-page entries of #5612 are removed, not kept beside it: two doors to the same page is the drift this spec exists to prevent. Same gate as before — resolved by `MainLayout` from `AuthorizationPolicies.PlatformAdmin`, empty for every other account. A page added to the backoffice reaches the menu by getting a row on the home, never a menu entry of its own; the «Користувачі» entry (#5879) described below is superseded by that rule — `/platform/users` is a «Розділи» row on the home.
@@ -47,6 +71,8 @@ There is nowhere in a trigger menu to phrase an error, and nothing worth phrasin
 | `HeldFacets` | IReadOnlyList\<FacetOption\> (required) | The facets this user holds — must include the active one (its `Label` backs the header row); the switch section below renders only when `Count > 1`. |
 | `ActiveFacetValue` | AppFacet | The currently active facet — rendered as the popover's header row, never a button. |
 | `ActivatableFacets` | IReadOnlyList\<FacetActivation\> | Facets the user does **not** yet hold, each with its activation mechanism (#2890) — Teacher = POST `/account/activate-teacher`, Host = link `/onboarding/host`. Empty when the account holds every facet (no activation section renders). |
+| `ProUpgradeHref` | string? | (#6490) The plan-comparison route, or `null` to hide the row. `MainLayout` resolves it to `/admin/settings/billing/plans` only for a Host-held, non-Pro tenant; null for everyone else. |
+| `ProUpgradeLabel` | string | (#6490) Localized "Розблокувати Pro" text (`FeedAssist.ProUpgrade.Title`, reused). Required even when `ProUpgradeHref` is null, matching `SettingsLabel`'s always-required shape. |
 
 ## Behaviour
 

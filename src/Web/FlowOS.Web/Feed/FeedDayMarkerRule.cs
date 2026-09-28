@@ -28,10 +28,7 @@ internal static class FeedDayMarkerRule
     private static readonly HashSet<FeedRole> Timeless =
         [FeedRole.NewStudents, FeedRole.Discover, FeedRole.Practitioners, FeedRole.Products, FeedRole.Favorites,
          // #3731 — same shape as Products: a MembershipPlan carries no timestamp anywhere.
-         FeedRole.MembershipPlans,
-         // #3183 — the Unlock-Pro affordance carries no rows at all (its assist card is its whole content),
-         // so it has no clock to divide by.
-         FeedRole.ProUpgrade];
+         FeedRole.MembershipPlans];
 
     // #6190 — FlowFeedToolbar's period scope («Сьогодні · Тиждень · Усе») used a separate, narrower
     // 3-role allowlist (`HasTimelineAxis`) for the same question this class already answers: does the

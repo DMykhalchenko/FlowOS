@@ -88,10 +88,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 }
 
 /* #6264 — explicit rows, read top-down; no header, no hairline between rows. #6490 — the business
-   row is ONE flat, packed flow (every owner-sketch cluster concatenated), not one row per cluster;
-   only the fixed last row (consumer lenses) stays separate. A row longer than --cols wraps inside
-   itself before the next row starts — this is now real column-capacity packing, not an artifact of
-   per-cluster splitting. */
+   cells split into 3 balanced rows (PackBalanced), not one row per owner-sketch cluster; the fixed
+   last row (consumer lenses) stays separate, always full. A business row longer than --cols still
+   wraps inside itself at narrow widths — the 3-row split is fixed regardless of viewport, independent
+   of how many tiles fit per rendered line. */
 .grid .row{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:8px;row-gap:44px;}
 .grid .tile{width:74px;flex:0 0 74px;}
 .tile{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;padding:0;font:inherit;cursor:pointer;color:inherit;text-decoration:none;}
@@ -213,7 +213,8 @@ const ICONS = {
   achievements:'<circle cx="12" cy="9" r="5.2"/><path d="M8.7 13.6L7 21l5-2.6L17 21l-1.7-7.4"/>',
   practitioners:'<path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/>', // lucide: id-card
   leases:   '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>', // lucide: key-round
-  pro:      '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>', // lucide: crown
+  // "pro" (lucide: crown) retired by #6490 — the grid no longer carries a Pro tile; the glyph moved to
+  // FlowIcon's "crown" case for FlowAccountMenu's own «Розблокувати Pro» row, outside this mockup's scope.
   disciplines:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>', // lucide: graduation-cap
 };
 // #6296 — «Запити»/«Оренда залів» merge into one «Студії» tile; door-open (the leases glyph) wins
@@ -224,22 +225,26 @@ const LABEL = {
   studio:'Розклад', payments:'Оплати', clients:'Клієнти', 'new-students':'Учні', slots:'Записи', bookings:'Бронювання',
   waitlist:'Черга', orders:'Замовлення', products:'Товари', memberships:'Абонементи', plans:'Види абонементів',
   content:'Сторінки', notifications:'Повідомлення', achievements:'Досягнення', practitioners:'Викладачі', 'studio-relations':'Студії',
-  leases:'Оренда', pro:'Pro', disciplines:'Дисципліни', 'learning-paths':'Навч. плани', enrollments:'Навчання',
+  leases:'Оренда', disciplines:'Дисципліни', 'learning-paths':'Навч. плани', enrollments:'Навчання',
 };
 // #6264/#6490 — mirrors FeedGroupPolicy.GridRowsFor (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs): the
-// owner's sketch clusters concatenate into ONE flat business row (grouping survives as an ordering
-// key, not a rendering boundary, #6490), consumer lenses last, always their own separate row. None of
-// «Заняття» (→ Студія, #6269), «Черга»
+// owner's sketch clusters concatenate into one sequence, then split into `BusinessRows` (3) balanced
+// rows — sizes differ by at most one, the larger remainder LAST (closest to the fixed row and the
+// thumb), per PackBalanced. The fixed last row (consumer lenses) is always its own separate row. None
+// of «Заняття» (→ Студія, #6269), «Черга»
 // (→ Бронювання, #6268) or «Види абонементів» (→ Абонементи, #6267) are cells any more — each is a
 // sub-view of its new parent (component-canon §6a-subview) — so the mockup shows the target and it
 // is also the live state. Nor is «Простори» (→
 // «Вільні» sub-view of «Розклад», Teacher only, #6295). «Запити»/«Оренда залів» merge into «Студії»
-// (#6296) for the same reason.
+// (#6296) for the same reason. «Pro» (#3183) is gone entirely — moved to FlowAccountMenu, #6490.
 const ROWS = {
   student: [['actual','discover','disciplines','enrollments']], // #6368 — no «Обране» (a ring cell only); one line at every width
-  teacher: [['schedule','bookings','learning-paths','new-students','studio-relations','payments'],
+  // 6 items / 3 rows = [2,2,2] — this illustrative (non-Pro) set divides evenly.
+  teacher: [['schedule','bookings'], ['learning-paths','new-students'], ['studio-relations','payments'],
             ['actual','favorites','content']],
-  host:    [['studio','practitioners','clients','bookings','payments','memberships','leases','products','orders','notifications'],
+  // 10 items / 3 rows = [3,3,4] — the remainder row is LAST, closest to the fixed row.
+  host:    [['studio','practitioners','clients'], ['bookings','payments','memberships'],
+            ['leases','products','orders','notifications'],
             ['actual','favorites','content']],
 };
 // No generic filler (Календар/Профіль/Налаштування already live on the dock/account menu —

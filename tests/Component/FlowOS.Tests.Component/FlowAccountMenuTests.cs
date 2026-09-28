@@ -16,7 +16,8 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
     private IRenderedComponent<FlowAccountMenu> RenderMenu(
         IReadOnlyList<FacetOption>? heldFacets = null, AppFacet activeFacet = AppFacet.Student, bool withAuthState = false,
         IReadOnlyList<FacetActivation>? activatableFacets = null,
-        IReadOnlyList<PlatformLink>? platformLinks = null)
+        IReadOnlyList<PlatformLink>? platformLinks = null,
+        string? proUpgradeHref = null)
     {
         if (!withAuthState)
         {
@@ -28,6 +29,8 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
                 .Add(c => c.HeldFacets, heldFacets ?? [])
                 .Add(c => c.ActivatableFacets, activatableFacets ?? [])
                 .Add(c => c.PlatformLinks, platformLinks ?? [])
+                .Add(c => c.ProUpgradeHref, proUpgradeHref)
+                .Add(c => c.ProUpgradeLabel, "Unlock Pro")
                 .Add(c => c.ActiveFacetValue, activeFacet));
         }
 
@@ -45,6 +48,8 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
                 .Add(c => c.HeldFacets, heldFacets ?? [])
                 .Add(c => c.ActivatableFacets, activatableFacets ?? [])
                 .Add(c => c.PlatformLinks, platformLinks ?? [])
+                .Add(c => c.ProUpgradeHref, proUpgradeHref)
+                .Add(c => c.ProUpgradeLabel, "Unlock Pro")
                 .Add(c => c.ActiveFacetValue, activeFacet)))
             .FindComponent<FlowAccountMenu>();
     }
@@ -161,6 +166,42 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
 
         Assert.True(settingsIndex < feedbackIndex);
         Assert.True(feedbackIndex < signOutIndex);
+    }
+
+    // #6490 — «Розблокувати Pro», null hides the row (a Pro tenant, a non-Host facet, or no tenant at
+    // all — MainLayout resolves this, the component just renders). Asserts the actual href value, not
+    // just that a row with the icon exists — this is the exact regression a `ProUpgradeHref="_proUpgradeHref"`
+    // typo (missing `@`) would have shipped undetected: bUnit renders that literal string as a real,
+    // non-null href, so only checking presence would have stayed green.
+    [Fact]
+    public void ProUpgradeHref_Null_RendersNoRow()
+    {
+        var cut = RenderMenu(proUpgradeHref: null);
+
+        cut.Find(".fam-trigger").Click();
+
+        Assert.DoesNotContain(cut.FindAll("a.fam-item"), a => a.GetAttribute("href") == "/admin/settings/billing/plans");
+        Assert.DoesNotContain(cut.FindAll(".s-crest svg"), svg => svg.GetAttribute("aria-label") == "crown");
+    }
+
+    [Fact]
+    public void ProUpgradeHref_Set_RendersRowWithThatExactHref_BetweenSettingsAndPlatformLinks()
+    {
+        var links = new List<PlatformLink> { new("/platform/legal", "Legal documents", "content") };
+        var cut = RenderMenu(proUpgradeHref: "/admin/settings/billing/plans", platformLinks: links);
+
+        cut.Find(".fam-trigger").Click();
+
+        var proRow = cut.FindAll("a.fam-item").Single(a => a.GetAttribute("href") == "/admin/settings/billing/plans");
+        Assert.Contains("Unlock Pro", proRow.TextContent);
+        Assert.Equal("crown", proRow.QuerySelector("svg")!.GetAttribute("aria-label"));
+
+        var items = cut.FindAll("a.fam-item, form.fam-signout-form").ToList();
+        var settingsIndex = items.FindIndex(e => e.GetAttribute("href")?.Contains("settings") == true && e.GetAttribute("href") != "/admin/settings/billing/plans");
+        var proIndex = items.FindIndex(e => e.GetAttribute("href") == "/admin/settings/billing/plans");
+        var legalIndex = items.FindIndex(e => e.GetAttribute("href") == "/platform/legal");
+        Assert.True(settingsIndex < proIndex);
+        Assert.True(proIndex < legalIndex);
     }
 
     // #5612 — the /platform/* routes, gated by the PlatformLinks parameter (empty = not a platform
