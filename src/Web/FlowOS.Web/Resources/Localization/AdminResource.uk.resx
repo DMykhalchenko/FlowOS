@@ -3370,6 +3370,27 @@
   <data name="Payments.ClientPlaceholder" xml:space="preserve">
     <value>Клієнт</value>
   </data>
+  <data name="Payments.PayerModeCrm" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="Payments.PayerModeEvent" xml:space="preserve">
+    <value>Подія</value>
+  </data>
+  <data name="Payments.PayerModeAria" xml:space="preserve">
+    <value>Знайти платника за</value>
+  </data>
+  <data name="Payments.EventPlaceholder" xml:space="preserve">
+    <value>Подія</value>
+  </data>
+  <data name="Payments.ParticipantPlaceholder" xml:space="preserve">
+    <value>Учасник</value>
+  </data>
+  <data name="Payments.ParticipantLoading" xml:space="preserve">
+    <value>Завантаження учасників…</value>
+  </data>
+  <data name="Payments.ParticipantEmpty" xml:space="preserve">
+    <value>На цю подію ще ніхто не записався.</value>
+  </data>
   <data name="Payments.DescPlaceholder" xml:space="preserve">
     <value>Опис (подія, дата)</value>
   </data>

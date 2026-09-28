@@ -5,6 +5,10 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
@@ -17,6 +21,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -43,6 +48,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     {
         _feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
         _feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
+        // #6224 — a parent re-render (the payer-mode toggle) lets FlowRing's attach/detach calls surface,
+        // which a single render finishes before (mirrors FeedPageItemDeepLinkTests' identical need).
+        JSInterop.SetupModule($"./js/flow-ring.js?v={AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
 
         // #4797 — RecordPaymentSheet's own FlowClientPicker (rendered whenever it opens with no
         // PresetClient, i.e. every payments-cell trigger) resolves ICrmAdminClient at render time via
@@ -626,6 +634,98 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.True(clientPicker < markup.IndexOf("rps-methods", StringComparison.Ordinal));
     }
 
+    // #6224 — the mode toggle defaults to CRM search (index 0), byte-identical to pre-#6224 behaviour;
+    // switching to the second option ("Event") swaps FlowClientPicker for FlowSlotPicker.
+    [Fact]
+    public async Task RecordSheet_PayerModeToggle_DefaultsToCrm_SwitchingToEvent_ShowsSlotPickerInstead()
+    {
+        var scheduleClient = new FakeScheduleAdminClient();
+        Services.AddSingleton<IScheduleAdminClient>(scheduleClient);
+        Services.AddSingleton<ISignUpListClient>(new FakeSignUpListClient(new SignUpListView([], [])));
+
+        var store = new PaymentsOnlyFeedStore([]);
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
+
+        Assert.Single(cut.FindComponents<FlowClientPicker>());
+        Assert.Empty(cut.FindComponents<FlowSlotPicker>());
+
+        // Scoped to RecordPaymentSheet: FeedPage's own toolbar (FlowFeedToolbar) also renders a
+        // FlowSegmented, which an unscoped FindComponent matches FIRST (mirrors SelectClient's own
+        // .flow-client-picker scoping note above, same trap).
+        var sheet = cut.FindComponent<RecordPaymentSheet>();
+        await cut.InvokeAsync(() => sheet.FindComponent<FlowSegmented>().Instance.ActiveIndexChanged.InvokeAsync(1));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindComponents<FlowClientPicker>());
+            Assert.Single(cut.FindComponents<FlowSlotPicker>());
+        });
+    }
+
+    // #6224 — the DoD's core assertion: the roster row's real CRM client id (never the recording host's
+    // own actor id) reaches RecordOfflineAsync, exactly as the CRM-search path's client id already does
+    // (#4797's regression bar, now proven for the second path too).
+    [Fact]
+    public async Task RecordSheet_EventAndRosterPath_SelectingSlotThenParticipant_AndConfirming_CallsRecordOfflineAsync_WithRosterClientId()
+    {
+        var slot = new ScheduleSlotDto(
+            Guid.NewGuid(), "Ранкова Hatha",
+            DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, "BookingOpen");
+        var scheduleClient = new FakeScheduleAdminClient();
+        scheduleClient.Slots.Add(slot);
+        Services.AddSingleton<IScheduleAdminClient>(scheduleClient);
+
+        var rosterClientId = Guid.NewGuid();
+        var participant = new SignUpEntry(rosterClientId, "Ірина Бондар", "+380501112233", null, true);
+        Services.AddSingleton<ISignUpListClient>(new FakeSignUpListClient(new SignUpListView([participant], [])));
+
+        var store = new PaymentsOnlyFeedStore([]);
+        var paymentClient = new FakePaymentClient();
+        var cut = RenderFeed(store, paymentClient);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
+
+        cut.Find("input[name='pay-desc']").Change("Cash after class");
+        cut.Find("input[name='pay-amount']").Change("300");
+        cut.Find(".rps-opt").Click();
+
+        // Scoped to RecordPaymentSheet — see the identical note in the toggle test above.
+        var sheet = cut.FindComponent<RecordPaymentSheet>();
+        await cut.InvokeAsync(() => sheet.FindComponent<FlowSegmented>().Instance.ActiveIndexChanged.InvokeAsync(1));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        // No event chosen yet — same "disabled until valid" shape the CRM-search mode already has.
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && !k.Enabled);
+
+        await cut.InvokeAsync(() => sheet.FindComponent<FlowSlotPicker>().Instance.SelectedChanged.InvokeAsync(slot));
+
+        // Event chosen, participant not yet — still disabled.
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && !k.Enabled);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<FlowEntityPicker<SignUpEntry>>()));
+        await cut.InvokeAsync(() =>
+            cut.FindComponent<FlowEntityPicker<SignUpEntry>>().Instance.OnSelect.InvokeAsync(participant));
+
+        var recordKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        Assert.True(recordKey.Enabled);
+        await cut.InvokeAsync(() => recordKey.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(paymentClient.RecordCalled);
+            Assert.Equal(rosterClientId, paymentClient.LastRecordClientId);
+            Assert.Equal(30000, paymentClient.LastRecordAmountKopecks);
+            Assert.Empty(cut.FindComponents<RecordPaymentSheet>()); // sheet closed
+        });
+    }
+
     // #6424 — «Tap-to-Phone» (deliberately not «Термінал», the word the `pos` option already owns here),
     // gated the same way «Payment QR» is on EventDetail: no key for what the tenant cannot do.
     [Fact]
@@ -919,6 +1019,57 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+    }
+
+    // #6224 — the event+roster payer-mode test double for FlowSlotPicker's own dependency. Only
+    // GetSlotsAsync is functional (mirrors CreateBookingPageTests' identically-shaped fake); every other
+    // member is unused by RecordPaymentSheet's event+roster path and throws.
+    private sealed class FakeScheduleAdminClient : IScheduleAdminClient
+    {
+        public List<ScheduleSlotDto> Slots { get; } = [];
+
+        public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
+            => Task.FromResult(new PagedResult<ScheduleSlotDto>(Slots, Slots.Count, page, pageSize));
+        public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HallDto>>([]);
+        public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null)
+            => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null)
+            => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> SetSlotIncludeInPublicFeedAsync(TenantId tenantId, Guid slotId, bool includeInPublicFeed, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<ClassAvailabilityDto?>(null);
+        public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([]);
+        public Task<string> UploadSlotCoverImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+        public Task<SlotHostDetailDto?> GetSlotHostDetailAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<SlotHostDetailDto?>(null);
+    }
+
+    // #6224 — mirrors EventDetailPageTests.FakeSignUpListClient exactly (private to that file too):
+    // returns a fixed view regardless of slotId/viewer, since these tests are exercising
+    // RecordPaymentSheet's own consumption of the roster, not SignUpListClient's real visibility gate.
+    private sealed class FakeSignUpListClient(SignUpListView? view) : ISignUpListClient
+    {
+        public Task<SignUpListView?> GetAsync(Guid slotId, ClaimsPrincipal viewer, CancellationToken cancellationToken)
+            => Task.FromResult(view);
     }
 
     private sealed class FakePaymentClient(Exception? acceptException = null) : IHostPaymentClient
