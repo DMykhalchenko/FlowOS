@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Notification hook — route Claude Code notifications (permission-needed / "waiting for
-your input" / idle) to the team chat (Slack, via the daemon) with `flowos msg send`, so a remote operator
-sees a blocked session without watching the terminal (#2256).
+"""Notification hook — route Claude Code notifications (waiting for confirmation / waiting for a
+task / waiting for an answer) to the team chat (Slack, via the daemon) with `flowos msg send`, so a
+remote operator sees a blocked session without watching the terminal (#2256).
 
 Suppression (#2328): a blocked session's state does not change between repeated
 notification events for the same reason, so re-announcing it on every event is noise —
@@ -28,6 +28,7 @@ import os
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 # 60s, 5m, 30m; the last value caps every send after the third for a still-blocked state.
 BACKOFF_SECONDS = (60, 300, 1800)
@@ -42,26 +43,125 @@ BACKOFF_SECONDS = (60, 300, 1800)
 # a list would be the trap: the next wording reopens the hole silently. An unrecognised message
 # falls into IDLE, i.e. it fails QUIET — a notifier that cries wolf on an unknown string is the
 # defect this issue is about, one wording later.
+#
+# FlowOS#6489: Claude Code's own "waiting for your input" wording is itself a closed set of TWO
+# operator-relevant states wearing one sentence — a turn that ended with nothing queued and no
+# question outstanding ("waiting for a task", free) vs. a turn blocked on an AskUserQuestion (or
+# similar) the human hasn't answered yet ("waiting for an answer", actionable). No field in the
+# Notification payload says which (payload carries only message + session_id — see
+# extract_message/extract_session_id below); the two are worded identically by Claude Code. The
+# signal that DOES distinguish them lives in the session transcript, not the payload: read the
+# transcript's last recorded turn (same lookup model-tier-suggest.py already uses for its own
+# session_id -> transcript_path resolution) and check whether it is an assistant turn that ends in
+# an unanswered AskUserQuestion tool call. See resolve_idle_kind() below. Unreadable/missing
+# transcript fails open to IDLE_TASK — today's pre-existing behavior — rather than guessing
+# actionable, keeping the same "unknown fails quiet" discipline on this second axis.
 PERMISSION = "permission"
-IDLE = "idle"
+IDLE_TASK = "idle_task"
+IDLE_ANSWER = "idle_answer"
 
 _PERMISSION_MARKERS = ("permission", "approve", "approval", "confirm")
 
 
 def classify(message: str) -> str:
-    """Which state this notification reports. Closed set; unknown wording is IDLE (quiet)."""
+    """Wording-level split: PERMISSION, or IDLE-shaped (everything else, closed-set default).
+
+    This alone cannot tell "waiting for a task" from "waiting for an answer" — both are worded
+    identically by Claude Code — so it returns the pre-flowos-ops#6489 2-way answer. Callers that
+    need the full 3-state kind use final_kind(), which resolves the IDLE half via the transcript.
+    """
     lowered = message.lower()
-    return PERMISSION if any(m in lowered for m in _PERMISSION_MARKERS) else IDLE
+    return PERMISSION if any(m in lowered for m in _PERMISSION_MARKERS) else IDLE_TASK
+
+
+def _find_transcript(session_id: str):
+    """Mirrors model-tier-suggest.py's own session_id -> transcript_path resolution —
+    the Notification payload carries no transcript_path, only session_id."""
+    root = Path(
+        os.environ.get("CLAUDE_PROJECTS_DIR", os.path.expanduser("~/.claude/projects"))
+    )
+    try:
+        return next(root.rglob(f"{session_id}.jsonl"), None)
+    except Exception:
+        return None
+
+
+def _last_transcript_record(transcript_path):
+    last = None
+    try:
+        with open(transcript_path, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    last = json.loads(line)
+                except (ValueError, TypeError):
+                    continue
+    except Exception:
+        return None
+    return last
+
+
+def is_pending_ask_user_question(record) -> bool:
+    """True if `record` is an assistant turn whose content includes an AskUserQuestion tool
+    call. Pure and testable on a bare dict, independent of any file I/O.
+
+    An assistant turn always ends on its tool_use block (the API turn cannot continue past an
+    unresolved tool call), so checking for the block's presence in the LAST recorded turn is
+    equivalent to checking it is the pending, not-yet-answered one — once the human answers, the
+    next transcript record is the tool_result/user turn carrying the reply, and the assistant
+    turn that follows it is no longer the last record.
+    """
+    if not isinstance(record, dict):
+        return False
+    msg = record.get("message")
+    if not isinstance(msg, dict) or msg.get("role") != "assistant":
+        return False
+    content = msg.get("content")
+    if not isinstance(content, list):
+        return False
+    return any(
+        isinstance(block, dict)
+        and block.get("type") == "tool_use"
+        and block.get("name") == "AskUserQuestion"
+        for block in content
+    )
+
+
+def resolve_idle_kind(session_id: str) -> str:
+    """IDLE_ANSWER if the transcript's last recorded turn is an unanswered AskUserQuestion call,
+    else IDLE_TASK. Fails open to IDLE_TASK on any lookup/read failure — see the fail-open note
+    above final_kind() usage: an unreadable transcript must degrade to the pre-existing
+    behavior, never to the more alarming class.
+    """
+    transcript = _find_transcript(session_id)
+    if transcript is None:
+        return IDLE_TASK
+    return (
+        IDLE_ANSWER
+        if is_pending_ask_user_question(_last_transcript_record(transcript))
+        else IDLE_TASK
+    )
+
+
+def final_kind(message: str, session_id: str) -> str:
+    """The full 3-state classification: PERMISSION, IDLE_TASK, or IDLE_ANSWER."""
+    base = classify(message)
+    return base if base == PERMISSION else resolve_idle_kind(session_id)
 
 
 def backoff_for(kind: str):
-    """IDLE is informational, PERMISSION is actionable, so they must not share a ladder.
+    """IDLE_TASK is informational; PERMISSION and IDLE_ANSWER are both actionable — a person is
+    genuinely wanted in both, so they share a ladder and must not share IDLE_TASK's.
 
-    An idle notification fires whenever a turn ends and nothing has arrived yet — for a session
-    driven by an event loop (a Monitor task, a background CI wait) that is the ordinary shape of
-    working, not a person being kept waiting. Announce the first one, then back off hard.
+    An idle-task notification fires whenever a turn ends with nothing queued and nothing asked —
+    for a session driven by an event loop (a Monitor task, a background CI wait) that is the
+    ordinary shape of working, not a person being kept waiting. Announce the first one, then back
+    off hard. An idle-answer notification means a person really is being waited on, exactly like
+    PERMISSION, so it gets the same fast ladder.
     """
-    return BACKOFF_SECONDS if kind == PERMISSION else (600, 1800, 3600)
+    return BACKOFF_SECONDS if kind in (PERMISSION, IDLE_ANSWER) else (600, 1800, 3600)
 
 
 def extract_message(payload: str) -> str:
@@ -129,12 +229,16 @@ def read_activity(session_id: str) -> int:
         return 0
 
 
-def message_key(message: str) -> str:
+def message_key(kind: str) -> str:
     """FlowOS#3039: the key is the STATE, not the wording. Kept as a hash of the class so the
     on-disk state file format (key last_sent count) is unchanged and an in-flight state file from
     the previous version simply reads as a different key — one extra send, then the ladder holds.
+
+    Takes the already-resolved kind (PERMISSION/IDLE_TASK/IDLE_ANSWER) rather than re-deriving it
+    from the message, since resolving IDLE_TASK vs IDLE_ANSWER needs the session's transcript
+    (see final_kind()) — re-deriving here would mean a second, redundant transcript read.
     """
-    return hashlib.sha1(classify(message).encode("utf-8", "ignore")).hexdigest()
+    return hashlib.sha1(kind.encode("utf-8", "ignore")).hexdigest()
 
 
 def read_state(path: str):
@@ -184,11 +288,11 @@ def should_send(
     state just changed (or this is the first notification): send immediately. Otherwise
     the same state persists — gate by exponential backoff since the last actual send.
 
-    `confirm` (flowos-ops#1605) applies to the IDLE class only and answers a question the
+    `confirm` (flowos-ops#1605) applies to the IDLE_TASK class only and answers a question the
     notification text cannot: Claude Code emits "waiting for your input" when the MAIN LOOP
     has been at the prompt for ~60s, which is also true of a session whose main loop is
     parked while background subagents and Monitor tasks keep working. Those two are
-    indistinguishable from one event — but not from two. So an idle state is announced only
+    indistinguishable from one event — but not from two. So an idle-task state is announced only
     after a SECOND notification confirms no tool call happened in between:
 
       * first idle event → record a baseline (count 0), send nothing;
@@ -196,9 +300,10 @@ def should_send(
         stay silent and re-baseline;
       * activity unchanged → genuinely parked: send, then the usual ladder.
 
-    The cost is one notification interval (~60s) of latency on a genuinely idle session,
-    paid by the INFORMATIONAL class only. PERMISSION passes confirm=False and still fires
-    immediately, because that one is actionable and a person is really waiting.
+    The cost is one notification interval (~60s) of latency on a genuinely idle-task session,
+    paid by the INFORMATIONAL class only. PERMISSION and IDLE_ANSWER both pass confirm=False
+    and fire immediately, because both are actionable and a person is really waiting
+    (flowos-ops#6489).
     """
     if state is None or state["key"] != key:
         return (False, 0) if confirm else (True, 1)
@@ -268,14 +373,21 @@ def main() -> int:
     session_id = extract_session_id(payload)
     label = session_label(session_id)
     path = state_path(session_id)
-    key = message_key(msg)
     now = int(time.time())
 
-    kind = classify(msg)
+    # flowos-ops#6489: the wording alone is a closed 2-way set (PERMISSION vs IDLE-shaped); which
+    # of the two IDLE sub-states this is needs the session transcript, so the full kind can only
+    # be resolved here, once, and reused for the key/backoff/text below.
+    kind = final_kind(msg, session_id)
+    key = message_key(kind)
     state = read_state(path)
     activity = read_activity(session_id)
+    # confirm (flowos-ops#1605) applies to IDLE_TASK only: that is the class a busy session
+    # driven by background subagents/Monitor tasks can produce with nobody actually waiting.
+    # IDLE_ANSWER means a person is genuinely expected to answer, same as PERMISSION, so both
+    # fire immediately on the first event.
     send, next_count = should_send(
-        state, key, now, backoff_for(kind), activity, confirm=(kind == IDLE)
+        state, key, now, backoff_for(kind), activity, confirm=(kind == IDLE_TASK)
     )
 
     # The state file is now written on EVERY event, not only after a send: the baseline and
@@ -288,14 +400,16 @@ def main() -> int:
         )
         return 0
 
-    # "needs attention" is a claim about the session, and for an idle one it was false: a session
-    # between turns is not waiting on anyone. Say what is actually true, so a reader can tell an
-    # actionable prompt from a session with nothing to do (FlowOS#3039).
-    text = (
-        f"⌨️ {label} needs attention: {msg}"
-        if kind == PERMISSION
-        else f"💤 {label} is idle: {msg}"
-    )
+    # "needs attention" is a claim about the session, and for an idle-task one it was false: a
+    # session between turns is not waiting on anyone. Say what is actually true, so a reader can
+    # tell an actionable prompt (PERMISSION or IDLE_ANSWER) from a session with nothing to do
+    # (FlowOS#3039, extended by flowos-ops#6489's three-way split).
+    if kind == PERMISSION:
+        text = f"⌨️ {label} needs attention: {msg}"
+    elif kind == IDLE_ANSWER:
+        text = f"❓ {label} is waiting for an answer: {msg}"
+    else:
+        text = f"💤 {label} is idle: {msg}"
     # Write the dedupe slot only after a successful send, so a failed send doesn't
     # suppress a retry — but record the activity stamp either way, since it describes the
     # session and not the send.
