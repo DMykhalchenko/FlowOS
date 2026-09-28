@@ -43,6 +43,15 @@ public interface IAttendanceAdminClient
     // the occurrence's parts, booking roster, and instructor/client display names.
     Task<RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken);
 
+    // #6460 — the checkout picker's batch roster-state check: which of these occurrences are Sealed (a
+    // dead end — a sealed roster refuses any retroactive attach) versus never opened at all (a slot absent
+    // from the result). Deliberately NOT GetRosterForSlotAsync run in a loop: that composes CRM/walk-in
+    // detail this check does not need, and — for a Sealed occurrence — also drains the trust-eligibility
+    // ledger as a side effect (see GetRosterForSlotAsync), which a picker rendering candidates must not
+    // trigger once per candidate on every page load.
+    Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
+        Guid tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken cancellationToken);
+
     Task<RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken);
     Task<RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken cancellationToken);
     Task<RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, Guid recordedByActorId, CancellationToken cancellationToken);
@@ -400,6 +409,16 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
         return new RosterDto(state, occurrence.OccurrenceId, rows, unlinkedStudents, unlinkedTeacherName);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
+        Guid tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetOccurrenceStatusesBySlotIdsQueryHandler>();
+        return await handler.HandleAsync(
+            new GetOccurrenceStatusesBySlotIdsQuery(new TenantId(tenantId), slotIds.Select(id => new SlotId(id)).ToList()),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<RosterActionResult> RecordStudentPresentAsync(

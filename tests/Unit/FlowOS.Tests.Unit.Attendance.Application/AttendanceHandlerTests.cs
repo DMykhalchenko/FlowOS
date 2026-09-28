@@ -60,6 +60,11 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
         => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
     public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.SlotId == slotId && o.TenantId == tenantId));
+    public Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> FindStatusesBySlotIdsAsync(
+        IReadOnlyCollection<SlotId> slotIds, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyDictionary<Guid, OccurrenceStatus>>(_store
+            .Where(o => o.TenantId == tenantId && slotIds.Contains(o.SlotId))
+            .ToDictionary(o => o.SlotId.Value, o => o.Status));
     public Task<ActOccurrence?> FindByPartAsync(ParticipantPartId partId, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.TenantId == tenantId && o.Parts.Any(p => p.Id == partId)));
     public Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowAsync(TenantId tenantId, TrustSubjectRef self, DateTimeOffset now, CancellationToken ct)
