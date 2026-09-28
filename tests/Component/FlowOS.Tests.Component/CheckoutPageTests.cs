@@ -279,6 +279,42 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.Contains("/payments/mono/callback", _paymentClient.LastMonobankWebHookUrl);
     }
 
+    // #6455 — the client-facing full-screen presentation overlay: a trigger beside the inline QR opens
+    // FlowPresentationOverlay (component-canon §4c) via window.flowosDialog.show, carrying the amount and
+    // a second FlowQrCode of the same address. Monobank only — asserted by the LiqPay control test below.
+    [Fact]
+    public async Task AMonobankCheckout_ShowsAPresentationTrigger_ThatOpensTheOverlay()
+    {
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOnlineRail(PaymentProvider.Monobank));
+        _paymentClient.Provider = PaymentProvider.Monobank;
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage();
+        cut.Find("input[name=checkout-amount]").Change("100.00");
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        // The overlay renders one QR (its own copy of the same address) beside the inline one — two plates
+        // total, both encoding the minted invoice URL.
+        var qrPlates = cut.FindAll("svg.flow-qr-code");
+        Assert.Equal(2, qrPlates.Count);
+        foreach (var plate in qrPlates)
+            Assert.Equal(QrCodeSvg.Encode("https://pay.mbnk.biz/inv-1").PathData, plate.QuerySelector("path")!.GetAttribute("d"));
+
+        // The overlay carries the amount, so the payer sees what they are confirming before scanning.
+        Assert.Contains("100,00 ₴", cut.Markup);
+
+        var trigger = cut.Find(".co-show-client-btn");
+        await cut.InvokeAsync(() => trigger.Click());
+
+        var dialog = cut.Find("dialog.fp-overlay");
+        cut.WaitForAssertion(() => Assert.Single(JSInterop.Invocations,
+            i => i.Identifier == "flowosDialog.show" && (string)i.Arguments[0]! == dialog.GetAttribute("id")));
+    }
+
     // The control for the pair: a LiqPay result must still render the form, so the switch above is a
     // switch and not a page that has simply stopped rendering forms.
     [Fact]
@@ -306,6 +342,9 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a[href='https://pay.mbnk.biz/inv-1']"));
         // #6360 — LiqPay's handoff is a signed form POST, not an address a camera can carry.
         Assert.Empty(cut.FindAll("svg.flow-qr-code"));
+        // #6455 — same reason: no address to present, so no trigger and no overlay either.
+        Assert.Empty(cut.FindAll(".co-show-client-btn"));
+        Assert.Empty(cut.FindAll("dialog.fp-overlay"));
 
         // #5180 (review, Tesseract) — the POSITIVE half, and it is what holds the negative half up. On
         // the LiqPay rail the page SHOULD name LiqPay and SHOULD promise the wallet methods, because

@@ -1,0 +1,34 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #6455 — component-canon §4c: a full-viewport, chrome-free dialog for putting a generated code on screen
+   for the PAYER, not the operator — the operator hands their own device across a desk/counter. Distinct
+   from §4's confirmation dialogs (nothing is confirmed) and §6b's drill-in sheets (the operator is showing
+   existing content, not navigating into new content), so its exit key is «Закрити», never «Назад».
+   Same native <dialog> + showModal() mechanism as OptionPicker's own sheet (window.flowosDialog, #4529) —
+   full-bleed sizing is the only thing that differs; content passed via ChildContent keeps its own theme
+   rules (e.g. a QR plate that deliberately stays dark-on-light in both themes) rather than inheriting the
+   overlay's. *@
+<dialog class="fp-overlay" id="@_dialogId" @onclose="OnDialogClosed" @oncancel="OnDialogClosed">
+    <button type="button" class="fp-close" aria-label="@Shared["Common.Close"]" @onclick="CloseAsync">
+        <FlowIcon Name="close" Size="20" />
+    </button>
+    @ChildContent
+</dialog>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private IStringLocalizer<SharedResource> Shared { get; set; } = default!;
+
+    private readonly string _dialogId = $"fp-ovl-{Guid.NewGuid():N}";
+
+    public Task OpenAsync() => JS.InvokeVoidAsync("flowosDialog.show", _dialogId).AsTask();
+
+    private Task CloseAsync() => JS.InvokeVoidAsync("flowosDialog.close", _dialogId).AsTask();
+
+    // Fires on Esc / backdrop dismiss too (the native <dialog> handles both without any JS of ours) — no
+    // extra state to reconcile since the overlay renders whatever ChildContent the caller already has.
+    private void OnDialogClosed()
+    {
+    }
+}
