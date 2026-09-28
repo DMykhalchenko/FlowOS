@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -1626,6 +1627,45 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd-empty"));
     }
 
+    // #6502 — the AllWelcomed empty state used to carry a link to the Host-only /admin/crm route
+    // ([Authorize(Policy = StudioStaff)]) — a guaranteed 403 for the Teacher this cell is exclusively
+    // scoped to (FeedGroupPolicy.NewStudentsId only ever binds FeedRole.NewStudents). Regression:
+    // welcome the only student and confirm nothing in the resulting empty state points there.
+    [Fact]
+    public async Task NewStudents_AllWelcomed_EmptyState_NeverLinksToTheHostOnlyCrm()
+    {
+        var studentId = Guid.NewGuid();
+        Services.AddScoped<IActiveFeedStore>(_ => new SingleNewStudentFeedStore(studentId));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.NewStudentsId));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+
+        var feedPage = cut.FindComponent<FeedPage>().Instance;
+        var welcomeStudent = typeof(FeedPage).GetMethod("WelcomeStudent", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        var stateHasChanged = typeof(ComponentBase).GetMethod("StateHasChanged", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        await cut.InvokeAsync(() =>
+        {
+            welcomeStudent.Invoke(feedPage, [studentId]);
+            stateHasChanged.Invoke(feedPage, null);
+        });
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("fd-empty", cut.Markup);
+            Assert.DoesNotContain("/admin/crm", cut.Markup);
+        });
+    }
+
     [Fact]
     public void Favorites_Search_FiltersRowsByName()
     {
@@ -1682,6 +1722,28 @@ public sealed class FeedPageTests : FlowOSTestContext
         [
             new NewStudentFeedItem(Guid.NewGuid(), "Марта Дорошенко", "Hatha", null, null, DateTimeOffset.UtcNow.AddDays(-1)),
             new NewStudentFeedItem(Guid.NewGuid(), "Іван Коваль", "Vinyasa", null, null, DateTimeOffset.UtcNow.AddDays(-2)),
+        ];
+    }
+
+    private sealed class SingleNewStudentFeedStore(Guid studentId) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Students());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.NewStudentsId, "Feed.GroupNewStudents", AllowsCreate: false, FeedRole.NewStudents,
+                    (_, _) => Task.FromResult(Students())),
+            ]);
+
+        private IReadOnlyList<IEventFeedItem> Students() =>
+        [
+            new NewStudentFeedItem(studentId, "Марта Дорошенко", "Hatha", null, null, DateTimeOffset.UtcNow.AddDays(-1)),
         ];
     }
 

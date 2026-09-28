@@ -84,13 +84,16 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.Contains(set.Cards, c => c.NavigateTo == "/admin/schedule/new");
     }
 
+    // #6502 — this cell is the Teacher's own student roster; there is no other Teacher-facing
+    // destination to send a genuinely-empty NewStudents to. The former card here pointed at the
+    // Host-only /admin/crm route ([Authorize(Policy = StudioStaff)]), 403ing every Teacher who
+    // reached it. Falls through to the generic empty message instead of offering a dead-end card.
     [Fact]
-    public void SecondaryFeed_Empty_HasSinglePrimaryCard()
+    public void SecondaryFeed_Empty_OffersNoCard_NeverPointsAtTheHostOnlyCrm()
     {
         var set = _provider.GetAssist(FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId, FeedAssistContext.Empty);
 
-        Assert.NotNull(set);
-        Assert.Single(set!.Cards);
+        Assert.Null(set);
     }
 
     // #6296 — «Запити» and «Оренда залів» fold into «Студії». Both sub-views' bound FeedGroup carries the
@@ -221,12 +224,13 @@ public sealed class RoleBasedFeedAssistProviderTests
     public void AllCards_NavigateTowardNamedDestination()
     {
         // TRC-IA-NAV-001 — never a «← Back»; every assist route is a forward, absolute path.
+        // #6502 — NewStudents/NewStudentsId dropped from this list: it now legitimately returns null
+        // (see SecondaryFeed_Empty_OffersNoCard_NeverPointsAtTheHostOnlyCrm above).
         var sets = new[]
         {
             _provider.GetAssist(FeedRole.Student, FeedGroupPolicy.ActualId, FeedAssistContext.Empty),
             _provider.GetAssist(FeedRole.Teacher, FeedGroupPolicy.ScheduleId, FeedAssistContext.Empty),
             _provider.GetAssist(FeedRole.Host, FeedGroupPolicy.StudioId, FeedAssistContext.Empty),
-            _provider.GetAssist(FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId, FeedAssistContext.Empty),
         };
 
         foreach (var set in sets)
