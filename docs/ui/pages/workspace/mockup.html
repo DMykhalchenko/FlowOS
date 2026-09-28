@@ -87,8 +87,11 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   margin:0 auto;
 }
 
-/* #6264 — one explicit row per line of the owner's sketch, read top-down; no header, no hairline
-   between rows. A row longer than --cols wraps inside itself before the next row starts. */
+/* #6264 — explicit rows, read top-down; no header, no hairline between rows. #6490 — the business
+   row is ONE flat, packed flow (every owner-sketch cluster concatenated), not one row per cluster;
+   only the fixed last row (consumer lenses) stays separate. A row longer than --cols wraps inside
+   itself before the next row starts — this is now real column-capacity packing, not an artifact of
+   per-cluster splitting. */
 .grid .row{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;column-gap:8px;row-gap:44px;}
 .grid .tile{width:74px;flex:0 0 74px;}
 .tile{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;padding:0;font:inherit;cursor:pointer;color:inherit;text-decoration:none;}
@@ -223,8 +226,10 @@ const LABEL = {
   content:'Сторінки', notifications:'Повідомлення', achievements:'Досягнення', practitioners:'Викладачі', 'studio-relations':'Студії',
   leases:'Оренда', pro:'Pro', disciplines:'Дисципліни', 'learning-paths':'Навч. плани', enrollments:'Навчання',
 };
-// #6264 — mirrors FeedGroupPolicy.GridRowsFor (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs): the
-// owner's sketch, rows top-down, consumer lenses last. None of «Заняття» (→ Студія, #6269), «Черга»
+// #6264/#6490 — mirrors FeedGroupPolicy.GridRowsFor (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs): the
+// owner's sketch clusters concatenate into ONE flat business row (grouping survives as an ordering
+// key, not a rendering boundary, #6490), consumer lenses last, always their own separate row. None of
+// «Заняття» (→ Студія, #6269), «Черга»
 // (→ Бронювання, #6268) or «Види абонементів» (→ Абонементи, #6267) are cells any more — each is a
 // sub-view of its new parent (component-canon §6a-subview) — so the mockup shows the target and it
 // is also the live state. Nor is «Простори» (→
@@ -232,11 +237,9 @@ const LABEL = {
 // (#6296) for the same reason.
 const ROWS = {
   student: [['actual','discover','disciplines','enrollments']], // #6368 — no «Обране» (a ring cell only); one line at every width
-  teacher: [['schedule','bookings','learning-paths'],
-            ['new-students','studio-relations','payments'],
+  teacher: [['schedule','bookings','learning-paths','new-students','studio-relations','payments'],
             ['actual','favorites','content']],
-  host:    [['studio','practitioners','clients','bookings'],
-            ['payments','memberships','leases','products','orders','notifications'],
+  host:    [['studio','practitioners','clients','bookings','payments','memberships','leases','products','orders','notifications'],
             ['actual','favorites','content']],
 };
 // No generic filler (Календар/Профіль/Налаштування already live on the dock/account menu —
