@@ -116,7 +116,10 @@ public sealed class SignInBookingContextTests : FlowOSTestContext
         var cut = RenderDoor($"?returnUrl=%2Fs%2Fprana-lviv%2Fbook%2F{SlotId}", BookableSlot());
 
         Assert.NotNull(cut.Find("input[type=tel]"));
-        Assert.Equal("/account/telegram-signin/start", cut.Find("form#af").GetAttribute("action"));
+        // DEC-152 — SMS is the door's default primary branch (the suite renders with the context's
+        // default ISmsChannelAvailability, configured true); the booking-context line above the field
+        // changes nothing about which channel the confirm key leads with.
+        Assert.Equal("/account/sign-in/phone", cut.Find("form#af").GetAttribute("action"));
         Assert.Equal($"/s/prana-lviv/book/{SlotId}", cut.Find("form#af input[name=ReturnUrl]").GetAttribute("value"));
     }
 

@@ -1934,16 +1934,12 @@
         // query pre-activates a specific group so a folded-route redirect lands with that cell already open
         // (#1986/#2479). A role switch always resets to this default (honorRequestedGroup: false).
         var defaultGroup = _groups.FirstOrDefault(g => g.Id == FeedGroupPolicy.ActualId) ?? _groups.FirstOrDefault();
-        // A requested cell absent because it is Pro-gated (#3181/#3182) is not the same silence as an
-        // unknown/stale group id — the ?group=<garbage> case a live check needs as its control (#4325).
-        // FeedGroupPolicy.ProGatedIds names only the former, so a folded legacy route to a gated cell lands
-        // on the #3183 «Розблокувати Pro» explanation instead of silently falling to «Актуальне», while an
-        // actually-unknown id still falls through to the ordinary default below.
-        var proUpgradeFallback = honorRequestedGroup && requestedGroup is not null && FeedGroupPolicy.ProGatedIds.Contains(requestedGroup)
-            ? _groups.FirstOrDefault(g => g.Id == FeedGroupPolicy.ProUpgradeId)
-            : null;
+        // A requested cell absent because it is Pro-gated (#3181/#3182) used to land on the #3183
+        // «Розблокувати Pro» ring cell's own explanation instead of silently falling to «Актуальне» — that
+        // cell was retired by #6490 (moved to FlowAccountMenu), so a folded legacy route to a gated cell now
+        // falls through to the ordinary default below, same as an actually-unknown id always has.
         var requestedCell = honorRequestedGroup ? _groups.FirstOrDefault(g => g.Id == requestedGroup) : null;
-        _cell = _groups.Count > 0 ? requestedCell ?? proUpgradeFallback ?? defaultGroup : null;
+        _cell = _groups.Count > 0 ? requestedCell ?? defaultGroup : null;
         // A ?view= applies only to the cell it was requested with; any other cell opens its remembered view.
         _active = _cell?.ResolveView(requestedCell is not null ? requestedView : _viewByCell.GetValueOrDefault(_cell.Id));
         if (_cell is { HasSubViews: true })

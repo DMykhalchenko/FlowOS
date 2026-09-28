@@ -226,14 +226,15 @@ public sealed class FeedGroupOrderTests
                 // each of them its own cells in plain rank order (a section has no anchor to be
                 // symmetric about, so nothing is fanned at this level — §6a-group).
                 //
-                // «Оренда» sits last in «Заняття» and «pro-upgrade» last in «Фінанси» for the reason they
-                // sat at the wrap seam before (#4646/#3183): they are the lowest-frequency cells of the
-                // sections they belong to. What changed is only which ring's seam that is.
+                // «Оренда» sits last in «Заняття» for the reason it sat at the wrap seam before (#4646):
+                // it is the lowest-frequency cell of the section it belongs to. «pro-upgrade» used to
+                // close «Фінанси» for the same reason (#3183); #6490 retired it as a ring cell entirely
+                // (moved to FlowAccountMenu), so «Фінанси» simply ends at «Абонементи» now.
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.FavoritesId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.PractitionersId,
                 FeedGroupPolicy.ActualId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
-                FeedGroupPolicy.MembershipsId, FeedGroupPolicy.ProUpgradeId,
+                FeedGroupPolicy.MembershipsId,
                 // #5243 — «Шляхи» ranked directly after «Сторінки» in HostRankOrder (its nearest neighbour
                 // by subject), which is a WORSE rank than Slots/Studio/Bookings (all ranked before
                 // Content) but a BETTER one than HostLeases (ranked at the section's own tail before
@@ -262,9 +263,10 @@ public sealed class FeedGroupOrderTests
         var host = FeedGroupPolicy.Resolve(Host).Select(g => g.Id).ToHashSet();
         // #3183 «pro-upgrade»; #3731 «membership-plans»; #4646 «Оренда»; #5243 «Шляхи»; #6136 removed
         // «Навчання»/«Досліджуй» (21 → 19); #6267 folded «membership-plans» into «Абонементи» (19 → 18);
-        // #6269 folded «slots» into «Розклад» (18 → 17); #6268 folded «waitlist» into «Бронювання» (17 → 16).
-        Assert.Equal(16, host.Count);
-        Assert.Contains(FeedGroupPolicy.ProUpgradeId, host);
+        // #6269 folded «slots» into «Розклад» (18 → 17); #6268 folded «waitlist» into «Бронювання» (17 → 16);
+        // #6490 retired «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu), 16 → 15.
+        Assert.Equal(15, host.Count);
+        Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, host);
         Assert.Contains(FeedGroupPolicy.HostLeasesId, host);
         Assert.Contains(FeedGroupPolicy.LearningPathsId, host);
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, host); // #6136 — student-only now

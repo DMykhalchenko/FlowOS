@@ -7,6 +7,7 @@ using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Billing;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications;
@@ -280,6 +281,12 @@ public abstract class FlowOSTestContext : BunitContext
         // rather than throwing when a test renders MainLayout without the full Notifications write chain.
         Services.AddScoped<FlowOS.Web.Notifications.FirstRunNudgeService>();
 
+        // #6490 — MainLayout injects ISubscriptionBillingClient to resolve FlowAccountMenu's
+        // «Розблокувати Pro» row. Default: GrantsPro true (the quiet state — no existing test starts
+        // seeing a row it isn't about), same convention as every Null*/Always* default in this file; a
+        // test about the row itself registers its own fake reporting GrantsPro false.
+        Services.AddScoped<ISubscriptionBillingClient>(_ => new NullSubscriptionBillingClient());
+
         // FeedPage injects INotificationsAdminClient for the «Сповіщення» send sheet (#2514); register a
         // no-op stub so any test rendering FeedPage doesn't need the full Notifications client chain.
         Services.AddScoped<FlowOS.Web.Notifications.INotificationsAdminClient, NullNotificationsAdminClient>();
@@ -416,6 +423,42 @@ public abstract class FlowOSTestContext : BunitContext
     private sealed class AlwaysUsableGoogleMapsEmbedKeyProbe : FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe
     {
         public bool IsUsable(string apiKey, string refererOrigin) => true;
+    }
+
+    // #6490 — GrantsPro true by default: FlowAccountMenu's «Розблокувати Pro» row stays hidden for every
+    // test not specifically about it. A test that means to show it registers its own fake reporting false.
+    private sealed class NullSubscriptionBillingClient : ISubscriptionBillingClient
+    {
+        private static readonly SubscriptionBillingView Grants = new(
+            SubscriptionViewState.Active, null, null, null, null, null, CancelRequested: false, GrantsPro: true);
+
+        public Task<SubscriptionBillingView> GetForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
+            => Task.FromResult(Grants);
+
+        public Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+            => Task.FromResult(Grants);
+
+        public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
+            TenantId tenant, FlowOS.Modules.Platform.Domain.Subscriptions.BillingPeriod period, string? resultUrl,
+            IReadOnlyList<FlowOS.Modules.Platform.Application.Billing.AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<SubscriptionCancellationResult> RequestCancellationForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<SubscriptionCancellationResult> RequestCancellationForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<SignerIdentityResult> SetSignerIdentityForPractitionerAsync(
+            PlatformActorId actor, string fullName, FlowOS.Modules.Platform.Domain.Subscriptions.SignerRole role, string? taxIdentifier, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<SignerIdentityResult> SetSignerIdentityForTenantAsync(
+            TenantId tenant, string fullName, FlowOS.Modules.Platform.Domain.Subscriptions.SignerRole role, string? taxIdentifier, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<FlowOS.Modules.Platform.Application.Billing.AcceptedTermsEdition>> GetTermsInForceAsync(CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Modules.Platform.Application.Billing.AcceptedTermsEdition>>([]);
     }
 
     private sealed class NullFeedReadState : IFeedReadState

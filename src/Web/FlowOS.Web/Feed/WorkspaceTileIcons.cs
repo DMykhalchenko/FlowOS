@@ -60,8 +60,9 @@ public static class WorkspaceTileIcons
         // request-sent glyph below; door-open wins because the merged cell defaults to «Оренда залів»,
         // the leases sub-view).
         [FeedGroupPolicy.StudioRelationsId] = "<path d=\"M13 4h3a2 2 0 0 1 2 2v14\"/><path d=\"M2 20h3\"/><path d=\"M13 20h9\"/><path d=\"M10 12v.01\"/><path d=\"M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z\"/>",
-        // lucide: crown
-        [FeedGroupPolicy.ProUpgradeId] = "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>",
+        // The "lucide: crown" glyph that used to live here (ProUpgradeId) moved to FlowIcon's "crown"
+        // case by #6490 — the tile it drew is gone, but the account-menu item replacing it reuses the
+        // same path for visual continuity.
         // lucide: graduation-cap — the one genuinely-unsurfaced Student extra (#5335 review), see WorkspacePage.razor.
         ["disciplines"] = "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>",
     };
