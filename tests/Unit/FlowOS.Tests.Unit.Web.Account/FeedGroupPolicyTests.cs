@@ -63,40 +63,38 @@ public sealed class FeedGroupPolicyTests
         Assert.Contains(FeedGroupPolicy.FavoritesId, rows.SelectMany(r => r));
     }
 
-    // #6490 — owner report: a template row hard-capped at 3-4 ids rendered as its own line regardless of
-    // how many columns the current tier actually offered, wasting width whenever a cluster was shorter
-    // than the tier's column count. The business portion is now ONE flat, packed flow instead of one row
-    // per owner-sketch cluster, so #6472's old ascending-length resequencing (below) no longer applies —
-    // there is only one business row to place ids into, never several to reorder.
+    // #6490 — owner correction: a template row hard-capped at 3-4 ids wasted width at wider column
+    // tiers, and a single flat packed flow (this task's first pass) still wrapped unevenly. The business
+    // portion now splits into a FIXED 3 rows of near-equal size (GridOrder.BusinessRows), sizes
+    // non-decreasing toward the fixed last row — #6472's old ascending-length resequencing is now a
+    // structural guarantee of the size formula, not a separate step.
     [Fact]
-    public void GridRowsFor_Teacher_PacksAllBusinessClusters_IntoOneFlatRow_RankOrderPreserved()
+    public void GridRowsFor_Teacher_SplitsBusinessCluster_IntoThreeBalancedRows_RankOrderPreserved()
     {
         string[] roles = [FlowOSRoles.Teacher];
         string[] ids =
         [
             FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
-            FeedGroupPolicy.PaymentsId,
+            FeedGroupPolicy.NewStudentsId,
             FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
         ];
 
         var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
 
-        Assert.Equal(2, rows.Count);
-        // Both owner-sketch clusters concatenate into one row, in the owner's own order — «Оплати» (the
-        // second cluster's own member) trails «Розклад»/«Бронювання»/«Шляхи» (the first cluster), it does
-        // not float above them the way #6472's old resequencing would have placed a shorter cluster.
-        Assert.Equal(
-            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
-            rows[0]);
-        // The fixed last row (the consumer lenses) never moves and is never part of the business flow.
+        // 4 business ids / 3 rows = sizes [1,1,2] (remainder last) + the fixed last row = 4 total.
+        Assert.Equal(4, rows.Count);
+        Assert.Equal([FeedGroupPolicy.ScheduleId], rows[0]);
+        Assert.Equal([FeedGroupPolicy.BookingsId], rows[1]);
+        Assert.Equal([FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.NewStudentsId], rows[2]);
+        // The fixed last row (the consumer lenses) never moves and is never part of the business split.
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
     }
 
-    // DoD (#6490): an account missing some named business ids (feature-gated, or nothing to show yet)
-    // packs into a SHORTER business row than a fully-populated account — never a separate extra row, and
-    // never the same length regardless of how much is actually present.
+    // DoD (#6490): an account missing enough named business ids that fewer than 3 remain packs into
+    // FEWER business rows — never a padded, empty 3rd row — while a fully-populated account still gets
+    // its full 3.
     [Fact]
-    public void GridRowsFor_Teacher_FewerPresentIds_PacksIntoAShorterRow_NotAnExtraRow()
+    public void GridRowsFor_Teacher_FewerPresentIds_ProducesFewerBusinessRows_NeverPadded()
     {
         string[] roles = [FlowOSRoles.Teacher];
         string[] full =
@@ -105,20 +103,23 @@ public sealed class FeedGroupPolicyTests
             FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId,
             FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
         ];
-        // Two business ids feature-gated/absent for this account — everything else present.
-        string[] partial = [.. full.Where(id => id != FeedGroupPolicy.NewStudentsId && id != FeedGroupPolicy.StudioRelationsId)];
+        // Only 2 business ids present for this account — everything else feature-gated/absent.
+        string[] partial =
+        [
+            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId,
+            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
+        ];
 
         var fullRows = FeedGroupPolicy.GridRowsFor(full, roles);
         var partialRows = FeedGroupPolicy.GridRowsFor(partial, roles);
 
-        Assert.Equal(2, fullRows.Count);
-        Assert.Equal(2, partialRows.Count);
-        Assert.True(partialRows[0].Count < fullRows[0].Count);
-        // Rank order is respected across what remains — the two absent ids simply drop out, nothing else
-        // in the flow moves or gets reordered.
-        Assert.Equal(
-            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
-            partialRows[0]);
+        // Full: 6 business ids / 3 rows = [2,2,2] + fixed last row = 4 total.
+        Assert.Equal(4, fullRows.Count);
+        // Partial: only 2 business ids present — min(3, 2) = 2 rows, never a padded empty 3rd —
+        // + fixed last row = 3 total, fewer than the full case.
+        Assert.Equal(3, partialRows.Count);
+        Assert.Equal([FeedGroupPolicy.ScheduleId], partialRows[0]);
+        Assert.Equal([FeedGroupPolicy.BookingsId], partialRows[1]);
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], partialRows[^1]);
     }
 
@@ -225,27 +226,29 @@ public sealed class FeedGroupPolicyTests
         //   §6a-group carries up to the top level — and the rest fan out: Люди right, Графік left,
         //   Спільнота right.
         //
-        // «Оренда» (#4646) and «pro-upgrade» (#3183) keep their ranks and therefore sit at the tail of
-        // «Графік» and «Фінанси» respectively, rather than at the ring's wrap seam as they did when the
-        // ring had one level. That is the level change, not a re-ranking: neither cell moved in the
-        // rank list.
+        // «Оренда» (#4646) keeps its rank and therefore sits at the tail of «Графік», rather than at
+        // the ring's wrap seam as it did when the ring had one level. That is the level change, not a
+        // re-ranking: the cell never moved in the rank list. «pro-upgrade» (#3183) used to sit at the
+        // tail of «Фінанси» for the same reason — #6490 retired it as a ring cell entirely (moved to
+        // FlowAccountMenu), so it no longer resolves at all.
         // «Запити» (#5655) is TEACHER-only, the mirror of «Оренда»'s host-only rule: a request sent TO a
         // studio is answered on its instructor roster (DEC-129), not in its feed — so the host count is
         // unchanged by that issue. #6296 merges it with «Оренда залів» into «Студії», still TEACHER only.
         Assert.DoesNotContain(FeedGroupPolicy.CollaborationRequestsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.StudioRelationsId, ids);
+        Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, ids);
         // #5243 +1 «Шляхи» — inserted directly after «Сторінки» in HostRankOrder (its nearest neighbour
         // by subject), one place before «Оренда» (FeedGroupOrderTests pins the same insertion).
         // #6269 −1 «Заняття» (folded into «Розклад» as «Чернетки»/«Усі», §6a-subview), 16 → 15.
         // #6268 −1 «Черга» (folded into «Бронювання» as a sub-view, §6a-subview), 15 → 14.
-        Assert.Equal(14, groups.Count);
+        // #6490 −1 «pro-upgrade» (retired as a ring cell, moved to FlowAccountMenu), 14 → 13.
+        Assert.Equal(13, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
                 FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.HostLeasesId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId,
-                FeedGroupPolicy.ProUpgradeId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.NotificationsId,
                 FeedGroupPolicy.PractitionersId,
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
@@ -345,10 +348,12 @@ public sealed class FeedGroupPolicyTests
         // #6295 folds «Простори» (Teacher descriptor) into «Розклад» as a sub-view, 21 → 20.
         // #6296 merges «Запити» and «Оренда залів» (both Teacher descriptors, added separately at 23/24
         // above) into one «Студії» descriptor, 20 → 19.
-        Assert.Equal(19, ids.Count);
-        Assert.Equal(19, ids.Distinct().Count());
+        // #6490 retires «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu), 19 → 18.
+        Assert.Equal(18, ids.Count);
+        Assert.Equal(18, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
+        Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, ids);
 
         // #4800 — the anchor law moved UP a level, so this is no longer a claim about the flat list.
         // A section's cells are contiguous and sections have different sizes, so the flat list's middle
@@ -364,7 +369,6 @@ public sealed class FeedGroupPolicyTests
             [
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
                 FeedGroupPolicy.MembershipsId,
-                FeedGroupPolicy.ProUpgradeId,
             ],
             money);
     }

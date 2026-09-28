@@ -15,7 +15,7 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `Name` | `string` | — | **EditorRequired.** Semantic name (`feed`, `calendar`, `profile`, `class`, `payment`, `students`, `bell`, `search`, `settings`, …). |
+| `Name` | `string` | — | **EditorRequired.** Semantic name (`feed`, `calendar`, `profile`, `class`, `payment`, `students`, `bell`, `search`, `settings`, `crown`, …). |
 | `Size` | `int` | `20` | Px. Optical tier: **sm ≤18** (minimal) · **md 19–27** (moderate) · **lg ≥28** (full detail). |
 | `Decorative` | `bool` | `false` | When `false` the SVG is self-labelled (`role="img" aria-label="{Name}"`) — the default, correct for a standalone icon. Set `true` when the icon only decorates an **already-labelled** parent (an icon-button with its own `aria-label`); it then renders `aria-hidden="true"` and drops `role`/`aria-label`, so a screen reader announces the parent once instead of the parent **and** the icon (#2790). |
 
@@ -55,5 +55,6 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 ## Discrepancies / backlog
 
 - **#5404 — new `feedback` icon.** A speech-bubble outline (tail bottom-left), generic line-icon style, added for `FlowAccountMenu`'s «Зворотній зв'язок» row. Registered in `FlowIcon.razor`'s switch and in the "Required glyph set" list in `../../icon-system-spec.md` (the actual source-of-truth for the glyph roster — this file documents the component's API/behaviour, not an enumeration of every registered name).
+- **#6490 — new `crown` icon.** The «Розблокувати Pro» row's account-menu glyph, added when the retired workspace-grid tile it replaces was removed — reuses `WorkspaceTileIcons`' own verbatim-Lucide crown path (raw `<path>` data, not hand-drawn like this file's other cases) for visual continuity with the surface it left. Registered in `FlowIcon.razor`'s switch only; not yet added to `../../icon-system-spec.md`'s glyph roster (same follow-up gap the `feedback` entry above already flags for that file).
 - Some surfaces still inline raw `MarkupString` SVGs instead of `FlowIcon` semantic names — `FlowDock.razor:158-163` (close/guide/check) and `FlowRing.razor:124-130` (lock/check). Route them through `FlowIcon`/`IIconRegistry` for one source. (#1884) *(citation corrected, canon-rot sweep #2460: the lock/check glyphs are no longer in `SettingsCategoryDrum` — that is now a ~20-line `FlowRing` adapter with no SVG; the raw glyphs moved into `FlowRing`.)*
 - Confirm the `.s-crest` utility is the single source (canon §8) and used for shell/empty-state lead icons. (#1884)
