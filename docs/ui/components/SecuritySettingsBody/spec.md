@@ -106,30 +106,44 @@ is how the confirmed state renders — see "Phone verification note" and "Resend
   only instruction by accident — a second job it was never styled, worded or positioned for. It states
   a FACT («номер не додано») where a REQUIREMENT was owed.
 
+  **DEC-152 also retires this banner's own "no number, it comes from Telegram" framing.** That framing
+  was specifically about Telegram's push mechanism (`IssueAsync` needs no typed number, so the banner
+  could truthfully say "nothing is asked of you"). SMS has no such property — confirming by SMS always
+  means typing a number into the #5408/DEC-126 form, stored or not — so the banner's SMS-primary copy
+  states the requirement plainly rather than reusing language that only ever described the OTHER
+  channel.
+
   Mirrors the disciplines gate's banner (`page-canon.md` §5, which now says the banner belongs to ANY
   hard gate rather than to that one category) — but **with its own CSS rules, not that page's**.
   `.guide`/`.gl` live in `Student/SettingsPage.razor.css`, and Blazor scopes CSS per component, so
   borrowing those class names here would give an *unstyled* element rather than an inherited one — the
   same trap this spec already records for `.sec-edit` (#4663, #4736).
 
-  **A working alternative gets named here too, not only implied (#5877).** The banner is the first
-  thing read on arrival, and for most people Telegram is the correct, single-tap answer (#5137: 5 of 7
-  production accounts arrive with no phone key at all). But when a person's Telegram account already
-  vouches for a *different* FlowOS account, the bot refuses **inside the Telegram chat**
-  (`PlatformTelegramReplies.TelegramAccountAlreadyBound`) — a request that never round-trips to this
-  circuit, so the banner cannot react to it and can only state, permanently, that a second way exists.
-  One sentence appended to `KeyGateBody`: «...Не вдається підтвердити через Telegram? Нижче також можна
-  підтвердити номер кодом із SMS.» / "...Can't confirm through Telegram? You can also confirm a number
-  by SMS code below." Phrased as a conditional ("can't confirm"), never naming the Telegram-binding
-  conflict specifically — the common case has no such conflict, and naming it would read as a warning
-  aimed at everyone.
+  **A working alternative gets named here too, not only implied (#5877), and DEC-152 swaps which one is
+  primary.** The banner is the first thing read on arrival. Before DEC-152, Telegram was the correct,
+  single-tap answer for most people (#5137: 5 of 7 production accounts arrive with no phone key at all)
+  and SMS was the pointed-to alternative for the Telegram-binding-conflict edge case
+  (`PlatformTelegramReplies.TelegramAccountAlreadyBound`, refused **inside the Telegram chat** — a
+  refusal that never round-trips to this circuit, so the banner cannot react to it and can only state,
+  permanently, that a second way exists). DEC-152 reverses which channel the banner leads with: SMS is
+  named first, Telegram is the permanent pointer. `KeyGateBody`'s sentence: «Решта FlowOS заблокована,
+  доки ваш номер телефону не підтверджено — це те, що ідентифікує ваш акаунт. Підтвердіть його по SMS
+  нижче. Не вдається підтвердити по SMS? Нижче також можна підтвердити номер через Telegram.» / "The
+  rest of FlowOS is locked until your phone number is confirmed — it is what identifies your account.
+  Confirm it by SMS below. Can't confirm by SMS? You can also confirm a number through Telegram below."
+  Still phrased as a conditional ("can't confirm"), never naming the specific failure mode — the common case
+  has no conflict at all, on either channel, and naming one would read as a warning aimed at everyone.
 
 - **Phone verification note** (#4823) — a line directly UNDER the phone row, not a section of its own: it
   is a fact about that row, and the person who has just typed a number is exactly who needs telling that a
-  number is not proof of itself. Unverified → «Номер ще не підтверджено.» plus a `.sec-edit` text button
-  («Підтвердити через Telegram») that mints a single-use code and navigates to the platform bot's deep
-  link. Verified → a small `.ctxbadge` reading «Підтверджено», beside the field's own label in
-  `.sec-phone-head` — not a line under the row (#5600, corrected below).
+  number is not proof of itself. **DEC-152 (2026-09-28) makes SMS the primary confirm action here, Telegram
+  the fallback** — see the "three states, not two" and "permanent pointer" passages below for the full
+  rationale; this line and
+  the two below it describe the CURRENT (post-DEC-152) shape, not a historical one. Unverified → «Номер ще
+  не підтверджено.» plus a `.sec-edit` text button («Підтвердити номер по SMS») that opens the existing
+  #5408/DEC-126 "Change number" form (typing + an SMS OTP), the same mechanism the door's own SMS-primary
+  branch now leads with (DEC-152). Verified → a small `.ctxbadge` reading «Підтверджено», beside the
+  field's own label in `.sec-phone-head` — not a line under the row (#5600, corrected below).
 
   **Confirmed state moved from a full-row sentence to a label-adjacent badge (#5600).** The line used to
   read «Номер підтверджено.» as its own `<p role="status">` under the field, in the same visual weight as
@@ -191,49 +205,61 @@ is how the confirmed state renders — see "Phone verification note" and "Resend
     people who could not leave without it. A gate whose door renders only for those who do not need it
     is a trap, not a gate.
 
-  So the note carries **three** states, not two:
+  So the note carried **three** states before DEC-152, and carries **two** after it:
 
   | Account state | Line | Action |
   |---|---|---|
-  | no number stored | «Номер не додано» — and it says the number will come *from* Telegram, so nothing is asked of the person first | «Підтвердити через Telegram» |
-  | number stored, unconfirmed | «Номер ще не підтверджено.» | «Підтвердити через Telegram» |
+  | not verified (no number stored, OR one stored but unconfirmed) | «Номер ще не підтверджено.» | «Підтвердити номер по SMS» — opens the #5408/DEC-126 form |
   | confirmed | `.ctxbadge` «Підтверджено» beside the label, in `.sec-phone-head` (#5600) | none |
 
-  The first row is new. Its copy must not ask the person to type anything: the whole point is that the
-  number arrives as evidence, not as a claim.
+  **DEC-152 collapses the "no number" / "unconfirmed" distinction that #5137 introduced, deliberately —
+  it does not carry over as a cosmetic swap.** That distinction existed only to tell a person that
+  Telegram's deep link needs no typed number ("the number arrives as evidence, not as a claim"). SMS has
+  no such property: confirming by SMS always means typing a number into the #5408/DEC-126 form, whether
+  or not one is already stored, so there is nothing left to distinguish on the primary line — both cases
+  now read the one channel-neutral fact, «Номер ще не підтверджено.», and both open the same form. The
+  distinction Telegram-specific reasoning does not silently vanish: it still applies to the FALLBACK
+  branch below, where the Telegram deep link genuinely needs no number, exactly as it always has.
 
   The action reuses this component's own `.sec-edit` rule rather than a class borrowed from elsewhere:
   Blazor scopes CSS per component, so a borrowed class is an *unstyled* class, not an inherited one
   (#4663, and #4736 where two adjacent CTAs rendered as one run-on word on production for exactly that).
 
-  **A permanent pointer sits directly under the Telegram button too, not only in the banner (#5877).**
-  Prod measured three Telegram refusals in three minutes on one account (flowos-ops#1984) — the retries
-  happen here, at the button, well after the banner has scrolled out of active attention. **This cannot
-  be a reactive hint**: the refusal is a bot-webhook-side event with no signal back to the browser —
-  `StartPhoneVerificationAsync` reports success (navigates) whenever a deep link exists at all,
-  regardless of what the bot does afterward. So the pointer renders unconditionally, inside the same
+  **A permanent pointer sits directly under the SMS button too, not only in the banner (#5877), and
+  DEC-152 swaps which channel it points AT.** Before DEC-152 this was the SMS escape from a Telegram
+  refusal (prod measured three Telegram refusals in three minutes on one account, flowos-ops#1984); it is
+  now the Telegram escape from an SMS-OTP friction case (a number the carrier is slow to deliver to, a
+  person who would rather not type a code). **This one still cannot be a reactive hint** for the same
+  underlying reason ruling out a reactive Telegram-side hint always did: neither failure mode round-trips
+  cleanly to a state this circuit can react to synchronously in every case, so the pointer stays
+  unconditional rather than conditional on an observed failure. Renders inside the same
   `@if (!_phoneConfirmed && PhoneVerification.IsAvailable)` block, as a second, `flow-muted`-toned
-  `.sec-phone-verify` line directly below the Telegram row: «Не вдається підтвердити через Telegram?»
-  ("Trouble confirming through Telegram?", `SecuritySettings.PhoneVerifyTroubleHint`) plus a `.sec-edit`
-  button «Підтвердити номер по SMS» ("Confirm number by SMS", `SecuritySettings.VerifyPhoneBySms`).
+  `.sec-phone-verify` line directly below the SMS row: «Не вдається підтвердити по SMS?» ("Trouble
+  confirming by SMS?", new key `SecuritySettings.PhoneVerifyTroubleHintSms`) plus a `.sec-edit` button
+  «Підтвердити через Telegram» ("Confirm through Telegram", the existing `SecuritySettings.
+  VerifyPhoneViaTelegram` — same string, now in the secondary slot) that calls `StartPhoneVerificationAsync`
+  (mints a code, navigates to the platform bot's deep link) — the exact mechanism that used to sit in the
+  PRIMARY slot, unchanged in every respect except position and which line names it.
 
   **Deliberately not a second «Змінити номер».** An identically-labelled second button doing the
   identical thing, sitting one line under the header's own "Change number" toggle, is exactly the
-  duplication `ChangePhoneNumberWhy`'s own comment already warns against. This one names the *act*
-  (confirm); the header names the *outcome* (change) — `ChangePhoneNumberWhy` still does the job of
-  distinguishing the two mechanisms once the form is open.
+  duplication `ChangePhoneNumberWhy`'s own comment already warns against. The PRIMARY line's own button
+  now IS effectively a second opener for that same form — see "Opens, never toggles" below for why that
+  is fine — so this note now applies to a button that opens the form directly, not merely to the hint.
 
-  **Opens, never toggles.** The hint's button (`OpenPhoneChangeFromHint`) sets `_phoneChangeEditing =
-  true` unconditionally rather than reusing `TogglePhoneChangeEditing` directly — two independent
-  openers sharing one toggle would let the *second* click close a form the *first* one just opened
-  (header opens it, hint — still visible below — flips it shut). Only the header's own button keeps
-  toggle/cancel behaviour.
+  **Opens, never toggles.** The primary SMS button (`OpenPhoneChangeFromHint` — name unchanged by
+  DEC-152; the handler moved slots, not identity) sets `_phoneChangeEditing = true` unconditionally
+  rather than reusing `TogglePhoneChangeEditing` directly — two independent openers sharing one toggle
+  would let the *second* click close a form the *first* one just opened (header opens it, this button —
+  still visible below — flips it shut). Only the header's own button keeps toggle/cancel behaviour.
 
-  **Does not auto-expand on gate arrival.** Defaulting `_phoneChangeEditing = true` whenever the
-  security hard gate is active was considered and rejected: it would put a re-authenticating SMS-OTP
-  form in front of the ~5-in-7 accounts for whom Telegram is the single-tap right answer, to serve a
-  minority's failure mode. Progressive disclosure stays the default; the hint is a one-click door in,
-  not an always-open one.
+  **Does not auto-expand on gate arrival, even now that SMS is primary.** Defaulting
+  `_phoneChangeEditing = true` whenever the security hard gate is active was rejected before DEC-152 to
+  avoid forcing a re-authenticating SMS-OTP form on everyone; DEC-152 does not revisit that call — the
+  reasoning was about progressive disclosure (a form should open on an explicit click, not on arrival),
+  not about which channel is primary, and that reasoning is unaffected by which button does the opening.
+  The hint (now Telegram's) remains a one-click door in, not an always-open one, matching the primary
+  button's own behaviour.
 
   **What this does not resolve, named rather than guessed at.** The escape only *works* when the
   person has a phone number the SMS OTP can prove that isn't already someone else's key. When their
@@ -554,3 +580,15 @@ Two rules the table encodes rather than leaves to inference:
   `Results.Challenge` site and redirects with the `*_link_unavailable` codes above. #3842 was exactly this
   gap in the other direction: `SignInPage` had hidden its buttons since #988, while
   `/account/google-challenge` stayed anonymous, live, and 500-ing.
+
+## Discrepancies / backlog
+
+- **No `mockup.html` exists for this component, and DEC-152/#6511 does not create one.** Unlike
+  `docs/ui/pages/account/sign-in/`, this component was never given a visual mockup — `flowos canon
+  SecuritySettingsBody` reports "mockup not found" both before and after this change. Fabricating one
+  now, scoped to a single copy/ordering reversal and untethered from any actual visual design pass,
+  would be exactly the "invent a parallel mockup" the canon-check hard gate warns against (AGENTS.md) —
+  a mockup is a picture of an intended RESULT, not a byproduct of a text edit. This spec's own prose (the
+  state table, the exact copy, the CSS-shape reuse of `.sec-phone-verify`/`.sec-edit`/`.flow-muted`) is
+  this component's canon artifact, as it already was before DEC-152. Creating a real mockup for this
+  component remains open work, decoupled from this reversal.
