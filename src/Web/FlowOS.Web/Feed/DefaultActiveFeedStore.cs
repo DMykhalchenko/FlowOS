@@ -558,7 +558,18 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // as-is (studio-only until the booking read-model carries instructor — #2061 follow-up).
     private async Task<IReadOnlyList<IEventFeedItem>> ActualAsync(PlatformActorId actorId, TenantId? tenantId, DateTimeOffset from, DateTimeOffset to)
     {
-        var commitments = await SafeLoadAsync("actual:commitments", () => _commitments.GetAsync(actorId, from, to)).ConfigureAwait(false);
+        var studentCommitments = await SafeLoadAsync("actual:commitments", () => _commitments.GetAsync(actorId, from, to)).ConfigureAwait(false);
+
+        // #6520 — a practitioner creating venue-less classes (DEC-107, /practitioner/events/new) may
+        // never explicitly switch to the Teacher facet: `ActualLoader` only reaches `_teacherCommitments`
+        // when `roles` already names Teacher as the ACTIVE facet (ResolveActualFacet), so a class owned
+        // via SlotOwner.Practitioner while the person is simply browsing as Student used to have no path
+        // to this cell at all — created, persisted, and then unreachable from either /me/feed or /calendar
+        // (both read «Актуальне» through this same loader). `_teacherCommitments` already resolves owned-
+        // or-led slots (post-#6520), so reusing it here costs one guarded, near-always-empty query for
+        // every other student and closes the gap for the one who owns something.
+        var ownedSlots = await SafeLoadAsync("actual:owned-practitioner-slots", () => _teacherCommitments.GetAsync(actorId, from, to)).ConfigureAwait(false);
+        var commitments = MergeOwnedSlots(studentCommitments, ownedSlots);
 
         // Tracked open slots are forward-only — clamp their window start to «зараз» so stale past-week
         // open slots of followed teachers/studios never leak into Актуальне's own-attended past half.
@@ -643,6 +654,13 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var supersededSlots = reflections.OfType<TrustReflectionFeedItem>().Select(r => r.SlotId).ToHashSet();
         return [.. feed.Where(i => !supersededSlots.Contains(i.Id)), .. reflections];
     }
+
+    // #6520 — folds the actor's own owned (SlotOwner.Practitioner) venue-less/hoteling slots into their
+    // student-facet commitments, deduped by id (a slot the actor both owns and has booked is not a real
+    // case, but dedup is free insurance). Pure — extracted for direct test.
+    internal static IReadOnlyList<IEventFeedItem> MergeOwnedSlots(
+        IReadOnlyList<IEventFeedItem> studentCommitments, IReadOnlyList<IEventFeedItem> ownedSlots) =>
+        [.. studentCommitments.Concat(ownedSlots).DistinctBy(i => i.Id)];
 
     // Pure merge of own commitments with tracked open slots (extracted for direct test). A tracked slot
     // the student has booked keeps its richer tracked projection but gains the booked badge; own bookings

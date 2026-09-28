@@ -75,6 +75,43 @@ public sealed class GetTeacherFeedHandlerTests
         Assert.Empty(result);
     }
 
+    // #6520 — a practitioner with no StudioInstructor roster entry anywhere still owns their venue-less
+    // slot directly (SlotOwner.Practitioner); «Розклад» must show it once it's open for booking, the same
+    // way CreateScheduleSlotCommand opens it by default (#3659).
+    [Fact]
+    public async Task GetFeed_OwnedVenuelessOpenSlot_NoLinkedInstructor_StillAppears()
+    {
+        var practitioner = new PlatformActorId(Guid.NewGuid());
+        var owned = ScheduleSlot.CreateHistoricalFixture(null, "Park Yoga", new TimeRange(Now, Later), 8, "Hatha", null,
+            ownedBy: SlotOwner.Practitioner(practitioner));
+        owned.OpenBooking();
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(owned, CancellationToken.None);
+
+        var handler = new GetTeacherFeedHandler(new FakeStudioInstructorRepository(), slots);
+        var result = await handler.HandleAsync(new GetTeacherFeedQuery(practitioner, Now, WindowEnd), CancellationToken.None);
+
+        Assert.Equal("Park Yoga", Assert.Single(result).Title);
+    }
+
+    // A Draft owned slot is not yet "upcoming bookable" — «Розклад»'s own contract, unchanged by #6520.
+    [Fact]
+    public async Task GetFeed_OwnedVenuelessDraftSlot_Excluded()
+    {
+        var practitioner = new PlatformActorId(Guid.NewGuid());
+        var draft = ScheduleSlot.CreateHistoricalFixture(null, "Unpublished Park Yoga", new TimeRange(Now, Later), 8, "Hatha", null,
+            ownedBy: SlotOwner.Practitioner(practitioner));
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(draft, CancellationToken.None);
+
+        var handler = new GetTeacherFeedHandler(new FakeStudioInstructorRepository(), slots);
+        var result = await handler.HandleAsync(new GetTeacherFeedQuery(practitioner, Now, WindowEnd), CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
     [Fact]
     public async Task GetFeed_ExcludesAnotherInstructorsSlots()
     {
