@@ -19,7 +19,7 @@ Manually generate an online checkout for a client — order id, amount — reach
 
 `FlowClientPicker` · `FlowClassCheckoutPicker` (#6443, optional) · `FlowLineField` (amount, UAH) · `FlowButton` (back-link, submit) · an inline-SVG QR plate on the monobank success state (#6360) · `FlowPresentationOverlay` (#6455, monobank success state only — component-canon §4c) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies). The order number is generated internally but **not rendered as a field** (#6454) — see *Behaviour*.
 
-## Picking a class to pay for (#6443, owner ruling 2026-09-27)
+## Picking a class to pay for (#6443, owner ruling 2026-09-27; narrowed #6460, owner ruling 2026-09-28)
 
 The order-id-and-free-amount form above is still the default: `FlowClassCheckoutPicker` sits above the
 amount field and is **optional** — clearing it (or never picking anything) leaves the page exactly as
@@ -29,7 +29,15 @@ described above, unchanged. Picking an occurrence instead:
   class that already happened, not only one still ahead. Filtered to `BookingOpen` status only — a draft
   is not yet published and a cancelled one no longer happens, so neither is a class to charge for. Window:
   14 days back, 60 days ahead (`ClassCheckoutClient`'s own constants — no product requirement pins these
-  exactly, they exist so the list stays short rather than showing the studio's whole history).
+  exactly, they exist so the list stays short rather than showing the studio's whole history). **Also
+  excluded (#6460, owner ruling 2026-09-28): an occurrence a checkout can never be generated for —
+  already Sealed, or already started with no roster ever opened.** Until #6460 both stayed in the
+  dropdown and only refused on submit (cases 2 and 4 below); the picker now asks the same roster state
+  those refusals were already reading and drops the dead ends before the operator can pick one
+  (`ClassCheckoutClient.GetOccurrencesAsync`, via `IAttendanceAdminClient.GetOccurrenceStatusesForSlotsAsync`
+  — a batch roster-state read, not `GetRosterForSlotAsync` looped over the window, which would also
+  compose CRM/walk-in detail the filter does not need and, for a Sealed occurrence, drain the trust
+  ledger as a side effect once per candidate on every page load).
 - **Amount.** Pre-fills from the occurrence's price (`Money`-formatted, same live-formatting field as
   today) but stays **editable** (owner ruling) — a discount or partial payment is still expressible. Amount
   is checked against the resulting order's outstanding balance exactly as any other class-bound payment is
@@ -43,20 +51,22 @@ described above, unchanged. Picking an occurrence instead:
      exactly as the roster's own resumed payment would (`ClassPaymentSubject.Booking`,
      `BookingPaymentOrderId`), so it is visible from that occurrence's `EventDetail` and cannot duplicate.
   2. **No booking, occurrence not yet conducted** (no `ActOccurrence` opened) — a plain booking is created
-     first (the same path `/admin/bookings/new` uses), then bound as above. This is refused by the domain
-     itself, not by this page, once the occurrence has already started (`Booking.Create`:
-     `booking.class_already_started`) — which is exactly the right refusal for a **past** occurrence whose
-     conduct was never opened: there is no roster to attach a walk-in to either, so neither path exists and
-     the page names it (found live, dev-server verification, #6443: this code has no
-     `DomainErrorLocalizer` entry — it names no aggregate an operator recognises as "booking" — so the page
-     maps it to its own sentence rather than falling through to the generic "unexpected error" line).
+     first (the same path `/admin/bookings/new` uses), then bound as above. `Booking.Create` itself still
+     refuses once the occurrence has already started (`booking.class_already_started`) — the page names it
+     rather than falling through to the generic "unexpected error" line (found live, dev-server
+     verification, #6443: this code has no `DomainErrorLocalizer` entry, since it names no aggregate an
+     operator recognises as "booking") — but since #6460 that refusal is no longer reachable from THIS
+     picker: an already-started, never-opened occurrence is excluded from the dropdown before the operator
+     can select it. The refusal remains live for `/admin/bookings/new`'s own picker, which this page does
+     not narrow.
   3. **No booking, occurrence conducting now** (Open or Closing) — a walk-in participation is created
      (`ClassPaymentSubject.WalkIn`), matching `EventDetail`'s own walk-in flow, and gated by the same
      conductor rule that flow already enforces (DEC-147, owner ruling: the operator must be the named
      conductor, or no conductor is named yet).
-  4. **No booking, occurrence already Sealed** — refused. Nothing can be retroactively attached to a sealed
-     roster today (owner ruling: refuse rather than build that capability for this page); pick a different
-     occurrence, or use the free-amount path.
+  4. **No booking, occurrence already Sealed** — refused in the domain (nothing can be retroactively
+     attached to a sealed roster today; owner ruling: refuse rather than build that capability for this
+     page), but since #6460 a Sealed occurrence is excluded from the dropdown outright, so this case is no
+     longer reachable from the picker either — kept here as the reason the exclusion exists.
 - **Known gap: a client with no linked platform actor cannot be added as a walk-in to a conducting
   occurrence from this page.** The only existing capability for an actor-less person is
   `AddAnonymousVisitorWalkInAsync`, which mints a brand-new anonymous CRM client — not the one already
@@ -118,6 +128,15 @@ which navigates to `/admin/payments/checkout?clientId={ClientId}`.
 
 ## Change log
 
+- **#6460** — narrowed the #6443 picker (owner ruling 2026-09-28): a Sealed occurrence and an
+  already-started, never-opened occurrence are excluded from `FlowClassCheckoutPicker` outright, instead
+  of staying selectable and refusing only after submit (cases 2 and 4 of *Picking a class to pay for*
+  above). New batch query `IAttendanceAdminClient.GetOccurrenceStatusesForSlotsAsync` (backed by a new
+  `IActOccurrenceRepository.FindStatusesBySlotIdsAsync` / `GetOccurrenceStatusesBySlotIdsQuery`) — one
+  roster-state read for the whole picker window rather than `GetRosterForSlotAsync` looped per candidate,
+  which would also compose CRM/walk-in detail this filter does not need and, for a Sealed occurrence,
+  drain the trust-eligibility ledger as a side effect on every page load. No domain model change; no
+  change to `ResolveSubjectAsync`'s own refusals, which remain the reference for what the filter excludes.
 - **#6455** — the monobank success state gained a «Показати клієнту» trigger opening a full-screen
   `FlowPresentationOverlay` (component-canon §4c, new — this issue closed the canon gap for a
   client-facing presentation dialog): the same QR at arm's-length-legible size + the amount, no admin

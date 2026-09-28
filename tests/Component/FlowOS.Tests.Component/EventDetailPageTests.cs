@@ -2311,6 +2311,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             return Task.FromResult(NextRoster);
         }
 
+        public Task<IReadOnlyDictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
+            Guid tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken ct)
+            => Task.FromResult<IReadOnlyDictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus>>(
+                new Dictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus>());
+
         public Task<FlowOS.Web.Attendance.RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
         {
             RecordStudentPresentCalls++;

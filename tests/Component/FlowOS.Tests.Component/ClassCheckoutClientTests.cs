@@ -36,6 +36,12 @@ public sealed class ClassCheckoutClientTests
         _client = new ClassCheckoutClient(_schedule, _booking, _attendance, _crm, TimeProvider.System);
         _booking.GetSlotBookingsAsync(Tenant, SlotId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<BookingDto>>([]));
+        _schedule.GetHallsAsync(Tenant, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallDto>>([]));
+        // Default: nobody's occurrence has ever been opened. Individual tests below override this to
+        // exercise the Sealed / already-started-and-never-opened exclusions (#6460).
+        _attendance.GetOccurrenceStatusesForSlotsAsync(Tenant.Value, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<Guid, OccurrenceStatus>>(new Dictionary<Guid, OccurrenceStatus>()));
     }
 
     // #6443 — a draft slot has no price set yet and a cancelled one no longer happens; GetSlotsInWindowAsync
@@ -44,11 +50,15 @@ public sealed class ClassCheckoutClientTests
     public async Task GetOccurrences_KeepsOnlyBookingOpenSlots_AndResolvesHallNames()
     {
         var hallId = Guid.NewGuid();
+        // Start time is in the FUTURE: a not-yet-opened, not-yet-started occurrence is still bookable
+        // (#6460) — this test exercises the status filter, not the already-started exclusion, which has
+        // its own tests below.
+        var start = DateTimeOffset.UtcNow.AddDays(1);
         _schedule.GetSlotsInWindowAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([
-                new ScheduleSlotDto(Guid.NewGuid(), "Draft class", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 10, "Draft"),
-                new ScheduleSlotDto(Guid.NewGuid(), "Cancelled class", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 10, "Cancelled"),
-                new ScheduleSlotDto(SlotId, "Ранкова йога", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 10, "BookingOpen", HallId: hallId, PriceKopecks: 30000),
+                new ScheduleSlotDto(Guid.NewGuid(), "Draft class", start, start.AddHours(1), 10, "Draft"),
+                new ScheduleSlotDto(Guid.NewGuid(), "Cancelled class", start, start.AddHours(1), 10, "Cancelled"),
+                new ScheduleSlotDto(SlotId, "Ранкова йога", start, start.AddHours(1), 10, "BookingOpen", HallId: hallId, PriceKopecks: 30000),
             ]));
         _schedule.GetHallsAsync(Tenant, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<HallDto>>([new HallDto(hallId, "Зал 1", 20, null, null, [])]));
@@ -60,6 +70,56 @@ public sealed class ClassCheckoutClientTests
         Assert.Equal("Зал 1", only.HallName);
         Assert.Equal(30000, only.PriceKopecks);
     }
+
+    // Owner ruling 2026-09-28 (#6460): a Sealed roster refuses any retroactive attach
+    // (act.occurrence_already_sealed on submit), so the picker must not offer it at all.
+    [Fact]
+    public async Task GetOccurrences_ExcludesASealedOccurrence()
+    {
+        SeedSingleBookingOpenSlot(DateTimeOffset.UtcNow.AddDays(1));
+        _attendance.GetOccurrenceStatusesForSlotsAsync(Tenant.Value, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<Guid, OccurrenceStatus>>(
+                new Dictionary<Guid, OccurrenceStatus> { [SlotId] = OccurrenceStatus.Sealed }));
+
+        var occurrences = await _client.GetOccurrencesAsync(Tenant, CancellationToken.None);
+
+        Assert.Empty(occurrences);
+    }
+
+    // Owner ruling 2026-09-28 (#6460): never opened AND already started has neither a booking path
+    // (Booking.Create refuses once nowUtc >= slotStartUtc) nor a roster to walk in against — the same
+    // dead end ResolveSubjectAsync's "not yet opened" branch already surfaces on submit.
+    [Fact]
+    public async Task GetOccurrences_ExcludesAnAlreadyStartedOccurrenceNeverOpened()
+    {
+        SeedSingleBookingOpenSlot(DateTimeOffset.UtcNow.AddHours(-1));
+        // Default fixture stub already returns an empty dictionary (never opened) for every slot.
+
+        var occurrences = await _client.GetOccurrencesAsync(Tenant, CancellationToken.None);
+
+        Assert.Empty(occurrences);
+    }
+
+    // Once an occurrence has been opened (Open/Closing), a walk-in remains possible regardless of the
+    // slot's own start time — the picker must not re-derive "already started" once a roster exists.
+    [Fact]
+    public async Task GetOccurrences_KeepsAnAlreadyStartedOccurrenceThatWasOpened()
+    {
+        SeedSingleBookingOpenSlot(DateTimeOffset.UtcNow.AddHours(-1));
+        _attendance.GetOccurrenceStatusesForSlotsAsync(Tenant.Value, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<Guid, OccurrenceStatus>>(
+                new Dictionary<Guid, OccurrenceStatus> { [SlotId] = OccurrenceStatus.Open }));
+
+        var occurrences = await _client.GetOccurrencesAsync(Tenant, CancellationToken.None);
+
+        Assert.Single(occurrences);
+    }
+
+    private void SeedSingleBookingOpenSlot(DateTimeOffset start) =>
+        _schedule.GetSlotsInWindowAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([
+                new ScheduleSlotDto(SlotId, "Ранкова йога", start, start.AddHours(1), 10, "BookingOpen"),
+            ]));
 
     [Fact]
     public async Task ResolveSubject_AnExistingConfirmedBooking_WinsOutright_AndNeverTouchesTheRoster()
