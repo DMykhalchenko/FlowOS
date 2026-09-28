@@ -103,4 +103,36 @@ public sealed class QuietHoursTests
 
         Assert.Null(QuietHoursPolicy.DeferUntil(window, NotificationPriority.Normal, now));
     }
+
+    // #6507 — DEC-005's platform floor, pinned so a future change to it is a deliberate diff here rather
+    // than a silent drift felt only through RequestNotificationHandler's behaviour.
+    [Fact]
+    public void PlatformQuietHoursDefault_Is22To07Utc()
+    {
+        Assert.Equal(new TimeOnly(22, 0), PlatformQuietHoursDefault.Window.Start);
+        Assert.Equal(new TimeOnly(7, 0), PlatformQuietHoursDefault.Window.End);
+        Assert.Equal("UTC", PlatformQuietHoursDefault.Window.TimeZoneId);
+    }
+
+    [Fact]
+    public void DeferUntil_PlatformDefault_NormalInsideWindow_DefersToTheWindowEnd()
+    {
+        var now = new DateTimeOffset(2026, 1, 15, 2, 0, 0, TimeSpan.Zero); // the 2am case from #6507
+        Assert.Equal(new DateTimeOffset(2026, 1, 15, 7, 0, 0, TimeSpan.Zero),
+            QuietHoursPolicy.DeferUntil(PlatformQuietHoursDefault.Window, NotificationPriority.Normal, now));
+    }
+
+    [Fact]
+    public void DeferUntil_PlatformDefault_NormalOutsideWindow_DeliversNow()
+    {
+        var now = new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
+        Assert.Null(QuietHoursPolicy.DeferUntil(PlatformQuietHoursDefault.Window, NotificationPriority.Normal, now));
+    }
+
+    [Fact]
+    public void DeferUntil_PlatformDefault_Critical_BypassesTheWindow()
+    {
+        var now = new DateTimeOffset(2026, 1, 15, 2, 0, 0, TimeSpan.Zero);
+        Assert.Null(QuietHoursPolicy.DeferUntil(PlatformQuietHoursDefault.Window, NotificationPriority.Critical, now));
+    }
 }

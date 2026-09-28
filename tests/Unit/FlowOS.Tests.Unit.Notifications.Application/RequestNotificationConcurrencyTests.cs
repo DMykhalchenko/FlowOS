@@ -82,7 +82,8 @@ public sealed class RequestNotificationConcurrencyTests
             new FakePlatformNotificationPreferenceRepository(),
             new GatedQuietHoursRepository(gate),
             new FakeDigestPreferenceRepository(),
-            new FakeTenantNotificationDefaultsRepository());
+            new FakeTenantNotificationDefaultsRepository(),
+            TimeProvider.System);
 
         // Actor recipient + an Operational/Normal template (the unknown-key default): channel-config,
         // duplicate-check and deferral all run — and the duplicate-check and deferral tasks each touch a

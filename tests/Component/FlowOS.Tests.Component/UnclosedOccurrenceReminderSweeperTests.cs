@@ -254,7 +254,8 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
                 Substitute.For<IPlatformNotificationPreferenceRepository>(),
                 Substitute.For<IQuietHoursRepository>(),
                 Substitute.For<IDigestPreferenceRepository>(),
-                Substitute.For<ITenantNotificationDefaultsRepository>());
+                Substitute.For<ITenantNotificationDefaultsRepository>(),
+            TimeProvider.System);
 
             Sweeper = new UnclosedOccurrenceReminderSweeper(
                 occurrences,

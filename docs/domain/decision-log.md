@@ -110,7 +110,21 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-005
 - Title: Notification quiet-hours default policy
-- Status: Open
+- Status: Decided — variant B shipped (#6507). Never reconciled with the code between the 2026-06-18
+  deadline and #6507: the resolution chain in `RequestNotificationHandler.ResolveDeferralAsync` had
+  shipped variant A (no floor beneath the tenant default — a person and tenant both unconfigured
+  meant no window at all), which is how a Normal-priority reminder could fire at 2am (prod incident,
+  2026-09-28). `PlatformQuietHoursDefault` (Notifications.Domain/Taxonomy, 22:00-07:00 UTC) is now the
+  floor consulted only when neither the person's own `PlatformQuietHours` row nor the sending
+  tenant's `TenantNotificationDefaults.DefaultQuietHoursWindow` resolves to a window. This is NOT
+  symmetric between the two levels: a person's row is a real choice even when turned off (a distinct
+  stored row, never overridden), but `TenantNotificationDefaults` has only one "off" flag and cannot
+  distinguish "a studio explicitly disabled its default" from "a studio never configured one" — both
+  read as `DefaultQuietHoursWindow == null` and both fall through to the platform floor. A studio
+  wanting recipients reachable at any hour has no way to express that today; that is a known gap in
+  `TenantNotificationDefaults`' shape, not something #6507 was scoped to close (see the comment above
+  `ResolveDeferralAsync`'s tenant-defaults fallback and
+  `RequestNotification_TenantDefaultQuietHoursOff_InsidePlatformDefaultWindow_StillDefersToPlatformFloor`).
 - Priority: P1
 - Owner: Notifications owner + Product
 - Decision Deadline: 2026-06-18
@@ -118,10 +132,11 @@ code-anchor) and are removed from that file as they are formalized.
 - Options:
   - A: no global quiet-hours, tenant configurable
   - B: default quiet-hours with tenant override
-- Current Direction: B
+- Current Direction: B (shipped)
 - Impacted Docs: `architecture/notification-architecture.md`, `domain/policies.md`
 - Risks if Delayed: inconsistent user messaging behavior
-- Next Action: define per-channel exceptions
+- Next Action: per-channel exceptions remain open — no channel currently bypasses the floor beyond
+  Critical-priority's existing unconditional bypass
 
 ## DEC-006
 - Title: Event contract versioning strategy
