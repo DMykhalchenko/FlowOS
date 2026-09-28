@@ -1336,9 +1336,6 @@
   <data name="Checkout.Client" xml:space="preserve">
     <value>Client</value>
   </data>
-  <data name="Checkout.OrderNumber" xml:space="preserve">
-    <value>Order number</value>
-  </data>
   <data name="Checkout.AmountUah" xml:space="preserve">
     <value>Amount, UAH</value>
   </data>

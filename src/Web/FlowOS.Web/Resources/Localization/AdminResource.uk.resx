@@ -1336,9 +1336,6 @@
   <data name="Checkout.Client" xml:space="preserve">
     <value>Клієнт</value>
   </data>
-  <data name="Checkout.OrderNumber" xml:space="preserve">
-    <value>Номер замовлення</value>
-  </data>
   <data name="Checkout.AmountUah" xml:space="preserve">
     <value>Сума, грн</value>
   </data>

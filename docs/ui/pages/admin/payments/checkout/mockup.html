@@ -75,7 +75,9 @@ button.submit { margin-top:16px; font:14px var(--sans); font-weight:normal; colo
       <button type="button" class="change-btn">Змінити</button>
     </div>
   </div>
-  <div class="field"><label>Номер замовлення</label><input value="CO-20260914-a1b2c3" readonly></div>
+  <!-- #6454 — the order number is generated and used internally (uniqueness reference, default
+       description interpolation) but is no longer rendered as a field: it named a reference string
+       with nothing for the operator to act on. -->
   <div class="field"><label>Сума, грн</label><input type="text" inputmode="decimal" value="1&nbsp;500,50 ₴"></div>
   <div class="result">
     <p class="success-msg">✓ Чекаут згенеровано (id: pay_8f21)</p>
