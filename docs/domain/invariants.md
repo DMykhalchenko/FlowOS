@@ -627,6 +627,13 @@ This is a source of truth for:
 - Note: Tenant isolation (INV-PAY-013) holds without a cross-tenant lookup: the callback URL carries the tenant and payment FlowOS generated, the payment is read tenant-scoped from that pair, and the status read is authenticated with that tenant's token — so a mismatched pair finds nothing here and monobank answers 404 for another merchant's payment.
 - Note: A new link for an order whose last attempt is still Pending first asks the bank about that attempt (`StartMonobankTerminalChargeHandler`, #6408). Only a conclusive `pending`/404 on an attempt older than two minutes lets the new link replace it, the old one expired in the same commit; an inconclusive read refuses (`payment.terminal_charge_in_progress`) and expires nothing, because that payment may have just succeeded.
 
+### INV-PAY-024
+- Context: Payments (enforced — `ConfirmMonobankTerminalRefundHandler`, #6425; DEC-151)
+- Rule: A monobank Tap-to-Phone **refund** settles or fails the same way the charge does (INV-PAY-023) — only on the bank's own status answer, asked about the **refund attempt's own** external id, never the original charge's (they are separate T2P operations). On `success` the attempt is `MarkRefundConfirmed`; the original charge row moves to `Refunded` only once the ledger, recomputed with this attempt's confirmed amount included, shows nothing left owed (DEC-069-A ruling #1) — there is no `PartiallyRefunded` status. On a rejection the attempt alone becomes `RefundFailed`; the original charge stays untouched (`RefundOwed`) so the host can retry.
+- Severity: Critical
+- Error Code: n/a (a refused or unreadable status leaves the attempt unchanged, never an error to the caller)
+- Note: The refund's deeplink is keyed on the **original charge's** `rrn` (monobank's `paymentType=refund&rrn=…`), which is filled in only once the statement is built — the same field INV-PAY-023 explicitly says settlement never depends on. `StartMonobankTerminalRefundHandler` fetches it fresh at refund-initiation time and refuses inline (`payment.terminal_refund_rrn_unavailable`) if it is not yet available, rather than polling for it or persisting it speculatively — there is no documented SLA for when monobank fills it.
+
 ---
 
 ## Notifications

@@ -150,6 +150,16 @@ public static class PaymentsInfrastructureExtensions
         services.AddHttpClient<MonobankTerminalApiClient>();
         services.AddTransient<IMonobankTerminalApiClient>(sp => sp.GetRequiredService<MonobankTerminalApiClient>());
 
+        // #6425 — the T2P refund's SETTLEMENT half, registered now: ReconcileTerminalRefundsHandler is a real
+        // caller of ConfirmMonobankTerminalRefundHandler (the reconciliation sweep resolves an attempt whose
+        // callback never arrived), independent of any UI. StartMonobankTerminalRefundHandler is deliberately
+        // NOT registered here — it has no caller yet (OrphanedHandlerGuardTests.KnownOrphans, #6530), and per
+        // #6424's own precedent a Start handler is registered together with its entry point, not before it.
+        services.AddScoped<ConfirmMonobankTerminalRefundHandler>();
+        services.AddScoped<ReconcileTerminalRefundsHandler>();
+        services.AddHeartbeatWorker<TerminalRefundReconciliationWorker>(
+            "payments-terminal-refund-reconciliation", TerminalRefundReconciliationWorker.SweepInterval);
+
         services.AddHttpClient<MonobankPublicKeyCache>();
         services.AddSingleton<IMonobankPublicKeyCache>(sp =>
             sp.GetRequiredService<MonobankPublicKeyCache>());

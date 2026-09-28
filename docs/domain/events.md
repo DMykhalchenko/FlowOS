@@ -711,6 +711,15 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by PaymentId — same settleable guard as completion
 
+### PosRefundInitiated
+- Classification: Domain Event
+- Description: A monobank Tap-to-Phone **refund attempt** was handed to the bank's terminal app (`paymentType=refund` deeplink, keyed on the original charge's `rrn`) and its operation handle recorded on the attempt row (#6425). Deliberately its own event, not `PosChargeInitiated` reused — money is moving OUT on this row, not in, and a feed/report reading the charge-directional event on a Refund row would misreport the direction.
+- Producer Context: Payments
+- Consumer Contexts: none — same analytics-only shape as `PosChargeInitiated`
+- Required Data: TenantId, PaymentId, OrderId, OccurredAt (the operation handle is deliberately not carried)
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: `InitiatePosRefund` refuses a second handle on the same row (`payment.pos_charge_already_initiated`); a retry is a new attempt row, not a re-raise
+
 ### OrderCreated
 - Classification: Domain Event
 - Note: the **Payments** order (ADR-0017). Commerce raises a same-named event for its own aggregate below; the two are different concepts and are dispatched by full type name, so they never collide at runtime.

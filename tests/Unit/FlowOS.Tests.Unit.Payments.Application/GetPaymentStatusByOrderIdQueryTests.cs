@@ -13,6 +13,9 @@ internal sealed class SeedablePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<IReadOnlyList<Payment>> GetStuckTerminalChargesAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
+    // #6425 — Refund-kind sibling; unused by this fixture's tests.
+    public Task<IReadOnlyList<Payment>> GetStuckTerminalRefundsAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>([]);
 
     private readonly List<Payment> _store = [];
 

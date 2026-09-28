@@ -636,6 +636,26 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentRefundRejected(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, failureCode, now));
     }
 
+    // #6425 — a Refund-kind attempt handed to a terminal app (monobank Tap-to-Phone's paymentType=refund
+    // deeplink) exactly the way InitiatePosCharge hands a Charge-kind row to one; kept as its own method
+    // rather than widening InitiatePosCharge because the two raise direction-distinct events
+    // (PosRefundInitiated vs PosChargeInitiated) a feed/report must be able to tell apart.
+    [ExemptFromMoneyTransitionCoverage("opens the POS handoff for a refund attempt; no settlement or abandonment status change")]
+    public void InitiatePosRefund(PosOperationToken token, DateTimeOffset now)
+    {
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_pos_initiate_requires_refund_kind");
+
+        if (Status != PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        if (PosOperationToken is not null)
+            throw new InvalidOperationException("payment.pos_charge_already_initiated");
+
+        PosOperationToken = token;
+        _events.Add(new PosRefundInitiated(TenantId, Id, ProviderOrderRef, now));
+    }
+
     // #6093, DEC-137 §4/§6 — this module's step of an operator-initiated account merge (#5975): every
     // settlement row billed under the retired actor's PaymentClientId moves onto the survivor's.
     // Idempotent — a pure re-delivery that finds ClientId already repointed is a no-op. Amount, status

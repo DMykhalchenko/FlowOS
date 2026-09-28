@@ -191,6 +191,14 @@ file sealed class FakePaymentRepository : IPaymentRepository
                      && p.CreatedAt < createdBefore && p.CreatedAt >= createdNotBefore)
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
 
+    // #6425 — the Refund-kind sibling of the query above.
+    public Task<IReadOnlyList<Payment>> GetStuckTerminalRefundsAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store
+            .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending
+                     && p.Provider == PaymentProvider.MonobankTerminal && p.PosOperationToken is not null
+                     && p.CreatedAt < createdBefore && p.CreatedAt >= createdNotBefore)
+            .OrderBy(p => p.CreatedAt).Take(take).ToList());
+
     public Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.ClientId == clientId).ToList());
 
@@ -1243,6 +1251,155 @@ public sealed class PaymentApplicationTests
 
         Assert.Equal(DomainErrorCodes.Payment.OrderAlreadySettled, ex.Message);
         Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(first.PaymentId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // ── T2P refund: Start/Confirm (#6425) ─────────────────────────────────
+
+    // A charge opened, settled, and moved to RefundOwed — the state StartMonobankTerminalRefundHandler
+    // requires on the original row.
+    private static async Task<PaymentId> OpenSettledAndRefundOwedT2PChargeAsync(
+        IPaymentRepository payments, IPaymentProviderConnectionRepository connections, string orderId)
+    {
+        var id = await OpenT2PAttemptAsync(payments, connections, orderId);
+        await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("success"))).HandleAsync(
+            new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        var original = (await payments.FindAsync(id, Tenant, CancellationToken.None))!;
+        original.MarkRefundOwed(RefundOwedReason.BookingCancelled, DateTimeOffset.UtcNow);
+        return id;
+    }
+
+    private static StartMonobankTerminalRefundHandler RefundStartHandler(
+        IPaymentRepository payments, IPaymentProviderConnectionRepository connections, IMonobankTerminalApiClient? monobank = null) =>
+        new(payments, connections, new FixedCredentialResolver(T2PCredential), monobank ?? new ScriptedTerminalStatus(Found("success") with { Rrn = "12345678" }), Deeplinks());
+
+    private static ConfirmMonobankTerminalRefundHandler RefundConfirmHandler(
+        IPaymentRepository payments, IMonobankTerminalApiClient monobank) =>
+        new(payments, new FixedCredentialResolver(T2PCredential), monobank);
+
+    [Fact]
+    public async Task StartMonobankTerminalRefund_Success_OpensARefundDeeplinkKeyedOnTheOriginalRrn()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-ok");
+
+        var result = await RefundStartHandler(payments, connections).HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, originalId, AmountKopecks: null, "client asked", "https://app.test/payments/mono-terminal/refund-callback"),
+            CancellationToken.None);
+
+        Assert.Contains("paymentType=refund", result.DeeplinkUrl);
+        Assert.Contains("rrn=12345678", result.DeeplinkUrl);
+        var attempt = (await payments.FindAsync(result.RefundAttemptId, Tenant, CancellationToken.None))!;
+        Assert.Equal(SettlementKind.Refund, attempt.Kind);
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+        Assert.Equal(85000, attempt.AmountKopecks);
+        Assert.Equal(originalId, attempt.RefundOfPaymentId);
+        Assert.NotNull(attempt.PosOperationToken);
+    }
+
+    // The refund deeplink is keyed on the ORIGINAL charge's rrn — monobank fills it in only once the
+    // statement is built, so a refund started too soon must refuse rather than poll or guess.
+    [Fact]
+    public async Task StartMonobankTerminalRefund_OriginalRrnNotYetAvailable_Refuses()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-norrn");
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RefundStartHandler(
+                payments, connections, new ScriptedTerminalStatus(Found("success") with { Rrn = null }))
+            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "reason", "https://app.test/cb"), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.TerminalRefundRrnUnavailable, ex.Message);
+        var original = (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!;
+        var settlements = await payments.GetByOrderAsync(original.OrderId, Tenant, CancellationToken.None);
+        Assert.DoesNotContain(settlements, p => p.Kind is SettlementKind.Refund);
+    }
+
+    [Fact]
+    public async Task StartMonobankTerminalRefund_OriginalNotRefundOwed_Refuses()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-refund-notowed");
+        await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("success"))).HandleAsync(
+            new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RefundStartHandler(payments, connections)
+            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, id, null, "reason", "https://app.test/cb"), CancellationToken.None));
+
+        Assert.Equal("payment.refund_requires_refund_owed", ex.Message);
+    }
+
+    [Fact]
+    public async Task StartMonobankTerminalRefund_APendingRefundAlreadyExists_Refuses()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-double");
+        await RefundStartHandler(payments, connections).HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "first", "https://app.test/cb"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RefundStartHandler(payments, connections)
+            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "second", "https://app.test/cb"), CancellationToken.None));
+
+        Assert.Equal("payment.refund_already_pending", ex.Message);
+    }
+
+    [Fact]
+    public async Task ConfirmMonobankTerminalRefund_Success_ConfirmsTheAttempt_AndRefundsTheOriginalOnceFullyCovered()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-confirm-ok");
+        var started = await RefundStartHandler(payments, connections).HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "reason", "https://app.test/cb"), CancellationToken.None);
+
+        var outcome = await RefundConfirmHandler(payments, new ScriptedTerminalStatus(Found("success")))
+            .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, started.RefundAttemptId), CancellationToken.None);
+
+        Assert.Equal(TerminalRefundOutcome.Completed, outcome);
+        Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(started.RefundAttemptId, Tenant, CancellationToken.None))!.Status);
+        Assert.Equal(PaymentStatus.Refunded, (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // A partial refund attempt settles the attempt itself, but leaves the original charge RefundOwed —
+    // no PartiallyRefunded status (DEC-069-A ruling #1).
+    [Fact]
+    public async Task ConfirmMonobankTerminalRefund_PartialAmount_OriginalStaysRefundOwed()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-partial");
+        var started = await RefundStartHandler(payments, connections).HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, originalId, 30000, "partial", "https://app.test/cb"), CancellationToken.None);
+
+        var outcome = await RefundConfirmHandler(payments, new ScriptedTerminalStatus(Found("success")))
+            .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, started.RefundAttemptId), CancellationToken.None);
+
+        Assert.Equal(TerminalRefundOutcome.Completed, outcome);
+        Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(started.RefundAttemptId, Tenant, CancellationToken.None))!.Status);
+        Assert.Equal(PaymentStatus.RefundOwed, (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // A decline settles only the attempt (RefundFailed); the original stays untouched (RefundOwed) so the
+    // host can retry.
+    [Fact]
+    public async Task ConfirmMonobankTerminalRefund_Rejected_FailsOnlyTheAttempt_OriginalUntouched()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-declined");
+        var started = await RefundStartHandler(payments, connections).HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "reason", "https://app.test/cb"), CancellationToken.None);
+
+        var outcome = await RefundConfirmHandler(payments, new ScriptedTerminalStatus(Found("rejected")))
+            .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, started.RefundAttemptId), CancellationToken.None);
+
+        Assert.Equal(TerminalRefundOutcome.Failed, outcome);
+        Assert.Equal(PaymentStatus.RefundFailed, (await payments.FindAsync(started.RefundAttemptId, Tenant, CancellationToken.None))!.Status);
+        Assert.Equal(PaymentStatus.RefundOwed, (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!.Status);
     }
 
     // ── GenerateLiqPayCheckoutHandler ─────────────────────────────────────

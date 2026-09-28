@@ -175,7 +175,8 @@ public sealed class MonobankTerminalApiClient : IMonobankTerminalApiClient
             Blank(body.InternalPaymentId),
             Blank(body.ResponseCode),
             Blank(body.ErrorMessage),
-            Blank(body.Terminal));
+            Blank(body.Terminal),
+            Blank(body.Rrn));
     }
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -190,7 +191,10 @@ public sealed class MonobankTerminalApiClient : IMonobankTerminalApiClient
         [property: JsonPropertyName("transactionId")] string? TransactionId,
         [property: JsonPropertyName("internalPaymentId")] string? InternalPaymentId,
         [property: JsonPropertyName("responseCode"), JsonConverter(typeof(LenientStringConverter))] string? ResponseCode,
-        [property: JsonPropertyName("errorMessage")] string? ErrorMessage);
+        [property: JsonPropertyName("errorMessage")] string? ErrorMessage,
+        // #6425 — filled only once monobank's statement is built (same as approvalCode/maskedPan, which stay
+        // unparsed since nothing needs them); a refund read soon after the charge may see this null.
+        [property: JsonPropertyName("rrn")] string? Rrn);
 
     private sealed class LenientStringConverter : JsonConverter<string?>
     {

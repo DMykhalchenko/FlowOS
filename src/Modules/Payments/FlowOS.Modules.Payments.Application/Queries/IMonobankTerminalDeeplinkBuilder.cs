@@ -22,10 +22,14 @@ public interface IMonobankTerminalDeeplinkBuilder
 /// <param name="CallbackUrl">Where monobank POSTs the result — both <c>callbackSuccess</c> and <c>callbackFail</c>
 /// point here, since the body is only a trigger and settlement reads the status (INV-PAY-023, #6408).</param>
 /// <param name="ReturnUrl">Optional universal link that brings the operator back to FlowOS afterwards.</param>
+/// <param name="Rrn">#6425 — set only for a refund: the ORIGINAL charge's <c>rrn</c>, monobank's own reference for
+/// the transaction being reversed. Null builds the default <c>purchase</c>/<c>nfc</c> charge link (#6407); set,
+/// it builds <c>paymentType=refund</c> against this reference instead.</param>
 public sealed record MonobankTerminalDeeplink(
     string ExternalPaymentId,
     string TerminalId,
     long AmountKopecks,
     string Purpose,
     string CallbackUrl,
-    string? ReturnUrl);
+    string? ReturnUrl,
+    string? Rrn = null);
