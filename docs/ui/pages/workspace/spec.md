@@ -277,6 +277,17 @@ second line before the next row starts; rows never merge. The row gap between ro
 row's own wrapped lines is the same 44px, so nothing marks a row boundary except that a new row
 starts at the left edge — deliberately, per «без груп».
 
+**A row a missing named id shrinks never sits above a fuller row that isn't the fixed last row**
+(#6472 — owner report, Telegram: a facet with a feature-gated or not-yet-present cell showed a short
+row above full ones, «нужно заполнять с левого нижнего угла и вверх»). A named id absent for a given
+account — feature-gated, or the account has nothing to show yet — shrinks only its own row; nothing
+here rebalances membership across rows. So before rendering, every row **except the fixed last row**
+(the consumer lenses, always full — see *Why the consumer row is last* above) is resequenced by
+ascending length: the shortest row surfaces topmost, farthest from the thumb, and no row below it is
+ever shorter. Ties keep the template's own order (a stable sort). **Only the row order changes —
+member ids never move between rows**, so each row's own left-to-right order (already the owner's
+most-used-leftmost pick) is untouched. Source of truth: `FeedGroupPolicy.GridRowsFor`.
+
 **A cell the grid order does not name** — «Навч. плани» and «Досягнення» on Host, «Досягнення» on
 Teacher (#6270/#6274) — is
 appended to the end of the second-to-last row, never dropped, so an unfolded cell stays reachable.
