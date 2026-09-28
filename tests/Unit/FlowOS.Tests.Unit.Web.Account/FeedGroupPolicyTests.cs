@@ -69,7 +69,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
         var ids = groups.Select(g => g.Id).ToArray();
 
-        // 9 cells today (see the fold-history comment below the block-contract note for how the count
+        // 8 cells today (see the fold-history comment below the block-contract note for how the count
         // got here), no «Актуальне» (Student absent here). #4800 put the ring past the ~7-cell
         // threshold into TWO levels (§6a-group), so Resolve no longer returns the single-ring
         // centre-anchored fan-out of every cell — it returns the SECTION arrangement, flattened: each
@@ -90,10 +90,9 @@ public sealed class FeedGroupPolicyTests
         // order moved, and only because #4953 gave the trio a real caller.
         // #5655 +1 «Запити» — appended at the TAIL of TeacherRankOrder, so it lands at the tail of
         // «Люди» (its section) and moves nothing: People's best rank is still «Учні» at 2.
-        // #5953 +1 «Оренда залів» — appended at the tail of TeacherRankOrder too, so it lands at the tail
-        // of «Графік» (SectionClasses, where «Оренда» files: a hall is where classes happen). «Графік»'s
-        // best rank is still «Розклад» at 1, so it stays unit 0 and NOTHING else moves — the same
-        // append-don't-insert discipline «Запити» and «pro-upgrade» follow.
+        // #5953 +1 «Оренда залів» — appended at the tail of TeacherRankOrder too. Originally filed under
+        // «Графік» (SectionClasses, where «Оренда» files: a hall is where classes happen); #6296 below
+        // re-files it under «Люди» once it merges with «Запити».
         // #5243 +1 «Шляхи» — inserted directly after «Зміст» in TeacherRankOrder (its nearest neighbour by
         // subject), which is a WORSE rank than «Заняття»'s other cells but still better than the appended
         // «Оренда залів», so within «Графік» it lands here, last before «Оренда залів».
@@ -104,14 +103,19 @@ public sealed class FeedGroupPolicyTests
         // #6295 −1 «Простори» (folded into «Розклад» as «Вільні», §6a-subview — #6273 Q3), 10 → 9. Every
         // section keeps its best cell, so the units and their sides do not move: «Фінанси» is «Оплати»
         // alone, «Люди» keeps «Учні» at rank 2, and «Графік»'s best cell is still «Розклад» at rank 1.
-        Assert.Equal(9, groups.Count);
+        // #6296 −1 «Студії» merges «Запити» and «Оренда залів» into one entry (owner ruling on #6273 Q4,
+        // 2026-09-26), 9 → 8. It takes the tail rank «Запити» held in TeacherRankOrder, so «Люди» is
+        // unaffected (still best-ranked by «Учні» at 2); «Графік» loses «Оренда залів» entirely, since
+        // the merged cell now files under «Люди» rather than «Графік» (component-canon §6a-subview note
+        // on this fold — both sub-views ask "who might I work with").
+        Assert.Equal(8, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.PaymentsId,
                 FeedGroupPolicy.ScheduleId,
-                FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.LeasedHallsId,
+                FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
                 FeedGroupPolicy.NewStudentsId,
-                FeedGroupPolicy.CollaborationRequestsId,
+                FeedGroupPolicy.StudioRelationsId,
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
             ],
             ids);
@@ -133,11 +137,19 @@ public sealed class FeedGroupPolicyTests
         // «Учні» is back (#4953): both writers to relationships.teacher_student_edges are reachable now
         // (the booking path since #5160/DEC-119, the manual named-exception path since this issue).
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.NewStudentsId);
-        // «Запити» (#5655) is the teacher's own: the requests THEY sent, which only they may withdraw
-        // (RequireInitiator, DEC-129). AllowsCreate is false — sending one needs the find-space SEARCH
-        // surface, not the CreateMenu's event sheet.
-        Assert.Contains(groups, g => g.Id == FeedGroupPolicy.CollaborationRequestsId);
-        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.CollaborationRequestsId).AllowsCreate);
+        // «Студії» (#6296) merges «Запити» (#5655, the requests THEY sent — only they may withdraw,
+        // RequireInitiator, DEC-129) and «Оренда залів» (#5953). AllowsCreate is false: neither
+        // sub-view has a create trigger — sending a request needs the find-space SEARCH surface, and
+        // proposing a lease is the landlord's act.
+        Assert.Contains(groups, g => g.Id == FeedGroupPolicy.StudioRelationsId);
+        var studioRelations = groups.Single(g => g.Id == FeedGroupPolicy.StudioRelationsId);
+        Assert.False(studioRelations.AllowsCreate);
+        Assert.NotNull(studioRelations.SubViews);
+        Assert.Equal(
+            [(FeedGroupPolicy.ViewLeases, FeedRole.LeasedHalls), (FeedGroupPolicy.ViewSent, FeedRole.CollaborationRequests)],
+            studioRelations.SubViews!.Select(v => (v.ViewId, v.Role)));
+        Assert.All(studioRelations.SubViews!, v => Assert.Equal(FeedGroupPolicy.StudioRelationsId, v.Id));
+        Assert.All(studioRelations.SubViews!, v => Assert.False(v.AllowsCreate));
     }
 
     [Fact]
@@ -160,8 +172,9 @@ public sealed class FeedGroupPolicyTests
         // rank list.
         // «Запити» (#5655) is TEACHER-only, the mirror of «Оренда»'s host-only rule: a request sent TO a
         // studio is answered on its instructor roster (DEC-129), not in its feed — so the host count is
-        // unchanged by that issue.
+        // unchanged by that issue. #6296 merges it with «Оренда залів» into «Студії», still TEACHER only.
         Assert.DoesNotContain(FeedGroupPolicy.CollaborationRequestsId, ids);
+        Assert.DoesNotContain(FeedGroupPolicy.StudioRelationsId, ids);
         // #5243 +1 «Шляхи» — inserted directly after «Сторінки» in HostRankOrder (its nearest neighbour
         // by subject), one place before «Оренда» (FeedGroupOrderTests pins the same insertion).
         // #6269 −1 «Заняття» (folded into «Розклад» as «Чернетки»/«Усі», §6a-subview), 16 → 15.
@@ -271,8 +284,10 @@ public sealed class FeedGroupPolicyTests
         // #6269 folds «Заняття» into both «Розклад» cells as sub-views, 23 → 22.
         // #6268 folds «Черга» into «Бронювання» as a sub-view, 22 → 21.
         // #6295 folds «Простори» (Teacher descriptor) into «Розклад» as a sub-view, 21 → 20.
-        Assert.Equal(20, ids.Count);
-        Assert.Equal(20, ids.Distinct().Count());
+        // #6296 merges «Запити» and «Оренда залів» (both Teacher descriptors, added separately at 23/24
+        // above) into one «Студії» descriptor, 20 → 19.
+        Assert.Equal(19, ids.Count);
+        Assert.Equal(19, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
 
@@ -408,5 +423,44 @@ public sealed class FeedGroupPolicyTests
             [(FeedGroupPolicy.ScheduleId, FeedGroupPolicy.ViewSpaces)],
             FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.SpacesId, null));
         Assert.Equal((FeedGroupPolicy.ScheduleId, FeedGroupPolicy.ViewSpaces), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.SpacesId, null));
+    }
+
+    // #6296 — «Запити» and «Оренда залів» fold into «Студії» as sub-views (component-canon §6a-subview,
+    // the same-JOB basis rather than Абонементи's same-subject one). Default first, per the operator's
+    // next-move: «Оренда залів» carries the accept/decline action and the only badge of the two.
+    [Fact]
+    public void Resolve_TeacherStudioRelations_CarriesLeasesAndSentSubViews()
+    {
+        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]), g => g.Id == FeedGroupPolicy.StudioRelationsId);
+
+        Assert.NotNull(cell.SubViews);
+        Assert.Equal([FeedGroupPolicy.ViewLeases, FeedGroupPolicy.ViewSent], cell.SubViews!.Select(v => v.ViewId));
+        Assert.Equal([FeedRole.LeasedHalls, FeedRole.CollaborationRequests], cell.SubViews!.Select(v => v.Role));
+        Assert.All(cell.SubViews!, v => Assert.Equal(FeedGroupPolicy.StudioRelationsId, v.Id));
+        Assert.All(cell.SubViews!, v => Assert.False(v.AllowsCreate));
+    }
+
+    // #6296 — both retired ids redirect permanently to the merged cell (§6a-subview alias rule): old
+    // links and bookmarks (?group=collaboration-requests, ?group=leased-halls) outlive the fold.
+    [Fact]
+    public void ResolveAlias_CollaborationRequests_NamesStudioRelationsSent()
+    {
+        Assert.Equal(
+            [(FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.ViewSent)],
+            FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.CollaborationRequestsId, null));
+        Assert.Equal(
+            (FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.ViewSent),
+            FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.CollaborationRequestsId, null));
+    }
+
+    [Fact]
+    public void ResolveAlias_LeasedHalls_NamesStudioRelationsLeases()
+    {
+        Assert.Equal(
+            [(FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.ViewLeases)],
+            FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.LeasedHallsId, null));
+        Assert.Equal(
+            (FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.ViewLeases),
+            FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.LeasedHallsId, null));
     }
 }

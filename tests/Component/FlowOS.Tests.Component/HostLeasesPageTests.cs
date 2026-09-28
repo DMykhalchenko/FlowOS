@@ -20,8 +20,9 @@ public sealed class HostLeasesPageTests : FlowOSTestContext
 
         var nav = Services.GetRequiredService<NavigationManager>();
 
-        // The GROUP matters, not just "somewhere in the feed": a redirect to a bare /me/feed would land on
-        // «Актуальне» and the offer the link was followed for would be nowhere on screen.
-        Assert.EndsWith($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", nav.Uri);
+        // The GROUP (and, since #6296, the sub-VIEW) matters, not just "somewhere in the feed": a redirect
+        // to a bare /me/feed would land on «Актуальне» and the offer the link was followed for would be
+        // nowhere on screen.
+        Assert.EndsWith($"/me/feed?group={FeedGroupPolicy.StudioRelationsId}&view={FeedGroupPolicy.ViewLeases}", nav.Uri);
     }
 }

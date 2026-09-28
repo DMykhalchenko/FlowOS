@@ -148,7 +148,10 @@ public sealed class HostLeaseProposedNotificationHandler : IOutboxEventHandler
             // Where the answer is given — the cell, resolved by NotificationTarget from this stored value
             // rather than from the template key (#4139's mechanism, used here because the destination is a
             // feed group and the key alone would have to hardcode it in the resolver's switch).
-            [NotificationParameterKeys.TargetRoute] = $"/me/feed?group={FeedGroupPolicy.LeasedHallsId}",
+            // #6296 — «Оренда залів» is now a sub-view of «Студії»; this names that surface directly
+            // rather than the retired ?group=leased-halls alias (which still resolves permanently to the
+            // same place, so a row written before this change keeps working unchanged).
+            [NotificationParameterKeys.TargetRoute] = $"/me/feed?group={FeedGroupPolicy.StudioRelationsId}&view={FeedGroupPolicy.ViewLeases}",
         };
 
         // Absent rather than blank when the tenant no longer resolves: a missing required parameter degrades

@@ -213,12 +213,14 @@ const ICONS = {
   pro:      '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>', // lucide: crown
   disciplines:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>', // lucide: graduation-cap
 };
-ICONS.requests = ICONS.clients; ICONS['leased-halls'] = ICONS.leases;
+// #6296 — «Запити»/«Оренда залів» merge into one «Студії» tile; door-open (the leases glyph) wins
+// because the merged cell defaults to «Оренда залів».
+ICONS['studio-relations'] = ICONS.leases;
 const LABEL = {
   actual:'Актуальне', favorites:'Обране', discover:'Досліджуй', schedule:'Розклад',
   studio:'Розклад', payments:'Оплати', clients:'Клієнти', 'new-students':'Учні', slots:'Записи', bookings:'Бронювання',
   waitlist:'Черга', orders:'Замовлення', products:'Товари', memberships:'Абонементи', plans:'Види абонементів',
-  content:'Сторінки', notifications:'Повідомлення', achievements:'Досягнення', practitioners:'Викладачі', requests:'Запити', 'leased-halls':'Оренда залів',
+  content:'Сторінки', notifications:'Повідомлення', achievements:'Досягнення', practitioners:'Викладачі', 'studio-relations':'Студії',
   leases:'Оренда', pro:'Pro', disciplines:'Дисципліни', 'learning-paths':'Навч. плани', enrollments:'Навчання',
 };
 // #6264 — mirrors FeedGroupPolicy.GridRowsFor (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs): the
@@ -226,11 +228,12 @@ const LABEL = {
 // (→ Бронювання, #6268) or «Види абонементів» (→ Абонементи, #6267) are cells any more — each is a
 // sub-view of its new parent (component-canon §6a-subview) — so the mockup shows the target and it
 // is also the live state. Nor is «Простори» (→
-// «Вільні» sub-view of «Розклад», Teacher only, #6295).
+// «Вільні» sub-view of «Розклад», Teacher only, #6295). «Запити»/«Оренда залів» merge into «Студії»
+// (#6296) for the same reason.
 const ROWS = {
   student: [['actual','discover','disciplines','enrollments']], // #6368 — no «Обране» (a ring cell only); one line at every width
   teacher: [['schedule','bookings','learning-paths'],
-            ['new-students','requests','payments','leased-halls'],
+            ['new-students','studio-relations','payments'],
             ['actual','favorites','content']],
   host:    [['studio','practitioners','clients','bookings'],
             ['payments','memberships','leases','products','orders','notifications'],

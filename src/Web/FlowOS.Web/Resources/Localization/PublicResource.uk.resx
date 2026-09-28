@@ -4024,6 +4024,9 @@
   <data name="Feed.GroupLeasedHalls" xml:space="preserve">
     <value>Оренда залів</value>
   </data>
+  <data name="Feed.GroupStudioRelations" xml:space="preserve">
+    <value>Студії</value>
+  </data>
   <data name="Feed.GroupHostLeases" xml:space="preserve">
     <value>Оренда</value>
   </data>
@@ -4395,6 +4398,12 @@
   </data>
   <data name="Feed.ViewMembershipPlans" xml:space="preserve">
     <value>Види</value>
+  </data>
+  <data name="Feed.ViewStudioRelationsLeases" xml:space="preserve">
+    <value>Оренда залів</value>
+  </data>
+  <data name="Feed.ViewStudioRelationsSent" xml:space="preserve">
+    <value>Запити</value>
   </data>
   <data name="Feed.PeriodKey" xml:space="preserve">
     <value>Період: {0}</value>

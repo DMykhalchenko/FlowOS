@@ -150,7 +150,7 @@ public sealed class FeedGroupOrderTests
         var bound = new[]
         {
             FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId,
-            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.CollaborationRequestsId, FeedGroupPolicy.NewStudentsId,
+            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.NewStudentsId,
         };
 
         var placed = FeedGroupPolicy.Arrange(bound, Teacher);

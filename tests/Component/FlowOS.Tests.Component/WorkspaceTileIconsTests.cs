@@ -24,4 +24,15 @@ public sealed class WorkspaceTileIconsTests
         Assert.DoesNotContain("cx=\"12\" cy=\"12\" r=\"1.4\"", markup);
         Assert.Contains("<path d=\"M12 5v16\"/>", markup);
     }
+
+    // #6296 — «Студії» merges «Запити»/«Оренда залів» into one workspace tile. Guards against exactly
+    // the class of gap this file exists for: a new/renamed tile id silently falling back to the dot.
+    [Fact]
+    public void For_StudioRelations_ReturnsRealGlyph_NotFallbackDot()
+    {
+        var markup = WorkspaceTileIcons.For(FeedGroupPolicy.StudioRelationsId).Value;
+
+        Assert.DoesNotContain("cx=\"12\" cy=\"12\" r=\"1.4\"", markup);
+        Assert.Contains("<path d=\"M2 20h3\"/>", markup);
+    }
 }

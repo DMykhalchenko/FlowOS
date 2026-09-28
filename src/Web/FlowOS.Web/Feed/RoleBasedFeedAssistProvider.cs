@@ -124,18 +124,21 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         (FeedRole.Spaces, FeedGroupPolicy.ScheduleId) => new FeedAssistSet(
             [PractitionerJoinStudio]),
 
-        // #5655 — «Запити» is empty whenever nothing is in flight, which is most of the time, and the one
-        // move from there is the act the cell is about: go and find a studio to ask. That is the SAME card
-        // «Простори» already carries — the intention is identical, so it is the same card, not a second one.
-        (FeedRole.CollaborationRequests, FeedGroupPolicy.CollaborationRequestsId) => new FeedAssistSet(
+        // #5655, folded into «Студії» by #6296 — «Запити» is empty whenever nothing is in flight, which is
+        // most of the time, and the one move from there is the act the cell is about: go and find a studio
+        // to ask. That is the SAME card «Простори» already carries — the intention is identical, so it is
+        // the same card, not a second one. Keyed on the PARENT id (StudioRelationsId): a sub-view's bound
+        // FeedGroup carries the parent's Id, exactly like the «Вільні»/ScheduleId case above.
+        (FeedRole.CollaborationRequests, FeedGroupPolicy.StudioRelationsId) => new FeedAssistSet(
             [PractitionerJoinStudio]),
 
-        // #5953 — «Оренда залів» is empty for most practitioners most of the time, and the move from there
-        // is NOT "propose a lease": a practitioner may not self-grant (DEC-032), and a studio can only
-        // offer a hall to someone it already collaborates with (GetLeaseCandidatesAsync narrows the picker
-        // to Active collaborations). So the honest first step is a studio, which is the same card «Запити»
-        // and «Простори» carry — the intention is identical, so it is the same card, not a third one.
-        (FeedRole.LeasedHalls, FeedGroupPolicy.LeasedHallsId) => new FeedAssistSet(
+        // #5953, folded into «Студії» by #6296 — «Оренда залів» is empty for most practitioners most of the
+        // time, and the move from there is NOT "propose a lease": a practitioner may not self-grant
+        // (DEC-032), and a studio can only offer a hall to someone it already collaborates with
+        // (GetLeaseCandidatesAsync narrows the picker to Active collaborations). So the honest first step
+        // is a studio, which is the same card «Запити» and «Простори» carry — the intention is identical,
+        // so it is the same card, not a third one.
+        (FeedRole.LeasedHalls, FeedGroupPolicy.StudioRelationsId) => new FeedAssistSet(
             [PractitionerJoinStudio]),
 
         // Discover used to fall through to the generic «порожньо» message — acceptable when the cell was

@@ -77,7 +77,9 @@ public sealed class HostLeaseProposedNotificationHandlerTests
         Assert.Equal("Sakura Yoga Studio", p["Name"]);
         Assert.Equal("01.09.2026 – 30.09.2026", p["Window"]);
         Assert.Contains("600", p["Price"]);
-        Assert.Equal($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", p[NotificationParameterKeys.TargetRoute]);
+        Assert.Equal(
+            $"/me/feed?group={FeedGroupPolicy.StudioRelationsId}&view={FeedGroupPolicy.ViewLeases}",
+            p[NotificationParameterKeys.TargetRoute]);
     }
 
     // DEC-098 — a zero rate is a real term (the venue hosts for free), not a field nobody filled in, so it
