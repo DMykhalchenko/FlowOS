@@ -2311,10 +2311,17 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             return Task.FromResult(NextRoster);
         }
 
+        // #6494 — settable per-slot status, so a test can put a slot Sealed (or Closing, which must NOT
+        // behave like Sealed — the closing window is roster reconciliation and stays offered) without a
+        // full roster load.
+        public Dictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus> OccurrenceStatuses { get; } = [];
+
         public Task<IReadOnlyDictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
             Guid tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken ct)
             => Task.FromResult<IReadOnlyDictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus>>(
-                new Dictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus>());
+                OccurrenceStatuses
+                    .Where(kv => slotIds.Contains(kv.Key))
+                    .ToDictionary(kv => kv.Key, kv => kv.Value));
 
         public Task<FlowOS.Web.Attendance.RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
         {
@@ -2424,6 +2431,53 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Run the class");
+    }
+
+    // #6494 — a SEALED occurrence has nothing left to conduct: the top-level dock key must read
+    // «Проведено» (en test culture: "Conducted") and go inactive, rather than keep offering «Провести
+    // заняття» for a class the host already finished. Before this fix the key never asked whether the
+    // occurrence was sealed at all, so it stayed offered and enabled forever.
+    [Fact]
+    public void Host_SealedClass_SeesConductedKey_Inactive()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.OccurrenceStatuses[id] = FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus.Sealed;
+
+        ActivateHostFacet();
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Conducted"));
+        var key = dock.Current!.Keys!.First(k => k.Label == "Conducted");
+        Assert.False(key.Enabled);
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Run the class");
+    }
+
+    // The Closing window is roster reconciliation, not a finished class — GetRosterForSlotAsync's own
+    // mapping keeps it RosterStateKind.Open, so the top-level key must keep offering entry, not switch to
+    // «Проведено» the way Sealed does. This is what tells the two candidate root causes from #6494 apart.
+    [Fact]
+    public void Host_ClosingClass_StillSeesConductClassKey_Active()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.OccurrenceStatuses[id] = FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus.Closing;
+
+        ActivateHostFacet();
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
+        var key = dock.Current!.Keys!.First(k => k.Label == "Run the class");
+        Assert.True(key.Enabled);
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Conducted");
     }
 
     // A host's own-class controls (edit, conduct) now require the Host facet to be ACTIVE, not merely held

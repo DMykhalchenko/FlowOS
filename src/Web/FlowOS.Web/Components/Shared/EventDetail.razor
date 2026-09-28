@@ -1006,6 +1006,12 @@
     private bool _mayConduct;
     private bool _canConduct;
 
+    // #6494 — MayConductAsync answers WHO may act (identity/authorization), never WHETHER the class was
+    // already conducted: it stays true for a Sealed occurrence's own conductor by design (every conduct
+    // command re-asks it before acting). The top-level dock key needs a second, cheap fact — is the
+    // occurrence already Sealed? — or a conducted class keeps offering «Провести заняття» forever.
+    private bool _occurrenceSealed;
+
     // True when the viewer RUNS this class (host of its tenant, or its instructor) — see #2523.
     private bool _ownsThisClass;
 
@@ -1302,6 +1308,15 @@
             // that there is nothing to conduct. The client asks again on every conduct action.
             var mayConduct = model is not null && _actor is { } conductViewer && DateTimeOffset.UtcNow >= model.StartUtc
                 && await AttendanceClient.MayConductAsync(model.TenantId, SlotId, conductViewer.Value, CancellationToken.None);
+            // #6494 — Sealed only, never Closing: the closing window is roster reconciliation and stays
+            // Open (GetRosterForSlotAsync's own mapping), so «Провести заняття» must keep offering entry
+            // to the roster there. Batch status lookup (#6460), not GetRosterForSlotAsync — that composes
+            // CRM/walk-in detail this check does not need and, for a Sealed occurrence, also drains the
+            // trust-eligibility ledger as a side effect, which every page load must not trigger.
+            var occurrenceSealed = mayConduct
+                && (await AttendanceClient.GetOccurrenceStatusesForSlotsAsync(model!.TenantId, [SlotId], CancellationToken.None))
+                    .TryGetValue(SlotId, out var occurrenceStatus)
+                && occurrenceStatus == FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus.Sealed;
 
             if (gen != _gen) return; // a newer load superseded this one
 
@@ -1317,6 +1332,7 @@
             _calendarConflict = calendarConflict;
             _past = past;
             _mayConduct = mayConduct;
+            _occurrenceSealed = occurrenceSealed;
 
             var hasTeacher = model is not null && !string.IsNullOrEmpty(model.InstructorDisplayName);
             _who = hasTeacher ? model!.InstructorDisplayName : model?.Title ?? string.Empty;
@@ -1518,7 +1534,14 @@
             // ends» would have quietly taken the in-room check-in away.
             if (_canConduct && _model.Status != "Cancelled" && DateTimeOffset.UtcNow >= _model.StartUtc)
             {
-                keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), Enabled: !_busy));
+                // #6494 — a Sealed occurrence has nothing left to conduct: the key must read «Проведено»
+                // and go inactive rather than keep offering «Провести заняття», which reopened the roster
+                // for a class already sealed shut. Title carries the explanation the #5122 tooltip exists
+                // for — a permanently-disabled key with no reason reads as a bug.
+                keys.Add(_occurrenceSealed
+                    ? new DockKey(Localizer["Detail.Conducted"].Value, "attendance", EventCallback.Empty, Enabled: false,
+                        Title: Localizer["Detail.ClassFinished"].Value)
+                    : new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), Enabled: !_busy));
             }
 
             // #3298 — «Хто записався» no longer has a dock key: the list auto-loads inline in the body for

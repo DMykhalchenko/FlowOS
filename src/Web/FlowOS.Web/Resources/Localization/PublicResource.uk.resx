@@ -2509,6 +2509,9 @@
   <data name="Detail.Conduct" xml:space="preserve">
     <value>Провести</value>
   </data>
+  <data name="Detail.Conducted" xml:space="preserve">
+    <value>Проведено</value>
+  </data>
   <data name="Detail.JoinWaitlist" xml:space="preserve">
     <value>Стати в чергу</value>
   </data>

@@ -2506,6 +2506,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.Conduct" xml:space="preserve">
     <value>Run the class</value>
   </data>
+  <data name="Detail.Conducted" xml:space="preserve">
+    <value>Conducted</value>
+  </data>
   <data name="Detail.JoinWaitlist" xml:space="preserve">
     <value>Join the waitlist</value>
   </data>
