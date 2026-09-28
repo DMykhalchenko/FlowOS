@@ -267,6 +267,9 @@ This is a source of truth for:
   row; naming one without the tenant that owns it is meaningless). Implication, not equivalence: a
   tenant with no hall is legal (a studio's own off-site event). A venue-less slot (`TenantId` null) must
   be owned by `SlotOwner.Practitioner` — a `Studio`-kind owner is meaningless with no tenant to name.
+  DEC-109 addendum/#6480 — the same rule applies per-occurrence to `CreateSlotSeriesCommand`'s batch
+  producer: every `ScheduleSlot` it mints for a venue-less series obeys this invariant identically, since
+  each is created through the same `ScheduleSlot.Create` door the single-slot path uses.
 - Severity: High
 - Error Code: `schedule.hall_requires_tenant`, `schedule.venueless_slot_requires_practitioner_owner`,
   `schedule.slot_owner_required`
