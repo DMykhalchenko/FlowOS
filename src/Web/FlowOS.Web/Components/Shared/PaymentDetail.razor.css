@@ -174,3 +174,41 @@
 }
 
 .pd-wait-sub { display: block; font-size: 12px; color: var(--sumi-3); }
+
+/* #6442 — the secondary manual-accept escape on a pending-online row: a disclosure trigger, collapsed by
+   default, so it never reads as a second primary path beside the waiting line. Own .pd- prefix, own file
+   (#5176) — never borrow CrmClientDetail's .cc-ak/.cc-sub, whose rules would not follow the class name. */
+.pd-disclose {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 14px 2px 0;
+    padding: 8px 2px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--sumi-3);
+    font-size: 13px;
+}
+.pd-disclose:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 4px; }
+@media (hover: hover) {
+    .pd-disclose:hover { color: var(--sumi-2); }
+}
+
+.pd-manual {
+    margin: 4px 2px 0 18px;
+    padding: 10px 0 0 12px;
+    border-left: 1px solid var(--line-1);
+}
+
+/* Colour comes from the global .flow-inline-message-warning (--ouchre); this only sets the icon+text
+   layout the shared class does not carry. */
+.pd-manual-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    color: var(--sumi);
+}
+.pd-manual-warning svg { flex: none; margin-top: 1px; }

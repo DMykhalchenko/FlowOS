@@ -358,6 +358,70 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
     }
 
+    // #6442, owner ruling 2026-09-28 — the secondary manual-accept escape: collapsed by default, so it
+    // never competes with the waiting line as a second primary path.
+    [Fact]
+    public void PendingOnlinePayment_ShowsCollapsedManualAcceptDisclosure_AndNoAcceptKey()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: PendingOnlineItem("LiqPay"));
+
+        var disclosure = cut.Find(".pd-disclose");
+        Assert.Equal("false", disclosure.GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll(".pd-manual"));
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+    }
+
+    [Fact]
+    public void PendingOnlinePayment_OpeningDisclosure_ShowsWarningAndTwoMethods_ExcludingOnline()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: PendingOnlineItem("LiqPay"));
+
+        cut.Find(".pd-disclose").Click();
+
+        Assert.Equal("true", cut.Find(".pd-disclose").GetAttribute("aria-expanded"));
+        Assert.NotNull(cut.Find(".pd-manual-warning"));
+        Assert.Equal(2, cut.FindAll(".pd-opt").Count);
+        Assert.DoesNotContain(AdminText.Get("Payments.MethodOnline"), cut.Find(".pd-manual").TextContent);
+        // Opened, but no method chosen yet: same "disabled key present, not absent" shape as the
+        // ordinary pending row's own Confirm key before a method is picked.
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check" && !k.Enabled);
+    }
+
+    [Fact]
+    public async Task PendingOnlinePayment_ManualAccept_MethodChosen_EnablesAcceptKey_AndCallsAcceptAsync()
+    {
+        var accepted = false;
+        var paymentClient = new FakePaymentClient();
+        var cut = RenderDetail(paymentClient, onAccepted: () => accepted = true, item: PendingOnlineItem("LiqPay"));
+
+        cut.Find(".pd-disclose").Click();
+        cut.FindAll(".pd-opt")[1].Click(); // pos — the second of the two escape methods
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var acceptKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        Assert.True(acceptKey.Enabled);
+        await cut.InvokeAsync(() => acceptKey.OnClick.InvokeAsync());
+
+        Assert.True(paymentClient.AcceptCalled);
+        Assert.Equal("pos", paymentClient.LastMethod);
+        Assert.True(accepted);
+    }
+
+    [Fact]
+    public void PendingOnlinePayment_ClosingDisclosure_ClearsChosenMethod_AndRemovesAcceptKey()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: PendingOnlineItem("LiqPay"));
+
+        cut.Find(".pd-disclose").Click();
+        cut.FindAll(".pd-opt")[0].Click(); // cash
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+
+        cut.Find(".pd-disclose").Click(); // collapse again
+
+        Assert.Empty(cut.FindAll(".pd-manual"));
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+    }
+
     // #6142 — contact reach, resolved by PaymentDetail's own fetch (never the feed row's, #5698).
     [Fact]
     public void ContactResolved_ShowsCallMailAndCrmLink()
