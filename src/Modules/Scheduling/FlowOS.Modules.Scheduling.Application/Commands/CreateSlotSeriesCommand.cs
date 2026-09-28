@@ -13,7 +13,10 @@ namespace FlowOS.Modules.Scheduling.Application.Commands;
 // EITHER an UntilUtc date OR an OccurrenceCount (exactly one; count wins if both supplied). Every
 // generated slot is an ordinary ScheduleSlot sharing one freshly-minted RecurrenceGroupId.
 public sealed record CreateSlotSeriesCommand(
-    TenantId TenantId,
+    // #6480/DEC-109 — nullable, mirroring CreateScheduleSlotCommand: a venue-less (street/outdoor/pop-up,
+    // DEC-107) series has no tenant at all. When null, CreatedByActorId is REQUIRED (the practitioner is
+    // the only legal owner of a series with no studio to default to) and HallId must be null.
+    TenantId? TenantId,
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
@@ -37,6 +40,10 @@ public sealed record CreateSlotSeriesCommand(
     // #4626 / DEC-094 rule 2 / #5357 — same rule as CreateScheduleSlotCommand's CreatedByActorId, applied
     // ONCE for the whole series: a practitioner holding a live HostLease grant at creation time owns
     // every occurrence this command mints, not just the first. See HostLeaseOwnership.
+    // #6480/DEC-109 — that HostLease-grant framing assumes a tenant to hold a grant against. When
+    // TenantId is null there is no grant to look up: this becomes the sole and required source of
+    // ownership, and every occurrence is owned by SlotOwner.Practitioner(CreatedByActorId), exactly as
+    // CreateScheduleSlotCommand resolves its own tenant-less path.
     PlatformActorId? CreatedByActorId = null);
 
 public sealed class CreateSlotSeriesHandler
@@ -90,25 +97,48 @@ public sealed class CreateSlotSeriesHandler
         if (command.OccurrenceCount is null && command.UntilUtc is DateTimeOffset until && until < command.StartUtc)
             throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart);
 
+        // #6480/DEC-109 — same boundary validation as CreateScheduleSlotHandler, mirrored here: a
+        // tenant-less series has no studio hall to resolve and no default owner, so the caller must name
+        // the practitioner; and a named hall is meaningless with no tenant that owns it
+        // (INV-SCH-005's "hall implies tenant"). Validated HERE, before any lookup, so the domain's own
+        // schedule.slot_owner_required/hall_requires_tenant/venueless_slot_requires_practitioner_owner
+        // guards are defense-in-depth, not the only gate.
+        if (command.TenantId is null && command.CreatedByActorId is null)
+            throw new InvalidOperationException("schedule.slot_owner_required");
+
+        if (command.TenantId is null && command.HallId is not null)
+            throw new InvalidOperationException("schedule.hall_requires_tenant");
+
         // #2534 — the space, named or the studio's own. Every occurrence is held in it.
-        Domain.Entities.Hall hall;
-        if (command.HallId is { } namedHall)
+        Domain.Entities.Hall? hall = null;
+        SlotOwner? owner;
+        if (command.TenantId is { } tenantId)
         {
-            hall = await _halls.FindAsync(namedHall, command.TenantId, cancellationToken).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("schedule.hall_not_found");
+            if (command.HallId is { } namedHall)
+            {
+                hall = await _halls.FindAsync(namedHall, tenantId, cancellationToken).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException("schedule.hall_not_found");
+            }
+            else
+            {
+                var spaces = await _halls.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+                hall = spaces.Count > 0 ? spaces[0] : throw new InvalidOperationException("schedule.studio_has_no_space");
+            }
+
+            // #5357 — resolved ONCE, at creation time, for the whole series: the moment that matters is
+            // "does this actor hold a live grant right now", not one AuthorisesAt check per future
+            // occurrence (which CreateScheduleSlotCommand does not do either — see HostLeaseOwnership).
+            owner = await HostLeaseOwnership
+                .ResolveAsync(_grants, tenantId, hall.Id, command.CreatedByActorId, cancellationToken)
+                .ConfigureAwait(false);
         }
         else
         {
-            var spaces = await _halls.GetByTenantAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
-            hall = spaces.Count > 0 ? spaces[0] : throw new InvalidOperationException("schedule.studio_has_no_space");
+            // No tenant, no venue: nothing to check for double-booking here (SlotAvailabilityGuard's
+            // known, separately tracked gap — #4952 scope note, same as CreateScheduleSlotCommand) and no
+            // grant to look up. The caller already named the owner via CreatedByActorId (checked above).
+            owner = SlotOwner.Practitioner(command.CreatedByActorId!.Value);
         }
-
-        // #5357 — resolved ONCE, at creation time, for the whole series: the moment that matters is
-        // "does this actor hold a live grant right now", not one AuthorisesAt check per future occurrence
-        // (which CreateScheduleSlotCommand does not do either — see HostLeaseOwnership).
-        var owner = await HostLeaseOwnership
-            .ResolveAsync(_grants, command.TenantId, hall.Id, command.CreatedByActorId, cancellationToken)
-            .ConfigureAwait(false);
 
         var groupId = Guid.NewGuid();
         var duration = command.EndUtc - command.StartUtc;
@@ -133,7 +163,7 @@ public sealed class CreateSlotSeriesHandler
             // #3352 — each generated occurrence is checked individually: a series can span months, and an
             // occurrence three weeks in may collide with something booked after the series was started.
             await SlotAvailabilityGuard.EnsureAvailableAsync(
-                _repository, command.TenantId, start, start + duration, hall.Id, command.InstructorId,
+                _repository, command.TenantId, start, start + duration, hall?.Id, command.InstructorId,
                 excludeSlotId: null, cancellationToken).ConfigureAwait(false);
 
             var slot = ScheduleSlot.Create(
@@ -142,17 +172,17 @@ public sealed class CreateSlotSeriesHandler
                 new TimeRange(start, start + duration),
                 command.Capacity,
                 command.Discipline,
-                hall.Id,
+                hall?.Id,
                 command.InstructorId,
                 recurrenceGroupId: groupId,
-                hallCapacity: hall.Capacity,
+                hallCapacity: hall?.Capacity,
                 priceKopecks: command.PriceKopecks,
                 description: command.Description,
                 coverImageUrl: command.CoverImageUrl,
                 // #3330 — every occurrence this handler mints shares a RecurrenceGroupId, so it is always
                 // Series; the aggregate's own guard would refuse any other value paired with one.
                 eventType: ScheduleEventType.Series,
-                location: hall.Name,
+                location: hall?.Name,
                 ownedBy: owner);
 
             slots.Add(slot);

@@ -4918,6 +4918,26 @@ broken one (#4788).
 - Risks if Delayed: none — #4952 simply cannot ship without this boundary decided; the domain model
   reflects it as of this entry.
 - Next Action: none; implemented in the same change as #4952.
+- **Addendum (#6480, 2026-09-28):** this decision's rule was stated for `ScheduleSlot`/`CreateScheduleSlotCommand`
+  only; `CreateSlotSeriesCommand` — the batch producer that mints several `ScheduleSlot` rows sharing one
+  `RecurrenceGroupId` — still declared `TenantId` non-nullable, so a venue-less recurring series ("the same
+  park class every Tuesday") had no supported path even though a one-off venue-less occurrence already
+  did. Extended here rather than as a new DEC because it is the identical rule applied to the series
+  command's single, once-per-series resolution point (`CreatedByActorId`, #4626/#5357), not a new
+  ownership model: `CreateSlotSeriesCommand.TenantId` becomes `TenantId?`; when null,
+  `CreateSlotSeriesHandler` requires `CreatedByActorId` (`schedule.slot_owner_required`) and refuses a
+  named `HallId` (`schedule.hall_requires_tenant`, INV-SCH-005's "hall implies tenant"); no hall lookup or
+  `HostLeaseOwnership` grant resolution runs (there is no tenant to hold a grant against), and every
+  occurrence the loop mints is owned by `SlotOwner.Practitioner(CreatedByActorId)` — mirroring
+  `CreateScheduleSlotCommand`'s own tenant-less branch exactly. `ScheduleSlot.Create`/`CreateCore` already
+  accepted a null `tenantId`/`hallId` (this decision's original scope), so no domain-layer change was
+  needed — only the Application-layer command/handler boundary. `RecurringSlotsMaterialised`
+  (`RecurringSchedule.MaterialiseSlots`) is a different, unrelated producer: `RecurringSchedule` remains
+  `ITenantOwned` (non-nullable), untouched by this addendum, so that event's "TenantId required" stays
+  correct as documented — it is never raised by `CreateSlotSeriesCommand`. `SlotSeriesOpened` already
+  carried a nullable `TenantId` (#4952) and no `Owner` field, so nothing there needed to change either.
+  Out of scope, explicitly: any Web client/Blazor UI for series creation — this addendum only unblocks
+  the Application/Domain layer, same as #4952 did for the single-slot path before #6479 built its UI.
 
 ## DEC-110
 - Title: A guest teacher's row carries an eyebrow marker («… · гість») distinguishing them from a

@@ -85,4 +85,67 @@ public sealed class LeasedHostSeriesOwnershipTests
 
         Assert.All(slots, slot => Assert.Equal(SlotOwner.Studio(Tenant), slot.Owner));
     }
+
+    // #6480/DEC-109 — the venue-less counterpart of #5357: no tenant means no grant to look up at all,
+    // so CreatedByActorId is the sole and required source of ownership. Mirrors
+    // LeasedHostSlotOwnershipTests' single-slot venue-less coverage, extended to every occurrence.
+    [Fact]
+    public async Task NoTenant_WithActor_OwnsEveryOccurrenceByThePractitioner()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(
+            repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
+
+        var dtos = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(
+                TenantId: null, "Park Flow", Start, End, 10, RecurrenceFrequency.Weekly, "Hatha",
+                OccurrenceCount: 3, CreatedByActorId: Teacher),
+            CancellationToken.None);
+
+        var slots = new List<ScheduleSlot>();
+        foreach (var dto in dtos)
+            slots.Add(await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None)
+                ?? throw new InvalidOperationException("slot not persisted"));
+
+        Assert.Equal(3, slots.Count);
+        Assert.All(slots, slot =>
+        {
+            Assert.Null(slot.TenantId);
+            Assert.Null(slot.HallId);
+            Assert.Equal(SlotOwner.Practitioner(Teacher), slot.Owner);
+        });
+    }
+
+    [Fact]
+    public async Task NoTenant_WithNoActor_Refuses()
+    {
+        var handler = new CreateSlotSeriesHandler(
+            new FakeScheduleSlotRepository(), new FakeHallRepository(), new FakeDisciplineTaxonomyReader(),
+            new FakeLeasedHostGrantRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new CreateSlotSeriesCommand(
+                TenantId: null, "Park Flow", Start, End, 10, RecurrenceFrequency.Weekly, "Hatha",
+                OccurrenceCount: 3, CreatedByActorId: null),
+            CancellationToken.None));
+
+        Assert.Equal("schedule.slot_owner_required", ex.Message);
+    }
+
+    // INV-SCH-005's "hall implies tenant": naming a hall with no tenant that owns it is meaningless.
+    [Fact]
+    public async Task NoTenant_WithHallNamed_Refuses()
+    {
+        var handler = new CreateSlotSeriesHandler(
+            new FakeScheduleSlotRepository(), new FakeHallRepository(), new FakeDisciplineTaxonomyReader(),
+            new FakeLeasedHostGrantRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new CreateSlotSeriesCommand(
+                TenantId: null, "Park Flow", Start, End, 10, RecurrenceFrequency.Weekly, "Hatha",
+                OccurrenceCount: 3, CreatedByActorId: Teacher, HallId: new HallId(Guid.NewGuid())),
+            CancellationToken.None));
+
+        Assert.Equal("schedule.hall_requires_tenant", ex.Message);
+    }
 }
