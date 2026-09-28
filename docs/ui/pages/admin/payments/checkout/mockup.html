@@ -69,12 +69,15 @@ button.submit { margin-top:16px; font:14px var(--sans); font-weight:normal; colo
   <a class="back-link" href="#">‹ До платежів</a>
 </div>
 <div class="flow-content">
-  <!-- #6453 — TYPE leads the form (owner-requested reorder: type → instance → client → amount+description).
-       Two options at ship time: "Без прив'язки" (free amount, today's default) and "Заняття" (class
-       occurrence) — extensible. Switching back to "Без прив'язки" clears any picked instance below. -->
+  <!-- #6453/#6488 — TYPE leads the form (owner-requested reorder: type → instance/order → client →
+       amount+description). Three options at ship time: "Без прив'язки" (free amount, today's default),
+       "Заняття" (class occurrence) and "Товар" (Shop order, #6488) — extensible. Switching away from
+       "Заняття"/"Товар" clears whichever picked instance/order is showing below. This state illustrates
+       "Заняття" (unchanged from #6453); the "Товар" branch differs only in WHERE its picker sits — see
+       the note further down. -->
   <div class="field">
     <label>Тип</label>
-    <div class="seg"><span class="o">Без прив'язки</span><span class="o on">Заняття</span></div>
+    <div class="seg"><span class="o">Без прив'язки</span><span class="o on">Заняття</span><span class="o">Товар</span></div>
   </div>
   <!-- #6443/#6453 — the instance picker now renders CONDITIONALLY on the type above (shown here because
        "Заняття" is selected), not always. Picking an occurrence pre-fills the amount below (still
@@ -96,6 +99,12 @@ button.submit { margin-top:16px; font:14px var(--sans); font-weight:normal; colo
       <button type="button" class="change-btn">Змінити</button>
     </div>
   </div>
+  <!-- #6488 — the "Товар" branch is not shown as its own full state here (illustrative note, per this
+       mockup's existing one-representative-state convention): the Order picker (FlowShopOrderCheckoutPicker,
+       the same flow-picker-selected chip shape as the Instance picker above) renders AFTER Client instead
+       of before it — a Shop order's list IS the picked client's own unsettled orders, so there is nothing
+       to list until a client is chosen. Picking pre-fills Amount below from the order's outstanding
+       balance, same as picking a class pre-fills it from the class price. -->
   <!-- #6454 — the order number is generated and used internally (uniqueness reference, default
        description interpolation) but is no longer rendered as a field: it named a reference string
        with nothing for the operator to act on. -->

@@ -59,6 +59,8 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         // NoRailConnections for the same override shape).
         Services.AddSingleton<IClassCheckoutClient>(new NullClassCheckoutClient());
         Services.AddSingleton<FlowOS.Web.Attendance.IWalkInPaymentClient>(new NullWalkInPaymentClient());
+        // #6488 — same shape: tests that never select the "Товар" type never reach this client.
+        Services.AddSingleton<IShopOrderCheckoutClient>(new NullShopOrderCheckoutClient());
     }
 
     [Fact]
@@ -620,6 +622,140 @@ public sealed class CheckoutPageTests : FlowOSTestContext
     // itself renders no <select>/<input> bUnit's Change() could target.
     private static async Task SelectClassTypeAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         await cut.InvokeAsync(() => cut.FindComponent<FlowSegmented>().Instance.ActiveIndexChanged.InvokeAsync(1));
+
+    // #6488 — same mechanism, index 2 ("Товар").
+    private static async Task SelectShopTypeAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        await cut.InvokeAsync(() => cut.FindComponent<FlowSegmented>().Instance.ActiveIndexChanged.InvokeAsync(2));
+
+    // #6488 — the Shop-order picker's list IS the picked client's own orders, so it renders only once a
+    // client is chosen, unlike the class picker which renders as soon as the type is (tenant-wide).
+    [Fact]
+    public async Task SelectingShopType_RevealsThePicker_OnlyOnceAClientIsPicked()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage();
+        await SelectShopTypeAsync(cut);
+        Assert.Empty(cut.FindComponents<FlowShopOrderCheckoutPicker>());
+
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<FlowShopOrderCheckoutPicker>()));
+    }
+
+    // #6488 — picking an order pre-fills the (still editable) amount from its OUTSTANDING balance, not
+    // its full amount due — a partially settled order pre-fills only the remainder.
+    [Fact]
+    public async Task PickingAShopOrder_PreFillsTheAmount_FromItsOutstandingBalance()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var order = new CheckoutableShopOrderDto("shop-order-" + Guid.NewGuid(), "Килимок для йоги ×2", 15000, DateTimeOffset.UtcNow);
+
+        var cut = RenderPage();
+        await SelectShopTypeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<FlowShopOrderCheckoutPicker>()));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowShopOrderCheckoutPicker>().Instance.SelectedChanged.InvokeAsync(order));
+
+        var amountField = cut.Find("input[name=checkout-amount]");
+        Assert.Equal("150,00 ₴", amountField.GetAttribute("value"));
+        Assert.False(amountField.HasAttribute("disabled"));
+    }
+
+    // #6488 — submitting a Shop-bound checkout must bind to the EXISTING order by its SubjectRef, not
+    // mint a fresh one via the generated order number: the same IPaymentAdminClient.GenerateCheckoutAsync
+    // call the free-amount path uses, but with the picked order's SubjectRef as the orderId argument and
+    // its own description, not the generic "Order {orderId}" one.
+    [Fact]
+    public async Task SubmittingWithAShopOrderPicked_BindsToItsSubjectRef_NotAFreshOrderNumber()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var subjectRef = "shop-order-" + Guid.NewGuid();
+        var order = new CheckoutableShopOrderDto(subjectRef, "Килимок для йоги ×2", 15000, DateTimeOffset.UtcNow);
+
+        var cut = RenderPage();
+        await SelectShopTypeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<FlowShopOrderCheckoutPicker>()));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowShopOrderCheckoutPicker>().Instance.SelectedChanged.InvokeAsync(order));
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        Assert.Equal(subjectRef, _paymentClient.LastOrderId);
+        Assert.Equal("Килимок для йоги ×2", _paymentClient.LastDescription);
+        Assert.Equal(15000, _paymentClient.LastAmountKopecks);
+        Assert.Equal(client.Id, _paymentClient.LastClientId);
+    }
+
+    // #6488 — the type selector states intent up front, same as the class-bound path: picking "Товар"
+    // without picking an order is an incomplete form, not a silent fall-through to the free-amount path.
+    [Fact]
+    public async Task WithShopTypeSelected_ButNoOrderPicked_CanSubmitStaysFalse()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage();
+        await SelectShopTypeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        cut.Find("input[name=checkout-amount]").Change("100.00");
+
+        Assert.False(cut.FindComponent<FlowCreatePanel>().Instance.CanSave);
+    }
+
+    // #6488 — switching back to the free-amount type clears the picked order, not just hides the picker:
+    // proven by submitting afterwards and landing on the free-amount path (a generated order number, not
+    // the order's SubjectRef).
+    [Fact]
+    public async Task SwitchingAwayFromShopType_ClearsTheSelection_AndFreeAmountPathIsUnchanged()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var order = new CheckoutableShopOrderDto("shop-order-" + Guid.NewGuid(), "Килимок для йоги ×2", 15000, DateTimeOffset.UtcNow);
+
+        var cut = RenderPage();
+        await SelectShopTypeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<FlowShopOrderCheckoutPicker>()));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowShopOrderCheckoutPicker>().Instance.SelectedChanged.InvokeAsync(order));
+
+        await cut.InvokeAsync(() => cut.FindComponent<FlowSegmented>().Instance.ActiveIndexChanged.InvokeAsync(0));
+        Assert.Empty(cut.FindComponents<FlowShopOrderCheckoutPicker>());
+
+        cut.Find("input[name=checkout-amount]").Change("100.00");
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        // The free-amount path's own generated order number, not the cleared order's SubjectRef.
+        Assert.Matches("^CO-[0-9]{8}-[0-9a-f]{6}$", _paymentClient.LastOrderId);
+    }
+
+    // #6488 — a picked order is scoped to the client it was picked for; changing the client must clear a
+    // stale pick rather than silently submit it against the WRONG client's order.
+    [Fact]
+    public async Task SwitchingClient_ClearsAPickedShopOrder()
+    {
+        var firstClient = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        var secondClient = SeedClient(Guid.NewGuid(), "Ірина", "Бондар");
+        _crmClient.Seed(firstClient);
+        _crmClient.Seed(secondClient);
+        var order = new CheckoutableShopOrderDto("shop-order-" + Guid.NewGuid(), "Килимок для йоги ×2", 15000, DateTimeOffset.UtcNow);
+
+        var cut = RenderPage();
+        await SelectShopTypeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(firstClient));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<FlowShopOrderCheckoutPicker>()));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowShopOrderCheckoutPicker>().Instance.SelectedChanged.InvokeAsync(order));
+
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(secondClient));
+
+        cut.Find("input[name=checkout-amount]").Change("100.00");
+        Assert.False(cut.FindComponent<FlowCreatePanel>().Instance.CanSave);
+    }
 
     private sealed class FakeClassCheckoutClient : IClassCheckoutClient
     {
