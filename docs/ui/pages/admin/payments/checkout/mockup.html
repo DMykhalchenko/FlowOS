@@ -20,6 +20,11 @@ h1 { font-family:var(--serif); font-size:var(--text-2xl); margin:0; }
 .field label { display:block; font-size:12px; color:var(--sumi-3); margin-bottom:4px; }
 .field input, .field textarea { width:100%; font:14px var(--sans); color:var(--sumi); background:var(--paper); border:none; border-bottom:1px solid var(--line-1); border-radius:0; padding:8px 10px; }
 .field input[readonly] { color:var(--sumi-3); }
+/* #6453 — Type leads the form (§4a form-segmented, Filled treatment — same shape as CreateClient's own
+   "Тип" field): selected = --take-lo background + --take border & text. */
+.seg { display:flex; gap:8px; margin-top:6px; }
+.seg .o { font-size:12.5px; padding:5px 12px; border-radius:8px; border:1px solid var(--line-1); color:var(--sumi-3); }
+.seg .o.on { border-color:var(--take); color:var(--take); background:var(--take-lo); }
 /* #6443 — the optional class picker's selected chip (FlowEntityPicker's flow-picker-selected, folded
    shape — see FlowClassCheckoutPicker/spec.md): name + muted detail line, with a Change action to clear
    back to no class picked (the free-amount form, unchanged). */
@@ -64,14 +69,30 @@ button.submit { margin-top:16px; font:14px var(--sans); font-weight:normal; colo
   <a class="back-link" href="#">‹ До платежів</a>
 </div>
 <div class="flow-content">
-  <div class="field"><label>Клієнт</label><input placeholder="Пошук клієнта…"></div>
-  <!-- #6443 — OPTIONAL: FlowClassCheckoutPicker. Clearing it (✕) returns to the free-amount form exactly
-       as it renders today; picking an occurrence pre-fills the amount below (still editable) and builds
-       the payer-facing description from title+time+instructor+hall instead of "Замовлення {orderId}". -->
+  <!-- #6453 — TYPE leads the form (owner-requested reorder: type → instance → client → amount+description).
+       Two options at ship time: "Без прив'язки" (free amount, today's default) and "Заняття" (class
+       occurrence) — extensible. Switching back to "Без прив'язки" clears any picked instance below. -->
   <div class="field">
-    <label>Заняття (необов'язково)</label>
+    <label>Тип</label>
+    <div class="seg"><span class="o">Без прив'язки</span><span class="o on">Заняття</span></div>
+  </div>
+  <!-- #6443/#6453 — the instance picker now renders CONDITIONALLY on the type above (shown here because
+       "Заняття" is selected), not always. Picking an occurrence pre-fills the amount below (still
+       editable) and loads its roster for the attendee-first client picker beneath it. -->
+  <div class="field">
+    <label>Заняття</label>
     <div class="flow-picker-selected">
       <span>Ранкова йога <span class="muted">· пн, 15 верес · 09:00 · Олена К. · Зал 1</span></span>
+      <button type="button" class="change-btn">Змінити</button>
+    </div>
+  </div>
+  <!-- #6453 — CLIENT now sits after type+instance, not before. For a class-occurrence type, the picked
+       occurrence's confirmed-booking roster is listed ahead of the general search (owner ruling, "сперва
+       тех, кто на событии") — illustrated here with one attendee already on the roster. -->
+  <div class="field">
+    <label>Клієнт</label>
+    <div class="flow-picker-selected">
+      <span>Ранкова Йога <span class="muted">· на цьому занятті</span></span>
       <button type="button" class="change-btn">Змінити</button>
     </div>
   </div>

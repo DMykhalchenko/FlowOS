@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Web.Payments;
 
 namespace FlowOS.Tests.Component;
@@ -15,4 +16,7 @@ internal sealed class NullClassCheckoutClient : IClassCheckoutClient
     public Task<ClassCheckoutSubjectResult> ResolveSubjectAsync(
         TenantId tenantId, Guid slotId, Guid clientId, PlatformActorId actor, CancellationToken cancellationToken)
         => Task.FromResult(ClassCheckoutSubjectResult.Refused("schedule.slot_not_found"));
+
+    public Task<IReadOnlyList<ClientDto>> GetAttendeesAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<ClientDto>>([]);
 }

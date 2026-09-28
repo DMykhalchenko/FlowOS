@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
@@ -26,6 +27,12 @@ public interface IClassCheckoutClient
 
     Task<ClassCheckoutSubjectResult> ResolveSubjectAsync(
         TenantId tenantId, Guid slotId, Guid clientId, PlatformActorId actor, CancellationToken cancellationToken);
+
+    /// <summary>#6453 — who's on this occurrence's roster, for the checkout page's attendee-first client
+    /// picker ("сперва тех, кто на событии", owner ruling 2026-09-28): every CONFIRMED booking, regardless
+    /// of attendance/check-in state — a walk-in not yet on a confirmed booking has no seat to charge for
+    /// through this path and stays reachable only via the general search below it.</summary>
+    Task<IReadOnlyList<ClientDto>> GetAttendeesAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
 }
 
 public sealed record CheckoutableOccurrenceDto(
@@ -99,6 +106,26 @@ public sealed class ClassCheckoutClient : IClassCheckoutClient
                 s.HallId is { } hallId && hallNames.TryGetValue(hallId, out var name) ? name : string.Empty,
                 s.PriceKopecks))
             .ToList();
+    }
+
+    // #6453 — confirmed bookings joined to their client, same resolution SignUpListClient.ResolveEntryAsync
+    // uses for a class's sign-up list: an erased client is skipped (nothing to display), and a booking
+    // whose client can no longer be resolved is skipped without failing the rest of the roster.
+    public async Task<IReadOnlyList<ClientDto>> GetAttendeesAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        var bookings = await _bookingClient.GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
+        var attendees = new List<ClientDto>();
+        foreach (var booking in bookings)
+        {
+            if (!string.Equals(booking.Status, "Confirmed", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var client = await _crmClient.GetClientAsync(tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false);
+            if (client is not null && !client.IsErased)
+                attendees.Add(client);
+        }
+
+        return attendees;
     }
 
     public async Task<ClassCheckoutSubjectResult> ResolveSubjectAsync(

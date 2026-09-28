@@ -17,13 +17,28 @@ Manually generate an online checkout for a client — order id, amount — reach
 
 ## Component inventory
 
-`FlowClientPicker` · `FlowClassCheckoutPicker` (#6443, optional) · `FlowLineField` (amount, UAH) · `FlowButton` (back-link, submit) · an inline-SVG QR plate on the monobank success state (#6360) · `FlowPresentationOverlay` (#6455, monobank success state only — component-canon §4c) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies). The order number is generated internally but **not rendered as a field** (#6454) — see *Behaviour*.
+`FlowSegmented` (#6453, Type — the first field: "Без прив'язки" / "Заняття", §4a form-segmented treatment) · `FlowClientPicker` · `FlowClassCheckoutPicker` (#6443, conditional on Type) · `FlowLineField` (amount, UAH) · `FlowButton` (back-link, submit) · an inline-SVG QR plate on the monobank success state (#6360) · `FlowPresentationOverlay` (#6455, monobank success state only — component-canon §4c) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies). The order number is generated internally but **not rendered as a field** (#6454) — see *Behaviour*.
 
-## Picking a class to pay for (#6443, owner ruling 2026-09-27; narrowed #6460, owner ruling 2026-09-28)
+## Field order (#6453, owner-requested reorder, 2026-09-28)
 
-The order-id-and-free-amount form above is still the default: `FlowClassCheckoutPicker` sits above the
-amount field and is **optional** — clearing it (or never picking anything) leaves the page exactly as
-described above, unchanged. Picking an occurrence instead:
+The form leads with **type**, not client: **Type → Instance (conditional) → Client → Amount + description
+(auto-filled)**. This is the CURRENT order, replacing the client-first order #6443 shipped:
+
+| Step | Field | Notes |
+|---|---|---|
+| 1 | **Type** (`FlowSegmented`, Filled) | "Без прив'язки" (free amount, today's default) or "Заняття" (class occurrence) — extensible; Shop product and Leasing rental are scoped separately (#6452) and are not options here yet. |
+| 2 | **Instance** (`FlowClassCheckoutPicker`) | Renders only when Type = "Заняття". Picking an occurrence pre-fills the amount below from its price (still editable) and loads the occurrence's roster for step 3. |
+| 3 | **Client** (`FlowClientPicker`, or the locked bar — #6433) | For a class-occurrence Type, the picked occurrence's **confirmed-booking roster is listed ahead of the general search** (owner ruling, "сперва тех, кто на событии") — every confirmed booking regardless of check-in state. The general tenant-wide search still finds anyone not on that roster the moment the operator types a name. A `?clientId=`-locked entry (#6433) still renders the client LOCKED regardless of Type — locking pre-answers "who", not "what for". |
+| 4 | **Amount + description** | Amount pre-fills from the occurrence's price on a class-bound Type (unchanged from #6443) and stays editable. The description is never a visible field on this page (see *Behaviour*) — it is built internally and, for a class-bound checkout, is now the BARE occurrence title (see below), matching the free-amount path's own generic order-based description in kind, not content. |
+
+Switching Type back to "Без прив'язки" clears any picked instance and its roster — a stale class
+selection cannot silently ride along on the free-amount path. Submitting with Type = "Заняття" and no
+instance picked is refused (the submit key stays disabled) — the Type now states intent up front, so an
+unfinished class pick is an incomplete form, not a silent fall-through to the free-amount path.
+
+## Picking a class to pay for (#6443, owner ruling 2026-09-27; narrowed #6460, owner ruling 2026-09-28; reordered by #6453)
+
+The free-amount form is still the default (Type = "Без прив'язки"). Picking the "Заняття" Type instead:
 
 - **Which occurrences.** Upcoming AND recent-past (owner ruling): a studio may generate a checkout for a
   class that already happened, not only one still ahead. Filtered to `BookingOpen` status only — a draft
@@ -43,9 +58,15 @@ described above, unchanged. Picking an occurrence instead:
   is checked against the resulting order's outstanding balance exactly as any other class-bound payment is
   (`Order.EnsureChargeable`) — raising it above the class price is refused, same as it is everywhere else
   this order-ref convention is used.
-- **Description.** Built from the occurrence's metadata — title, studio-time date/time, instructor, hall —
-  instead of the generic «Замовлення {orderId}». Scoped to this one flow (owner ruling): the roster's own
-  «Оплата» step (`WalkInPaymentClient`) still sends the bare class title, unchanged.
+- **Description.** **#6453 (owner ruling 2026-09-28, supersedes #6443's own ruling below): the BARE
+  occurrence title — no date/time, instructor, or hall.** This matches self-booking's own convention
+  exactly (`BookingPage.razor` passes `Slot.Title`, nothing else, into `GenerateOnlineCheckoutCommand`)
+  and the roster's own «Оплата» step (`WalkInPaymentClient`'s other callers) — one convention for the
+  field, not two. ~~Built from the occurrence's metadata — title, studio-time date/time, instructor,
+  hall — instead of the generic «Замовлення {orderId}». Scoped to this one flow (owner ruling): the
+  roster's own «Оплата» step (`WalkInPaymentClient`) still sends the bare class title, unchanged.~~ (the
+  #6443 ruling this replaces, kept struck through rather than deleted — the two rulings were in direct
+  tension for the same field, and #6453 is the one that held.)
 - **Binding to the class**, in order of preference:
   1. **An existing confirmed booking** for the picked client on that occurrence — the checkout goes through
      exactly as the roster's own resumed payment would (`ClassPaymentSubject.Booking`,
@@ -128,6 +149,17 @@ which navigates to `/admin/payments/checkout?clientId={ClientId}`.
 
 ## Change log
 
+- **#6453** — reordered the form to type → instance → client → amount+description (owner-requested,
+  2026-09-28): a new `FlowSegmented` Type field leads, `FlowClassCheckoutPicker` is now conditional on it
+  instead of always visible, and `FlowClientPicker` moved below it, gaining `PriorityClients` so a
+  class-occurrence Type lists the picked occurrence's confirmed-booking roster ahead of the general
+  search. Also **replaced #6443's richer class-bound description** («title · date/time · instructor ·
+  hall») with the bare occurrence title, matching self-booking's own convention exactly — the two rulings
+  were in direct tension for the same field, and this is the one that held (see *Picking a class to pay
+  for* → *Description*, above). No backend change: `GenerateOnlineCheckoutCommand`,
+  `IWalkInPaymentClient`, and `Order.EnsureChargeable` are untouched — this is a Web-layer flow-order and
+  string change over the existing #6443 plumbing, plus one new read (`IClassCheckoutClient.GetAttendeesAsync`,
+  confirmed bookings joined to their client, mirroring `SignUpListClient`'s existing roster resolution).
 - **#6460** — narrowed the #6443 picker (owner ruling 2026-09-28): a Sealed occurrence and an
   already-started, never-opened occurrence are excluded from `FlowClassCheckoutPicker` outright, instead
   of staying selectable and refusing only after submit (cases 2 and 4 of *Picking a class to pay for*
