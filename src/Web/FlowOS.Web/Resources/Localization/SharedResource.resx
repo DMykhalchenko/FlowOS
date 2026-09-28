@@ -166,6 +166,9 @@
   <data name="Common.ConnectionLost" xml:space="preserve">
     <value>Connection lost. Reload the page to continue — unsaved changes on this screen may be lost.</value>
   </data>
+  <data name="Common.ResumeFailed" xml:space="preserve">
+    <value>Couldn't restore your session after the tab was backgrounded. Reload to continue.</value>
+  </data>
   <data name="Common.ReloadPage" xml:space="preserve">
     <value>Reload page</value>
   </data>
