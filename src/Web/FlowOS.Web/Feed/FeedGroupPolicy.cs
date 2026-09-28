@@ -166,7 +166,6 @@ public static class FeedGroupPolicy
         [OrdersId] = SectionMoney,
         [MembershipsId] = SectionMoney,
         [ProductsId] = SectionMoney,
-        [ProUpgradeId] = SectionMoney,
 
         [ClientsId] = SectionPeople,
         [NewStudentsId] = SectionPeople,
@@ -429,13 +428,14 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(HostLeasesId, "Feed.GroupHostLeases", AllowsCreate: false, FeedRole.HostLeases));
 
-        // #3183 — the show-but-gate affordance (owner ruling 2026-07-21). This descriptor is ALWAYS resolved
-        // for a studio (Host); the store binds it ONLY for a non-Pro tenant (`!isProSubject`), the inverse of
-        // the Pro feature cells. So a non-Pro studio's ring carries one «Розблокувати Pro» cell in place of
-        // the absent Товари/Замовлення/Досягнення, and a Pro studio's ring never shows it. Resolve stays pure
-        // (it does not know entitlement); the presence decision lives in DefaultActiveFeedStore.
-        if (roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(ProUpgradeId, "Feed.GroupProUpgrade", AllowsCreate: false, FeedRole.ProUpgrade));
+        // #3183 retired this cell (#6490, owner: «убрать кнопку Pro и разместить в три ряда» — the tile
+        // read as clutter in the packed grid). «Розблокувати Pro» is no longer a ring/grid cell at all;
+        // it moved to FlowAccountMenu, a plain nav item under «Налаштування» (MainLayout.BuildFacetsAsync
+        // resolves `ProUpgradeHref` from ISubscriptionBillingClient the same way, gated the same way:
+        // Host facet, tenant present, not GrantsPro). A stale `?group=pro-upgrade` deep link (or one to a
+        // Pro-gated cell, previously explained by this cell's assist card) now falls through to the
+        // ordinary default («Актуальне») via FeedPage's existing `requestedCell ?? defaultGroup` chain —
+        // a graceful degradation, not a crash, and the accepted trade-off of the move.
 
         // PROVISIONAL. Resolve emits every descriptor a facet COULD have; the store then drops the ones
         // whose tenant/Pro guard fails, so the set that reaches the ring is a subset of this one and its
@@ -503,21 +503,11 @@ public static class FeedGroupPolicy
         // than left as dead entries — see FeedGroupPolicy.Resolve's #6136 comment for the rationale.
         NotificationsId, AchievementsId,
         PractitionersId, FavoritesId,
-        // #4646 — at the back edge, one place before «pro-upgrade», which stays last: a lease is
-        // proposed occasionally, an upgrade nag is read never. Placed here rather than beside
-        // «Практики» (its nearest neighbour by subject) so the fan-out shifts as little as possible —
-        // but this is still an INSERTION, not the free append #3183 describes below: «pro-upgrade»
-        // keeps its rank and flips arms, from the ring's right seam to its left. Both stay at the wrap
-        // seam, which is ring-adjacent, so nothing moves in the reader's hands; every other cell keeps
-        // its exact position. FeedGroupOrderTests pins the resulting sequence.
+        // #4646 — at the back edge: a lease is proposed occasionally, one of the lowest-frequency cells.
+        // «pro-upgrade» used to close the list past this one (#3183); #6490 retired it as a ring cell
+        // entirely (moved to FlowAccountMenu), so this is the tail again. FeedGroupOrderTests pins the
+        // resulting sequence.
         HostLeasesId,
-        // #3183 — LAST, deliberately: a persistent upgrade affordance is the lowest-frequency cell, so it
-        // belongs at the ring's back edge (the wrap seam). Appending it (rather than inserting mid-list)
-        // is also what keeps the fan-out stable — every existing cell keeps its exact position relative to
-        // «Актуальне», and only this one cell is added at the seam. Present in the ring only for a non-Pro
-        // studio (DefaultActiveFeedStore drops it otherwise), so a Pro studio's ring is byte-for-byte
-        // unchanged from before #3183.
-        ProUpgradeId,
     ];
 
     // Teacher lives in their own teaching first (Розклад, now carrying «Простори» as its «Вільні» sub-view,
@@ -561,28 +551,21 @@ public static class FeedGroupPolicy
     // takes neither Arrange's fan-out nor its SectionIds. Each facet reads work first and the consumer
     // lenses LAST, because the grid is bottom-anchored and the last row is the one under the thumb.
     //
-    // #6490 — the business cells are ONE flat, packed flow, not one row per owner-sketch cluster.
-    // Rendering "the studio's day" and "money and goods" as independent rows meant each wrapped WITHIN
-    // itself and never merged onto a shared line, so a cluster shorter than the viewport's column count
-    // (4/6/8, docs/ui/pages/workspace/spec.md → Layout) rendered its own under-filled line even where the
-    // width to keep packing was right there — the reported «не заповнювали всю можливу сітку». The two
-    // owner-sketch clusters are concatenated (GridOrderFor) rather than rendered as separate rows: grouping
-    // survives as an ORDERING key, not a rendering boundary. `.ws-row`'s own `flex-wrap` (unchanged CSS)
-    // then does real column-capacity packing on that one list at whatever tier applies — no server-side
-    // viewport knowledge needed. An id the facet's order does not name is appended to the END of the
-    // business flow, never dropped — where a cell still waiting for its fold (#6267/#6270/#6274) stays
-    // reachable until the fold removes it. The one exception is an id the facet OMITS on purpose
-    // (GridOmitsFor): it stays a ring cell, not a tile. The fixed last row (the consumer lenses) is never
-    // part of this flow and never resequenced — merging it in risks splitting it across two lines depending
-    // on remainder math, which would break "Актуальне is bottom-left for every facet" (*Rows* below).
+    // #6490 — the business cells split into a FIXED number of balanced rows, filled bottom-up: the
+    // owner's follow-up correction (2026-09-28) to this same issue's first shipped shape ("no groups
+    // and no lines" flattened into one greedily-packed flow, which still wrapped a 10-tile Host business
+    // set into 3 uneven lines at 4 columns — visually 4 lines total once the fixed last row is counted,
+    // not the "два/три ряди" the owner asked for). «Pro» is ALSO retired as a ring/grid cell in the same
+    // correction (below) — a promotional nag competing for a tile slot in a "fill it evenly" layout read
+    // as clutter, and it now lives in FlowAccountMenu instead.
     //
-    // #6472's old rule ("a row a missing id shrinks must never sit above a fuller row") is SUPERSEDED,
-    // not preserved: it compensated for independent per-row wrapping, where one row's own line could
-    // render shorter than a DIFFERENT, later row's line. A single greedily-packed flow makes that
-    // impossible by construction — every line is exactly the column count except the trailing one, which
-    // can only ever be equal or shorter, never can an earlier line be shorter than a later one. There is
-    // no longer a "which row goes on top" decision to make, so the ascending-length resequencing step is
-    // gone rather than adapted.
+    // Sizes are as equal as possible (differ by at most 1), with the LARGER remainder rows placed LAST —
+    // closest to the fixed consumer row and the thumb — so any shortfall floats to the row FARTHEST from
+    // the thumb, the same "снизу вверх" direction #6472 established and this task's first pass had
+    // superseded. Item order is untouched: the owner's own cluster-then-rank sequence fills row 0's slots
+    // first, then row 1's, then row 2's — only the ROW BOUNDARY within that sequence moves. This is
+    // deliberately NOT column-capacity/viewport-aware (this task's first pass was): a fixed target row
+    // count is what "три ряди" asks for, and Blazor Server has no live viewport width to key off anyway.
     public static IReadOnlyList<IReadOnlyList<string>> GridRowsFor(
         IReadOnlyList<string> ids, IReadOnlyCollection<string> roles)
     {
@@ -596,25 +579,54 @@ public static class FeedGroupPolicy
         var named = order.Business.Concat(order.Last).ToHashSet();
         business.AddRange(ids.Where(id => !named.Contains(id) && !omitted.Contains(id)).Distinct());
 
-        return [.. new[] { (IReadOnlyList<string>)business, last }.Where(row => row.Count > 0)];
+        var businessRows = PackBalanced(business, order.BusinessRows);
+        return [.. businessRows.Append((IReadOnlyList<string>)last).Where(row => row.Count > 0)];
+    }
+
+    // Splits `items` (in order) into at most `targetRows` rows of near-equal size — never more rows than
+    // items (a 2-item business set does not force a 3rd, empty row), and never fewer than 1 when items is
+    // non-empty. Remainder items land in the LAST rows, per the bottom-up rule above.
+    private static List<IReadOnlyList<string>> PackBalanced(List<string> items, int targetRows)
+    {
+        if (items.Count == 0 || targetRows <= 0)
+            return [];
+
+        var rows = Math.Min(targetRows, items.Count);
+        var baseSize = items.Count / rows;
+        var remainder = items.Count % rows;
+
+        var result = new List<IReadOnlyList<string>>(rows);
+        var index = 0;
+        for (var r = 0; r < rows; r++)
+        {
+            // The first (rows - remainder) rows get baseSize; the LAST `remainder` rows get one more —
+            // ascending sizes toward the bottom, matching "shortest farthest from the thumb".
+            var size = baseSize + (r >= rows - remainder ? 1 : 0);
+            result.Add(items.GetRange(index, size));
+            index += size;
+        }
+        return result;
     }
 
     // One facet's grid order: `Business` is every owner-sketch cluster concatenated (member order within
-    // a cluster, and cluster order, both untouched — only the rendered ROW BOUNDARY between clusters is
-    // gone, #6490); `Last` is the fixed, always-full consumer-lens row that never merges with it.
-    private readonly record struct GridOrder(string[] Business, string[] Last);
+    // a cluster, and cluster order, both untouched — the rendered ROW BOUNDARY is decided by BusinessRows,
+    // not by cluster membership, #6490); `Last` is the fixed, always-full consumer-lens row that never
+    // merges with it; `BusinessRows` is the target row count the business flow balances across.
+    private readonly record struct GridOrder(string[] Business, string[] Last, int BusinessRows);
 
     // Host is the owner's sketch verbatim, clusters concatenated: "the studio's day" then "money and
     // goods". «Черга» is gone from the grid entirely — #6268 folds it into «Бронювання» as a sub-view, not
     // a sibling tile (the same treatment #6269 gave «Заняття»); «Повідомлення» (#6266) is not in the
-    // sketch and the epic keeps it, so it closes the money cluster, as «Pro» does for a non-Pro studio.
+    // sketch and the epic keeps it, so it closes the money cluster. «Pro» (#3183) used to close it too —
+    // retired as a ring/grid cell by #6490, moved to FlowAccountMenu.
     private static readonly GridOrder HostGridOrder = new(
         Business:
         [
             StudioId, PractitionersId, ClientsId, BookingsId,
-            PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId, ProUpgradeId,
+            PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId,
         ],
-        Last: [ActualId, FavoritesId, ContentId]);
+        Last: [ActualId, FavoritesId, ContentId],
+        BusinessRows: 3);
 
     // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); #6295 folded
     // «Простори» into «Розклад» as its «Вільні» sub-view, and #6296 merged «Запити»/«Оренда залів» into
@@ -622,14 +634,16 @@ public static class FeedGroupPolicy
     // #6298 finalises them after the remaining Teacher Features land.
     private static readonly GridOrder TeacherGridOrder = new(
         Business: [ScheduleId, BookingsId, LearningPathsId, NewStudentsId, StudioRelationsId, PaymentsId],
-        Last: [ActualId, FavoritesId, ContentId]);
+        Last: [ActualId, FavoritesId, ContentId],
+        BusinessRows: 3);
 
     // #6351 — one sequence in the owner's order. #6368 took «Обране» out of it (below), so the four
     // tiles are one line at every width, «Актуальне» next to the dock. No business cluster: Student was
-    // already the one-flat-row shape #6490 generalises to Host/Teacher.
+    // already the one-row shape #6490 generalises to Host/Teacher (as a fixed 3-row balance instead).
     private static readonly GridOrder StudentGridOrder = new(
         Business: [],
-        Last: [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId]);
+        Last: [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId],
+        BusinessRows: 0);
 
     // Cells a facet's launcher grid leaves out on purpose — they stay ring cells, one swipe from
     // «Актуальне», and GridRowsFor does not append them back as unnamed. #6368 (owner, 2026-09-27): a

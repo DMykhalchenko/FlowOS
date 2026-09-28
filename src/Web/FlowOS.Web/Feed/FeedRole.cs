@@ -52,11 +52,8 @@ public enum FeedRole
     // their own is exactly who most needs to be told a venue offered them space.
     LeasedHalls,
 
-    // #3183 — NOT a data cell. The single show-but-gate affordance: for a non-Pro studio, one ring cell
-    // whose loader is always empty, so its §6a assist card IS the «Розблокувати Pro» upgrade prompt. Its
-    // presence is the INVERSE of the Pro feature cells (Products/Orders/Achievements) — shown only when the
-    // studio is NOT Pro (owner ruling 2026-07-21; per-feature cells stay absent, this one row replaces them).
-    ProUpgrade,
+    // #3183's «Розблокувати Pro» show-but-gate ring cell was retired by #6490 (moved to FlowAccountMenu),
+    // so this FeedRole member is gone too — nothing resolves it any more.
 
     // «Шляхи» (#5241/#5243) — the studio's authored learning paths (curricula). Both practitioner facets,
     // one tenant-scoped data source (LearningPath is ITenantOwned only, unlike Content Hub's dual source).

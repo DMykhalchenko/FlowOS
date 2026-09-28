@@ -12,8 +12,12 @@
 @inject FlowOS.Web.Components.IActiveFacetClient FacetPreference
 @inject IClientPermissionCheck Permissions
 @inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
+@inject FlowOS.Web.Billing.ISubscriptionBillingClient BillingClient
+@inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> PublicLocalizer
 @using System.Security.Claims
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Components
+@using FlowOS.Web.Feed
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Components.Authorization
@@ -56,6 +60,8 @@
                                          HeldFacets="_facets"
                                          ActivatableFacets="_activatable"
                                          PlatformLinks="_platformLinks"
+                                         ProUpgradeHref="@_proUpgradeHref"
+                                         ProUpgradeLabel="@PublicLocalizer["FeedAssist.ProUpgrade.Title"]"
                                          ActiveFacetValue="_activeFacet" />
                     </Authorized>
                 </AuthorizeView>
@@ -103,6 +109,9 @@
     // #5612 — the /platform/* routes, resolved once per circuit alongside _facets/_activatable below;
     // empty for every account BuildFacetsAsync does not resolve as PlatformAdmin.
     private List<PlatformLink> _platformLinks = [];
+    // #6490 — null for a Pro tenant, a non-Host account, or a tenant-less one; resolved once alongside
+    // _facets/_platformLinks above, same lifetime.
+    private string? _proUpgradeHref;
     private AppFacet _activeFacet;
 
     // #5137 — the settings route this circuit is held on, or null when no key gate is active.
@@ -457,6 +466,17 @@
                 new("/platform", Localizer["Nav.Platform.Home"], "dashboard"),
               ]
             : [];
+
+        // #6490 — «Розблокувати Pro» moved from the workspace grid/ring into this menu. Gated the same
+        // way the retired ring cell was (present only for a non-Pro tenant), read through the same
+        // ADR-0014-compliant client the «Підписка» settings body itself uses — safe to inject directly
+        // here since it resolves its own fresh IServiceScopeFactory scope internally, unlike a raw
+        // repository/DbContext this component must not hold across awaits (#2453).
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        _proUpgradeHref = isHost && tenant is not null && Guid.TryParse(tenant, out var tenantGuid)
+            && !(await BillingClient.GetForTenantAsync(new TenantId(tenantGuid), CancellationToken.None)).GrantsPro
+            ? RoleBasedFeedAssistProvider.Routes.PlanComparison
+            : null;
 
         if (ActiveFacet.Active is { } live)
         {
