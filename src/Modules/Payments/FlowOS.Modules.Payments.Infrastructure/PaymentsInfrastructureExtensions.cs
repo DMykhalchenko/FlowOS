@@ -126,11 +126,13 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<LapseUnattemptedOrdersHandler>();
         services.AddHeartbeatWorker<PaymentExpiryWorker>(
             "payments-expiry", PaymentExpiryWorker.SweepInterval);
-        // #2872 — the in-person charge START handlers (InitiatePosCharge, and #6407's StartMonobankTerminalCharge with
-        // its MonobankTerminalDeeplinkBuilder) are intentionally NOT registered here yet: their production caller is
-        // the Web-layer desk charge UI (#2871/#6359). Registering them now would make them orphaned handlers — the
-        // exact "registered but nobody resolves it" defect OrphanedHandlerGuardTests guards against — so that UI
-        // registers them together with itself.
+        // #2872/#6407/#6424 — the in-person charge START handlers now have their caller: the Web-layer desk charge
+        // UI (EventDetail's phase 3, RecordPaymentSheet's «Термінал» method, #6359/#6424). Registered together with
+        // it, per the rule OrphanedHandlerGuardTests exists to enforce — see KnownOrphans in that test for the
+        // matching removal.
+        services.AddScoped<InitiatePosChargeHandler>();
+        services.AddScoped<StartMonobankTerminalChargeHandler>();
+        services.AddScoped<IMonobankTerminalDeeplinkBuilder, MonobankTerminalDeeplinkBuilder>();
         //
         // #6408 — the SETTLEMENT half now has its caller: the monobank Tap-to-Phone callback endpoint resolves
         // ConfirmTerminalChargeHandler, which settles through MarkPosChargeCompleted / MarkPosChargeFailed on

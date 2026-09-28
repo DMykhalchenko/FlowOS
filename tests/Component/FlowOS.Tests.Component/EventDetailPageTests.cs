@@ -2947,6 +2947,119 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(30000, pay.CheckoutAmount);
     }
 
+    // #6424 — «Tap-to-Phone» monobank desk charge. Gated on HasTerminalRail (same rule «Payment QR» already
+    // follows for HasOnlineRail: no key for what the tenant cannot do, #5014/#5175).
+    [Fact]
+    public async Task Payment_OnAPricedClass_WithATerminalRail_OffersTerminal_AndOpensTheDeeplink()
+    {
+        var part = Guid.NewGuid();
+        var (cut, pay) = ConductWithWalkIns(
+            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
+            WalkInRow("Богдан Лисак", part));
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: true);
+        var paymentId = Guid.NewGuid();
+        pay.NextTerminalCharge = new FlowOS.Web.Attendance.WalkInTerminalCharge(paymentId, "intent://terminal.mono.bank/payment/start?id=abc");
+
+        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Terminal" && k.Enabled));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Terminal").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("intent://terminal.mono.bank/payment/start?id=abc", cut.Find(".ev-qr-link").GetAttribute("href")));
+        Assert.Equal(25000, pay.TerminalChargeAmount);
+        // No accept/method-chooser key while it waits (#6436's own reasoning) — «Готово» stands alone.
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Terminal" or "Cash" or "Payment QR");
+    }
+
+    [Fact]
+    public async Task Payment_WithoutATerminalRail_OffersNoTerminalKey()
+    {
+        var part = Guid.NewGuid();
+        var (cut, pay) = ConductWithWalkIns(
+            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
+            WalkInRow("Богдан Лисак", part));
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: false);
+
+        await OpenPaymentForAsync(cut, "Богдан Лисак");
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Cash"));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Terminal");
+    }
+
+    // Same guard «Готівкою» already has: a checkout open against the order can still settle, so a second
+    // attempt at once is the double-charge risk both share (canon: TerminalChargeSheet).
+    [Fact]
+    public async Task Payment_WithACheckoutOpen_OffersNoTerminalKey()
+    {
+        var part = Guid.NewGuid();
+        var (cut, pay) = ConductWithWalkIns(
+            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 25000 }),
+            WalkInRow("Богдан Лисак", part, requested: true));
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(
+            FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: true, CheckoutOpen: true);
+
+        await OpenPaymentForAsync(cut, "Богдан Лисак");
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(dock.Current!.Keys!));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Terminal");
+    }
+
+    // #6424 — the in-flight state's own bounded poll. CheckTerminalChargeStatusAsync is the internal,
+    // directly-invokable tick (InternalsVisibleTo, mirrors PaymentDetail's #6441 CheckLiveStatusAsync).
+    [Fact]
+    public async Task TerminalPoll_DetectsSettlement_ClosesTheWaitingState()
+    {
+        var part = Guid.NewGuid();
+        var (cut, pay) = ConductWithWalkIns(
+            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
+            WalkInRow("Богдан Лисак", part));
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: true);
+        var paymentId = Guid.NewGuid();
+        pay.NextTerminalCharge = new FlowOS.Web.Attendance.WalkInTerminalCharge(paymentId, "intent://terminal.mono.bank/payment/start?id=abc");
+        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Terminal").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-qr-link")));
+        pay.TerminalStatusSequence.Enqueue("Completed");
+        var detail = cut.FindComponent<FlowOS.Web.Components.Shared.EventDetail>();
+
+        var stop = await cut.InvokeAsync(() => detail.Instance.CheckTerminalChargeStatusAsync(Guid.NewGuid(), paymentId, PlatformActorId.New(), CancellationToken.None));
+
+        Assert.True(stop);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ev-qr-link")));
+        cut.WaitForAssertion(() => Assert.Contains("Paid", cut.Find(".ev-phone-done").TextContent));
+    }
+
+    // A declined charge returns to the method chooser — retry is just tapping «Terminal» again (DEC-151
+    // point 5 handles the stale-attempt replace server-side, no client-side special case).
+    [Fact]
+    public async Task TerminalPoll_DetectsDecline_ReturnsToTheMethodChooser()
+    {
+        var part = Guid.NewGuid();
+        var (cut, pay) = ConductWithWalkIns(
+            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
+            WalkInRow("Богдан Лисак", part));
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: true);
+        var paymentId = Guid.NewGuid();
+        pay.NextTerminalCharge = new FlowOS.Web.Attendance.WalkInTerminalCharge(paymentId, "intent://terminal.mono.bank/payment/start?id=abc");
+        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Terminal").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-qr-link")));
+        pay.TerminalStatusSequence.Enqueue("Failed");
+        var detail = cut.FindComponent<FlowOS.Web.Components.Shared.EventDetail>();
+
+        var stop = await cut.InvokeAsync(() => detail.Instance.CheckTerminalChargeStatusAsync(Guid.NewGuid(), paymentId, PlatformActorId.New(), CancellationToken.None));
+
+        Assert.True(stop);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ev-qr-link")));
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Terminal"));
+        Assert.Contains("bank declined", cut.Find(".ev-phone-error").TextContent);
+    }
+
     private sealed class FakeWalkInPaymentClient : FlowOS.Web.Attendance.IWalkInPaymentClient
     {
         public FlowOS.Web.Attendance.WalkInRosterPayments Roster { get; set; } = FlowOS.Web.Attendance.WalkInRosterPayments.None;
@@ -2969,6 +3082,25 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         public Task<FlowOS.Web.Attendance.WalkInPaymentState> RecordCashAsync(Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, CancellationToken cancellationToken)
             => Task.FromResult(new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Settled));
+
+        // #6424 — the terminal charge's own scripted start result and status-poll sequence, the same
+        // dequeue-per-call shape PaymentDetailTests' FakePaymentClient.StatusSequence uses (#6441).
+        public FlowOS.Web.Attendance.WalkInTerminalCharge NextTerminalCharge { get; set; } = new(null, null, "payment.order_not_found");
+        public long? TerminalChargeAmount { get; private set; }
+        public Queue<string?> TerminalStatusSequence { get; } = new();
+        public int TerminalStatusCallCount { get; private set; }
+
+        public Task<FlowOS.Web.Attendance.WalkInTerminalCharge> StartTerminalChargeAsync(Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken, string? description = null)
+        {
+            TerminalChargeAmount = amountKopecks;
+            return Task.FromResult(NextTerminalCharge);
+        }
+
+        public Task<string?> GetTerminalChargeStatusAsync(Guid slotId, Guid paymentId, PlatformActorId actor, CancellationToken cancellationToken)
+        {
+            TerminalStatusCallCount++;
+            return Task.FromResult(TerminalStatusSequence.Count > 0 ? TerminalStatusSequence.Dequeue() : null);
+        }
 
         public Task<FlowOS.Web.Attendance.WalkInRosterPayments> GetRosterAsync(Guid slotId, IReadOnlyList<Guid> walkInPartIds, PlatformActorId conductor, CancellationToken cancellationToken)
             => Task.FromResult(Roster);

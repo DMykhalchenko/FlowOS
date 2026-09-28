@@ -3424,6 +3424,42 @@
   <data name="Payments.MethodOnlineSub" xml:space="preserve">
     <value>transfer / acquiring</value>
   </data>
+  <data name="Payments.MethodTerminal" xml:space="preserve">
+    <value>Tap-to-Phone</value>
+  </data>
+  <data name="Payments.MethodTerminalSub" xml:space="preserve">
+    <value>monobank Terminal</value>
+  </data>
+  <data name="Payments.TerminalWaiting" xml:space="preserve">
+    <value>Waiting for the bank to confirm…</value>
+  </data>
+  <data name="Payments.TerminalOpen" xml:space="preserve">
+    <value>Open monobank Terminal</value>
+  </data>
+  <data name="Payments.TerminalDeclined" xml:space="preserve">
+    <value>The bank declined the payment. Try again or use another method.</value>
+  </data>
+  <data name="TerminalReturn.PageTitle" xml:space="preserve">
+    <value>Payment status</value>
+  </data>
+  <data name="TerminalReturn.Checking" xml:space="preserve">
+    <value>Checking the payment status…</value>
+  </data>
+  <data name="TerminalReturn.Settled" xml:space="preserve">
+    <value>Payment confirmed</value>
+  </data>
+  <data name="TerminalReturn.Declined" xml:space="preserve">
+    <value>Payment not confirmed</value>
+  </data>
+  <data name="TerminalReturn.StillPendingNote" xml:space="preserve">
+    <value>This can take a moment. The record is safe to check again later.</value>
+  </data>
+  <data name="TerminalReturn.ToFeed" xml:space="preserve">
+    <value>To feed</value>
+  </data>
+  <data name="TerminalReturn.NotFound" xml:space="preserve">
+    <value>Payment not found</value>
+  </data>
   <data name="Venues.Title" xml:space="preserve">
     <value>Venues</value>
   </data>

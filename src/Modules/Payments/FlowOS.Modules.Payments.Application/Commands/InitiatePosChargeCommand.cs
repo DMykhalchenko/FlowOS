@@ -65,7 +65,7 @@ public sealed class InitiatePosChargeHandler
             .ConfigureAwait(false);
 
         if (connection is not { Status: PaymentProviderConnectionStatus.Connected })
-            throw new InvalidOperationException("payment.pos_provider_not_connected");
+            throw new InvalidOperationException(DomainErrorCodes.Payment.PosProviderNotConnected);
 
         var order = await _orders
             .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)

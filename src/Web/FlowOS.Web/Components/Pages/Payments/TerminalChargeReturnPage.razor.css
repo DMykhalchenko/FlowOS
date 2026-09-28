@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #6424 — a narrow status page, not one of the three archetypes: a centered column, no dock of its own. */
+.tcr-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 60vh;
+    padding: 32px var(--space-4, 16px);
+    text-align: center;
+}
+
+.tcr-line {
+    font-family: var(--serif);
+    font-size: var(--text-lg, 20px);
+    color: var(--sumi);
+    margin: 0;
+}
+
+.tcr-sub {
+    font-size: var(--text-sm, 13px);
+    color: var(--sumi-3);
+    margin: 0;
+    max-width: 320px;
+}
+
+.tcr-action {
+    margin-top: 12px;
+    font-size: var(--text-md, 15px);
+    font-weight: 600;
+    color: var(--take-ink);
+}

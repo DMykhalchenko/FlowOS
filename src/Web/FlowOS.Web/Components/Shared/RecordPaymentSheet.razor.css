@@ -93,3 +93,8 @@
     border-radius: 50%; background: var(--take);
     box-shadow: 0 0 5px var(--take-glow);
 }
+
+/* #6424 — the Tap-to-Phone deeplink, own class rather than borrowing EventDetail's .ev-qr-link (#5176:
+   a borrowed scoped-CSS class name renders with no rules). Same muted-link treatment. */
+.rps-terminal-link { display: block; margin: 8px 0 0; font-size: 13px; color: var(--sumi-3); overflow-wrap: anywhere; }
+.rps-terminal-link:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
