@@ -44,6 +44,27 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .OrderBy(o => o.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
+    // #6460 — a flat SlotId/Status projection, not Aggregates: the checkout picker needs only the status
+    // per slot, and loading every candidate occurrence's Parts (plus the two owned collections split-query
+    // pulls alongside them, see the Aggregates comment above) to answer that would be the exact cost this
+    // batch call exists to avoid. `ids.Contains(s.Id)` over a value-converted struct id is the same shape
+    // ScheduleSlotRepository.GetByIdsAsync already translates cleanly (unlike Contains over Parts.Subject,
+    // a converted value nested in an owned collection — see CountConductedBySubjectsAsync below).
+    public async Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> FindStatusesBySlotIdsAsync(
+        IReadOnlyCollection<SlotId> slotIds, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        // An empty set is a legitimate caller state (an empty picker window), and `WHERE SlotId IN ()` is not.
+        if (slotIds.Count == 0) return new Dictionary<Guid, OccurrenceStatus>();
+
+        var rows = await _db.ActOccurrences
+            .Where(o => o.TenantId == tenantId && slotIds.Contains(o.SlotId))
+            .Select(o => new { o.SlotId, o.Status })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.ToDictionary(r => r.SlotId.Value, r => r.Status);
+    }
+
     // Self-scoped: only acts where the caller was present reach the result, so the inbox load grows
     // with the caller's own attendance, not total studio throughput. Owned _issuedSignals load
     // automatically; only _parts needs an explicit Include. The window and per-edge eligibility are

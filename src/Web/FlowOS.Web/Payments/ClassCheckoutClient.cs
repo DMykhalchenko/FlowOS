@@ -74,8 +74,25 @@ public sealed class ClassCheckoutClient : IClassCheckoutClient
         // Draft slots are not yet published (nothing to charge for) and cancelled ones no longer happen —
         // GetSlotsInWindowAsync itself returns every status, deliberately (the ops feed's own contract), so
         // this picker narrows it rather than the shared query.
-        return slots
+        var candidates = slots
             .Where(s => string.Equals(s.Status, "BookingOpen", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        // Owner ruling 2026-09-28 (#6460): don't offer an occurrence the checkout can never be generated
+        // for. A Sealed roster refuses any retroactive attach (act.occurrence_already_sealed); an
+        // already-started occurrence whose roster was never opened has no booking path left either
+        // (Booking.Create itself refuses once nowUtc >= slotStartUtc) and no roster to walk in against —
+        // both currently only surface on submit, inside ResolveSubjectAsync below. One batch roster-state
+        // read for the whole window, not one GetRosterForSlotAsync per candidate (see the client method's
+        // own comment for why that would be wrong, not just slower).
+        var statuses = await _attendanceClient
+            .GetOccurrenceStatusesForSlotsAsync(tenantId.Value, candidates.Select(s => s.Id).ToList(), cancellationToken)
+            .ConfigureAwait(false);
+
+        return candidates
+            .Where(s => statuses.TryGetValue(s.Id, out var status)
+                ? status != OccurrenceStatus.Sealed
+                : s.StartUtc > now) // never opened: only bookable while it has not started yet
             .OrderBy(s => s.StartUtc)
             .Select(s => new CheckoutableOccurrenceDto(
                 s.Id, s.Title, s.StartUtc, s.EndUtc, s.Capacity, s.InstructorDisplayName,
