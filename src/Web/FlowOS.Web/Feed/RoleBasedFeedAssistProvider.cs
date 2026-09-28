@@ -25,7 +25,6 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // this for a single street/park session.
         public const string CreateVenuelessClass = "/practitioner/events/new";
         public const string Practitioners = "/admin/practitioners";
-        public const string Crm = "/admin/crm";
         // The STUDIO's welcomed practices — not the viewer's own (#2724). A host asking "who fits my
         // studio" is asking about the studio's declaration, and that is where it is made.
         public const string StudioDisciplines = "/admin/settings/disciplines";
@@ -64,9 +63,6 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
 
     private static readonly FeedAssistCard HostInviteTeacher = new(
         "clients", "", "FeedAssist.Host.InviteTitle", "FeedAssist.Host.InviteDetail", Routes.Practitioners);
-
-    private static readonly FeedAssistCard NewStudentsCrm = new(
-        "clients", "", "FeedAssist.NewStudents.CrmTitle", "FeedAssist.NewStudents.CrmDetail", Routes.Crm);
 
     private static readonly FeedAssistLink ChangeDisciplines = new(
         "FeedAssist.Student.ChangeDisciplines", Routes.StudentDisciplines);
@@ -161,9 +157,11 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         (FeedRole.Discover, FeedGroupPolicy.DiscoverId) => new FeedAssistSet(
             [DiscoverWidenDisciplines]),
 
-        // Secondary feed: a single primary card — the most relevant next action for that feed.
-        (FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId) => new FeedAssistSet(
-            [NewStudentsCrm]),
+        // #6502 — this cell IS the Teacher's own student roster; there is no other Teacher-facing
+        // destination to offer, so a genuinely-empty NewStudents falls through to the generic
+        // «порожньо» message (`_ => null` below) rather than a card. The former card here pointed at
+        // Routes.Crm (/admin/crm), a Host-only route ([Authorize(Policy = StudioStaff)]) — every
+        // Teacher who reached this state hit a 403.
 
         // #2733 — «Обране» is literally "people/studios you follow" (#2412); an empty one has exactly
         // one cause and one move, the same shape Discover's own empty state already has (#2500): you

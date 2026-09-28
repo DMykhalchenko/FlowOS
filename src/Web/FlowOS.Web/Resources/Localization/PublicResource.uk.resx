@@ -2079,9 +2079,6 @@
   <data name="NewStudents.AllWelcomed" xml:space="preserve">
     <value>Усіх нових учнів привітано.</value>
   </data>
-  <data name="NewStudents.GoToCrm" xml:space="preserve">
-    <value>Перейти до CRM</value>
-  </data>
   <data name="NewStudents.Sever" xml:space="preserve">
     <value>Прибрати</value>
   </data>
@@ -2279,12 +2276,6 @@
   </data>
   <data name="FeedAssist.NewStudents.Sub" xml:space="preserve">
     <value>Тут з’являться ті, хто долучиться до ваших практик.</value>
-  </data>
-  <data name="FeedAssist.NewStudents.CrmTitle" xml:space="preserve">
-    <value>Переглянути CRM</value>
-  </data>
-  <data name="FeedAssist.NewStudents.CrmDetail" xml:space="preserve">
-    <value>Ваші учні та контакти в одному місці.</value>
   </data>
   <data name="FeedAssist.End.Headline" xml:space="preserve">
     <value>Це поки все</value>
