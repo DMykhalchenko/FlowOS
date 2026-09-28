@@ -59,6 +59,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    private PlatformActorId _actorId;
     private List<TenantId> _activeTenants = [];
     private Dictionary<Guid, string> _studioNames = [];
     private SchedulePageState State { get; set; } = SchedulePageState.Loading;
@@ -84,6 +85,7 @@
 
         try
         {
+            _actorId = actorId.Value;
             var collaborations = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
             var active = collaborations.Where(c => c.Status == "Active").ToList();
 
@@ -109,7 +111,7 @@
 
     private async Task<IReadOnlyList<IEventFeedItem>> LoadCalendarItemsAsync(DateTimeOffset from, DateTimeOffset to)
     {
-        var days = await ScheduleClient.GetCalendarAsync(_activeTenants, from, to, CancellationToken.None);
+        var days = await ScheduleClient.GetCalendarAsync(_actorId, _activeTenants, from, to, CancellationToken.None);
         return days
             .SelectMany(d => d.Slots)
             .Select(s => (IEventFeedItem)new FeedEventItemDto(

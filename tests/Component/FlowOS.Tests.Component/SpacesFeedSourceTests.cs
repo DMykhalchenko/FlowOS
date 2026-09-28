@@ -145,7 +145,7 @@ public sealed class SpacesFeedSourceTests
         public bool WasCalled { get; private set; }
 
         public Task<IReadOnlyList<PractitionerCalendarDayDto>> GetCalendarAsync(
-            IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            PlatformActorId actorId, IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<ScheduleSlotDto>> GetUnclaimedOpenSlotsAsync(
