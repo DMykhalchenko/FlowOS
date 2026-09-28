@@ -1,9 +1,11 @@
-// #6490 — Host/Teacher workspace grid splits the business cells into 3 balanced rows (sizes
-// non-decreasing toward the fixed last row), and the «Pro» tile is gone from the grid/ring entirely —
-// moved to FlowAccountMenu. Drives the sheet open with a REAL CDP click (a synthetic el.click() never
-// reaches a Blazor Server handler) and reads back the rendered row structure and the account menu's own
-// markup, rather than trusting a screenshot to prove either happened (a screenshot shows pixels, not
-// counts or hrefs).
+// #6490 / #6518 — Host/Teacher workspace grid packs the business cells into one flat,
+// column-capacity-packed row instead of one row per owner-sketch cluster OR a fixed row-count balanced
+// split (PR #6514's 3-row split, reverted by #6518 for stopping short of the grid's actual column
+// capacity). The «Pro» tile is gone from the grid/ring entirely — moved to FlowAccountMenu (#6518 keeps
+// this half of PR #6514, only the row-packing math reverts). Drives the sheet open with a REAL CDP click
+// (a synthetic el.click() never reaches a Blazor Server handler) and reads back the rendered row
+// structure and the account menu's own markup, rather than trusting a screenshot to prove either
+// happened (a screenshot shows pixels, not counts or hrefs).
 //
 // Usage: node probe-6490-grid-packing.js <cdpPort> <baseUrl> <email> <password> <outDir> <W>x<H> <light|dark> [host|teacher]
 const fs = require('fs');
@@ -87,15 +89,17 @@ function check(name, ok, detail) {
     const actualFacet = state.rows.flat().some(h => h === '/me/feed?group=studio') ? 'host' : 'teacher';
     check(`captured facet is ${wantFacet}`, actualFacet === wantFacet, actualFacet);
   }
-  // #6490's whole point: exactly 3 balanced business rows + the fixed last row = 4 total, sizes
-  // non-decreasing toward the bottom (closest to the thumb).
-  check('exactly 4 rows (3 balanced business rows + the fixed last row)', state.rowCount === 4, JSON.stringify(state.rowLengths));
-  if (state.rowCount === 4) {
-    const [r0, r1, r2] = state.rowLengths;
-    check('business row sizes are non-decreasing toward the bottom (shortest topmost)',
-      r0 <= r1 && r1 <= r2, JSON.stringify(state.rowLengths));
-    check('no business row differs from another by more than 1 (balanced)',
-      r2 - r0 <= 1, JSON.stringify(state.rowLengths));
+  // #6490/#6518's whole point: exactly ONE business row plus the fixed last row — never one row per
+  // owner-sketch cluster, and never a fixed row-count split either.
+  check('exactly 2 rows (one packed business row + the fixed last row)', state.rowCount === 2, JSON.stringify(state.rowLengths));
+  if (state.rowCount === 2) {
+    // At 4 columns the business row must not itself be short enough that packing bought nothing —
+    // this is the "не заповнювали всю можливу сітку" regression check: the row's own first line
+    // should use the full column count before wrapping, not stop short at an old cluster boundary
+    // (3) while columns (4/6/8) allow more.
+    const cols = Number(state.cols) || 4;
+    check(`business row (${state.rowLengths[0]} tiles) exceeds the old 3-4 per-cluster cap where it has room to`,
+      state.rowLengths[0] > 4 || cols === 4, JSON.stringify({ businessCount: state.rowLengths[0], cols }));
   }
   check('no «Pro» tile in the grid', !state.rows.flat().some(h => h.includes('group=pro-upgrade')), JSON.stringify(state.rows.flat()));
   await shot('sheet');
