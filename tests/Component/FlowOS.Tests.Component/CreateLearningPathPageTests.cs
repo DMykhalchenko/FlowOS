@@ -383,6 +383,10 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
             TenantId tenantId, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task<PagedResult<LearningPathListItemDto>> GetOwnedPathsAsync(
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<IReadOnlyList<LearningPathEnrollmentView>> GetEnrollmentsForPathAsync(
             TenantId tenantId, Guid learningPathId, CancellationToken cancellationToken)
             => throw new NotSupportedException();

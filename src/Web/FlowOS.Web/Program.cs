@@ -925,8 +925,10 @@ builder.Services.AddScoped<FlowOS.Web.Feed.AchievementsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.ContentPagesFeedSource>();
 // #5013 — the same cell wearing the Teacher facet: the actor's own Content Hub pages.
 builder.Services.AddScoped<FlowOS.Web.Feed.PlatformContentPagesFeedSource>();
-// #5243 — «Шляхи», one source for both facets (LearningPath is ITenantOwned only).
+// #5243 — «Шляхи», the studio-owned (Host) half.
 builder.Services.AddScoped<FlowOS.Web.Feed.LearningPathsFeedSource>();
+// #6270/DEC-146 — the same cell wearing the Teacher facet: the actor's own learning plans.
+builder.Services.AddScoped<FlowOS.Web.Feed.PlatformLearningPathsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.EnrollmentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.ProductsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.NotificationsFeedSource>();

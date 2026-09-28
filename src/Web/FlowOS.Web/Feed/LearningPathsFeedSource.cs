@@ -10,9 +10,11 @@ using Microsoft.Extensions.Localization;
 namespace FlowOS.Web.Feed;
 
 // «Шляхи» (#5243, epic #4900) — the studio's authored learning paths, replacing nothing (the domain
-// shipped with no surface at all, #4900). Not a dual-source cell like «Сторінки»: LearningPath is
-// ITenantOwned only, so unlike Content Hub's Host-tenant/Teacher-platform split there is exactly ONE data
-// source per tenant, and both facets read the same set (docs/ui/pages/me/feed/spec.md → «Шляхи»).
+// shipped with no surface at all, #4900). This is the Host (studio-owned) half — the same Host-tenant /
+// Teacher-platform split «Сторінки» already has (#5013), since DEC-146 (#6304/#6305, wired to the feed
+// by #6270) gave LearningPath a PlatformActor-owned counterpart alongside the tenant-owned one this class
+// still reads. The Teacher-facet twin is PlatformLearningPathsFeedSource
+// (docs/ui/pages/me/feed/spec.md → «Шляхи»).
 //
 // A curriculum is a document with a lifecycle, not an event — the admin/content precedent, extended
 // (page-canon §6): what bounds this cell is the tenant's own (small) path set, not a date window, so

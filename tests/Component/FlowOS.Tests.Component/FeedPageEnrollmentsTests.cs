@@ -216,6 +216,11 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
             FlowOS.BuildingBlocks.Application.Pagination.PageRequest page, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.BuildingBlocks.Application.Pagination.PagedResult<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathListItemDto>.From([], 0, page));
 
+        public Task<FlowOS.BuildingBlocks.Application.Pagination.PagedResult<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathListItemDto>> GetOwnedPathsAsync(
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, FlowOS.Modules.LearningPaths.Domain.Aggregates.LearningPathStatus? statusFilter,
+            FlowOS.BuildingBlocks.Application.Pagination.PageRequest page, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.BuildingBlocks.Application.Pagination.PagedResult<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathListItemDto>.From([], 0, page));
+
         public Task<IReadOnlyList<LearningPathEnrollmentView>> GetEnrollmentsForPathAsync(
             TenantId tenantId, Guid learningPathId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>([]);

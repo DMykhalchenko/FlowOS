@@ -33,6 +33,14 @@ public interface ILearningPathClient
     Task<PagedResult<LearningPathListItemDto>> GetTenantPathsAsync(
         TenantId tenantId, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken);
 
+    // #6270 — the owner-scoped generalization GetTenantPathsAsync's own implementation already wraps
+    // (GetOwnedLearningPathsQuery has taken a PlanOwner since #6304). Added rather than widening
+    // GetTenantPathsAsync's own signature, which existing Host-only callers (the admin plans list) keep
+    // using unchanged. PlatformLearningPathsFeedSource is this method's first caller — the Teacher-facet
+    // twin of ContentPagesFeedSource/PlatformContentPagesFeedSource's own split (#5013).
+    Task<PagedResult<LearningPathListItemDto>> GetOwnedPathsAsync(
+        PlanOwner owner, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken);
+
     // LearningPathDetail's progress section — everyone enrolled in ONE path, named, with each one's
     // required-steps fraction. Not paged: the same "a studio's own enrollment set is small" assumption
     // the cell itself makes of the tenant's path set (page-canon §6, this task's own DoD).
@@ -82,12 +90,16 @@ public sealed class LearningPathClient : ILearningPathClient
         return await handler.HandleAsync(new GetPublishedLearningPathQuery(PlanOwner.Studio(tenantId), slug), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<PagedResult<LearningPathListItemDto>> GetTenantPathsAsync(
+    public Task<PagedResult<LearningPathListItemDto>> GetTenantPathsAsync(
         TenantId tenantId, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
+        => GetOwnedPathsAsync(PlanOwner.Studio(tenantId), statusFilter, page, cancellationToken);
+
+    public async Task<PagedResult<LearningPathListItemDto>> GetOwnedPathsAsync(
+        PlanOwner owner, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetOwnedLearningPathsQueryHandler>();
-        return await handler.HandleAsync(new GetOwnedLearningPathsQuery(PlanOwner.Studio(tenantId), statusFilter, page), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new GetOwnedLearningPathsQuery(owner, statusFilter, page), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<LearningPathEnrollmentView>> GetEnrollmentsForPathAsync(
