@@ -292,6 +292,17 @@ public sealed class PaymentsFeedSourceTests
     {
         public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
+        // #6424
+        public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(false);
+
+        public Task<HostTerminalChargeResult> StartTerminalChargeAsync(
+            Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+            string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
+
         public Guid? LastTenantId { get; private set; }
         public DateTimeOffset? LastFrom { get; private set; }
         public DateTimeOffset? LastTo { get; private set; }

@@ -22,6 +22,12 @@ already offers (QR / Готівкою on `EventDetail`; cash / pos / online on `
 method, and a body state for while that method is in flight. Per §6b, neither host opens a second sheet
 for it: the in-flight state renders inline, in the same body, exactly where the method chooser was.
 
+**Label collision, resolved.** `EventDetail`'s dock has no existing "terminal" key, so its new one is
+labelled «Термінал» outright. `RecordPaymentSheet` already has a `pos` method labelled «Термінал»
+(a manual record of a card payment taken on a terminal FlowOS is not integrated with — «POS/безконтактно»)
+— reusing that word for this new, DIFFERENT method (an active async monobank charge) would read as a
+duplicate option. There it is labelled **«Tap-to-Phone»**, sub-labelled «Термінал by mono» to name the app.
+
 ## Gate — when the method appears
 
 **Rail-agnostic in principle (DEC-151), scoped to monobank only for THIS task.** `StartMonobankTerminalChargeCommand` is

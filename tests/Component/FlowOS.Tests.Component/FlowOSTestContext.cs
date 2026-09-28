@@ -821,6 +821,17 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostCreditView>>([]);
 
+        // #6424
+        public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(false);
+
+        public Task<HostTerminalChargeResult> StartTerminalChargeAsync(
+            Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+            string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
+
 
         public Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();

@@ -552,6 +552,17 @@ public sealed class PaymentDetailTests : FlowOSTestContext
     {
         public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
+        // #6424
+        public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(false);
+
+        public Task<HostTerminalChargeResult> StartTerminalChargeAsync(
+            Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+            string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
+
         public bool AcceptCalled { get; private set; }
         public Guid LastTenantId { get; private set; }
         public string? LastMethod { get; private set; }

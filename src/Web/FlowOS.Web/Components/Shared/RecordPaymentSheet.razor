@@ -13,6 +13,7 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Practitioner
 @inject IHostPaymentClient PaymentClient
+@inject NavigationManager Nav
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
@@ -56,27 +57,42 @@
                    Value="@(_amtHrn > 0 ? _amtHrn.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)"
                    OnValueChange="@(e => { if (decimal.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v)) _amtHrn = v; else _amtHrn = 0; RefreshDock(); })" />
 
-    @* Method picker — title + subtitle option rows with a radio indicator (§2 radio, --take accent), the
-       same treatment PaymentDetail's accept uses. role=radiogroup/radio so it reads as a single-select. *@
-    <div class="rps-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.Record"]">
-        @foreach (var (id, label, sub) in PaymentMethods)
-        {
-            var methodId = id;
-            <button type="button" class="rps-opt @(_method == methodId ? "rps-opt--on" : "")"
-                    role="radio" aria-checked="@(_method == methodId)"
-                    @onclick="@(() => SelectMethod(methodId))">
-                <span class="rps-opt-body">
-                    <span class="rps-opt-label">@label</span>
-                    <span class="rps-opt-sub">@sub</span>
-                </span>
-                <span class="rps-opt-rd" aria-hidden="true"></span>
-            </button>
-        }
-    </div>
-
-    @if (_notice is not null)
+    @if (_phase == RecordPhase.Form)
     {
-        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+        @* Method picker — title + subtitle option rows with a radio indicator (§2 radio, --take accent), the
+           same treatment PaymentDetail's accept uses. role=radiogroup/radio so it reads as a single-select.
+           «Tap-to-Phone» (#6424) appears only with a Connected monobank-terminal rail — deliberately not
+           labelled «Термінал», the word the existing `pos` option already owns for its own manual record. *@
+        <div class="rps-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.Record"]">
+            @foreach (var (id, label, sub) in PaymentMethods)
+            {
+                var methodId = id;
+                <button type="button" class="rps-opt @(_method == methodId ? "rps-opt--on" : "")"
+                        role="radio" aria-checked="@(_method == methodId)"
+                        @onclick="@(() => SelectMethod(methodId))">
+                    <span class="rps-opt-body">
+                        <span class="rps-opt-label">@label</span>
+                        <span class="rps-opt-sub">@sub</span>
+                    </span>
+                    <span class="rps-opt-rd" aria-hidden="true"></span>
+                </button>
+            }
+        </div>
+
+        @if (_notice is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+        }
+    }
+    else if (_terminalCharge is { DeeplinkUrl: { } deeplink })
+    {
+        @* #6424 — the in-flight state (canon: TerminalChargeSheet). No accept key while it waits: a charge in
+           flight is settled by the bank, not a click on this sheet (#6436's own reasoning). Settles itself via
+           CheckTerminalChargeStatusAsync's bounded poll, which either closes the sheet (OnRecorded, same as
+           cash/pos/online recording today) or returns here to the method chooser on a decline. *@
+        <p class="rps-hero-title">@AdminLocalizer["Payments.MethodTerminal"]</p>
+        <p class="flow-inline-message" role="status">@AdminLocalizer["Payments.TerminalWaiting"]</p>
+        <a class="rps-terminal-link" href="@deeplink" target="_blank" rel="noopener">@AdminLocalizer["Payments.TerminalOpen"]</a>
     }
 </div>
 
@@ -102,15 +118,42 @@
     private string? _notice;
     private bool _entered;
 
+    // #6424 — the T2P method's own gate and in-flight state. RecordPhase.Terminal mirrors EventDetail's
+    // PhoneAddPhase.Terminal (canon: TerminalChargeSheet).
+    private enum RecordPhase { Form, Terminal }
+    private RecordPhase _phase;
+    private bool _hasTerminalRail;
+    private FlowOS.Web.Practitioner.HostTerminalChargeResult? _terminalCharge;
+    private static readonly TimeSpan TerminalPollInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan TerminalPollTimeCap = TimeSpan.FromMinutes(10);
+    private CancellationTokenSource? _terminalPollCts;
+
     private bool CanRecord => !_busy && (PresetClient is not null || _selectedClient is not null)
         && !string.IsNullOrWhiteSpace(_desc) && _amtHrn >= 1 && _method is not null;
 
-    private (string Id, string Label, string Sub)[] PaymentMethods =>
-    [
-        ("cash",   AdminLocalizer["Payments.MethodCash"],   AdminLocalizer["Payments.MethodCashSub"]),
-        ("pos",    AdminLocalizer["Payments.MethodPos"],    AdminLocalizer["Payments.MethodPosSub"]),
-        ("online", AdminLocalizer["Payments.MethodOnline"], AdminLocalizer["Payments.MethodOnlineSub"]),
-    ];
+    // «Tap-to-Phone» (#6424) — deliberately not labelled «Термінал», the word `pos` already owns here for
+    // its own manual, already-happened record («POS/безконтактно»). Only appears with a Connected
+    // monobank-terminal rail (#5014/#5175's rule: no key for what the tenant cannot do).
+    private (string Id, string Label, string Sub)[] PaymentMethods
+    {
+        get
+        {
+            var methods = new List<(string Id, string Label, string Sub)>
+            {
+                ("cash",   AdminLocalizer["Payments.MethodCash"].Value,   AdminLocalizer["Payments.MethodCashSub"].Value),
+                ("pos",    AdminLocalizer["Payments.MethodPos"].Value,    AdminLocalizer["Payments.MethodPosSub"].Value),
+                ("online", AdminLocalizer["Payments.MethodOnline"].Value, AdminLocalizer["Payments.MethodOnlineSub"].Value),
+            };
+            if (_hasTerminalRail)
+                methods.Add(("terminal", AdminLocalizer["Payments.MethodTerminal"].Value, AdminLocalizer["Payments.MethodTerminalSub"].Value));
+            return methods.ToArray();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _hasTerminalRail = await PaymentClient.HasTerminalRailAsync(TenantId, CancellationToken.None);
+    }
 
     protected override void OnParametersSet()
     {
@@ -125,13 +168,13 @@
 
     // «Записати» is a dock key acting on inputs the body owns, so it stays disabled until the form is valid,
     // rather than opening another sheet to ask. «Назад» is present in every state — never a dead-end dock.
+    // #6424 — while Terminal is in flight, «Назад» alone: no accept key, the same reason PaymentDetail's own
+    // pending-online row shows none (#6436) — a charge in flight is settled by the bank, not a click.
     private void RefreshDock()
     {
-        var keys = new List<DockKey>
-        {
-            DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
-            new(AdminLocalizer["Payments.RecordShort"].Value, "check", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: CanRecord),
-        };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+        if (_phase == RecordPhase.Form)
+            keys.Add(new(AdminLocalizer["Payments.RecordShort"].Value, "check", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: CanRecord));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
@@ -151,6 +194,11 @@
     {
         if (!CanRecord)
             return;
+        if (_method == "terminal")
+        {
+            await StartTerminalChargeAsync();
+            return;
+        }
 
         _busy = true;
         _notice = null;
@@ -189,5 +237,103 @@
         StateHasChanged();
     }
 
-    public void Dispose() => Dock.Exit(_dockToken);
+    // #6424 — starts the T2P charge instead of recording synchronously (RecordOfflineAsync's shape does not
+    // fit an attempt that settles later). orderId is the same synthetic manual:{guid} shape cash/pos/online
+    // already use here — OrderProvisioner.EnsureAsync provisions it transparently, same as those three.
+    private async Task StartTerminalChargeAsync()
+    {
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        var orderId = $"manual:{Guid.NewGuid():N}";
+        var amountKopecks = (long)Math.Round(_amtHrn * 100);
+        try
+        {
+            var client = PresetClient ?? _selectedClient!;
+            var displayName = $"{client.FirstName} {client.LastName}".Trim();
+            var baseUrl = Nav.BaseUri.TrimEnd('/');
+            var started = await PaymentClient.StartTerminalChargeAsync(
+                TenantId, client.Id, orderId, amountKopecks, _desc.Trim(),
+                $"{baseUrl}/payments/mono-terminal/callback", $"{baseUrl}/payments/mono-terminal/return",
+                displayName, CancellationToken.None);
+            _busy = false;
+            _terminalCharge = started;
+            _phase = RecordPhase.Terminal;
+
+            _terminalPollCts?.Cancel();
+            _terminalPollCts?.Dispose();
+            _terminalPollCts = new CancellationTokenSource();
+            _ = PollTerminalChargeAsync(started.PaymentId, _terminalPollCts.Token);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _busy = false;
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _busy = false;
+            Logger.LogError(ex, "Starting terminal charge for tenant {TenantId} failed", TenantId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // #6424 — mirrors PaymentDetail's #6441 bounded poll and EventDetail's own #6424 copy of it (canon:
+    // TerminalChargeSheet's own note on why this is not shared code between the three).
+    private async Task PollTerminalChargeAsync(Guid paymentId, CancellationToken cancellationToken)
+    {
+        var deadline = DateTimeOffset.UtcNow + TerminalPollTimeCap;
+        using var timer = new PeriodicTimer(TerminalPollInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (DateTimeOffset.UtcNow >= deadline) return;
+                if (await CheckTerminalChargeStatusAsync(paymentId, cancellationToken).ConfigureAwait(false)) return;
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    // internal, not private — component tests drive one tick directly. Returns true once polling should stop:
+    // a different charge is now showing, the payment could not be resolved, or the status left Pending.
+    internal async Task<bool> CheckTerminalChargeStatusAsync(Guid paymentId, CancellationToken cancellationToken)
+    {
+        if (_phase != RecordPhase.Terminal || _terminalCharge?.PaymentId != paymentId) return true;
+
+        var status = await PaymentClient.GetTerminalChargeStatusAsync(TenantId, paymentId, cancellationToken);
+        if (status is null) return true;
+        if (string.Equals(status, "Pending", StringComparison.OrdinalIgnoreCase)) return false;
+
+        if (string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase))
+        {
+            await InvokeAsync(async () => await OnRecorded.InvokeAsync());
+        }
+        else
+        {
+            await InvokeAsync(() =>
+            {
+                if (_phase != RecordPhase.Terminal || _terminalCharge?.PaymentId != paymentId) return;
+                _phase = RecordPhase.Form;
+                _terminalCharge = null;
+                _method = null;
+                _notice = AdminLocalizer["Payments.TerminalDeclined"];
+                RefreshDock();
+                StateHasChanged();
+            });
+        }
+        return true;
+    }
+
+    public void Dispose()
+    {
+        _terminalPollCts?.Cancel();
+        _terminalPollCts?.Dispose();
+        Dock.Exit(_dockToken);
+    }
 }

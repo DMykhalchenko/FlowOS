@@ -8,7 +8,7 @@
 | **Auth** | auth (gate) — the operator's own session, the one that started the charge |
 | **Archetype** | none of the three (feed/form/settings) — a narrow, single-purpose status page, closest in spirit to a settled `PaymentDetail` read |
 | **Mockup** | [`mockup.html`](mockup.html) |
-| **Related** | [`TerminalChargeSheet`](../../../components/TerminalChargeSheet/spec.md) — the in-flight behavior this page is the fallback landing for |
+| **Related** | [`TerminalChargeSheet`](../../../../components/TerminalChargeSheet/spec.md) — the in-flight behavior this page is the fallback landing for |
 | **Status** | canon for #6424 — no code shipped when this was written |
 
 ## Purpose

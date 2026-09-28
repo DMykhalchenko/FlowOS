@@ -626,6 +626,130 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.True(clientPicker < markup.IndexOf("rps-methods", StringComparison.Ordinal));
     }
 
+    // #6424 — «Tap-to-Phone» (deliberately not «Термінал», the word the `pos` option already owns here),
+    // gated the same way «Payment QR» is on EventDetail: no key for what the tenant cannot do.
+    [Fact]
+    public void RecordSheet_WithATerminalRail_OffersTapToPhone()
+    {
+        var store = new PaymentsOnlyFeedStore([]);
+        var cut = RenderFeed(store, new FakePaymentClient { HasTerminalRail = true });
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".rps-opt-label"), o => o.TextContent == "Tap-to-Phone"));
+    }
+
+    [Fact]
+    public void RecordSheet_WithoutATerminalRail_OffersNoTapToPhone()
+    {
+        var store = new PaymentsOnlyFeedStore([]);
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
+
+        Assert.DoesNotContain(cut.FindAll(".rps-opt-label"), o => o.TextContent == "Tap-to-Phone");
+    }
+
+    // Selecting «Tap-to-Phone» does NOT call RecordOfflineAsync — it starts an async charge and the body
+    // morphs into the in-flight state (canon: TerminalChargeSheet), no accept key while it waits.
+    [Fact]
+    public async Task RecordSheet_SelectingTapToPhone_StartsTheChargeInsteadOfRecording()
+    {
+        var store = new PaymentsOnlyFeedStore([]);
+        var paymentId = Guid.NewGuid();
+        var paymentClient = new FakePaymentClient
+        {
+            HasTerminalRail = true,
+            NextTerminalCharge = new HostTerminalChargeResult(paymentId, "intent://terminal.mono.bank/payment/start?id=abc"),
+        };
+        var cut = RenderFeed(store, paymentClient);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
+        cut.Find("input[name='pay-desc']").Change("Membership, sold at the desk");
+        cut.Find("input[name='pay-amount']").Change("300");
+        cut.FindAll(".rps-opt").Single(o => o.TextContent.Contains("Tap-to-Phone")).Click();
+        SelectClient(cut);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var recordKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => recordKey.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(30000, paymentClient.LastTerminalChargeAmount));
+        Assert.False(paymentClient.RecordCalled);
+        // Still open — an async charge does not close the sheet the way a synchronous record does.
+        Assert.Single(cut.FindComponents<RecordPaymentSheet>());
+        cut.WaitForAssertion(() => Assert.Equal("intent://terminal.mono.bank/payment/start?id=abc", cut.Find(".rps-terminal-link").GetAttribute("href")));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.IconName == "check");
+    }
+
+    // #6424 — the in-flight state's own bounded poll. CheckTerminalChargeStatusAsync is the internal,
+    // directly-invokable tick (InternalsVisibleTo, mirrors PaymentDetail's #6441 CheckLiveStatusAsync).
+    [Fact]
+    public async Task RecordSheet_TerminalPoll_DetectsSettlement_ClosesTheSheet()
+    {
+        var store = new PaymentsOnlyFeedStore([]);
+        var paymentId = Guid.NewGuid();
+        var paymentClient = new FakePaymentClient
+        {
+            HasTerminalRail = true,
+            NextTerminalCharge = new HostTerminalChargeResult(paymentId, "intent://terminal.mono.bank/payment/start?id=abc"),
+        };
+        var cut = RenderFeed(store, paymentClient);
+        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
+        cut.Find("input[name='pay-desc']").Change("Membership, sold at the desk");
+        cut.Find("input[name='pay-amount']").Change("300");
+        cut.FindAll(".rps-opt").Single(o => o.TextContent.Contains("Tap-to-Phone")).Click();
+        SelectClient(cut);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "check").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".rps-terminal-link")));
+        paymentClient.TerminalStatusSequence.Enqueue("Completed");
+        var sheet = cut.FindComponent<RecordPaymentSheet>();
+
+        var stop = await cut.InvokeAsync(() => sheet.Instance.CheckTerminalChargeStatusAsync(paymentId, CancellationToken.None));
+
+        Assert.True(stop);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<RecordPaymentSheet>()));
+    }
+
+    [Fact]
+    public async Task RecordSheet_TerminalPoll_DetectsDecline_ReturnsToTheMethodChooser()
+    {
+        var store = new PaymentsOnlyFeedStore([]);
+        var paymentId = Guid.NewGuid();
+        var paymentClient = new FakePaymentClient
+        {
+            HasTerminalRail = true,
+            NextTerminalCharge = new HostTerminalChargeResult(paymentId, "intent://terminal.mono.bank/payment/start?id=abc"),
+        };
+        var cut = RenderFeed(store, paymentClient);
+        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
+        cut.Find("input[name='pay-desc']").Change("Membership, sold at the desk");
+        cut.Find("input[name='pay-amount']").Change("300");
+        cut.FindAll(".rps-opt").Single(o => o.TextContent.Contains("Tap-to-Phone")).Click();
+        SelectClient(cut);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "check").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".rps-terminal-link")));
+        paymentClient.TerminalStatusSequence.Enqueue("Failed");
+        var sheet = cut.FindComponent<RecordPaymentSheet>();
+
+        var stop = await cut.InvokeAsync(() => sheet.Instance.CheckTerminalChargeStatusAsync(paymentId, CancellationToken.None));
+
+        Assert.True(stop);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".rps-terminal-link")));
+        Assert.Single(cut.FindComponents<RecordPaymentSheet>()); // still open, back to the chooser
+        cut.WaitForAssertion(() => Assert.Contains("declined", cut.Find(".flow-inline-message-error").TextContent));
+    }
+
     private static void SelectClient(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
         // Scoped to .flow-client-picker: FeedPage's OWN toolbar also has a "Search" button
@@ -759,6 +883,28 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     private sealed class FakePaymentClient(Exception? acceptException = null) : IHostPaymentClient
     {
         public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
+
+        // #6424 — the T2P method's own controllable fake surface. StartTerminalChargeException lets a test
+        // simulate a domain refusal the same way `acceptException` already does for AcceptAsync.
+        public bool HasTerminalRail { get; set; }
+        public HostTerminalChargeResult? NextTerminalCharge { get; set; }
+        public Exception? StartTerminalChargeException { get; set; }
+        public long? LastTerminalChargeAmount { get; private set; }
+        public Queue<string?> TerminalStatusSequence { get; } = new();
+
+        public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(HasTerminalRail);
+
+        public Task<HostTerminalChargeResult> StartTerminalChargeAsync(
+            Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+            string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken)
+        {
+            LastTerminalChargeAmount = amountKopecks;
+            if (StartTerminalChargeException is not null) throw StartTerminalChargeException;
+            return Task.FromResult(NextTerminalCharge ?? throw new InvalidOperationException("NextTerminalCharge not set"));
+        }
+
+        public Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => Task.FromResult(TerminalStatusSequence.Count > 0 ? TerminalStatusSequence.Dequeue() : null);
 
         public bool AcceptCalled { get; private set; }
         public Guid? LastAcceptTenantId { get; private set; }

@@ -54,6 +54,21 @@ public interface IWalkInPaymentClient
     Task<WalkInPaymentState> RecordCashAsync(
         Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, CancellationToken cancellationToken);
 
+    // #6424 — the T2P desk charge: starts a monobank Tap-to-Phone attempt against the same order QR/cash
+    // already charge (walk-in or booking, #6397), and returns the deeplink that opens «Термінал by mono» on
+    // the OPERATOR'S OWN phone (never the client's — the opposite handoff from the QR key). Retry-replaces-
+    // stale-attempt (DEC-151 point 5) is entirely server-side in StartMonobankTerminalChargeHandler; this
+    // caller does not track an attempt id of its own.
+    Task<WalkInTerminalCharge> StartTerminalChargeAsync(
+        Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken, string? description = null);
+
+    // #6424 — the terminal charge's own narrow status read, for the phase's bounded poll (mirrors
+    // PaymentDetail's #6441 pattern: a status-only read so a 5s tick never re-runs LoadAsync's booking/order
+    // resolution). The conductor check still runs every tick — the same authorization posture every other
+    // operation in this client holds. Returns null when the tenant/conductor check fails or the payment does
+    // not exist, which the poll treats as "stop" the same as a resolved status.
+    Task<string?> GetTerminalChargeStatusAsync(Guid slotId, Guid paymentId, PlatformActorId actor, CancellationToken cancellationToken);
+
     /// <summary>The roster's view: is the class priced, and what does each walk-in who was asked to pay still owe.</summary>
     Task<WalkInRosterPayments> GetRosterAsync(Guid slotId, IReadOnlyList<Guid> walkInPartIds, PlatformActorId conductor, CancellationToken cancellationToken);
 }
@@ -63,11 +78,17 @@ public enum WalkInPaymentKind { Refused, Free, Covered, Payable, Settled }
 // OutstandingKopecks is what the order still owes; CheckoutOpen means an attempt is pending and «QR для оплати»
 // resumes it rather than minting another (#3637), so the amount is not editable and cash is not taken then — the
 // attempt can still settle. Otherwise the rest can always be taken at the desk, however much was paid (DEC-150).
+// HasTerminalRail (#6424) — a Connected monobank-terminal connection, the same source HasOnlineRail reads,
+// narrowed to one provider (see TerminalChargeSheet's canon for why PrivatBank's own terminal is out of scope).
 public sealed record WalkInPaymentState(
-    WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, string? ErrorCode = null)
+    WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, bool HasTerminalRail = false, string? ErrorCode = null)
 {
     public static WalkInPaymentState Refused(string code) => new(WalkInPaymentKind.Refused, ErrorCode: code);
 }
+
+// #6424 — DeeplinkUrl is null exactly when ErrorCode is set (a refusal); PaymentId is the Start command's own
+// new attempt, for the phase's poll to watch.
+public sealed record WalkInTerminalCharge(Guid? PaymentId, string? DeeplinkUrl, string? ErrorCode = null);
 
 // Qr is null for LiqPay: its handoff is a signed POST, not an address a camera can carry — the link is the payment.
 public sealed record WalkInCheckout(OnlineCheckoutResult? Checkout, QrCodeSvg? Qr, string? ErrorCode = null);
@@ -256,6 +277,67 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         return await StateAsync(sp, tenant, detail, orderRef, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<WalkInTerminalCharge> StartTerminalChargeAsync(
+        Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, long amountKopecks, string baseUrl, CancellationToken cancellationToken, string? description = null)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var context = await LoadAsync(sp, slotId, subject, actor, cancellationToken).ConfigureAwait(false);
+        if (context.Refusal is { } refusal)
+            return new WalkInTerminalCharge(null, null, refusal);
+        var (detail, tenant, orderRef) = (context.Detail!, context.Tenant, context.OrderRef);
+
+        if (!await PaymentRequestedAsync(sp, context, cancellationToken).ConfigureAwait(false))
+            return new WalkInTerminalCharge(null, null, "payment.order_not_found");
+        if (amountKopecks <= 0)
+            return new WalkInTerminalCharge(null, null, "payment.amount_invalid");
+
+        // The payments side refuses each of these too (Order.EnsureChargeable, InitiatePosCharge); asked here
+        // so the step says it before anything is written — the same posture RecordCashAsync already takes.
+        var before = await StateAsync(sp, tenant, detail, orderRef, cancellationToken).ConfigureAwait(false);
+        if (before.Kind is not WalkInPaymentKind.Payable)
+            return new WalkInTerminalCharge(null, null, DomainErrorCodes.Payment.OrderAlreadySettled);
+        if (before.CheckoutOpen)
+            return new WalkInTerminalCharge(null, null, DomainErrorCodes.Payment.CheckoutStillOpen);
+        if (amountKopecks > before.OutstandingKopecks)
+            return new WalkInTerminalCharge(null, null, DomainErrorCodes.Payment.AmountExceedsOutstanding);
+
+        var payer = await PayerAsync(sp, context, cancellationToken).ConfigureAwait(false);
+        var trimmedBase = baseUrl.TrimEnd('/');
+        try
+        {
+            var started = await sp.GetRequiredService<StartMonobankTerminalChargeHandler>().HandleAsync(
+                new StartMonobankTerminalChargeCommand(
+                    tenant, payer, orderRef, amountKopecks, description ?? detail.Title,
+                    $"{trimmedBase}/payments/mono-terminal/callback", $"{trimmedBase}/payments/mono-terminal/return",
+                    await DisplayNameAsync(sp, context, cancellationToken).ConfigureAwait(false)),
+                cancellationToken).ConfigureAwait(false);
+            return new WalkInTerminalCharge(started.PaymentId.Value, started.DeeplinkUrl);
+        }
+        catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _logger.LogInformation("Class terminal charge for {SubjectKind} {SubjectId} on slot {SlotId} refused: {Code}", subject.Kind, subject.Id, slotId, ex.Message);
+            return new WalkInTerminalCharge(null, null, ex.Message);
+        }
+    }
+
+    public async Task<string?> GetTerminalChargeStatusAsync(Guid slotId, Guid paymentId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (detail?.TenantId is not { } tenantGuid
+            || !await _attendance.MayConductAsync(tenantGuid, slotId, actor.Value, cancellationToken).ConfigureAwait(false))
+            return null;
+
+        var payment = await sp.GetRequiredService<IPaymentRepository>()
+            .FindAsync(new PaymentId(paymentId), new TenantId(tenantGuid), cancellationToken).ConfigureAwait(false);
+        return payment?.Status.ToString();
+    }
+
     public async Task<WalkInRosterPayments> GetRosterAsync(
         Guid slotId, IReadOnlyList<Guid> walkInPartIds, PlatformActorId conductor, CancellationToken cancellationToken)
     {
@@ -415,9 +497,10 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var connections = await sp.GetRequiredService<IPaymentProviderConnectionRepository>()
             .GetByOwnerAsync(detail.Owner.ToPayee(), cancellationToken).ConfigureAwait(false);
         var hasOnlineRail = connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider.IsOnline());
+        var hasTerminalRail = connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider == PaymentProvider.MonobankTerminal);
 
         return new WalkInPaymentState(
-            WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout);
+            WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout, hasTerminalRail);
     }
 
     // #6365 — a surrogate walk-in's client IS its subject (SurrogateClientId), found directly rather than
