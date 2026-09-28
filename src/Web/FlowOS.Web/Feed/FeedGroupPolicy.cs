@@ -561,75 +561,79 @@ public static class FeedGroupPolicy
     // takes neither Arrange's fan-out nor its SectionIds. Each facet reads work first and the consumer
     // lenses LAST, because the grid is bottom-anchored and the last row is the one under the thumb.
     //
-    // Only ids present in `ids` are emitted, and an empty row is dropped. An id the facet's rows do not
-    // name is appended to the second-to-last row in input order — never dropped — which is where a cell
-    // still waiting for its fold (#6267/#6270/#6274) stays reachable until the fold removes it. The one
-    // exception is an id the facet OMITS on purpose (GridOmitsFor): it stays a ring cell, not a tile.
+    // #6490 — the business cells are ONE flat, packed flow, not one row per owner-sketch cluster.
+    // Rendering "the studio's day" and "money and goods" as independent rows meant each wrapped WITHIN
+    // itself and never merged onto a shared line, so a cluster shorter than the viewport's column count
+    // (4/6/8, docs/ui/pages/workspace/spec.md → Layout) rendered its own under-filled line even where the
+    // width to keep packing was right there — the reported «не заповнювали всю можливу сітку». The two
+    // owner-sketch clusters are concatenated (GridOrderFor) rather than rendered as separate rows: grouping
+    // survives as an ORDERING key, not a rendering boundary. `.ws-row`'s own `flex-wrap` (unchanged CSS)
+    // then does real column-capacity packing on that one list at whatever tier applies — no server-side
+    // viewport knowledge needed. An id the facet's order does not name is appended to the END of the
+    // business flow, never dropped — where a cell still waiting for its fold (#6267/#6270/#6274) stays
+    // reachable until the fold removes it. The one exception is an id the facet OMITS on purpose
+    // (GridOmitsFor): it stays a ring cell, not a tile. The fixed last row (the consumer lenses) is never
+    // part of this flow and never resequenced — merging it in risks splitting it across two lines depending
+    // on remainder math, which would break "Актуальне is bottom-left for every facet" (*Rows* below).
     //
-    // #6472 — a named id absent for this account (feature-gated, or nothing to show yet) shrinks only
-    // its own row, and the plain per-row filter above has no notion of "shortfall floats to the top": it
-    // can leave a short row ABOVE a full one, closer to the thumb, which reads as a broken grid rather
-    // than a facet with less to show today. The fixed last row (the consumer lenses, *Rows* → "why the
-    // consumer row is last") never moves — its own ids are core navigation, not feature-gated, so it is
-    // always full and always belongs next to the dock. Every row before it is repacked by ascending
-    // length (a stable sort, so two equal-length rows keep the template's order): the shortest row
-    // surfaces topmost, farthest from the thumb, and nothing below it is ever shorter than it is. Items
-    // never move between rows — only the ROWS resequence; each row keeps its own owner-authored,
-    // already most-used-leftmost member order.
+    // #6472's old rule ("a row a missing id shrinks must never sit above a fuller row") is SUPERSEDED,
+    // not preserved: it compensated for independent per-row wrapping, where one row's own line could
+    // render shorter than a DIFFERENT, later row's line. A single greedily-packed flow makes that
+    // impossible by construction — every line is exactly the column count except the trailing one, which
+    // can only ever be equal or shorter, never can an earlier line be shorter than a later one. There is
+    // no longer a "which row goes on top" decision to make, so the ascending-length resequencing step is
+    // gone rather than adapted.
     public static IReadOnlyList<IReadOnlyList<string>> GridRowsFor(
         IReadOnlyList<string> ids, IReadOnlyCollection<string> roles)
     {
-        var template = GridRowsTemplateFor(roles);
+        var order = GridOrderFor(roles);
         var omitted = GridOmitsFor(roles);
         var present = ids.Where(id => !omitted.Contains(id)).ToHashSet();
-        var rows = template.Select(row => row.Where(present.Contains).ToList()).ToList();
 
-        var named = template.SelectMany(row => row).ToHashSet();
-        var unnamed = ids.Where(id => !named.Contains(id) && !omitted.Contains(id)).Distinct().ToList();
-        if (unnamed.Count > 0)
-            rows[Math.Max(0, rows.Count - 2)].AddRange(unnamed);
+        var business = order.Business.Where(present.Contains).ToList();
+        var last = order.Last.Where(present.Contains).ToList();
 
-        var last = rows.Count > 0 ? rows[^1] : null;
-        var business = rows.Count > 1 ? rows[..^1] : [];
-        var repacked = business.OrderBy(row => row.Count).ToList();
-        if (last is not null)
-            repacked.Add(last);
+        var named = order.Business.Concat(order.Last).ToHashSet();
+        business.AddRange(ids.Where(id => !named.Contains(id) && !omitted.Contains(id)).Distinct());
 
-        return [.. repacked.Where(row => row.Count > 0).Select(row => (IReadOnlyList<string>)row)];
+        return [.. new[] { (IReadOnlyList<string>)business, last }.Where(row => row.Count > 0)];
     }
 
-    // Host is the owner's sketch verbatim. «Черга» is gone from the grid entirely — #6268 folds it into
-    // «Бронювання» as a sub-view, not a sibling tile (the same treatment #6269 gave «Заняття»);
-    // «Повідомлення» (#6266) is not in the sketch and the epic keeps it, so it closes the money row, as
-    // «Pro» does for a non-Pro studio.
-    private static readonly string[][] HostGridRows =
-    [
-        [StudioId, PractitionersId, ClientsId, BookingsId],
-        [PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId, ProUpgradeId],
-        [ActualId, FavoritesId, ContentId],
-    ];
+    // One facet's grid order: `Business` is every owner-sketch cluster concatenated (member order within
+    // a cluster, and cluster order, both untouched — only the rendered ROW BOUNDARY between clusters is
+    // gone, #6490); `Last` is the fixed, always-full consumer-lens row that never merges with it.
+    private readonly record struct GridOrder(string[] Business, string[] Last);
+
+    // Host is the owner's sketch verbatim, clusters concatenated: "the studio's day" then "money and
+    // goods". «Черга» is gone from the grid entirely — #6268 folds it into «Бронювання» as a sub-view, not
+    // a sibling tile (the same treatment #6269 gave «Заняття»); «Повідомлення» (#6266) is not in the
+    // sketch and the epic keeps it, so it closes the money cluster, as «Pro» does for a non-Pro studio.
+    private static readonly GridOrder HostGridOrder = new(
+        Business:
+        [
+            StudioId, PractitionersId, ClientsId, BookingsId,
+            PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId, ProUpgradeId,
+        ],
+        Last: [ActualId, FavoritesId, ContentId]);
 
     // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); #6295 folded
     // «Простори» into «Розклад» as its «Вільні» sub-view, and #6296 merged «Запити»/«Оренда залів» into
-    // one «Студії» tile, so neither is a tile of its own here anymore. The rows stay interim until #6298
-    // finalises them after the remaining Teacher Features land.
-    private static readonly string[][] TeacherGridRows =
-    [
-        [ScheduleId, BookingsId, LearningPathsId],
-        [NewStudentsId, StudioRelationsId, PaymentsId],
-        [ActualId, FavoritesId, ContentId],
-    ];
+    // one «Студії» tile, so neither is a tile of its own here anymore. The clusters stay interim until
+    // #6298 finalises them after the remaining Teacher Features land.
+    private static readonly GridOrder TeacherGridOrder = new(
+        Business: [ScheduleId, BookingsId, LearningPathsId, NewStudentsId, StudioRelationsId, PaymentsId],
+        Last: [ActualId, FavoritesId, ContentId]);
 
     // #6351 — one sequence in the owner's order. #6368 took «Обране» out of it (below), so the four
-    // tiles are one line at every width, «Актуальне» next to the dock.
-    private static readonly string[][] StudentGridRows =
-    [
-        [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId],
-    ];
+    // tiles are one line at every width, «Актуальне» next to the dock. No business cluster: Student was
+    // already the one-flat-row shape #6490 generalises to Host/Teacher.
+    private static readonly GridOrder StudentGridOrder = new(
+        Business: [],
+        Last: [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId]);
 
     // Cells a facet's launcher grid leaves out on purpose — they stay ring cells, one swipe from
     // «Актуальне», and GridRowsFor does not append them back as unnamed. #6368 (owner, 2026-09-27): a
-    // Student's «Обране» sat alone on a second line on a phone («одинокая кнопка "избранное" никуда не
+    // Student's «Обране» сат alone on a second line on a phone («одинокая кнопка "избранное" никуда не
     // годится, можно ее просто убрать, у студента не так много фидов»).
     private static readonly HashSet<string> StudentGridOmits = [FavoritesId];
     private static readonly HashSet<string> NoGridOmits = [];
@@ -637,10 +641,10 @@ public static class FeedGroupPolicy
     private static IReadOnlySet<string> GridOmitsFor(IReadOnlyCollection<string> roles) =>
         roles.Contains(FlowOSRoles.Host) || roles.Contains(FlowOSRoles.Teacher) ? NoGridOmits : StudentGridOmits;
 
-    private static string[][] GridRowsTemplateFor(IReadOnlyCollection<string> roles) =>
-        roles.Contains(FlowOSRoles.Host) ? HostGridRows
-        : roles.Contains(FlowOSRoles.Teacher) ? TeacherGridRows
-        : StudentGridRows;
+    private static GridOrder GridOrderFor(IReadOnlyCollection<string> roles) =>
+        roles.Contains(FlowOSRoles.Host) ? HostGridOrder
+        : roles.Contains(FlowOSRoles.Teacher) ? TeacherGridOrder
+        : StudentGridOrder;
 
     private static string[] RankOrderFor(IReadOnlyCollection<string> roles) =>
         roles.Contains(FlowOSRoles.Host) ? HostRankOrder

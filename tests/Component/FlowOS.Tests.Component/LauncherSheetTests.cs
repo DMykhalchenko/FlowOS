@@ -111,9 +111,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
     }
 
-    // #6264 — the owner's sketch: explicit rows read top-down, the consumer lenses last (next to the dock),
-    // and no section header or hairline for any facet. Read from the rendered DOM, not from
-    // FeedGroupPolicy.GridRowsFor alone — a page that ignored the policy would pass a policy test.
+    // #6490 — the business cells are one flat, packed row, not one row per owner-sketch cluster: rendering
+    // "the studio's day" and "money and goods" as independent rows meant each wrapped WITHIN itself and
+    // never merged onto a shared line, wasting width whenever a cluster was shorter than the viewport's
+    // column count. The two owner-sketch clusters now concatenate into one row; the fixed last row (the
+    // consumer lenses) is unchanged. Read from the rendered DOM, not from FeedGroupPolicy.GridRowsFor
+    // alone — a page that ignored the policy would pass a policy test.
     [Fact]
     public void Host_Rows_FollowTheOwnersSketch()
     {
@@ -122,22 +125,20 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         var rows = RowIds(Render(parameters));
 
-        Assert.Equal(3, rows.Count);
+        Assert.Equal(2, rows.Count);
         Assert.Equal(
             [FeedGroupPolicy.StudioId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ClientsId,
-             FeedGroupPolicy.BookingsId],
-            rows[0]);
-        Assert.Equal(
-            [FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.ProductsId,
+             FeedGroupPolicy.BookingsId,
+             FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.ProductsId,
              FeedGroupPolicy.OrdersId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.ProUpgradeId],
-            rows[1][..7]);
-        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[2]);
+            rows[0][..11]);
+        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[1]);
     }
 
-    // A cell the rows do not name (one still waiting for its fold) is appended to the second-to-last row,
-    // never dropped — so every resolved cell stays one tap away until its fold lands.
+    // A cell the row order does not name (one still waiting for its fold) is appended to the END of the
+    // business row, never dropped — so every resolved cell stays one tap away until its fold lands.
     [Fact]
-    public void Host_UnnamedCells_StayReachable_InTheSecondToLastRow()
+    public void Host_UnnamedCells_StayReachable_InTheBusinessRow()
     {
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
@@ -149,7 +150,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // 17 → 16. «Навч. шляхи» is still an unnamed Host cell until #6270 moves it to Teacher only.
         Assert.Equal(16, rows.Sum(r => r.Length));
         Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
-        Assert.Contains(FeedGroupPolicy.LearningPathsId, rows[1]);
+        Assert.Contains(FeedGroupPolicy.LearningPathsId, rows[0]);
+        // Unnamed cells trail the named business cluster — never the fixed last row.
+        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, rows[^1]);
     }
 
     [Fact]
@@ -160,6 +163,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         var rows = RowIds(Render(parameters));
 
+        Assert.Equal(2, rows.Count);
         Assert.Equal(FeedGroupPolicy.ScheduleId, rows[0][0]);
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
@@ -167,13 +171,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6295 folded «Простори» into «Розклад» as a sub-view: 12 → 11.
         // #6296 merged «Запити»/«Оренда залів» into one «Студії» tile: 11 → 10.
         Assert.Equal(10, rows.Sum(r => r.Length));
-        // «Досягнення» is named by no Teacher row, so GridRowsFor appends it here, never drops it (#6274).
+        // Both owner-sketch clusters concatenate into one row, in the owner's own order.
         Assert.Equal(
-            [FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId,
-             FeedGroupPolicy.AchievementsId],
-            rows[1]);
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
+             FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId],
+            rows[0][..6]);
+        // «Досягнення» is named by no Teacher cluster, so GridRowsFor appends it at the end, never drops it
+        // (#6274).
+        Assert.Contains(FeedGroupPolicy.AchievementsId, rows[0]);
     }
-
     [Fact]
     public void Student_Tiles_AreOneSequence_InTheOwnersOrder()
     {

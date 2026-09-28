@@ -63,14 +63,13 @@ public sealed class FeedGroupPolicyTests
         Assert.Contains(FeedGroupPolicy.FavoritesId, rows.SelectMany(r => r));
     }
 
-    // #6472 — owner report: a facet with a feature-gated or not-yet-present named id shows a short row
-    // above still-full ones. Here Teacher's second template row (NewStudentsId/StudioRelationsId/
-    // PaymentsId) loses two of its three ids while the first row (Schedule/Bookings/LearningPaths) stays
-    // full — without the repack the short row would render BELOW the full one, a fuller row above a
-    // thinner one nearer the thumb. The fix floats the shortest business row to the top; row identity
-    // (which ids belong to which row) never changes, only the row SEQUENCE does.
+    // #6490 — owner report: a template row hard-capped at 3-4 ids rendered as its own line regardless of
+    // how many columns the current tier actually offered, wasting width whenever a cluster was shorter
+    // than the tier's column count. The business portion is now ONE flat, packed flow instead of one row
+    // per owner-sketch cluster, so #6472's old ascending-length resequencing (below) no longer applies —
+    // there is only one business row to place ids into, never several to reorder.
     [Fact]
-    public void GridRowsFor_Teacher_FloatsAShortRow_AboveAFullerRow_NeverBelowIt()
+    public void GridRowsFor_Teacher_PacksAllBusinessClusters_IntoOneFlatRow_RankOrderPreserved()
     {
         string[] roles = [FlowOSRoles.Teacher];
         string[] ids =
@@ -82,13 +81,45 @@ public sealed class FeedGroupPolicyTests
 
         var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
 
-        Assert.Equal(3, rows.Count);
-        Assert.Equal([FeedGroupPolicy.PaymentsId], rows[0]);
+        Assert.Equal(2, rows.Count);
+        // Both owner-sketch clusters concatenate into one row, in the owner's own order — «Оплати» (the
+        // second cluster's own member) trails «Розклад»/«Бронювання»/«Шляхи» (the first cluster), it does
+        // not float above them the way #6472's old resequencing would have placed a shorter cluster.
         Assert.Equal(
-            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId],
-            rows[1]);
-        // The fixed last row (the consumer lenses) never moves and is never part of the repack.
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            rows[0]);
+        // The fixed last row (the consumer lenses) never moves and is never part of the business flow.
         Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
+    }
+
+    // DoD (#6490): an account missing some named business ids (feature-gated, or nothing to show yet)
+    // packs into a SHORTER business row than a fully-populated account — never a separate extra row, and
+    // never the same length regardless of how much is actually present.
+    [Fact]
+    public void GridRowsFor_Teacher_FewerPresentIds_PacksIntoAShorterRow_NotAnExtraRow()
+    {
+        string[] roles = [FlowOSRoles.Teacher];
+        string[] full =
+        [
+            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
+            FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId,
+            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
+        ];
+        // Two business ids feature-gated/absent for this account — everything else present.
+        string[] partial = [.. full.Where(id => id != FeedGroupPolicy.NewStudentsId && id != FeedGroupPolicy.StudioRelationsId)];
+
+        var fullRows = FeedGroupPolicy.GridRowsFor(full, roles);
+        var partialRows = FeedGroupPolicy.GridRowsFor(partial, roles);
+
+        Assert.Equal(2, fullRows.Count);
+        Assert.Equal(2, partialRows.Count);
+        Assert.True(partialRows[0].Count < fullRows[0].Count);
+        // Rank order is respected across what remains — the two absent ids simply drop out, nothing else
+        // in the flow moves or gets reordered.
+        Assert.Equal(
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            partialRows[0]);
+        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], partialRows[^1]);
     }
 
     [Fact]

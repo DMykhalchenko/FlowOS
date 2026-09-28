@@ -272,10 +272,29 @@ with no tenant (`docs/ui/pages/me/feed/spec.md` → «Бронювання»).
 **Why the consumer row is last.** The block stays bottom-anchored (*Layout*), so the LAST row sits
 next to the dock, under the thumb — «Актуальне» is bottom-left for every facet.
 
-**A row wraps inside itself.** A row longer than the column count (4 on a phone) wraps onto its own
-second line before the next row starts; rows never merge. The row gap between rows and between a
-row's own wrapped lines is the same 44px, so nothing marks a row boundary except that a new row
-starts at the left edge — deliberately, per «без груп».
+**The business cells are one flat, packed flow — not one `.ws-row` per semantic cluster (#6490).**
+Rendering "the studio's day" and "money and goods" as two independent `.ws-row` containers meant each
+wrapped *within itself* and never merged onto a shared line, so a cluster shorter than the column count
+(3 on Host's first cluster, 3 on each of Teacher's two) rendered its own under-filled line even at 6 or 8
+columns where the width to continue packing was sitting right there — the literal "не заповнювали всю
+можливу сітку" the owner reported (Slack, 2026-09-28). `FeedGroupPolicy.GridRowsFor` now emits exactly
+**two** flows: `Business` — every cluster concatenated, in the owner's own top-to-bottom sequence, each
+cluster's own left-to-right member order untouched — and `Last`, the fixed consumer row, unchanged. Both
+are still rendered as `.ws-row`, so the wrap mechanism (`--ws-cols`-bound `.ws-grid` width, `.ws-row`'s
+own `flex-wrap: wrap`) is unchanged CSS, applied to one business container instead of several. The gap
+between the business flow's own wrapped lines, and between it and the fixed row, is the same 44px as
+before — nothing marks a boundary except a fresh left edge, deliberately, per «без груп».
+
+**Grouping survives as an ORDERING key, not a rendering boundary.** The two clusters are concatenated
+rather than merged into a rank-order flow: this preserves the owner's own "work first, then money and
+goods" sequencing exactly as before, it is only no longer guaranteed to start a fresh visual line —
+column capacity decides line breaks now, not cluster membership. (See *Business portion is
+column-packed, not row-templated (#6490)* below.)
+
+**Superseded by #6490 below.** The resequencing this paragraph describes existed to compensate for
+independent per-cluster wrapping; once the business portion is one flat packed flow (#6490), the
+pathology it fixes — a shorter row rendering above a fuller one — is structurally impossible, and the
+algorithm below is deleted rather than adapted. Kept as the record of the defect it answered.
 
 **A row a missing named id shrinks never sits above a fuller row that isn't the fixed last row**
 (#6472 — owner report, Telegram: a facet with a feature-gated or not-yet-present cell showed a short
@@ -296,8 +315,62 @@ appended to the end of the second-to-last row, never dropped, so an unfolded cel
 sub-views of «Розклад». «Черга» likewise: #6268 made it the «Черга» sub-view of «Бронювання», reached from
 that tile — the grid carries no waitlist tile at all now, on Host or Teacher.
 
-Source of truth: `FeedGroupPolicy.GridRowsFor(ids, roles)`; pinned by `WorkspacePageTests` from the
-rendered DOM (not from the policy alone — a page that ignored the policy would pass a policy test).
+Source of truth: `FeedGroupPolicy.GridRowsFor(ids, roles)`; pinned by `LauncherSheetTests` from the
+rendered DOM (not from the policy alone — a page that ignored the policy would pass a policy test;
+`WorkspacePageTests` was this suite's name before #6368 retired the page in favour of the sheet).
+
+### Business portion is column-packed, not row-templated (#6490)
+
+**Owner report, Slack, 2026-09-28:** «у учителя на телефоне кнопки не заполняли всю возможную
+сетку, из-за этого было 3 ряда, хотя спокойно помещалось 2 … для веба думаю хосту і вчителю
+робимо кнопки в два ряди.» A template row hard-capped at 3-4 ids rendered as its own `.ws-row`
+regardless of how many columns the current tier actually offered (4/6/8, *Layout* below), wasting
+width whenever a template row was shorter than the tier's column count — on a phone whenever an id
+shrank a row (#6472's case) or simply because a cluster was authored shorter than 4, and on 6/8-column
+desktop tiers for every fully-populated cluster, since none of the owner's sketch clusters happen to be
+a multiple of 6 or 8.
+
+**The fix reuses the existing width mechanism, adds none.** `.ws-grid`'s width is already bound to
+`--ws-cols` (4/6/8 by the same media queries as before) and `.ws-row` already wraps inside that width
+— the bug was never a missing CSS capability, it was that the business ids were split across several
+independent `.ws-row` containers that could not merge onto a shared line. `FeedGroupPolicy.GridRowsFor`
+now concatenates every business cluster into one ordered list and renders it as a single `.ws-row`;
+the fixed last row (consumer lenses) keeps its own, separate `.ws-row`, untouched — merging it into the
+business flow risks splitting it across two lines depending on remainder math, which would break "Актуальне
+is bottom-left for every facet" below. No JS, no viewport interop: Blazor Server has no live knowledge
+of the browser's width and needs none here — CSS media queries already decide the column count, and a
+flat `flex-wrap` line is real column-capacity packing at whichever count applies.
+
+**Ruling (no live owner reachable — reasoned from the owner's own words above and the existing
+§0/#6189 divider-label precedent, flagged here as this task's own call): semantic grouping is preserved
+as an ORDERING convention, dropped as a RENDERING rule.** The owner's own words name grid *fullness*
+as the goal, in the same sentence as the two-row phone ask — a row *count*, not a cluster *boundary*.
+Nothing in the report asks that "the studio's day" and "money and goods" stay visually separated, and
+#6264 never claimed that either; it asked only that the ring's scrambled fan-out be replaced by an
+explicit, owner-authored order. That order is exactly what survives: the clusters are concatenated in
+the owner's own top-to-bottom sequence, each cluster's own left-to-right member order intact. What is
+dropped is only the accidental consequence of the previous implementation — that a cluster started a
+fresh DOM row — which was never itself a requirement.
+
+**Ruling: #6472's shortest-row-topmost rule is SUPERSEDED, not simplified.** That rule compensated for
+a structural defect: independent per-row wrapping let one row's own line render shorter than a
+**different**, later row's line. A single greedy-packed flow makes this impossible by construction —
+every line is exactly the column count except the trailing one, which can only ever be equal or
+shorter, never can an earlier line be shorter than a later one. There is no "which row goes on top"
+decision left to make, because there is only one business flow to pack. This is a stronger guarantee
+than #6472 asked for, and costs less code: the ascending-length resequencing step is deleted, not
+rewritten. One consequence is stated rather than hidden: the trailing (possibly partial) line now sits
+CLOSEST to the thumb, next to the fixed row — not farthest, as #6472's placement did. This is not
+treated as a regression: the fixed row itself has always rendered as a partial line (3 ids) immediately
+next to the thumb at every column tier, with no report that this reads as broken — the same placement
+the business flow's own trailing line now takes. `flex-wrap: wrap-reverse`, scoped to only the business
+`.ws-row`, would flip the trailing partial line to the far (top) edge instead, matching #6472's original
+intent exactly, and the reason #6264 retired `wrap-reverse` for the whole grid (the ring's scrambled
+fan-out order) does not transfer to a business flow whose order is already fixed independently of the
+ring — but it is recorded here as a viable alternative, not the recommendation, since the placement it
+would change from has a working precedent already on this same page.
+
+Source of truth: `FeedGroupPolicy.GridRowsFor` (§ ids concatenated per `GridOrderFor`, not resequenced).
 
 ## Grouping and count badges (#6138)
 
@@ -480,11 +553,11 @@ Feed tiles are drawn from `FeedGroupPolicy`'s per-role rank order
 (`src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs`) — same source of truth the ring itself resolves from,
 so the grid is a second projection of the same destination set, not a competing one.
 
-| Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Rows @ 4/row |
+| Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Lines (packed, #6490) |
 |---|---|---|---|---|
-| Student | Актуальне · Досліджуй · Навчання (`StudentRankOrder` less «Обране», which stays a ring cell only, #6368) | **Дисципліни** (`/me/settings?active=disciplines`) | 4 | 1 row (#6368; was 5, wrapping 4 + 1, #6351) |
-| Teacher | `TeacherRankOrder` (10 as of #6296 — includes «Учні»/`NewStudentsId`, restored by #4953; «Простори» left the tile set entirely by #6295 (folded into «Розклад» as a sub-view, 12 → 11); «Запити»/`CollaborationRequestsId` and «Оренда залів»/`LeasedHallsId` merged into one «Студії»/`StudioRelationsId` entry by #6296 (11 → 10); «Досягнення» is Pro-gated, so a non-Pro studio owner sees 9) | — | 10 | 3 |
-| Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | 5 |
+| Student | Актуальне · Досліджуй · Навчання (`StudentRankOrder` less «Обране», which stays a ring cell only, #6368) | **Дисципліни** (`/me/settings?active=disciplines`) | 4 | 1 line at every width (unaffected by #6490 — already one flat row, #6368) |
+| Teacher | `TeacherRankOrder` (10 as of #6296 — includes «Учні»/`NewStudentsId`, restored by #4953; «Простори» left the tile set entirely by #6295 (folded into «Розклад» as a sub-view, 12 → 11); «Запити»/`CollaborationRequestsId` and «Оренда залів»/`LeasedHallsId` merged into one «Студії»/`StudioRelationsId` entry by #6296 (11 → 10); «Досягнення» is Pro-gated, so a non-Pro studio owner sees 9) | — | 10 | `ceil(business/cols) + 1` — 2 + 1 = 3 lines at 4 cols, fewer at 6/8 (business = 6/7 ids depending on Pro; verify live rather than trusting this arithmetic, #6490) |
+| Host | `HostRankOrder` (19 as of #6136, Pro-gated cells drop for non-Pro tenants same as the ring, #4325) | — | 19 | `ceil(business/cols) + 1` — verify live: a static read of `HostRankOrder`/`FeedGroupPolicy.Resolve` during #6490's own analysis counted 16, not 19 (this table has already drifted twice before, see #6136's note above), so neither number should be trusted without re-running `FeedGroupOrderTests`/`LauncherSheetTests` |
 
 **#6136 — Дослиджуй/Навчання are removed from the Teacher and Host tile sets, owner ruling
 2026-09-24.** Both cells were unconditionally present on every practitioner facet because
@@ -649,7 +722,7 @@ computed; where a figure appears it is a rendered measurement at the stated view
   fixed track the declared numbers are the ones you see.
 - **Columns: 4 (<600px) · 6 (<1024px) · 8 (≥1024px), capped at 8.** Grid width is therefore
   `n·74 + (n−1)·8` → 320 / 476 / 648px, and past the cap the grid simply stops widening and keeps its
-  side fields. Host's 19 tiles land in 3 rows on a wide screen instead of 5. This resolves the
+  side fields. Since #6490, the business portion packs to full column capacity at every tier, so a wide screen's line count for any facet is whatever `ceil(business/cols) + 1` comes to at that tier — verify live rather than citing a fixed number here, since it moves every time a cell is added, removed, or Pro-gated (the Content table above has already drifted from the live count at least twice). This resolves the
   "widening the grid on desktop is open follow-up" question the previous revision left open, and it
   does mean the desktop no longer holds the 4-per-row phone rhythm the original reference named —
   a deliberate trade, not an oversight.
@@ -708,6 +781,13 @@ yet designed. There is no upcoming widget in the sheet (#6368).
 
 ## Discrepancies / backlog
 
+- **Business portion column-packed, per-cluster row-splitting retired (#6490, owner report
+  2026-09-28).** See *Business portion is column-packed, not row-templated* above. Corrects the
+  "не заповнювали всю можливу сітку" complaint: a template cluster shorter than the tier's column
+  count no longer renders its own under-filled `.ws-row` — every business cluster concatenates into
+  one flat, greedily-packed flow. Supersedes #6472's ascending-length resequencing (the pathology it
+  fixed is now structurally impossible) and reframes semantic grouping as an ordering key rather than
+  a rendering boundary, per this task's own ruling (no live owner reachable).
 - **Page → sheet, route removed (#6368, owner ruling 2026-09-26).** The dock's «Робочий простір» key
   became «Меню», which raises this grid as a sheet over any nav-mode page. `/me/workspace`,
   `WorkspacePage.razor` and `FacetRoutes.Workspace` are gone, and the home landing is «Актуальне»
