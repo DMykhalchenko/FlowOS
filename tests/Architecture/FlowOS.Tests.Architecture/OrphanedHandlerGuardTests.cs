@@ -152,13 +152,11 @@ public sealed class OrphanedHandlerGuardTests
         // than wired (ExternalAccount.Disconnect's doc comment records why).
         // #3741 removed both: the storefront purchase page (/s/{Slug}/buy/{PlanId}) is the caller they were
         // waiting for, and it registers them in the same commit it consumes them (#3096 rule).
-        // #6407 removed InitiatePosChargeHandler: StartMonobankTerminalChargeHandler calls it now. That caller is
-        // itself orphaned (below), so the chain as a whole still waits on the desk charge UI.
         // #6408 removed MarkPosChargeCompletedHandler/MarkPosChargeFailedHandler: ConfirmTerminalChargeHandler calls
         // both, and the monobank T2P callback endpoint resolves it.
-        // #6407 — the monobank Tap-to-Phone start; same caller-to-come as the three above (the desk charge UI
-        // needs its docs/ui canon first), registered together with it (#3096 rule).
-        ["StartMonobankTerminalChargeHandler"] = "#6359 — the in-person terminal charge UI is its intended caller",
+        // #6424 removed both InitiatePosChargeHandler and StartMonobankTerminalChargeHandler: the desk charge UI
+        // (EventDetail's phase 3, RecordPaymentSheet's «Термінал» method) is their caller now, registered together
+        // with it in the same commit (#3096 rule).
 
         // TRC-ICAL-FEED-001 (#4398) — the public iCal feed epic is four vertical Tasks: Scheduling flag +
         // query (#4403), token issuance (#4404), the Web .ics endpoint (#4405, shipped —
