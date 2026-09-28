@@ -1336,9 +1336,6 @@
   <data name="Checkout.Client" xml:space="preserve">
     <value>Клієнт</value>
   </data>
-  <data name="Checkout.OrderNumber" xml:space="preserve">
-    <value>Номер замовлення</value>
-  </data>
   <data name="Checkout.AmountUah" xml:space="preserve">
     <value>Сума, грн</value>
   </data>
@@ -1368,6 +1365,12 @@
   </data>
   <data name="Checkout.Pay" xml:space="preserve">
     <value>Оплатити</value>
+  </data>
+  <data name="Checkout.ShowToClient" xml:space="preserve">
+    <value>Показати клієнту</value>
+  </data>
+  <data name="Checkout.PresentationCaption" xml:space="preserve">
+    <value>Скануйте камерою телефону, щоб оплатити</value>
   </data>
   <data name="Checkout.Data" xml:space="preserve">
     <value>Дані</value>
@@ -3336,6 +3339,12 @@
   </data>
   <data name="Payments.AwaitingOnlineQrCaption" xml:space="preserve">
     <value>Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</value>
+  </data>
+  <data name="Payments.AcceptManually" xml:space="preserve">
+    <value>Прийняти вручну</value>
+  </data>
+  <data name="Payments.AcceptManuallyWarning" xml:space="preserve">
+    <value>Клієнт усе ще може оплатити цю сторінку онлайн. Приймайте вручну, лише якщо ви точно отримали оплату іншим способом — інакше платіж може зарахуватися двічі.</value>
   </data>
   <data name="Payments.Settle" xml:space="preserve">
     <value>Повернути</value>

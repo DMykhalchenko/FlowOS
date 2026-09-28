@@ -159,6 +159,42 @@
         {
             <FlowQrCode Code="_monobankQr" AriaLabel="@AdminLocalizer["Checkout.QrAria"]" Caption="@AdminLocalizer["Payments.AwaitingOnlineQrCaption"]" />
         }
+        @* #6442, owner ruling — a secondary escape for the case #6436 left with none: a client who
+           abandoned the online page and paid cash/POS at the desk instead. Behind a disclosure so it never
+           competes with the waiting line as a second primary path, and restricted to cash/POS — offering
+           «онлайн» here would be the very channel this escape exists to route around. No provider-invoice
+           cancel/void call: monobank's only cancel endpoint reverses a SETTLED invoice (a refund), not an
+           unpaid one, and LiqPay's checkout has no void call in this codebase either — building one is a
+           separate piece of work (see spec's Discrepancies/backlog). The warning is the mitigation. *@
+        <button type="button" class="pd-disclose" aria-expanded="@(_manualAcceptOpen ? "true" : "false")"
+                aria-controls="pd-manual-accept" @onclick="ToggleManualAccept">
+            <span class="pd-disclose-lbl">@AdminLocalizer["Payments.AcceptManually"]</span>
+            <FlowIcon Name="@(_manualAcceptOpen ? "chevron-up" : "chevron-down")" Size="12" Decorative="true" />
+        </button>
+        @if (_manualAcceptOpen)
+        {
+            <div id="pd-manual-accept" class="pd-manual">
+                <p class="flow-inline-message flow-inline-message-warning pd-manual-warning">
+                    <FlowIcon Name="warning-triangle" Size="16" Decorative="true" />
+                    <span>@AdminLocalizer["Payments.AcceptManuallyWarning"]</span>
+                </p>
+                <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
+                    @foreach (var (id, label, sub) in ManualAcceptMethods)
+                    {
+                        var methodId = id;
+                        <button type="button" class="pd-opt @(_method == methodId ? "pd-opt--on" : "")"
+                                role="radio" aria-checked="@(_method == methodId)"
+                                @onclick="@(() => SelectMethod(methodId))">
+                            <span class="pd-opt-body">
+                                <span class="pd-opt-label">@label</span>
+                                <span class="pd-opt-sub">@sub</span>
+                            </span>
+                            <span class="pd-opt-rd" aria-hidden="true"></span>
+                        </button>
+                    }
+                </div>
+            </div>
+        }
     }
     else if (IsPending)
     {
@@ -238,6 +274,10 @@
     private string? _notice;
     private bool _awaitingVerification;
 
+    // #6442 — the secondary manual-accept escape on a pending-online row, collapsed by default so it never
+    // competes with the waiting line as a second primary path.
+    private bool _manualAcceptOpen;
+
     private Guid _loadedPaymentId;
 
     // #6142 — the sheet's OWN fetch, resolved independently of the feed row (PaymentFeedItem's own
@@ -270,6 +310,14 @@
         ("online", AdminLocalizer["Payments.MethodOnline"], AdminLocalizer["Payments.MethodOnlineSub"]),
     ];
 
+    // #6442 — the manual escape's own method choice excludes «онлайн» on purpose: the row is already on an
+    // online rail and still payable there, which is exactly the channel this escape routes around.
+    private (string Id, string Label, string Sub)[] ManualAcceptMethods =>
+    [
+        ("cash", AdminLocalizer["Payments.MethodCash"], AdminLocalizer["Payments.MethodCashSub"]),
+        ("pos",  AdminLocalizer["Payments.MethodPos"],  AdminLocalizer["Payments.MethodPosSub"]),
+    ];
+
     protected override async Task OnParametersSetAsync()
     {
         // Same "reuse one instance, only reset on a real selection change" guard as EventDetail — the
@@ -282,6 +330,7 @@
         _notice = null;
         _busy = false;
         _awaitingVerification = false;
+        _manualAcceptOpen = false;
         RefreshDock();
 
         // #6142 — the ONE exception this component now has to the detail-sheet family law "no
@@ -336,6 +385,13 @@
             keys.Add(new DockKey(AdminLocalizer["Payments.Confirm"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary,
                 Enabled: _method is not null && !_busy));
         }
+        else if (IsPendingOnline && _manualAcceptOpen)
+        {
+            // #6442 — the same accept call as the ordinary manual path, gated the same way (disabled until
+            // a method is chosen). Nothing about AcceptAsync/AcceptPaymentHandler changes for this case.
+            keys.Add(new DockKey(AdminLocalizer["Payments.Confirm"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary,
+                Enabled: _method is not null && !_busy));
+        }
         else if (IsRefundOwed)
         {
             // #3444 — the only settled state with a next move: the obligation still needs a human to
@@ -354,6 +410,19 @@
     {
         _method = methodId;
         _notice = null;
+        RefreshDock();
+    }
+
+    // #6442 — collapsing the disclosure clears any method already chosen inside it, the same way switching
+    // away from a chosen method would: there is no accept key left to act on a stale choice.
+    private void ToggleManualAccept()
+    {
+        _manualAcceptOpen = !_manualAcceptOpen;
+        if (!_manualAcceptOpen)
+        {
+            _method = null;
+            _notice = null;
+        }
         RefreshDock();
     }
 

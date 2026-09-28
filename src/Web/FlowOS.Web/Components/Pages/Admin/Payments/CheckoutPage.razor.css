@@ -18,3 +18,26 @@
     font-weight: 600;
     color: var(--sumi);
 }
+
+/* #6455 — the trigger sits right beside the QR plate it enlarges (proximity, component-canon §4c). */
+.co-show-client-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-top: 4px;
+    font: 13px var(--sans);
+    color: var(--sumi-2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 0;
+}
+
+/* #6455 — inside FlowPresentationOverlay: the checkout amount above the enlarged QR plate, so the payer
+   sees what they are confirming before scanning. */
+.co-presentation-amount {
+    font-family: var(--serif);
+    font-size: var(--text-xl, 22px);
+    color: var(--sumi);
+}
