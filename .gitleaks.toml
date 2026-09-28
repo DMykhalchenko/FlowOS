@@ -56,4 +56,9 @@ regexes = [
   '''^\*{3,}$''',
   '''^<[^>\n]{0,60}>$''',
   '''(?i)^flowos_dev$''',
+  # #6466 — fake Slack bot/app token SHAPES in flowos-edit-guard.test.py, exercising the edit
+  # guard's own Slack-token regex. Real enough in shape to trip gitleaks' generic-api-key and
+  # slack-app-token rules, never real credentials; matched by exact fixture value, not by pattern.
+  '''^xoxb-1234567890-abcdefGHIJKL$''', # flowos-guard:allow
+  '''^xapp-1-A0C4ABCDEFG-1234567890-abcdef$''', # flowos-guard:allow
 ]

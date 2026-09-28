@@ -399,12 +399,17 @@ stop, and it has already happened once (#1179 closed on the same cleanup; #4178 
 back). The Telegram chat ids this table carried until flowos-ops#2115 are retired with the team chat
 (ADR-0002); they are still in git history, which is #4183's scope.
 
-A `PreToolUse` edit guard blocks the two shapes at author-time — a public IPv4 literal, and a
-`chat_id="<number>"` — in any tracked non-binary file, not only `.md` (`CLAUDE.md` → *Guardrail
-Hooks*). It was `.md`-only until #4870, which is exactly how the values came back into HEAD once
-already: a `.claude/hooks/*.test.py` fixture was invisible to the old path filter. Redacting these
-files does **not** redact **git history**, which still carries every value; that is #4183's
-scope, deliberately not this section's (see DEC-090/DEC-103, `docs/domain/decision-log.md`).
+A `PreToolUse` edit guard blocks four shapes at author-time — a public IPv4 literal, a
+`chat_id="<number>"`, a Slack team/channel/user id (`T`/`C`/`U` + 9-10 alphanumeric chars, and
+only when the run carries a digit — an all-caps English word matches the bare shape too often
+to gate on alone, measured at 215 matches with zero digits among them, #6466), and a Slack
+bot/app token (`xoxb-`/`xapp-`/`xoxp-`) — in any tracked non-binary file, not only `.md`
+(`CLAUDE.md` → *Guardrail Hooks*). It was `.md`-only until #4870, which is exactly how the values
+came back into HEAD once already: a `.claude/hooks/*.test.py` fixture was invisible to the old
+path filter. The Slack shapes were added in #6466, after the chat cut over from Telegram
+(ADR-0002) left the guard's Telegram-only chat-id rule blind to their replacement. Redacting
+these files does **not** redact **git history**, which still carries every value; that is
+#4183's scope, deliberately not this section's (see DEC-090/DEC-103, `docs/domain/decision-log.md`).
 
 ## Team chat (Slack)
 
