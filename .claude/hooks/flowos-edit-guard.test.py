@@ -219,6 +219,64 @@ CASES = [
         True,
     ),
     ("normal cs edit", "src/App/Svc.cs", "public int X => 1;", False),
+    # --- #6466: Slack team/channel/user ids and bot/app tokens, after the ADR-0002 cutover --
+    (
+        "slack team id",
+        "AGENTS.md",
+        "the workspace's team id is `T0C4SBJH8JE`",  # flowos-guard:allow
+        True,
+    ),
+    (
+        "slack channel id",
+        ".claude/agents/flowos-pr-author.md",
+        'Slack__TopicChannels__work = "C0C4W6X7UDA"',  # flowos-guard:allow
+        True,
+    ),
+    (
+        "slack user id",
+        "AGENTS.md",
+        "the owner's member id is `U0C4QGRAVKQ`",  # flowos-guard:allow
+        True,
+    ),
+    (
+        "slack channel id in a .cs file",
+        "src/App/Notify.cs",
+        'var channel = "C0C4W6X7UDA";',  # flowos-guard:allow
+        True,
+    ),
+    (
+        "slack bot token",
+        "docs/runbooks/slack-setup.md",
+        "export SLACK_BOT_TOKEN=xoxb-1234567890-abcdefGHIJKL",  # flowos-guard:allow
+        True,
+    ),
+    (
+        "slack app token",
+        "docs/runbooks/slack-setup.md",
+        "the app-level token is xapp-1-A0C4ABCDEFG-1234567890-abcdef",  # flowos-guard:allow
+        True,
+    ),
+    # fp: the calibration case — 215 matches for the bare [TCU]+9-10-alnum shape across every
+    # tracked non-binary file, and every single one was an ordinary all-caps English word with
+    # no digit in it. A digit-free match must NOT block, or this rule is unusable in practice.
+    (
+        "fp: all-caps english word matching the bare shape",
+        "AGENTS.md",
+        "a merged PR turned `CONFLICTING` for reasons absent from its own diff",
+        False,
+    ),
+    (
+        "fp: another all-caps english word matching the bare shape",
+        ".github/CODEOWNERS",
+        "# CODEOWNERS",
+        False,
+    ),
+    (
+        "fp: the config-key NAME, not a value",
+        "AGENTS.md",
+        "`Slack__TeamId`, `Slack__TopicChannels__<topic>` ... never a literal in a tracked file",
+        False,
+    ),
 ]
 
 

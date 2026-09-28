@@ -36,9 +36,11 @@ key (AGENTS.md), e.g. `throw new InvalidOperationException("booking.class_is_ful
 Exception/ArgumentException from domain logic."""
 
 IDENT = """🚫 An internal operational identifier must not be written into a tracked file — this
-repository ships verbatim on the open-core release (AGENTS.md → Internal identifiers, #4178).
-Refer to it by env-var NAME ($FLOWOS_STAGING_HOST / $FLOWOS_TEAM_CHAT_ID / $FLOWOS_OWNER_CHAT_ID)
-and keep the value in ~/.flowos/local.env, which a --channels session reads at runtime.
+repository ships verbatim on the open-core release (AGENTS.md → Internal identifiers, #4178/#6466).
+Refer to it by its config-key NAME, never the value: $FLOWOS_STAGING_HOST for the staging host, or
+Slack__TeamId / Slack__TopicChannels__<topic> / Slack__GeneralChannel / Slack__People__<n>__UserId
+for the team chat — `flowos msg send` resolves the channel from the daemon and `ssh flowos` resolves
+its own host from your SSH config, so neither ever needs the literal value written down.
 A private/loopback address (10./172.16-31./192.168./127.) is fine and does not trip this."""
 
 SKIP = """🚫 A skipped test needs a tracking issue (AGENTS.md — never leave a test [Skip]-ed without one).
@@ -57,6 +59,25 @@ _PUBLIC_IPV4 = re.compile(
 )
 # A literal chat id handed to the `reply` tool, rather than one resolved at runtime.
 _CHAT_ID = re.compile(r'chat_id\s*=\s*"?-?\d{6,}')
+
+# The team chat cut over from Telegram to Slack (ADR-0002, flowos-ops), and #6466 found the
+# guard was never extended: a Slack team/channel/user id (T.../C.../U... + 9-10 alphanumeric)
+# is exactly the shape AGENTS.md -> Internal identifiers now says must never be a literal, and
+# nothing here recognised it. A bare uppercase-alnum run of that length is NOT safe to match on
+# its own — swept across all tracked non-binary files, 215 matches, every one of them an
+# ordinary all-caps ENGLISH WORD (CODEOWNERS, UNRESOLVED, CONFIGURED, ...) with no digit in it.
+# Real Slack ids are drawn from a mixed alphanumeric alphabet and always carry at least one
+# digit, so requiring one is what tells the two apart — zero of the 215 swept matches had one.
+_SLACK_ID = re.compile(r"\b[TCU][A-Z0-9]{9,10}\b")
+
+
+def _has_slack_id(content):
+    return any(any(c.isdigit() for c in m) for m in _SLACK_ID.findall(content))
+
+
+# A Slack bot/app token literal (xoxb-.../xapp-.../xoxp-...) — distinctive enough on its own
+# that no digit-presence check is needed; the hyphenated prefix does not occur in prose.
+_SLACK_TOKEN = re.compile(r"\bxox[bpa]-[A-Za-z0-9-]{6,}\b|\bxapp-[A-Za-z0-9-]{6,}\b")
 
 # Extensions that can never carry a readable ops identifier and are excluded so the check
 # doesn't waste cycles matching noise inside binary content.
@@ -90,12 +111,17 @@ def _rules(fp, content):
     is_binary_asset = fp.endswith(_BINARY_ASSET_EXT)
 
     # Shape-matched, never value-matched — this guard is itself a tracked file, so it must
-    # recognise a leaked identifier without containing one. Two shapes cover every case #4178
-    # found: a routable IPv4 literal, and a Telegram chat id passed to `reply`. Applies to
-    # every tracked non-binary file, not only .md — a .py test fixture is exactly as much a
-    # leak as a doc, and restricting to .md is what let one back into HEAD unnoticed (#4870).
+    # recognise a leaked identifier without containing one. Four shapes cover every case found
+    # so far: a routable IPv4 literal, a Telegram chat id passed to `reply`, a Slack
+    # team/channel/user id, and a Slack bot/app token (#6466 — the Slack shapes were added
+    # after the chat cut over from Telegram, ADR-0002). Applies to every tracked non-binary
+    # file, not only .md — a .py test fixture is exactly as much a leak as a doc, and
+    # restricting to .md is what let one back into HEAD unnoticed (#4870).
     if not is_binary_asset and (
-        _PUBLIC_IPV4.search(content) or _CHAT_ID.search(content)
+        _PUBLIC_IPV4.search(content)
+        or _CHAT_ID.search(content)
+        or _has_slack_id(content)
+        or _SLACK_TOKEN.search(content)
     ):
         return IDENT
 
