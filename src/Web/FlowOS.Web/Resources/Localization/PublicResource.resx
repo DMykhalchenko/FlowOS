@@ -2169,6 +2169,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Practitioner.InviteAgain" xml:space="preserve">
     <value>Invite again</value>
   </data>
+  <data name="Feed.Practitioner.RequestSession" xml:space="preserve">
+    <value>Request a session</value>
+  </data>
+  <data name="Feed.Practitioner.RequestSent" xml:space="preserve">
+    <value>Request sent.</value>
+  </data>
+  <data name="Feed.Practitioner.SendRequest" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Feed.Practitioner.RequestNoteLabel" xml:space="preserve">
+    <value>Note (optional)</value>
+  </data>
+  <data name="Feed.Practitioner.RequestNotePlaceholder" xml:space="preserve">
+    <value>Mornings suit me, beginner, bad knee…</value>
+  </data>
   <data name="Feed.Practitioner.SinceInvited" xml:space="preserve">
     <value>Invited {0}</value>
   </data>

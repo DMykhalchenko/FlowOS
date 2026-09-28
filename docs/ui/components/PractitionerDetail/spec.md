@@ -81,6 +81,70 @@ per the canon-check gate this spec does not invent one. #4953 ships the referral
 case (a person already discoverable through Discover) as sufficient for its own scope; a genuine
 no-profile walk-in remains unreachable by hand until a follow-up names the surface for it.
 
+## «Запросити на заняття» — the actor viewer's entry point to `RequestSessionInterestCommand` (#6292)
+
+Gap closed: `SessionInterestRequest` (#6226/#6231/#6232) had every command a caller could ever need and
+no surface that called `RequestSessionInterestCommand` — the parent Feature built the aggregate, the
+inbox (#6235/#6236) and the student's own-requests list (#6235/#6237), but never the one thing that
+starts a request. This is that surface, and it lives here rather than as a new page because Discover's
+`PractitionerDetail` is already the sheet that answers *"who is this, and what can I do about them"* —
+the same reasoning that put «Зробити учнем» here rather than on a new page (#4953).
+
+**A SECONDARY key beside «Стежити», offered in the same non-studio branch** (`else if (_actor is not
+null)`, spec's own dock-branching structure) **whenever the row is not the viewer's own** —
+`SessionInterestRequest.Request` refuses `student == practitioner`
+(`relationships.self_request_forbidden`), so self is excluded from the key rather than left to reach
+the refusal, the exact `EDGE-001`/«Зробити учнем» shape this spec already follows. **Not gated on
+`ViewerIsTeacher`, unlike «Зробити учнем»** — the aggregate's `StudentId`/`PractitionerId` are both bare
+`PlatformActorId`s with no facet check anywhere in `RequestSessionInterestHandler`, so any actor
+viewing another practitioner's row — a student or a teacher browsing Discover — may ask for a session;
+narrowing the key to one facet would be inventing a restriction the domain does not have.
+
+**The input lives in the body, the dock confirms (family law #1).** Pressing the key reveals, in place
+(no second sheet), the same shape `AddEndKey`'s reason picker already uses — the key itself relabels
+from «Запросити на заняття» to «Надіслати» rather than a second key appearing beside it:
+
+- **Day + time** — two `FlowDateTimeField`s bound to one string, the exact `DateOnlyMode`/`TimeOnlyMode`
+  split `CreateSlotPage`'s Дата/Початок pair already establishes, parsed through the same
+  `StudioTime.TryParseWallClock` every other wall-clock input in this codebase uses (`StudioTime` is one
+  configured zone for the whole app, not a per-tenant lookup — see its own header comment — so it applies
+  here exactly as it does to a tenant-scoped slot, with no tenant in scope). `Min` is "now": the aggregate
+  refuses a past window (`relationships.window_already_past`, INV-REL-009), and the picker states the
+  same floor rather than letting every submit reach that refusal.
+- **Note** — a single free-text line, optional, capped at `SessionInterestRequest.MaxNoteLength` (500) —
+  the aggregate's own bound (`relationships.interest_note_too_long`), not a UI-invented one.
+- **Studio hint — deferred, not built here (Open, below).**
+
+**«Надіслати» is `Primary`, not `Danger`** — sending a signal commits nothing and is fully reversible by
+the student's own Withdraw (`SessionInterestDetail`, #6235), the same non-destructive judgement already
+recorded for that sheet's own Відкликати key. Disabled until a day/time is chosen and it is not in the
+past (mirrors `AddEndKey`'s reason-required disable). A refusal (duplicate / too many open / window
+already past / self — impossible here, since self is excluded from the key itself / unavailable — a
+block or a non-practitioner target, which this key's own gating already never reaches) renders in the
+existing `_notice` slot, same as every other mutation on this sheet — **`relationships.
+interest_request_unavailable` must read exactly the same whichever of its two causes fired** (owner
+decision, #6232's own refusal-parity rule) — this sheet adds no branch that could tell them apart.
+
+**Success gives no `OnResolved`-style callback into the feed row.** Unlike Invite/Withdraw/Pause/Resume,
+sending a session-interest signal changes nothing about the `PractitionerFeedItemDto` this sheet already
+rendered — the row is still the same practitioner, still followable, still the same standing — so the
+sheet simply closes the in-body step and shows a transient confirmation, the same "close the step,
+nothing about the item behind it changed" shape a body-handoff hand-off uses (`DetailSheet/spec.md` →
+*Body handoffs are not dock keys*), not the family's usual "item leaves the drum" success shape (there is
+no drum to leave — this is not a mutation of the *practitioner* row's own aggregate).
+
+## Open
+
+- **Studio hint is not offered by this entry point yet.** `RequestSessionInterestCommand.StudioHint` is
+  optional and this key always sends `null`. Populating it means picking one of the student's own known
+  studios (followed studios? a studio the two share no relationship to yet?) and no canon or precedent
+  names which set that should be — inventing one here would be exactly the guess the canon-check gate
+  exists to stop. A follow-up names the source before wiring the field.
+- **Which glyph the key takes.** Family law #5 (`FlowIcon`'s closed registry) means the icon must already
+  exist in `FlowIcon.razor`'s `@switch` — left to the implementer to resolve against the live registry
+  rather than guessed here (the same open item `SessionInterestDetail/spec.md` records for its own
+  Acknowledge key).
+
 ## Relationship — the studio's own standing, on the row and in the body (#6420)
 
 Before this, a studio's standing with a practitioner surfaced only as a **disabled** dock key
