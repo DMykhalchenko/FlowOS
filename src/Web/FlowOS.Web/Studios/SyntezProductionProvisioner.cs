@@ -188,13 +188,8 @@ internal static class SyntezProductionProvisioner
         }
 
         var roles = services.GetRequiredService<RoleManager<FlowOSRole>>();
-        foreach (var role in new[] { FlowOSRoles.Teacher, FlowOSRoles.Host })
-        {
-            if (!await roles.RoleExistsAsync(role).ConfigureAwait(false))
-                await roles.CreateAsync(new FlowOSRole(role)).ConfigureAwait(false);
-            if (!await users.IsInRoleAsync(host, role).ConfigureAwait(false))
-                ThrowIfFailed(await users.AddToRoleAsync(host, role).ConfigureAwait(false), $"grant {role}");
-        }
+        await GrantRolesAndInvalidateStaleSessionsAsync(
+            users, roles, host, [FlowOSRoles.Teacher, FlowOSRoles.Host]).ConfigureAwait(false);
 
         // Provisioning a studio is choosing to be its host (#2777): without this the account signs in and
         // is handed the STUDENT shell, and the creator half of the app has no door. Only when the person
@@ -230,6 +225,41 @@ internal static class SyntezProductionProvisioner
         }
 
         return hostActorId;
+    }
+
+    // #6496 — a role granted through UserManager here never reaches an ALREADY-SIGNED-IN session:
+    // ASP.NET Identity bakes role claims into the auth cookie at sign-in and never re-reads them, so an
+    // open circuit/cookie that predates this grant keeps failing [Authorize(Policy=PractitionerOrHost)]
+    // with a genuine 403 — reproduced live (#6496) by granting Teacher to an already-signed-in account
+    // and hitting /admin/schedule/new on the unchanged cookie. Unlike the user-driven "become a teacher"
+    // door (AccountEndpoints.HandleActivateTeacher), this runs at boot with no HttpContext to
+    // RefreshSignInAsync against, so there is no session to hand fresh claims to directly. Rotating the
+    // security stamp is the mechanism this codebase already uses to end a stale session
+    // (FlowOSRevalidatingAuthenticationStateProvider, DEC-141 §6): the next circuit check or HTTP request
+    // fails the stamp comparison and the person is sent back to sign in, this time picking up the new
+    // role instead of hitting an inexplicable 403. Only when a role was actually newly granted — an
+    // idempotent boot with nothing to add must not log the host out. `internal` (not `private`) so this
+    // can be exercised directly by FlowOS.Tests.Integration.Web without dragging in the whole studio
+    // provisioning pipeline (tenant/practitioner/trust-ledger) this method's caller also runs.
+    internal static async Task<bool> GrantRolesAndInvalidateStaleSessionsAsync(
+        UserManager<FlowOSUser> users, RoleManager<FlowOSRole> roles, FlowOSUser host, IReadOnlyList<string> requiredRoles)
+    {
+        var grantedNewRole = false;
+        foreach (var role in requiredRoles)
+        {
+            if (!await roles.RoleExistsAsync(role).ConfigureAwait(false))
+                await roles.CreateAsync(new FlowOSRole(role)).ConfigureAwait(false);
+            if (!await users.IsInRoleAsync(host, role).ConfigureAwait(false))
+            {
+                ThrowIfFailed(await users.AddToRoleAsync(host, role).ConfigureAwait(false), $"grant {role}");
+                grantedNewRole = true;
+            }
+        }
+
+        if (grantedNewRole)
+            ThrowIfFailed(await users.UpdateSecurityStampAsync(host).ConfigureAwait(false), "rotate security stamp after role grant");
+
+        return grantedNewRole;
     }
 
     // The practitioner profile carries the DISPLAY NAME the public sees — the account itself has only an
