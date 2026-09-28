@@ -895,7 +895,15 @@ public sealed class PractitionerCalendarPullSyncTests
         public Task<IReadOnlyList<ScheduleSlot>> GetPublishedForFeedByTenantIdsAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlySet<TenantId>> ListTenantIdsWithBookingOpenSlotAsync(IReadOnlyCollection<TenantId> candidateTenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        // #6520 — GetTeacherCommitmentsHandler now reads through the owned-or-led union (#6294); this
+        // fake seeds no practitioner-owned (venue-less) slot, so it mirrors GetByInstructorIdsAndDateRangeAsync's
+        // led-only match rather than throwing.
+        public Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult((IReadOnlyList<ScheduleSlot>)(
+                (seeded.Owner.Kind == SlotOwnerKind.Practitioner && seeded.Owner.Id == actorId.Value)
+                || (seeded.InstructorId.HasValue && instructorIds.Contains(seeded.InstructorId.Value))
+                    ? seeded.Status != ScheduleSlotStatus.Cancelled ? [seeded] : []
+                    : []));
         public Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult((IReadOnlyList<ScheduleSlot>)(seeded.InstructorId.HasValue && instructorIds.Contains(seeded.InstructorId.Value) && seeded.Status != ScheduleSlotStatus.Cancelled ? [seeded] : []));
         public Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
