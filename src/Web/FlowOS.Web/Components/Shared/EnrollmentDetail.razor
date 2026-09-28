@@ -110,8 +110,6 @@
     // (EnrollmentsFeedSource resolves them once for the whole cell, not per detail open).
     [Parameter, EditorRequired] public EnrollmentFeedItem Enrollment { get; set; } = default!;
 
-    [Parameter, EditorRequired] public Guid TenantId { get; set; }
-
     // Raised after a step is successfully marked complete, carrying the state READ BACK from
     // GetEnrollmentProgressQueryHandler — never inferred client-side, so a MarkStepComplete call that also
     // silently completed the WHOLE enrollment (the last required step) is reflected honestly (spec's own
@@ -172,9 +170,9 @@
 
         try
         {
-            var tenant = new BuildingBlocks.Domain.Tenancy.TenantId(TenantId);
-            var stepsTask = LearningPaths.GetStepsAsync(tenant, Enrollment.Summary.LearningPathId, CancellationToken.None);
-            var progressTask = Enrollments.GetProgressAsync(tenant, Enrollment.Summary.EnrollmentId, CancellationToken.None);
+            var owner = Enrollment.Summary.PlanOwner;
+            var stepsTask = LearningPaths.GetStepsAsync(owner, Enrollment.Summary.LearningPathId, CancellationToken.None);
+            var progressTask = Enrollments.GetProgressAsync(owner, Enrollment.Summary.EnrollmentId, CancellationToken.None);
             await Task.WhenAll(stepsTask, progressTask);
 
             _steps = (await stepsTask) ?? [];
@@ -203,8 +201,7 @@
 
         try
         {
-            var tenant = new BuildingBlocks.Domain.Tenancy.TenantId(TenantId);
-            _progress = await Enrollments.MarkStepCompleteAsync(tenant, Enrollment.Summary.EnrollmentId, stepId, CancellationToken.None);
+            _progress = await Enrollments.MarkStepCompleteAsync(Enrollment.Summary.PlanOwner, Enrollment.Summary.EnrollmentId, stepId, CancellationToken.None);
             await OnStepCompleted.InvokeAsync(_progress);
         }
         catch (InvalidOperationException ex)
@@ -258,8 +255,7 @@
 
         try
         {
-            var tenant = new BuildingBlocks.Domain.Tenancy.TenantId(TenantId);
-            var progress = await Enrollments.WithdrawAsync(tenant, Enrollment.Summary.EnrollmentId, CancellationToken.None);
+            var progress = await Enrollments.WithdrawAsync(Enrollment.Summary.PlanOwner, Enrollment.Summary.EnrollmentId, CancellationToken.None);
             _withdrawing = false;
             await OnResolved.InvokeAsync(progress);
             return;

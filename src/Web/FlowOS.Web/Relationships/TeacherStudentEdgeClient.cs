@@ -26,6 +26,12 @@ public interface ITeacherStudentEdgeClient
     Task<IReadOnlyList<TeacherChannelRowDto>> GetOpenChannelTeachersAsync(PlatformActorId studentId, CancellationToken cancellationToken);
 
     Task RevokeChannelAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    // #6306 (DEC-146 rule 4) — the one check a teacher-plan enrolment composes before it may fire. Kept
+    // here rather than duplicated: this client already owns every TeacherStudentEdge read the Web layer
+    // needs, and EnrollmentClient (LearningPaths' own Web client) calls this one before EnrolAsync rather
+    // than LearningPaths.Application referencing Relationships at all.
+    Task<bool> HasOpenChannelAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
 }
 
 // A teacher row on the student's own channel-right settings surface. DisplayName resolves through the
@@ -92,6 +98,14 @@ public sealed class TeacherStudentEdgeClient : ITeacherStudentEdgeClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<RevokeRelationshipChannelHandler>()
             .HandleAsync(new RevokeRelationshipChannelCommand(studentId, teacherId), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<bool> HasOpenChannelAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IsOpenTeacherEdgeHandler>()
+            .HandleAsync(new IsOpenTeacherEdgeQuery(teacherId, studentId), cancellationToken)
             .ConfigureAwait(false);
     }
 }

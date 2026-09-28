@@ -372,7 +372,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         public Task<IReadOnlyList<LearningPathEnrollmentView>> GetEnrollmentsForPathAsync(TenantId tenantId, Guid learningPathId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>([]);
 
-        public Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(TenantId tenantId, Guid learningPathId, CancellationToken ct)
+        public Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid learningPathId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<PublishedStepDto>?>([]);
 
         public Task<LearningPathDetailDto?> GetAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid id, CancellationToken ct) => throw new NotSupportedException();
@@ -392,13 +392,15 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     {
         public Task<StudentEnrollmentView> EnrolAsync(TenantId tenantId, Guid learningPathId, Guid clientId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<EnrollmentProgressView> WithdrawAsync(TenantId tenantId, Guid enrollmentId, CancellationToken ct)
+        public Task<StudentEnrollmentView> EnrolIntoTeacherPlanAsync(PlatformActorId teacherId, Guid learningPathId, PlatformActorId studentId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<EnrollmentProgressView> MarkStepCompleteAsync(TenantId tenantId, Guid enrollmentId, Guid stepId, CancellationToken ct)
+        public Task<EnrollmentProgressView> WithdrawAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<EnrollmentProgressView> MarkStepCompleteAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, Guid stepId, CancellationToken ct)
             => throw new NotSupportedException();
         public Task<IReadOnlyList<StudentEnrollmentView>> GetStudentEnrollmentsAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StudentEnrollmentView>>([]);
-        public Task<EnrollmentProgressView> GetProgressAsync(TenantId tenantId, Guid enrollmentId, CancellationToken ct)
+        public Task<EnrollmentProgressView> GetProgressAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, CancellationToken ct)
             => throw new NotSupportedException();
         public Task<IReadOnlyList<StudentEnrollmentSummary>> GetEnrollmentsForActorAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StudentEnrollmentSummary>>([]);

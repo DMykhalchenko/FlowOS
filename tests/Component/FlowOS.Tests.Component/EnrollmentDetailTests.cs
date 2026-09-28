@@ -21,7 +21,8 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
     private static readonly Guid OptionalStepId = Guid.NewGuid();
 
     private static EnrollmentFeedItem Item(string status = "Active") => new(new StudentEnrollmentSummary(
-        Tenant.Value, "Flow Studio", EnrollmentId, LearningPathId, "Yoga for beginners", status,
+        Tenant.Value, "Flow Studio", FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(Tenant),
+        EnrollmentId, LearningPathId, "Yoga for beginners", status,
         DateTimeOffset.UtcNow.AddDays(-3), status == "Completed" ? DateTimeOffset.UtcNow.AddDays(-1) : null,
         RequiredTotal: 1, RequiredComplete: 0));
 
@@ -40,8 +41,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         RegisterClients(new FakeLearningPathClient(Steps()), new FakeEnrollmentClient(progress));
 
         var cut = Render<EnrollmentDetail>(p => p
-            .Add(c => c.Enrollment, Item())
-            .Add(c => c.TenantId, Tenant.Value));
+            .Add(c => c.Enrollment, Item()));
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".end-row").Count));
         Assert.Single(cut.FindAll("button.end-box--pending:not(:disabled)"));
@@ -59,8 +59,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         RegisterClients(new FakeLearningPathClient([Steps()[0]]), enrollmentClient);
 
         var cut = Render<EnrollmentDetail>(p => p
-            .Add(c => c.Enrollment, Item())
-            .Add(c => c.TenantId, Tenant.Value));
+            .Add(c => c.Enrollment, Item()));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.end-box--pending")));
 
@@ -86,8 +85,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         RegisterClients(new FakeLearningPathClient([Steps()[0]]), enrollmentClient);
 
         var cut = Render<EnrollmentDetail>(p => p
-            .Add(c => c.Enrollment, Item())
-            .Add(c => c.TenantId, Tenant.Value));
+            .Add(c => c.Enrollment, Item()));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.end-box--pending")));
 
@@ -106,8 +104,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         RegisterClients(new FakeLearningPathClient([Steps()[0]]), new FakeEnrollmentClient(progress));
 
         var cut = Render<EnrollmentDetail>(p => p
-            .Add(c => c.Enrollment, Item("Completed"))
-            .Add(c => c.TenantId, Tenant.Value));
+            .Add(c => c.Enrollment, Item("Completed")));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".end-outcome")));
         Assert.Empty(cut.FindAll("button.end-box--pending"));
@@ -121,8 +118,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         RegisterClients(new FakeLearningPathClient(Steps()), new FakeEnrollmentClient(progress));
 
         var cut = Render<EnrollmentDetail>(p => p
-            .Add(c => c.Enrollment, Item())
-            .Add(c => c.TenantId, Tenant.Value));
+            .Add(c => c.Enrollment, Item()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger));
@@ -141,8 +137,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         RegisterClients(new FakeLearningPathClient([Steps()[0]]), new FakeEnrollmentClient(progress));
 
         var cut = Render<EnrollmentDetail>(p => p
-            .Add(c => c.Enrollment, Item("Completed"))
-            .Add(c => c.TenantId, Tenant.Value));
+            .Add(c => c.Enrollment, Item("Completed")));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
@@ -160,7 +155,6 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         EnrollmentProgressView? resolved = null;
         var cut = Render<EnrollmentDetail>(p => p
             .Add(c => c.Enrollment, Item())
-            .Add(c => c.TenantId, Tenant.Value)
             .Add(c => c.OnResolved, r => resolved = r));
 
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -185,8 +179,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         RegisterClients(new FakeLearningPathClient(Steps()), enrollmentClient);
 
         var cut = Render<EnrollmentDetail>(p => p
-            .Add(c => c.Enrollment, Item())
-            .Add(c => c.TenantId, Tenant.Value));
+            .Add(c => c.Enrollment, Item()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger));
@@ -216,7 +209,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         public Task<IReadOnlyList<LearningPathEnrollmentView>> GetEnrollmentsForPathAsync(TenantId tenantId, Guid learningPathId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>([]);
 
-        public Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(TenantId tenantId, Guid learningPathId, CancellationToken ct)
+        public Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid learningPathId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<PublishedStepDto>?>(steps);
 
         // #5244's editor-write surface — not exercised here; this fake only serves EnrollmentDetail's
@@ -249,7 +242,12 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         public Task<StudentEnrollmentView> EnrolAsync(TenantId tenantId, Guid learningPathId, Guid clientId, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<EnrollmentProgressView> WithdrawAsync(TenantId tenantId, Guid enrollmentId, CancellationToken ct)
+        public Task<StudentEnrollmentView> EnrolIntoTeacherPlanAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId teacherId, Guid learningPathId,
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId studentId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<EnrollmentProgressView> WithdrawAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, CancellationToken ct)
         {
             WithdrawCalled = true;
             LastWithdrawnEnrollmentId = enrollmentId;
@@ -258,7 +256,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
             return Task.FromResult(NextWithdrawResult ?? progress);
         }
 
-        public Task<EnrollmentProgressView> MarkStepCompleteAsync(TenantId tenantId, Guid enrollmentId, Guid stepId, CancellationToken ct)
+        public Task<EnrollmentProgressView> MarkStepCompleteAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, Guid stepId, CancellationToken ct)
         {
             MarkCallCount++;
             LastMarkedStepId = stepId;
@@ -270,7 +268,7 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         public Task<IReadOnlyList<StudentEnrollmentView>> GetStudentEnrollmentsAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StudentEnrollmentView>>([]);
 
-        public Task<EnrollmentProgressView> GetProgressAsync(TenantId tenantId, Guid enrollmentId, CancellationToken ct)
+        public Task<EnrollmentProgressView> GetProgressAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, CancellationToken ct)
             => Task.FromResult(progress);
 
         public Task<IReadOnlyList<StudentEnrollmentSummary>> GetEnrollmentsForActorAsync(

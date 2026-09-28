@@ -244,6 +244,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Enrollment.AlreadyEnrolled] = "Цей клієнт уже записаний на цей шлях.",
         [DomainErrorCodes.Enrollment.SubjectKindMismatch] = "На цей план навчання не можна записати цю людину.",
         [DomainErrorCodes.Enrollment.CannotEnrolInOwnPlan] = "Не можна записатися на власний план навчання.",
+        [DomainErrorCodes.Enrollment.NoOpenTeacherEdge] = "Ви можете записувати лише своїх учнів.",
         [DomainErrorCodes.LearningPath.StepContentOutOfScope] = "Цей урок не належить до ваших сторінок — оберіть інший.",
     };
 
@@ -477,6 +478,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Enrollment.AlreadyEnrolled] = "This client is already enrolled in this path.",
         [DomainErrorCodes.Enrollment.SubjectKindMismatch] = "This person cannot be enrolled in this learning plan.",
         [DomainErrorCodes.Enrollment.CannotEnrolInOwnPlan] = "You cannot enrol in your own learning plan.",
+        [DomainErrorCodes.Enrollment.NoOpenTeacherEdge] = "You can only enrol your own students.",
         [DomainErrorCodes.LearningPath.StepContentOutOfScope] = "That lesson is not one of your pages — pick another.",
     };
 

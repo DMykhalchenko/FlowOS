@@ -44,14 +44,22 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
         return results;
     }
 
-    public async Task<IReadOnlyList<Enrollment>> GetByClientsAcrossTenantsAsync(
-        IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Enrollment>> GetForSubjectsAsync(
+        IReadOnlyCollection<EnrollmentSubject> subjects, CancellationToken cancellationToken)
     {
-        if (clientIds.Count == 0) return [];
+        if (subjects.Count == 0) return [];
+
+        // Split by kind rather than translating a list-of-tuples .Contains: each half is the exact shape
+        // the retired GetByClientsAcrossTenantsAsync already proved translates cleanly, and DEC-146 only
+        // ever has two kinds to split over.
+        var clientIds = subjects.Where(s => s.Kind == EnrollmentSubjectKind.Client).Select(s => s.Id).ToList();
+        var actorIds = subjects.Where(s => s.Kind == EnrollmentSubjectKind.PlatformActor).Select(s => s.Id).ToList();
 
         var results = await _db.Enrollments
             .Include(e => e.Progress)
-            .Where(e => e.SubjectKind == EnrollmentSubjectKind.Client && clientIds.Contains(e.SubjectId))
+            .Where(e =>
+                (e.SubjectKind == EnrollmentSubjectKind.Client && clientIds.Contains(e.SubjectId))
+                || (e.SubjectKind == EnrollmentSubjectKind.PlatformActor && actorIds.Contains(e.SubjectId)))
             .OrderByDescending(e => e.EnrolledAt)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -1397,12 +1397,13 @@
             }
             else if (_selectedEnrollment is { } enrollment)
             {
-                @* #5246 — cross-tenant unlike every sibling above: TenantId is the ENROLLMENT'S OWN tenant
-                   (enrollment.Summary.TenantId), never the viewer's currently-operated _tenantId — a
-                   student's enrollments span studios, and this one may not be the studio they are
-                   currently wearing a facet at. #5245 wires OnResolved (Withdraw): the HostLeaseDetail
-                   shape — settle the row in place, clear the selection. *@
-                <EnrollmentDetail Enrollment="enrollment" TenantId="@enrollment.Summary.TenantId"
+                @* #5246 — cross-tenant unlike every sibling above: the sheet reads Enrollment.Summary.PlanOwner
+                   for itself (#6306), never the viewer's currently-operated _tenantId — a student's
+                   enrollments span studios (and, since #6306, teacher-plan enrolments with no tenant at
+                   all), and this one may not be the studio they are currently wearing a facet at. #5245
+                   wires OnResolved (Withdraw): the HostLeaseDetail shape — settle the row in place, clear
+                   the selection. *@
+                <EnrollmentDetail Enrollment="enrollment"
                                   OnStepCompleted="EnrollmentStepCompleted" OnResolved="EnrollmentResolved"
                                   OnClose="ClearSelection" />
             }

@@ -113,8 +113,17 @@ public sealed class PlanOwnerIsolationTests(SharedPostgresContainer postgres) : 
         await using var ctx = NewContext();
         var repo = new EnrollmentRepository(ctx);
 
-        var acrossTenants = await repo.GetByClientsAcrossTenantsAsync([shared], CancellationToken.None);
+        var acrossTenants = await repo.GetForSubjectsAsync([asClient], CancellationToken.None);
         Assert.Equal(clientEnrollment.Id, Assert.Single(acrossTenants).Id);
+
+        // #6306 — the same shared Guid, queried as the ACTOR subject, must find only the actor's own
+        // enrollment: the kind-qualified predicate is what GetForSubjectsAsync replaced a bare
+        // Guid-set query specifically to guarantee.
+        var forActorSubject = await repo.GetForSubjectsAsync([asActor], CancellationToken.None);
+        Assert.Equal(actorEnrollment.Id, Assert.Single(forActorSubject).Id);
+
+        var forBoth = await repo.GetForSubjectsAsync([asClient, asActor], CancellationToken.None);
+        Assert.Equal(2, forBoth.Count);
 
         Assert.Equal(clientEnrollment.Id, Assert.Single(await repo.GetBySubjectAsync(PlanOwner.Studio(tenant), asClient, CancellationToken.None)).Id);
         Assert.Equal(actorEnrollment.Id, Assert.Single(await repo.GetBySubjectAsync(teacher, asActor, CancellationToken.None)).Id);

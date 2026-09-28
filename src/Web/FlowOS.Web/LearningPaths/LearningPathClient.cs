@@ -58,8 +58,9 @@ public interface ILearningPathClient
     Task<LearningPathDetailDto> ArchiveAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken);
 
     // EnrollmentDetail's step list (#5246) — steps BY ID, any status, so an archived path's existing
-    // enrollments keep their progress view. Null when the path itself no longer exists.
-    Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(TenantId tenantId, Guid learningPathId, CancellationToken cancellationToken);
+    // enrollments keep their progress view. Null when the path itself no longer exists. Widened from
+    // TenantId to PlanOwner (#6306): a teacher-plan enrollment has no tenant.
+    Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(PlanOwner owner, Guid learningPathId, CancellationToken cancellationToken);
 }
 
 // ADR-0014: every operation resolves its handler from its own child scope, so two components on one
@@ -202,11 +203,11 @@ public sealed class LearningPathClient : ILearningPathClient
     }
 
     public async Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(
-        TenantId tenantId, Guid learningPathId, CancellationToken cancellationToken)
+        PlanOwner owner, Guid learningPathId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetLearningPathStepsQueryHandler>();
         return await handler.HandleAsync(
-            new GetLearningPathStepsQuery(PlanOwner.Studio(tenantId), new LearningPathId(learningPathId)), cancellationToken).ConfigureAwait(false);
+            new GetLearningPathStepsQuery(owner, new LearningPathId(learningPathId)), cancellationToken).ConfigureAwait(false);
     }
 }

@@ -504,6 +504,11 @@ public static class DomainErrorCodes
         // cannot ship them untranslated.
         public const string SubjectKindMismatch = "enrollment.subject_kind_mismatch";
         public const string CannotEnrolInOwnPlan = "enrollment.cannot_enrol_in_own_plan";
+
+        // #6306 — DEC-146 rule 4: a teacher may enrol only an actor who holds an open TeacherStudentEdge
+        // with them. Raised by the Web layer (EnrollmentClient), which composes the Relationships read
+        // BEFORE calling EnrolStudentHandler — LearningPaths itself never learns this code exists.
+        public const string NoOpenTeacherEdge = "enrollment.no_open_teacher_edge";
     }
 
     public static class LearningPath
