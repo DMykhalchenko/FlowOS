@@ -565,6 +565,17 @@ public static class FeedGroupPolicy
     // name is appended to the second-to-last row in input order — never dropped — which is where a cell
     // still waiting for its fold (#6267/#6270/#6274) stays reachable until the fold removes it. The one
     // exception is an id the facet OMITS on purpose (GridOmitsFor): it stays a ring cell, not a tile.
+    //
+    // #6472 — a named id absent for this account (feature-gated, or nothing to show yet) shrinks only
+    // its own row, and the plain per-row filter above has no notion of "shortfall floats to the top": it
+    // can leave a short row ABOVE a full one, closer to the thumb, which reads as a broken grid rather
+    // than a facet with less to show today. The fixed last row (the consumer lenses, *Rows* → "why the
+    // consumer row is last") never moves — its own ids are core navigation, not feature-gated, so it is
+    // always full and always belongs next to the dock. Every row before it is repacked by ascending
+    // length (a stable sort, so two equal-length rows keep the template's order): the shortest row
+    // surfaces topmost, farthest from the thumb, and nothing below it is ever shorter than it is. Items
+    // never move between rows — only the ROWS resequence; each row keeps its own owner-authored,
+    // already most-used-leftmost member order.
     public static IReadOnlyList<IReadOnlyList<string>> GridRowsFor(
         IReadOnlyList<string> ids, IReadOnlyCollection<string> roles)
     {
@@ -578,7 +589,13 @@ public static class FeedGroupPolicy
         if (unnamed.Count > 0)
             rows[Math.Max(0, rows.Count - 2)].AddRange(unnamed);
 
-        return [.. rows.Where(row => row.Count > 0).Select(row => (IReadOnlyList<string>)row)];
+        var last = rows.Count > 0 ? rows[^1] : null;
+        var business = rows.Count > 1 ? rows[..^1] : [];
+        var repacked = business.OrderBy(row => row.Count).ToList();
+        if (last is not null)
+            repacked.Add(last);
+
+        return [.. repacked.Where(row => row.Count > 0).Select(row => (IReadOnlyList<string>)row)];
     }
 
     // Host is the owner's sketch verbatim. «Черга» is gone from the grid entirely — #6268 folds it into

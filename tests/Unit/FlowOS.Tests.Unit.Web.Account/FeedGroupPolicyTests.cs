@@ -63,6 +63,34 @@ public sealed class FeedGroupPolicyTests
         Assert.Contains(FeedGroupPolicy.FavoritesId, rows.SelectMany(r => r));
     }
 
+    // #6472 — owner report: a facet with a feature-gated or not-yet-present named id shows a short row
+    // above still-full ones. Here Teacher's second template row (NewStudentsId/StudioRelationsId/
+    // PaymentsId) loses two of its three ids while the first row (Schedule/Bookings/LearningPaths) stays
+    // full — without the repack the short row would render BELOW the full one, a fuller row above a
+    // thinner one nearer the thumb. The fix floats the shortest business row to the top; row identity
+    // (which ids belong to which row) never changes, only the row SEQUENCE does.
+    [Fact]
+    public void GridRowsFor_Teacher_FloatsAShortRow_AboveAFullerRow_NeverBelowIt()
+    {
+        string[] roles = [FlowOSRoles.Teacher];
+        string[] ids =
+        [
+            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
+            FeedGroupPolicy.PaymentsId,
+            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
+        ];
+
+        var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
+
+        Assert.Equal(3, rows.Count);
+        Assert.Equal([FeedGroupPolicy.PaymentsId], rows[0]);
+        Assert.Equal(
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId],
+            rows[1]);
+        // The fixed last row (the consumer lenses) never moves and is never part of the repack.
+        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
+    }
+
     [Fact]
     public void Resolve_Teacher_CentresSchedule_AndKeepsBlockContract()
     {
