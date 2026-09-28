@@ -3337,6 +3337,12 @@
   <data name="Payments.AwaitingOnlineQrCaption" xml:space="preserve">
     <value>Let the client scan it with their phone camera — the monobank payment page opens.</value>
   </data>
+  <data name="Payments.AcceptManually" xml:space="preserve">
+    <value>Accept manually</value>
+  </data>
+  <data name="Payments.AcceptManuallyWarning" xml:space="preserve">
+    <value>The client can still pay this checkout online. Accept manually only if you're certain the payment already arrived another way — otherwise it may be recorded twice.</value>
+  </data>
   <data name="Payments.Settle" xml:space="preserve">
     <value>Settle</value>
   </data>

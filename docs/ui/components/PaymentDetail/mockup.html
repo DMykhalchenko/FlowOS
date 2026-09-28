@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PaymentDetail — mockup (#2434 / canon #2441; contact reach + CRM link #6142; record rows #6317; pending-online waiting state #6436)</title>
+<title>PaymentDetail — mockup (#2434 / canon #2441; contact reach + CRM link #6142; record rows #6317; pending-online waiting state #6436; manual-accept escape #6442)</title>
 <style>
   :root{
     --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
@@ -94,6 +94,15 @@
     background-image:repeating-linear-gradient(0deg,#111 0 6px,#fff 6px 12px),repeating-linear-gradient(90deg,#111 0 6px,transparent 6px 12px);
     background-blend-mode:multiply;background-clip:content-box}
   .qr-cap{font-size:12px;color:var(--sumi-3);text-align:center;max-width:280px}
+  /* #6442 — the secondary manual-accept escape: collapsed by default, so it never competes with the
+     waiting line above as a second primary path. Same §4 disclosure grammar as CrmClientDetail's
+     grouped-action sub-row (aria-expanded, one step sunken, revealed inline — never a second sheet). */
+  .disc{display:flex;align-items:center;gap:6px;margin:14px 2px 0;padding:8px 2px;
+    background:none;border:none;color:var(--sumi-3);font-size:13px}
+  .manual{margin:4px 2px 0 18px;padding:10px 0 0 12px;border-left:1px solid var(--line-1)}
+  .warn{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;padding:10px 12px;
+    border:1px solid var(--ouchre,#a5822f);border-radius:8px;background:var(--ouchre-lo,rgba(165,130,47,.12));
+    font-size:12.5px;color:var(--sumi)}
 </style>
 </head>
 <body>
@@ -278,12 +287,79 @@
       </div>
       <div class="wait" role="status"><span class="wait-dot"></span><span>Чекаємо на оплату клієнта<span class="wait-sub">Платіж зарахується сам, щойно його підтвердить банк.</span></span></div>
       <div class="qr"><div class="qr-code"></div><div class="qr-cap">Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</div></div>
+      <button class="disc" aria-expanded="false">Прийняти вручну <span style="font-size:10px">▾</span></button>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
     </div>
   </div>
-  <p class="note">Where «Чек» lands (<code>/me/feed?group=payments&amp;item=&lt;PaymentId&gt;</code>, #6435). The provider's callback settles it, so there is no method to choose and no «Прийняти» — a manual accept here would record money the client may still pay online. LiqPay: the same shape without the QR (its handoff is a signed form POST, not an address). Owner ruling 2026-09-27, #6433 point 4.</p>
+  <p class="note">Where «Чек» lands (<code>/me/feed?group=payments&amp;item=&lt;PaymentId&gt;</code>, #6435). The provider's callback settles it, so there is no method to choose and no «Прийняти» above the fold — a manual accept here risks the client also completing the online page. LiqPay: the same shape without the QR (its handoff is a signed form POST, not an address). Owner ruling 2026-09-27, #6433 point 4. The collapsed «Прийняти вручну» disclosure below it is the escape #6442 added — see the next two frames.</p>
+</div>
+
+<div class="frame dark">
+  <p class="cap">PaymentDetail · pending ONLINE (monobank) · escape opened, no method chosen yet (#6442, owner ruling 2026-09-28)</p>
+  <div class="shell" style="height:820px">
+    <div class="sheet" style="min-height:95%">
+      <div class="hero">
+        <div class="hero-ctx">Ірина Левченко</div>
+        <h1 class="hero-title">400,00 ₴</h1>
+        <div class="hero-sub">Оплата CO-20260927-a1b2</div>
+        <div class="reach"><span class="reach-btn">☎</span><span class="reach-btn">✉</span><span class="reach-btn">👤</span></div>
+      </div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Спосіб</span><span class="rrow-rt">онлайн · monobank</span></div>
+        <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">27 вер., 19:58</span></div>
+      </div>
+      <div class="wait" role="status"><span class="wait-dot"></span><span>Чекаємо на оплату клієнта<span class="wait-sub">Платіж зарахується сам, щойно його підтвердить банк.</span></span></div>
+      <div class="qr"><div class="qr-code"></div><div class="qr-cap">Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</div></div>
+      <button class="disc" aria-expanded="true">Прийняти вручну <span style="font-size:10px">▴</span></button>
+      <div class="manual">
+        <div class="warn">⚠ <span>Клієнт усе ще може оплатити цю сторінку онлайн. Приймайте вручну, лише якщо ви точно отримали оплату іншим способом — інакше платіж може зарахуватися двічі.</span></div>
+        <div class="opts" style="margin-top:0">
+          <div class="opt"><span class="opt-b"><span class="opt-l">Готівка</span><span class="opt-s">отримано в студії</span></span><span class="rd"></span></div>
+          <div class="opt"><span class="opt-b"><span class="opt-l">Термінал</span><span class="opt-s">POS / безконтактно</span></span><span class="rd"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+      <span class="key off"><i>✓</i>Прийняти</span>
+    </div>
+  </div>
+  <p class="note">Opened but no method chosen yet: «Прийняти» is present, disabled — the same shape as the ordinary pending row before a method is picked, not absent the way it is while the disclosure stays collapsed. Only two methods — «Онлайн» is left out on purpose, since it is the very rail this escape routes around. No invoice cancel/void call is made: monobank's cancel endpoint reverses a SETTLED invoice (a refund), not an unpaid one, and LiqPay has none in this codebase either — the warning is the mitigation, not a hard block (spec → Discrepancies/backlog).</p>
+</div>
+
+<div class="frame">
+  <p class="cap">PaymentDetail · pending ONLINE · escape opened, method chosen → «Прийняти» enabled (#6442)</p>
+  <div class="shell" style="height:820px">
+    <div class="sheet" style="min-height:95%">
+      <div class="hero">
+        <div class="hero-ctx">Ірина Левченко</div>
+        <h1 class="hero-title">400,00 ₴</h1>
+        <div class="hero-sub">Оплата CO-20260927-a1b2</div>
+        <div class="reach"><span class="reach-btn">☎</span><span class="reach-btn">✉</span><span class="reach-btn">👤</span></div>
+      </div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Спосіб</span><span class="rrow-rt">онлайн · monobank</span></div>
+        <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">27 вер., 19:58</span></div>
+      </div>
+      <div class="wait" role="status"><span class="wait-dot"></span><span>Чекаємо на оплату клієнта<span class="wait-sub">Платіж зарахується сам, щойно його підтвердить банк.</span></span></div>
+      <div class="qr"><div class="qr-code"></div><div class="qr-cap">Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</div></div>
+      <button class="disc" aria-expanded="true">Прийняти вручну <span style="font-size:10px">▴</span></button>
+      <div class="manual">
+        <div class="warn">⚠ <span>Клієнт усе ще може оплатити цю сторінку онлайн. Приймайте вручну, лише якщо ви точно отримали оплату іншим способом — інакше платіж може зарахуватися двічі.</span></div>
+        <div class="opts" style="margin-top:0">
+          <div class="opt on"><span class="opt-b"><span class="opt-l">Готівка</span><span class="opt-s">отримано в студії</span></span><span class="rd"></span></div>
+          <div class="opt"><span class="opt-b"><span class="opt-l">Термінал</span><span class="opt-s">POS / безконтактно</span></span><span class="rd"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+      <span class="key pri"><i>✓</i>Прийняти</span>
+    </div>
+  </div>
+  <p class="note">Same accept call and same gating as the ordinary pending row's «Прийняти» — nothing about <code>AcceptAsync</code>/<code>AcceptPaymentHandler</code> changes for this case; only the UI's entry point differs. Collapsing the disclosure again clears the chosen method — there is no accept key left to act on a stale choice once it closes.</p>
 </div>
 
 </body>

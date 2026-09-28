@@ -3337,6 +3337,12 @@
   <data name="Payments.AwaitingOnlineQrCaption" xml:space="preserve">
     <value>Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</value>
   </data>
+  <data name="Payments.AcceptManually" xml:space="preserve">
+    <value>Прийняти вручну</value>
+  </data>
+  <data name="Payments.AcceptManuallyWarning" xml:space="preserve">
+    <value>Клієнт усе ще може оплатити цю сторінку онлайн. Приймайте вручну, лише якщо ви точно отримали оплату іншим способом — інакше платіж може зарахуватися двічі.</value>
+  </data>
   <data name="Payments.Settle" xml:space="preserve">
     <value>Повернути</value>
   </data>
