@@ -17,6 +17,13 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         public const string Discover = "/discover";
         public const string FindSpace = "/practitioner/find-space";
         public const string CreateClass = "/admin/schedule/new";
+        // #6479 — a practitioner with no active studio collaboration (or one who simply wants a one-off
+        // outdoor/pop-up class) has no tenant for CreateClass's own /admin/schedule/new to resolve: that
+        // route's own forbidden panel (#4796) already sends a tenant-less Teacher to /practitioner/
+        // collaborations, a dead end for the "no studio" case this route exists for. Distinct destination,
+        // not a conditional swap of CreateClass — a practitioner who already has a studio may still want
+        // this for a single street/park session.
+        public const string CreateVenuelessClass = "/practitioner/events/new";
         public const string Practitioners = "/admin/practitioners";
         public const string Crm = "/admin/crm";
         // The STUDIO's welcomed practices — not the viewer's own (#2724). A host asking "who fits my
@@ -49,6 +56,11 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     // head (CreateSlotPage), the destination this card already opens — component-canon §4b rung 3.
     private static readonly FeedAssistCard CreateClass = new(
         "add", "", "FeedAssist.Create.Title", "", Routes.CreateClass);
+
+    // #6479 — the venue-less sibling: a practitioner card, never offered to a Host (a studio account
+    // already has a venue by definition).
+    private static readonly FeedAssistCard CreateVenuelessClass = new(
+        "add", "", "FeedAssist.CreateVenueless.Title", "", Routes.CreateVenuelessClass);
 
     private static readonly FeedAssistCard HostInviteTeacher = new(
         "clients", "", "FeedAssist.Host.InviteTitle", "FeedAssist.Host.InviteDetail", Routes.Practitioners);
@@ -103,15 +115,17 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // rather than inventing a parallel one. FeedPage routes the ActualId group's assist by the RESOLVED
         // active facet (the descriptor's static role is always Student — DefaultActiveFeedStore.ResolveActualFacet).
         (FeedRole.Teacher, FeedGroupPolicy.ActualId) => new FeedAssistSet(
-            [PractitionerJoinStudio, CreateClass]),
+            [PractitionerJoinStudio, CreateClass, CreateVenuelessClass]),
 
         (FeedRole.Host, FeedGroupPolicy.ActualId) => new FeedAssistSet(
             [HostInviteTeacher, CreateClass]),
 
         // Conduct-a-class intention (#1886 catalog): join a studio + create a class.
         // «Профіль» (setup) dropped — not an intention-act.
+        // #6479 — a third card, venue-less: the practitioner may have no studio to join yet, or may
+        // simply want a one-off session outside any studio (DEC-107).
         (FeedRole.Teacher, FeedGroupPolicy.ScheduleId) => new FeedAssistSet(
-            [PractitionerJoinStudio, CreateClass]),
+            [PractitionerJoinStudio, CreateClass, CreateVenuelessClass]),
 
         (FeedRole.Host, FeedGroupPolicy.StudioId) => new FeedAssistSet(
             [HostInviteTeacher, CreateClass]),

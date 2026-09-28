@@ -100,4 +100,7 @@
   <data name="StockRequired" xml:space="preserve">
     <value>Вкажіть залишок.</value>
   </data>
+  <data name="LocationRequired" xml:space="preserve">
+    <value>Вкажіть адресу.</value>
+  </data>
 </root>

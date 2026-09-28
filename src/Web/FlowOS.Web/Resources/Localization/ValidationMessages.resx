@@ -100,4 +100,7 @@
   <data name="StockRequired" xml:space="preserve">
     <value>Stock is required.</value>
   </data>
+  <data name="LocationRequired" xml:space="preserve">
+    <value>Address is required.</value>
+  </data>
 </root>

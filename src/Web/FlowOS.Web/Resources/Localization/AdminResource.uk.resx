@@ -7051,4 +7051,73 @@
   <data name="LearningPathEditor.Preset.SingleModule.Step1" xml:space="preserve">
     <value>Модуль</value>
   </data>
+  <data name="CreateVenuelessEvent.PageTitle" xml:space="preserve">
+    <value>Нова подія</value>
+  </data>
+  <data name="CreateVenuelessEvent.Subtitle" xml:space="preserve">
+    <value>Без студії — ви єдиний власник цієї події</value>
+  </data>
+  <data name="CreateVenuelessEvent.Discipline" xml:space="preserve">
+    <value>Дисципліна *</value>
+  </data>
+  <data name="CreateVenuelessEvent.DisciplinePlaceholder" xml:space="preserve">
+    <value>Оберіть дисципліну</value>
+  </data>
+  <data name="CreateVenuelessEvent.Title" xml:space="preserve">
+    <value>Назва *</value>
+  </data>
+  <data name="CreateVenuelessEvent.Start" xml:space="preserve">
+    <value>Початок *</value>
+  </data>
+  <data name="CreateVenuelessEvent.End" xml:space="preserve">
+    <value>Кінець *</value>
+  </data>
+  <data name="CreateVenuelessEvent.Location" xml:space="preserve">
+    <value>Адреса *</value>
+  </data>
+  <data name="CreateVenuelessEvent.LocationPlaceholder" xml:space="preserve">
+    <value>напр., Парк Шевченка, головний вхід</value>
+  </data>
+  <data name="CreateVenuelessEvent.LocationHint" xml:space="preserve">
+    <value>GPS-точку можна додати пізніше — поки лише текстова адреса.</value>
+  </data>
+  <data name="CreateVenuelessEvent.Capacity" xml:space="preserve">
+    <value>Місткість</value>
+  </data>
+  <data name="CreateVenuelessEvent.Price" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="CreateVenuelessEvent.Description" xml:space="preserve">
+    <value>Опис (необов'язково)</value>
+  </data>
+  <data name="CreateVenuelessEvent.Save" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="CreateVenuelessEvent.Saving" xml:space="preserve">
+    <value>Створення…</value>
+  </data>
+  <data name="CreateVenuelessEvent.FormAria" xml:space="preserve">
+    <value>Створення події без студії</value>
+  </data>
+  <data name="CreateVenuelessEvent.TitleRequired" xml:space="preserve">
+    <value>Вкажіть назву події.</value>
+  </data>
+  <data name="CreateVenuelessEvent.LocationRequired" xml:space="preserve">
+    <value>Додайте адресу — заняття без місця не знайде нікого.</value>
+  </data>
+  <data name="CreateVenuelessEvent.DisciplineRequired" xml:space="preserve">
+    <value>Оберіть дисципліну — заняття без практики не потрапить у жодну стрічку.</value>
+  </data>
+  <data name="CreateVenuelessEvent.InvalidStartDate" xml:space="preserve">
+    <value>Дата початку некоректна.</value>
+  </data>
+  <data name="CreateVenuelessEvent.InvalidEndDate" xml:space="preserve">
+    <value>Дата завершення некоректна або має бути пізніше за початок.</value>
+  </data>
+  <data name="CreateVenuelessEvent.InvalidCapacity" xml:space="preserve">
+    <value>Місткість має бути додатним цілим числом.</value>
+  </data>
+  <data name="CreateVenuelessEvent.InvalidPrice" xml:space="preserve">
+    <value>Ціна має бути невід'ємною сумою в гривнях.</value>
+  </data>
 </root>

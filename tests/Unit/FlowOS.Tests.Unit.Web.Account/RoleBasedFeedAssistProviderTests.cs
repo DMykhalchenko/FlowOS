@@ -25,14 +25,16 @@ public sealed class RoleBasedFeedAssistProviderTests
     }
 
     [Fact]
-    public void PractitionerSchedule_Empty_HasTwoCards()
+    public void PractitionerSchedule_Empty_HasThreeCards()
     {
         var set = _provider.GetAssist(FeedRole.Teacher, FeedGroupPolicy.ScheduleId, FeedAssistContext.Empty);
 
         Assert.NotNull(set);
         // #1886 catalog: «Профіль» (setup) dropped — join-studio + create-class remain.
-        Assert.Equal(2, set!.Cards.Count);
+        // #6479 adds a third: create a venue-less one-off event.
+        Assert.Equal(3, set!.Cards.Count);
         Assert.Null(set.InlineLink);
+        Assert.Contains(set.Cards, c => c.NavigateTo == "/practitioner/events/new");
     }
 
     [Fact]
@@ -52,9 +54,24 @@ public sealed class RoleBasedFeedAssistProviderTests
         var set = _provider.GetAssist(FeedRole.Teacher, FeedGroupPolicy.ActualId, FeedAssistContext.Empty);
 
         Assert.NotNull(set);
-        Assert.Equal(2, set!.Cards.Count);
+        // #6479 adds a third card: create a venue-less one-off event (no studio required).
+        Assert.Equal(3, set!.Cards.Count);
         Assert.Null(set.InlineLink); // no «change disciplines» — that is the student's move
         Assert.Contains(set.Cards, c => c.NavigateTo == "/admin/schedule/new"); // create a class
+        Assert.Contains(set.Cards, c => c.NavigateTo == "/practitioner/events/new"); // venue-less event
+    }
+
+    // #6479 — a Host is already a studio account, so the venue-less card (meant for a practitioner
+    // with no studio, or one who wants a one-off session outside any studio) is never offered to them.
+    [Theory]
+    [InlineData(FeedGroupPolicy.ActualId)]
+    [InlineData(FeedGroupPolicy.StudioId)]
+    public void HostSets_NeverOfferTheVenuelessCard(string groupId)
+    {
+        var set = _provider.GetAssist(FeedRole.Host, groupId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        Assert.DoesNotContain(set!.Cards, c => c.NavigateTo == "/practitioner/events/new");
     }
 
     [Fact]

@@ -1,0 +1,298 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/events/new"
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IScheduleAdminClient ScheduleClient
+@inject IPractitionerClient PractitionerClient
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CreateVenuelessEventPage> Logger
+
+<PageTitle>@Localizer["CreateVenuelessEvent.PageTitle"] — FlowOS</PageTitle>
+
+@* #6479 — the null-tenant sibling of /admin/schedule/new (docs/ui/pages/admin/schedule/new/spec.md):
+   same §4a shell (FlowCreatePanel, flat line-fields, bottom action dock), a deliberately smaller field
+   set — no Зал/Викладач (both tenant-roster concepts a venue-less slot has none of), no series, no
+   Учасники/Оформлення. Full rationale + field-default table: docs/ui/pages/practitioner/events/spec.md. *@
+<FlowCreatePanel Title="@Localizer["CreateVenuelessEvent.PageTitle"]"
+                 Subtitle="@Localizer["CreateVenuelessEvent.Subtitle"]"
+                 ParentLabel="@Shared["Nav.Schedule"]"
+                 ParentHref="/practitioner/schedule"
+                 OnSave="CreateAsync"
+                 SaveLabel="@(_isLoading ? Localizer["CreateVenuelessEvent.Saving"].Value : Localizer["CreateVenuelessEvent.Save"].Value)"
+                 CanSave="@(!_isLoading)">
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="@MessageClass" role="status">@_message</p>
+    }
+
+    <section aria-label="@Localizer["CreateVenuelessEvent.FormAria"]">
+        @* Дисципліна sits outside the EditForm, same as /admin/schedule/new's own OptionPicker rows —
+           its Required is enforced manually in CreateAsync (DisciplineRequired), matching that page's
+           own "a select is validated by attempting save, never by an inert dock key" rule (#3650). *@
+        <OptionPicker TValue="string"
+                      Label="@Localizer["CreateVenuelessEvent.Discipline"]"
+                      Name="event-discipline"
+                      Options="_disciplineOptions"
+                      Placeholder="@Localizer["CreateVenuelessEvent.DisciplinePlaceholder"]"
+                      Required="true"
+                      @bind-Value="_selectedDiscipline" />
+
+        <EditForm EditContext="_editContext" OnValidSubmit="CreateAsync">
+            <DataAnnotationsValidator />
+
+            <FlowLineField Label="@Localizer["CreateVenuelessEvent.Title"]"
+                           Name="event-title"
+                           @bind-Value="_model.Title" />
+
+            @* component-canon §4a's own baseline two-up shape — "Paired numerics use a two-up row...
+               e.g. Початок/Кінець" — not #5844's later Дата+Тривалість split (see spec's Discrepancies
+               for why this page stays on the baseline rather than adopting an unpromoted page-local
+               refinement). *@
+            <FlowFieldRow>
+                <FlowDateTimeField Name="event-start"
+                                    Label="@Localizer["CreateVenuelessEvent.Start"]"
+                                    Min="@MinStart"
+                                    @bind-Value="_model.Start"
+                                    @bind-Value:after="OnStartChanged" />
+                <FlowDateTimeField Name="event-end"
+                                    Label="@Localizer["CreateVenuelessEvent.End"]"
+                                    @bind-Value="_model.End" />
+            </FlowFieldRow>
+
+            <FlowLineField Label="@Localizer["CreateVenuelessEvent.Location"]"
+                           Name="event-location"
+                           @bind-Value="_model.Location"
+                           Hint="@Localizer["CreateVenuelessEvent.LocationHint"].Value" />
+
+            <FlowFieldRow>
+                <FlowLineField Label="@Localizer["CreateVenuelessEvent.Capacity"]"
+                               Name="event-capacity"
+                               Type="number"
+                               @bind-Value="_capacity" />
+                <FlowLineField Label="@Localizer["CreateVenuelessEvent.Price"]"
+                               Name="event-price"
+                               Type="number"
+                               @bind-Value="_price" />
+            </FlowFieldRow>
+
+            <FlowTextarea Label="@Localizer["CreateVenuelessEvent.Description"]"
+                          Name="event-description"
+                          Rows="2"
+                          @bind-Value="_description" />
+        </EditForm>
+    </section>
+</FlowCreatePanel>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private readonly CreateVenuelessEventModel _model = new();
+    private EditContext _editContext = null!;
+
+    private IReadOnlyList<PickerOption<string>> _disciplineOptions = [];
+    private string? _selectedDiscipline;
+    private string _capacity = "10";
+    private string? _price;
+    private string? _description;
+
+    private bool _isLoading;
+    private bool _isSuccess;
+    private string? _message;
+
+    private string MessageClass => _isSuccess ? "flow-msg-success" : "flow-msg-error";
+
+    // #3351's own Min courtesy, restated: day granularity, the domain (schedule.slot_start_in_past)
+    // is what actually enforces it.
+    private string MinStart => StudioTime.Today.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
+    protected override void OnInitialized()
+    {
+        _editContext = new EditContext(_model);
+        SetDefaultTimes();
+    }
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        // #5871's own fallback shape, applied to "follows the creator" rather than "follows the
+        // selected Викладач" (this page has no Викладач field — the creator IS the instructor,
+        // structurally, via SlotOwner.Practitioner): exactly one declared discipline pre-selects it,
+        // zero or several fall back to the full taxonomy so the field is never un-fillable.
+        var taxonomy = PractitionerClient.GetDisciplineTaxonomy();
+        var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+        if (profile is { Disciplines.Count: > 0 })
+        {
+            _disciplineOptions = profile.Disciplines
+                .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d.Name, taxonomy), d.Element))
+                .ToList();
+            if (_disciplineOptions.Count == 1)
+                _selectedDiscipline = _disciplineOptions[0].Value;
+        }
+        else
+        {
+            _disciplineOptions = taxonomy
+                .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d), d.Element))
+                .ToList();
+        }
+    }
+
+    private void SetDefaultTimes()
+    {
+        // #3750's own lesson, restated: "the next hour" must be the next hour in the wall clock the
+        // field renders in (StudioTime — a global config default, not per-tenant, see this page's own
+        // spec), never DateTimeOffset.UtcNow directly.
+        var now = StudioTime.ToDisplay(DateTimeOffset.UtcNow);
+        var start = now.Date.AddHours(now.Hour + 1);
+        _model.Start = start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
+    // Keeps End one hour ahead of Start until the person edits End themselves — same courtesy
+    // /admin/schedule/new's default gives, without that page's duration-select machinery.
+    private void OnStartChanged()
+    {
+        if (TryParseWallClock(_model.Start, out var start) && TryParseWallClock(_model.End, out var end) && end <= start)
+            _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
+    private bool TryParseWallClock(string? text, out DateTimeOffset value) => StudioTime.TryParseWallClock(text, out value);
+
+    private async Task CreateAsync()
+    {
+        if (!TryParseWallClock(_model.Start, out var start))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.InvalidStartDate"];
+            return;
+        }
+        if (!TryParseWallClock(_model.End, out var end) || end <= start)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.InvalidEndDate"];
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_model.Title))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.TitleRequired"];
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_model.Location))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.LocationRequired"];
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_selectedDiscipline))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.DisciplineRequired"];
+            return;
+        }
+        if (!int.TryParse(_capacity, NumberStyles.Integer, CultureInfo.InvariantCulture, out var capacity) || capacity <= 0)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.InvalidCapacity"];
+            return;
+        }
+
+        long? priceKopecks = null;
+        if (!string.IsNullOrWhiteSpace(_price))
+        {
+            if (!decimal.TryParse(_price, NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah < 0)
+            {
+                _isSuccess = false;
+                _message = Localizer["CreateVenuelessEvent.InvalidPrice"];
+                return;
+            }
+            priceKopecks = Money.FromUah(priceUah).Kopecks;
+        }
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+            return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            await ScheduleClient.CreateVenuelessSlotAsync(
+                actorId.Value,
+                _model.Title.Trim(),
+                start,
+                end,
+                capacity,
+                _selectedDiscipline.Trim(),
+                _model.Location.Trim(),
+                geoLocation: null,
+                priceKopecks,
+                string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
+                CancellationToken.None);
+
+            Navigation.NavigateTo("/practitioner/schedule");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            // #2751 — a generic "something went wrong" message with no server-side trace cannot be
+            // diagnosed later; log the real exception at this catch site.
+            Logger.LogError(ex, "Unexpected error creating a venue-less event for actor {ActorId}", actorId.Value.Value);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private sealed class CreateVenuelessEventModel
+    {
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleRequired))]
+        [MaxLength(120, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleMaxLength))]
+        public string? Title { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.StartTimeRequired))]
+        public string? Start { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.EndTimeRequired))]
+        public string? End { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.LocationRequired))]
+        [MaxLength(200)]
+        public string? Location { get; set; }
+    }
+}

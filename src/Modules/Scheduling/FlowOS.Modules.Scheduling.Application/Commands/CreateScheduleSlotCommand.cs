@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
@@ -49,7 +50,12 @@ public sealed record CreateScheduleSlotCommand(
     //
     // Passing an actor is not itself a claim of ownership: a studio host has an actor id too. Absent a
     // grant the answer is the default, so this can never take a slot away from the venue by accident.
-    PlatformActorId? CreatedByActorId = null);
+    PlatformActorId? CreatedByActorId = null,
+    // #6479 — a venue-less slot's own display location and (optional) GPS point. A tenant-owned slot
+    // keeps resolving its location from the hall's name (see the handler); these carry the practitioner's
+    // own typed address instead, since there is no hall to name one for them.
+    string? Location = null,
+    GeoCoordinates? GeoLocation = null);
 
 public sealed class CreateScheduleSlotHandler
 {
@@ -125,8 +131,9 @@ public sealed class CreateScheduleSlotHandler
             description: command.Description,
             coverImageUrl: command.CoverImageUrl,
             eventType: command.EventType,
-            location: hall?.Name,
-            ownedBy: owner);
+            location: command.Location ?? hall?.Name,
+            ownedBy: owner,
+            geoLocation: command.GeoLocation);
 
         if (command.OpenForBooking)
             slot.OpenBooking();
