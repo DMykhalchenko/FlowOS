@@ -115,7 +115,8 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         Substitute.For<IPlatformNotificationPreferenceRepository>(),
         Substitute.For<IQuietHoursRepository>(),
         Substitute.For<IDigestPreferenceRepository>(),
-        Substitute.For<ITenantNotificationDefaultsRepository>());
+        Substitute.For<ITenantNotificationDefaultsRepository>(),
+        TimeProvider.System);
 
     private async Task<int> DrainAsync(params IOutboxEventHandler[] handlers)
     {

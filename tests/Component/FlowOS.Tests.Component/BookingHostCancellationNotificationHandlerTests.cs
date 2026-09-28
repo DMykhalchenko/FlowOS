@@ -79,7 +79,8 @@ public sealed class BookingHostCancellationNotificationHandlerTests
             Substitute.For<IPlatformNotificationPreferenceRepository>(),
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
-            Substitute.For<ITenantNotificationDefaultsRepository>());
+            Substitute.For<ITenantNotificationDefaultsRepository>(),
+            TimeProvider.System);
 
         var handler = new BookingHostCancellationNotificationHandler(
             new BookingHostRecipientResolver(slots, instructors, hostResolver),
@@ -274,7 +275,8 @@ public sealed class BookingHostCancellationNotificationHandlerTests
                 Substitute.For<IPlatformNotificationPreferenceRepository>(),
                 Substitute.For<IQuietHoursRepository>(),
                 Substitute.For<IDigestPreferenceRepository>(),
-                Substitute.For<ITenantNotificationDefaultsRepository>()),
+                Substitute.For<ITenantNotificationDefaultsRepository>(),
+                TimeProvider.System),
             Substitute.For<IClientRepository>(),
             slots,
             NullLogger<BookingHostCancellationNotificationHandler>.Instance);

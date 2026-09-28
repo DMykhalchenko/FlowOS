@@ -108,7 +108,8 @@ public sealed class UnansweredPrivacyRequestSweepTests
             Substitute.For<IPlatformNotificationPreferenceRepository>(),
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
-            Substitute.For<ITenantNotificationDefaultsRepository>());
+            Substitute.For<ITenantNotificationDefaultsRepository>(),
+            TimeProvider.System);
 
         var services = new ServiceCollection()
             .AddScoped(_ => new GetUnalertedPrivacyRequestsQueryHandler(repository))

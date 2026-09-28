@@ -218,6 +218,7 @@ public sealed class CollaborationClientTests
         services.AddScoped<EndCollaborationHandler>();
         services.AddScoped<GrantPorukaHandler>();
         services.AddScoped<RequestNotificationHandler>();
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ILogger<CollaborationClient>>(NullLogger<CollaborationClient>.Instance);
 
         var provider = services.BuildServiceProvider();

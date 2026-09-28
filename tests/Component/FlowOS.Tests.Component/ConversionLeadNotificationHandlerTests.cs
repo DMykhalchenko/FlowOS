@@ -172,7 +172,8 @@ public sealed class ConversionLeadNotificationHandlerTests
             Substitute.For<IPlatformNotificationPreferenceRepository>(),
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
-            Substitute.For<ITenantNotificationDefaultsRepository>());
+            Substitute.For<ITenantNotificationDefaultsRepository>(),
+            TimeProvider.System);
 
         return new Fixture(
             attempted,

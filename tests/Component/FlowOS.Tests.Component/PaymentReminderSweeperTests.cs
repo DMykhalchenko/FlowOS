@@ -393,7 +393,8 @@ public sealed class PaymentReminderSweeperTests
                 Substitute.For<IPlatformNotificationPreferenceRepository>(),
                 Substitute.For<IQuietHoursRepository>(),
                 Substitute.For<IDigestPreferenceRepository>(),
-                Substitute.For<ITenantNotificationDefaultsRepository>());
+                Substitute.For<ITenantNotificationDefaultsRepository>(),
+            TimeProvider.System);
 
             Sweeper = new PaymentReminderSweeper(
                 payments, orders, bookings, new GetSlotsByIdsQueryHandler(slots), reconcile, request,

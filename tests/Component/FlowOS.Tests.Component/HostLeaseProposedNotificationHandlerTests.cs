@@ -150,7 +150,8 @@ public sealed class HostLeaseProposedNotificationHandlerTests
             Substitute.For<IPlatformNotificationPreferenceRepository>(),
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
-            Substitute.For<ITenantNotificationDefaultsRepository>());
+            Substitute.For<ITenantNotificationDefaultsRepository>(),
+            TimeProvider.System);
 
         return (new HostLeaseProposedNotificationHandler(
             tenants, request, new StudioTime(new ConfigurationBuilder().Build()),

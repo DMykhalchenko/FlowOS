@@ -113,7 +113,8 @@ deliberately withheld while Meta App Review was outstanding for the messaging pe
 
 - Respect recipient channel preferences.
 - Respect tenant-level channel availability.
-- Respect quiet-hours policy where configured.
+- Respect quiet-hours policy: the recipient's own window, else the sending tenant's default, else the
+  platform floor (`PlatformQuietHoursDefault`, 22:00-07:00 UTC — DEC-005) when neither is configured.
 
 ## Example Triggers
 
