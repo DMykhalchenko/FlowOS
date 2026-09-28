@@ -254,9 +254,12 @@ def _git_repo(tmp_path, ahead_on_main=0):
     the host-with-no-fetch-yet case its own docstring names.
     """
     tmp_path.mkdir(parents=True, exist_ok=True)
-    run = lambda *a: subprocess.run(
-        ["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True
-    )
+
+    def run(*a):
+        return subprocess.run(
+            ["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True
+        )
+
     run("init", "-q", "-b", "main")
     run("config", "user.email", "test@example.com")
     run("config", "user.name", "Test")
