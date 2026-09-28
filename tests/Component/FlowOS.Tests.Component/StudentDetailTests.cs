@@ -173,5 +173,8 @@ public sealed class StudentDetailTests : FlowOSTestContext
 
         public Task RevokeChannelAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken)
             => Task.CompletedTask;
+
+        public Task<bool> HasOpenChannelAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+            => Task.FromResult(true);
     }
 }

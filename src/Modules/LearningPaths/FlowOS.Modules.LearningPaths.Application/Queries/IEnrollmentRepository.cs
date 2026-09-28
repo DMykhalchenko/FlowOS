@@ -14,12 +14,13 @@ public interface IEnrollmentRepository
     Task<Enrollment?> FindActiveAsync(LearningPathId learningPathId, EnrollmentSubject subject, CancellationToken cancellationToken);
     Task<IReadOnlyList<Enrollment>> GetBySubjectAsync(PlanOwner owner, EnrollmentSubject subject, CancellationToken cancellationToken);
 
-    // Cross-tenant on purpose (#5246), the same shape as CRM's GetByLinkedActorAcrossTenantsAsync and
-    // Memberships' GetByClientsAcrossTenantsAsync: a student's own «Навчання» cell spans every studio
-    // they hold a client relationship with, and ClientIds is a SET because a CRM ClientId is minted per
-    // tenant — one id answers for one studio. No TenantId filter, deliberately — but a Client-KIND filter
-    // (DEC-146): a platform actor's id can equal a client's id in the shared subject_id column.
-    Task<IReadOnlyList<Enrollment>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken);
+    // #6306 — replaces GetByClientsAcrossTenantsAsync. Cross-tenant AND cross-kind on purpose (#5246,
+    // widened by DEC-146): a student's own «Навчання» cell spans every studio they hold a client
+    // relationship with (a Client-kind subject per tenant) PLUS their own teacher-plan enrolments (a
+    // single PlatformActor-kind subject). Each subject carries its own Kind, so the impl matches Kind AND
+    // Id per subject — never a bare Guid set — the same ADR-0019 collision the module's own header comment
+    // names (a CRM ClientId and a PlatformActorId can share one Guid in the shared subject_id column).
+    Task<IReadOnlyList<Enrollment>> GetForSubjectsAsync(IReadOnlyCollection<EnrollmentSubject> subjects, CancellationToken cancellationToken);
 
     // The studio's own read: everyone enrolled in ONE path, any status — LearningPathDetail's progress
     // section (component-canon §6b's read-only region). Distinct from GetBySubjectAsync, which is the

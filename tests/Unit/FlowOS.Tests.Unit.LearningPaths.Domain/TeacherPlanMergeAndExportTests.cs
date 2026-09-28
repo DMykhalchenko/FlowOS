@@ -134,6 +134,88 @@ public class TeacherPlanMergeAndExportTests
         Assert.Empty(recorder.Records);
     }
 
+    // #6306 — the enrollment-lifecycle events (StudentEnrolled/StepCompleted/EnrollmentCompleted/
+    // EnrollmentWithdrawn) mirror LearningPathCreated's own rule, from the SUBJECT's side rather than
+    // the owner's: only a PlatformActor subject (a teacher-plan enrolment) describes anything — a Client
+    // subject is a studio's own client, and CRM already owns that person's export.
+
+    [Fact]
+    public void StudentEnrolled_ActorSubject_IsInTheStudentsExport()
+    {
+        var teacher = PlanOwner.Practitioner(Retired);
+        var plan = PublishedPlan(teacher);
+        var student = PlatformActorId.From(Guid.NewGuid());
+        var enrollment = Enrollment.Enrol(plan, EnrollmentSubject.OfActor(student), Now);
+        var recorder = new Recorder();
+
+        Assert.IsType<StudentEnrolled>(enrollment.DomainEvents.Single()).Describe(recorder);
+
+        var record = Assert.Single(recorder.Records);
+        Assert.Equal(PersonalDataSubject.Actor(student), record.Subject);
+        Assert.Equal("learning_paths.enrollment", record.Section);
+        Assert.Equal(enrollment.Id.Value.ToString(), record.Fields["enrollment_id"]);
+    }
+
+    [Fact]
+    public void StudentEnrolled_ClientSubject_DescribesNobody()
+    {
+        var plan = PublishedPlan(PlanOwner.Studio(TenantId.New()));
+        var enrollment = Enrollment.Enrol(plan, EnrollmentSubject.OfClient(Guid.NewGuid()), Now);
+        var recorder = new Recorder();
+
+        Assert.IsType<StudentEnrolled>(enrollment.DomainEvents.Single()).Describe(recorder);
+
+        Assert.Empty(recorder.Records);
+    }
+
+    [Fact]
+    public void StepCompleted_And_EnrollmentCompleted_ActorSubject_AreInTheStudentsExport()
+    {
+        var teacher = PlanOwner.Practitioner(Retired);
+        var plan = PublishedPlan(teacher);
+        var student = PlatformActorId.From(Guid.NewGuid());
+        var enrollment = Enrollment.Enrol(plan, EnrollmentSubject.OfActor(student), Now);
+        enrollment.ClearDomainEvents();
+
+        enrollment.MarkStepComplete(plan.Steps[0].Id, Now);
+
+        var events = enrollment.DomainEvents.ToList();
+        var stepCompleted = Assert.IsType<StepCompleted>(events[0]);
+        var completed = Assert.IsType<EnrollmentCompleted>(events[1]);
+
+        var stepRecorder = new Recorder();
+        stepCompleted.Describe(stepRecorder);
+        var stepRecord = Assert.Single(stepRecorder.Records);
+        Assert.Equal(PersonalDataSubject.Actor(student), stepRecord.Subject);
+        Assert.Equal("learning_paths.step_completed", stepRecord.Section);
+
+        var completedRecorder = new Recorder();
+        completed.Describe(completedRecorder);
+        var completedRecord = Assert.Single(completedRecorder.Records);
+        Assert.Equal(PersonalDataSubject.Actor(student), completedRecord.Subject);
+        Assert.Equal("learning_paths.enrollment_completed", completedRecord.Section);
+    }
+
+    [Fact]
+    public void EnrollmentWithdrawn_ActorSubject_IsInTheStudentsExport()
+    {
+        var teacher = PlanOwner.Practitioner(Retired);
+        var plan = PublishedPlan(teacher);
+        var student = PlatformActorId.From(Guid.NewGuid());
+        var enrollment = Enrollment.Enrol(plan, EnrollmentSubject.OfActor(student), Now);
+        enrollment.ClearDomainEvents();
+
+        enrollment.Withdraw(Now);
+
+        var withdrawn = Assert.IsType<EnrollmentWithdrawn>(enrollment.DomainEvents.Single());
+        var recorder = new Recorder();
+        withdrawn.Describe(recorder);
+
+        var record = Assert.Single(recorder.Records);
+        Assert.Equal(PersonalDataSubject.Actor(student), record.Subject);
+        Assert.Equal("learning_paths.enrollment_withdrawn", record.Section);
+    }
+
     private sealed class Recorder : IPersonalDataWriter
     {
         public List<Record> Records { get; } = [];

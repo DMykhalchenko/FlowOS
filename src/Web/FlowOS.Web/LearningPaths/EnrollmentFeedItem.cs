@@ -38,7 +38,10 @@ public sealed record EnrollmentFeedItem(StudentEnrollmentSummary Summary, string
     DateTimeOffset IEventFeedItem.EndUtc => Summary.CompletedAt ?? Summary.EnrolledAt;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string IEventFeedItem.StudioName => Summary.TenantName;
+    // #6306 — TenantName is null for a teacher-plan row (no tenant at all, IPlatformOwned): the eyebrow
+    // is simply blank for that row, the same legitimate projection state component-canon §6a already
+    // documents, not a placeholder like «Незалежний практик».
+    string IEventFeedItem.StudioName => Summary.TenantName ?? string.Empty;
     string? IEventFeedItem.Location => RequiredFractionLabel;
 
     // #6323 — the detail line is not a place, so it is not drawn under a location pin.

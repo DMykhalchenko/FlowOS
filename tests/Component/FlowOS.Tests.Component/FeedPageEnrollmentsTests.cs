@@ -151,13 +151,18 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
     }
 
     private static EnrollmentFeedItem Item(
-        string title, string status, int enrolledDaysAgo, int? completedDaysAgo = null, string? settledLabel = null) =>
-        new(new StudentEnrollmentSummary(
-            Guid.NewGuid(), "Flow Studio", Guid.NewGuid(), Guid.NewGuid(), title, status,
+        string title, string status, int enrolledDaysAgo, int? completedDaysAgo = null, string? settledLabel = null)
+    {
+        var tenantId = TenantId.New();
+        return new(new StudentEnrollmentSummary(
+            tenantId.Value, "Flow Studio",
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(tenantId),
+            Guid.NewGuid(), Guid.NewGuid(), title, status,
             DateTimeOffset.UtcNow.AddDays(-enrolledDaysAgo),
             completedDaysAgo is { } d ? DateTimeOffset.UtcNow.AddDays(-d) : null,
             RequiredTotal: 5, RequiredComplete: 2),
             settledLabel);
+    }
 
     private sealed class EnrollmentsOnlyFeedStore(IReadOnlyList<EnrollmentFeedItem> items) : IActiveFeedStore
     {
@@ -216,7 +221,7 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>([]);
 
         public Task<IReadOnlyList<FlowOS.Modules.LearningPaths.Application.Queries.PublishedStepDto>?> GetStepsAsync(
-            TenantId tenantId, Guid learningPathId, CancellationToken cancellationToken)
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid learningPathId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Modules.LearningPaths.Application.Queries.PublishedStepDto>?>([]);
 
         // #5244's editor-write surface — not exercised by these cell-level tests, which never open the
@@ -246,12 +251,16 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
             TenantId tenantId, Guid learningPathId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task<FlowOS.Modules.LearningPaths.Application.Queries.StudentEnrollmentView> EnrolIntoTeacherPlanAsync(
+            PlatformActorId teacherId, Guid learningPathId, PlatformActorId studentId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<FlowOS.Modules.LearningPaths.Application.Queries.EnrollmentProgressView> WithdrawAsync(
-            TenantId tenantId, Guid enrollmentId, CancellationToken cancellationToken)
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<FlowOS.Modules.LearningPaths.Application.Queries.EnrollmentProgressView> MarkStepCompleteAsync(
-            TenantId tenantId, Guid enrollmentId, Guid stepId, CancellationToken cancellationToken)
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, Guid stepId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<FlowOS.Modules.LearningPaths.Application.Queries.StudentEnrollmentView>> GetStudentEnrollmentsAsync(
@@ -259,7 +268,7 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<FlowOS.Modules.LearningPaths.Application.Queries.StudentEnrollmentView>>([]);
 
         public Task<FlowOS.Modules.LearningPaths.Application.Queries.EnrollmentProgressView> GetProgressAsync(
-            TenantId tenantId, Guid enrollmentId, CancellationToken cancellationToken)
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, CancellationToken cancellationToken)
             => Task.FromResult(new FlowOS.Modules.LearningPaths.Application.Queries.EnrollmentProgressView(
                 enrollmentId, Guid.NewGuid(), Guid.NewGuid(), "Active", DateTimeOffset.UtcNow, null, []));
 

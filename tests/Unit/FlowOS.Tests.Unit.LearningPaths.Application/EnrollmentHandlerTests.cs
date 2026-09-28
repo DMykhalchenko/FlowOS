@@ -259,10 +259,10 @@ public class EnrollmentHandlerTests
         Assert.Empty(result);
     }
 
-    // ─── GetEnrollmentsAcrossTenantsQueryHandler (#5246 — «Навчання» cell's cross-tenant source) ──────
+    // ─── GetEnrollmentsForSubjectsQueryHandler (#5246/#6306 — «Навчання» cell's cross-tenant source) ──
 
     [Fact]
-    public async Task GetEnrollmentsAcrossTenants_ReturnsEnrollmentsFromEveryTenantTheClientIdsSpan()
+    public async Task GetEnrollmentsForSubjects_ReturnsEnrollmentsFromEveryTenantTheClientSubjectsSpan()
     {
         var tenantA = TenantId.New();
         var tenantB = TenantId.New();
@@ -291,14 +291,15 @@ public class EnrollmentHandlerTests
         await new EnrolStudentHandler(new FakeLearningPathRepository(pathC), enrollRepo, points)
             .HandleAsync(new EnrolStudentCommand(pathC.Owner, pathC.Id, EnrollmentSubject.OfClient(unrelatedClient)), CancellationToken.None);
 
-        var handler = new GetEnrollmentsAcrossTenantsQueryHandler(enrollRepo);
+        var handler = new GetEnrollmentsForSubjectsQueryHandler(enrollRepo);
         var result = await handler.HandleAsync(
-            new GetEnrollmentsAcrossTenantsQuery([clientInA, clientInB]), CancellationToken.None);
+            new GetEnrollmentsForSubjectsQuery([EnrollmentSubject.OfClient(clientInA), EnrollmentSubject.OfClient(clientInB)]),
+            CancellationToken.None);
 
         Assert.Equal(2, result.Count);
-        Assert.Contains(result, v => v.TenantId == tenantA.Value && v.ClientId == clientInA);
-        Assert.Contains(result, v => v.TenantId == tenantB.Value && v.ClientId == clientInB);
-        Assert.DoesNotContain(result, v => v.ClientId == unrelatedClient);
+        Assert.Contains(result, v => v.TenantId == tenantA.Value && v.Subject.AsClientId() == clientInA);
+        Assert.Contains(result, v => v.TenantId == tenantB.Value && v.Subject.AsClientId() == clientInB);
+        Assert.DoesNotContain(result, v => v.Subject.Kind == EnrollmentSubjectKind.Client && v.Subject.AsClientId() == unrelatedClient);
     }
 
     [Fact]
@@ -323,9 +324,9 @@ public class EnrollmentHandlerTests
         await new MarkStepCompleteHandler(enrollRepo, points).HandleAsync(
             new MarkStepCompleteCommand(PlanOwner.Studio(Tenant), new EnrollmentId(enrolled.EnrollmentId), optionalStepId), CancellationToken.None);
 
-        var handler = new GetEnrollmentsAcrossTenantsQueryHandler(enrollRepo);
+        var handler = new GetEnrollmentsForSubjectsQueryHandler(enrollRepo);
         var result = await handler.HandleAsync(
-            new GetEnrollmentsAcrossTenantsQuery([Client]), CancellationToken.None);
+            new GetEnrollmentsForSubjectsQuery([EnrollmentSubject.OfClient(Client)]), CancellationToken.None);
 
         var view = Assert.Single(result);
         Assert.Equal(1, view.RequiredTotal);
@@ -385,8 +386,8 @@ public class EnrollmentHandlerTests
         await new EnrolStudentHandler(new FakeLearningPathRepository(teacherPath), enrollRepo, points)
             .HandleAsync(new EnrolStudentCommand(teacher, teacherPath.Id, EnrollmentSubject.OfActor(PlatformActorId.From(shared))), CancellationToken.None);
 
-        var acrossTenants = await new GetEnrollmentsAcrossTenantsQueryHandler(enrollRepo)
-            .HandleAsync(new GetEnrollmentsAcrossTenantsQuery([shared]), CancellationToken.None);
+        var acrossTenants = await new GetEnrollmentsForSubjectsQueryHandler(enrollRepo)
+            .HandleAsync(new GetEnrollmentsForSubjectsQuery([EnrollmentSubject.OfClient(shared)]), CancellationToken.None);
 
         Assert.Equal(2, enrollRepo.All.Count);
         Assert.Equal(studioPath.Id.Value, Assert.Single(acrossTenants).LearningPathId);
@@ -460,8 +461,8 @@ internal sealed class FakeEnrollmentRepository : IEnrollmentRepository
     public async Task<IReadOnlyList<Enrollment>> GetByLearningPathAsync(PlanOwner owner, LearningPathId learningPathId, CancellationToken cancellationToken)
         => await Task.FromResult(_store.Where(e => e.PlanOwner == owner && e.LearningPathId == learningPathId).ToList());
 
-    public async Task<IReadOnlyList<Enrollment>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken)
-        => await Task.FromResult(_store.Where(e => e.SubjectKind == EnrollmentSubjectKind.Client && clientIds.Contains(e.SubjectId)).ToList());
+    public async Task<IReadOnlyList<Enrollment>> GetForSubjectsAsync(IReadOnlyCollection<EnrollmentSubject> subjects, CancellationToken cancellationToken)
+        => await Task.FromResult(_store.Where(e => subjects.Contains(e.Subject)).ToList());
 
     public Task<IReadOnlyList<Enrollment>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<Enrollment>>(_store.Where(e =>

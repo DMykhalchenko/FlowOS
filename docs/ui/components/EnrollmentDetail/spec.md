@@ -18,12 +18,15 @@ FOCUS = **what you're doing, and how far you've gotten** — the learning path's
 
 Same aggregate family, opposite subject and opposite next-move. `LearningPathDetail` reviews **everyone** enrolled in one curriculum and offers no domain mutation of its own; this sheet acts on **one person's own** progress through it and is where `Enrollment.MarkStepComplete`/`Enrollment.Withdraw` are actually called. §6b's family test — a different kind of next-move earns a different sheet — applies exactly as it does between `HostLeaseDetail` and `RentChargeDetail`.
 
+## Owner-agnostic since #6306
+
+A teacher-plan enrollment (`PlanOwner.Kind == Practitioner`) has no tenant at all (`IPlatformOwned`), so this sheet can no longer be scoped by a bare `TenantId` — it now reads `Enrollment.Summary.PlanOwner` directly (carried on the row since #6306) and passes that straight through to `GetProgressAsync`/`MarkStepCompleteAsync`/`WithdrawAsync`/`GetStepsAsync`, each of which already took a `PlanOwner` at the Application layer — only the Web client's own signature was tenant-shaped. The sheet's own behaviour (hero, step list, dock law) is unchanged for a studio-plan row; a teacher-plan row completes and withdraws through the identical code path, `PlanOwner.Practitioner(actorId)` in place of `PlanOwner.Studio(tenantId)`.
+
 ## API
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `Enrollment` | `EnrollmentFeedItem` | — | **EditorRequired.** The row (id, learning path id + title, status, progress fraction); no fetch on open for the hero. |
-| `TenantId` | `Guid` | — | **EditorRequired.** Scopes `MarkStepComplete`/`Withdraw`. |
+| `Enrollment` | `EnrollmentFeedItem` | — | **EditorRequired.** The row (id, learning path id + title, status, progress fraction, and — since #6306 — the plan's own `PlanOwner`); no fetch on open for the hero. |
 | `OnStepCompleted` | `EventCallback<EnrollmentProgressView>` | no-op | Raised after a step is successfully marked complete, carrying the state **read back** from `GetEnrollmentProgressQueryHandler` (already exists — `GetEnrollmentProgressQuery`) — never inferred client-side, so a `MarkStepComplete` call that also silently completed the WHOLE enrollment (the last required step) is reflected honestly rather than left showing "Active" one tap after the domain moved to "Completed." |
 | `OnResolved` | `EventCallback<EnrollmentProgressView>` | no-op | Raised after a successful **Withdraw**, carrying the same read-back type `OnStepCompleted` already uses (no separate `EnrollmentDto` exists — `IEnrollmentClient.WithdrawAsync` returns `EnrollmentProgressView`, which already carries `Status`/`CompletedAt`). The cell moves the row to the settled half of «Навчання» in place and clears the selection — the `HostLeaseDetail` shape. |
 | `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |

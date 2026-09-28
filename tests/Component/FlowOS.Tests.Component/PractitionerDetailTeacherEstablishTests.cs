@@ -47,6 +47,9 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         public Task RevokeChannelAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
+        public Task<bool> HasOpenChannelAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+            => Task.FromResult(true);
+
         // Set by the test right before render — GetStudentsAsync only needs to answer for the one row
         // under test, and the row's actor id is not known when this fake is constructed above the row.
         public Guid _lastRowActorId;
