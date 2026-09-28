@@ -1342,6 +1342,9 @@
   <data name="Checkout.TypeClass" xml:space="preserve">
     <value>Class occurrence</value>
   </data>
+  <data name="Checkout.TypeShopOrder" xml:space="preserve">
+    <value>Shop product</value>
+  </data>
   <data name="Checkout.Client" xml:space="preserve">
     <value>Client</value>
   </data>
@@ -1428,6 +1431,18 @@
   </data>
   <data name="Checkout.ClassOrderPending" xml:space="preserve">
     <value>The order is still being set up — try again in a few seconds.</value>
+  </data>
+  <data name="Checkout.ShopOrderLabel" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Checkout.ShopOrderHelp" xml:space="preserve">
+    <value>This client's placed, unsettled orders.</value>
+  </data>
+  <data name="Checkout.ShopOrderLoading" xml:space="preserve">
+    <value>Loading orders…</value>
+  </data>
+  <data name="Checkout.ShopOrderEmpty" xml:space="preserve">
+    <value>No unsettled orders for this client.</value>
   </data>
   <data name="MembershipList.Title" xml:space="preserve">
     <value>Memberships</value>
