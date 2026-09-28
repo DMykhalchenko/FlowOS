@@ -20,6 +20,24 @@ rows below that had shipped. Hook wiring against the same docs: #6259 — `if` f
 `filter-build-output` no longer self-approving, and the `StopFailure`/`PostModelSwitch` rows below
 (detail and live measurements in `.claude/rules/hooks.md`).
 
+**#6447 (2026-09-28), follow-up to #6260's two live findings:** (1) no `.claude/hooks/*.py`,
+`.claude/agents/*.md`, `CLAUDE.md`, or `AGENTS.md` text assumes a `Monitor` survives unattended past
+its 30-minute cap — the re-arm recipe in CLAUDE.md matches this session's own observed behaviour
+(cap enforced at exactly 1,800,000ms; expiry delivers one notice; no doc claims a specific exit
+code, so there was no exit-code claim to correct). (2) every `mcp__github__*` reference in the
+instruction layer already states or falls back to `gh`/`flowos` (AGENTS.md → *GitHub access*); the
+one gap #6260 actually left — the dangling plugin/permission entry — was closed by #6448
+(`enabledPlugins["github@claude-plugins-official"]: false`, merged). Also found and fixed in this
+pass, unrelated to either of #6260's two findings: three `.claude/rules/config-audit.md` lines
+still named the retired `AGENTS.md → *Telegram Channel*` section and "cross-session via Telegram"
+after the 2026-09-27 Slack cutover (ADR-0002) — corrected below and in the *Internal identifiers*
+table entry (`AGENTS.md`), whose placeholder env-var names (`SLACK_TEAM_ID` etc.) never matched the
+daemon's real `Slack__*` config keys, now re-verified live and corrected. A genuine gap the pass
+could not close inline — `flowos-edit-guard.py` still only recognises a Telegram `chat_id`/IPv4
+literal, not a Slack team/channel/user id or bot/app token — is filed as #6466 rather than
+designed ad hoc here (same "file the real gap, don't act on it inline" discipline #5633 used for
+#5646/#5647/#5648).
+
 **Checked and found current (no drift):**
 - `.claude/agents/*.md` ↔ CLAUDE.md's Subagents table: 9/9 match, no orphans either side.
 - `.claude/skills/*/SKILL.md`: all 5 (`critic-lenses`, `flowos-build`, `flowos-tooling`,
@@ -32,8 +50,11 @@ rows below that had shipped. Hook wiring against the same docs: #6259 — `if` f
   hook documentation in `.claude/rules/hooks.md` covers all ten.
 - Subagent frontmatter in use — `name`/`description`/`tools` on all 9, `model` additionally on 2
   (`flowos-issue-planner`, `flowos-pr-author`) — matches what's documented.
-- Telegram topic-thread mapping (`AGENTS.md` → *Telegram Channel*) — re-verified live against
-  `compose_daemon_1`'s own env on `ssh flowos`: all eleven values still match exactly.
+- Slack topic-channel mapping (`AGENTS.md` → *Team chat (Slack)*) — re-verified live against
+  `compose_daemon_1`'s own env on `ssh flowos` (`Slack__TopicChannels__*`, post-ADR-0002 cutover
+  2026-09-27, superseding the pre-cutover `Notifications__TopicThreads__*` check this line used
+  to describe): all eleven topics still resolve to the channel grouping the table in `AGENTS.md`
+  names (#6447).
 - Branch-protection / `enforce_admins` prose (`AGENTS.md` → *GitHub Issue and PR Workflow*) — already
   brought current by #5632 (merged) in this same round; re-checked live, matches.
 - Outbox consumer census (`docs/architecture/domain-event-outbox.md`) — re-run, numbers updated in
@@ -48,7 +69,7 @@ site in this pass):
 | `PreCompact`/`PostCompact` | **Wired** — #5646 (closed): `compact-skill-guard` + `skill-invoke-log` | #4713 precedent: the `verify` skill lost 59% of itself at first compaction. |
 | `SubagentStop` | **Wired** — #5647 (closed): `subagent-stop-log` | This project delegates substantively to 9 subagents; memory already names a known failure class (a subagent completing with no visible signal, mistaken for a stall). A hook here can make completion an observed event instead of an inferred one. |
 | `SubagentStart` | Deliberate non-need | No current automation needs to react to a subagent *starting*; revisit if `SubagentStop` handling needs a paired start marker. |
-| `TeammateIdle` | Deliberate non-need | FlowOS's multi-agent coordination is cross-session via Telegram + the `flowos-ops` daemon (`TakenBy`), not Claude Code's own Team/teammate feature — this event has no current trigger surface here. |
+| `TeammateIdle` | Deliberate non-need | FlowOS's multi-agent coordination is cross-session via Slack (Telegram before the 2026-09-27 ADR-0002 cutover) + the `flowos-ops` daemon (`TakenBy`), not Claude Code's own Team/teammate feature — this event has no current trigger surface here. |
 | `TaskCreated`/`TaskCompleted` | Deliberate non-need | Work tracking is external (GitHub issues + daemon `TakenBy`), not Claude Code's `TaskCreate` tool. |
 | `WorktreeCreate`/`WorktreeRemove` | Deliberate non-need, contingent | No subagent currently sets `isolation: worktree` (see below). Revisit if that changes. |
 | `ConfigChange` | Deliberate non-need | `.claude/settings.json` changes are rare and manual; nothing currently watches for them. |
@@ -57,7 +78,7 @@ site in this pass):
 | `CwdChanged`/`DirectoryAdded` | Deliberate non-need | No multi-root workflow in use. |
 | `PreModelSwitch`/`PostModelSwitch` | Deliberate non-need — re-decided #6259 | The one candidate consumer is `model-tier-suggest`. Its "no model field" premise still holds for its own `UserPromptSubmit` trigger, and its real limit is that the trigger is starved, which knowing the tier would not fix (`hooks.md` → *model-tier-suggest*). |
 | `Elicitation`/`ElicitationResult` | Deliberate non-need | No MCP server in use currently elicits user input mid-tool-call. |
-| `Stop` | Noted, not filed | Could automate the manual "announce completion in chat" step (`CLAUDE.md`/`AGENTS.md` → *Telegram Channel*) instead of relying on the model to remember it every time. Real but lower-stakes than the two wired above; left for a future pass rather than filed now. |
+| `Stop` | Noted, not filed | Could automate the manual "announce completion in chat" step (`CLAUDE.md`/`AGENTS.md` → *Team chat (Slack)*) instead of relying on the model to remember it every time. Real but lower-stakes than the two wired above; left for a future pass rather than filed now. |
 | `StopFailure` | Not adopted — decided #6259 | The case it targets is real: a session that died on an API error currently reads as `agent.stuck`. The event suits a side-effect-only hook (it ignores all hook output), but it fires per failed request, so a rate-limit burst would post a burst. A chat post needs `notify-attention`'s backoff first, and re-using that is its own design, not a line in this pass. Matcher values per the docs: `rate_limit`, `overloaded`, `authentication_failed`, `server_error`, and eight others. |
 | `PostToolUseFailure` | Deliberate non-need — surfaced #6259 | It can add context but not replace output. That is why `filter-build-output` stays a `PreToolUse` rewrite rather than moving to `PostToolUse` → `updatedToolOutput`, which would miss every failing build (`hooks.md` → *filter-build-output*). |
 | `Setup`, `PostToolBatch`, `UserPromptExpansion`, `MessageDisplay` | Deliberate non-need | No current use case identified for any of these. |
@@ -104,7 +125,7 @@ list):
   ultracode is unavailable while workflows are off. It is a user-level setting, so another host can
   differ — read `~/.claude/settings.json` rather than this line. Were it on, it would not need
   reconciling: it orchestrates one bounded task inside one session, while FlowOS's multi-agent
-  coordination is cross-session (Telegram + the daemon's `TakenBy`).
+  coordination is cross-session (Slack + the daemon's `TakenBy`).
 - **`ScheduleWakeup`/`/loop` dynamic pacing** — considered and rejected as redundant. This file
   already mandates `Monitor`-based background waiting over foreground polling (→ `CLAUDE.md` →
   *Coordination watch*), and periodic project-health checks already run daemon-side (`flowos report generate` via
