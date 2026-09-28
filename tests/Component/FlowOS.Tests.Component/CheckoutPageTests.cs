@@ -312,6 +312,29 @@ public sealed class CheckoutPageTests : FlowOSTestContext
             i => i.Identifier == "flowosDialog.show" && (string)i.Arguments[0]! == dialog.GetAttribute("id")));
     }
 
+    // #6486 — SubmitAsync regenerates a fresh checkout+QR on every click regardless of whether one
+    // already exists for this form state (it unconditionally resets _checkoutResult/_checkoutQr before
+    // re-submitting), but the save label used to stay "Generate checkout" forever, reading as a no-op on
+    // a second click. It must switch once a checkout has been generated, so a further click is understood
+    // as regenerating a fresh code.
+    [Fact]
+    public async Task AfterGenerating_TheSaveLabel_SwitchesFromGenerateToRegenerate()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage();
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        Assert.Equal("Generate checkout", panel.Instance.SaveLabel);
+
+        cut.Find("input[name=checkout-amount]").Change("100.00");
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("Regenerate", cut.FindComponent<FlowCreatePanel>().Instance.SaveLabel));
+    }
+
     // The control for the pair: a LiqPay result must still render the form, so the switch above is a
     // switch and not a page that has simply stopped rendering forms.
     [Fact]

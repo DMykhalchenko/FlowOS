@@ -1393,6 +1393,9 @@
   <data name="Checkout.GenerateCheckout" xml:space="preserve">
     <value>Generate checkout</value>
   </data>
+  <data name="Checkout.RegenerateCheckout" xml:space="preserve">
+    <value>Regenerate</value>
+  </data>
   <data name="Checkout.ClassLabel" xml:space="preserve">
     <value>Class</value>
   </data>

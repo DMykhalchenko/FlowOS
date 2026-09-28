@@ -27,7 +27,7 @@
                  ParentLabel="@Shared["Nav.Payments"]"
                  ParentHref="@BackHref"
                  OnSave="SubmitAsync"
-                 SaveLabel="@Localizer["Checkout.GenerateCheckout"]"
+                 SaveLabel="@PanelSaveLabel"
                  CanSave="@(CanSubmit && !_isLoading)">
 
     @if (_forbidden)
@@ -243,6 +243,14 @@
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
+
+    // #6486 — SubmitAsync regenerates a fresh checkout+QR on every click, regardless of whether one was
+    // already generated for this form state (it resets _checkoutResult/_checkoutQr unconditionally, see
+    // below). The label must say so once a checkout exists, or a second click reads as a no-op rather
+    // than what it actually is.
+    private string PanelSaveLabel => _checkoutResult is not null
+        ? Localizer["Checkout.RegenerateCheckout"]
+        : Localizer["Checkout.GenerateCheckout"];
 
     // #5607 (code-review) — must gate on the KOPECKS value that actually reaches the payment provider,
     // not the raw UAH decimal: Money.FromUah rounds a sub-kopeck amount (e.g. 0.004) down to 0, which
