@@ -661,6 +661,47 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fd .fd-item"));         // the payment is still pending
     }
 
+    // #6441 — the pending-online sheet's own bounded poll settling while the sheet stays open: unlike
+    // Accept/Settle above, this row update is never host-initiated, and the sheet must NOT close — the
+    // whole point is a host at the desk seeing the row flip to its settled shape untouched. Drives
+    // PaymentDetail's own poll tick directly (CheckLiveStatusAsync, internal — InternalsVisibleTo) instead
+    // of waiting on the real PeriodicTimer.
+    [Fact]
+    public async Task PendingOnlinePayment_SettlesViaLivePoll_SheetStaysOpen_RowUpdatesInPlace()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var paymentId = Guid.NewGuid();
+        var pending = new PaymentFeedItem(new PaymentDto(
+            paymentId, $"order-{Guid.NewGuid():N}", Guid.Empty, 40000,
+            "Checkout", "Pending", DateTimeOffset.UtcNow,
+            null, null, null, "Daria Koval", null, null, null, null, null, "Charge", "LiqPay"));
+        var store = new PaymentsOnlyFeedStore([pending]);
+        var paymentClient = new FakePaymentClient
+        {
+            NextStatus = pending.Payment with { Status = "Completed", CompletedAt = DateTimeOffset.UtcNow },
+        };
+
+        var cut = RenderFeed(store, paymentClient);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        Assert.Equal("Очікує", cut.Find(".fc-studio").TextContent.Trim());
+        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
+        Assert.NotNull(cut.Find(".pd-wait")); // waiting for the provider — no accept key above the fold
+
+        var detail = cut.FindComponent<PaymentDetail>();
+        var stop = await cut.InvokeAsync(() => detail.Instance.CheckLiveStatusAsync(paymentId, CancellationToken.None));
+
+        Assert.True(stop);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindComponents<PaymentDetail>()); // sheet stayed open, no manual reload
+            Assert.Empty(cut.FindAll(".pd-wait"));               // no longer waiting
+            Assert.NotEqual("Очікує", cut.Find(".fc-studio").TextContent.Trim()); // row updated in place
+        });
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+    }
+
     private static PaymentFeedItem Item(string description, long amountKopecks) =>
         Item(description, amountKopecks, "Pending", DateTimeOffset.UtcNow);
 
@@ -778,6 +819,13 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken)
             => Task.FromResult<HostPaymentView?>(null);
+
+        // #6441 — the live-poll integration test's scripted next read: what PaymentDetail's own poll sees
+        // once the provider settles the checkout.
+        public PaymentDto? NextStatus { get; set; }
+
+        public Task<PaymentDto?> GetStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => Task.FromResult(NextStatus);
         public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)

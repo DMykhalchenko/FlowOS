@@ -105,6 +105,13 @@ public interface IHostPaymentClient
     // disclosure, only when a contact was actually resolved.
     Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken);
 
+    // #6441 — PaymentDetail's own bounded poll of a pending-online payment, deliberately narrower than
+    // GetAsync above: the payment's own fields only, no order-subject resolution, no CRM lookup, and no
+    // ContactDisclosure write (GetAsync's disclosure-audit insert is unconditional, never an upsert — a
+    // poll ticking every few seconds must not multiply it once per tick for data that does not change
+    // with the payment's status anyway). See docs/ui/components/PaymentDetail/spec.md → Behaviour notes.
+    Task<PaymentDto?> GetStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken);
+
     // #5942/#5952 — the «Оплати» ring badge, Payments' half of it: payments still in flight or owed
     // back, PLUS orders still owed on and orders collected twice. One number, because the cell is one
     // list. A COUNT, deliberately not the cell's own read: selecting «Оплати» runs four merged queries
@@ -296,6 +303,17 @@ public sealed class HostPaymentClient : IHostPaymentClient
         }
 
         return view;
+    }
+
+    // #6441 — the sheet's own bounded poll: the payment aggregate's own fields, nothing joined in. No
+    // IOrderRepository read (no subject to resolve), no ICrmAdminClient read, no disclosure write — those
+    // are GetAsync's job, done once when the sheet opens, not repeated on every poll tick.
+    public async Task<PaymentDto?> GetStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
+        var payment = await repository.FindAsync(new PaymentId(paymentId), new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+        return payment is null ? null : PaymentDto.From(payment);
     }
 
     public async Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
