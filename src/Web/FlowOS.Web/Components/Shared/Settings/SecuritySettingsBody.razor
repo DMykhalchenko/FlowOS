@@ -94,44 +94,44 @@
        A configured bot is still required — a stand with no platform bot shows nothing rather than a
        dead link (ADR-0005 / DEC-101).
 
-       #5137 — a STORED NUMBER IS NOT REQUIRED, and that is the whole point rather than a relaxation.
-       DEC-116 made the phone the account identifier, confirmed by this channel alone, so this line is
-       the door to the key rather than a footnote about the row above it. Three facts forced it:
-       IssueAsync takes only a PlatformActorId (the deep link never needed a number); ConfirmAsync
-       REPLACES whatever is stored with the number Telegram vouched for (so a number typed first is
-       overwritten seconds later, and by DEC-116 could never have been the key anyway); and 5 of the 7
-       production accounts carry no number at all — exactly the people #5137's gate holds here. The old
-       condition rendered the only exit solely for those who did not need it. *@
+       #5137 — a STORED NUMBER IS NOT REQUIRED for the FALLBACK below, and that stays true after
+       DEC-152. DEC-116 made the phone the account identifier, confirmed by this channel alone.
+
+       DEC-152 (2026-09-28) makes SMS the primary confirm action here and collapses the "no number" /
+       "unconfirmed" distinction #5137 introduced: that distinction existed only to describe Telegram's
+       own no-typing mechanic (IssueAsync takes only a PlatformActorId; ConfirmAsync REPLACES whatever
+       is stored with the vouched number), which SMS does not share — confirming by SMS always means
+       typing a number into the #5408/DEC-126 form, stored or not. Both cases now read the one
+       channel-neutral line and open the same form. *@
     @if (!_phoneConfirmed && PhoneVerification.IsAvailable)
     {
+        @* DEC-152 — the primary action opens the #5408/DEC-126 "Change number" form (OpenPhoneChangeFromHint,
+           name unchanged — the handler moved slots, not identity) rather than minting a Telegram deep
+           link. This button now effectively doubles as a second opener for that form alongside the
+           header's own "Змінити номер" toggle — see OpenPhoneChangeFromHint's own comment for why two
+           independent openers sharing one toggle would let a later click close a form an earlier one
+           just opened. *@
         <p class="sec-phone-verify" role="status">
-            <span>
-                @(string.IsNullOrWhiteSpace(_phoneNumber)
-                    ? Localizer["SecuritySettings.PhoneNotAdded"]
-                    : Localizer["SecuritySettings.PhoneNotVerified"])
-            </span>
-            <button type="button" class="sec-edit" @onclick="StartPhoneVerificationAsync">
-                @Localizer["SecuritySettings.VerifyPhoneViaTelegram"]
-            </button>
-        </p>
-        @* #5877 — a permanent pointer, not a reactive one: a refusal here happens on the platform bot's
-           webhook (PlatformTelegramReplies.TelegramAccountAlreadyBound, when this person's Telegram
-           account already vouches for a DIFFERENT FlowOS account) and never round-trips back to this
-           circuit — StartPhoneVerificationAsync above navigates successfully whenever a deep link exists
-           at all, regardless of what the bot decides afterward. Three refusals in three minutes on one
-           production account (flowos-ops#1984) looked like a dead button with nothing on screen to say
-           otherwise. Opens the existing #5408/DEC-126 "Change number" form via OpenPhoneChangeFromHint
-           (never TogglePhoneChangeEditing — see that method's own comment) rather than duplicating its
-           "Змінити номер" label: this line names the ACT (confirm), the header names the OUTCOME
-           (change) — ChangePhoneNumberWhy below still does the job of telling the two apart once open.
-           Muted and unconditional rather than auto-expanding the form: Telegram is the correct one-tap
-           answer for most people arriving at this gate (#5137: 5 of 7 production accounts had no phone
-           key at all), and forcing an SMS-OTP form open for everyone to serve a minority's failure mode
-           would confuse the common case this issue explicitly must not disturb. *@
-        <p class="sec-phone-verify flow-muted">
-            <span>@Localizer["SecuritySettings.PhoneVerifyTroubleHint"]</span>
+            <span>@Localizer["SecuritySettings.PhoneNotVerified"]</span>
             <button type="button" class="sec-edit" @onclick="OpenPhoneChangeFromHint">
                 @Localizer["SecuritySettings.VerifyPhoneBySms"]
+            </button>
+        </p>
+        @* #5877/DEC-152 — a permanent pointer, not a reactive one, now pointing at Telegram instead of
+           SMS. A Telegram refusal happens on the platform bot's webhook
+           (PlatformTelegramReplies.TelegramAccountAlreadyBound, when this person's Telegram account
+           already vouches for a DIFFERENT FlowOS account) and never round-trips back to this circuit —
+           StartPhoneVerificationAsync below navigates successfully whenever a deep link exists at all,
+           regardless of what the bot decides afterward — so the pointer stays unconditional rather than
+           reactive, exactly as it did before DEC-152 swapped which channel it names.
+           Muted and unconditional rather than auto-expanding anything: the reasoning that kept the
+           SMS-OTP form closed by default before DEC-152 (progressive disclosure, not "Telegram is
+           primary so don't force SMS on everyone") is unaffected by which channel is primary now — see
+           the spec's own "Does not auto-expand" passage. *@
+        <p class="sec-phone-verify flow-muted">
+            <span>@Localizer["SecuritySettings.PhoneVerifyTroubleHintSms"]</span>
+            <button type="button" class="sec-edit" @onclick="StartPhoneVerificationAsync">
+                @Localizer["SecuritySettings.VerifyPhoneViaTelegram"]
             </button>
         </p>
     }
@@ -521,10 +521,12 @@
         PhoneChangePhase = null;
     }
 
-    // #5877 — the Telegram-trouble hint's own opener, deliberately not a second caller of
-    // TogglePhoneChangeEditing above: two independent buttons sharing one toggle would let whichever one
-    // is clicked SECOND close a form the first one just opened (e.g. the header opens it, then the hint —
-    // still visible below the now-open form — flips it shut again). This one only ever opens.
+    // #5877/DEC-152 — the primary SMS confirm button's own opener (moved here from the Telegram-trouble
+    // hint by DEC-152; name unchanged since the handler's identity didn't change, only which button
+    // calls it), deliberately not a second caller of TogglePhoneChangeEditing above: two independent
+    // buttons sharing one toggle would let whichever one is clicked SECOND close a form the first one
+    // just opened (e.g. the header opens it, then this button — still visible below the now-open form —
+    // flips it shut again). This one only ever opens.
     private void OpenPhoneChangeFromHint()
     {
         _phoneChangeEditing = true;
