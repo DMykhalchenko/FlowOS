@@ -7,6 +7,45 @@ Trace ID: TRC-SEC-ARCH-001
 - ASP.NET Core Identity + OpenIddict
 - Local credentials + social providers
 
+### Session & circuit lifetime (#6474)
+
+Neither the Identity auth cookie nor the Blazor Server circuit has an explicit lifetime configured
+anywhere in this codebase (`Program.cs`, `SecurityExtensions.cs`,
+`PlatformInfrastructureExtensions.cs` all grepped clean of `ExpireTimeSpan`/`SlidingExpiration`/
+`CircuitOptions`/`DisconnectedCircuitRetentionPeriod` — #6474). Both run on ASP.NET Core's own
+defaults:
+
+| Mechanism | Default | Measured against |
+|---|---|---|
+| Identity auth cookie (`Identity.Application`) `ExpireTimeSpan` | 14 days, `SlidingExpiration: true` | framework default, not locally re-measured — no override exists to check |
+| Blazor Server `CircuitOptions.DisconnectedCircuitRetentionPeriod` | 3 minutes | reflected live against `net10.0`'s resolved **ASP.NET Core Runtime 10.0.12** (`RuntimeInformation.FrameworkDescription`; not the SDK, which is `10.0.300` on this host — the two version independently) — `new CircuitOptions().DisconnectedCircuitRetentionPeriod == 00:03:00`. The staging `flowos_web_1` container runs this exact same runtime build (`10.0.12`, confirmed via `dotnet --list-runtimes` in-container), so the reproduction below and this reflection target the same binary. |
+| Blazor Server `CircuitOptions.DisconnectedCircuitMaxRetained` | 100 | same measurement |
+
+**The reported symptom — "session closed a couple of minutes after backgrounding the app" — is
+NOT the circuit-retention window above, and raising it would not fix the report.** Reproduced live
+against staging (`$FLOWOS_STAGING_HOST`) via raw CDP `Page.setWebLifecycleState`
+(the same Page Lifecycle transition a mobile browser uses to freeze a backgrounded tab — not a
+synthetic `visibilitychange` event, which a frozen page's own JS could not act on anyway):
+
+- Freezing the page kills the live `_blazor` WebSocket almost immediately (observed: a
+  `webSocketFrameError` within ~50ms of freeze in every run) — the transport does not survive a
+  frozen tab regardless of how long the freeze lasts.
+- On unfreeze, the client (`blazor.web.js`) does **not** resume the existing circuit — it boots an
+  entirely new one (a different `_blazor?id=`), discarding all in-memory component/UI state. This
+  reproduced identically at freeze durations of **10 seconds** and **~190 seconds** — i.e. well
+  inside the 3-minute retention window as well as well past it. The circuit loss is not gated by
+  that window at all: nothing in the observed timeline shows the client ever attempting to resume
+  the still-retained old circuit before giving up and rebooting.
+- The Identity auth cookie is unaffected: the same account is served the same route with no
+  sign-in redirect after the reboot. What the user experiences as "session closed" is **circuit/
+  component-state loss, not an authentication expiry** — no re-login is required, but any
+  in-progress client-side state (unsaved input, scroll position, a multi-step flow) is silently
+  reset.
+
+Follow-up (the fix itself, out of this investigation's scope — see the task's own DoD): filed as
+#6475, since neither of the two candidate mechanisms in the original hypothesis is the actual
+cause and no config-only change is known to address a circuit that never attempts to resume.
+
 ## Authorization Model
 
 Two orthogonal dimensions — see `authorization-model.md` (TRC-AUTHZ-001) for the full model:
