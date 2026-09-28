@@ -1,3 +1,4 @@
+using System.Linq;
 using FlowOS.Web.Components.Pages.Account;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
@@ -5,16 +6,18 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-// #5289 / DEC-122 — the door leads with Telegram and offers SMS as a visible choice. Both halves are
-// asserted here because each one alone passes for the defect the other names: a door with only the
-// Telegram branch is #5284 inverted (the person without Telegram is stuck), and a door with only SMS
-// IS #5284 (no stand has ever held a TurboSMS credential, so the single channel refused and took the
-// only door with it).
+// DEC-152 — the THIRD reversal of this question (DEC-121 SMS-only → DEC-122 Telegram-primary → this).
+// The door now leads with SMS wherever ISmsChannelAvailability.IsConfigured, and falls back to Telegram
+// symmetrically (DEC-152 ruling 2, mirroring DEC-122 ruling 7's own reasoning) where it is not. Both
+// halves are asserted here for the same reason DEC-122's suite asserted both of its own: a door with
+// only the SMS branch is the #5284 outage this reversal must not re-create if a stand ever has no SMS
+// credential, and a door that silently keeps Telegram primary regardless of configuration would not be
+// this decision at all.
 //
 // The controls are what make these tests evidence rather than shape-matching. Each assertion of
-// PRESENCE is paired with an assertion that the same instrument reports ABSENCE on the code step,
-// where canon says neither control belongs — so a query that matched everything, or a page that
-// rendered nothing, cannot pass this suite.
+// PRESENCE is paired with an assertion that the same instrument reports ABSENCE on the code step or in
+// the opposite configuration, so a query that matched everything, or a page that rendered nothing,
+// cannot pass this suite.
 public sealed class SignInDoorChannelsTests : FlowOSTestContext
 {
     private IRenderedComponent<SignInPage> RenderDoor(string query = "", bool smsConfigured = true)
@@ -22,7 +25,7 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         // Registered AFTER the base context's default so this one wins. `true` is the default because
-        // every assertion written before #5355 was written in the world where a credential exists.
+        // it is this decision's own default channel.
         Services.AddSingleton<FlowOS.Modules.Platform.Application.Identity.ISmsChannelAvailability>(
             new FakeSmsChannelAvailability(smsConfigured));
 
@@ -32,75 +35,91 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         return Render<SignInPage>();
     }
 
-    // DEC-122 ruling 1. Asserted on the FORM's action rather than on the label, because the label is
+    // DEC-152 ruling 1. Asserted on the FORM's action rather than on the label, because the label is
     // what a person reads and the action is what actually happens — #5284 was a door whose key looked
     // right and reached a channel that could not work.
     [Fact]
-    public void TheConfirmKeyTakesTheTelegramBranch()
+    public void TheConfirmKeyTakesTheSmsBranchWhenConfigured()
     {
         var cut = RenderDoor();
 
         var form = cut.Find("form#af");
-        Assert.Equal("/account/telegram-signin/start", form.GetAttribute("action"));
+        Assert.Equal("/account/sign-in/phone", form.GetAttribute("action"));
 
         // The lit key submits THAT form, not some other one — the two are separable and were.
         var confirm = cut.Find(".adk-confirm");
         Assert.Equal("af", confirm.GetAttribute("form"));
-        // #5618 — exact text, not Contains: "Telegram" alone (shortened from "Confirm in Telegram")
-        // is the whole label now, and Contains passed identically before and after that change,
-        // giving no regression protection against the label growing back.
-        Assert.Equal("Telegram", confirm.QuerySelector("span")!.TextContent.Trim());
+        // Exact text, not Contains: "SMS" alone is the whole label, matching the one-word precedent
+        // DEC-122 set for "Telegram" (#5618).
+        Assert.Equal("SMS", confirm.QuerySelector("span")!.TextContent.Trim());
     }
 
-    // DEC-122 ruling 2 — present on FIRST PAINT, which is what this renders: no error, no prior
-    // failure, no query at all. A control revealed only after a refusal would pass a test that
-    // rendered `?error=otp_send_failed` and fail this one. Since #5355 this is also the CONFIGURED
-    // half of ruling 7's pair — see TheSmsAlternativeIsAbsentWhenNoSmsChannelIsConfigured below.
+    // DEC-152 ruling 2 — the symmetric application of DEC-122 ruling 7's own reasoning to the
+    // newly-primary channel: where SMS cannot be sent, the door must not render a lit key that can
+    // only answer `otp_unavailable`, so Telegram auto-surfaces as the sole primary branch instead.
+    // This is the exact pre-DEC-152 shape, reached from the opposite configuration.
     [Fact]
-    public void TheSmsAlternativeIsOfferedOnFirstPaint()
-    {
-        var cut = RenderDoor();
-
-        var sms = cut.Find(".auth-alt button");
-        Assert.Equal("/account/sign-in/phone", sms.GetAttribute("formaction"));
-        Assert.Contains("SMS", sms.TextContent);
-    }
-
-    // DEC-122 ruling 7 (#5355) — the alternative is absent where no SMS can be sent. Its control is
-    // TheSmsAlternativeIsOfferedOnFirstPaint above: same page, same first paint, same query, and the
-    // ONLY difference is the configuration, so this cannot pass because the page failed to render or
-    // because the selector matches nothing anywhere.
-    [Fact]
-    public void TheSmsAlternativeIsAbsentWhenNoSmsChannelIsConfigured()
+    public void TheConfirmKeyFallsBackToTelegramWhenSmsIsNotConfigured()
     {
         var cut = RenderDoor(smsConfigured: false);
 
-        Assert.Empty(cut.FindAll(".auth-alt"));
+        var form = cut.Find("form#af");
+        Assert.Equal("/account/telegram-signin/start", form.GetAttribute("action"));
 
-        // And the door still HAS a branch. Hiding the alternative must not leave a screen with no way
-        // through — the DEC-122 outage was exactly a door whose only channel could not work, and a
-        // gate that removed the last one would re-create it with the cue taken away.
-        Assert.Equal("/account/telegram-signin/start", cut.Find("form#af").GetAttribute("action"));
+        var confirm = cut.Find(".adk-confirm");
+        Assert.Equal("af", confirm.GetAttribute("form"));
+        Assert.Equal("Telegram", confirm.QuerySelector("span")!.TextContent.Trim());
+
+        // And the door still has exactly one branch — the fallback must not leave the primary key
+        // pointed at SMS while showing a Telegram label, or vice versa.
+        Assert.DoesNotContain("SendSmsInstead", cut.Markup);
     }
 
-    // The control for both tests above. On the code step canon drops the channel choice entirely — the
-    // code is already in flight and there is nothing left to choose — so the same two queries must come
-    // back empty. Without this, a selector that matched any button anywhere would satisfy both.
+    // DEC-152 ruling 1 — Telegram is a reserve authenticator now, reachable from the sheet rather than
+    // beside the field. Same `formaction` mechanism DEC-122 ruling 2 used for the (now-removed) SMS
+    // alt-link, applied to Telegram from inside the sheet instead.
     [Fact]
-    public void TheCodeStepOffersNeitherChannelChoice()
+    public void TelegramSheetRowIsOfferedWhenSmsIsThePrimaryBranch()
+    {
+        var cut = RenderDoor();
+        OpenSocialSheet(cut);
+
+        var telegramRow = cut.FindAll(".auth-sheet button.auth-prov")
+            .Single(b => b.GetAttribute("formaction") == "/account/telegram-signin/start");
+
+        Assert.Equal("af", telegramRow.GetAttribute("form"));
+        Assert.Contains("Telegram", telegramRow.TextContent);
+    }
+
+    // The row must not offer the SAME destination the door's own primary key already posts to — that
+    // would be a redundant entry, not a second, distinct way in.
+    [Fact]
+    public void TelegramSheetRowIsAbsentWhenTelegramIsAlreadyThePrimaryBranch()
+    {
+        var cut = RenderDoor(smsConfigured: false);
+        OpenSocialSheet(cut);
+
+        Assert.Empty(cut.FindAll(".auth-sheet button[formaction='/account/telegram-signin/start']"));
+    }
+
+    // The control for the sheet-row tests above: canon drops the reserve sheet's own toggle key on the
+    // code step (a code is in flight, and opening it would abandon the attempt silently), so neither
+    // configuration renders a way to open the sheet at all there.
+    [Fact]
+    public void TheCodeStepOffersNoChannelChoice()
     {
         var cut = RenderDoor("?phase=code&phone=%2B380501234567");
 
-        Assert.Empty(cut.FindAll(".auth-alt"));
+        Assert.Empty(cut.FindAll("button[aria-label='Other ways']"));
         Assert.Equal("/account/sign-in/phone/confirm", cut.Find("form#af").GetAttribute("action"));
     }
 
-    // Enter, and the phone keypad's Go key, must land on the branch the lit key names. They submit a
-    // form's FIRST submit button in tree order, and the SMS alternative sits inside the form while the
-    // confirm key sits in the dock rendered after it — so without a default button owning implicit
-    // submission the keyboard silently takes the secondary branch. Ordering is the whole assertion.
+    // Enter, and the phone keypad's Go key, must land on the branch the lit key names — whichever one
+    // FormAction currently answers. They submit a form's FIRST submit button in tree order, so without
+    // a default button owning implicit submission the keyboard could silently diverge from the lit key
+    // if a later control ever carries its own `formaction`.
     [Fact]
-    public void ImplicitSubmissionLandsOnTheTelegramBranch()
+    public void ImplicitSubmissionLandsOnThePrimaryBranch()
     {
         var cut = RenderDoor();
 
@@ -109,7 +128,10 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
 
         var first = submits[0];
         Assert.Contains("auth-default-submit", first.ClassName ?? string.Empty);
-        // It must NOT override the form's action, or Enter would leave the Telegram branch again.
+        // It must NOT override the form's action, or Enter would leave the primary branch.
         Assert.False(first.HasAttribute("formaction"));
     }
+
+    private static void OpenSocialSheet(IRenderedComponent<SignInPage> cut)
+        => cut.Find("button[aria-label='Other ways']").Click();
 }

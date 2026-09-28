@@ -100,8 +100,14 @@
   <data name="SignIn.ConfirmInTelegram" xml:space="preserve">
     <value>Telegram</value>
   </data>
+  <data name="SignIn.ConfirmBySms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
   <data name="SignIn.SendSmsInstead" xml:space="preserve">
     <value>Send an SMS code instead</value>
+  </data>
+  <data name="SignIn.ContinueWithTelegram" xml:space="preserve">
+    <value>Continue with Telegram</value>
   </data>
   <data name="SignIn.Error.TelegramUnavailable" xml:space="preserve">
     <value>Telegram sign-in is not available on this installation.</value>

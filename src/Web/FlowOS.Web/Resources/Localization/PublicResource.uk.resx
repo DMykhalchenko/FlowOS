@@ -100,8 +100,14 @@
   <data name="SignIn.ConfirmInTelegram" xml:space="preserve">
     <value>Telegram</value>
   </data>
+  <data name="SignIn.ConfirmBySms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
   <data name="SignIn.SendSmsInstead" xml:space="preserve">
     <value>Надіслати код у SMS</value>
+  </data>
+  <data name="SignIn.ContinueWithTelegram" xml:space="preserve">
+    <value>Продовжити з Telegram</value>
   </data>
   <data name="SignIn.Error.TelegramUnavailable" xml:space="preserve">
     <value>Вхід через Telegram недоступний на цій інсталяції.</value>

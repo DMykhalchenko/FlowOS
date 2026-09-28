@@ -7741,3 +7741,90 @@ broken one (#4788).
   (`PaymentAbandonmentLapsed`/`PosChargeFailed` Consumer Contexts, #6426).
 - Next Action: owner — request from monobank support the callback signature key, FlowOS's integrator id, and
   which status an abandoned link reports.
+
+## DEC-152
+- Title: SMS becomes the primary confirmation branch of the phone door; Telegram moves to the
+  reserve-authenticator sheet — the THIRD reversal of the same door-channel-primacy question
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, team chat, 2026-09-28: «заведи так же задачу на изменение страниц входа и
+  в целом валидации мобильного телефона. Теперь смс - основной канал подтверждения номера. Телеграм
+  можно вынести в меню к другим идентити провайдерам на страницах входа. И сделать вторичным способом
+  подтверждения на страницах настроек. Все так же предлагаем создать пасскей и заходить по нему.»); the
+  symmetric-gate ruling in Decision 2 below was asked and answered interactively during #6510's
+  implementation, 2026-09-28.
+- Supersedes: **DEC-122 in full** — its title ("Telegram is the PRIMARY confirmation branch… SMS is an
+  alternative") and rulings 1-7 all describe an ordering this entry inverts. **DEC-121 ruling 3, narrowly**
+  — the reserve-authenticator sheet's membership (email+password, Google, Meta) gains Telegram sign-in as
+  a fourth entry; DEC-121's other rulings (one door, one field; the code both authenticates and registers)
+  are untouched. Does **NOT** supersede: DEC-116 (Telegram remains A confirming channel, just not the
+  primary one — ruling 2 there is not reversed, only reordered relative to SMS a second time), DEC-117
+  (both channels remain equal proof — completely unchanged, out of scope by the epic's own text), DEC-120
+  (SMS-to-own-number recovery, unrelated to which channel a sign-in door leads with), DEC-130 (passkey
+  ordering — the owner explicitly reaffirmed «Все так же предлагаем создать пасскей и заходить по нему»).
+- Related: #6505 (epic), #6510 (this task — sign-in door), #6511 (sibling — Settings/Безпека phone row,
+  same ruling applied to a surface DEC-122 never governed), DEC-116, DEC-117, DEC-120, DEC-121, DEC-122,
+  DEC-130, `docs/ui/pages/account/sign-in/spec.md`, `docs/ui/pages/account/sign-in/mockup.html`
+- Context: **This is the third time this exact question has been ruled on**, and saying so explicitly is
+  itself part of the record — DEC-121 ruling 2 (2026-09-06) built step one on SMS alone; DEC-122
+  (2026-09-07) reversed that to Telegram-primary, citing the TurboSMS-credential outage (#5284) and the
+  owner's cost preference (Telegram is free, SMS is money — DEC-122 ruling 5); this entry reverses it back
+  to SMS-primary, by a fresh, unrelated owner ruling with no stated repudiation of DEC-122's own reasoning
+  — the cost argument still holds, and is not what changed. Nothing here says DEC-122 was wrong when it was
+  made; it says the ordering has been ruled on a third time and this is the ruling that now governs.
+
+  DEC-122 ruling 7 (2026-09-08) named a gap in its own design and deliberately left it unfixed: "if the
+  platform bot token were ever also absent, the door would render a primary branch that cannot complete
+  and no visible alternative at all… it gets its own task." This entry's ruling 2 is that task, inverted:
+  the newly-primary channel (SMS) is the one that can now be unconfigured, and the question is symmetric —
+  resolved below rather than left open a second time.
+- Decision:
+  1. **The door's primary branch is SMS, wherever `ISmsSender.IsConfigured`** (`ISmsChannelAvailability` in
+     `SignInPage.razor`, the same predicate `SendPhoneVerificationCodeCommand` already refuses on). The
+     confirm key posts `/account/sign-in/phone` — DEC-121's original code-based confirm — and Telegram sign-in
+     moves into the «інші способи» reserve sheet, positioned alongside Google/Facebook/email+password/passkey:
+     a way IN to an account, not the lead branch. The sheet row posts the SAME form via `formaction`
+     (`/account/telegram-signin/start`), reusing the mechanism DEC-122 ruling 2 used for the SMS alt-link,
+     now applied to Telegram from inside the sheet instead.
+  2. **Symmetric gate — resolves DEC-122 ruling 7's named-but-unfixed gap.** Where `ISmsSender.IsConfigured`
+     is false, SMS cannot be the primary branch (pressing it could only answer `otp_unavailable`, the exact
+     defect ruling 7 named for the SMS alt-link and now applies to the primary key). Telegram auto-surfaces
+     as the door's sole primary branch instead — the confirm key posts `/account/telegram-signin/start` and
+     is labelled accordingly — **mirroring DEC-122 ruling 7's own reasoning symmetrically**: an alternative
+     (or, here, a primary) that can only refuse is not offered as live. This is a REVERSAL of ruling 7's
+     specific mechanism (which hid the SMS link when unconfigured, leaving Telegram alone as primary) applied
+     to the new primary channel — the door never renders a lit key that can only fail, on either channel.
+  3. **DEC-117's channel equality is unchanged.** Both channels remain equal proof of the number; ruling 4 of
+     DEC-122 stands untouched. What changes is presentation order only, exactly as DEC-122 itself changed only
+     presentation order relative to DEC-121.
+  4. **The cost preference (DEC-122 ruling 5) is an explicit, deliberate owner override for THIS surface,
+     not a repeal of the general preference.** DEC-122 ruling 5's standing preference — prefer Telegram where
+     the situation allows, because it is free and SMS is money — is not rescinded; the owner's 2026-09-28
+     ruling names SMS as this door's specific default despite it, the same way a specific ruling narrows a
+     general one elsewhere in this log (e.g. DEC-133 narrowing INV-CRM-002). The already-bound-chat cost
+     optimization (#5292/DEC-122 ruling 5 applied) continues: when the typed number keys an account holding
+     an active `PlatformTelegramBinding`, the code is still sent into that existing chat rather than by SMS,
+     now wired to the SMS-primary key instead of the Telegram-primary key it was built against — the
+     anti-enumeration invisibility (#5249) and the identical-response guarantee are unchanged, only which key
+     triggers the check.
+  5. **Passkey (DEC-130, shapes A and C) is completely unchanged** — both its position in the sheet (first,
+     ahead of the other reserve authenticators) and the field's own autofill ceremony. Regression-checked in
+     #6510/#6511's acceptance criteria, not re-ruled here.
+  6. **Anti-enumeration constraints (#5249) are unaffected by which channel is primary.** The response/redirect
+     shape stays identical regardless of which channel delivers, whether a Telegram binding exists, or which
+     key the person pressed — this was already true when Telegram was primary and remains true with SMS
+     primary; nothing about #6510's implementation may make the two branches distinguishable from the
+     outside.
+- Consequences: `SignInPage.razor`'s `FormAction`/`ConfirmLabel` properties invert their default; the
+  `.auth-alt` SMS-alt-link markup is removed (SMS no longer needs a quiet alternative beside itself — it
+  is the primary), and a new sheet row is added for Telegram, styled like the existing `auth-prov` rows.
+  New resource keys: `SignIn.ConfirmBySms` (one-word label, matching `SignIn.ConfirmInTelegram`'s
+  precedent) and `SignIn.ContinueWithTelegram` (sheet-row label, matching `ContinueWithGoogle`/
+  `ContinueWithFacebook`/`ContinueWithEmail`). `SignIn.ConfirmInTelegram` and `SignIn.SendSmsInstead`
+  remain in the resx (still referenced by the symmetric-fallback and sheet-row paths respectively) rather
+  than being renamed, so neither locale needs a re-translate of unchanged prose.
+- Impacted Docs: `docs/ui/pages/account/sign-in/spec.md` (Behaviour section, canon vocabulary paragraph —
+  #6510), `docs/ui/components/SecuritySettingsBody/spec.md` (#6511, first decision record for that surface
+  — it was never itself DEC-governed before this).
+- Next Action: #6510 implements the sign-in door; #6511 implements the Settings/Безпека phone-verification
+  row, cross-referencing this entry rather than duplicating its DEC-121/DEC-122 supersession language.

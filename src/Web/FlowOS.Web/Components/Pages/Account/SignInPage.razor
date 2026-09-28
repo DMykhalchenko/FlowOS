@@ -96,11 +96,10 @@
         else
         {
             @* Owns implicit submission, and nothing else. Enter (and the phone keypad's Go key, which
-               is how this door is actually used) submits a form's FIRST submit button in tree order —
-               and the SMS alternative below is inside this form while the confirm key is in the dock,
-               rendered after it. Without this, Enter would take the secondary branch while the lit key
-               takes the primary, which is the one divergence a person cannot see. It carries the
-               form's own action, so Enter and the confirm key do the same thing: Telegram. *@
+               is how this door is actually used) submits a form's FIRST submit button in tree order,
+               and this is the first submit button in the form. It carries the form's own action
+               (FormAction — no `formaction` override), so Enter and the confirm key always agree on
+               which branch fires (DEC-152: SMS wherever configured, Telegram in the fallback case). *@
             <button type="submit" class="auth-default-submit" tabindex="-1" aria-hidden="true"></button>
 
             @* DEC-121 — ONE field. The number is the account identifier (DEC-116); email, password,
@@ -120,32 +119,10 @@
                            autofocus="autofocus"
                            Value="@_phoneNumber" />
 
-            @* DEC-122 ruling 2 — the SMS alternative, present FROM THE FIRST PAINT rather than revealed
-               after a failure, because the server must not pick the channel (ruling 3): the commonest
-               reason Telegram "does not work" is that the person does not have it, which no
-               channel-health check can see. `formaction` rather than a second form, so it submits the
-               number the person already typed and HTML5 validation still runs on it.
-
-               A quiet text link and deliberately NOT a second dock key (canon vocabulary, spec.md):
-               two lit keys make neither one primary, and Telegram is the primary.
-
-               DEC-122 ruling 7 (#5355) gates it on the SAME predicate the handler refuses on, so the
-               link cannot appear where pressing it can only answer `otp_unavailable`. This asks about
-               the SERVER's own configuration, never about the person or a channel's health — ruling 3
-               is untouched. Same shape as the social rows below, which have always rendered only for a
-               registered scheme rather than as a placeholder for an unconfigured provider.
-
-               Asks ISmsChannelAvailability and NOT ISmsSender.IsConfigured, though both read the one
-               predicate: ISmsSender is a typed HttpClient whose configure lambda runs at construction
-               and calls `new Uri(BaseUrl)`, so a malformed setting would throw while RENDERING this
-               page. That is #5344 one layer worse — it cost both doors from a POST handler; from here
-               it would cost the door itself. *@
-            @if (SmsChannel.IsConfigured)
-            {
-                <p class="auth-alt">
-                    <button type="submit" formaction="/account/sign-in/phone">@Localizer["SignIn.SendSmsInstead"]</button>
-                </p>
-            }
+            @* DEC-152 removed the .auth-alt quiet link that used to live here: SMS is now the door's
+               PRIMARY branch (FormAction below), so it needs no alternative beside itself. Telegram
+               — the demoted channel — moved into the "інші способи" sheet as a row like the other
+               reserve authenticators, not a link beside this field. *@
         }
     </form>
 
@@ -231,6 +208,25 @@
                 <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
                 <span>@Localizer["SignIn.ContinueWithEmail"]</span>
             </button>
+
+            @* DEC-152 ruling 1 — Telegram sign-in as a reserve authenticator, a row like the ones
+               beside it rather than the door's own lead branch. `formaction` posts the SAME form
+               ("af") to the Telegram start endpoint, reusing the mechanism DEC-122 ruling 2 used for
+               the (now-removed) SMS alt-link — the typed number rides along and is ignored there
+               (see FormAction's own comment). Omitted when Telegram is ALREADY this door's primary
+               branch (the SMS-unconfigured fallback, DEC-152 ruling 2): offering the same destination
+               twice in one view would be redundant, not a second, distinct way in. No client-side
+               availability check exists for the platform bot (no ISmsChannelAvailability equivalent),
+               so — like the door's own pre-DEC-152 primary branch — this row is unconditional, and an
+               unconfigured platform bot surfaces only through the server's `telegram_unavailable`
+               redirect (#5286). *@
+            @if (SmsChannel.IsConfigured)
+            {
+                <button type="submit" form="af" formaction="/account/telegram-signin/start" class="auth-prov">
+                    <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M9.036 15.803l-.396 5.568c.567 0 .812-.244 1.108-.537l2.66-2.545 5.513 4.037c1.01.556 1.73.263 1.99-.936l3.606-16.918.001-.001c.305-1.428-.516-1.987-1.5-1.62L1.116 9.402c-1.397.545-1.376 1.328-.238 1.683l5.44 1.698L18.85 5.297c.58-.38 1.108-.17.673.21"/></svg>
+                    <span>@Localizer["SignIn.ContinueWithTelegram"]</span>
+                </button>
+            }
 
             @if (_anyProviderConfigured)
             {
@@ -353,11 +349,14 @@
     // have to decide either.
     private string PageTitle => Localizer["SignIn.PageTitle"].Value;
 
-    // DEC-122 ruling 1 — the number step's own action is the TELEGRAM branch; the SMS alternative
-    // overrides it with `formaction` from inside the same form. This inverts what DEC-121 ruling 2
-    // built (SMS as the door's only channel), and it is the whole of #5284: the Telegram half has been
-    // live since #5136 and nothing in any .razor reached it, so a stand with no TurboSMS credential —
-    // which is every stand — had no working door at all.
+    // DEC-152 ruling 1/2 — the number step's own action is the SMS branch wherever
+    // ISmsChannelAvailability.IsConfigured, the THIRD reversal of this question (DEC-121 SMS-only →
+    // DEC-122 Telegram-primary → this). Where SMS is not configured, the door falls back to Telegram
+    // exactly as it did before this reversal — the symmetric application of DEC-122 ruling 7's own
+    // reasoning (a lit key that can only refuse is not offered as live), now guarding the newly-primary
+    // channel instead of the newly-secondary one. Telegram sign-in remains reachable via the reserve
+    // sheet's own row (`formaction="/account/telegram-signin/start"`) whenever it is not already this
+    // property's own answer.
     //
     // The typed number rides along to the Telegram endpoint and is IGNORED there: `StartAsync` mints a
     // code against the browser, and Telegram vouches for a number itself rather than being told one
@@ -366,20 +365,22 @@
     // rather than answered here, because either answer is a new refusal state and new copy.
     private string FormAction => _codePhase
         ? "/account/sign-in/phone/confirm"
-        : "/account/telegram-signin/start";
+        : SmsChannel.IsConfigured
+            ? "/account/sign-in/phone"
+            : "/account/telegram-signin/start";
 
     // The confirm key submits whichever form is on screen: the door's, or the sheet's email detail.
     private string ConfirmFormId => _sheetOpen && _sheetDetail == SheetDetail.Email ? "af-email" : "af";
-    // DEC-122 — the key NAMES its branch, replacing the neutral "Далі". Neutrality was right while the
-    // key had one unnamed channel behind it; with a visible alternative beside it, a key that does not
-    // say where it goes makes the choice unreadable — the person cannot tell which of the two they are
-    // picking. #5618 — "Підтвердити в Telegram"/"Confirm in Telegram" overflowed the dock at 390px; the
-    // channel name alone ("Telegram") already satisfies DEC-122's naming requirement, one word, same as
-    // the FlowDock label-shortening precedent (#4176). It still says nothing about sign-in vs
-    // registration, which the door genuinely does not know until step two.
+    // DEC-122 — the key NAMES its branch, replacing the neutral "Далі" (still true under DEC-152, just
+    // naming the other channel now). One word, same as the FlowDock label-shortening precedent
+    // (#4176/#5618): "SMS" wherever FormAction leads with SMS, "Telegram" in the symmetric fallback
+    // case. It still says nothing about sign-in vs registration, which the door genuinely does not know
+    // until step two.
     private string ConfirmLabel => _codePhase || (_sheetOpen && _sheetDetail == SheetDetail.Email)
         ? Shared["Common.SignIn"].Value
-        : Localizer["SignIn.ConfirmInTelegram"].Value;
+        : SmsChannel.IsConfigured
+            ? Localizer["SignIn.ConfirmBySms"].Value
+            : Localizer["SignIn.ConfirmInTelegram"].Value;
 
     // #3540 — this sentence used to be flat text asserting acceptance of two documents that existed
     // nowhere in the product and that it did not even link to. A single resx string cannot carry an
