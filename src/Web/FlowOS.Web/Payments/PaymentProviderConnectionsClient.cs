@@ -58,6 +58,15 @@ public interface IPaymentProviderConnectionsClient
     Task<PaymentsAdminResult> RotateAsync(
         PaymentsSubject subject, PaymentProvider provider, string newCredential, CancellationToken cancellationToken);
 
+    // #6427/DEC-151 point 8 — MonobankTerminal's own connect/rotate: the caller supplies only the merchant
+    // token, and the terminal id comes back from monobank's own terminal/list rather than being typed.
+    // Ungated like every in-person rail (never routes through the online Pro/trial gate ConnectAsync does).
+    Task<PaymentsAdminResult> ConnectMonobankTerminalAsync(
+        PaymentsSubject subject, string merchantToken, Guid connectedByUserId, CancellationToken cancellationToken);
+
+    Task<PaymentsAdminResult> RotateMonobankTerminalAsync(
+        PaymentsSubject subject, string merchantToken, CancellationToken cancellationToken);
+
     Task<PaymentsAdminResult> UpdatePayoutAsync(
         PaymentsSubject subject, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken);
 
@@ -210,6 +219,42 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         {
             await handler.HandleAsync(
                 new RotatePaymentProviderCredentialCommand(subject.ToConnectionOwner(), provider, newCredential),
+                cancellationToken).ConfigureAwait(false);
+            return PaymentsAdminResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return PaymentsAdminResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<PaymentsAdminResult> ConnectMonobankTerminalAsync(
+        PaymentsSubject subject, string merchantToken, Guid connectedByUserId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ConnectMonobankTerminalHandler>();
+        try
+        {
+            await handler.HandleAsync(
+                new ConnectMonobankTerminalCommand(subject.ToConnectionOwner(), merchantToken, connectedByUserId),
+                cancellationToken).ConfigureAwait(false);
+            return PaymentsAdminResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return PaymentsAdminResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<PaymentsAdminResult> RotateMonobankTerminalAsync(
+        PaymentsSubject subject, string merchantToken, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RotateMonobankTerminalCredentialHandler>();
+        try
+        {
+            await handler.HandleAsync(
+                new RotateMonobankTerminalCredentialCommand(subject.ToConnectionOwner(), merchantToken),
                 cancellationToken).ConfigureAwait(false);
             return PaymentsAdminResult.Ok();
         }

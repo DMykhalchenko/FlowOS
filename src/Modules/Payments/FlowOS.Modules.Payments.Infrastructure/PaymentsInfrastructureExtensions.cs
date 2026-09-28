@@ -174,6 +174,11 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<DisconnectPaymentProviderHandler>();
         services.AddScoped<GetPaymentProviderConnectionsQueryHandler>();
 
+        // #6427/DEC-151 point 8 — MonobankTerminal's own connect/rotate, verified via terminal/list.
+        services.AddScoped<IMonobankTerminalCredentialVerifier, MonobankTerminalCredentialVerifier>();
+        services.AddScoped<ConnectMonobankTerminalHandler>();
+        services.AddScoped<RotateMonobankTerminalCredentialHandler>();
+
         // #6026 — the studio detail's payment section: a cross-tenant read, reachable only from PlatformAdmin/.
         services.AddScoped<FlowOS.Modules.Payments.Application.PlatformAdmin.IPlatformAdminPaymentConnectionRepository,
             FlowOS.Modules.Payments.Infrastructure.PlatformAdmin.PlatformAdminPaymentConnectionRepository>();

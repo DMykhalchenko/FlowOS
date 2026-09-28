@@ -98,6 +98,88 @@ public sealed class MonobankTerminalApiClientTests
         Assert.Equal(3, handler.Requests.Count);
     }
 
+    // ── ListTerminalsAsync (#6427/DEC-151 point 8) ──────────────────────────
+
+    private const string ListBody = """
+        {"list":[{"code":"56f27a30b94c4e8db5c3912e7d6af8b1","name":"Cats n Cash inc.","terminal":"MT500001"}]}
+        """;
+
+    [Fact]
+    public async Task List_Success_ReturnsTheTerminal_AndTheRequestNamesTheToken()
+    {
+        var (client, handler) = ClientAnswering(HttpStatusCode.OK, ListBody);
+
+        var result = await client.ListTerminalsAsync("uXtoken", CancellationToken.None);
+
+        Assert.Equal(MonobankTerminalListOutcome.Success, result.Outcome);
+        var terminal = Assert.Single(result.Terminals);
+        Assert.Equal("MT500001", terminal.TerminalId);
+        Assert.Equal("Cats n Cash inc.", terminal.Name);
+
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(HttpMethod.Get, request.Method);
+        Assert.Equal("https://api.monobank.ua/api/merchant/t2p/terminal/list", request.RequestUri!.ToString());
+        Assert.Equal("uXtoken", request.Headers.GetValues("X-Token").Single());
+    }
+
+    [Fact]
+    public async Task List_MultipleTerminals_ReturnsAllOfThem()
+    {
+        const string body = """
+            {"list":[{"code":"a","name":"Cats n Cash inc.","terminal":"MT500001"},{"code":"b","name":"Pobutovyi mahazyn","terminal":"MT000001"}]}
+            """;
+        var (client, _) = ClientAnswering(HttpStatusCode.OK, body);
+
+        var result = await client.ListTerminalsAsync("uXtoken", CancellationToken.None);
+
+        Assert.Equal(MonobankTerminalListOutcome.Success, result.Outcome);
+        Assert.Equal(["MT500001", "MT000001"], result.Terminals.Select(t => t.TerminalId));
+    }
+
+    // «якщо терміналів у клієнта немає, список може бути пустим, відсутнім або null» — all three shapes are
+    // a legitimate zero-terminal answer, not a parse failure.
+    [Theory]
+    [InlineData("{\"list\":[]}")]
+    [InlineData("{}")]
+    [InlineData("{\"list\":null}")]
+    public async Task List_NoTerminals_IsAnEmptySuccess_NotAFailure(string body)
+    {
+        var (client, _) = ClientAnswering(HttpStatusCode.OK, body);
+
+        var result = await client.ListTerminalsAsync("uXtoken", CancellationToken.None);
+
+        Assert.Equal(MonobankTerminalListOutcome.Success, result.Outcome);
+        Assert.Empty(result.Terminals);
+    }
+
+    // 403 FORBIDDEN is monobank's own "this token is invalid" — the one outcome that must be reported as a
+    // hard refusal, not folded into the inconclusive bucket everything else below falls into.
+    [Fact]
+    public async Task List_Forbidden_IsReportedAsTokenRejected()
+    {
+        var (client, _) = ClientAnswering(HttpStatusCode.Forbidden, "{\"errCode\":\"FORBIDDEN\",\"errText\":\"forbidden\"}");
+
+        var result = await client.ListTerminalsAsync("bad-token", CancellationToken.None);
+
+        Assert.Equal(MonobankTerminalListOutcome.TokenRejected, result.Outcome);
+        Assert.Empty(result.Terminals);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError, "")]
+    [InlineData(HttpStatusCode.TooManyRequests, "")]
+    [InlineData(HttpStatusCode.OK, "not json")]
+    [InlineData(HttpStatusCode.OK, "{\"list\":\"not an array\"}")]
+    public async Task List_EveryOtherFailure_IsUnavailable(HttpStatusCode code, string body)
+    {
+        var (client, _) = ClientAnswering(code, body);
+
+        var result = await client.ListTerminalsAsync("uXtoken", CancellationToken.None);
+
+        Assert.Equal(MonobankTerminalListOutcome.Unavailable, result.Outcome);
+        Assert.Empty(result.Terminals);
+    }
+
     private sealed class StubHandler(HttpStatusCode code, string body) : HttpMessageHandler
     {
         public List<HttpRequestMessage> Requests { get; } = [];

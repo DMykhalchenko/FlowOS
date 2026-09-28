@@ -173,6 +173,12 @@ public static class DomainErrorCodes
         // #6406 — MonobankTerminalCredential's refusal (a missing part, or a terminal id that is not MT…). The
         // Domain VO throws the same literal: Domain cannot reference this Application-layer class.
         public const string MonobankTerminalCredentialInvalid = "payment.monobank_terminal_credential_invalid";
+        // #6427/DEC-151 point 8 — Connect/Rotate's own terminal/list verification. TokenRejected is monobank's
+        // 403 FORBIDDEN; the other three are IMonobankTerminalCredentialVerifier's own refusals.
+        public const string MonobankTerminalTokenRejected = "payment.monobank_terminal_token_rejected";
+        public const string MonobankTerminalVerificationUnavailable = "payment.monobank_terminal_verification_unavailable";
+        public const string MonobankTerminalNoneRegistered = "payment.monobank_terminal_none_registered";
+        public const string MonobankTerminalMultipleRegistered = "payment.monobank_terminal_multiple_registered";
         // #6408 — a monobank Tap-to-Phone attempt on this order is still in progress at the terminal (or its status
         // could not be read), so a second link would risk two charges for one order.
         public const string TerminalChargeInProgress = "payment.terminal_charge_in_progress";

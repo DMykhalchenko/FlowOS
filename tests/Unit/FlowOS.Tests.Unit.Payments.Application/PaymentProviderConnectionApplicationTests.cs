@@ -26,6 +26,28 @@ file sealed class FakeCredentialEncryptionService : ICredentialEncryptionService
     public string Decrypt(string ciphertext, ConnectionOwner owner) => ciphertext.Replace($"enc:{owner.Id}:", string.Empty);
 }
 
+// #6427/DEC-151 point 8 — stands in for the real terminal/list round trip: resolves to a fixed id, or
+// throws the same refusal IMonobankTerminalCredentialVerifier itself would for a rejected/ambiguous token.
+file sealed class FakeMonobankTerminalCredentialVerifier : IMonobankTerminalCredentialVerifier
+{
+    private readonly string? _terminalId;
+    private readonly string? _refusalCode;
+
+    public FakeMonobankTerminalCredentialVerifier(string terminalId = "MT500001") => _terminalId = terminalId;
+    private FakeMonobankTerminalCredentialVerifier(string? terminalId, string refusalCode) { _terminalId = terminalId; _refusalCode = refusalCode; }
+    public static FakeMonobankTerminalCredentialVerifier Refusing(string errorCode) => new(null, errorCode);
+
+    public string? LastMerchantToken { get; private set; }
+
+    public Task<string> ResolveTerminalIdAsync(string merchantToken, CancellationToken cancellationToken)
+    {
+        LastMerchantToken = merchantToken;
+        if (_refusalCode is not null)
+            throw new InvalidOperationException(_refusalCode);
+        return Task.FromResult(_terminalId!);
+    }
+}
+
 file sealed class FakePaymentRepository : IPaymentRepository
 {
     public Task<int> CountUnsettledAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
@@ -353,6 +375,42 @@ public sealed class PaymentProviderConnectionApplicationTests
         Assert.DoesNotContain("secret-token", dto.ToString());
     }
 
+    // #6427 — the query handler is the only place that decodes the MonobankTerminal credential to project
+    // the id, and it must decode ONLY the id, never the token, into anything the DTO carries.
+    [Fact]
+    public async Task GetConnections_MonobankTerminal_ProjectsTerminalId_ButNeverTheToken()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectMonobankTerminalHandler(repo, encryption, new FakeMonobankTerminalCredentialVerifier("MT500001")).HandleAsync(
+            new ConnectMonobankTerminalCommand(ConnectionOwner.Studio(Tenant), "secret-token", UserId), CancellationToken.None);
+
+        var result = await new GetPaymentProviderConnectionsQueryHandler(repo, encryption).HandleAsync(
+            new GetPaymentProviderConnectionsQuery(ConnectionOwner.Studio(Tenant)), CancellationToken.None);
+
+        var dto = Assert.Single(result);
+        Assert.Equal("MT500001", dto.TerminalId);
+        Assert.DoesNotContain("secret-token", dto.ToString());
+    }
+
+    // Without an encryption service (the couple of manual constructions that predate #6427) the handler
+    // degrades to no id rather than throwing — every OTHER field is unaffected.
+    [Fact]
+    public async Task GetConnections_MonobankTerminal_WithNoEncryptionService_OmitsTerminalId()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectMonobankTerminalHandler(repo, encryption, new FakeMonobankTerminalCredentialVerifier("MT500001")).HandleAsync(
+            new ConnectMonobankTerminalCommand(ConnectionOwner.Studio(Tenant), "secret-token", UserId), CancellationToken.None);
+
+        var result = await new GetPaymentProviderConnectionsQueryHandler(repo).HandleAsync(
+            new GetPaymentProviderConnectionsQuery(ConnectionOwner.Studio(Tenant)), CancellationToken.None);
+
+        var dto = Assert.Single(result);
+        Assert.Null(dto.TerminalId);
+        Assert.Equal("Connected", dto.Status);
+    }
+
     // #4545 pinned this as a KNOWN HOLE and #4544 closed it — the test is kept, inverted, rather than
     // deleted, because the hole and its closing are the same fact read from two sides.
     //
@@ -511,6 +569,126 @@ public sealed class PaymentProviderConnectionApplicationTests
                 CancellationToken.None));
 
         var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay, CancellationToken.None);
+        Assert.Equal(1, connection!.CredentialVersion);
+    }
+
+    // ── ConnectMonobankTerminalHandler / RotateMonobankTerminalCredentialHandler (#6427/DEC-151 point 8) ──
+
+    [Fact]
+    public async Task ConnectMonobankTerminal_NewConnection_StoresResolvedTerminalId_AndStampsVerified()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        var verifier = new FakeMonobankTerminalCredentialVerifier("MT500001");
+
+        await new ConnectMonobankTerminalHandler(repo, encryption, verifier).HandleAsync(
+            new ConnectMonobankTerminalCommand(ConnectionOwner.Studio(Tenant), "uXtoken", UserId), CancellationToken.None);
+
+        Assert.Equal("uXtoken", verifier.LastMerchantToken);
+
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal, CancellationToken.None);
+        Assert.NotNull(connection);
+        Assert.Equal(PaymentProviderConnectionStatus.Connected, connection!.Status);
+        Assert.NotNull(connection.LastVerifiedAt);
+        // The stored credential decrypts to BOTH the token and the resolved id — never typed, never the
+        // token, matching what the connected-state DTO's TerminalId reads back (INV-PAY-010).
+        var decoded = MonobankTerminalCredential.Decode(encryption.Decrypt(connection.CredentialRef.CipherText, connection.Owner));
+        Assert.Equal("uXtoken", decoded.MerchantToken);
+        Assert.Equal("MT500001", decoded.TerminalId);
+    }
+
+    [Fact]
+    public async Task ConnectMonobankTerminal_TokenRejected_ConnectsNothing()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        var verifier = FakeMonobankTerminalCredentialVerifier.Refusing("payment.monobank_terminal_token_rejected");
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ConnectMonobankTerminalHandler(repo, encryption, verifier).HandleAsync(
+                new ConnectMonobankTerminalCommand(ConnectionOwner.Studio(Tenant), "bad-token", UserId), CancellationToken.None));
+
+        Assert.Equal("payment.monobank_terminal_token_rejected", refusal.Message);
+        Assert.Null(await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ConnectMonobankTerminal_AfterDisconnect_Reconnects()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        var connectHandler = new ConnectMonobankTerminalHandler(repo, encryption, new FakeMonobankTerminalCredentialVerifier("MT500001"));
+        await connectHandler.HandleAsync(
+            new ConnectMonobankTerminalCommand(ConnectionOwner.Studio(Tenant), "token-1", UserId), CancellationToken.None);
+        await new DisconnectPaymentProviderHandler(repo, new FakePaymentRepository()).HandleAsync(
+            new DisconnectPaymentProviderCommand(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal), CancellationToken.None);
+
+        await connectHandler.HandleAsync(
+            new ConnectMonobankTerminalCommand(ConnectionOwner.Studio(Tenant), "token-2", UserId), CancellationToken.None);
+
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal, CancellationToken.None);
+        Assert.Equal(PaymentProviderConnectionStatus.Connected, connection!.Status);
+        Assert.Equal(2, connection.CredentialVersion);
+        Assert.NotNull(connection.LastVerifiedAt);
+    }
+
+    [Fact]
+    public async Task RotateMonobankTerminal_UpdatesCredential_AndReStampsVerified()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectMonobankTerminalHandler(repo, encryption, new FakeMonobankTerminalCredentialVerifier("MT500001")).HandleAsync(
+            new ConnectMonobankTerminalCommand(ConnectionOwner.Studio(Tenant), "old-token", UserId), CancellationToken.None);
+
+        var rotateVerifier = new FakeMonobankTerminalCredentialVerifier("MT999999");
+        await new RotateMonobankTerminalCredentialHandler(repo, encryption, rotateVerifier, new FakePaymentRepository()).HandleAsync(
+            new RotateMonobankTerminalCredentialCommand(ConnectionOwner.Studio(Tenant), "new-token"), CancellationToken.None);
+
+        Assert.Equal("new-token", rotateVerifier.LastMerchantToken);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal, CancellationToken.None);
+        Assert.Equal(2, connection!.CredentialVersion);
+        Assert.NotNull(connection.LastVerifiedAt);
+        var decoded = MonobankTerminalCredential.Decode(encryption.Decrypt(connection.CredentialRef.CipherText, connection.Owner));
+        Assert.Equal("new-token", decoded.MerchantToken);
+        Assert.Equal("MT999999", decoded.TerminalId);
+    }
+
+    [Fact]
+    public async Task RotateMonobankTerminal_NotConnected_Throws()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        var verifier = new FakeMonobankTerminalCredentialVerifier();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RotateMonobankTerminalCredentialHandler(repo, encryption, verifier, new FakePaymentRepository()).HandleAsync(
+                new RotateMonobankTerminalCredentialCommand(ConnectionOwner.Studio(Tenant), "token"), CancellationToken.None));
+
+        // The connection lookup itself refuses first — the token is never even sent to monobank for a rail
+        // that was never connected.
+        Assert.Null(verifier.LastMerchantToken);
+    }
+
+    // INV-PAY-012, same guard as the generic rail's rotate path (RotateCredential_PendingPaymentExists_Throws).
+    [Fact]
+    public async Task RotateMonobankTerminal_PendingPaymentExists_Throws_AndNeverCallsTerminalList()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectMonobankTerminalHandler(repo, encryption, new FakeMonobankTerminalCredentialVerifier("MT500001")).HandleAsync(
+            new ConnectMonobankTerminalCommand(ConnectionOwner.Studio(Tenant), "token", UserId), CancellationToken.None);
+
+        var payments = new FakePaymentRepository { PendingCount = 1 };
+        var verifier = new FakeMonobankTerminalCredentialVerifier("MT999999");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RotateMonobankTerminalCredentialHandler(repo, encryption, verifier, payments).HandleAsync(
+                new RotateMonobankTerminalCredentialCommand(ConnectionOwner.Studio(Tenant), "new-token"), CancellationToken.None));
+
+        // The guard runs BEFORE terminal/list — a blocked rotate must not spend the studio's rate limit on
+        // a call whose result will be refused anyway.
+        Assert.Null(verifier.LastMerchantToken);
+        var connection = await repo.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal, CancellationToken.None);
         Assert.Equal(1, connection!.CredentialVersion);
     }
 }

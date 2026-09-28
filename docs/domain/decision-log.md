@@ -7639,7 +7639,7 @@ broken one (#4788).
   direction proposed on #6359 after reading monobank's T2P docs, approved by the owner 2026-09-27 («Да давай»).
 - Priority: P2
 - Owner: Danylo
-- Related: #6358, #6359, #6406, #6407, #6408, #6409, #6410, #6426; DEC-082, DEC-093, DEC-095; ADR-0019; #2870, #4337.
+- Related: #6358, #6359, #6406, #6407, #6408, #6409, #6410, #6426, #6427; DEC-082, DEC-093, DEC-095; ADR-0019; #2870, #4337, #3388, #4601.
 - Context: a studio wanting to take a card at the desk had exactly one path — PrivatBank's «Термінал», which
   needs a «Приват24 для бізнесу» account even when monobank is the studio's only bank. monobank's
   Tap-to-Phone («Термінал by mono») closes that gap. Its docs (read 2026-09-27): the charge is a universal
@@ -7695,13 +7695,29 @@ broken one (#4788).
      `Payment` row against the same order (the `:retry:<hex>` convention `MembershipPurchaseOrderId`/
      `LiqPayAttemptReference` already carry), that row lapses on its own account 30 minutes later, and the
      purchase is cancelled then.
+  8. **Verify at connect; the terminal id is picked, never typed** — owner ruling 2026-09-27 on #6359's open
+     questions 2 and 3 («Да» / «Лучше да», #6427). Connecting «Термінал monobank» calls monobank's own
+     `terminal/list` with the merchant token entered — a token monobank rejects (`FORBIDDEN`) is refused
+     inline, before anything is stored. On success the ONE terminal `terminal/list` returns for that token is
+     what gets stored (the overwhelmingly common case: one merchant token, one «Термінал by mono» phone); a
+     token with no registered terminal, or with more than one (the schema anticipates several, each carrying
+     its own `name`), is also refused inline — picking among several is deferred, not solved, here. Rotate
+     re-verifies the same way against the new token before it replaces the old one. **The `terminal/list` call
+     itself is what proves the token — a successful provider API call is exactly the bar
+     `PaymentProviderConnection.MarkVerified` already sets**, so a verified connect stamps `LastVerifiedAt`
+     immediately rather than waiting for this rail's first real charge, generalizing #3388/#4601's own
+     reasoning to connect time. The connected state gains one more status row — ID терміналу — since the id
+     is not a secret (DEC-151 rule 2 already renders it as plain text) and previously lived only inside the
+     encrypted credential, unreadable by the studio that entered it.
 - Consequences: a studio using both monobank rails enters its merchant token twice. The PrivatBank POS commands
   gain their first production caller and a retry path (#6407). #6426 widens the retry grace to all three
   membership refusal rails (LiqPay, monobank online, and this decision's own in-person terminal), not only
   the in-person one #6359 raised the question for — flagged in the #6426 design pass as a scope decision,
-  not assumed.
+  not assumed. #6427's rule 8 removes the manual «ID терміналу» field entirely — a studio that had already
+  connected before #6427 keeps working unchanged (its stored credential already carries a valid MT… id), and
+  only Connect/Rotate change shape.
 - Impacted Docs: `ubiquitous-language.md` (Payment Rail, Terminal, Integrator Id), `docs/architecture/feature-flags.md`,
-  `docs/ui/pages/admin/settings/spec.md`; `invariants.md` INV-PAY-023 lands with #6408; `events.md`
+  `docs/ui/pages/admin/settings/spec.md` (#6427); `invariants.md` INV-PAY-023 lands with #6408; `events.md`
   (`PaymentAbandonmentLapsed`/`PosChargeFailed` Consumer Contexts, #6426).
 - Next Action: owner — request from monobank support the callback signature key, FlowOS's integrator id, and
   which status an abandoned link reports.
