@@ -69,7 +69,10 @@ when you open a reference is not a rule (the lesson of FlowOS#4705).
    `Page.captureScreenshot({captureBeyondViewport:true})` is unreliable on `chromedp/headless-shell`
    past some page height (~2000–3939px measured at 1440 width) — sometimes an error, sometimes bytes
    that decode fine but render wrong (a duplicated hero, a blank remainder). A returned `data` field
-   is not proof of a correct capture — `references/measurement-traps.md`.
+   is not proof of a correct capture. Fixed in `cdpshot.js` by `_cdp.js`'s `captureFullPage` (scroll +
+   viewport-clipped shots, composited in-browser via `<canvas>`) — never call
+   `captureBeyondViewport:true` for a new full-page shooter; use `captureFullPage` —
+   `references/measurement-traps.md`.
 
 6. **A login helper that cannot log in looks exactly like a page with no login form** (#5281).
    `fillAndSubmitLogin` targeted a field DEC-121 had removed and returned `'no-form'` — the same

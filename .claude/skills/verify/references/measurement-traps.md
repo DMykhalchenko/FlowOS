@@ -64,14 +64,26 @@ surfacing the real CDP error. `send()` now rejects on `msg.error` with the actua
 future capture failure (or any other CDP refusal) names itself instead of hiding behind a generic
 type error.
 
-**Not yet fixed here: an automated scroll-and-stitch capture path for pages past the safe
-height.** The reliable workaround — `window.scrollTo` to each position and take an ordinary
-viewport-clipped shot (no `captureBeyondViewport`), then composite the fragments — is documented on
-the issue but was not implemented in the fix that added the error-surfacing above; doing so needs a
-live CDP container to verify the composite is pixel-correct (device-scale-factor math, no seams at
-the stitch boundaries) rather than trading one silent-corruption class for another. Until it lands,
-treat any single-shot capture of a page taller than ~2000px at 1440 width as unverified, and fall
-back to the manual scroll-and-shoot workaround by hand.
+**Fixed: `cdpshot.js` no longer calls `captureBeyondViewport:true` at all.** `_cdp.js` now exports
+`captureFullPage(send, w, h)` — the scroll-and-stitch path described above, made automatic. It never
+asks the browser to rasterize more than one viewport at a time: for a page taller than the viewport it
+scrolls to each position, takes an ordinary viewport-clipped shot, and composites the slices with the
+BROWSER's own `<canvas>` (`drawImage` + `toDataURL`) — there is no Node-side PNG encoder/decoder
+anywhere in this toolkit, and canvas already does that job for free. A page that fits in one viewport
+takes the single-shot path unchanged. Verified live against a page taller than the failure threshold
+(the fix produced a correct, non-corrupted composite where the old call either errored or returned the
+doubled-hero corruption described above).
+
+**Known, deliberate trade-off — not solved by this fix:** a `position: fixed`/`sticky` header or dock
+is still visible in the browser during every slice, so it appears once **per slice** in the composite
+rather than once at the top. The manual workaround this replaces had the same property. Deduplicating
+a repeated fixed element is future work if it turns out to matter for a specific claim.
+
+Any caller still doing its own `captureBeyondViewport:true` (several one-off `probe-*.js` scripts do,
+predating this fix) is unaffected — this issue's scope was the two general-purpose shooters
+(`cdpshot.js`; `shot-all.js` was checked and never used `captureBeyondViewport`, so needed no change).
+A probe hitting the same corruption should switch to `captureFullPage` rather than re-deriving the
+scroll-and-stitch logic inline.
 
 ### The third shape, and the one an assertion does NOT save you from: reading a representation that transforms what you are measuring (#3543)
 

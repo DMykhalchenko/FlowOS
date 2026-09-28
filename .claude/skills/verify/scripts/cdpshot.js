@@ -22,7 +22,7 @@
 // which is exactly what the public-surface epic (#3598) needs. Pass an empty email/password ('' '')
 // alongside it, or any placeholder — both are ignored.
 const fs = require('fs');
-const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, setTheme, assertPointerMedia } = require('./_cdp');
+const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, setTheme, assertPointerMedia, captureFullPage } = require('./_cdp');
 
 const args = process.argv.slice(2);
 const SETTLE_MS = Number(process.env.FLOWOS_SHOT_SETTLE) || 1800;
@@ -128,10 +128,13 @@ async function main() {
       console.log(`theme ok on ${route}: ${theme} (documentElement=${t.documentElement}, .lp-root=${t.lpRoot})`);
     }
 
-    const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+    // flowos-ops#1092: captureBeyondViewport:true is unreliable past some page height on
+    // chromedp/headless-shell (throws, times out, or once returned a corrupted-but-valid PNG with no
+    // error). captureFullPage never rasterizes more than one viewport at a time — see _cdp.js.
+    const data = await captureFullPage(send, W, H);
     const name = route.replace(/\//g, '-').replace(/^-/, '') || 'root';
     const out = `${outDir}/live-${name}${theme ? `-${theme}` : ''}${hover ? `-hover-${hover}` : ''}.png`;
-    fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));
+    fs.writeFileSync(out, Buffer.from(data, 'base64'));
     console.log('captured', out);
   }
   ws.close();
