@@ -116,6 +116,57 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Single(todayCell.QuerySelectorAll(".fcal-line--fire"));
     }
 
+    // #6491 — the grid renders COMPLETE weeks, so it routinely shows leading/trailing cells that
+    // belong to the adjacent month (styled "other"). Before the fix, LoadItems was windowed to
+    // exactly the calendar month ([StartOfMonth, nextMonth)), so an event on one of those adjacent
+    // dates could never be fetched and the cell — though rendered — showed nothing, even though the
+    // grid visibly draws that date. Pinned to September 2026, whose grid leads with Mon 31 Aug and
+    // trails with Thu 1 – Sun 4 Oct (verified via the same Monday-first/complete-week rule the
+    // component uses), so both adjacent-month fixtures are deterministic rather than date-of-run.
+    //
+    // The loader here — unlike RenderMonth's helper — actually HONOURS [from, to), the way a real
+    // repository query does. RenderMonth's fixed-list loader ignores its window arguments entirely,
+    // so it would return the fixture item regardless of what window the component requested and
+    // this regression would have stayed green against the un-fixed component (caught the same way:
+    // stashed the .razor fix, re-ran — RenderMonth's loader passed both tests unchanged).
+    [Fact]
+    public async Task Month_LeadingAdjacentMonthCell_ShowsItsEvent()
+    {
+        PinClock("2026-09-15T12:00:00Z");
+        var leadingDate = new DateOnly(2026, 8, 31);
+
+        var cut = RenderMonthWithWindowedLoader([MakeItem("Leading", leadingDate)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--other").Count > 0);
+
+        var cell = cut.FindAll(".fcal-cell--other")
+            .First(c => c.QuerySelector(".fcal-cell-num")!.TextContent == "31");
+        Assert.NotEmpty(cell.QuerySelectorAll(".fcal-line"));
+    }
+
+    [Fact]
+    public async Task Month_TrailingAdjacentMonthCell_ShowsItsEvent()
+    {
+        PinClock("2026-09-15T12:00:00Z");
+        var trailingDate = new DateOnly(2026, 10, 3);
+
+        var cut = RenderMonthWithWindowedLoader([MakeItem("Trailing", trailingDate)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--other").Count > 0);
+
+        var cell = cut.FindAll(".fcal-cell--other")
+            .First(c => c.QuerySelector(".fcal-cell-num")!.TextContent == "3");
+        Assert.NotEmpty(cell.QuerySelectorAll(".fcal-line"));
+    }
+
+    private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonthWithWindowedLoader(TestCalItem[] items)
+    {
+        return Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (from, to) => Task.FromResult<IReadOnlyList<TestCalItem>>(
+                items.Where(i => i.StartUtc >= from && i.StartUtc < to).ToList())));
+    }
+
     [Fact]
     public async Task Month_PrevNav_TriggersReload()
     {

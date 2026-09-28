@@ -432,8 +432,14 @@
                 // 00:30 Kyiv on the 1st is 21:30Z on the last day of the previous month and simply never
                 // comes back from the query — it then renders correctly wherever it still appears, so the
                 // symptom is a missing class rather than a wrong time.
-                var from = StudioTime.StartOfMonth(_year, _month);
-                var to = StudioTime.StartOfMonth(_month == 12 ? _year + 1 : _year, _month == 12 ? 1 : _month + 1);
+                // #6491 — the fetch window must cover the whole rendered GRID, not just the calendar
+                // month. BuildCells fills leading/trailing weeks with adjacent-month dates that the grid
+                // visibly renders (styled "other"), so a query bounded to [StartOfMonth, nextMonth) starves
+                // those cells of items that exist — the cell shows empty even though something is
+                // scheduled there. gridStart/totalCells are the same grid BuildCells lays out below.
+                var (gridStart, totalCells) = ComputeMonthGrid(_year, _month);
+                var from = StudioTime.StartOfDay(gridStart.ToDateTime(TimeOnly.MinValue));
+                var to = StudioTime.StartOfDay(gridStart.AddDays(totalCells).ToDateTime(TimeOnly.MinValue));
                 var items = await LoadItems(from, to);
                 _cells = BuildCells(items);
                 await SelectTodayByDefaultAsync();
@@ -539,18 +545,25 @@
         Nav.NavigateTo("/discover");
     }
 
+    // The grid BuildCells lays out and LoadAsync's fetch window (#6491) must agree on the same
+    // bounds — computed once here rather than twice, so they cannot drift apart again.
+    private static (DateOnly GridStart, int TotalCells) ComputeMonthGrid(int year, int month)
+    {
+        var firstDay = new DateOnly(year, month, 1);
+        // Monday-first offset: Mon=0, Tue=1, ... Sun=6
+        int leading = ((int)firstDay.DayOfWeek - 1 + 7) % 7;
+        int daysInMonth = DateTime.DaysInMonth(year, month);
+        int totalCells = (int)Math.Ceiling((leading + daysInMonth) / 7.0) * 7;
+        return (firstDay.AddDays(-leading), totalCells);
+    }
+
     private List<DayCell> BuildCells(IReadOnlyList<TItem> items)
     {
         // #3546: the month grid dated itself in UTC while the week window used studio time. Both the
         // 'today' cell and the grouping below must be studio-local, or a 00:30 Kyiv class lands in
         // yesterday's cell and the highlight sits on the wrong day for three hours every night.
         var today = DateOnly.FromDateTime(StudioTime.Today);
-        var firstDay = new DateOnly(_year, _month, 1);
-        // Monday-first offset: Mon=0, Tue=1, ... Sun=6
-        int leading = ((int)firstDay.DayOfWeek - 1 + 7) % 7;
-        int daysInMonth = DateTime.DaysInMonth(_year, _month);
-        int totalCells = (int)Math.Ceiling((leading + daysInMonth) / 7.0) * 7;
-        var gridStart = firstDay.AddDays(-leading);
+        var (gridStart, totalCells) = ComputeMonthGrid(_year, _month);
 
         var grouped = items
             .GroupBy(i => DateOnly.FromDateTime(StudioTime.ToDisplay(i.FeedTime).Date))
