@@ -370,7 +370,8 @@ public sealed class ParticipantReminderSweeperTests
                 platformPreferences,
                 Substitute.For<IQuietHoursRepository>(),
                 Substitute.For<IDigestPreferenceRepository>(),
-                Substitute.For<ITenantNotificationDefaultsRepository>());
+                Substitute.For<ITenantNotificationDefaultsRepository>(),
+            TimeProvider.System);
 
             var studioTime = new StudioTime(new ConfigurationBuilder().Build());
 

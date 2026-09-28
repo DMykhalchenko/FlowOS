@@ -110,7 +110,21 @@ code-anchor) and are removed from that file as they are formalized.
 
 ## DEC-005
 - Title: Notification quiet-hours default policy
-- Status: Open
+- Status: Decided — variant B shipped (#6507). Never reconciled with the code between the 2026-06-18
+  deadline and #6507: the resolution chain in `RequestNotificationHandler.ResolveDeferralAsync` had
+  shipped variant A (no floor beneath the tenant default — a person and tenant both unconfigured
+  meant no window at all), which is how a Normal-priority reminder could fire at 2am (prod incident,
+  2026-09-28). `PlatformQuietHoursDefault` (Notifications.Domain/Taxonomy, 22:00-07:00 UTC) is now the
+  floor consulted only when neither the person's own `PlatformQuietHours` row nor the sending
+  tenant's `TenantNotificationDefaults.DefaultQuietHoursWindow` resolves to a window. This is NOT
+  symmetric between the two levels: a person's row is a real choice even when turned off (a distinct
+  stored row, never overridden), but `TenantNotificationDefaults` has only one "off" flag and cannot
+  distinguish "a studio explicitly disabled its default" from "a studio never configured one" — both
+  read as `DefaultQuietHoursWindow == null` and both fall through to the platform floor. A studio
+  wanting recipients reachable at any hour has no way to express that today; that is a known gap in
+  `TenantNotificationDefaults`' shape, not something #6507 was scoped to close (see the comment above
+  `ResolveDeferralAsync`'s tenant-defaults fallback and
+  `RequestNotification_TenantDefaultQuietHoursOff_InsidePlatformDefaultWindow_StillDefersToPlatformFloor`).
 - Priority: P1
 - Owner: Notifications owner + Product
 - Decision Deadline: 2026-06-18
@@ -118,10 +132,11 @@ code-anchor) and are removed from that file as they are formalized.
 - Options:
   - A: no global quiet-hours, tenant configurable
   - B: default quiet-hours with tenant override
-- Current Direction: B
+- Current Direction: B (shipped)
 - Impacted Docs: `architecture/notification-architecture.md`, `domain/policies.md`
 - Risks if Delayed: inconsistent user messaging behavior
-- Next Action: define per-channel exceptions
+- Next Action: per-channel exceptions remain open — no channel currently bypasses the floor beyond
+  Critical-priority's existing unconditional bypass
 
 ## DEC-006
 - Title: Event contract versioning strategy
@@ -7743,88 +7758,100 @@ broken one (#4788).
   which status an abandoned link reports.
 
 ## DEC-152
-- Title: SMS becomes the primary confirmation branch of the phone door; Telegram moves to the
-  reserve-authenticator sheet — the THIRD reversal of the same door-channel-primacy question
+- Title: SMS becomes the primary confirmation channel on the sign-in door AND on Settings — Безпека;
+  Telegram moves to the reserve-authenticator sheet / the fallback line respectively — the THIRD
+  reversal of the sign-in door's channel-primacy question, and the FIRST decision record for Settings'
+  own ordering
 - Status: Decided
 - Priority: P2
 - Owner: Danylo (owner ruling, team chat, 2026-09-28: «заведи так же задачу на изменение страниц входа и
   в целом валидации мобильного телефона. Теперь смс - основной канал подтверждения номера. Телеграм
   можно вынести в меню к другим идентити провайдерам на страницах входа. И сделать вторичным способом
-  подтверждения на страницах настроек. Все так же предлагаем создать пасскей и заходить по нему.»); the
-  symmetric-gate ruling in Decision 2 below was asked and answered interactively during #6510's
-  implementation, 2026-09-28.
-- Supersedes: **DEC-122 in full** — its title ("Telegram is the PRIMARY confirmation branch… SMS is an
-  alternative") and rulings 1-7 all describe an ordering this entry inverts. **DEC-121 ruling 3, narrowly**
-  — the reserve-authenticator sheet's membership (email+password, Google, Meta) gains Telegram sign-in as
-  a fourth entry; DEC-121's other rulings (one door, one field; the code both authenticates and registers)
-  are untouched. Does **NOT** supersede: DEC-116 (Telegram remains A confirming channel, just not the
-  primary one — ruling 2 there is not reversed, only reordered relative to SMS a second time), DEC-117
-  (both channels remain equal proof — completely unchanged, out of scope by the epic's own text), DEC-120
-  (SMS-to-own-number recovery, unrelated to which channel a sign-in door leads with), DEC-130 (passkey
-  ordering — the owner explicitly reaffirmed «Все так же предлагаем создать пасскей и заходить по нему»).
-- Related: #6505 (epic), #6510 (this task — sign-in door), #6511 (sibling — Settings/Безпека phone row,
-  same ruling applied to a surface DEC-122 never governed), DEC-116, DEC-117, DEC-120, DEC-121, DEC-122,
-  DEC-130, `docs/ui/pages/account/sign-in/spec.md`, `docs/ui/pages/account/sign-in/mockup.html`
-- Context: **This is the third time this exact question has been ruled on**, and saying so explicitly is
-  itself part of the record — DEC-121 ruling 2 (2026-09-06) built step one on SMS alone; DEC-122
-  (2026-09-07) reversed that to Telegram-primary, citing the TurboSMS-credential outage (#5284) and the
-  owner's cost preference (Telegram is free, SMS is money — DEC-122 ruling 5); this entry reverses it back
-  to SMS-primary, by a fresh, unrelated owner ruling with no stated repudiation of DEC-122's own reasoning
-  — the cost argument still holds, and is not what changed. Nothing here says DEC-122 was wrong when it was
-  made; it says the ordering has been ruled on a third time and this is the ruling that now governs.
+  подтверждения на страницах настроек. Все так же предлагаем создать пасскей і заходити по нього.»); the
+  symmetric-gate ruling for the sign-in door (ruling 2 below) was asked and answered interactively during
+  #6510's implementation, 2026-09-28.
+- Supersedes: **DEC-122 in full**, on the sign-in door — its title ("Telegram is the PRIMARY confirmation
+  branch… SMS is an alternative") and rulings 1-7 all describe an ordering this entry inverts.
+  **DEC-121 ruling 3, narrowly** — the sign-in door's reserve-authenticator sheet membership (email+
+  password, Google, Meta) gains Telegram sign-in as a fourth entry. **Nothing on Settings** — no prior
+  decision-log entry ever governed `SecuritySettingsBody`'s phone-verification ordering (verified by
+  search); this is that surface's FIRST decision record, not a reversal, and should not be read as
+  continuing DEC-121/DEC-122's door-specific history. Does **NOT** supersede: DEC-116 (Telegram remains A
+  confirming channel on both surfaces, just not the primary one), DEC-117 (both channels remain equal
+  proof — completely unchanged, out of scope by the epic's own text), DEC-120 (SMS-to-own-number
+  recovery, unrelated), DEC-130 (passkey ordering — the owner explicitly reaffirmed «Все так же
+  предлагаем создать пасскей и заходить по нему»).
+- Related: #6505 (epic), #6510 (sign-in door), #6511 (Settings/Безпека), DEC-116, DEC-117, DEC-120,
+  DEC-121, DEC-122, DEC-130, `docs/ui/pages/account/sign-in/spec.md`,
+  `docs/ui/pages/account/sign-in/mockup.html`, `docs/ui/components/SecuritySettingsBody/spec.md`
+- Context: **On the sign-in door, this is the third time this exact question has been ruled on** —
+  DEC-121 ruling 2 (2026-09-06) built step one on SMS alone; DEC-122 (2026-09-07) reversed that to
+  Telegram-primary, citing the TurboSMS-credential outage (#5284) and the owner's cost preference
+  (Telegram is free, SMS is money — DEC-122 ruling 5); this entry reverses it back to SMS-primary, by a
+  fresh, unrelated owner ruling with no stated repudiation of DEC-122's own reasoning — the cost argument
+  still holds, and is not what changed. **On Settings, there is no such history**: `SecuritySettingsBody`
+  shipped its Telegram-primary phone-verification row (#4823, #5877) without ever being owner-ruled on
+  which channel should lead — this entry is where that ordering first becomes a recorded decision rather
+  than an implementation default nobody examined.
 
   DEC-122 ruling 7 (2026-09-08) named a gap in its own design and deliberately left it unfixed: "if the
   platform bot token were ever also absent, the door would render a primary branch that cannot complete
   and no visible alternative at all… it gets its own task." This entry's ruling 2 is that task, inverted:
-  the newly-primary channel (SMS) is the one that can now be unconfigured, and the question is symmetric —
-  resolved below rather than left open a second time.
+  the newly-primary channel (SMS) is the one that can now be unconfigured, and the question is symmetric
+  — resolved below rather than left open a second time.
 - Decision:
-  1. **The door's primary branch is SMS, wherever `ISmsSender.IsConfigured`** (`ISmsChannelAvailability` in
-     `SignInPage.razor`, the same predicate `SendPhoneVerificationCodeCommand` already refuses on). The
-     confirm key posts `/account/sign-in/phone` — DEC-121's original code-based confirm — and Telegram sign-in
-     moves into the «інші способи» reserve sheet, positioned alongside Google/Facebook/email+password/passkey:
-     a way IN to an account, not the lead branch. The sheet row posts the SAME form via `formaction`
-     (`/account/telegram-signin/start`), reusing the mechanism DEC-122 ruling 2 used for the SMS alt-link,
-     now applied to Telegram from inside the sheet instead.
-  2. **Symmetric gate — resolves DEC-122 ruling 7's named-but-unfixed gap.** Where `ISmsSender.IsConfigured`
-     is false, SMS cannot be the primary branch (pressing it could only answer `otp_unavailable`, the exact
-     defect ruling 7 named for the SMS alt-link and now applies to the primary key). Telegram auto-surfaces
-     as the door's sole primary branch instead — the confirm key posts `/account/telegram-signin/start` and
-     is labelled accordingly — **mirroring DEC-122 ruling 7's own reasoning symmetrically**: an alternative
-     (or, here, a primary) that can only refuse is not offered as live. This is a REVERSAL of ruling 7's
-     specific mechanism (which hid the SMS link when unconfigured, leaving Telegram alone as primary) applied
-     to the new primary channel — the door never renders a lit key that can only fail, on either channel.
-  3. **DEC-117's channel equality is unchanged.** Both channels remain equal proof of the number; ruling 4 of
-     DEC-122 stands untouched. What changes is presentation order only, exactly as DEC-122 itself changed only
-     presentation order relative to DEC-121.
-  4. **The cost preference (DEC-122 ruling 5) is an explicit, deliberate owner override for THIS surface,
-     not a repeal of the general preference.** DEC-122 ruling 5's standing preference — prefer Telegram where
-     the situation allows, because it is free and SMS is money — is not rescinded; the owner's 2026-09-28
-     ruling names SMS as this door's specific default despite it, the same way a specific ruling narrows a
-     general one elsewhere in this log (e.g. DEC-133 narrowing INV-CRM-002). The already-bound-chat cost
-     optimization (#5292/DEC-122 ruling 5 applied) continues: when the typed number keys an account holding
-     an active `PlatformTelegramBinding`, the code is still sent into that existing chat rather than by SMS,
-     now wired to the SMS-primary key instead of the Telegram-primary key it was built against — the
-     anti-enumeration invisibility (#5249) and the identical-response guarantee are unchanged, only which key
-     triggers the check.
-  5. **Passkey (DEC-130, shapes A and C) is completely unchanged** — both its position in the sheet (first,
-     ahead of the other reserve authenticators) and the field's own autofill ceremony. Regression-checked in
-     #6510/#6511's acceptance criteria, not re-ruled here.
-  6. **Anti-enumeration constraints (#5249) are unaffected by which channel is primary.** The response/redirect
-     shape stays identical regardless of which channel delivers, whether a Telegram binding exists, or which
-     key the person pressed — this was already true when Telegram was primary and remains true with SMS
-     primary; nothing about #6510's implementation may make the two branches distinguishable from the
-     outside.
-- Consequences: `SignInPage.razor`'s `FormAction`/`ConfirmLabel` properties invert their default; the
-  `.auth-alt` SMS-alt-link markup is removed (SMS no longer needs a quiet alternative beside itself — it
-  is the primary), and a new sheet row is added for Telegram, styled like the existing `auth-prov` rows.
-  New resource keys: `SignIn.ConfirmBySms` (one-word label, matching `SignIn.ConfirmInTelegram`'s
-  precedent) and `SignIn.ContinueWithTelegram` (sheet-row label, matching `ContinueWithGoogle`/
-  `ContinueWithFacebook`/`ContinueWithEmail`). `SignIn.ConfirmInTelegram` and `SignIn.SendSmsInstead`
-  remain in the resx (still referenced by the symmetric-fallback and sheet-row paths respectively) rather
-  than being renamed, so neither locale needs a re-translate of unchanged prose.
+  1. **Sign-in door primary branch is SMS, wherever `ISmsSender.IsConfigured`** (`ISmsChannelAvailability`
+     in `SignInPage.razor`, the same predicate `SendPhoneVerificationCodeCommand` already refuses on). The
+     confirm key posts `/account/sign-in/phone` — DEC-121's original code-based confirm — and Telegram
+     sign-in moves into the «інші способи» reserve sheet, positioned alongside Google/Facebook/email+
+     password/passkey: a way IN to an account, not the lead branch. The sheet row posts the SAME form via
+     `formaction` (`/account/telegram-signin/start`), reusing the mechanism DEC-122 ruling 2 used for the
+     SMS alt-link, now applied to Telegram from inside the sheet instead.
+  2. **Symmetric gate on the sign-in door — resolves DEC-122 ruling 7's named-but-unfixed gap.** Where
+     `ISmsSender.IsConfigured` is false, SMS cannot be the primary branch (pressing it could only answer
+     `otp_unavailable`, the exact defect ruling 7 named for the SMS alt-link and now applies to the
+     primary key). Telegram auto-surfaces as the door's sole primary branch instead — the confirm key
+     posts `/account/telegram-signin/start` and is labelled accordingly — **mirroring DEC-122 ruling 7's
+     own reasoning symmetrically**: an alternative (or, here, a primary) that can only refuse is not
+     offered as live.
+  3. **Settings — Безпека's phone-verification row primary action becomes SMS.** The row's primary line
+     collapses the pre-DEC-152 "no number stored" / "number stored, unconfirmed" distinction (that
+     distinction existed only to describe Telegram's own no-typing mechanic, which SMS does not share —
+     see the component spec's own note) into one channel-neutral "not verified" line, with a `.sec-edit`
+     button opening the existing #5408/DEC-126 "Change number" form (typing + SMS OTP). Telegram moves to
+     a `flow-muted`-toned permanent pointer below it, mirroring the exact CSS/copy shape («Не вдається...?»
+     + a `.sec-edit` button) the SMS pointer used before this reversal, with the two channels swapped —
+     `StartPhoneVerificationAsync` (the Telegram deep-link mint-and-navigate) is unchanged in every respect
+     except which slot names it.
+  4. **DEC-117's channel equality is unchanged on both surfaces.** Both channels remain equal proof of the
+     number; ruling 4 of DEC-122 stands untouched. What changes is presentation order only.
+  5. **The cost preference (DEC-122 ruling 5) is an explicit, deliberate owner override for THESE two
+     surfaces, not a repeal of the general preference.** DEC-122 ruling 5's standing preference — prefer
+     Telegram where the situation allows, because it is free and SMS is money — is not rescinded; the
+     owner's 2026-09-28 ruling names SMS as the default on the sign-in door and Settings despite it, the
+     same way a specific ruling narrows a general one elsewhere in this log (e.g. DEC-133 narrowing
+     INV-CRM-002). The sign-in door's already-bound-chat cost optimization (#5292/DEC-122 ruling 5
+     applied) continues unaffected, now wired to the SMS-primary key instead of the Telegram-primary key
+     it was built against.
+  6. **Passkey (DEC-130, shapes A and C on the door; the Settings passkey row) is completely unchanged**
+     on both surfaces — regression-checked in #6510/#6511's acceptance criteria, not re-ruled here.
+  7. **Anti-enumeration constraints (#5249, sign-in door only — Settings is an authenticated surface with
+     no such constraint) are unaffected by which channel is primary.** The response/redirect shape stays
+     identical regardless of which channel delivers, whether a Telegram binding exists, or which key the
+     person pressed.
+- Consequences: `SignInPage.razor`'s `FormAction`/`ConfirmLabel` invert their default; the `.auth-alt`
+  SMS-alt-link markup is removed (SMS no longer needs a quiet alternative beside itself — it is the
+  primary), and a new sheet row is added for Telegram. `SecuritySettingsBody.razor`'s phone-verification
+  block swaps which button opens the #5408/DEC-126 form (`OpenPhoneChangeFromHint`, unchanged by name)
+  versus which calls `StartPhoneVerificationAsync`, and the `KeyGateBody` banner sentence is reworded to
+  lead with SMS. New resource keys: `SignIn.ConfirmBySms`, `SignIn.ContinueWithTelegram`,
+  `SecuritySettings.PhoneVerifyTroubleHintSms`; `SecuritySettings.PhoneNotAdded` is retired (its
+  Telegram-specific "the number will come from Telegram" framing has no SMS equivalent and the state it
+  described no longer has a distinct line).
 - Impacted Docs: `docs/ui/pages/account/sign-in/spec.md` (Behaviour section, canon vocabulary paragraph —
-  #6510), `docs/ui/components/SecuritySettingsBody/spec.md` (#6511, first decision record for that surface
-  — it was never itself DEC-governed before this).
+  #6510), `docs/ui/components/SecuritySettingsBody/spec.md` (Phone verification note, Discrepancies —
+  #6511, this surface's first decision record).
 - Next Action: #6510 implements the sign-in door; #6511 implements the Settings/Безпека phone-verification
-  row, cross-referencing this entry rather than duplicating its DEC-121/DEC-122 supersession language.
+  row. Both were written from the same owner ruling in the same session; a future reader finding this
+  entry duplicated (once per sibling branch, before either merged) should treat the duplication as
+  expected coordination cost, not drift — keep one canonical copy on merge.

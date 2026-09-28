@@ -88,7 +88,8 @@ public sealed class AttendanceHostRegisteredParticipantNotificationHandlerTests
             Substitute.For<IPlatformNotificationPreferenceRepository>(),
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
-            Substitute.For<ITenantNotificationDefaultsRepository>());
+            Substitute.For<ITenantNotificationDefaultsRepository>(),
+            TimeProvider.System);
 
         var resolvedActor = instructor?.LinkedActorId ?? hostFallback;
 

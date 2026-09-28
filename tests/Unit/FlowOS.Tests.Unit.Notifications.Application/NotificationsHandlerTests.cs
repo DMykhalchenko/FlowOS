@@ -196,19 +196,26 @@ public sealed class NotificationsHandlerTests
     private static RequestNotificationCommand Cmd(string? recipientRef = null) =>
         new(Tenant, NotificationChannel.Telegram, "attendance.present", recipientRef ?? $"client:{Guid.NewGuid()}", "booking:abc");
 
+    private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     private static RequestNotificationHandler Handler(
         FakeNotificationRepository repo,
         FakeNotificationPreferenceRepository? preferences = null,
         FakePlatformNotificationPreferenceRepository? platformPreferences = null,
         FakeQuietHoursRepository? quietHours = null,
         FakeDigestPreferenceRepository? digestPreferences = null,
-        FakeTenantNotificationDefaultsRepository? tenantDefaults = null)
+        FakeTenantNotificationDefaultsRepository? tenantDefaults = null,
+        TimeProvider? clock = null)
         => new(repo,
                preferences ?? new FakeNotificationPreferenceRepository(),
                platformPreferences ?? new FakePlatformNotificationPreferenceRepository(),
                quietHours ?? new FakeQuietHoursRepository(),
                digestPreferences ?? new FakeDigestPreferenceRepository(),
-               tenantDefaults ?? new FakeTenantNotificationDefaultsRepository());
+               tenantDefaults ?? new FakeTenantNotificationDefaultsRepository(),
+               clock ?? TimeProvider.System);
 
     [Fact]
     public async Task RequestNotification_ValidInput_ReturnsRequestedDto()
@@ -342,7 +349,11 @@ public sealed class NotificationsHandlerTests
         var digestPreferences = new FakeDigestPreferenceRepository(
             PlatformDigestPreference.Create(new PlatformActorId(Guid.Parse(actorRef.Split(':')[1])), DigestCadence.Daily));
 
-        await Handler(repo, digestPreferences: digestPreferences).HandleAsync(
+        // #6507 — fixed at noon UTC, outside PlatformQuietHoursDefault (22:00-07:00 UTC): nothing else is
+        // configured for this actor, so without a controlled clock this assertion would be flaky against
+        // the platform floor depending on the real wall-clock hour.
+        var now = new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
+        await Handler(repo, digestPreferences: digestPreferences, clock: new FakeTimeProvider(now)).HandleAsync(
             new RequestNotificationCommand(Tenant, NotificationChannel.InApp, NudgeTemplateKeys.StudentFindClass, actorRef, "nudge:1"),
             CancellationToken.None);
 
@@ -541,14 +552,57 @@ public sealed class NotificationsHandlerTests
         Assert.True(stored.DeferUntilUtc > now);
     }
 
-    // Quiet hours OFF (or none set) never defers — the notification is due immediately.
+    // #6507 — with NEITHER a personal nor a tenant window configured, the platform floor
+    // (PlatformQuietHoursDefault, 22:00-07:00 UTC — DEC-005) now applies. Requested at noon UTC, well
+    // outside it, so still not deferred.
     [Fact]
-    public async Task RequestNotification_WithNoQuietHours_IsNotDeferred()
+    public async Task RequestNotification_WithNoQuietHours_OutsidePlatformDefaultWindow_IsNotDeferred()
     {
         var repo = new FakeNotificationRepository();
         var actor = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
 
-        await Handler(repo).HandleAsync(
+        await Handler(repo, clock: new FakeTimeProvider(now)).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Null(stored.DeferUntilUtc);
+    }
+
+    // #6507 — THE BUG ITSELF. Neither the recipient nor the sending tenant has configured a quiet-hours
+    // window, and the request lands at 2am UTC — squarely inside PlatformQuietHoursDefault
+    // (22:00-07:00 UTC). Before this fix nothing held it (window resolved to null unconditionally);
+    // now it must be deferred to the window's end (07:00 UTC the same day).
+    [Fact]
+    public async Task RequestNotification_WithNoQuietHours_InsidePlatformDefaultWindow_IsDeferredToWindowEnd()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 1, 15, 2, 0, 0, TimeSpan.Zero);
+
+        await Handler(repo, clock: new FakeTimeProvider(now)).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Equal(new DateTimeOffset(2026, 1, 15, 7, 0, 0, TimeSpan.Zero), stored.DeferUntilUtc);
+    }
+
+    // #6507 — a personal quiet-hours row (even a disabled one) still wins over the platform floor: row
+    // existence, not window, is what decides inheritance (same rule as the tenant case above).
+    [Fact]
+    public async Task RequestNotification_PersonalQuietHoursSetButOff_IgnoresPlatformDefault()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 1, 15, 2, 0, 0, TimeSpan.Zero);
+        var personalOff = new FakeQuietHoursRepository(
+            PlatformQuietHours.Create(new PlatformActorId(actor), isEnabled: false, new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC"));
+
+        await Handler(repo, quietHours: personalOff, clock: new FakeTimeProvider(now)).HandleAsync(
             new RequestNotificationCommand(
                 Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
             CancellationToken.None);
@@ -594,22 +648,49 @@ public sealed class NotificationsHandlerTests
         Assert.True(stored.DeferUntilUtc > now);
     }
 
-    // #2896 — a studio whose default quiet hours are OFF holds nothing (the prior behaviour for a recipient
-    // who also set none of their own).
+    // #2896/#6507 — a studio whose default quiet hours are OFF (or unset) has no DefaultQuietHoursWindow of
+    // its own — TenantNotificationDefaults carries no separate "explicitly off" signal from "never
+    // configured" (both are QuietHoursEnabled == false) — so it falls through to PlatformQuietHoursDefault,
+    // same as a tenant with no defaults row at all. Requested outside that window (noon UTC), so still not
+    // deferred here; RequestNotification_WithNoQuietHours_InsidePlatformDefaultWindow_IsDeferredToWindowEnd
+    // covers the inside-the-window case for the no-tenant-row shape.
     [Fact]
-    public async Task RequestNotification_TenantDefaultQuietHoursOff_DoesNotDefer()
+    public async Task RequestNotification_TenantDefaultQuietHoursOff_FallsThroughToPlatformDefault_OutsideItsWindow_DoesNotDefer()
     {
         var repo = new FakeNotificationRepository();
         var actor = Guid.NewGuid();
         var (start, end) = WindowAroundNow();
+        var now = new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
 
-        await Handler(repo, tenantDefaults: TenantDefaultsWithQuietHours(enabled: false, start, end)).HandleAsync(
+        await Handler(repo, tenantDefaults: TenantDefaultsWithQuietHours(enabled: false, start, end), clock: new FakeTimeProvider(now)).HandleAsync(
             new RequestNotificationCommand(
                 Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
             CancellationToken.None);
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
         Assert.Null(stored.DeferUntilUtc);
+    }
+
+    // #6507 — the asymmetry named above, made concrete: a studio that called SetDefaultQuietHours(false, …)
+    // to explicitly say "my recipients are reachable at any hour" cannot express that today — its row reads
+    // identically to a tenant that never configured anything, so a request at 2am UTC is still deferred to
+    // the PLATFORM floor's window end. Not the fix silently overriding an explicit opt-out (TenantNotification
+    // Defaults has no way to store one); a known, tested limit of the current tenant-defaults shape.
+    [Fact]
+    public async Task RequestNotification_TenantDefaultQuietHoursOff_InsidePlatformDefaultWindow_StillDefersToPlatformFloor()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var (start, end) = WindowAroundNow();
+        var now = new DateTimeOffset(2026, 1, 15, 2, 0, 0, TimeSpan.Zero);
+
+        await Handler(repo, tenantDefaults: TenantDefaultsWithQuietHours(enabled: false, start, end), clock: new FakeTimeProvider(now)).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Equal(new DateTimeOffset(2026, 1, 15, 7, 0, 0, TimeSpan.Zero), stored.DeferUntilUtc);
     }
 
     // #2896 — the personal setting WINS by its very existence: a recipient who set their own quiet hours and

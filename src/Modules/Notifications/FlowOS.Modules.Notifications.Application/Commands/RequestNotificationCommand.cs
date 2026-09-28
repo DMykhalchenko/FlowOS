@@ -42,6 +42,7 @@ public sealed class RequestNotificationHandler
     private readonly IQuietHoursRepository _quietHours;
     private readonly IDigestPreferenceRepository _digestPreferences;
     private readonly ITenantNotificationDefaultsRepository _tenantDefaults;
+    private readonly TimeProvider _clock;
 
     public RequestNotificationHandler(
         INotificationRepository repository,
@@ -49,7 +50,8 @@ public sealed class RequestNotificationHandler
         IPlatformNotificationPreferenceRepository platformPreferences,
         IQuietHoursRepository quietHours,
         IDigestPreferenceRepository digestPreferences,
-        ITenantNotificationDefaultsRepository tenantDefaults)
+        ITenantNotificationDefaultsRepository tenantDefaults,
+        TimeProvider clock)
     {
         _repository = repository;
         _preferences = preferences;
@@ -57,6 +59,7 @@ public sealed class RequestNotificationHandler
         _quietHours = quietHours;
         _digestPreferences = digestPreferences;
         _tenantDefaults = tenantDefaults;
+        _clock = clock;
     }
 
     public async Task<NotificationDto> HandleAsync(RequestNotificationCommand command, CancellationToken cancellationToken)
@@ -204,7 +207,7 @@ public sealed class RequestNotificationHandler
 
         var actorId = new PlatformActorId(recipient.Id);
         var classification = NotificationTaxonomy.Classify(command.TemplateKey);
-        var nowUtc = DateTimeOffset.UtcNow;
+        var nowUtc = _clock.GetUtcNow();
 
         // #3651 — DigestDispatchWorker only ever queries NotificationChannel.Email (its own doc comment
         // says so: "Email only, deliberately"), so a digest hold on any other channel is a hold nobody
@@ -226,12 +229,22 @@ public sealed class RequestNotificationHandler
         if (classification.Priority == NotificationPriority.Critical)
             return (null, false);
 
-        // #2861/#2896 — the recipient's OWN quiet-hours setting wins whenever they have one, and inheritance
-        // is keyed on ROW EXISTENCE, not on the window: a person who set a row has expressed a choice — even a
-        // row turned OFF means "no quiet hours for me", which the tenant default must not silently re-impose.
-        // Only a person who set NONE inherits the SENDING studio's default window. A studio that configured no
-        // default (or a tenant with no defaults row) yields no window, so nothing is held — the prior
-        // behaviour. Critical already returned above, so an urgent notification consults neither.
+        // #2861/#2896/#6507 — the recipient's OWN quiet-hours setting wins whenever they have one, and
+        // inheritance is keyed on ROW EXISTENCE, not on the window: a person who set a PlatformQuietHours row
+        // has expressed a choice — even a row turned OFF means "no quiet hours for me", which neither the
+        // tenant default nor the platform floor below may silently re-impose (asserted by
+        // RequestNotification_PersonalQuietHoursSetButOff_IgnoresPlatformDefault).
+        //
+        // The tenant side of this is NOT symmetric, and that is a pre-existing limit of
+        // TenantNotificationDefaults, not something this fix introduces: SetDefaultQuietHours has only one
+        // "off" flag, and a studio that explicitly disabled its default is stored identically to a studio
+        // that never configured one — DefaultQuietHoursWindow returns null either way (see its own doc
+        // comment). So an unconfigured tenant AND an explicitly-disabled tenant both fall through to
+        // PlatformQuietHoursDefault (DEC-005 "Current Direction: B") — the gap that let a Normal-priority
+        // reminder fire at 2am by simple absence of configuration (#6507). A studio that wants recipients
+        // reachable at any hour has no way to express that today; giving it one is a distinct, larger change
+        // (a tri-state on TenantNotificationDefaults) out of scope for this fix. Critical already returned
+        // above, so an urgent notification consults none of this.
         var quietHours = await _quietHours.FindAsync(actorId, cancellationToken).ConfigureAwait(false);
         QuietHoursWindow? window;
         if (quietHours is not null)
@@ -241,7 +254,7 @@ public sealed class RequestNotificationHandler
         else
         {
             var tenantDefaults = await _tenantDefaults.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
-            window = tenantDefaults?.DefaultQuietHoursWindow;
+            window = tenantDefaults?.DefaultQuietHoursWindow ?? PlatformQuietHoursDefault.Window;
         }
         return (QuietHoursPolicy.DeferUntil(window, classification.Priority, nowUtc), false);
     }

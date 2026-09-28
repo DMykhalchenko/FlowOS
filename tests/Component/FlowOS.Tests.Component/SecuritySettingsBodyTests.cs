@@ -447,12 +447,37 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
-    // #5877 — the refusal a person hits when their Telegram account already vouches for a DIFFERENT
-    // FlowOS account happens inside the bot's webhook and never round-trips to this circuit, so the
-    // pointer to the independent SMS escape (#5408/DEC-126) has to render unconditionally next to the
-    // Telegram button rather than react to a failure this component can never observe.
+    // DEC-152 — the primary row's own button now opens the #5408/DEC-126 "Change number" form directly
+    // (SMS is primary), replacing the pre-DEC-152 Telegram deep-link mint. Asserted on the label AND
+    // the resulting form, because the label is what a person reads and the form appearing is what
+    // actually happens — the same reasoning SignInDoorChannelsTests applies to the sign-in door's own
+    // FormAction assertion.
     [Fact]
-    public void TroubleWithTelegramHint_RendersBesideTheVerifyButton_WhenBotIsAvailableAndUnconfirmed()
+    public void PrimaryVerifyButton_IsLabelledSms_AndOpensTheChangeNumberForm()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
+            _ => new AvailablePhoneVerificationClient());
+
+        var cut = Render<SecuritySettingsBody>();
+
+        var primary = cut.Find(".sec-phone-verify:not(.flow-muted)");
+        var button = primary.QuerySelector("button.sec-edit")!;
+        Assert.Contains("SMS", button.TextContent);
+
+        button.Click();
+
+        cut.WaitForAssertion(() =>
+            Assert.Single(cut.FindAll("form[action='/account/change-phone-number'] input[name='NewPhoneNumber']")));
+    }
+
+    // #5877/DEC-152 — the refusal a person hits when their Telegram account already vouches for a
+    // DIFFERENT FlowOS account happens inside the bot's webhook and never round-trips to this circuit,
+    // so the pointer to the Telegram escape has to render unconditionally next to the SMS button rather
+    // than react to a failure this component can never observe. DEC-152 swapped which channel this hint
+    // names — it now points AT Telegram, not away from it.
+    [Fact]
+    public void TroubleWithSmsHint_RendersBesideTheVerifyButton_AndIsLabelledTelegram()
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
@@ -463,17 +488,19 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var hint = cut.Find(".sec-phone-verify.flow-muted");
-            Assert.NotNull(hint.QuerySelector("button.sec-edit"));
+            var button = hint.QuerySelector("button.sec-edit");
+            Assert.NotNull(button);
+            Assert.Contains("Telegram", button!.TextContent);
         });
     }
 
     // The hint must not appear once the read-only-no-bot branch takes over — it is a second line inside
-    // the SAME @if as the Telegram button, and the .Single assertion in
+    // the SAME @if as the SMS button, and the .Single assertion in
     // PhoneNumberField_ShowsReadOnlyReason_WhenNoVerificationBotIsConfigured above already guards that,
-    // but this asserts the positive shape directly: exactly two lines while the Telegram branch is live
-    // (the verify note itself, plus this hint), not one.
+    // but this asserts the positive shape directly: exactly two lines while the branch is live (the
+    // verify note itself, plus this hint), not one.
     [Fact]
-    public void TroubleWithTelegramHint_RendersAlongsideTheVerifyNote_NotInPlaceOfIt()
+    public void TroubleWithSmsHint_RendersAlongsideTheVerifyNote_NotInPlaceOfIt()
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
@@ -482,24 +509,6 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         var cut = Render<SecuritySettingsBody>();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sec-phone-verify").Count));
-    }
-
-    // The one-click escape itself: the hint's own button must open the #5408/DEC-126 "Change number"
-    // form directly, without requiring a first click on the header's own toggle.
-    [Fact]
-    public void TroubleWithTelegramHint_Click_OpensTheChangeNumberForm()
-    {
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
-        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
-            _ => new AvailablePhoneVerificationClient());
-
-        var cut = Render<SecuritySettingsBody>();
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sec-phone-why")));
-
-        cut.Find(".sec-phone-verify.flow-muted button.sec-edit").Click();
-
-        cut.WaitForAssertion(() =>
-            Assert.Single(cut.FindAll("form[action='/account/change-phone-number'] input[name='NewPhoneNumber']")));
     }
 
     private sealed class AvailablePhoneVerificationClient(bool hasActiveBinding = false)

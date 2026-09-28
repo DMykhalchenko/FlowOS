@@ -44,6 +44,7 @@ public sealed class UnclosedOccurrenceReminderServiceTests
             .AddScoped(_ => Substitute.For<IQuietHoursRepository>())
             .AddScoped(_ => Substitute.For<IDigestPreferenceRepository>())
             .AddScoped(_ => Substitute.For<ITenantNotificationDefaultsRepository>())
+            .AddScoped(_ => TimeProvider.System)
             .AddScoped<RequestNotificationHandler>()
             .AddScoped(_ => NullLogger<UnclosedOccurrenceReminderSweeper>.Instance)
             .AddScoped<UnclosedOccurrenceReminderSweeper>()
