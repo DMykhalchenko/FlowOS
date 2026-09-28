@@ -107,6 +107,11 @@
     // that opts in, since it is the only one specced/canon-checked/verified for it.
     [Parameter] public bool AllowCreate { get; set; }
 
+    // #6453 — the checkout page's class-occurrence path: the picked occurrence's roster, listed ahead of
+    // the general tenant-wide search (owner ruling, "сперва тех, кто на событии"). Null/empty for every
+    // other caller, which keeps this byte-identical to a plain search for them.
+    [Parameter] public IReadOnlyList<ClientDto>? PriorityClients { get; set; }
+
     private IReadOnlyList<FlowDataGridColumn<ClientDto>> DisplayColumns => _columns ??= BuildColumns();
     private IReadOnlyList<FlowDataGridColumn<ClientDto>>? _columns;
 
@@ -124,8 +129,20 @@
         new() { Header = Shared["Common.Email"], Value = c => c.Email }
     ];
 
+    // #6453 — the default (untyped) listing puts PriorityClients first, then fills the rest with the
+    // ordinary recent-client search, de-duplicated. A typed query always goes straight to the ordinary
+    // tenant-wide search — a client not on the priority list must still be findable by name.
     private async Task<IReadOnlyList<ClientDto>> LoadClientsAsync(string? query)
     {
+        if (string.IsNullOrWhiteSpace(query) && PriorityClients is { Count: > 0 })
+        {
+            var recent = await CrmClient.SearchClientsAsync(TenantId, null, 1, 10, CancellationToken.None);
+            var seen = new HashSet<Guid>(PriorityClients.Select(c => c.Id));
+            var merged = new List<ClientDto>(PriorityClients);
+            merged.AddRange(recent.Items.Where(c => seen.Add(c.Id)));
+            return merged;
+        }
+
         var result = await CrmClient.SearchClientsAsync(TenantId, query, 1, 10, CancellationToken.None);
         return [.. result.Items];
     }

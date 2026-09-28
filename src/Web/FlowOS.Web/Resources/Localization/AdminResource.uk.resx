@@ -1333,6 +1333,15 @@
   <data name="Checkout.FormAria" xml:space="preserve">
     <value>Форма оплати</value>
   </data>
+  <data name="Checkout.Type" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="Checkout.TypeFreeAmount" xml:space="preserve">
+    <value>Без прив'язки</value>
+  </data>
+  <data name="Checkout.TypeClass" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
   <data name="Checkout.Client" xml:space="preserve">
     <value>Клієнт</value>
   </data>
@@ -1385,7 +1394,7 @@
     <value>Створити посилання</value>
   </data>
   <data name="Checkout.ClassLabel" xml:space="preserve">
-    <value>Заняття (необов'язково)</value>
+    <value>Заняття</value>
   </data>
   <data name="Checkout.ClassHelp" xml:space="preserve">
     <value>Найближчі та нещодавні заняття цієї студії.</value>

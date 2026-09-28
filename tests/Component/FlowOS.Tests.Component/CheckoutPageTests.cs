@@ -383,8 +383,10 @@ public sealed class CheckoutPageTests : FlowOSTestContext
     }
 
     // #6443 — picking a class pre-fills the (still editable) amount from its price, without needing a
-    // submit at all: OnClassSelected runs synchronously off SelectedChanged. The Null defaults from the
+    // submit at all: OnClassSelectedAsync runs off SelectedChanged. The Null defaults from the
     // constructor are enough here — nothing is submitted.
+    // #6453 — the picker only renders once the "Заняття" type is selected (it used to render
+    // unconditionally); every class-path test now selects the type first.
     [Fact]
     public async Task PickingAClass_PreFillsTheAmount_FromItsPrice()
     {
@@ -395,6 +397,7 @@ public sealed class CheckoutPageTests : FlowOSTestContext
             10, "Олена К.", "Зал 1", 30000);
 
         var cut = RenderPage();
+        await SelectClassTypeAsync(cut);
         var picker = cut.FindComponent<FlowClassCheckoutPicker>();
         await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(occurrence));
 
@@ -433,6 +436,7 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Services.AddSingleton<FlowOS.Web.Attendance.IWalkInPaymentClient>(walkInPaymentClient);
 
         var cut = RenderPage(actorId: Guid.NewGuid());
+        await SelectClassTypeAsync(cut);
         var picker = cut.FindComponent<FlowClassCheckoutPicker>();
         await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(occurrence));
         await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
@@ -446,14 +450,92 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.Equal(client.Id, classCheckoutClient.LastClientId);
         Assert.True(walkInPaymentClient.RequestCalled);
 
-        // The description is built from the class's own metadata — never the generated order number
-        // (which the free-amount path's "Order {orderId}" description names instead, #6454 — the order
-        // number is no longer rendered anywhere the DOM could read it back from, so this checks the
-        // SHAPE the free-amount path's order number always takes rather than reading a live value).
-        Assert.Contains("Ранкова йога", walkInPaymentClient.LastDescription);
-        Assert.Contains("Олена К.", walkInPaymentClient.LastDescription);
-        Assert.Contains("Зал 1", walkInPaymentClient.LastDescription);
+        // #6453 (owner ruling 2026-09-28) — the description is now the BARE occurrence title, matching
+        // self-booking's own convention (BookingPage.razor's Slot.Title) exactly. This REPLACES #6443's
+        // richer "title · date/time · instructor · hall" format, which is asserted absent below — never
+        // the generated order number either (the free-amount path's "Order {orderId}" description names
+        // that instead, #6454 — the order number is no longer rendered anywhere the DOM could read it
+        // back from, so this checks the SHAPE the free-amount path's order number always takes rather
+        // than reading a live value).
+        Assert.Equal("Ранкова йога", walkInPaymentClient.LastDescription);
+        Assert.DoesNotContain("Олена К.", walkInPaymentClient.LastDescription ?? string.Empty);
+        Assert.DoesNotContain("Зал 1", walkInPaymentClient.LastDescription ?? string.Empty);
         Assert.DoesNotMatch("CO-[0-9]{8}-[0-9a-f]{6}", walkInPaymentClient.LastDescription ?? string.Empty);
+    }
+
+    // #6453 — the type selector leads the form; the instance picker is conditional on it, not always
+    // rendered. Switching back to the free-amount type clears the picked occurrence, not just hides the
+    // picker — proven by submitting afterwards and landing on the free-amount path (IPaymentAdminClient),
+    // never the class-bound one (IWalkInPaymentClient), which a stale _selectedClass would have taken.
+    [Fact]
+    public async Task SelectingClassType_RevealsThePicker_AndSwitchingBack_HidesItAndClearsTheSelection()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        var walkInPaymentClient = new FakeWalkInPaymentClient();
+        Services.AddSingleton<FlowOS.Web.Attendance.IWalkInPaymentClient>(walkInPaymentClient);
+
+        var cut = RenderPage();
+        Assert.Empty(cut.FindComponents<FlowClassCheckoutPicker>());
+
+        await SelectClassTypeAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<FlowClassCheckoutPicker>()));
+
+        var occurrence = new CheckoutableOccurrenceDto(
+            Guid.NewGuid(), "Ранкова йога", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, "Олена К.", "Зал 1", 30000);
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClassCheckoutPicker>().Instance.SelectedChanged.InvokeAsync(occurrence));
+
+        await cut.InvokeAsync(() => cut.FindComponent<FlowSegmented>().Instance.ActiveIndexChanged.InvokeAsync(0));
+        Assert.Empty(cut.FindComponents<FlowClassCheckoutPicker>());
+
+        cut.Find("input[name=checkout-amount]").Change("100.00");
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+
+        Assert.NotNull(_paymentClient.LastOrderId);
+        Assert.False(walkInPaymentClient.RequestCalled);
+    }
+
+    // #6453 — the type selector states intent up front: picking "Заняття" without picking an occurrence
+    // is an incomplete form, not a silent fall-through to the free-amount path.
+    [Fact]
+    public async Task WithClassTypeSelected_ButNoOccurrencePicked_CanSubmitStaysFalse()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+
+        var cut = RenderPage();
+        await SelectClassTypeAsync(cut);
+
+        cut.Find("input[name=checkout-amount]").Change("100.00");
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
+
+        Assert.False(cut.FindComponent<FlowCreatePanel>().Instance.CanSave);
+    }
+
+    // #6453 — the picked occurrence's confirmed-booking roster reaches FlowClientPicker's PriorityClients,
+    // ahead of the general client search (owner ruling, "сперва тех, кто на событии"); FlowClientPicker's
+    // own tests (FlowClientPickerTests) cover the ordering/search behaviour that parameter drives.
+    [Fact]
+    public async Task PickingAClass_LoadsItsRoster_IntoTheClientPickersPriorityClients()
+    {
+        var attendee = SeedClient(Guid.NewGuid(), "Ранкова", "Йога");
+        var occurrence = new CheckoutableOccurrenceDto(
+            Guid.NewGuid(), "Ранкова йога", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, "Олена К.", "Зал 1", 30000);
+        var classCheckoutClient = new FakeClassCheckoutClient { Attendees = [attendee] };
+        Services.AddSingleton<IClassCheckoutClient>(classCheckoutClient);
+
+        var cut = RenderPage();
+        await SelectClassTypeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindComponent<FlowClassCheckoutPicker>().Instance.SelectedChanged.InvokeAsync(occurrence));
+
+        Assert.Equal(occurrence.SlotId, classCheckoutClient.LastAttendeesSlotId);
+        cut.WaitForAssertion(() =>
+            Assert.Same(attendee, Assert.Single(cut.FindComponent<FlowClientPicker>().Instance.PriorityClients!)));
     }
 
     // #6443 — clearing the class picker (or never touching it) must leave the free-amount path exactly as
@@ -497,6 +579,7 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Services.AddSingleton<IClassCheckoutClient>(classCheckoutClient);
 
         var cut = RenderPage(actorId: Guid.NewGuid());
+        await SelectClassTypeAsync(cut);
         var picker = cut.FindComponent<FlowClassCheckoutPicker>();
         await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(occurrence));
         await cut.InvokeAsync(() => cut.FindComponent<FlowClientPicker>().Instance.SelectedChanged.InvokeAsync(client));
@@ -509,12 +592,20 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         Assert.Contains("already happened", message, StringComparison.OrdinalIgnoreCase);
     }
 
+    // #6453 — the segmented type control's ActiveIndexChanged drives CheckoutPage's own OnTypeChanged
+    // rather than a plain @bind, so this is the one way tests reach the class-bound path: FlowSegmented
+    // itself renders no <select>/<input> bUnit's Change() could target.
+    private static async Task SelectClassTypeAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        await cut.InvokeAsync(() => cut.FindComponent<FlowSegmented>().Instance.ActiveIndexChanged.InvokeAsync(1));
+
     private sealed class FakeClassCheckoutClient : IClassCheckoutClient
     {
         public IReadOnlyList<CheckoutableOccurrenceDto> Occurrences { get; set; } = [];
         public ClassCheckoutSubjectResult NextSubject { get; set; } = ClassCheckoutSubjectResult.Refused("schedule.slot_not_found");
+        public IReadOnlyList<ClientDto> Attendees { get; set; } = [];
         public Guid? LastSlotId { get; private set; }
         public Guid? LastClientId { get; private set; }
+        public Guid? LastAttendeesSlotId { get; private set; }
 
         public Task<IReadOnlyList<CheckoutableOccurrenceDto>> GetOccurrencesAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult(Occurrences);
@@ -525,6 +616,12 @@ public sealed class CheckoutPageTests : FlowOSTestContext
             LastSlotId = slotId;
             LastClientId = clientId;
             return Task.FromResult(NextSubject);
+        }
+
+        public Task<IReadOnlyList<ClientDto>> GetAttendeesAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+        {
+            LastAttendeesSlotId = slotId;
+            return Task.FromResult(Attendees);
         }
     }
 

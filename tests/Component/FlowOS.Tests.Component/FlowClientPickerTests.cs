@@ -149,8 +149,67 @@ public sealed class FlowClientPickerTests : FlowOSTestContext
         Assert.Equal(0, _crmClient.CreateCount);
     }
 
+    // #6453 — the checkout page's attendee-first ordering, extended down to the component this behaviour
+    // actually lives in: PriorityClients (default null) is what CheckoutPage feeds the occurrence's roster
+    // through.
+    [Fact]
+    public void PriorityClients_ListedFirst_InTheDefaultUntypedSearch()
+    {
+        var priority = new ClientDto(Guid.NewGuid(), "Ранкова", "Йога", "ranok@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
+        var other = new ClientDto(Guid.NewGuid(), "Тарас", "Бульба", "taras@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
+        _crmClient.Seed(priority);
+        _crmClient.Seed(other);
+
+        var cut = Render<FlowClientPicker>(p => p
+            .Add(x => x.TenantId, _tenantId)
+            .Add(x => x.Label, "Client")
+            .Add(x => x.PriorityClients, (IReadOnlyList<ClientDto>)[priority]));
+
+        Search(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            var names = cut.FindAll(".fep-result-name").Select(n => n.TextContent).ToList();
+            Assert.Equal(2, names.Count);
+            Assert.Equal("Ранкова Йога", names[0]);
+            Assert.Equal("Тарас Бульба", names[1]);
+        });
+    }
+
+    // The moment the operator types and searches a name, PriorityClients stops steering the result: a
+    // client not on the roster must still be findable by the ordinary tenant-wide search.
+    [Fact]
+    public void ATypedSearch_StillFindsAClientNotInPriorityClients()
+    {
+        var priority = new ClientDto(Guid.NewGuid(), "Ранкова", "Йога", "ranok@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
+        var other = new ClientDto(Guid.NewGuid(), "Тарас", "Бульба", "taras@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
+        _crmClient.Seed(priority);
+        _crmClient.Seed(other);
+
+        var cut = Render<FlowClientPicker>(p => p
+            .Add(x => x.TenantId, _tenantId)
+            .Add(x => x.Label, "Client")
+            .Add(x => x.PriorityClients, (IReadOnlyList<ClientDto>)[priority]));
+
+        cut.Find("input[name=client-picker-search]").Change("Бульба");
+        Search(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            var names = cut.FindAll(".fep-result-name").Select(n => n.TextContent).ToList();
+            Assert.Single(names);
+            Assert.Equal("Тарас Бульба", names[0]);
+        });
+    }
+
     private sealed class FakeCrmAdminClient : ICrmAdminClient
     {
+        // #6453 — seedable, so PriorityClients tests can prove the general search still finds a client
+        // not in the supplied priority list. Every other test in this file seeds nothing, so
+        // SearchClientsAsync still returns empty for them — byte-identical to the fixed [] before this.
+        private readonly Dictionary<Guid, ClientDto> _clients = [];
+        public void Seed(ClientDto client) => _clients[client.Id] = client;
+
         public int CreateCount { get; private set; }
         public string? LastFirstName { get; private set; }
         public string? LastLastName { get; private set; }
@@ -173,7 +232,12 @@ public sealed class FlowClientPickerTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
-            => Task.FromResult(new PagedResult<ClientDto>([], 0, page, pageSize));
+        {
+            var items = string.IsNullOrWhiteSpace(searchTerm)
+                ? [.. _clients.Values]
+                : _clients.Values.Where(c => $"{c.FirstName} {c.LastName}".Contains(searchTerm, StringComparison.OrdinalIgnoreCase)).ToList();
+            return Task.FromResult(new PagedResult<ClientDto>(items, items.Count, page, pageSize));
+        }
 
         public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<ClientDto>>([]);

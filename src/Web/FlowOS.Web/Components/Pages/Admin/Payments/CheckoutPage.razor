@@ -1,6 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/payments/checkout"
-@using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -17,7 +16,6 @@
 @inject IPaymentProviderConnectionsClient PaymentConnections
 @inject IClassCheckoutClient ClassCheckoutClient
 @inject IWalkInPaymentClient WalkInPaymentClient
-@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CheckoutPage> Logger
@@ -57,9 +55,35 @@
         @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0). *@
         <section aria-label="@Localizer["Checkout.FormAria"]">
             <FlowForm>
+                @* #6453 — TYPE leads the form (owner-requested reorder: type → instance → client →
+                   amount+description). §4a form-segmented treatment, matching CreateClient/CreateMembership/
+                   CreateProduct's own "Тип" fields. Switching back to the free-amount option clears any
+                   picked occurrence (OnTypeChanged) so a stale class selection can never ride along silently
+                   on the free-amount path. *@
+                <FlowSegmented Label="@Localizer["Checkout.Type"]"
+                               Items="@TypeLabels"
+                               ActiveIndex="@_typeIndex"
+                               ActiveIndexChanged="@OnTypeChanged"
+                               Filled="true" />
+                @* #6443/#6453 — the instance picker now appears CONDITIONALLY on the type above, not always.
+                   Picking an occurrence pre-fills the amount below from its price (still editable) and loads
+                   its roster for the attendee-first client picker beneath it — see
+                   docs/ui/pages/admin/payments/checkout/spec.md → "Picking a class to pay for". *@
+                @if (_typeIndex == ClassTypeIndex)
+                {
+                    <FlowClassCheckoutPicker TenantId="@_tenantId!.Value"
+                                             Selected="@_selectedClass"
+                                             SelectedChanged="@OnClassSelectedAsync"
+                                             Label="@Localizer["Checkout.ClassLabel"]"
+                                             Help="@Localizer["Checkout.ClassHelp"]"
+                                             LoadingText="@Localizer["Checkout.ClassLoading"]"
+                                             EmptyText="@Localizer["Checkout.ClassEmpty"]" />
+                }
                 @* #6433 — opened from a client card's «Оплата» ▸ «Чек» with ?clientId=: that client already
                    answered "who", so it renders LOCKED, the same bar /admin/bookings/new?clientId= set. An id
-                   this tenant does not own resolves to null and falls back to the picker. *@
+                   this tenant does not own resolves to null and falls back to the picker. Client now sits
+                   after type+instance (#6453) — still locked regardless of which type is active, since a
+                   locked entry pre-answers "who" no matter what's being charged for. *@
                 @if (_lockedClient is { } locked)
                 {
                     <div class="co-client-locked" aria-label="@Localizer["Checkout.Client"]">
@@ -69,23 +93,15 @@
                 }
                 else
                 {
+                    @* #6453 — PriorityClients lists the picked occurrence's roster ahead of the general
+                       search (owner ruling, "сперва тех, кто на событии"); empty on the free-amount path, so
+                       that path's picker is byte-identical to before. *@
                     <FlowClientPicker TenantId="@_tenantId!.Value"
                                       Selected="@_selectedClient"
                                       SelectedChanged="@(c => _selectedClient = c)"
+                                      PriorityClients="@_classAttendees"
                                       Label="@Localizer["Checkout.Client"]" />
                 }
-                @* #6443 — OPTIONAL: clearing it (or never picking one) leaves the form exactly as it was
-                   before this feature (a bare client + free amount). Picking an occurrence pre-fills the
-                   amount below from its price (still editable) and, on submit, builds the payer-facing
-                   description from the class's own metadata and binds the payment to it — see
-                   docs/ui/pages/admin/payments/checkout/spec.md → "Picking a class to pay for". *@
-                <FlowClassCheckoutPicker TenantId="@_tenantId!.Value"
-                                         Selected="@_selectedClass"
-                                         SelectedChanged="@OnClassSelected"
-                                         Label="@Localizer["Checkout.ClassLabel"]"
-                                         Help="@Localizer["Checkout.ClassHelp"]"
-                                         LoadingText="@Localizer["Checkout.ClassLoading"]"
-                                         EmptyText="@Localizer["Checkout.ClassEmpty"]" />
                 @* §4a flat line-field form (#2197): the 10 boxed FlowField/FlowInput → FlowLineField
                    line-rows. *@
                 @* #6454 — the generated order number (_orderNumber, #5607) is no longer rendered as a
@@ -182,9 +198,19 @@
     [SupplyParameterFromQuery(Name = "clientId")]
     private Guid? ClientId { get; set; }
 
+    // #6453 — the type selector that now leads the form. Index 0 = free amount (today's default, unchanged
+    // behaviour), index 1 = class occurrence.
+    private const int ClassTypeIndex = 1;
+    private int _typeIndex;
+    private string[] TypeLabels => [Localizer["Checkout.TypeFreeAmount"], Localizer["Checkout.TypeClass"]];
+
     private ClientDto? _selectedClient;
-    // #6443 — optional; null means the free-amount path below, unchanged.
+    // #6443 — null means the free-amount path below. #6453: now driven by _typeIndex rather than being
+    // independently optional — switching the type back to free-amount clears this (OnTypeChanged).
     private CheckoutableOccurrenceDto? _selectedClass;
+    // #6453 — the picked occurrence's roster (confirmed bookings), fed to FlowClientPicker's
+    // PriorityClients so it lists them ahead of the general search. Empty on the free-amount path.
+    private IReadOnlyList<ClientDto> _classAttendees = [];
     private ClientDto? _lockedClient;
     private Guid? _resolvedForClientId;
 
@@ -226,8 +252,12 @@
     // crash) rather than just leaving the submit key disabled.
     private const decimal MaxAmountUah = AdminMoneyDisplay.MaxUah;
 
+    // #6453 — a class-occurrence type also requires an occurrence to be picked, not just a client: the
+    // type selector now states intent up front, so "Заняття" with nothing picked is an incomplete form,
+    // not a silent fall-through to the free-amount path.
     private bool CanSubmit =>
         _selectedClient is not null &&
+        (_typeIndex != ClassTypeIndex || _selectedClass is not null) &&
         TryParseAmountUah(_amountText, out var amountUah) &&
         amountUah is > 0 and <= MaxAmountUah &&
         Money.FromUah(amountUah).Kopecks > 0;
@@ -282,13 +312,32 @@
 
     private Task ShowToClientAsync() => _presentationOverlay?.OpenAsync() ?? Task.CompletedTask;
 
-    private void OnClassSelected(CheckoutableOccurrenceDto? occurrence)
+    // #6453 — switching back to the free-amount type clears any picked occurrence and its roster: nothing
+    // downstream (CanSubmit, SubmitAsync) should still see a class-bound intent once the operator has said
+    // otherwise. Switching TO the class type starts empty — the operator still has to pick one.
+    private void OnTypeChanged(int index)
+    {
+        _typeIndex = index;
+        if (index != ClassTypeIndex)
+        {
+            _selectedClass = null;
+            _classAttendees = [];
+        }
+    }
+
+    private async Task OnClassSelectedAsync(CheckoutableOccurrenceDto? occurrence)
     {
         _selectedClass = occurrence;
         // #6443 — pre-fill from the class price (owner ruling), but the field stays exactly as editable as
         // it always was: this only sets a starting value, same as picking a new class replaces it again.
         if (occurrence?.PriceKopecks is { } priceKopecks && priceKopecks > 0)
             _amountText = AdminMoneyDisplay.Format(priceKopecks);
+
+        // #6453 — the roster for the attendee-first client picker below. Cleared, not just left stale,
+        // when the occurrence is cleared (occurrence is null) or no tenant is resolved yet.
+        _classAttendees = occurrence is not null && _tenantId is { } tenant
+            ? await ClassCheckoutClient.GetAttendeesAsync(tenant, occurrence.SlotId, CancellationToken.None)
+            : [];
     }
 
     private async Task SubmitAsync()
@@ -405,7 +454,11 @@
         }
 
         var baseUrl = Nav.BaseUri.TrimEnd('/');
-        var description = BuildClassDescription(occurrence);
+        // #6453 (owner ruling 2026-09-28) — the bare occurrence title, matching self-booking's own
+        // convention exactly (BookingPage.razor passes Slot.Title, nothing else). This REPLACES #6443's
+        // richer "title · date/time · instructor · hall" format — the two were ruled to be the same field,
+        // and the richer format is the one that was wrong, not a second field kept alongside it.
+        var description = occurrence.Title;
         var checkout = await WalkInPaymentClient.OpenCheckoutAsync(
             occurrence.SlotId, subject, actorId.Value, amountKopecks, baseUrl, CancellationToken.None, description);
         if (checkout.Checkout is null)
@@ -419,19 +472,6 @@
         _checkoutQr = checkout.Qr;
         _isSuccess = true;
         _message = null;
-    }
-
-    // #6443 — the ONE new capability this feature adds: no existing formatter combines these into a
-    // payer-facing line. Scoped to this call site (owner ruling) — WalkInPaymentClient's other callers keep
-    // sending the bare class title.
-    private string BuildClassDescription(CheckoutableOccurrenceDto occurrence)
-    {
-        var parts = new List<string> { occurrence.Title, StudioTime.ToDisplay(occurrence.StartUtc).ToString("ddd, dd MMM · HH:mm", CultureInfo.InvariantCulture) };
-        if (!string.IsNullOrWhiteSpace(occurrence.InstructorDisplayName))
-            parts.Add(occurrence.InstructorDisplayName);
-        if (!string.IsNullOrWhiteSpace(occurrence.HallName))
-            parts.Add(occurrence.HallName);
-        return string.Join(" · ", parts);
     }
 
     private string ClassCheckoutErrorMessage(string? code) => code switch
