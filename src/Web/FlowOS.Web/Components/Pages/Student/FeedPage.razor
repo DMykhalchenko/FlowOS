@@ -27,6 +27,7 @@
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.LearningPaths.Application.Queries
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
@@ -1411,7 +1412,9 @@
             {
                 <PaymentDetail Payment="payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                OnAccepted="@(() => PaymentAccepted(payment))"
-                               OnSettled="@(() => PaymentSettled(payment))" OnClose="ClearSelection" />
+                               OnSettled="@(() => PaymentSettled(payment))"
+                               OnLiveStatusChanged="@(fresh => PaymentLiveStatusChanged(payment, fresh))"
+                               OnClose="ClearSelection" />
             }
             else if (_selectedWaitlist is { } waitlistEntry)
             {
@@ -3121,6 +3124,24 @@
         }
         ClearSelection();
         await RefreshRingCountsAsync();
+    }
+
+    // #6441 — a pending-online payment settles by the provider's callback while PaymentDetail's own
+    // bounded poll is watching. Unlike Accept/Settle above, nothing here is host-initiated and the sheet
+    // stays OPEN — the whole point is that a host standing at the desk sees the row flip to its settled
+    // shape without touching anything. The row updates in place, same technique as PaymentSettled; no
+    // ClearSelection().
+    private async Task PaymentLiveStatusChanged(PaymentFeedItem item, PaymentDto fresh)
+    {
+        var i = _items.FindIndex(x => x.Id == item.Payment.Id);
+        if (i >= 0)
+            _items[i] = item with { Payment = fresh };
+
+        if (_selectedPayment is { } selected && selected.Payment.Id == item.Payment.Id)
+            _selectedPayment = item with { Payment = fresh };
+
+        await RefreshRingCountsAsync();
+        StateHasChanged();
     }
 
     // «Записати платіж» (#2964): open the create form in the detail pane. Guarded on tenant + actor — the

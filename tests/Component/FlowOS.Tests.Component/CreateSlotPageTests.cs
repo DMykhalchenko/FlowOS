@@ -2333,6 +2333,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task<PaymentDto?> GetStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 

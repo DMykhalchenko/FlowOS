@@ -23,7 +23,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
 
     private IRenderedComponent<PaymentDetail> RenderDetail(
         FakePaymentClient paymentClient, Action? onAccepted = null, Action? onClose = null,
-        PaymentFeedItem? item = null, Action? onSettled = null)
+        PaymentFeedItem? item = null, Action? onSettled = null, Action<PaymentDto>? onLiveStatusChanged = null)
     {
         Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
 
@@ -32,6 +32,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             .Add(c => c.TenantId, TenantGuid)
             .Add(c => c.OnAccepted, () => onAccepted?.Invoke())
             .Add(c => c.OnSettled, () => onSettled?.Invoke())
+            .Add(c => c.OnLiveStatusChanged, (PaymentDto fresh) => onLiveStatusChanged?.Invoke(fresh))
             .Add(c => c.OnClose, () => onClose?.Invoke()));
     }
 
@@ -422,6 +423,73 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
     }
 
+    // #6441 — the sheet's own bounded poll. CheckLiveStatusAsync is the internal, directly-invokable tick
+    // (InternalsVisibleTo) — these tests drive it themselves rather than waiting on the real PeriodicTimer.
+    [Fact]
+    public async Task LivePoll_TickWhileStillPending_KeepsPolling_AndDoesNotRaiseTheCallback()
+    {
+        var item = PendingOnlineItem("LiqPay");
+        var paymentClient = new FakePaymentClient();
+        paymentClient.StatusSequence.Enqueue(item.Payment); // unchanged — still Pending
+        PaymentDto? raised = null;
+        var cut = RenderDetail(paymentClient, item: item, onLiveStatusChanged: dto => raised = dto);
+
+        var stop = await cut.InvokeAsync(() => cut.Instance.CheckLiveStatusAsync(item.Payment.Id, CancellationToken.None));
+
+        Assert.False(stop);
+        Assert.Null(raised);
+        Assert.NotNull(cut.Find(".pd-wait"));
+    }
+
+    [Fact]
+    public async Task LivePoll_DetectsSettlement_StopsPolling_ResetsTheDock_AndRaisesTheCallback()
+    {
+        var item = PendingOnlineItem("LiqPay");
+        var paymentClient = new FakePaymentClient();
+        var settledAt = DateTimeOffset.UtcNow;
+        var settled = item.Payment with { Status = "Completed", CompletedAt = settledAt };
+        paymentClient.StatusSequence.Enqueue(settled);
+        PaymentDto? raised = null;
+        var cut = RenderDetail(paymentClient, item: item, onLiveStatusChanged: dto => raised = dto);
+
+        // Open the manual-accept escape first — a settlement arriving while it is open is exactly the
+        // double-charge race #6442 documents; the poll must clear it rather than leave a stale accept key.
+        cut.Find(".pd-disclose").Click();
+        cut.FindAll(".pd-opt")[0].Click(); // cash
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+
+        var stop = await cut.InvokeAsync(() => cut.Instance.CheckLiveStatusAsync(item.Payment.Id, CancellationToken.None));
+
+        Assert.True(stop);
+        Assert.Equal(settled, raised);
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "back-arrow");
+    }
+
+    [Fact]
+    public async Task LivePoll_TickWhileAcceptInFlight_SkipsRatherThanRacing()
+    {
+        var item = PendingOnlineItem("LiqPay");
+        var paymentClient = new FakePaymentClient { AcceptGate = new TaskCompletionSource<bool>() };
+        PaymentDto? raised = null;
+        var cut = RenderDetail(paymentClient, item: item, onLiveStatusChanged: dto => raised = dto);
+
+        cut.Find(".pd-disclose").Click();
+        cut.FindAll(".pd-opt")[0].Click();
+        var acceptKey = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+        var acceptTask = cut.InvokeAsync(() => acceptKey.OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.True(paymentClient.AcceptCalled)); // _busy is now true, held open by the gate
+
+        var stop = await cut.InvokeAsync(() => cut.Instance.CheckLiveStatusAsync(item.Payment.Id, CancellationToken.None));
+
+        Assert.False(stop); // _busy was set — the tick skipped rather than acting mid-accept
+        Assert.Null(raised);
+        Assert.Equal(0, paymentClient.GetStatusCallCount); // never even called GetStatusAsync while busy
+
+        paymentClient.AcceptGate.SetResult(true);
+        await acceptTask;
+    }
+
     // #6142 — contact reach, resolved by PaymentDetail's own fetch (never the feed row's, #5698).
     [Fact]
     public void ContactResolved_ShowsCallMailAndCrmLink()
@@ -570,18 +638,35 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             return Task.FromResult(contactView);
         }
 
+        // #6441 — the live-poll test's scripted result: each call dequeues the next PaymentDto (or null
+        // once exhausted), so a test can simulate "still Pending" then "now Completed" across ticks
+        // without waiting on the real PeriodicTimer.
+        public Queue<PaymentDto?> StatusSequence { get; } = new();
+        public int GetStatusCallCount { get; private set; }
+
+        public Task<PaymentDto?> GetStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+        {
+            GetStatusCallCount++;
+            return Task.FromResult(StatusSequence.Count > 0 ? StatusSequence.Dequeue() : null);
+        }
+
         public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
             Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
 
 
-        public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
+        // #6441 — lets the live-poll-vs-in-flight-accept race test hold AcceptAsync open until it chooses
+        // to release it, so the poll tick can land deterministically while _busy is still true.
+        public TaskCompletionSource<bool>? AcceptGate { get; set; }
+
+        public async Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
         {
             AcceptCalled = true;
             LastTenantId = tenantId;
             LastMethod = method;
+            if (AcceptGate is not null) await AcceptGate.Task;
             if (acceptException is not null) throw acceptException;
-            return Task.CompletedTask;
+            return;
         }
         public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();

@@ -12,6 +12,7 @@
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Presentation
 @using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Modules.Payments.Application.Queries
 @inject IHostPaymentClient PaymentClient
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -250,6 +251,12 @@
     // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare PaymentDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
 
+    // #6441 — raised by this sheet's OWN bounded poll (see PollForLiveSettlementAsync below) when a
+    // pending-online payment leaves Pending while the sheet stays open. The feed updates the row in
+    // place, same as OnSettled, but — unlike OnSettled — the sheet does NOT close: it is already open and
+    // simply renders whichever settled/failed shape the new status already has (family law, §6b).
+    [Parameter] public EventCallback<PaymentDto> OnLiveStatusChanged { get; set; }
+
     // Only a PENDING payment has a next move (#2479). A settled one is history: read-only sheet, no
     // method chooser, close-only dock.
     private bool IsPending => string.Equals(Payment.Payment.Status, "Pending", StringComparison.OrdinalIgnoreCase);
@@ -279,6 +286,14 @@
     private bool _manualAcceptOpen;
 
     private Guid _loadedPaymentId;
+
+    // #6441 — bounded client poll (spec: docs/ui/components/PaymentDetail/spec.md → Behaviour notes).
+    // 5s: responsive enough for a host standing at the desk watching a client's phone. 10min cap: the
+    // backstop for a tab left open unattended — the poll simply stops and the row goes back to catching
+    // up on the next load, exactly as it did before #6441.
+    private static readonly TimeSpan LivePollInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan LivePollTimeCap = TimeSpan.FromMinutes(10);
+    private CancellationTokenSource? _livePollCts;
 
     // #6142 — the sheet's OWN fetch, resolved independently of the feed row (PaymentFeedItem's own
     // ClientId stays Guid.Empty, #5698). Null until resolved or when there is nothing to resolve (an
@@ -332,6 +347,19 @@
         _awaitingVerification = false;
         _manualAcceptOpen = false;
         RefreshDock();
+
+        // #6441 — a real selection change retires any poll watching the PREVIOUS payment, then starts a
+        // fresh one for this payment if it is pending-online. IsPendingOnline already reads the new
+        // Payment parameter at this point (_loadedPaymentId was just reassigned above), so this does not
+        // wait on the by-id fetch below.
+        _livePollCts?.Cancel();
+        _livePollCts?.Dispose();
+        _livePollCts = null;
+        if (IsPendingOnline)
+        {
+            _livePollCts = new CancellationTokenSource();
+            _ = PollForLiveSettlementAsync(_loadedPaymentId, _livePollCts.Token);
+        }
 
         // #6142 — the ONE exception this component now has to the detail-sheet family law "no
         // loading/error state" (component-canon §6b): everything else on this sheet is already on the
@@ -512,5 +540,57 @@
         StateHasChanged();
     }
 
-    public void Dispose() => Dock.Exit(_dockToken);
+    // #6441 — mirrors MainLayout.razor's unread-badge poll (PeriodicTimer + linked CancellationTokenSource).
+    // Stops on: a status change (CheckLiveStatusAsync returns true), the sheet closing (Dispose cancels
+    // _livePollCts), or the time cap. Never runs forever.
+    private async Task PollForLiveSettlementAsync(Guid paymentId, CancellationToken cancellationToken)
+    {
+        var deadline = DateTimeOffset.UtcNow + LivePollTimeCap;
+        using var timer = new PeriodicTimer(LivePollInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                if (DateTimeOffset.UtcNow >= deadline) return;
+                if (await CheckLiveStatusAsync(paymentId, cancellationToken)) return;
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    // internal, not private — FlowOS.Tests.Component drives one tick directly (InternalsVisibleTo), rather
+    // than waiting on the real PeriodicTimer's interval. Returns true once polling should stop (the
+    // payment left Pending, or this poll was superseded by a newer selection) — false to keep polling.
+    internal async Task<bool> CheckLiveStatusAsync(Guid paymentId, CancellationToken cancellationToken)
+    {
+        // An accept/settle call is already in flight — let it finish; the next tick checks again rather
+        // than racing to mutate the sheet's busy/notice state mid-call.
+        if (_busy) return false;
+
+        var fresh = await PaymentClient.GetStatusAsync(TenantId, paymentId, cancellationToken);
+        if (fresh is null || paymentId != _loadedPaymentId) return true; // gone, or superseded — stop either way
+        if (string.Equals(fresh.Status, "Pending", StringComparison.OrdinalIgnoreCase)) return false; // still waiting
+
+        // Left Pending. Clear the transient pending-online body state FIRST, then refresh the dock — every
+        // reachable transition from here (Completed/Accepted/Failed) is a read-only settled shape offering
+        // «Назад» only, same as this clears to, so the dock is correct even though Payment (the parameter)
+        // itself is still the stale pre-poll value until the parent below re-supplies it.
+        await InvokeAsync(async () =>
+        {
+            _manualAcceptOpen = false;
+            _method = null;
+            _notice = null;
+            RefreshDock();
+            await OnLiveStatusChanged.InvokeAsync(fresh);
+            StateHasChanged();
+        });
+        return true;
+    }
+
+    public void Dispose()
+    {
+        _livePollCts?.Cancel();
+        _livePollCts?.Dispose();
+        Dock.Exit(_dockToken);
+    }
 }
