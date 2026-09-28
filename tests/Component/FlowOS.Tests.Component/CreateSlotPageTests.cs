@@ -2195,6 +2195,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
                 LastSlotId.Value, title, startUtc, endUtc, capacity, openForBooking ? "BookingOpen" : "Draft", eventType.ToString()));
         }
 
+        // #6479 — the null-tenant sibling this page's own admin/schedule/new form never calls.
+        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
             RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,

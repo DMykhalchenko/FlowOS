@@ -2268,6 +2268,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Create a class</value>
   </data>
+  <data name="FeedAssist.CreateVenueless.Title" xml:space="preserve">
+    <value>Run a one-off event, no studio</value>
+  </data>
   <data name="FeedAssist.NewStudents.Headline" xml:space="preserve">
     <value>No new students yet</value>
   </data>

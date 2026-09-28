@@ -2271,6 +2271,9 @@
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Створити заняття</value>
   </data>
+  <data name="FeedAssist.CreateVenueless.Title" xml:space="preserve">
+    <value>Провести подію без студії</value>
+  </data>
   <data name="FeedAssist.NewStudents.Headline" xml:space="preserve">
     <value>Нових учнів поки немає</value>
   </data>

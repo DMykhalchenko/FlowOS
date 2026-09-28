@@ -7051,4 +7051,73 @@
   <data name="LearningPathEditor.Preset.SingleModule.Step1" xml:space="preserve">
     <value>Module</value>
   </data>
+  <data name="CreateVenuelessEvent.PageTitle" xml:space="preserve">
+    <value>New event</value>
+  </data>
+  <data name="CreateVenuelessEvent.Subtitle" xml:space="preserve">
+    <value>No studio — you're the sole owner of this event</value>
+  </data>
+  <data name="CreateVenuelessEvent.Discipline" xml:space="preserve">
+    <value>Discipline *</value>
+  </data>
+  <data name="CreateVenuelessEvent.DisciplinePlaceholder" xml:space="preserve">
+    <value>Choose a discipline</value>
+  </data>
+  <data name="CreateVenuelessEvent.Title" xml:space="preserve">
+    <value>Title *</value>
+  </data>
+  <data name="CreateVenuelessEvent.Start" xml:space="preserve">
+    <value>Start *</value>
+  </data>
+  <data name="CreateVenuelessEvent.End" xml:space="preserve">
+    <value>End *</value>
+  </data>
+  <data name="CreateVenuelessEvent.Location" xml:space="preserve">
+    <value>Address *</value>
+  </data>
+  <data name="CreateVenuelessEvent.LocationPlaceholder" xml:space="preserve">
+    <value>e.g. Shevchenko Park, main entrance</value>
+  </data>
+  <data name="CreateVenuelessEvent.LocationHint" xml:space="preserve">
+    <value>A GPS point can be added later — just the text address for now.</value>
+  </data>
+  <data name="CreateVenuelessEvent.Capacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
+  <data name="CreateVenuelessEvent.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="CreateVenuelessEvent.Description" xml:space="preserve">
+    <value>Description (optional)</value>
+  </data>
+  <data name="CreateVenuelessEvent.Save" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="CreateVenuelessEvent.Saving" xml:space="preserve">
+    <value>Creating…</value>
+  </data>
+  <data name="CreateVenuelessEvent.FormAria" xml:space="preserve">
+    <value>Create a venue-less event</value>
+  </data>
+  <data name="CreateVenuelessEvent.TitleRequired" xml:space="preserve">
+    <value>Give the event a title.</value>
+  </data>
+  <data name="CreateVenuelessEvent.LocationRequired" xml:space="preserve">
+    <value>Add an address — a class with nowhere to meet reaches no one.</value>
+  </data>
+  <data name="CreateVenuelessEvent.DisciplineRequired" xml:space="preserve">
+    <value>Choose a discipline — a class without a practice reaches no one.</value>
+  </data>
+  <data name="CreateVenuelessEvent.InvalidStartDate" xml:space="preserve">
+    <value>Start date is invalid.</value>
+  </data>
+  <data name="CreateVenuelessEvent.InvalidEndDate" xml:space="preserve">
+    <value>End date is invalid or must be after the start date.</value>
+  </data>
+  <data name="CreateVenuelessEvent.InvalidCapacity" xml:space="preserve">
+    <value>Capacity must be a positive whole number.</value>
+  </data>
+  <data name="CreateVenuelessEvent.InvalidPrice" xml:space="preserve">
+    <value>Price must be a non-negative amount in UAH.</value>
+  </data>
 </root>

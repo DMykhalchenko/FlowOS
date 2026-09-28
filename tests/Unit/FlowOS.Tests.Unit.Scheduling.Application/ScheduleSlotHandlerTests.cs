@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
@@ -129,6 +130,66 @@ public sealed class ScheduleSlotHandlerTests
         var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
         Assert.NotNull(stored);
         Assert.Equal("A gentle morning practice.", stored.Description);
+    }
+
+    // #6479 — a venue-less (TenantId: null) create needs its OWN display location and (optional) GPS
+    // point, since it has no hall.Name for the handler to fall back to.
+    [Fact]
+    public async Task CreateSlot_Venueless_PersistsPractitionerOwnerLocationAndGeoLocation()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
+        var actorId = PlatformActorId.New();
+        var geo = GeoCoordinates.Create(50.45, 30.52);
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(
+                TenantId: null, DefaultTitle, Now, Later, 10, "Hatha",
+                CreatedByActorId: actorId, Location: "Shevchenko Park, main entrance", GeoLocation: geo),
+            CancellationToken.None);
+
+        var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Null(stored!.TenantId);
+        Assert.Equal(SlotOwner.Practitioner(actorId), stored.Owner);
+        Assert.Equal(geo, stored.GeoLocation);
+        var created = Assert.Single(stored.DomainEvents.OfType<ScheduleCreated>());
+        Assert.Equal("Shevchenko Park, main entrance", created.Location);
+    }
+
+    // INV-SCH-005 — a venue-less slot with no owner named has nobody to belong to.
+    [Fact]
+    public async Task CreateSlot_Venueless_NoActorId_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateScheduleSlotCommand(TenantId: null, DefaultTitle, Now, Later, 10, "Hatha"),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.slot_owner_required", ex.Message);
+    }
+
+    // Regression guard for the handler's own `command.Location ?? hall?.Name` wiring: a tenant-owned
+    // create with no explicit Location must keep falling back to the resolved hall's name, unchanged.
+    [Fact]
+    public async Task CreateSlot_TenantOwned_NoExplicitLocation_FallsBackToHallName()
+    {
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio Hall A", 30);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha"), CancellationToken.None);
+
+        var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
+        Assert.NotNull(stored);
+        var created = Assert.Single(stored!.DomainEvents.OfType<ScheduleCreated>());
+        Assert.Equal("Studio Hall A", created.Location);
     }
 
     [Fact]

@@ -30,4 +30,5 @@ public static class ValidationMessages
     public static string CategoryRequired => Rm.GetString(nameof(CategoryRequired), CultureInfo.CurrentUICulture)!;
     public static string PriceRequired => Rm.GetString(nameof(PriceRequired), CultureInfo.CurrentUICulture)!;
     public static string StockRequired => Rm.GetString(nameof(StockRequired), CultureInfo.CurrentUICulture)!;
+    public static string LocationRequired => Rm.GetString(nameof(LocationRequired), CultureInfo.CurrentUICulture)!;
 }

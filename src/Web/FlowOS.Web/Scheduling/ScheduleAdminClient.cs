@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -22,6 +23,13 @@ public interface IScheduleAdminClient
     // HostLease grant into practitioner ownership. Null (the default) keeps every caller that has no
     // notion of "the acting actor" (e.g. schedule import) studio-owned exactly as before.
     Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null);
+
+    // #6479 — the null-tenant create path CreateSlotAsync above cannot take: no hall/tenant to resolve,
+    // and the practitioner IS the owner (SlotOwner.Practitioner, INV-SCH-005) rather than an optional
+    // actor a tenant-scoped grant might override. A sibling method rather than widening CreateSlotAsync
+    // itself — that call already carries a dozen hall/tenant-scoped parameters a venue-less create has
+    // no use for (hallId, instructorId are both tenant-roster concepts; there is no roster with no tenant).
+    Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken);
     // Edit-form prefill (#2173): the editable field set of one slot, tenant-scoped; null when not found.
     Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     // #3330 — eventType null = leave the stored type unchanged (matches instructorId's convention below).
@@ -102,6 +110,18 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotHandler>();
         return await handler.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotHandler>();
+        return await handler.HandleAsync(
+            new CreateScheduleSlotCommand(
+                TenantId: null, title, startUtc, endUtc, capacity, discipline,
+                PriceKopecks: priceKopecks, Description: description, CreatedByActorId: createdByActorId,
+                Location: location, GeoLocation: geoLocation),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
