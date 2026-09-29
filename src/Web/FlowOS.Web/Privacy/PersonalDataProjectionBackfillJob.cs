@@ -166,7 +166,18 @@ internal static class PersonalDataProjectionBackfillJob
         var actors = new HashSet<(Guid Tenant, Guid Client)>();
         var written = 0;
 
+        // #6546 — a venue-less booking (platform-actor subject, DEC-119/#5158) has no tenant and no
+        // CRM client, so both Booking.TenantId and Booking.ClientId throw for one by construction. This
+        // export is tenant-scoped by design (grouped by (Tenant, Client) below), and a venue-less
+        // booking simply doesn't fit that shape — filtered out here on the mapped, non-throwing
+        // TenantIdOrNull column, mirroring how OrderOnBookingConfirmedHandler/
+        // AddEventParticipantOnVenuelessBookingConfirmedHandler already split tenant-scoped vs
+        // venue-less handling for the same BookingConfirmed event. Filtering BEFORE the throwing
+        // properties are projected is load-bearing: the WHERE below excludes every venue-less row at
+        // the database level, so TenantId/ClientId are only ever evaluated on rows DEC-119's own
+        // invariant guarantees have both.
         var candidates = await booking.Bookings
+            .Where(b => b.TenantIdOrNull != null)
             .Select(b => new
             {
                 b.TenantId,
