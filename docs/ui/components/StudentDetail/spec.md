@@ -35,7 +35,7 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState` 
   - **Знайомі з** — `EstablishedAt` as an absolute date (`d MMM yyyy`, studio time). The hero sub-line already says how long ago; this row says exactly when. Always present.
   - **Канал** — `ChannelOpen` (`TeacherStudentEdge.IsChannelOpen`): **Відкрито** while the student has left the teacher's channel-right in place, **Закрито учнем** once the student revoked it (`RevokeChannel`, #5329). The row is the answer to «can I still write to this person» — the edge survives a revoke, so the student stays in the feed and without this row the two cases look identical. Always present.
   - Both rows render in **every** state (not greeted / greeted): they are facts of the relationship, not of the greeting.
-- **Deliberately not here** — a student's contacts (privacy ruling pending, #6548) and history with this teacher (needs a Booking query, #6547). A relationship's line-facts were «none» in #2417 only because the edge carried nothing; it carries two, and the sheet shows exactly those two.
+- **Deliberately not here** — a student's contacts (ruled in DEC-153, #6548: shown only while `ChannelOpen`, only what the student consented to disclose, every read audited on a platform-scoped record; not built yet, so no `tel:`/`mailto:` glyphs render today) and history with this teacher (needs a Booking query, #6547). A relationship's line-facts were «none» in #2417 only because the edge carried nothing; it carries two, and the sheet shows exactly those two.
 
 ## States
 
