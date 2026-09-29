@@ -145,6 +145,21 @@ public sealed class GetEventDetailHandlerTests
         Assert.Null(uncoveredResult!.CoverImageUrl);
     }
 
+    // #6613 — the typed address a venue-less slot was created with never reached the detail read, so the
+    // public booking page could not tell a participant where to go.
+    [Fact]
+    public async Task SurfacesLocation_FromSlot()
+    {
+        var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Park class", new TimeRange(Start, End), 8, "Hatha", null, location: "Kyiv, Shevchenka Park");
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(slot, CancellationToken.None);
+
+        var handler = new GetEventDetailHandler(slots, new FakeStudioInstructorRepository(), new FakeHallRepository());
+        var result = await handler.HandleAsync(new GetEventDetailQuery(slot.Id), CancellationToken.None);
+
+        Assert.Equal("Kyiv, Shevchenka Park", result!.Location);
+    }
+
     [Fact]
     public async Task ReturnsNull_WhenSlotMissing()
     {
