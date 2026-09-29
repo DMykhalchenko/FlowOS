@@ -1369,6 +1369,44 @@ public sealed class FeedPageTests : FlowOSTestContext
         string? IEventFeedItem.Location => null;
     }
 
+    private sealed class FixedAssistProvider(FeedAssistSet set) : IFeedAssistProvider
+    {
+        public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown) => set;
+    }
+
+    // #6551 — the empty-state assist set carries the studio create card AND the venue-less one; an account with
+    // no tenant must not be offered the first (it is a 403), and keeps the second.
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, true, true)]
+    public void EmptyCreatorFeed_AssistCards_StudioCardOnlyWhenThereIsATenant(bool withTenant, bool studioCard, bool venuelessCard)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new EmptyCreatorFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new FixedAssistProvider(new FeedAssistSet(
+        [
+            new FeedAssistCard("add", "", "FeedAssist.Create.Title", "", "/admin/schedule/new"),
+            new FeedAssistCard("add", "", "FeedAssist.CreateVenueless.Title", "", "/practitioner/events/new"),
+        ])));
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        var claims = new List<Claim>
+        {
+            new(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new(ClaimTypes.Role, FlowOSRoles.Host),
+        };
+        if (withTenant) claims.Add(new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()));
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a[href='/practitioner/events/new']")));
+        Assert.Equal(venuelessCard, cut.FindAll("a[href='/practitioner/events/new']").Count > 0);
+        Assert.Equal(studioCard, cut.FindAll(".fd-assist a[href='/admin/schedule/new'], .fa a[href='/admin/schedule/new']").Count > 0);
+    }
+
     private sealed class NullFeedAssistProvider : IFeedAssistProvider
     {
         public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown) => null;

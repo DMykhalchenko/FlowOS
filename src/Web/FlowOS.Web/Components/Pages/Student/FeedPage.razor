@@ -1719,7 +1719,11 @@
         return new AssistView(
             set.InlineLink is null ? null : Localizer[set.InlineLink.TextKey].Value,
             set.InlineLink?.NavigateTo,
-            [.. set.Cards.Select(c => new FeedAssistCardView(
+            [.. set.Cards
+                // #6551 — the studio create card is a 403 for an account with no tenant; the venue-less card
+                // beside it in the same set is that account's create path.
+                .Where(c => _tenantId is not null || c.NavigateTo != EventCreateRoute.Studio)
+                .Select(c => new FeedAssistCardView(
                 c.Icon, Localizer[c.ContextKey].Value, Localizer[c.TitleKey].Value, Localizer[c.DetailKey].Value, c.NavigateTo))]);
     }
 
