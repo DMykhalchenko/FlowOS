@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Tenancy;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -171,6 +172,42 @@ public sealed class PersonalDataProjectionBackfillJobTests : IClassFixture<Outbo
             .OrderBy(s => s)
             .ToList();
         Assert.Equal(["Cancelled", "Confirmed"], statuses);
+    }
+
+    // #6546 — a venue-less booking (platform-actor subject, DEC-119/#5158) has no tenant, and
+    // Booking.TenantId/ClientId both throw for one by construction. Mixed in alongside a real
+    // tenant-scoped booking, it used to crash the WHOLE job (an unhandled InvalidOperationException on
+    // every boot once any venue-less booking existed) rather than being skipped as out-of-scope for
+    // this tenant-scoped export.
+    [Fact]
+    public async Task VenuelessBooking_IsSkipped_TenantScopedBookingStillBackfills()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        var clientId = ClientId.New();
+        var now = DateTimeOffset.UtcNow;
+
+        var tenantScoped = Booking.Create(
+            tenant, clientId, SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: now.AddDays(1), nowUtc: now);
+        tenantScoped.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+
+        var venueless = Booking.CreateForVenuelessEvent(
+            PlatformActorId.New(), SlotId.New(), bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: now.AddDays(1), nowUtc: now);
+
+        await using (var db = BookingDb())
+        {
+            db.Bookings.Add(tenantScoped);
+            db.Bookings.Add(venueless);
+            await db.SaveChangesAsync();
+        }
+
+        // The whole point: this must not throw booking.tenant_id_not_applicable_for_platform_subject.
+        await RunJobAsync();
+
+        var records = await RecordsForAsync(tenant, "booking.booking");
+        var record = Assert.Single(records);
+        Assert.Equal(tenantScoped.Id.Value.ToString(), JsonSerializer.Deserialize<Dictionary<string, string?>>(record.Fields)!["booking_id"]);
     }
 
     // Booking/waitlist/attendance existence is checked via LoadKnownInstanceIdsAsync (JSON-parse +

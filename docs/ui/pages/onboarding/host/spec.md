@@ -39,7 +39,7 @@ Plain text inputs (`.ob-text-input`, not `FlowLineField`) and plain checkboxes (
 
 | Step | Content | Dock left | Dock right |
 |---|---|---|---|
-| 1 | Studio name (free text) | "Use my name" (prefills from the signed-in user's email local-part) | "Next" (disabled until non-empty) |
+| 1 | Studio name (free text) | "Cancel" (`<a>`, not a button — plain link to `/me/settings`, the ring this wizard is always reached from since the viewer is never yet Host-active, #6499) · "Use my name" (prefills from the signed-in user's email local-part) | "Next" (disabled until non-empty) |
 | 2 | Street address · City (both optional) | "Back" → step 1 | "Next" (always enabled) |
 | 3 | Discipline picker — **`DisciplineMultiSelect` in `Inline` mode** (component-canon §2 — Discipline multiselect; FlowOS#4104, supersedes the step-local `.ob-disc-row` markup). No trigger/collapse — the panel's row list renders directly, since it is the step's only content. Each discipline is a tonal line-row separated by hairlines (never a wrapping pill/checkbox grid — that was a §6a violation); a selected row tones in its **element colour** (§2 — colour is the signal, the element itself is never labelled) and shows a check. Ordered by taxonomy `Element` | "Back" → step 2 | "Next" |
 | 4 | First space — name + capacity (**#2564**: the host names their first `Hall` here instead of discovering a hardcoded «Простір студії» afterward). Prefilled with the studio name + `StudioProvisioning.DefaultSpaceCapacity` (20), both editable; capacity keeps the existing `> 0` domain invariant | "Back" → step 3 | "Open my studio" — submits the real form (`POST /account/complete-host-onboarding`) carrying all four steps' values as hidden fields |
@@ -94,6 +94,13 @@ Other rows (empty data, partial failure, forbidden, tenant missing, background r
 
 ## Discrepancies / backlog
 
+- **Resolved (#6499):** step 1 had no way out of the wizard short of the browser/OS back gesture — no
+  cancel/close affordance, and the wizard's own `_step` int carries no URL/query reflection, so what
+  native back actually did here was unverified. Steps 2–4 already had a way back (to the previous
+  step, not out of the wizard); only step 1 had none at all. Fixed with a plain `Cancel` link
+  (`Common.Cancel`, matching `SignOutPage`'s own cancel key — a link, not a submit, so leaving the
+  wizard costs nothing server-side) to `/me/settings`, leftmost in the step-1 dock, same left-for-away
+  / right-for-confirm convention steps 2–4 already use for Back/Next.
 - **Resolved (#2815):** step 3 rendered a **flat feed line-row list** (`.ob-disc-row`, component-canon §6a — "lists … pickers … are the flat line-row form of the same law … if you reach for a box, stop"), replacing the old wrapping pill/checkbox grid (`.ob-option`/`.ob-checkbox-input`), which was a §6a box-not-line violation. That aligned onboarding with the canon list law but left it a **distinct code path** from the settings-surface `DisciplineChips` (a chip cloud) — deferred **path-B** unification (owner: onboarding-only first, 2026-07-16).
 - **path-B CLOSED (FlowOS#4104, owner ruling 2026-08-14):** step 3 now renders `DisciplineMultiSelect` in `Inline` mode — the same component the settings/gate surfaces use in `Dropdown` mode. The `.ob-disc-row` markup and its per-page CSS are retired; the visual law (tonal element-toned row + check glyph, no checkbox chrome) is unchanged, only the code path is shared. See [`../../../components/DisciplineMultiSelect/spec.md`](../../../components/DisciplineMultiSelect/spec.md).
 - Step 1's "studio name" free-text and steps 2's address fields use plain `.ob-text-input`, not `FlowLineField` — same drift as most of the rest of this facet.

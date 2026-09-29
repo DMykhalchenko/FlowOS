@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.LearningPaths.Application.Commands;
-using FlowOS.Modules.LearningPaths.Application.Ports;
 using FlowOS.Modules.LearningPaths.Application.Queries;
-using FlowOS.Modules.LearningPaths.Infrastructure.Adapters;
 using FlowOS.Modules.LearningPaths.Infrastructure.Persistence;
 using FlowOS.Modules.LearningPaths.Infrastructure.PlatformAdmin;
 using Microsoft.EntityFrameworkCore;
@@ -41,7 +39,6 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<GetLearningPathStepsQueryHandler>();
 
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
-        services.AddScoped<IPointsPort, GamificationPointsAdapter>();
         services.AddScoped<EnrolStudentHandler>();
         services.AddScoped<MarkStepCompleteHandler>();
         services.AddScoped<WithdrawEnrollmentHandler>();

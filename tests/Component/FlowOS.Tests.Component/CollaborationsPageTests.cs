@@ -165,8 +165,8 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
     }
 
     // #4715 — a practitioner with no studio at all has no dead end: this link (unlike «Запросити») is
-    // always visible regardless of facet or collaboration state, same as the rent-charges/host-leases
-    // links beside it.
+    // always visible regardless of facet or collaboration state. The rent-charges/host-leases links that
+    // used to sit beside it moved into the «Студії» feed cell (#6498).
     [Fact]
     public void HostOwnStudioLink_AlwaysVisible_RegardlessOfFacetOrCollaborations()
     {

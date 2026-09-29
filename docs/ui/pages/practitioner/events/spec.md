@@ -11,7 +11,7 @@ Trace ID: TRC-004
 | **Archetype** | Form (component-canon §4a — flat line-fields + bottom action dock) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | component-canon §4a |
-| **Status** | new (#6479) |
+| **Status** | live (#6479); address suggestions + map picker added (#6506) |
 
 ## Purpose
 
@@ -43,9 +43,13 @@ to fork.
 
 `FlowCreatePanel` (title «Нова подія», parent link → `/practitioner/schedule`) · `EditForm` +
 `DataAnnotationsValidator` · `OptionPicker<string>` (Дисципліна) · `FlowLineField` (Назва, Адреса,
-Місткість, Ціна — all flat line-fields, no boxed inputs) · `FlowFieldRow` (Початок/Кінець two-up;
-Місткість/Ціна two-up) · `FlowDateTimeField` (Початок, Кінець — full datetime each; see Discrepancies
-for why this page does NOT adopt #5844's Дата+Тривалість split) · `FlowTextarea` (Опис, optional).
+Місткість, Ціна — all flat line-fields, no boxed inputs) · the address-suggestion mechanism
+(`geo-suggest.js`/`places-autocomplete.js` + `Geo:SuggestionProvider`, same mechanism as
+`StudioSettingsBody`'s own street-address row, #3519/#3529/#3537 — see #6506) beside the Адреса field ·
+[`AddressMapPicker`](../../../components/AddressMapPicker/spec.md) (#6506) beside the same field ·
+`FlowFieldRow` (Початок/Кінець two-up; Місткість/Ціна two-up) · `FlowDateTimeField` (Початок, Кінець —
+full datetime each; see Discrepancies for why this page does NOT adopt #5844's Дата+Тривалість split) ·
+`FlowTextarea` (Опис, optional).
 
 ## Field set — deliberately smaller than the Event/class field set (component-canon §4a)
 
@@ -54,7 +58,7 @@ for why this page does NOT adopt #5844's Дата+Тривалість split) ·
 | Дисципліна | yes | the practitioner's own profile disciplines (`IPractitionerClient.GetOwnProfileAsync`), pre-selected when they have **exactly one**; falls back to the full taxonomy picker otherwise — same fallback shape #5871 already established for the admin form's own Дисципліна-follows-Викладач rule, applied here to "follows the creator" since there is no Викладач field to follow |
 | Назва | yes | none — a plain required line-field. This page does NOT adopt #5606's panel-header composed-title mechanism (`TitleEditable`, «‹дисципліна› з ‹викладач›»): that composition's second half is the tenant roster's Викладач selection, which has no equivalent here, and composing from discipline alone («Хатха») for a one-off street class understates what the practitioner is naming. Open question, not a ruling: a future pass MAY compose from Дисципліна + the practitioner's own display name if that reads better in practice — deferred rather than guessed at now |
 | Початок / Кінець | yes | next full hour / +1h, via the same `StudioTime` service `/admin/schedule/new` uses — despite its name it is a single global-config wall clock (`Scheduling:TimeZoneId`, default Europe/Kyiv), not a per-tenant read (`StudioTime(IConfiguration, …)` takes no `TenantId`), so it applies unchanged to a venue-less create |
-| Адреса | yes | none — free text (`GeoCoordinates? GeoLocation` stays `null`; see Discrepancies) |
+| Адреса | yes | none — free text, with suggestions (accelerator, never a gate — same rule as `StudioSettingsBody`'s street row) and an optional map-picker refinement; see *Address suggestions + map picker* below |
 | Місткість | no | `10` (a plain in-form default — there is no Hall to derive it from, the way `/admin/schedule/new` does since #5606, and no profile-level capacity default exists to read instead) |
 | Ціна | no | empty (free class) — same convention as `/admin/schedule/new`'s own Ціна |
 | Опис | no | empty |
@@ -68,15 +72,39 @@ same as any slot), «Зберегти чернеткою» (draft) — `OpenForB
 `CreateScheduleSlotCommand`'s own #3659 default, and this page offers no override; a practitioner who
 wants a draft one-off is a narrower case this minimal form does not need to carry on day one.
 
-## GeoCoordinates — deferred, not omitted
+## Address suggestions + map picker (#6506)
 
-The acceptance criterion is "address/location (free text; GeoCoordinates optional)" — `GeoCoordinates`
-genuinely is optional at the domain (`ScheduleSlot.Create(..., geoLocation: null)` is a valid, already-
-supported call shape, DEC-109/#4952). No map-picker or geocoding component exists anywhere in this
-product today (grepped: no `.razor` file references `GeoCoordinates`) — inventing one silently would
-be exactly what Step 2 of the frontend-ux skill forbids ("if the needed pattern doesn't exist in
-references, STOP and flag it as an open design question"). This page therefore submits `GeoLocation:
-null` unconditionally; the free-text Адреса alone satisfies the acceptance criterion's required half.
+Owner request (team chat, 2026-09-28, verbatim): «заведи так же задачу на изменение формы создания
+занятия без студии. При введении адреса, нужно подтянуть адрес для выбора и кнопку просмотра/выбора на
+карте. После сохранения події, це поле не повинно бути редагованим».
+
+- **Suggestions.** The Адреса field reuses `StudioSettingsBody`'s own hardened street-address mechanism
+  (`geo-suggest.js`/`places-autocomplete.js`, `Geo:SuggestionProvider`, the `/geo/suggest` proxy,
+  #3519/#3529/#3537) rather than `PlaceSuggestField` — `PlaceSuggestField` is **locality-only** (no
+  street, no coordinates), and this field needs the full street-address + coordinate capture
+  `StudioSettingsBody`'s own row already hardened; see that component's spec for why it was extracted as
+  a shared primitive for locality-only fields specifically and NOT rebuilt onto the shared abstraction
+  for its own street row. Same rule as that precedent: typing the address by hand clears any coordinate
+  the last suggestion/map pick had captured (`OnAddressField`'s own reasoning — a coordinate the text no
+  longer describes is worse than none, silently).
+- **Map picker.** A `location-pin`-icon text trigger beside the field opens
+  [`AddressMapPicker`](../../../components/AddressMapPicker/spec.md) (#6506, new component — no map-picker
+  existed anywhere in this codebase before it; see its own spec for the Leaflet/OSM-tile-proxy reasoning
+  behind ADR-0011's CSP `img-src` constraint and DEC-074's prior refusal to buy a billed Google Maps
+  key). Confirming a picked point sets `GeoLocation` without altering the typed Адреса text — the two
+  are independent captures of the same real-world place, exactly as a suggestion pick and a map pick
+  both are.
+- **Domain.** `GeoCoordinates` was already optional at the domain (`ScheduleSlot.Create(...,
+  geoLocation: null)` is valid, DEC-109/#4952) and `CreateVenuelessSlotAsync` already accepted a
+  `GeoCoordinates?` parameter before this task (#6479) — this page simply started populating it instead
+  of submitting `null` unconditionally.
+
+## Locked after save (#6506 → #6538)
+
+The address becomes non-editable once the event is saved. `/practitioner/events/{SlotId}/edit`
+(#6523) is the edit surface, and its Адреса row is **read-only** — see that spec's *Field set*. It reads
+`ScheduleSlot.Location`, which the create form's address now persists (#6538; before it, the typed text
+only reached the `ScheduleCreated` event's display string and was never stored).
 
 ## Behaviour
 
@@ -139,7 +167,7 @@ represents a studio, so the "no active collaboration" case this card exists for 
   top of that baseline for one specific page; adopting it here before it is generalised into a shared
   primitive would be inventing a second copy of an unpromoted, page-local pattern.
 - Обкладинка (cover image) is out of scope — see the field table above.
-- GeoCoordinates capture (a map picker / geocoder) is deferred — see its own section above.
+- «Locked after save» is enforced on the edit page (#6538) — see that section above.
 
 ## Traceability
 

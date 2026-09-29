@@ -3242,7 +3242,7 @@
     <value>Оренда</value>
   </data>
   <data name="RentCharges.Title" xml:space="preserve">
-    <value>Оренда</value>
+    <value>Розрахунки</value>
   </data>
   <data name="RentCharges.Loading" xml:space="preserve">
     <value>Завантаження…</value>
@@ -7118,7 +7118,7 @@
     <value>напр., Парк Шевченка, головний вхід</value>
   </data>
   <data name="CreateVenuelessEvent.LocationHint" xml:space="preserve">
-    <value>GPS-точку можна додати пізніше — поки лише текстова адреса.</value>
+    <value>Почніть вводити — з'являться підказки, або оберіть точку на карті.</value>
   </data>
   <data name="CreateVenuelessEvent.Capacity" xml:space="preserve">
     <value>Місткість</value>
@@ -7179,6 +7179,9 @@
   </data>
   <data name="EditVenuelessEvent.CancelConfirm" xml:space="preserve">
     <value>Скасувати цю подію? Ті, хто на неї записався, більше не зможуть відвідати — це не можна скасувати.</value>
+  </data>
+  <data name="EditVenuelessEvent.LocationLockedHint" xml:space="preserve">
+    <value>Адресу не можна змінити після збереження події — за нею орієнтуються ті, хто записався.</value>
   </data>
   <data name="EditVenuelessEvent.BookingLink" xml:space="preserve">
     <value>Посилання для запису</value>

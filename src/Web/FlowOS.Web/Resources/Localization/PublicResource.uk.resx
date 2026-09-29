@@ -4630,4 +4630,22 @@
   <data name="VenuelessBooking.Remaining" xml:space="preserve">
     <value>Вільно {0}</value>
   </data>
+  <data name="Settings.Section.Bookings" xml:space="preserve">
+    <value>Бронювання</value>
+  </data>
+  <data name="BookingSettings.CancellationWindowLabel" xml:space="preserve">
+    <value>Строк скасування, годин</value>
+  </data>
+  <data name="BookingSettings.CancellationWindowHint" xml:space="preserve">
+    <value>За скільки годин до початку бронювання на вашому занятті без залу ще можна скасувати. За замовчуванням: 4.</value>
+  </data>
+  <data name="BookingSettings.CancellationWindowInvalidNumber" xml:space="preserve">
+    <value>Вкажіть кількість годин числом, наприклад 4.</value>
+  </data>
+  <data name="BookingSettings.Saved" xml:space="preserve">
+    <value>Збережено.</value>
+  </data>
+  <data name="BookingSettings.SaveError" xml:space="preserve">
+    <value>Не вдалося зберегти. Спробуйте ще раз.</value>
+  </data>
 </root>

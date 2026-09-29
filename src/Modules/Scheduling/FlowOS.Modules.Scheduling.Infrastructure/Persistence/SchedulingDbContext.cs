@@ -74,6 +74,7 @@ public sealed class SchedulingDbContext : DbContext
                  (a, b2) => a.Equals(b2),
                  v => v.HasValue ? v.Value.GetHashCode() : 0,
                  v => v));
+            b.Property(s => s.Location).HasColumnName("location").HasMaxLength(200);
             b.Property(s => s.Discipline).HasColumnName("discipline").HasMaxLength(120);
             b.Property(s => s.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(s => s.Description).HasColumnName("description").HasMaxLength(2000);

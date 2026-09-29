@@ -147,6 +147,17 @@
                            Title="@Shared["Roles.Collaborations.Title"]"
                            Href="/practitioner/collaborations" />
             }
+            @* #6498 — the same reasoning as the Teacher «Колаборації» row above, one sub-view over: a
+               practitioner's cross-venue rent obligations (Leasing.RentCharge, DEC-096) used to be reachable
+               only via a header link on /practitioner/collaborations. Re-homed here, beside the leases those
+               charges are billed under, rather than left as a link on a page this sub-view already
+               supersedes — see docs/ui/pages/practitioner/rent-charges/spec.md. *@
+            @if (_active?.Role == FeedRole.LeasedHalls)
+            {
+                <AssistRow Icon="payment"
+                           Title="@AdminLocalizer["RentCharges.Title"]"
+                           Href="/practitioner/rent-charges" />
+            }
             @if (ResolveAssist(FeedAssistContext.Empty) is { } assist)
             {
                 <FlowFeedAssist InlineLinkText="@assist.LinkText"
@@ -180,6 +191,14 @@
                 <AssistRow Icon="studio-collaboration"
                            Title="@Shared["Roles.Collaborations.Title"]"
                            Href="/practitioner/collaborations" />
+            }
+
+            @* #6498 — rent-charges assist row (persistent, same as on the empty sub-view above). *@
+            @if (_active?.Role == FeedRole.LeasedHalls)
+            {
+                <AssistRow Icon="payment"
+                           Title="@AdminLocalizer["RentCharges.Title"]"
+                           Href="/practitioner/rent-charges" />
             }
 
             @if (_active?.Role == FeedRole.NewStudents)

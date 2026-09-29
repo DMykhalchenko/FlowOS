@@ -52,6 +52,13 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
              raw => raw.HasValue ? new PracticeSince(raw.Value) : (PracticeSince?)null)
          .HasColumnName("practice_since_year");
 
+        // #6311 — .ValueGeneratedNever() is load-bearing: .HasDefaultValue() alone would coalesce an
+        // explicit 0 to the default on insert (the same trap TenantCancellationWindowPersistenceTests caught).
+        b.Property(x => x.CancellationWindowHours)
+         .HasColumnName("cancellation_window_hours")
+         .HasDefaultValue(PractitionerProfile.DefaultCancellationWindowHours)
+         .ValueGeneratedNever();
+
         // #3310 — the practitioner's designated default gallery photo, stored as the bare media key
         // (null = undesignated). A plain column, not part of the gallery jsonb: the gallery array is a
         // list of refs, and folding a "which one is default" flag into it would make the invariant

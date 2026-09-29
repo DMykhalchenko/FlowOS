@@ -250,6 +250,15 @@ builder.Services.AddHttpClient<PhotonGeoSuggestionProvider>(client =>
     // fair-use consumer blocked. This names US, never the end user — that is the whole point of #3537.
     client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowOS/1.0 (+https://github.com/DMykhalchenko/FlowOS)");
 });
+// #6506 — the map-picker's tile source (OsmTileProvider). Same UA-identification rule as Photon above:
+// OSM's tile usage policy asks callers to identify themselves rather than look like an anonymous browser
+// flood, and a short timeout keeps a hung tile host from holding a request thread for a picker that is
+// an accelerator, not a gate.
+builder.Services.AddHttpClient<FlowOS.Web.Geo.OsmTileProvider>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowOS/1.0 (+https://github.com/DMykhalchenko/FlowOS)");
+});
 // #4518 — probes the Maps Embed API server-side so a refused key degrades to "no map" instead of
 // Google's own error box reaching a public visitor. Singleton: the verdict is cached in-process, keyed
 // by nothing (one platform-wide key), so a scoped/transient client would just re-probe every request.
@@ -262,6 +271,12 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.SeedRunner>();
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 builder.Services.AddScoped<IPointsAwardPort, PointsAwardAdapter>();
 builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>();
+// #6533 — LearningPaths' points triggers, moved out of LearningPaths.Infrastructure's deleted
+// GamificationPointsAdapter/IPointsPort indirection: the outbox already drains StudentEnrolled/
+// StepCompleted/EnrollmentCompleted universally, so Gamification just needs a consumer for each.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStudentEnrolledHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStepCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnEnrollmentCompletedHandler>();
 
 // Cross-module adapters — live in the web host, the only layer that may reference both modules.
 builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapter>();
@@ -351,6 +366,7 @@ builder.Services.AddScoped<FlowOS.Web.Payments.IPaymentPayerResolver, FlowOS.Web
 builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student.StudentClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web.Student.TrustReflectionClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
+builder.Services.AddScoped<IPractitionerBookingPolicyClient, PractitionerBookingPolicyClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient, FlowOS.Web.Profile.PersonAvatarClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IProfileHeroClient, FlowOS.Web.Profile.ProfileHeroClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPastClassClient, FlowOS.Web.Profile.PastClassClient>();

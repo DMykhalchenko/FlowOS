@@ -7118,7 +7118,7 @@
     <value>e.g. Shevchenko Park, main entrance</value>
   </data>
   <data name="CreateVenuelessEvent.LocationHint" xml:space="preserve">
-    <value>A GPS point can be added later — just the text address for now.</value>
+    <value>Type to see suggestions, or pick a precise point on the map.</value>
   </data>
   <data name="CreateVenuelessEvent.Capacity" xml:space="preserve">
     <value>Capacity</value>
@@ -7179,6 +7179,9 @@
   </data>
   <data name="EditVenuelessEvent.CancelConfirm" xml:space="preserve">
     <value>Cancel this event? Anyone who booked it will no longer be able to attend — this cannot be undone.</value>
+  </data>
+  <data name="EditVenuelessEvent.LocationLockedHint" xml:space="preserve">
+    <value>The address can't be changed after the event is saved — people who booked are relying on it.</value>
   </data>
   <data name="EditVenuelessEvent.BookingLink" xml:space="preserve">
     <value>Booking link</value>

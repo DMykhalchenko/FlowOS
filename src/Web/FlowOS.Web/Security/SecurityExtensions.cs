@@ -639,6 +639,24 @@ internal static class SecurityExtensions
                     QueueLimit = 0
                 });
             });
+
+            // #6506 — the map-picker's tile fetch. Far above geo-suggest's 120/min: one map open fires a
+            // burst of ~15-30 tiles at once (the visible grid plus its buffer), and every pan/zoom fires
+            // another burst, so a per-keystroke-shaped budget would exhaust itself opening the map once.
+            options.AddPolicy("geo-tile", context =>
+            {
+                var key = context.User.FindFirst("sub")?.Value
+                    ?? context.User.Identity?.Name
+                    ?? ResolveClientIp(context);
+
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 600,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
         });
 
         return services;

@@ -43,6 +43,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // ScheduleCreated/ScheduleUpdated already carry (#4409) — that string stays the display value for
     // both the hall case ("Studio Hall A") and the venue-less case (a typed address, or blank).
     public GeoCoordinates? GeoLocation { get; private set; }
+    // #6538 — the typed address a venue-less slot was created with, kept so its edit surface can show it
+    // read-only (the address is what booked participants travel to, so it is locked after save). Null
+    // for a slot created without one, and for any slot predating this column.
+    public string? Location { get; private set; }
     // Discipline taxonomy key (a plain slug carried from the Practitioner taxonomy by the Web host);
     // null = no discipline. Scheduling stores only the string — it never references Practitioner types.
     public string? Discipline { get; private set; }
@@ -92,7 +96,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         string? description,
         string? coverImageUrl,
         ScheduleEventType eventType,
-        GeoCoordinates? geoLocation)
+        GeoCoordinates? geoLocation,
+        string? location)
     {
         Id = id;
         TenantId = tenantId;
@@ -105,6 +110,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         RecurrenceGroupId = recurrenceGroupId;
         HallId = hallId;
         GeoLocation = geoLocation;
+        Location = location;
         Discipline = discipline;
         PriceKopecks = priceKopecks;
         Description = description;
@@ -287,7 +293,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (!resolvedOwner.IsCoherentWith(tenantId))
             throw new InvalidOperationException("schedule.slot_owner_tenant_mismatch");
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation);
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim());
         slot.AddDomainEvent(new ScheduleCreated(
             tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner));
 

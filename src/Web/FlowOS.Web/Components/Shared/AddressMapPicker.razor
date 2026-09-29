@@ -1,0 +1,109 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Geo
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #6506 — a map-based refinement of a free-text address field: "view/select on map" beside the address
+   row on the venue-less event create form (owner request, team chat 2026-09-28). No map-picker existed
+   anywhere in this codebase before this component (grepped — the only prior map surface, StudioDirections,
+   is a deep link with no in-app map at all; see this component's own spec.md for the DEC-074/ADR-0011
+   reasoning behind Leaflet+OSM over Google's billed Maps JS and a server-side tile proxy over widening CSP).
+
+   Same native-<dialog> shell as FlowUpload's crop step (#4146): a bottom sheet on the phone, centred from
+   tablet up, promoted with showModal() because the trigger can sit inside an ancestor whose z-index would
+   otherwise bury it. *@
+<button type="button" class="amp-trigger" @onclick="OpenAsync">
+    <FlowIcon Name="location-pin" Size="18" Decorative="true" />
+    <span>@Shared["AddressMapPicker.Trigger"]</span>
+</button>
+
+@if (_open)
+{
+    <dialog class="amp-sheet" id="@_dialogId" aria-label="@Shared["AddressMapPicker.Title"]">
+        <div class="amp-head">
+            <span class="amp-title">@Shared["AddressMapPicker.Title"]</span>
+            <button type="button" class="amp-close" aria-label="@Shared["Common.Close"]" @onclick="CancelAsync">
+                <FlowIcon Name="close" Size="20" Decorative="true" />
+            </button>
+        </div>
+        <p class="amp-hint">@Shared["AddressMapPicker.Hint"]</p>
+        <div class="amp-map" id="@_mapId"></div>
+        <p class="amp-attr">@Shared["PlaceSuggest.OpenStreetMapCredit"]</p>
+        <div class="amp-acts">
+            <button type="button" class="amp-ghost" @onclick="CancelAsync">@Shared["Common.Cancel"]</button>
+            <button type="button" class="amp-confirm" @onclick="ConfirmAsync" disabled="@_confirming">
+                @Shared["AddressMapPicker.Confirm"]
+            </button>
+        </div>
+    </dialog>
+}
+
+@code {
+    // Null centres the map on a Ukraine-wide default (Kyiv) rather than guessing from the typed address
+    // text — geocoding the free-text field just to seed a marker is a second network round trip for a
+    // component whose only job is letting the person drag a pin, not a second address lookup.
+    [Parameter] public GeoCoordinates? Value { get; set; }
+    [Parameter] public EventCallback<GeoCoordinates> ValueChanged { get; set; }
+
+    private readonly string _dialogId = $"amp-dlg-{Guid.NewGuid():N}";
+    private readonly string _mapId = $"amp-map-{Guid.NewGuid():N}";
+
+    private bool _open;
+    private bool _confirming;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _map;
+
+    private async Task OpenAsync()
+    {
+        _open = true;
+        StateHasChanged();
+        // Deferred to the render that actually paints #_mapId — Leaflet measures the container's box on
+        // init, and a div that has not rendered yet has none.
+        await Task.Yield();
+
+        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/address-map-picker.js?v={FlowOS.Web.AssetVersion.Current}");
+        await JS.InvokeVoidAsync("flowosDialog.show", _dialogId);
+        _map = await _module.InvokeAsync<IJSObjectReference>(
+            "init", _mapId, Value?.Latitude, Value?.Longitude);
+    }
+
+    private async Task CancelAsync()
+    {
+        await CloseAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_map is null) return;
+
+        _confirming = true;
+        try
+        {
+            var position = await _map.InvokeAsync<PickedPosition>("getPosition");
+            await ValueChanged.InvokeAsync(GeoCoordinates.Create(position.Lat, position.Lng));
+        }
+        finally
+        {
+            _confirming = false;
+        }
+
+        await CloseAsync();
+    }
+
+    private async Task CloseAsync()
+    {
+        await JS.InvokeVoidAsync("flowosDialog.close", _dialogId);
+
+        if (_map is not null)
+        {
+            await _map.InvokeVoidAsync("dispose");
+            await _map.DisposeAsync();
+            _map = null;
+        }
+
+        _open = false;
+        StateHasChanged();
+    }
+
+    private sealed record PickedPosition(double Lat, double Lng);
+}
