@@ -72,6 +72,7 @@
                                     @bind-Value:after="OnStartChanged" />
                 <FlowDateTimeField Name="event-end"
                                     Label="@Localizer["CreateVenuelessEvent.End"]"
+                                       Min="@_model.Start"
                                     @bind-Value="_model.End" />
             </FlowFieldRow>
 
@@ -193,7 +194,7 @@
         ? Shared["PlaceSuggest.PoweredByGoogle"].Value
         : Shared["PlaceSuggest.OpenStreetMapCredit"].Value;
 
-    private string MessageClass => _isSuccess ? "flow-msg-success" : "flow-msg-error";
+    private string MessageClass => _isSuccess ? "flow-inline-message flow-inline-message-success" : "flow-inline-message flow-inline-message-error";
 
     // #3351's own Min courtesy, restated: day granularity, the domain (schedule.slot_start_in_past)
     // is what actually enforces it.
