@@ -17,6 +17,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Geo;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
@@ -39,6 +40,21 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     {
         Services.AddSingleton<IScheduleAdminClient>(_scheduleClient);
         Services.AddSingleton<IPractitionerClient>(_practitionerClient);
+
+        // #6566 — the page's map picker injects the Photon provider for reverse-geocoding a picked point.
+        // A handler that answers 503 keeps every render off the network: ReverseAsync maps a non-success
+        // to null, which is the "no address found" path the page already handles.
+        Services.AddSingleton(new PhotonGeoSuggestionProvider(
+            new HttpClient(new UnavailableHandler()),
+            new GeoSuggestionCache(),
+            new ConfigurationBuilder().Build(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<PhotonGeoSuggestionProvider>.Instance));
+    }
+
+    private sealed class UnavailableHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+            => Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
     }
 
     [Fact]
