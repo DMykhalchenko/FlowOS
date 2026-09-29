@@ -2091,6 +2091,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="NewStudents.SeverFailed" xml:space="preserve">
     <value>Couldn't remove this student. Try again.</value>
   </data>
+  <data name="NewStudents.KnownSince" xml:space="preserve">
+    <value>Connected since</value>
+  </data>
+  <data name="NewStudents.Channel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="NewStudents.ChannelOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="NewStudents.ChannelRevoked" xml:space="preserve">
+    <value>Closed by student</value>
+  </data>
   <data name="FeedAssist.Ctx.NewRole" xml:space="preserve">
     <value>New role</value>
   </data>

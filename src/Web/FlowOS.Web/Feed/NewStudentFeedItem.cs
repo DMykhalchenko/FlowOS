@@ -13,7 +13,8 @@ public sealed record NewStudentFeedItem(
     string? PrimaryDiscipline,
     string? PrimaryElement,
     string? AvatarRef,
-    DateTimeOffset EstablishedAt) : IEventFeedItem
+    DateTimeOffset EstablishedAt,
+    bool ChannelOpen) : IEventFeedItem
 {
     Guid IFeedItem.Id => StudentId;
     // Deliberately empty, not DisplayName (#2417) — the essence line already reads InstructorName

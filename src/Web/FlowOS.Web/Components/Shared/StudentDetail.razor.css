@@ -51,3 +51,29 @@
    share rules across components (ScopedCssBorrowGuardTests), so the class is re-declared here rather
    than borrowed. */
 .sd-notice { text-align: center; font-size: 13px; color: var(--take-ink); padding-top: var(--space-2); }
+
+/* #6493 — edge-fact rows. Same line-row grammar as PaymentDetail.razor.css's .pd-row; scoped CSS does not
+   share rules across components (ScopedCssBorrowGuardTests), so it is re-declared here. */
+.sd-rows { display: flex; flex-direction: column; }
+
+.sd-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 2px;
+    position: relative;
+    font-size: 14px;
+}
+
+.sd-row::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.sd-row:last-child::after { display: none; }
+
+.sd-row-tx { flex: 1; color: var(--sumi); }
+.sd-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }

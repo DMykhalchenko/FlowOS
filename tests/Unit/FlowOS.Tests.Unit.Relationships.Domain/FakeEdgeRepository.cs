@@ -25,7 +25,7 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
             _teacherEdges.Where(e => e.TeacherId == teacherId)
                 .OrderByDescending(e => e.EstablishedAt)
                 .Take(take)
-                .Select(e => new RecentStudentEdge(e.StudentId, e.EstablishedAt))
+                .Select(e => new RecentStudentEdge(e.StudentId, e.EstablishedAt, e.IsChannelOpen))
                 .ToList());
 
     public Task<IReadOnlyList<PlatformActorId>> GetTeachersWithOpenChannelForStudentAsync(PlatformActorId studentId, CancellationToken ct)

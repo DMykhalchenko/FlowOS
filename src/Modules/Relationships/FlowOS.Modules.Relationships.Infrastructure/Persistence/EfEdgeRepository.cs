@@ -33,10 +33,10 @@ public sealed class EfEdgeRepository : IEdgeRepository
             .Where(e => e.TeacherId == teacherId)
             .OrderByDescending(e => e.EstablishedAt)
             .Take(take)
-            .Select(e => new { e.StudentId.Value, e.EstablishedAt })
+            .Select(e => new { e.StudentId.Value, e.EstablishedAt, e.IsChannelOpen })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-        return rows.Select(r => new RecentStudentEdge(new PlatformActorId(r.Value), r.EstablishedAt)).ToList().AsReadOnly();
+        return rows.Select(r => new RecentStudentEdge(new PlatformActorId(r.Value), r.EstablishedAt, r.IsChannelOpen)).ToList().AsReadOnly();
     }
 
     public async Task<IReadOnlyList<PlatformActorId>> GetTeachersWithOpenChannelForStudentAsync(PlatformActorId studentId, CancellationToken cancellationToken)

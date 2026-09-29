@@ -1720,8 +1720,8 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         private static IReadOnlyList<IEventFeedItem> Students() =>
         [
-            new NewStudentFeedItem(Guid.NewGuid(), "Марта Дорошенко", "Hatha", null, null, DateTimeOffset.UtcNow.AddDays(-1)),
-            new NewStudentFeedItem(Guid.NewGuid(), "Іван Коваль", "Vinyasa", null, null, DateTimeOffset.UtcNow.AddDays(-2)),
+            new NewStudentFeedItem(Guid.NewGuid(), "Марта Дорошенко", "Hatha", null, null, DateTimeOffset.UtcNow.AddDays(-1), true),
+            new NewStudentFeedItem(Guid.NewGuid(), "Іван Коваль", "Vinyasa", null, null, DateTimeOffset.UtcNow.AddDays(-2), true),
         ];
     }
 
@@ -1743,7 +1743,7 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         private IReadOnlyList<IEventFeedItem> Students() =>
         [
-            new NewStudentFeedItem(studentId, "Марта Дорошенко", "Hatha", null, null, DateTimeOffset.UtcNow.AddDays(-1)),
+            new NewStudentFeedItem(studentId, "Марта Дорошенко", "Hatha", null, null, DateTimeOffset.UtcNow.AddDays(-1), true),
         ];
     }
 
