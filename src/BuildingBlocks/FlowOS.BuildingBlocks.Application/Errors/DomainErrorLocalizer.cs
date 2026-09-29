@@ -110,6 +110,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.PracticeSinceInFuture] = "Рік початку практики не може бути в майбутньому.",
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = "Вкажіть коректний рік початку практики.",
         [DomainErrorCodes.Practitioner.PracticeSinceInvalid] = "Вкажіть рік числом, наприклад 2015.",
+        [DomainErrorCodes.Practitioner.InvalidCancellationWindow] = "Строк для скасування не може бути від’ємним.",
 
         [DomainErrorCodes.Shop.ProductPriceInvalid] = "Ціна товару має бути більшою за нуль.",
         [DomainErrorCodes.Shop.ProductStockInvalid] = "Кількість на складі не може бути від’ємною.",
@@ -346,6 +347,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Practitioner.PracticeSinceInFuture] = "The year you started practising can't be in the future.",
         [DomainErrorCodes.Practitioner.PracticeSinceTooEarly] = "Enter a valid year you started practising.",
         [DomainErrorCodes.Practitioner.PracticeSinceInvalid] = "Enter the year as a number, e.g. 2015.",
+        [DomainErrorCodes.Practitioner.InvalidCancellationWindow] = "The cancellation window cannot be negative.",
 
         [DomainErrorCodes.Shop.ProductPriceInvalid] = "Product price must be greater than zero.",
         [DomainErrorCodes.Shop.ProductStockInvalid] = "Stock count cannot be negative.",
