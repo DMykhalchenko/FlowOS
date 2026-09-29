@@ -23,6 +23,16 @@ public interface ISessionInterestRequestRepository
 
     Task AddAsync(SessionInterestRequest request, CancellationToken cancellationToken);
 
+    // The expiry sweep (#6234): Open requests whose window has arrived, oldest first, bounded. Tracked — the
+    // sweep mutates them.
+    Task<IReadOnlyList<SessionInterestRequest>> GetOpenWithWindowReachedAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
+
+    // Commits ONE request's transition and answers false — instead of throwing — when another writer
+    // resolved the same row first (its xmin no longer matches). The loser's outbox rows are discarded with it,
+    // so a request that two writers race to close raises its event exactly once.
+    Task<bool> TrySaveConcurrentlyAsync(SessionInterestRequest request, CancellationToken cancellationToken);
+
     // Raises relationships.duplicate_interest_request when the dedup index refuses the write (a lost race).
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

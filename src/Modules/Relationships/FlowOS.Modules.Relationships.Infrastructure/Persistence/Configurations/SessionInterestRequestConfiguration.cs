@@ -46,6 +46,15 @@ internal sealed class SessionInterestRequestConfiguration : IEntityTypeConfigura
         b.Property(e => e.RequestedAtUtc).HasColumnName("requested_at");
         b.Property(e => e.ResolvedAtUtc).HasColumnName("resolved_at");
 
+        // #6234 — xmin-backed optimistic concurrency (same contract as Payment, #5064). The expiry sweep and a
+        // practitioner's Acknowledge can load the SAME Open row in separate scopes and both commit; the
+        // aggregate's own EnsureOpen guard runs against each writer's stale instance and closes nothing. The
+        // shadow property redirects EF's row-version tracking to Postgres's own `xmin` system column (no real
+        // column exists), so the SECOND writer's SaveChanges throws instead of overwriting the first — and
+        // because the outbox interceptor drains inside the same transaction, the loser's event never
+        // reaches the outbox either.
+        b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
         // INV-REL-008 — at most one OPEN request per (student, practitioner, window). Partial, so a withdrawn
         // or declined request does not stop the student asking for the same time again.
         b.HasIndex(nameof(SessionInterestRequest.StudentId), nameof(SessionInterestRequest.PractitionerId), nameof(SessionInterestRequest.Window))

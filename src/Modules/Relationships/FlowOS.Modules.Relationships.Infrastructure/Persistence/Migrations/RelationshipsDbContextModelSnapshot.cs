@@ -303,6 +303,12 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("studio_hint_id");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<DateTimeOffset>("Window")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("window_starts_at");

@@ -40,6 +40,20 @@ internal sealed class FakeSessionInterestRequestRepository : ISessionInterestReq
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<SessionInterestRequest>> GetOpenWithWindowReachedAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<SessionInterestRequest>>(
+            [.. _requests.Where(r => r.Status == RequestStatus.Open && r.Window.StartsAt <= now).OrderBy(r => r.Window.StartsAt).Take(batchSize)]);
+
+    // Set by a test to simulate another writer having resolved the row first.
+    public HashSet<SessionInterestRequestId> LoseTheRaceFor { get; } = [];
+
+    public Task<bool> TrySaveConcurrentlyAsync(SessionInterestRequest request, CancellationToken cancellationToken)
+    {
+        SaveChangesCallCount++;
+        return Task.FromResult(!LoseTheRaceFor.Contains(request.Id));
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         SaveChangesCallCount++;

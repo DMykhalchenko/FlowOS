@@ -52,6 +52,49 @@ public sealed class EfSessionInterestRequestRepository : ISessionInterestRequest
         return Task.CompletedTask;
     }
 
+    // Raw SQL, because RequestedWindow is stored through a value converter and defines no comparison operator
+    // EF could translate (`r.Window <= x` does not compile, `r.Window.StartsAt` does not translate). The columns
+    // are the ones SessionInterestRequestConfiguration maps; the result is still a tracked entity query, and
+    // the (status, window) read is the one ix_session_interest_requests_practitioner_status does not serve — a
+    // small Open-only set, so a scan of it is the right cost.
+    public async Task<IReadOnlyList<SessionInterestRequest>> GetOpenWithWindowReachedAsync(
+        DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+        => await _db.SessionInterestRequests
+            .FromSqlInterpolated(
+                $"""
+                SELECT r.*, r.xmin FROM relationships.session_interest_requests AS r
+                WHERE r.status = {nameof(RequestStatus.Open)} AND r.window_starts_at <= {now}
+                ORDER BY r.window_starts_at
+                LIMIT {batchSize}
+                """)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<bool> TrySaveConcurrentlyAsync(SessionInterestRequest request, CancellationToken cancellationToken)
+    {
+        var before = new HashSet<object>(
+            _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).Select(e => e.Entity),
+            ReferenceEqualityComparer.Instance);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Drop only what THIS attempt added (the request's own outbox rows) and detach the request, so
+            // whatever commits on this scope next is not poisoned by a Modified row that lost its race.
+            foreach (var added in _db.ChangeTracker.Entries()
+                         .Where(e => e.State == EntityState.Added && !before.Contains(e.Entity))
+                         .ToList())
+                added.State = EntityState.Detached;
+
+            _db.Entry(request).State = EntityState.Detached;
+            return false;
+        }
+    }
+
     // INV-REL-008's second half: the handler's check is check-then-act, so the loser of a race reaches the
     // index. Translate THAT index's refusal — matched by name, never by the bare SQLSTATE — into the same
     // error the check raises, so the application layer never learns what a 23505 is.

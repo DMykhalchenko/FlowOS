@@ -62,6 +62,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<AcknowledgeSessionInterestHandler>();
         services.AddScoped<DeclineSessionInterestHandler>();
         services.AddScoped<WithdrawSessionInterestHandler>();
+        services.AddScoped<ExpireSessionInterestRequestsHandler>();
         services.AddScoped<GetPractitionerOpenInterestRequestsHandler>();
         services.AddScoped<GetStudentInterestRequestsHandler>();
 
