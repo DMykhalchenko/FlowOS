@@ -186,6 +186,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Student.DisplayNameLooksLikeEmail] = "Ім’я не може бути схожим на електронну адресу.",
         [DomainErrorCodes.Student.ProfileNotFound] = "Профіль не знайдено.",
         [DomainErrorCodes.Student.TooManyDisciplines] = $"Забагато дисциплін — щонайбільше {DisciplineSelectionLimit.Max}.",
+        [DomainErrorCodes.Student.TeacherContactPhoneInvalid] = "Цей номер телефону недійсний.",
+        [DomainErrorCodes.Student.TeacherContactEmailInvalid] = "Ця email-адреса недійсна.",
+        [DomainErrorCodes.Student.TeacherContactKindInvalid] = "Щось пішло не так. Спробуйте ще раз.",
 
         [DomainErrorCodes.Trust.LedgerAlreadyExists] = "Реєстр довіри вже відкрито.",
         [DomainErrorCodes.Trust.LedgerNotFound] = "Реєстр довіри не знайдено.",
@@ -426,6 +429,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Student.DisplayNameLooksLikeEmail] = "That name looks like an email address and can't be used as a display name.",
         [DomainErrorCodes.Student.ProfileNotFound] = "Profile not found.",
         [DomainErrorCodes.Student.TooManyDisciplines] = $"Too many disciplines — {DisciplineSelectionLimit.Max} at most.",
+        [DomainErrorCodes.Student.TeacherContactPhoneInvalid] = "That phone number is not valid.",
+        [DomainErrorCodes.Student.TeacherContactEmailInvalid] = "That email address is not valid.",
+        [DomainErrorCodes.Student.TeacherContactKindInvalid] = "Something went wrong. Try again.",
 
         [DomainErrorCodes.Trust.LedgerAlreadyExists] = "Trust ledger is already open.",
         [DomainErrorCodes.Trust.LedgerNotFound] = "Trust ledger not found.",

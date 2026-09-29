@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -55,6 +56,24 @@ internal sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stu
         b.Property(x => x.OnboardingSkipped)
          .HasColumnName("onboarding_skipped")
          .HasDefaultValue(false);
+
+        b.Property(x => x.TeacherContactDisclosureKind)
+         .HasColumnName("teacher_contact_disclosure_kind")
+         .HasDefaultValue(TeacherContactDisclosureKind.None);
+
+        b.Property(x => x.DisclosedTeacherPhone)
+         .HasConversion(
+             phone => phone.HasValue ? phone.Value.Value : null,
+             raw => string.IsNullOrWhiteSpace(raw) ? null : PhoneNumber.Create(raw))
+         .HasColumnName("disclosed_teacher_phone")
+         .HasMaxLength(16);
+
+        b.Property(x => x.DisclosedTeacherEmail)
+         .HasConversion(
+             email => email.HasValue ? email.Value.Value : null,
+             raw => string.IsNullOrWhiteSpace(raw) ? null : Email.Create(raw))
+         .HasColumnName("disclosed_teacher_email")
+         .HasMaxLength(320);
 
         b.HasIndex(nameof(StudentProfile.ActorId))
          .IsUnique()

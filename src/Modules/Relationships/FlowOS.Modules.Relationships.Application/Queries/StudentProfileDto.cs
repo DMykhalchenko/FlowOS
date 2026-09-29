@@ -11,7 +11,10 @@ public sealed record StudentProfileDto(
     IReadOnlyList<string> DisciplinePreferences,
     bool OnboardingSkipped,
     string? Location,
-    DateTimeOffset CreatedAtUtc)
+    DateTimeOffset CreatedAtUtc,
+    string TeacherContactDisclosureKind = "None",
+    string? DisclosedTeacherPhone = null,
+    string? DisclosedTeacherEmail = null)
 {
     public bool IsOnboardingComplete => DisciplinePreferences.Count > 0;
 
@@ -23,5 +26,8 @@ public sealed record StudentProfileDto(
         profile.DisciplinePreferences,
         profile.OnboardingSkipped,
         profile.Location?.City,
-        profile.CreatedAtUtc);
+        profile.CreatedAtUtc,
+        profile.TeacherContactDisclosureKind.ToString(),
+        profile.DisclosedTeacherPhone?.Value,
+        profile.DisclosedTeacherEmail?.Value);
 }

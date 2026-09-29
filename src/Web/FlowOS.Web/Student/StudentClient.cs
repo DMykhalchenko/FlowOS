@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Profile;
@@ -22,6 +23,8 @@ public interface IStudentClient
     Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken);
     // #3887 — account-settings identity edit.
     Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken);
+    // DEC-153 piece 1 — the student's own consent over what teachers with an open channel may see.
+    Task<StudentProfileDto> SetTeacherContactDisclosureAsync(PlatformActorId actorId, TeacherContactDisclosureKind kind, string? rawValue, CancellationToken cancellationToken);
     Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }
 
@@ -101,6 +104,15 @@ public sealed class StudentClient : IStudentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetStudentDisplayNameHandler>();
         return await handler.HandleAsync(new SetStudentDisplayNameCommand(actorId, displayName), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<StudentProfileDto> SetTeacherContactDisclosureAsync(PlatformActorId actorId, TeacherContactDisclosureKind kind, string? rawValue, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetStudentTeacherContactDisclosureHandler>();
+        return await handler
+            .HandleAsync(new SetStudentTeacherContactDisclosureCommand(actorId, kind, rawValue), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(

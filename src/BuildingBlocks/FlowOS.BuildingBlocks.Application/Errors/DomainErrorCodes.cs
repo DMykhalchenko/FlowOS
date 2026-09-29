@@ -344,6 +344,11 @@ public static class DomainErrorCodes
 
         // #5318 — the cap on personal discipline selection (DisciplineSelectionLimit.Max, shared kernel).
         public const string TooManyDisciplines = "student.too_many_disciplines";
+
+        // DEC-153 piece 1 — the student's own consent to disclose a phone/email to teachers.
+        public const string TeacherContactPhoneInvalid = "student.teacher_contact_phone_invalid";
+        public const string TeacherContactEmailInvalid = "student.teacher_contact_email_invalid";
+        public const string TeacherContactKindInvalid = "student.teacher_contact_kind_invalid";
     }
 
     // The same module's student-facet codes live in `Student` above (`student.*`); this class carries

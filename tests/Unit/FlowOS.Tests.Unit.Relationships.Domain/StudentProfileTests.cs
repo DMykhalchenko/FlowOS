@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.Events;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using Xunit;
 using System.Linq;
 
@@ -269,5 +270,110 @@ public sealed class StudentProfileTests
         var profile = StudentProfile.Provision(PlatformActorId.New(), "DJ @Alice");
 
         Assert.Equal("DJ @Alice", profile.DisplayName);
+    }
+
+    // DEC-153 piece 1 — student consent to disclose a contact to their teachers.
+    [Fact]
+    public void SetTeacherContactDisclosure_None_IsTheDefault()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+
+        Assert.Equal(TeacherContactDisclosureKind.None, profile.TeacherContactDisclosureKind);
+        Assert.Null(profile.DisclosedTeacherPhone);
+        Assert.Null(profile.DisclosedTeacherEmail);
+    }
+
+    [Fact]
+    public void SetTeacherContactDisclosure_Phone_StoresPhoneAndEmitsEvent()
+    {
+        var actorId = PlatformActorId.New();
+        var profile = StudentProfile.Provision(actorId, "Alice");
+
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Phone, "+380501234567");
+
+        Assert.Equal(TeacherContactDisclosureKind.Phone, profile.TeacherContactDisclosureKind);
+        Assert.Equal("+380501234567", profile.DisclosedTeacherPhone!.Value.Value);
+        Assert.Null(profile.DisclosedTeacherEmail);
+        var evt = profile.DomainEvents.OfType<StudentTeacherContactDisclosureSet>().Single();
+        Assert.Equal(actorId, evt.ActorId);
+        Assert.Equal(profile.Id, evt.ProfileId);
+        Assert.Equal(TeacherContactDisclosureKind.Phone, evt.Kind);
+    }
+
+    [Fact]
+    public void SetTeacherContactDisclosure_Email_StoresEmailAndEmitsEvent()
+    {
+        var actorId = PlatformActorId.New();
+        var profile = StudentProfile.Provision(actorId, "Alice");
+
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Email, "alice@example.com");
+
+        Assert.Equal(TeacherContactDisclosureKind.Email, profile.TeacherContactDisclosureKind);
+        Assert.Equal("alice@example.com", profile.DisclosedTeacherEmail!.Value.Value);
+        Assert.Null(profile.DisclosedTeacherPhone);
+        var evt = profile.DomainEvents.OfType<StudentTeacherContactDisclosureSet>().Single();
+        Assert.Equal(TeacherContactDisclosureKind.Email, evt.Kind);
+    }
+
+    [Fact]
+    public void SetTeacherContactDisclosure_SwitchingChannel_ClearsTheOtherOne()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Phone, "+380501234567");
+
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Email, "alice@example.com");
+
+        Assert.Equal(TeacherContactDisclosureKind.Email, profile.TeacherContactDisclosureKind);
+        Assert.NotNull(profile.DisclosedTeacherEmail);
+        Assert.Null(profile.DisclosedTeacherPhone);
+    }
+
+    [Fact]
+    public void SetTeacherContactDisclosure_None_RevokesAndClearsBoth()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Phone, "+380501234567");
+
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.None, null);
+
+        Assert.Equal(TeacherContactDisclosureKind.None, profile.TeacherContactDisclosureKind);
+        Assert.Null(profile.DisclosedTeacherPhone);
+        Assert.Null(profile.DisclosedTeacherEmail);
+    }
+
+    [Fact]
+    public void SetTeacherContactDisclosure_InvalidPhone_Throws()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Phone, "not-a-phone"));
+
+        Assert.Equal("student.teacher_contact_phone_invalid", ex.Message);
+        // A refused write must not leave the aggregate in a partially-changed state.
+        Assert.Equal(TeacherContactDisclosureKind.None, profile.TeacherContactDisclosureKind);
+    }
+
+    [Fact]
+    public void SetTeacherContactDisclosure_InvalidEmail_Throws()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Email, "not-an-email"));
+
+        Assert.Equal("student.teacher_contact_email_invalid", ex.Message);
+        Assert.Equal(TeacherContactDisclosureKind.None, profile.TeacherContactDisclosureKind);
+    }
+
+    [Fact]
+    public void SetTeacherContactDisclosure_InvalidKind_Throws()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => profile.SetTeacherContactDisclosure((TeacherContactDisclosureKind)99, null));
+
+        Assert.Equal("student.teacher_contact_kind_invalid", ex.Message);
     }
 }

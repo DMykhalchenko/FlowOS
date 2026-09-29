@@ -48,3 +48,19 @@
         display: flex;
         flex-direction: column;
     }
+
+    /* DEC-153 piece 1 (#6560) — the contact-disclosure consent control, above the teacher list. */
+    .tcs-consent {
+        padding: 4px 4px 16px;
+        border-bottom: 1px solid var(--line-1, rgba(42,38,32,.18));
+        margin-bottom: 4px;
+    }
+
+    .tcs-consent-field {
+        margin-top: 12px;
+        max-width: 320px;
+    }
+
+    .tcs-consent-hint {
+        margin-top: 10px;
+    }

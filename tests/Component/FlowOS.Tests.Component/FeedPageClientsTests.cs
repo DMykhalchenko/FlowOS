@@ -22,6 +22,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
 namespace FlowOS.Tests.Component;
 
@@ -353,6 +354,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<StudentProfileDto> SetTeacherContactDisclosureAsync(PlatformActorId actorId, TeacherContactDisclosureKind kind, string? rawValue, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
         public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(
             PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<StudentFeedItemDto>>([]);
