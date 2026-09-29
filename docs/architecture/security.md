@@ -72,6 +72,13 @@ show a banner to) and `components-reconnect-resume-failed` (the one edge needing
 the persisted state was gone by the time `resumeCircuit()` ran, e.g. the retention window elapsed
 during a very long freeze — same reload prompt as the pre-existing `rejected` state).
 
+**Terminal states reload themselves on a clean screen (#6622).** `rejected` and `resume-failed` mean
+the circuit is gone for good (measured: a server restart makes the old circuit unknown, so the
+reconnect ends in `rejected`). `circuit-reconnect.js` reloads the page without a tap when no field
+has been edited by a real user (a trusted `input`/`change` event) and keeps the warning banner when
+one has, so nothing typed is discarded. One auto-reload per 30 s per tab (`sessionStorage`), so a
+server that keeps rejecting the fresh circuit ends at the banner, not in a reload loop.
+
 **Not fixed by this change:** client-side field edits made after the last `@bind` round-trip to the
 server but before freeze (normal Blazor Server latency window, unrelated to freezing) are not part of
 the persisted render tree and are not restored by `resumeCircuit()` either — that is a pre-existing,
