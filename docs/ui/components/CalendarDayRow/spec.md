@@ -1,0 +1,59 @@
+# CalendarDayRow — spec
+
+| field | value |
+|---|---|
+| **Type** | `CalendarDayRow` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/CalendarDayRow.razor` (+ `.razor.css`) |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — the **light interactive sibling** of `FlowFeedItem` (`FlowCard`), alongside `ProfileEventRow` |
+| **Vocabulary** | FeedItem (calendar day-panel variant) |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Эталон** | owner report (team chat, 2026-09-28, screenshot of `/calendar`'s day-detail panel) |
+| **Status** | spec-done (owner-ratified via #6495's clarifying questions, 2026-09-29) |
+
+The **Month-mode calendar day-panel's own row** — a deliberately trimmed relative of [`FlowFeedItem`](../FlowFeedItem/spec.md) (`FlowCard`), scoped to `FlowCalendar`'s Month-mode day-panel (`docs/ui/pages/calendar/spec.md`). Owner ask (team chat, 2026-09-28): "для такого контейнера лучше показывати тільки Фото + Ім'я викладача, другорядно зал і дисципліна і час у форматі 00:00" — trim the row to photo + teacher name primary, hall + discipline secondary, plain `HH:mm` time.
+
+**Why a separate component, not a `FlowCard` variant** (same reasoning `ProfileEventRow/spec.md` already recorded, 2026-07-07): forcing this trimmed weight into `FlowCard` forks its one-`--accent` tuning-fork sizing law with conditional branches. `CalendarDayRow` shares the row-law primitives (`FlowAvatar`, washi tokens, hairline-bottom composition) but is its own thin, purpose-built row.
+
+**Why not `ProfileEventRow`:** that component is deliberately *static* — "a record, not a next-move." This row is the calendar's entire drill-in mechanism: selecting it is what opens `EventDetail`. It needs an `OnOpen` callback, not `ProfileEventRow`'s `Href` navigation.
+
+**Why not Week-mode too (#6495, owner-confirmed):** Week-mode's list (`.fcal-week-item`) is architecturally a mini feed drum — multi-day, scroll-driven depth ladder (`fcal-depth`, component-canon §6a-floor), its own «зараз» marker (`data-fcal-week-now`) — doing the Стрічка feed's job at calendar scope. This row targets the Month day-panel's single-day, bounded list only; Week-mode keeps `FlowCard` unchanged. See `pages/calendar/spec.md` → *Parity* for the scope note.
+
+## API
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `Element` | `string?` | — | Discipline element driving `FlowAvatar`'s aura tint. Absent/unrecognized → a stable hash of `Title`+`Detail` picks one of the five elements, mirroring `FlowCard.DeriveElement` — every real `IEventFeedItem` the calendar renders (`BookingFeedItem`, `SlotFeedItem`, `ScheduleSlotFeedItem`) carries no `AccentElement`, so an "absent → neutral" default (`ProfileEventRow`'s rule) would grey out every production row |
+| `Initial` | `string` | `"?"` | Avatar glyph fallback |
+| `AvatarRef` | `string?` | — | Instructor photo; else `Initial` |
+| `Eyebrow` | `string?` | `null` | Studio name, shown only when the caller decides the day's rows are NOT all the same studio (`FeedEyebrowPolicy.IsConstant`, mirroring `FlowCard`'s `HideEyebrow` #5948 — decided by the host over the day's loaded set, never per row) |
+| `Title` | `string` | — *(EditorRequired)* | Essence — instructor name (falls back to the class title when no instructor is named, matching `FlowCard`'s own rule) |
+| `Detail` | `string?` | — | `hall · discipline` — replaces `FlowCard`'s practice-name detail line for this row only (owner-confirmed #6495: the class/practice name is dropped) |
+| `Time` | `string` | — | Plain `HH:mm`, always shown when the item has a time |
+| `OnOpen` | `EventCallback` | — | Selecting the row — same contract as `FlowCard.OnOpen`; the host still opens `EventDetail` via `FlowMasterDetail`, unchanged |
+
+Owner-confirmed exclusions (2026-09-29, via #6495's clarifying questions — none of these render on this row):
+
+- **No relative-day label** (`fc-rwhen`) — the day is already named once, in the day-panel's own header (`.fcal-panel-date`); a per-row relative-day label is pure repetition.
+- **No booking/tracked distinction** (`fc-booked-label`, #5943) — drop from this row entirely; the distinction between a booked commitment and a followed teacher's tracked class is one tap away in `EventDetail`'s own booking-state block.
+- **No capacity dots**, **no past-mark**, **no payment mark**, **no lifecycle/occurrence-status indicator** — the owner's follow-up ask for a lifecycle indicator (открыто/происходит/ждет закрытия/закрито, built on `Attendance.OccurrenceStatus`) needs new cross-cutting data plumbing `IEventFeedItem` does not carry today (no `TenantId`/`SlotId` on the 29-implementer shared feed-item contract) and is **split out as a follow-up** rather than silently expanded into this task (per #6495's own "split out if implementation shows it doesn't fit here" note).
+
+## Composition & law
+
+- Composes `FlowAvatar` at **36px** (`ProfileEventRow`'s weight), circular, discipline-tinted aura.
+- **No** `fcal-depth` scroll-timeline ladder, **no** «зараз» focus, **no** capacity dots — dropping the ladder sidesteps §6a-ink's "inside a ladder, neutral text is `--sumi` only" constraint entirely, which the new secondary line does not need. The day-panel lists one day's classes (bounded, short) — the same shape `ProfileEventRow`'s retrospective lists are, not the continuous multi-day barrel Week-mode is.
+- Row law: avatar · body (`Eyebrow` when shown · `Title` essence · `Detail` secondary) · trailing (`Time`), hairline bottom border only — no card fill/frame/shadow, matching `ProfileEventRow`'s composition.
+- Colour is never the only signal (§9).
+
+## States
+
+`default` only. The day-panel owns empty/loading states (`FlowCalendar`'s existing `Calendar.DayEmpty`/skeleton), unchanged.
+
+## Discrepancies / backlog
+
+- **Lifecycle status indicator (owner follow-up, 2026-09-28) is split out, not silently dropped.** The owner asked for a 4-label indicator (відкрито/відбувається/очікує закриття/закрито) built on `Attendance.OccurrenceStatus` + the slot's pre-occurrence clock state (mirroring `EventDetail`'s own time-state line). This needs: (a) a `TenantId`/`SlotId` reachable from the calendar's `IEventFeedItem` items (not present on the shared 29-implementer feed-item contract today), (b) a batched-per-tenant call to `IAttendanceAdminClient.GetOccurrenceStatusesForSlotsAsync`, and (c) an owner ruling on where `OccurrenceStatus.Abandoned` maps in a 4-label set. File as a separate task against this component once the data plumbing is scoped.
+
+## Related
+
+- [`FlowFeedItem`](../FlowFeedItem/spec.md) (`FlowCard`) — the live-feed sibling this row is deliberately lighter than; Week-mode's calendar list still uses it.
+- [`ProfileEventRow`](../ProfileEventRow/spec.md) — the other §6 light sibling; this row differs from it by needing `OnOpen` instead of `Href` (it is the calendar's drill-in, not a static record).
+- Pages: `pages/calendar`.

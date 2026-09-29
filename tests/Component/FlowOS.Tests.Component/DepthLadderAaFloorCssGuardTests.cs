@@ -95,10 +95,10 @@ public sealed class DepthLadderAaFloorCssGuardTests
                 $"fallback .fd-item opacity {o} is below the AA floor {floor:F3} (#3572).");
     }
 
-    // #3576 — the calendar's own ladder. One keyframe set drives BOTH the day-panel rows
-    // (.fcal-panel-item) and the week list (.fcal-week-item), so a rung under the floor fades text on two
-    // surfaces at once. Same both-directions shape as fd-depth: a floor check alone is satisfied by
-    // deleting the ladder.
+    // #3576 — the calendar's own ladder, driving the week list (.fcal-week-item). Until #6495 the same
+    // keyframe set also drove the day-panel rows (.fcal-panel-item); that ladder was retired when the
+    // Month day-panel moved to CalendarDayRow, a bounded single-day list with no «зараз» focus. Same
+    // both-directions shape as fd-depth: a floor check alone is satisfied by deleting the ladder.
     [Fact]
     public void FcalDepthKeyframes_NeverDimARowBelowTheAaFloor()
     {
@@ -118,10 +118,11 @@ public sealed class DepthLadderAaFloorCssGuardTests
     }
 
     [Theory]
-    // The calendar's static branches hold the week list's outermost mark by hand (the day panel's set
-    // opacity: 1 and are simply above the floor). The reduced-motion branch is where this bit hardest:
-    // the reader has asked not to be moved, so they cannot scroll a row to the centre to read it, and .5
-    // was the permanent floor they were left on.
+    // The calendar's static branches hold the week list's outermost mark by hand — the day-panel rules
+    // these blocks used to also carry were removed entirely with the ladder itself (#6495; CalendarDayRow
+    // has no depth ladder to fall back from). The reduced-motion branch is where this bit hardest: the
+    // reader has asked not to be moved, so they cannot scroll a row to the centre to read it, and .5 was
+    // the permanent floor they were left on.
     [InlineData(@"@supports not \(animation-timeline: view\(\)\)")]
     [InlineData(@"@media \(prefers-reduced-motion: reduce\)")]
     public void CalendarStaticFallbacks_HoldTheSameFloor_AsTheAnimatedLadder(string atRulePattern)

@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @typeparam TItem where TItem : IEventFeedItem
 @using System.Globalization
+@using FlowOS.Web.Feed
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Nav
@@ -143,8 +144,10 @@
                 </div>
 
                 <div class="fcal-panel-body">
-                    @* The day-panel lists that day's classes as feed rows (§6 row law); selecting one
-                       opens its EventDetail via OnItemSelected (#2245 — was a type-menu → typed feed). *@
+                    @* #6495 — the day-panel lists that day's classes as CalendarDayRow (§6 light
+                       interactive sibling — photo+name/hall+discipline/time, no depth ladder); selecting
+                       one opens its EventDetail via OnItemSelected (#2245 — was a type-menu → typed feed).
+                       Week-mode below keeps FlowCard unchanged. *@
                     @if (_panelDay.Items.Count == 0)
                     {
                         @* An empty day is not a dead end — the role assist row below always offers a
@@ -156,9 +159,14 @@
                         @foreach (var item in _panelDay.Items)
                         {
                             var it = item;
-                            <div class="fcal-panel-item">
-                                <FlowCard Item="@it" OnOpen="@(() => SelectItem(it))" />
-                            </div>
+                            <CalendarDayRow Element="@it.AccentElement"
+                                            Initial="@RowInitial(it)"
+                                            AvatarRef="@it.InstructorPhotoUrl"
+                                            Eyebrow="@(HideDayEyebrow ? null : it.StudioName)"
+                                            Title="@RowEssence(it)"
+                                            Detail="@RowDetail(it)"
+                                            Time="@RowTime(it)"
+                                            OnOpen="@(() => SelectItem(it))" />
                         }
                     }
 
@@ -301,6 +309,29 @@
     // The day the user actually picked (day header or an item within it) — distinct from the
     // week-window start, which is only the fallback until a real selection is made (#2014).
     private DateOnly? _selectedWeekDay;
+
+    // #6495/#5948 — mirrors FeedPage.HideEyebrow: decided over the OPEN DAY's own loaded set (never per
+    // row), memoised on the panel-day instance since _panelDay is replaced, never mutated, on every
+    // selection/reload.
+    private DayCell? _eyebrowDay;
+    private bool _hideDayEyebrow;
+    private bool HideDayEyebrow
+    {
+        get
+        {
+            if (!ReferenceEquals(_eyebrowDay, _panelDay))
+            {
+                _eyebrowDay = _panelDay;
+                // TItem carries no class constraint, so the compiler cannot verify it is a reference
+                // type and won't apply IReadOnlyList<T>'s covariance to an open-generic List<TItem> —
+                // Cast<IEventFeedItem>().ToList() gives FeedEyebrowPolicy the concrete list type it needs.
+                _hideDayEyebrow = _panelDay is null
+                    || FeedEyebrowPolicy.IsConstant(_panelDay.Items.Cast<IEventFeedItem>().ToList());
+            }
+
+            return _hideDayEyebrow;
+        }
+    }
 
     // #3234 — the open day-panel's date is in the past (strictly before today), so its create rows are hidden.
     // Today itself is NOT past (a class can still be created for later today). Uses the same UTC "today" the
@@ -637,6 +668,40 @@
             "water" => "fcal-line--water",
             _       => "fcal-line--take",
         };
+
+    // #6495 — CalendarDayRow's essence/detail split mirrors FlowCard's own rule (person-focus, #2097):
+    // with a named instructor, the instructor is the essence and the class name becomes part of Detail
+    // (hall · discipline, owner-confirmed replacement for FlowCard's practice-name line); with no named
+    // instructor the class name takes the essence and Detail is the hall alone.
+    private static bool RowHasTeacher(TItem item) => !string.IsNullOrEmpty(item.InstructorName);
+
+    private static string RowEssence(TItem item) => RowHasTeacher(item) ? item.InstructorName! : item.Title;
+
+    private static string RowInitial(TItem item)
+    {
+        foreach (var c in RowEssence(item))
+        {
+            if (char.IsLetterOrDigit(c))
+                return char.ToUpperInvariant(c).ToString();
+        }
+
+        return "?";
+    }
+
+    private static string? RowDetail(TItem item)
+    {
+        var hasPractice = RowHasTeacher(item) && !string.IsNullOrEmpty(item.Title);
+        return (hasPractice, string.IsNullOrEmpty(item.Location)) switch
+        {
+            (true, false)  => $"{item.Location} · {item.Title}",
+            (true, true)   => item.Title,
+            (false, false) => item.Location,
+            (false, true)  => null,
+        };
+    }
+
+    private string? RowTime(TItem item) =>
+        item.HasTime ? StudioTime.ToDisplay(item.StartUtc).ToString("HH:mm") : null;
 
     // #3058 — no longer static, because the week a person is looking at starts on the studio's Monday,
     // not on UTC's. Which DAY it is differs between the two for three hours every evening, so a UTC-based

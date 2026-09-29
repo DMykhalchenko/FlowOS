@@ -397,92 +397,11 @@
     flex-direction: column;
 }
 
-/* A class row in the day-panel lists that day's classes as feed rows under the §6 row law (#3314): the
-   row centred in the panel scrollport is the «зараз» focus — full opacity + a take-lit converging line
-   with glow — while rows above/below recede by opacity and the bottom line's width alone. The FlowCard is
-   edge-to-edge; this replaces its static hairline (#2245) with the same flat, scroll-driven treatment
-   .fcal-week-item and the feed's .fd-item carry (shared fcal-depth/fcal-line keyframes). No rotateX/scale
-   (#2382). Driven by the pure-CSS view() timeline; the panel (.fcal-panel, overflow-y:auto) is the scrollport. */
-.fcal-panel-item {
-    position: relative;
-    animation: fcal-depth linear both;
-    animation-timeline: view(block);
-    animation-range: cover 0% cover 100%;
-}
-
-/* Perspective LINE — each row is expressed by its bottom border (canon §0 line law). Lit to --take + glow
-   at the scrollport centre; quiet --line-1 as the row recedes. Suppresses FlowCard's static line (below). */
-.fcal-panel-item::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    height: 1px;
-    width: 90%;
-    background: var(--line-1);
-    pointer-events: none;
-    animation: fcal-line linear both;
-    animation-timeline: view(block);
-    animation-range: cover 0% cover 100%;
-}
-.fcal-panel-item:last-of-type::after { display: none; }
-
-/* The panel draws its own converging line; suppress FlowCard's static row line inside it. */
-.fcal-panel-body ::deep .fc-card::after { display: none; }
-
-/* #4052 — HOVER is the second trigger for this row's OWN lit line, mirroring #4047 on the feed drum.
-   #3997 lit `.fc-card::after`, but the suppression above hides that pseudo-element on every FlowCard
-   in this belt, so the rule rendered nothing here — the same dead-in-production shape #4047 found and
-   fixed on `.fd-item`. The row's line is owned by `.fcal-panel-item::after`, so hover must speak to
-   THAT element via `:has()`, set to the values `fcal-line`'s own 50% mark already holds (`--take` +
-   `0 0 6px --take-glow`, full opacity) — no new visual language, just the panel's own lit state on a
-   second trigger. `animation: none` is load-bearing: `fcal-line` runs with `both` fill on every row,
-   and a plain hover declaration would be silently outranked by the running animation, dead the way
-   #3997 was dead one layer down. Width/height are NOT part of `fcal-line` (unlike the feed's
-   `fd-line`) — the panel's 90% width and 1px height stay fixed on hover, only ink lights.
-   `display: block` is load-bearing too, found in review: the last row's line is `display: none`
-   above (no trailing separator below the final item), which is a DIFFERENT property than the ones
-   this rule sets — the cascade applies `display` from whichever rule declares it regardless of this
-   rule's higher specificity elsewhere, so without an explicit override the last row's hover was
-   still invisible, dead the exact way the rest of this rule fixes. */
-@media (hover: hover) {
-    .fcal-panel-item:has(.fc-card--clickable:hover)::after {
-        display: block;
-        animation: none;
-        background: var(--take);
-        box-shadow: 0 0 6px var(--take-glow);
-        opacity: 1;
-    }
-}
-
-/* #4062 — the press, and the reason the guard above is not a net loss on touch (component-canon §1a).
-   These two rules and the ruling that governs them were authored in parallel: #4052 lit the calendar
-   belts' own line on hover, #4053 made the guard an app-wide invariant, and the two merged cleanly into
-   a main whose invariant was broken — different rules in the same file, so git had nothing to report.
-   Everything the hover rule's comment above says about `animation: none` and `display: block` being
-   load-bearing applies here identically; the ONE difference is when it ends. `:hover` latches on touch,
-   and a calendar row opens its detail in place, so the tapped row would stay lit behind the sheet and
-   after it closed. `:active` is released with the finger. */
-.fcal-panel-item:has(.fc-card--clickable:active)::after {
-    display: block;
-    animation: none;
-    background: var(--take);
-    box-shadow: 0 0 6px var(--take-glow);
-    opacity: 1;
-}
-
-/* No scroll-timeline support → a flat readable list with the original static quiet separator. */
-@supports not (animation-timeline: view()) {
-    .fcal-panel-item { animation: none; opacity: 1; }
-    .fcal-panel-item::after { animation: none; width: 100%; background: var(--line); box-shadow: none; opacity: 1; }
-}
-
-/* Reduced motion → static list, no recede (as the feed and week list do). */
-@media (prefers-reduced-motion: reduce) {
-    .fcal-panel-item { animation: none; opacity: 1; }
-    .fcal-panel-item::after { animation: none; width: 100%; background: var(--line); box-shadow: none; opacity: 1; }
-}
+/* #6495 — the day-panel's rows are CalendarDayRow now (own component + stylesheet), not FlowCard inside
+   a scroll-driven .fcal-panel-item wrapper: the Month day-panel lists one bounded day (short, not a
+   belt), so the «зараз» depth ladder this block used to draw (shared fcal-depth/fcal-line keyframes with
+   .fcal-week-item below) no longer applies here. Week-mode's own ladder is unchanged — see
+   .fcal-week-item below, which still uses those keyframes. */
 
 /* Empty day-detail — a quiet note; the role assist row below still offers the next step (§6a). */
 .fcal-panel-empty-msg {
@@ -625,12 +544,13 @@
 
 /* #3576 — the floor is .68 because canon §6a-floor DERIVES it from the ink the ladder fades: the lowest
    alpha at which --sumi still clears AA 4.5:1 on --paper (.674 light / .513 dark). It was .28, at which a
-   row title composites to about 1.7:1 — well under the .50 that #3572 was filed about on the feed. This
-   ladder drives BOTH .fcal-panel-item and .fcal-week-item, so both were affected; it escaped #3572
-   because everything measured there was /admin/schedule, painted by FeedPage's separate fd-depth. The
-   opacity span narrows from .72 to .32, the same accepted cost recorded for the feed — if the depth cue
-   needs more, canon says take it from a channel that composites no ink (the fcal-line width), never by
-   dimming further. */
+   row title composites to about 1.7:1 — well under the .50 that #3572 was filed about on the feed. At the
+   time this ladder drove BOTH the day-panel's rows (.fcal-panel-item, retired #6495 — the Month day-panel
+   no longer uses this ladder, see CalendarDayRow) and .fcal-week-item, so both were affected; it escaped
+   #3572 because everything measured there was /admin/schedule, painted by FeedPage's separate fd-depth.
+   The opacity span narrows from .72 to .32, the same accepted cost recorded for the feed — if the depth
+   cue needs more, canon says take it from a channel that composites no ink (the fcal-line width), never
+   by dimming further. */
 @keyframes fcal-depth {
     0%   { opacity: .68; }
     40%  { opacity: 1; }
@@ -665,9 +585,15 @@
 /* The wheel draws its own converging line; suppress FlowCard's static row line inside the drum. */
 .fcal-week ::deep .fc-card::after { display: none; }
 
-/* #4052 — same fix as `.fcal-panel-item` above, on the week drum's own line. See that rule's comment
-   for why `:has()` + `animation: none` are both load-bearing; the values are `fcal-line`'s own 50%
-   mark, and width/height (90% / 1px) stay fixed — `fcal-line` never animates them. */
+/* #4052 — HOVER is the second trigger for this row's OWN lit line, mirroring #4047 on the feed drum:
+   #3997 lit `.fc-card::after`, but the suppression above hides that pseudo-element on every FlowCard in
+   this belt, so the rule rendered nothing here. The row's line is owned by `.fcal-week-item::after`, so
+   hover must speak to THAT element via `:has()`, set to the values `fcal-line`'s own 50% mark already
+   holds (`--take` + `0 0 6px --take-glow`, full opacity). `animation: none` is load-bearing: `fcal-line`
+   runs with `both` fill on every row, and a plain hover declaration would be silently outranked by the
+   running animation. Width/height are NOT part of `fcal-line` (unlike the feed's `fd-line`) — the week
+   belt's 90% width and 1px height stay fixed on hover, only ink lights. (The Month day-panel had the same
+   pairing on `.fcal-panel-item` until #6495 retired that ladder — see CalendarDayRow.) */
 @media (hover: hover) {
     .fcal-week-item:has(.fc-card--clickable:hover)::after {
         animation: none;
@@ -677,7 +603,9 @@
     }
 }
 
-/* #4062 — the week belt's press; same pairing and the same reasoning as the panel belt above (§1a). */
+/* #4062 — the week belt's press (component-canon §1a): `:hover` latches on touch and a calendar row opens
+   its detail in place, so the tapped row would stay lit behind the sheet and after it closed; `:active` is
+   released with the finger. (The Month day-panel had the same pairing until #6495 retired that ladder.) */
 .fcal-week-item:has(.fc-card--clickable:active)::after {
     animation: none;
     background: var(--take);
