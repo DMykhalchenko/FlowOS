@@ -1,0 +1,88 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* CalendarDayRow — the light interactive sibling of FlowFeedItem (fc-card), component-canon §6, #6495.
+   Scoped to FlowCalendar's Month-mode day-panel only: photo + teacher name primary, hall + discipline
+   secondary, plain HH:mm time. No depth ladder, no capacity, no booking/tracked label, no relative-day
+   label — all owner-confirmed drops (see docs/ui/components/CalendarDayRow/spec.md). *@
+
+<div class="cdr"
+     role="button"
+     tabindex="0"
+     aria-label="@_ariaLabel"
+     @onclick="HandleOpen"
+     @onkeydown="HandleKey">
+    <div class="cdr-av">
+        <FlowAvatar FirstLetter="@Initial" Disciplines="@_disciplines" ImageSrc="@_photoUrl" Size="36" />
+    </div>
+    <div class="cdr-body">
+        @if (!string.IsNullOrEmpty(Eyebrow))
+        {
+            <div class="cdr-eyebrow">@Eyebrow</div>
+        }
+        <div class="cdr-title">@Title</div>
+        @if (!string.IsNullOrEmpty(Detail))
+        {
+            <div class="cdr-detail">@Detail</div>
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(Time))
+    {
+        <span class="cdr-time">@Time</span>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Element { get; set; }
+    [Parameter] public string Initial { get; set; } = "?";
+    [Parameter] public string? AvatarRef { get; set; }
+
+    // #5948 — mirrors FlowCard.HideEyebrow: decided by the host over the day's own loaded set
+    // (FeedEyebrowPolicy.IsConstant), never per row. Null/empty renders nothing.
+    [Parameter] public string? Eyebrow { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    // "hall · discipline" — owner-confirmed replacement for FlowCard's practice-name detail line (#6495).
+    [Parameter] public string? Detail { get; set; }
+
+    [Parameter] public string? Time { get; set; }
+
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    private static readonly string[] Elements = ["wood", "fire", "water", "earth", "metal"];
+
+    private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
+    private string? _photoUrl;
+    private string _ariaLabel = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        // #6495 review — every real IEventFeedItem the calendar renders (BookingFeedItem,
+        // SlotFeedItem, ScheduleSlotFeedItem) hard-codes AccentElement => null, so an "absent →
+        // neutral" default (ProfileEventRow's rule) would render every Month day-panel row with a
+        // flat grey avatar in production. Mirrors FlowCard's own DeriveElement fallback instead — a
+        // stable hash of the row's own text — so every row still reads as a coloured discipline.
+        var e = Element?.ToLowerInvariant();
+        var element = e is not null && Array.IndexOf(Elements, e) >= 0 ? e : DeriveElement(Title + Detail);
+        _disciplines = new Dictionary<string, double> { [element] = 1.0 };
+        _photoUrl = string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}";
+        _ariaLabel = Title;
+    }
+
+    // Stable text → element fallback, identical to FlowCard.DeriveElement so an item with no
+    // AccentElement gets the same accent whichever row law renders it.
+    private static string DeriveElement(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return Elements[0];
+        var h = 0;
+        foreach (var c in key) h = unchecked(h * 31 + c) & 0x7fffffff;
+        return Elements[h % Elements.Length];
+    }
+
+    private async Task HandleOpen() => await OnOpen.InvokeAsync();
+
+    private async Task HandleKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " " or "Spacebar")
+            await OnOpen.InvokeAsync();
+    }
+}

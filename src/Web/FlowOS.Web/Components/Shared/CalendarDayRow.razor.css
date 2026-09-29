@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* CalendarDayRow — the light interactive sibling of FlowFeedItem (fc-card), component-canon §6, #6495.
+   Shares the element-tint tokens + hairline row law with ProfileEventRow; deliberately no depth ladder,
+   no «зараз» focus — the Month day-panel lists one bounded day, not a scroll-driven belt. */
+
+.cdr {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--line-1);
+    padding: 12px 4px;
+    min-height: 44px; /* touch-target row height (canon §1) */
+    cursor: pointer;
+    color: inherit;
+}
+
+.cdr:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+    border-radius: 12px;
+}
+
+@media (hover: hover) {
+    .cdr:hover {
+        background: var(--paper-1);
+    }
+}
+
+.cdr:active {
+    background: var(--key-press);
+}
+
+/* Composes FlowAvatar (component-canon §6/§7) — the wrapper clips to shape AND carries a visible
+   boundary (matching ProfileEventRow.razor.css's own .per-av, the row this component is modelled on):
+   FlowAvatar paints nothing in the box's corner region, so a border-radius clip alone removes no pixels. */
+.cdr-av {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex: 0 0 auto;
+    display: flex;
+    border: 1.5px solid var(--sumi-4);
+}
+
+.cdr-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.cdr-eyebrow {
+    font-size: 11px;
+    color: var(--sumi-3);
+}
+
+.cdr-title {
+    font-size: var(--text-md);
+    font-weight: 700;
+    margin: 1px 0;
+    color: var(--sumi);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cdr-detail {
+    font-size: 12px;
+    color: var(--sumi-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cdr-time {
+    font: 600 13px var(--num);
+    color: var(--sumi-2);
+    flex: 0 0 auto;
+    text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cdr {
+        transition: none;
+    }
+}
