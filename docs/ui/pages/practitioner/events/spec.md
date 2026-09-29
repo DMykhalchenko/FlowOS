@@ -91,9 +91,10 @@ Owner request (team chat, 2026-09-28, verbatim): «заведи так же за
   [`AddressMapPicker`](../../../components/AddressMapPicker/spec.md) (#6506, new component — no map-picker
   existed anywhere in this codebase before it; see its own spec for the Leaflet/OSM-tile-proxy reasoning
   behind ADR-0011's CSP `img-src` constraint and DEC-074's prior refusal to buy a billed Google Maps
-  key). Confirming a picked point sets `GeoLocation` without altering the typed Адреса text — the two
-  are independent captures of the same real-world place, exactly as a suggestion pick and a map pick
-  both are.
+  key). Confirming a picked point sets `GeoLocation` and, since #6566, proposes an address line for it
+  (reverse geocode through the same server-side Photon proxy as the suggestions). It fills Адреса only when
+  the field is empty or still holds an earlier suggestion/map pick; text the person typed is never
+  overwritten, and a failed lookup leaves the field unchanged.
 - **Domain.** `GeoCoordinates` was already optional at the domain (`ScheduleSlot.Create(...,
   geoLocation: null)` is valid, DEC-109/#4952) and `CreateVenuelessSlotAsync` already accepted a
   `GeoCoordinates?` parameter before this task (#6479) — this page simply started populating it instead

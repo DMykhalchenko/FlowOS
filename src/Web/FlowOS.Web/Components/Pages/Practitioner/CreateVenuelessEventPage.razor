@@ -20,6 +20,7 @@
 @inject ILogger<CreateVenuelessEventPage> Logger
 @inject IConfiguration Configuration
 @inject IJSRuntime JS
+@inject FlowOS.Web.Geo.PhotonGeoSuggestionProvider PhotonReverse
 
 <PageTitle>@Localizer["CreateVenuelessEvent.PageTitle"] — FlowOS</PageTitle>
 
@@ -152,6 +153,10 @@
     // row: a coordinate the text no longer describes is worse than none, silently.
     private GeoCoordinates? _geoLocation;
 
+    // #6566 — true while the address text came from a suggestion pick or a map pick rather than the
+    // person's own typing, so a later map pick may replace it; typed text is never overwritten.
+    private bool _locationFromPick;
+
     private ElementReference _locationFieldRef;
     private IJSObjectReference? _placesModule;
     private IJSObjectReference? _placesHandle;
@@ -244,6 +249,7 @@
     {
         _model.Location = e.Value?.ToString() ?? string.Empty;
         _geoLocation = null;
+        _locationFromPick = false;
     }
 
     private async Task SelectSuggestionAsync(string placeId)
@@ -263,15 +269,33 @@
                 ? $"{resolved.Street}, {resolved.Locality}"
                 : resolved.Street;
             _model.Location = composed;
+            _locationFromPick = true;
             await _placesModule.InvokeVoidAsync("setInputValue", _locationFieldRef, composed);
         }
 
         _geoLocation = GeoCoordinates.CreateOptional(resolved.Latitude, resolved.Longitude);
     }
 
-    // The map picker refines the COORDINATE only — it never rewrites the typed Адреса text, which may
-    // describe the place in words the practitioner chose deliberately ("Шевченко Парк, головний вхід").
-    private void OnMapPicked(GeoCoordinates coordinates) => _geoLocation = coordinates;
+    // #6566 — a map pick sets the coordinate AND proposes an address line for it (reverse geocode). Typed
+    // text is never overwritten: the line is only filled when the field is empty or still holds an earlier
+    // pick. A failed lookup leaves the field as it was — the coordinate alone is still a valid result.
+    private async Task OnMapPicked(GeoCoordinates coordinates)
+    {
+        _geoLocation = coordinates;
+
+        if (SuggestionProvider != PhotonProvider) return;
+        if (!string.IsNullOrWhiteSpace(_model.Location) && !_locationFromPick) return;
+
+        var place = await PhotonReverse.ReverseAsync(coordinates.Latitude, coordinates.Longitude, CancellationToken.None);
+        if (place is null || string.IsNullOrWhiteSpace(place.Street)) return;
+
+        var composed = string.IsNullOrWhiteSpace(place.Locality) ? place.Street : $"{place.Street}, {place.Locality}";
+        _model.Location = composed;
+        _locationFromPick = true;
+
+        if (_placesModule is not null)
+            await _placesModule.InvokeVoidAsync("setInputValue", _locationFieldRef, composed);
+    }
 
     public sealed record PlaceSuggestion(string PlaceId, string Main, string Secondary);
     public sealed record ResolvedPlace(string? Street, string? Locality, double? Latitude, double? Longitude);

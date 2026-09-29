@@ -76,4 +76,36 @@ public sealed class PhotonGeoSuggestionProvider(
             return [];
         }
     }
+
+    // #6566 — the address line for a point the person picked on the map. Not cached: the key would be a
+    // coordinate, which is the location data the caller has just chosen to disclose, and a repeat pick of
+    // the identical point is not a pattern worth a six-hour entry. Failure returns null — the map pick
+    // still stands as a coordinate, the address field is simply left as it was.
+    public async Task<GeoSuggestion?> ReverseAsync(double latitude, double longitude, CancellationToken ct)
+    {
+        var url = FormattableString.Invariant(
+            $"{BaseUrl.TrimEnd('/')}/reverse?lat={latitude}&lon={longitude}&limit=1");
+
+        try
+        {
+            using var response = await httpClient.GetAsync(url, ct);
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Photon reverse request failed with {StatusCode}", (int)response.StatusCode);
+                return null;
+            }
+
+            var json = await response.Content.ReadAsStringAsync(ct);
+            return PhotonResponseMapper.Map(json, 1).FirstOrDefault();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Photon reverse request threw");
+            return null;
+        }
+    }
 }

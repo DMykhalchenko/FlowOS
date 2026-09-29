@@ -12,8 +12,10 @@
 
 A trigger + bottom sheet that lets a person refine a free-text address with an actual point on a map:
 drag a pin (or tap elsewhere on the map to move it), confirm, and the picked `GeoCoordinates` flow back
-to the caller. It does **not** touch the address text field — text and coordinates are two independent
-inputs a caller may combine however its own field needs (see `CreateVenuelessEventPage`'s own usage).
+to the caller. The component itself does **not** touch the address text field; the caller decides. Since
+#6566 `CreateVenuelessEventPage` proposes an address line for the picked point (Photon `/reverse`, server-side,
+same third-party recipient as `/geo/suggest`), filling the field only when it is empty or still holds an earlier
+suggestion/map pick — text the person typed is never overwritten. A failed lookup leaves the field unchanged.
 
 **First map-picker in the codebase.** Grepped before writing this: the only prior map-shaped surface is
 `StudioDirections.cs` (#3522/TRC-GOOGLE-MAPS-005), a plain `https://www.google.com/maps/dir/...` deep
@@ -58,6 +60,9 @@ its own state is simply unchanged.
   FlowOS dialog, #4529) after first paint (`await Task.Yield()`) so the map container has a real box to
   measure — Leaflet reads the container's size on init and renders a blank grey plate against one that
   has not painted yet.
+- **Marker icon**: Leaflet's default marker images are served from `/lib/leaflet/images/` and the path is set
+  explicitly (`L.Icon.Default.imagePath`) — auto-detection reads `leaflet.css`, which is injected just before
+  the script and may not have applied yet (#6566).
 - **Map**: Leaflet tile layer over `/geo/tile/{z}/{x}/{y}`, one draggable marker. Tapping elsewhere on the
   map also moves the pin — dragging precisely is harder than tapping on a touch device, so both paths
   exist.
