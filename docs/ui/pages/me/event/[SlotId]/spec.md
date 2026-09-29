@@ -13,11 +13,11 @@
 
 ## Purpose
 
-The «детальніше»/«записатися» destination for an event slot — a faithful implementation of page-canon §8a's event-detail эталон: hero photo-slot + info line-rows + capacity meter + contextual dock whose primary action changes by booking state. **Cross-reference:** this route is the **deep-link/direct-URL** form of the surface; the same body renders as the `EventDetail` component inside `/me/feed`'s `FlowMasterDetail` slot when a Стрічка card is tapped (`FeedPage.OpenItem`) and inside the calendar — see `../feed/spec.md` → *Item-open detail*.
+The «детальніше»/«записатися» destination for an event slot — a faithful implementation of page-canon §8a's event-detail эталон: people pair + place block + four facts (#6611; was hero photo-slot + info line-rows + capacity meter — see `components/EventDetail/spec.md`) + contextual dock whose primary action changes by booking state. **Cross-reference:** this route is the **deep-link/direct-URL** form of the surface; the same body renders as the `EventDetail` component inside `/me/feed`'s `FlowMasterDetail` slot when a Стрічка card is tapped (`FeedPage.OpenItem`) and inside the calendar — see `../feed/spec.md` → *Item-open detail*.
 
 ## Component inventory
 
-Skeleton loading blocks (`ev-skel--hero`/`ev-skel--row`) · **the hero photo band** (`ev-hero-photo`, #2095) — a fixed 16:9 `img` of `EventDetailViewModel.CoverImageUrl` (`ScheduleSlot.CoverImageUrl`, set on the create/edit slot form via the same `FlowOS.Media.MediaUploadService` upload pipeline as `Hall.PhotoUrl`); a slot with no cover image renders `ev-hero-photo--empty` — a flat placeholder tile with a centred `FlowIcon Name="image"` glyph, never a broken-image icon or a blank gap — so the band's presence is a stable landmark whether or not a photo was set · info line-rows with `FlowIcon` leads (schedule; and the **hall/зал** row — `room` icon + hall name, from `ScheduleSlot.HallId` via `GetEventDetail`, shown only when the slot has a hall, #2096) · a capacity meter (`ev-cap-track`/`ev-cap-fill`, CSP-safe bucketed-class width per the #602 workaround pattern) · a contextual dock (`ev-dock`, 2–3 keys depending on state) · two bottom-sheets (register pay-timing choice; cancel with reason).
+Skeleton loading blocks (`ev-skel--hero`/`ev-skel--row`) · **the hero photo band** (`ev-hero-photo`, #2095) *(superseded by #6611: an 88px thumbnail inside the place block, omitted when absent — `components/EventDetail/spec.md` is authoritative)* — a fixed 16:9 `img` of `EventDetailViewModel.CoverImageUrl` (`ScheduleSlot.CoverImageUrl`, set on the create/edit slot form via the same `FlowOS.Media.MediaUploadService` upload pipeline as `Hall.PhotoUrl`); a slot with no cover image renders `ev-hero-photo--empty` — a flat placeholder tile with a centred `FlowIcon Name="image"` glyph, never a broken-image icon or a blank gap — so the band's presence is a stable landmark whether or not a photo was set · info line-rows with `FlowIcon` leads (schedule; and the **hall/зал** row — `room` icon + hall name, from `ScheduleSlot.HallId` via `GetEventDetail`, shown only when the slot has a hall, #2096) · a capacity meter (`ev-cap-track`/`ev-cap-fill`, CSP-safe bucketed-class width per the #602 workaround pattern) · a contextual dock (`ev-dock`, 2–3 keys depending on state) · two bottom-sheets (register pay-timing choice; cancel with reason).
 
 ## Behaviour
 
@@ -32,7 +32,7 @@ Implements page-canon §8a's contract precisely:
 
 | State | Handling |
 |---|---|
-| initial loading | Skeleton hero-photo band + two skeleton rows, `aria-busy` on the hero block. |
+| initial loading | Skeleton people pair + place block + four facts, each reserving its loaded height, `aria-busy` (#6611; was a hero-photo band + two rows). |
 | partial failure | Plain error text + a "Спробувати знову" (Try again) retry link — reloads via `LoadAsync`. |
 | not-found | Distinct plain message ("Подію не знайдено") when the client returns a null model — no confirm/action affordance. |
 | mutation pending | `_busy` disables the relevant dock action during register/waitlist/cancel calls. |
