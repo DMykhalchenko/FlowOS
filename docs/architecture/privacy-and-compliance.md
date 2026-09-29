@@ -359,6 +359,12 @@ broader, or moves the data off-surface, and the audit ships *with* that change, 
 4. **A refusal is not a disclosure.** `GetAsync` returns `null` for a viewer without standing and
    shows nothing; no row is written on that path. The write goes only where data is actually returned.
 
+**Platform-scoped disclosures (DEC-153, #6548).** These four rules bind a *studio* contact read.
+A teacher reading a *platform* student's contact through a `TeacherStudentEdge` has no tenant on either
+side, so `ContactDisclosure` (tenant-owned) cannot record it. That read is audited on a separate
+platform-scoped record (viewer actor + student actor, never the contact value), under the same four
+rules; `ContactDisclosure` itself is unchanged. Not built yet: no such read exists today.
+
 ### Export-archive retention (#4617, deferred by the design pass on #4539 — now tracked as #4666)
 
 **What it would collect.** An assembled data-export package is a **complete personal dossier**, and
