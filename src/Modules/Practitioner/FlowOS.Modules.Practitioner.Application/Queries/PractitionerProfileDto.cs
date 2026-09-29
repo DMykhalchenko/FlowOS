@@ -21,7 +21,10 @@ public sealed record PractitionerProfileDto(
     string? DefaultGalleryRef = null,
     // #5514 — what the «Соцмережі» category pre-fills its seven rows from. Same trailing-and-defaulted
     // reason as the two fields above.
-    IReadOnlyList<SocialLinkDto>? SocialLinks = null)
+    IReadOnlyList<SocialLinkDto>? SocialLinks = null,
+    // #6311 — the teacher's own cancellation window for a venue-less booking. Trailing-and-defaulted like
+    // the fields above, so positional test fakes need no change.
+    int CancellationWindowHours = PractitionerProfile.DefaultCancellationWindowHours)
 {
     public static PractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -38,7 +41,8 @@ public sealed record PractitionerProfileDto(
         profile.CreatedAtUtc,
         profile.PracticeSince?.Year,
         profile.DefaultGalleryItem?.Key,
-        profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList());
+        profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
+        profile.CancellationWindowHours);
 }
 
 public sealed record DisciplineDto(string Name, string Category, string Element);

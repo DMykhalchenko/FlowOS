@@ -318,6 +318,9 @@ public static class DomainErrorCodes
         public const string PracticeSinceInFuture = "practitioner.practice_since_in_future";
         public const string PracticeSinceTooEarly = "practitioner.practice_since_too_early";
         public const string PracticeSinceInvalid = "practitioner.practice_since_invalid";
+
+        // #6311 — the teacher's own cancellation window for a venue-less booking.
+        public const string InvalidCancellationWindow = "practitioner.invalid_cancellation_window";
     }
 
     // #5217 — the Relationships module's SECOND section here, not its first: `Relationships` below

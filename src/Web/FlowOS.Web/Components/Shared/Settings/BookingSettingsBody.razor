@@ -1,0 +1,91 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Бронювання» category body (#6311) — the teacher's own cancellation window for bookings on the
+   venue-less classes they own. The practitioner-side counterpart of the studio's window row
+   (StudioSettingsBody, #5621): a venue-less class has no studio to hold the setting, so its owner does.
+   One instant-apply line-row, no dock, no Save button (page-canon §5a). *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Domain.Aggregates
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Practitioner
+@inject IPractitionerBookingPolicyClient Policy
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="bks-rows">
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+    }
+
+    <FlowLineField @key="_revision"
+                   Label="@Localizer["BookingSettings.CancellationWindowLabel"]"
+                   Hint="@Localizer["BookingSettings.CancellationWindowHint"]"
+                   Name="cancellation-window-hours" Type="text" inputmode="numeric"
+                   Disabled="@_loading"
+                   Value="@_hours"
+                   OnValueChange="OnHoursChangedAsync" />
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private PlatformActorId? _actorId;
+    private string _hours = PractitionerProfile.DefaultCancellationWindowHours.ToString();
+    private bool _loading = true;
+    private bool _isError;
+    private string? _message;
+    // Bumped when a refused write must make the box visibly revert to the stored value (the #5793 shape).
+    private int _revision;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null) { _loading = false; return; }
+        var auth = await AuthState;
+        var claim = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (claim is null || !Guid.TryParse(claim, out var guid))
+        {
+            _loading = false;
+            return;
+        }
+
+        _actorId = new PlatformActorId(guid);
+        _hours = (await Policy.GetCancellationWindowHoursAsync(_actorId.Value, CancellationToken.None)).ToString();
+        _loading = false;
+    }
+
+    private async Task OnHoursChangedAsync(ChangeEventArgs e)
+    {
+        var text = e.Value?.ToString() ?? string.Empty;
+        _message = null;
+
+        if (_actorId is not { } actorId) return;
+
+        if (!int.TryParse(text, out var hours))
+        {
+            Reject(Localizer["BookingSettings.CancellationWindowInvalidNumber"].Value);
+            return;
+        }
+
+        var rejection = await DomainAction.TryAsync(
+            () => Policy.SetCancellationWindowHoursAsync(actorId, hours, CancellationToken.None));
+
+        if (rejection is null)
+        {
+            _hours = hours.ToString();
+            _isError = false;
+            _message = Localizer["BookingSettings.Saved"].Value;
+        }
+        else
+        {
+            Reject(rejection.IsKnown ? rejection.Message : Localizer["BookingSettings.SaveError"].Value);
+        }
+    }
+
+    private void Reject(string message)
+    {
+        _revision++;
+        _isError = true;
+        _message = message;
+    }
+}

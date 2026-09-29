@@ -52,6 +52,12 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     // before joining, and a reputation card may omit but must not understate. Absent → null.
     public PracticeSince? PracticeSince { get; private set; }
 
+    // Owner ruling on #6311 (2026-09-26): a teacher who never set it gets 4 hours — the same default the
+    // studio's own window carries (Tenant.DefaultCancellationWindowHours).
+    public const int DefaultCancellationWindowHours = 4;
+
+    public int CancellationWindowHours { get; private set; } = DefaultCancellationWindowHours;
+
     // When the profile was created on the platform. Was the source for a DERIVED practice-time; for the
     // Discover hero that is now the owner-declared PracticeSince ABOVE (#2818). Set once at creation.
     public DateTimeOffset CreatedAtUtc { get; private set; }
@@ -236,6 +242,19 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     {
         EnsureNotDeleted();
         PracticeSince = null;
+    }
+
+    // #6311 — the deadline for cancelling a booking on a venue-less class this practitioner owns, the
+    // practitioner-side counterpart of Tenant.CancellationWindowHours (#5621): a venue-less class has no
+    // studio to hold the setting, so the teacher who owns it does. Zero is a legitimate value (cancel
+    // any time before the start); only a negative window is refused.
+    public void SetCancellationWindowHours(int hours)
+    {
+        EnsureNotDeleted();
+        if (hours < 0)
+            throw new InvalidOperationException("practitioner.invalid_cancellation_window");
+
+        CancellationWindowHours = hours;
     }
 
     public void AddDiscipline(PractitionerDiscipline discipline)
