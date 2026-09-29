@@ -1,0 +1,148 @@
+# Manage a venue-less event (`/practitioner/events/{SlotId}/edit`) — page spec
+
+Trace ID: TRC-004, TRC-005
+
+| field | value |
+|---|---|
+| **Route** | `/practitioner/events/{SlotId:guid}/edit` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/EditVenuelessEventPage.razor` |
+| **Layout** | PractitionerGateLayout (folder default, `Components/Pages/Practitioner/_Imports.razor`) |
+| **Auth** | `AuthorizationPolicies.Practitioner` |
+| **Archetype** | Form (component-canon §4a — flat line-fields + bottom action dock) |
+| **Mockup** | `./mockup.html` |
+| **Эталон** | component-canon §4a |
+| **Status** | new (#6523) |
+
+## Purpose
+
+Part 2 of #6523. `EventDetail`'s «Редагувати» key, offered to a venue-less slot's own owning
+practitioner (`EventDetail.razor`'s `_ownsVenuelessSlot`, sourced from `SlotOwner.Practitioner` —
+`InstructorActorId` is always null for a venue-less slot, so it cannot serve as the ownership signal
+there), had nowhere to navigate: `/admin/schedule/{id}/edit` (`CreateSlotPage.razor`) sets
+`State = Forbidden` whenever `_tenantId is null`, unconditionally, with no branch for "no tenant, but
+I am this slot's own owner" — the practitioner met the identical wall a stranger would. This page is
+that destination: view, edit, and cancel a venue-less event, by its own owning practitioner only.
+
+## Why a NEW page, not a widened `/admin/schedule/{id}/edit`
+
+Same reasoning `docs/ui/pages/practitioner/events/spec.md` already gives for the CREATE side, applied
+to edit: `CreateSlotPage.razor`'s edit route is tenant-scoped top to bottom (`_tenantId` resolved from
+a tenant-membership claim, `GetSlotForEditAsync`/`UpdateSlotAsync` both take a non-nullable `TenantId`,
+the «Учасники» accordion is `FlowClientPicker`-over-CRM, the availability/instructor-reassignment
+guards are tenant-scoped by shape) — none of which a venue-less slot has. Branching that ~1700-line
+form's `State`/`CanSave`/submit path on "is there a tenant" would double most of its conditionals for
+a caller needing a strict subset of its fields; a sibling page reusing the same §4a shell is the
+smaller, more legible change, exactly as ratified for `/practitioner/events/new` (#6479).
+
+## Component inventory
+
+`FlowCreatePanel` (title = the slot's own `Title` once loaded, parent link → `/practitioner/events/new`'s
+own return destination, `/practitioner/schedule`) · `EditForm` + `DataAnnotationsValidator` ·
+`OptionPicker<string>` (Дисципліна) · `FlowLineField` (Назва, Місткість, Ціна) · `FlowFieldRow`
+(Початок/Кінець two-up; Місткість/Ціна two-up) · `FlowDateTimeField` (Початок, Кінець) · `FlowTextarea`
+(Опис, optional) · the same `.flow-confirm` cancel-with-reason step `CreateSlotPage.razor`'s own
+«Скасувати подію» dock key already opens (component-canon's detail-sheet family reuses one grammar for
+a destructive confirm — this page reuses the identical markup/localizer keys rather than a second
+copy: `EditSlot.CancelEvent`/`EditSlot.CancelConfirm`/`EditSlot.CancelEventConfirmAction`, already in
+`AdminResource`).
+
+## Field set — the persisted subset of the create form's own fields
+
+| Field | Editable | Source |
+|---|---|---|
+| Дисципліна | yes | `SlotEditDto.Discipline`, same `OptionPicker` + own-profile-first fallback the create page uses |
+| Назва | yes | `SlotEditDto.Title` |
+| Початок / Кінець | yes | `SlotEditDto.StartUtc`/`EndUtc`; refused by the domain once the class has begun (`schedule.slot_already_started`, unchanged range excepted — `ScheduleSlot.UpdateTimeRange`'s own no-op rule) |
+| Місткість | yes | `SlotEditDto.Capacity` |
+| Ціна | yes | `SlotEditDto.PriceKopecks` |
+| Опис | yes | `SlotEditDto.Description` |
+
+**Адреса is NOT on this page, and this is a named domain gap, not an oversight.** `ScheduleSlot` has
+no persisted `Location` field at all — the create form's own «Адреса» text flows exactly once into the
+`ScheduleCreated` domain event's display string (`ResolveLocation`, TRC-INT-005/TRC-GOOGLE-CALENDAR-001
+external-calendar-sync payload) and is never stored on the aggregate afterward, so there is nothing for
+an edit form to read back or resubmit. A practitioner who mistypes or needs to change their event's
+address today has no in-product way to correct it post-creation. Flagged here as an open question, not
+silently worked around — closing it needs a domain change (persisting `Location` on `ScheduleSlot`),
+which is out of #6523's own scope (view/manage/booking-entry-point, not a domain field addition).
+
+**Also out of scope, matching the create page's own exclusions**: Обкладинка (cover image — same
+missing upload path the create page's own spec names), GeoCoordinates (same "no map-picker exists"
+reasoning), Учасники (no CRM/booking machinery wired for venue-less yet, `EventDetail.razor`'s own
+`#6523` dock comment states the same boundary for the view surface).
+
+## Behaviour
+
+- On param-set: resolves the actor (`FlowClaimTypes.PlatformActorId`); no actor → the claim-missing
+  case, a distinct silent `NavigationManager.NavigateTo("/")` (matches every other Practitioner-gated
+  page's convention for "not signed in as a practitioner at all").
+- Loads via `IScheduleAdminClient.GetVenuelessSlotForEditAsync(actorId, SlotId)`. **Null is NOT the
+  claim-missing case** — it is "this slot doesn't exist, or isn't yours" (the two collapse to one
+  answer server-side, `GetSlotForEditQuery`'s own null-tenant branch, matching
+  `EditPlatformContentPage.razor`'s established pattern) — and renders a distinct NotFound panel
+  (`flow-state-panel`), never a silent redirect: unlike the claim-missing case there IS something to
+  tell the person (the link they followed does not lead anywhere for them), matching page-canon §8's
+  distinct-states rule.
+- Client-side guard rejects an end time at or before start, a non-positive capacity, and a blank
+  Назва/Дисципліна, before calling the API — same "every miss reported by attempting save" rule the
+  create page states (#3650).
+- Save calls `IScheduleAdminClient.UpdateVenuelessSlotAsync(actorId, SlotId, ...)`. Ownership is
+  re-checked server-side on every save (`UpdateScheduleSlotCommand`'s own null-tenant branch), not
+  only at load — the same discipline `EditPlatformContentPage`'s mutations already hold to.
+- «Скасувати подію» dock key (Danger) opens the two-step confirm-with-reason
+  (`CreateSlotPage.razor`'s own shape, scaled to this page's simpler state) → calls
+  `IScheduleAdminClient.CancelVenuelessSlotAsync(actorId, SlotId, reasonCode)`. **No "notify" control** —
+  matches `EventDetail/spec.md`'s #3683 ruling (a notify control needs a real delivery channel to mean
+  anything; none exists for a venue-less booking's participants today, since Part 3's booking door has
+  no notification wiring either). Withheld once the class has begun (`ScheduleSlot.Cancel`'s own
+  `schedule.slot_already_started` guard) — the dock key is hidden past `StartUtc`, matching
+  `CreateSlotPage.razor`'s own `#3230` gate on the tenant-scoped page.
+- On success (save or cancel), navigates to `/practitioner/schedule`.
+- On domain refusal, the message renders inline via `DomainErrorLocalizer`, same pattern as every
+  other Scheduling mutation surface.
+
+## Entry point
+
+`EventDetail.razor`'s «Редагувати» dock key, offered to `_ownsVenuelessSlot` before the class begins
+(`EventDetail.razor`'s `RefreshDock`, null-tenant branch, #6523 Part 1). Not reachable from anywhere
+else — there is no list/index of a practitioner's own venue-less events with a per-row edit
+affordance (`/practitioner/schedule` is read-only and informational, per its own component comment);
+reaching this page always means arriving via a specific event's own detail first.
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| initial loading | the OptionPicker's own loading affordance, same as the create page — the required cluster does not render until the slot AND the discipline options both resolve |
+| not-found / not-yours | a `flow-state-panel` — «Подію не знайдено» — no edit affordance, no dock action beyond a link back to `/practitioner/schedule` |
+| validation failure | `DataAnnotationsValidator` + per-field `ValidationMessage` (Назва, Початок/Кінець) plus the create page's own custom checks (Дисципліна, end-before-start, non-positive capacity) |
+| mutation pending | dock's confirm key swaps label to "Збереження…" and disables, matching the create page's "Створення…" convention |
+| mutation failure | `DomainErrorLocalizer`-localized domain errors; unexpected errors fall back to the generic message |
+| cancel confirmation | the shared `.flow-confirm` two-step (reason required before the danger confirm enables — same gate `EventDetail/spec.md`'s own cancel step states for the tenant-scoped case) |
+| unauthenticated / non-practitioner actor | silent `NavigateTo("/")` — distinct from not-found (see Behaviour) |
+
+## Discrepancies / open questions
+
+- **Адреса cannot be edited — see the field table above.** This is the one open question this spec
+  raises rather than silently deciding: persisting `Location` on `ScheduleSlot` is a domain change,
+  out of #6523's scope.
+- No cover-image editing (matches the create page's own scope-out).
+- No participant list/roster on this page — `EventDetail`'s own dock offers nothing for it yet either
+  (Part 1 of #6523); adding one is a later Feature once the booking/attendance machinery for venue-less
+  events exists.
+
+## Traceability
+
+- Aggregate: `ScheduleSlot` (`domain:scheduling`). `UpdateDetails`/`UpdateTimeRange` unchanged in
+  shape; `UpdateDetails`'s own tenant-required guard narrowed from "refuses any venue-less edit" to
+  "refuses only a hall assignment with no tenant" (mirroring `CreateCore`'s existing guard, #6523) —
+  this is what makes an edit call on a venue-less slot possible at all. `Cancel` needed no domain
+  change; it never carried a tenant guard.
+- Application: `GetSlotForEditQuery`/`UpdateScheduleSlotCommand`/`CancelSlotCommand`, each widened to
+  a nullable `TenantId` with a `RequestingActorId`-checked null-tenant branch (#6523) — the same
+  aggregate operations the tenant-scoped `/admin/schedule/{id}/edit` page uses, not a second command
+  family, mirroring how `CreateVenuelessSlotAsync` already reuses `CreateScheduleSlotCommand`.
+- Web client: `IScheduleAdminClient.GetVenuelessSlotForEditAsync`/`UpdateVenuelessSlotAsync`/
+  `CancelVenuelessSlotAsync` — siblings to the tenant-scoped methods, matching
+  `CreateVenuelessSlotAsync`'s own precedent (a sibling method, not a widened overload — see "Why a
+  NEW page" above for the matching reasoning on the page side).

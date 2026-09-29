@@ -69,6 +69,13 @@ internal static class SitemapPolicy
             ["/s/{Slug}/buy/{PlanId:guid}"] =
                 "A conversion point for one plan. Same shape as booking: reachable to read, "
                 + "sign-in walled at purchase.",
+            // #6523 Part 3 — the venue-less counterpart of the booking route above: reachable only via a
+            // link the event's own owning practitioner shares directly, never an address a stranger
+            // arrives at by browsing. Same shape exactly — ephemeral (the slot passes), sign-in walled
+            // at the point of confirming.
+            ["/events/{SlotId:guid}/book"] =
+                "A conversion point for one venue-less slot. The address is ephemeral (the slot "
+                + "passes), and confirming needs an account.",
         };
 
     /// <summary>

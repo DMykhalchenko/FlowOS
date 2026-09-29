@@ -34,7 +34,12 @@ public sealed record EventDetailViewModel(
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     string StudioName,
-    Guid TenantId,
+    // #6523 — nullable: a venue-less slot (DEC-107/109) has none. GetAsync stays a read either way;
+    // every tenant-scoped field on this record (StudioSlug, IsBookingOpen, CancellationWindow, ...)
+    // degrades to "not applicable" rather than the whole read throwing (see GetAsync's null-tenant
+    // branch). The booking/payment/membership/attendance METHODS on this client still require a real
+    // tenant (RequireTenantId, #4952) — that is unchanged and correctly out of this issue's scope.
+    Guid? TenantId,
     string InstructorDisplayName,
     Guid? InstructorActorId,
     int Capacity,
@@ -66,7 +71,13 @@ public sealed record EventDetailViewModel(
     // #5621 — the studio's own cancellation-window setting, resolved once here (GetAsync already loads
     // the tenant) so the dock gate and the body's own notice read the same value CancelAsync passes to
     // CancelBookingCommand, never a literal.
-    TimeSpan CancellationWindow = default)
+    TimeSpan CancellationWindow = default,
+    // #6523 — the PlatformActorId of a venue-less slot's owning practitioner (EventDetailDto.Owner,
+    // DEC-094 rule 1), set only when TenantId is null and Owner.Kind == Practitioner. This is the
+    // ownership signal EventDetail.razor uses for "the viewer owns this" on a venue-less slot —
+    // InstructorActorId cannot serve that role there (always null: no StudioInstructor row can exist
+    // with no tenant, #2719). Always null on a tenant-scoped slot; ownership there stays _canEdit.
+    Guid? OwnerActorId = null)
 {
     public int Remaining => Math.Max(0, Capacity - Booked);
     public bool IsFull => Capacity > 0 && Booked >= Capacity;
@@ -240,6 +251,60 @@ public sealed class EventDetailClient : IEventDetailClient
             .ConfigureAwait(false);
         if (detail is null)
             return null;
+
+        // #6523 — a venue-less slot (DEC-107/109) has no tenant, so nothing below this branch
+        // (booked count via a tenant-scoped repository, the tenant's own name/slug/booking-open
+        // gate/cancellation window) resolves against anything. This is still a pure READ, unlike the
+        // booking/payment/membership/attendance methods below RequireTenantId correctly still guards
+        // (out of this issue's scope, #4952) — the owning practitioner is entitled to see their own
+        // event, so this degrades every tenant-scoped field to "not applicable" instead of throwing.
+        if (detail.TenantId is null)
+        {
+            string? venuelessInstructorProfileSlug = null;
+            if (detail.InstructorActorId is { } venuelessInstructorActorId)
+            {
+                var venuelessProfile = await sp.GetRequiredService<IPractitionerProfileRepository>()
+                    .FindByActorAsync(new PlatformActorId(venuelessInstructorActorId), cancellationToken)
+                    .ConfigureAwait(false);
+                if (venuelessProfile is { Status: PractitionerStatus.Active })
+                    venuelessInstructorProfileSlug = venuelessProfile.Slug.Value;
+            }
+
+            // Cross-tenant BY DESIGN (IBookingRepository.CountConfirmedForSlotsAsync's own doc comment):
+            // a SlotId is globally unique, so a venue-less slot's confirmed count is reachable with no
+            // TenantId to key on — the same read the feed's booked-count enrichment already uses.
+            var venuelessBooked = await sp.GetRequiredService<IBookingRepository>()
+                .CountConfirmedForSlotsAsync([new SlotId(slotId)], cancellationToken)
+                .ConfigureAwait(false);
+
+            return new EventDetailViewModel(
+                SlotId: detail.SlotId,
+                Title: detail.Title,
+                StartUtc: detail.StartUtc,
+                EndUtc: detail.EndUtc,
+                StudioName: string.Empty,
+                TenantId: null,
+                InstructorDisplayName: detail.InstructorDisplayName,
+                InstructorActorId: detail.InstructorActorId,
+                Capacity: detail.Capacity,
+                Booked: venuelessBooked.GetValueOrDefault(new SlotId(slotId)),
+                Status: detail.Status,
+                HallName: detail.HallName,
+                PriceKopecks: detail.PriceKopecks,
+                Description: detail.Description,
+                CoverImageUrl: detail.CoverImageUrl,
+                HallPhotoUrl: detail.HallPhotoUrl,
+                IsBookingOpen: false,
+                BookingOpensAtUtc: null,
+                StudioSlug: null,
+                InstructorProfileSlug: venuelessInstructorProfileSlug,
+                CancellationWindow: default,
+                // DEC-094 rule 1 — WHO owns the event; a Practitioner-kind owner is the only kind a
+                // null-tenant slot can carry (DEC-109). This is the signal EventDetail.razor uses to
+                // recognise "the viewer owns this" with no InstructorActorId to key on (a venue-less
+                // slot has no StudioInstructor row to assign one from, #2719).
+                OwnerActorId: detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : null);
+        }
 
         var tenantId = RequireTenantId(detail);
         var booked = await sp.GetRequiredService<IBookingRepository>()

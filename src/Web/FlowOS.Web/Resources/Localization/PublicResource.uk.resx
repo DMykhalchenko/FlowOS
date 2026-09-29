@@ -4597,4 +4597,37 @@
   <data name="Detail.WalkInPay.Error.OrderPending" xml:space="preserve">
     <value>Запис збережено, але рахунок за заняття ще не готовий — оплату зараз прийняти не вийде.</value>
   </data>
+  <data name="VenuelessBooking.PageTitle" xml:space="preserve">
+    <value>Записатися на подію</value>
+  </data>
+  <data name="VenuelessBooking.NotFound" xml:space="preserve">
+    <value>Подію не знайдено.</value>
+  </data>
+  <data name="VenuelessBooking.AlreadyStarted" xml:space="preserve">
+    <value>Ця подія вже почалася.</value>
+  </data>
+  <data name="VenuelessBooking.SignInRequired" xml:space="preserve">
+    <value>Увійдіть у свій акаунт FlowOS, щоб записатися на подію.</value>
+  </data>
+  <data name="VenuelessBooking.SignInAction" xml:space="preserve">
+    <value>Увійти</value>
+  </data>
+  <data name="VenuelessBooking.Confirm" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
+  <data name="VenuelessBooking.Booking" xml:space="preserve">
+    <value>Записуємо…</value>
+  </data>
+  <data name="VenuelessBooking.Success" xml:space="preserve">
+    <value>Ви записані</value>
+  </data>
+  <data name="VenuelessBooking.Free" xml:space="preserve">
+    <value>Безкоштовно</value>
+  </data>
+  <data name="VenuelessBooking.Full" xml:space="preserve">
+    <value>Немає вільних місць</value>
+  </data>
+  <data name="VenuelessBooking.Remaining" xml:space="preserve">
+    <value>Вільно {0}</value>
+  </data>
 </root>

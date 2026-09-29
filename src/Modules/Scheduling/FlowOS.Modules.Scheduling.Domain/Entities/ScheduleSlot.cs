@@ -407,10 +407,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     {
         EnsureNotCancelled();
 
-        // DEC-109 — UpdateDetails' `hallId` parameter stayed positional-required (this method has no
-        // venue-less caller yet), so a venue-less slot reaching here would silently gain a hall with no
-        // tenant to own it. Refuse rather than let CreateCore's own invariant go unchecked on the edit path.
-        if (!TenantId.HasValue)
+        // DEC-109 — a venue-less slot reaching here must not silently gain a hall with no tenant to own
+        // it. #6523 narrows this to match CreateCore's own guard (`hallId.HasValue && !tenantId.HasValue`)
+        // rather than refusing every edit of a tenant-less slot outright: the earlier, blanket
+        // `!TenantId.HasValue` refusal predated any venue-less caller of this method and blocked editing
+        // a venue-less slot's own title/capacity/price/description too, not only a hall assignment.
+        if (hallId.HasValue && !TenantId.HasValue)
             throw new InvalidOperationException("schedule.hall_requires_tenant");
 
         if (string.IsNullOrWhiteSpace(title))

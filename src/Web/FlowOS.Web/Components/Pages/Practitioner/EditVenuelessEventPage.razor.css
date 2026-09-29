@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #6523 Part 3 — the booking-link row, same key/value + copy-button shape
+   PublicCalendarFeedSettingsBody.razor.css's own .pcf-row/.pcf-copy already establish for a
+   read-only, copyable value. Its own prefix per component-canon §6b's scoped-CSS rule (#5176) — a
+   borrowed class name inherits none of the rules it was written for once Blazor scopes the sibling's
+   stylesheet to only that component. */
+.evl-link-row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 11px 0 20px;
+    min-height: 44px;
+}
+
+.evl-link-label {
+    flex: 0 0 auto;
+    min-width: 92px;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.evl-link-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--num), monospace;
+    font-size: 12.5px;
+    color: var(--sumi-2);
+    background: var(--paper-2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+}
+
+.evl-link-copy {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    color: var(--sumi-3);
+    cursor: pointer;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+@media (hover: hover) {
+    .evl-link-copy:hover {
+        background: var(--paper-2);
+        color: var(--sumi);
+    }
+}
+
+.evl-link-copy:active {
+    background: var(--paper-2);
+    color: var(--sumi);
+}
+
+.evl-link-copy:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}

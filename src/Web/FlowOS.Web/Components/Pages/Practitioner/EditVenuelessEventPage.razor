@@ -1,0 +1,359 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/events/{SlotId:guid}/edit"
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IScheduleAdminClient ScheduleClient
+@inject IPractitionerClient PractitionerClient
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<EditVenuelessEventPage> Logger
+@inject IJSRuntime JS
+
+<PageTitle>@Localizer["EditVenuelessEvent.PageTitle"] — FlowOS</PageTitle>
+
+@* #6523 Part 2 — the manage destination EventDetail.razor's «Редагувати» key navigates a venue-less
+   slot's owning practitioner to (RefreshDock's null-tenant branch). Sibling to
+   /practitioner/events/new (#6479), for the same reason that page is a sibling of
+   /admin/schedule/new rather than a widened one — see docs/ui/pages/practitioner/events/[SlotId]/edit/
+   spec.md → "Why a NEW page". Адреса is deliberately absent: ScheduleSlot has no persisted Location
+   field to read back (see that spec's Discrepancies section) — this is a named domain gap, not an
+   omission. *@
+@if (_notFound)
+{
+    <div class="flow-state-panel">@Localizer["EditVenuelessEvent.NotFound"]</div>
+}
+else if (_model is not null)
+{
+    <FlowCreatePanel Title="@(string.IsNullOrWhiteSpace(_model.Title) ? Localizer["EditVenuelessEvent.PageTitle"].Value : _model.Title)"
+                     Subtitle="@Localizer["EditVenuelessEvent.Subtitle"]"
+                     ParentLabel="@Shared["Nav.Schedule"]"
+                     ParentHref="/practitioner/schedule"
+                     OnSave="SaveAsync"
+                     SaveLabel="@(_isLoading ? Localizer["EditVenuelessEvent.Saving"].Value : Localizer["EditVenuelessEvent.Save"].Value)"
+                     CanSave="@(!_isLoading)"
+                     OnDelete="OpenCancelConfirm"
+                     DeleteLabel="@Localizer["EditSlot.CancelEvent"].Value">
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        @* #6523 Part 3 — the durable, always-reachable place to find this event's booking link: the
+           practitioner returns here long after creation, whereas the create page's own success step is
+           seen once. Reuses share.js's shareOrCopy, the same primitive PublicCalendarFeedSettingsBody's
+           subscribe-URL row already loads (native share where offered, clipboard copy otherwise). *@
+        <div class="evl-link-row">
+            <span class="evl-link-label">@Localizer["EditVenuelessEvent.BookingLink"]</span>
+            <code class="evl-link-value">@BookingUrl</code>
+            <button type="button" class="evl-link-copy" title="@Localizer["EditVenuelessEvent.CopyLink"]" aria-label="@Localizer["EditVenuelessEvent.CopyLink"]" @onclick="CopyBookingLinkAsync">⧉</button>
+        </div>
+
+        @* The same two-step confirm-with-reason shape CreateSlotPage.razor's own «Скасувати подію»
+           dock key already opens, scaled to this page's simpler state (no notify control — see the
+           spec's Behaviour section for why). *@
+        @if (_cancelConfirmOpen)
+        {
+            <div class="flow-confirm" role="alertdialog" aria-label="@Localizer["EditSlot.CancelEvent"]">
+                <p class="flow-confirm-text">@Localizer["EditVenuelessEvent.CancelConfirm"]</p>
+                <div class="flow-confirm-actions">
+                    <button type="button" class="flow-btn-link" @onclick="CloseCancelConfirm">@Shared["Common.Cancel"]</button>
+                    <button type="button" class="flow-btn-link flow-btn-danger" disabled="@_isLoading" @onclick="ConfirmCancelAsync">@Localizer["EditSlot.CancelEventConfirmAction"]</button>
+                </div>
+            </div>
+        }
+
+        <section aria-label="@Localizer["EditVenuelessEvent.FormAria"]">
+            <OptionPicker TValue="string"
+                          Label="@Localizer["CreateVenuelessEvent.Discipline"]"
+                          Name="event-discipline"
+                          Options="_disciplineOptions"
+                          Placeholder="@Localizer["CreateVenuelessEvent.DisciplinePlaceholder"]"
+                          Required="true"
+                          @bind-Value="_selectedDiscipline" />
+
+            <EditForm EditContext="_editContext" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+
+                <FlowLineField Label="@Localizer["CreateVenuelessEvent.Title"]"
+                               Name="event-title"
+                               @bind-Value="_formModel.Title" />
+
+                <FlowFieldRow>
+                    <FlowDateTimeField Name="event-start"
+                                        Label="@Localizer["CreateVenuelessEvent.Start"]"
+                                        Min="@MinStart"
+                                        @bind-Value="_formModel.Start"
+                                        @bind-Value:after="OnStartChanged" />
+                    <FlowDateTimeField Name="event-end"
+                                        Label="@Localizer["CreateVenuelessEvent.End"]"
+                                        @bind-Value="_formModel.End" />
+                </FlowFieldRow>
+
+                <FlowFieldRow>
+                    <FlowLineField Label="@Localizer["CreateVenuelessEvent.Capacity"]"
+                                   Name="event-capacity"
+                                   Type="number"
+                                   @bind-Value="_capacity" />
+                    <FlowLineField Label="@Localizer["CreateVenuelessEvent.Price"]"
+                                   Name="event-price"
+                                   Type="number"
+                                   @bind-Value="_price" />
+                </FlowFieldRow>
+
+                <FlowTextarea Label="@Localizer["CreateVenuelessEvent.Description"]"
+                              Name="event-description"
+                              Rows="2"
+                              @bind-Value="_description" />
+            </EditForm>
+        </section>
+    </FlowCreatePanel>
+}
+
+@code {
+    [Parameter]
+    public Guid SlotId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private SlotEditDto? _model;
+    private bool _notFound;
+    private PlatformActorId? _actorId;
+
+    private readonly EditVenuelessEventModel _formModel = new();
+    private EditContext _editContext = null!;
+
+    private IReadOnlyList<PickerOption<string>> _disciplineOptions = [];
+    private string? _selectedDiscipline;
+    private string _capacity = "10";
+    private string? _price;
+    private string? _description;
+
+    private bool _isLoading;
+    private bool _isSuccess;
+    private string? _message;
+    private bool _cancelConfirmOpen;
+
+    private string MessageClass => _isSuccess ? "flow-msg-success" : "flow-msg-error";
+
+    private string MinStart => StudioTime.Today.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
+    // #6523 Part 3 — the slug-less booking door (VenuelessBookingPage.razor); no BaseUri prefix needed,
+    // the same relative-then-share.js-resolves-absolute shape PublicCalendarFeedSettingsBody's own
+    // subscribe-URL uses, since shareOrCopy just hands the string to navigator.share/clipboard as-is.
+    private string BookingUrl => Navigation.ToAbsoluteUri($"/events/{SlotId}/book").ToString();
+
+    private async Task CopyBookingLinkAsync()
+    {
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        await using (module.ConfigureAwait(false))
+        {
+            var result = await module.InvokeAsync<string>("shareOrCopy", BookingUrl, _model?.Title ?? string.Empty);
+            if (result is "copied" or "shared")
+                _message = Localizer["EditVenuelessEvent.LinkCopied"];
+        }
+    }
+
+    protected override void OnInitialized() => _editContext = new EditContext(_formModel);
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+        _actorId = actorId;
+
+        // #5871's own fallback shape (see CreateVenuelessEventPage's identical comment): exactly one
+        // declared discipline pre-selects it, zero or several fall back to the full taxonomy.
+        var taxonomy = PractitionerClient.GetDisciplineTaxonomy();
+        var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+        _disciplineOptions = profile is { Disciplines.Count: > 0 }
+            ? profile.Disciplines.Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d.Name, taxonomy), d.Element)).ToList()
+            : taxonomy.Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d), d.Element)).ToList();
+
+        // #6523 — null collapses "doesn't exist" and "isn't yours" into one answer, server-side
+        // (GetSlotForEditQuery's own null-tenant branch) — never a distinct "forbidden" this page
+        // could use to enumerate other people's slots.
+        var dto = await ScheduleClient.GetVenuelessSlotForEditAsync(actorId.Value, SlotId, CancellationToken.None);
+        if (dto is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        _model = dto;
+        _formModel.Title = dto.Title;
+        _formModel.Start = StudioTime.ToDisplay(dto.StartUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _formModel.End = StudioTime.ToDisplay(dto.EndUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _capacity = dto.Capacity.ToString(CultureInfo.InvariantCulture);
+        _price = dto.PriceKopecks is { } kopecks ? Money.FromKopecks(kopecks).Uah.ToString(CultureInfo.InvariantCulture) : null;
+        _description = dto.Description;
+        _selectedDiscipline = dto.Discipline;
+    }
+
+    private void OnStartChanged()
+    {
+        if (TryParseWallClock(_formModel.Start, out var start) && TryParseWallClock(_formModel.End, out var end) && end <= start)
+            _formModel.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
+    private bool TryParseWallClock(string? text, out DateTimeOffset value) => StudioTime.TryParseWallClock(text, out value);
+
+    private void OpenCancelConfirm()
+    {
+        _cancelConfirmOpen = true;
+        _message = null;
+    }
+
+    private void CloseCancelConfirm() => _cancelConfirmOpen = false;
+
+    private async Task ConfirmCancelAsync()
+    {
+        if (_actorId is null) return;
+
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            await ScheduleClient.CancelVenuelessSlotAsync(_actorId.Value, SlotId, "practitioner.cancelled", CancellationToken.None);
+            Navigation.NavigateTo("/practitioner/schedule");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _cancelConfirmOpen = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unexpected error cancelling venue-less slot {SlotId}", SlotId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+            _cancelConfirmOpen = false;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!TryParseWallClock(_formModel.Start, out var start))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.InvalidStartDate"];
+            return;
+        }
+        if (!TryParseWallClock(_formModel.End, out var end) || end <= start)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.InvalidEndDate"];
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_formModel.Title))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.TitleRequired"];
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_selectedDiscipline))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.DisciplineRequired"];
+            return;
+        }
+        if (!int.TryParse(_capacity, NumberStyles.Integer, CultureInfo.InvariantCulture, out var capacity) || capacity <= 0)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.InvalidCapacity"];
+            return;
+        }
+
+        long? priceKopecks = null;
+        if (!string.IsNullOrWhiteSpace(_price))
+        {
+            if (!decimal.TryParse(_price, NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah < 0)
+            {
+                _isSuccess = false;
+                _message = Localizer["CreateVenuelessEvent.InvalidPrice"];
+                return;
+            }
+            priceKopecks = Money.FromUah(priceUah).Kopecks;
+        }
+
+        if (_actorId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            await ScheduleClient.UpdateVenuelessSlotAsync(
+                _actorId.Value,
+                SlotId,
+                _formModel.Title.Trim(),
+                start,
+                end,
+                capacity,
+                _selectedDiscipline.Trim(),
+                priceKopecks,
+                string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
+                CancellationToken.None);
+
+            Navigation.NavigateTo("/practitioner/schedule");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unexpected error updating venue-less slot {SlotId}", SlotId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private sealed class EditVenuelessEventModel
+    {
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleRequired))]
+        [MaxLength(120, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleMaxLength))]
+        public string? Title { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.StartTimeRequired))]
+        public string? Start { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.EndTimeRequired))]
+        public string? End { get; set; }
+    }
+}

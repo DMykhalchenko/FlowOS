@@ -537,6 +537,59 @@ public sealed class EventDetailClientTests
         Assert.Null(detail.BookingOpensAtUtc);
     }
 
+    // #6523 — GetAsync used to throw booking.venue_less_slot_not_yet_bookable for ANY null-tenant slot,
+    // even on this pure read, so the owning practitioner's own event dead-ended into a generic error.
+    // A venue-less slot is now a valid read: TenantId comes back null, every tenant-scoped field
+    // degrades ("not applicable" — no studio, booking closed, no cancellation window), and OwnerActorId
+    // carries the SlotOwner.Practitioner id EventDetail.razor needs since InstructorActorId is always
+    // null for a venue-less slot (no StudioInstructor row can exist with no tenant, #2719).
+    [Fact]
+    public async Task GetAsync_VenuelessSlot_ReturnsViewModel_NotThrow()
+    {
+        var ownerActorId = new PlatformActorId(Guid.NewGuid());
+        var slotId = ScheduleSlotId.New();
+        var slot = SeedVenuelessSlot(ownerActorId, slotId);
+        var slots = new FakeScheduleSlotRepository(slot);
+        var bookings = new FakeBookingRepository { ConfirmedCountForSlot = 3 };
+
+        // ThrowingTenantRepository (the default) proves GetAsync never reaches it for a venue-less slot.
+        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository());
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Null(detail!.TenantId);
+        Assert.Equal(string.Empty, detail.StudioName);
+        Assert.Null(detail.StudioSlug);
+        Assert.False(detail.IsBookingOpen);
+        Assert.Null(detail.BookingOpensAtUtc);
+        Assert.Equal(default, detail.CancellationWindow);
+        Assert.Equal(ownerActorId.Value, detail.OwnerActorId);
+        // Cross-tenant BY DESIGN (IBookingRepository.CountConfirmedForSlotsAsync) — the capacity meter
+        // reads the real confirmed count even with no tenant to key a per-tenant count on.
+        Assert.Equal(3, detail.Booked);
+    }
+
+    [Fact]
+    public async Task GetAsync_VenuelessSlot_OwnerActorIdNull_WhenViewerIsNotTheOwningPractitioner()
+    {
+        // A defensive fixture only — SlotOwner.Practitioner is the only owner kind DEC-109 allows for a
+        // null-tenant slot, so this asserts OwnerActorId tracks the SEEDED owner, not a stand-in default.
+        var ownerActorId = new PlatformActorId(Guid.NewGuid());
+        var otherActorId = new PlatformActorId(Guid.NewGuid());
+        var slotId = ScheduleSlotId.New();
+        var slot = SeedVenuelessSlot(ownerActorId, slotId);
+        var slots = new FakeScheduleSlotRepository(slot);
+
+        var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository());
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.NotEqual(otherActorId.Value, detail!.OwnerActorId);
+        Assert.Equal(ownerActorId.Value, detail.OwnerActorId);
+    }
+
     // #4801 — the studio link (`/s/{Slug}`) is offered only for an Active tenant with a slug, the same
     // gate `/s/{Slug}` itself would apply.
     [Fact]
@@ -772,6 +825,18 @@ public sealed class EventDetailClientTests
     private static void SetId(ScheduleSlot slot, ScheduleSlotId id)
     {
         typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, id);
+    }
+
+    // #6523 — a venue-less slot (DEC-107/109): no tenant, no hall, SlotOwner.Practitioner(actorId) —
+    // the only owner kind a null-tenant slot may carry.
+    private static ScheduleSlot SeedVenuelessSlot(PlatformActorId ownerActorId, ScheduleSlotId slotId, int capacity = 10, long? priceKopecks = null)
+    {
+        var slot = ScheduleSlot.Create(
+            tenantId: null, "Особисте заняття", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa", hallId: null,
+            priceKopecks: priceKopecks, ownedBy: SlotOwner.Practitioner(ownerActorId));
+        slot.OpenBooking();
+        SetId(slot, slotId);
+        return slot;
     }
 
     // #3139 — EventDetailClient now resolves its handlers/repositories per-operation from an

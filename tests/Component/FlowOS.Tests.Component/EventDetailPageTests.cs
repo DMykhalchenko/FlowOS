@@ -297,6 +297,59 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Edit");
     }
 
+    // #6523 — a venue-less slot (TenantId null) used to dead-end into the generic error state for EVERY
+    // viewer, because GetAsync itself threw before this fix. Its own owning practitioner (SlotOwner.
+    // Practitioner, carried here as OwnerActorId — InstructorActorId is always null for a venue-less slot,
+    // #2719) gets a coherent view: no error, «Редагувати» on the dock, no hero studio/follow block (there
+    // is no studio), and none of the tenant-scoped keys nothing is wired to honour yet.
+    [Fact]
+    public void OwningPractitioner_OfVenuelessSlot_SeesEditKey_NoErrorNoStudioBlock_NoOtherKeys()
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Особисте заняття", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain("Detail.LoadError", cut.Markup);
+        Assert.Empty(cut.FindAll(".ev-hero-ctx"));
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Edit");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Book" or "Join waitlist" or "Cancel" or "Reschedule" or "Conduct");
+    }
+
+    // The same slot, viewed by someone who is NOT its owning practitioner: a coherent read (never the
+    // error state), but no «Редагувати» and no booking key either — none of that is wired for venue-less
+    // yet (Part 3 of #6523 books through its own door, not this dock).
+    [Fact]
+    public void NonOwner_OfVenuelessSlot_SeesNoErrorAndNoActionKeys()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Особисте заняття", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: Guid.NewGuid()));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain("Detail.LoadError", cut.Markup);
+        Assert.Empty(cut.FindAll(".ev-hero-ctx"));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Edit");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Book" or "Join waitlist" or "Cancel" or "Reschedule" or "Conduct");
+    }
+
     // ── #6125 — the pre-class «Додати учасника» key. Same ownership + not-yet-begun gates as «Редагувати»
     // directly above, so the two tests mirror HostOfThisTenant_SeesEditKeyOnDock_AndNoHeroFollow /
     // HostOfThisTenant_OnBegunClass_SeesNeitherEditKeyNorStudioFollow.
@@ -2222,10 +2275,18 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(PayFlow);
         public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken ct)
             => Task.FromResult(RegisterOutcome.Waitlisted);
-        public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
-            => Task.FromResult(Registered && BookingIdAfterRegister is { } booked ? booked : _myBooking);
+        // #6523 — mirrors the real EventDetailClient's own RequireTenantId guard: both methods genuinely
+        // need a tenant (#4952's own scope note) and throw on a venue-less slot. Without this, a fake
+        // that answered benignly regardless of TenantId could never catch LoadAsync calling either
+        // unconditionally again — which is exactly the regression this issue's own fix found live.
+        public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
+            _model?.TenantId is null
+                ? throw new InvalidOperationException("booking.venue_less_slot_not_yet_bookable")
+                : Task.FromResult(Registered && BookingIdAfterRegister is { } booked ? booked : _myBooking);
         public Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
-            Task.FromResult(new FlowOS.Web.Booking.TrialEligibility(_trialEligible, false, _trialEligible && _trialIsDiscounted, _trialEligible && _trialIsDiscounted ? TrialDiscountedPriceKopecks : null));
+            _model?.TenantId is null
+                ? throw new InvalidOperationException("booking.venue_less_slot_not_yet_bookable")
+                : Task.FromResult(new FlowOS.Web.Booking.TrialEligibility(_trialEligible, false, _trialEligible && _trialIsDiscounted, _trialEligible && _trialIsDiscounted ? TrialDiscountedPriceKopecks : null));
         public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) =>
             Task.FromResult((_myBookingIsTrial, _myBookingIsTrial && _trialIsDiscounted));
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)

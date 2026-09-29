@@ -1018,6 +1018,42 @@ public sealed class ScheduleSlotTests
         Assert.Null(slot.HallId);
     }
 
+    // #6523 — UpdateDetails used to refuse EVERY edit of a venue-less slot outright (`!TenantId.HasValue`),
+    // not only a hall assignment: the owning practitioner could create the slot but never fix a typo in
+    // its title. Narrowed to match Create's own guard shape (hallId.HasValue && !tenantId.HasValue) —
+    // this test is the one Create_VenueLess_Succeeds's own comment promises for the edit side.
+    [Fact]
+    public void UpdateDetails_VenueLess_WithNoHall_Succeeds()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(
+            null, "Street Yoga", ValidRange(), 10, "Hatha", null,
+            ownedBy: SlotOwner.Practitioner(actorId));
+
+        slot.UpdateDetails("Street Yoga — Winter", "Hatha", hallId: null, capacity: 12, priceKopecks: 20000, hallCapacity: null);
+
+        Assert.Equal("Street Yoga — Winter", slot.Title);
+        Assert.Equal(12, slot.Capacity);
+        Assert.Equal(20000, slot.PriceKopecks);
+        Assert.Null(slot.HallId);
+    }
+
+    // A hall is still always a tenant's own row — the narrowed guard drops the blanket refusal, not the
+    // invariant it was protecting. Editing a venue-less slot to NAME a hall stays refused.
+    [Fact]
+    public void UpdateDetails_VenueLess_WithHall_ThrowsHallRequiresTenant()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(
+            null, "Street Yoga", ValidRange(), 10, "Hatha", null,
+            ownedBy: SlotOwner.Practitioner(actorId));
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            slot.UpdateDetails("Street Yoga", "Hatha", hallId: HallId.New(), capacity: 10, priceKopecks: null, hallCapacity: null));
+
+        Assert.Equal("schedule.hall_requires_tenant", ex.Message);
+    }
+
     // No tenant, no default owner: a caller who says nothing about ownership is refused rather than
     // silently defaulting to a studio that does not exist.
     [Fact]

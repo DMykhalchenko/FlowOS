@@ -1,0 +1,133 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+    .vlb-wrap {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    }
+
+    .vlb-card {
+        max-width: 420px;
+        width: 100%;
+        background: var(--paper-1, #faf6ec);
+        border-radius: 20px;
+        padding: 32px 28px;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, .08);
+    }
+
+    .vlb-title {
+        font-family: var(--serif, 'Zen Old Mincho', serif);
+        font-size: var(--text-xl, 20px);
+        margin: 0 0 4px;
+    }
+
+    .vlb-teacher {
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+        margin: 0 0 20px;
+    }
+
+    .vlb-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        color: var(--sumi-2, #4a4335);
+        margin-bottom: 10px;
+    }
+
+    .vlb-cap-track {
+        height: 4px;
+        background: var(--line-1, #e6ddc8);
+        border-radius: 2px;
+        margin: 16px 0 6px;
+        overflow: hidden;
+    }
+
+    .vlb-cap-fill {
+        height: 100%;
+        width: 100%;
+        background: var(--take, #6b8f3f);
+    }
+
+    .vlb-cap-label {
+        font-size: 12px;
+        color: var(--sumi-3, #897e6c);
+        margin: 0 0 24px;
+    }
+
+    /* Lit primary key — content-sized + centered (not full-width), tone + line, no solid fill
+       (component-canon §4 / control-language) — same shape BookingPage.razor.css's own
+       .bk-confirm-btn already establishes for a public page's single confirm action. */
+    .vlb-btn {
+        display: block;
+        margin: 0 auto;
+        min-width: 200px;
+        min-height: 48px;
+        padding: 13px 32px;
+        border-radius: 100px;
+        border: 1.5px solid var(--take, #5e7a3f);
+        background: transparent;
+        color: var(--take-ink, #4b6132);
+        font: 15px var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-weight: 700;
+        cursor: pointer;
+        text-align: center;
+        transition: background 150ms, box-shadow 150ms;
+    }
+
+    @media (hover: hover) {
+        .vlb-btn:hover:not(:disabled) {
+            background: var(--take-lo, rgba(94, 122, 63, .10));
+            box-shadow: 0 0 12px var(--take-glow, rgba(94, 122, 63, .22));
+        }
+    }
+
+    .vlb-btn:disabled {
+        opacity: .5;
+        cursor: default;
+    }
+
+    .vlb-panel {
+        text-align: center;
+        padding: 12px 0;
+        color: var(--sumi-3, #897e6c);
+        font-size: 14px;
+    }
+
+    .vlb-success {
+        text-align: center;
+    }
+
+    .vlb-check {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--take-lo, #e8f0dd);
+        color: var(--take-ink, #4b6132);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 16px;
+    }
+
+    .vlb-sub {
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+        margin: 0;
+    }
+
+    .vlb-signin {
+        display: inline-block;
+        margin-top: 4px;
+        color: var(--take-ink, #4b6132);
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .vlb-skel {
+        height: 220px;
+        border-radius: 14px;
+        background: var(--paper-2, #f3ecdd);
+    }

@@ -7123,4 +7123,34 @@
   <data name="CreateVenuelessEvent.InvalidPrice" xml:space="preserve">
     <value>Ціна має бути невід'ємною сумою в гривнях.</value>
   </data>
+  <data name="EditVenuelessEvent.PageTitle" xml:space="preserve">
+    <value>Редагувати подію</value>
+  </data>
+  <data name="EditVenuelessEvent.Subtitle" xml:space="preserve">
+    <value>Без студії — ви єдиний власник цієї події</value>
+  </data>
+  <data name="EditVenuelessEvent.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="EditVenuelessEvent.Saving" xml:space="preserve">
+    <value>Збереження…</value>
+  </data>
+  <data name="EditVenuelessEvent.FormAria" xml:space="preserve">
+    <value>Редагування події без студії</value>
+  </data>
+  <data name="EditVenuelessEvent.NotFound" xml:space="preserve">
+    <value>Подію не знайдено.</value>
+  </data>
+  <data name="EditVenuelessEvent.CancelConfirm" xml:space="preserve">
+    <value>Скасувати цю подію? Ті, хто на неї записався, більше не зможуть відвідати — це не можна скасувати.</value>
+  </data>
+  <data name="EditVenuelessEvent.BookingLink" xml:space="preserve">
+    <value>Посилання для запису</value>
+  </data>
+  <data name="EditVenuelessEvent.CopyLink" xml:space="preserve">
+    <value>Копіювати посилання</value>
+  </data>
+  <data name="EditVenuelessEvent.LinkCopied" xml:space="preserve">
+    <value>Посилання скопійовано.</value>
+  </data>
 </root>

@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
-// Tenant-scoped load of one slot's editable fields (#2173) for the admin edit form. Returns null when
-// the slot does not exist in the tenant — the edit page then shows a not-found state.
-public sealed record GetSlotForEditQuery(TenantId TenantId, ScheduleSlotId SlotId);
+// Load of one slot's editable fields (#2173) for the admin edit form. Returns null when the slot does
+// not exist — the edit page then shows a not-found state.
+//
+// #6523 — TenantId is nullable so this same query serves a venue-less slot's own edit page too, the
+// same shape DEC-109 already gave CreateScheduleSlotCommand: one aggregate operation, not a second
+// query for the tenant-less case. RequestingActorId is consulted ONLY on that path — a tenant-scoped
+// caller is already authorized by tenant-claim membership upstream (unchanged from before this issue)
+// and never needs to supply it.
+public sealed record GetSlotForEditQuery(TenantId? TenantId, ScheduleSlotId SlotId, PlatformActorId? RequestingActorId = null);
 
 public sealed class GetSlotForEditHandler
 {
@@ -16,7 +23,23 @@ public sealed class GetSlotForEditHandler
 
     public async Task<SlotEditDto?> HandleAsync(GetSlotForEditQuery query, CancellationToken cancellationToken)
     {
-        var slot = await _slots.FindAsync(query.SlotId, query.TenantId, cancellationToken).ConfigureAwait(false);
-        return slot is null ? null : SlotEditDto.From(slot);
+        if (query.TenantId is { } tenantId)
+        {
+            var tenantScopedSlot = await _slots.FindAsync(query.SlotId, tenantId, cancellationToken).ConfigureAwait(false);
+            return tenantScopedSlot is null ? null : SlotEditDto.From(tenantScopedSlot);
+        }
+
+        // #6523 — a venue-less slot has no tenant to scope the lookup on (cross-tenant by-id, the same
+        // read GetEventDetailQuery already uses). Ownership is enforced HERE, server-side, never trusted
+        // from the Web layer (EditPlatformContentPage's own discipline) — a slot that exists but belongs
+        // to someone else collapses to the same null a missing slot returns, matching that precedent:
+        // there is nothing for either case that the caller should be told apart.
+        var slot = await _slots.FindByIdAsync(query.SlotId, cancellationToken).ConfigureAwait(false);
+        if (slot is null || slot.TenantId is not null)
+            return null;
+        if (query.RequestingActorId is not { } actorId || slot.Owner.Kind != SlotOwnerKind.Practitioner || slot.Owner.Id != actorId.Value)
+            return null;
+
+        return SlotEditDto.From(slot);
     }
 }
