@@ -23,6 +23,7 @@ public sealed record ProductFeedItem(ProductDto Product, string AvailabilityLabe
     Guid IFeedItem.Id => Product.Id;
     string IFeedItem.Title => Product.Name;
     string? IFeedItem.AccentElement => null;
+    bool IEventFeedItem.HasDiscipline => false;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Other;
 
     bool IFeedItem.HasTime => false;

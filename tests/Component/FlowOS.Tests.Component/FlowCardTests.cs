@@ -118,6 +118,43 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Single(cut.FindAll($".{expectedClass}"));
     }
 
+    // #6598 — a service entry (client, order, product, page…) is not about a discipline, so it must not
+    // glow a colour derived from its own text. The class projections (Slot/Booking) hard-code
+    // AccentElement => null yet ARE disciplines and keep the derived stand-in, so the control below is what
+    // makes the absence above it mean anything.
+    private static readonly Regex ElementClass = new(@"fc-card--(wood|fire|earth|metal|water)", RegexOptions.Compiled);
+
+    [Fact]
+    public void FlowCard_ServiceEntryWithNoDiscipline_RendersNoElementClassAndNoAura()
+    {
+        var withDiscipline = Render<FlowCard>(p => p
+            .Add(c => c.Item, MakeItem())        // class projection: AccentElement null, HasDiscipline default true
+            .Add(c => c.OnOpen, EventCallback.Empty));
+        var service = Render<FlowCard>(p => p
+            .Add(c => c.Item, new TestServiceItem())
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        // control: the class row still derives an element and paints an aura…
+        Assert.Matches(ElementClass, withDiscipline.Markup);
+        var auraMarkup = withDiscipline.Find(".fc-nebula").InnerHtml;
+        // …the service entry derives none and draws strictly less (no aura layers).
+        Assert.DoesNotMatch(ElementClass, service.Markup);
+        Assert.Single(service.FindAll(".fc-card--default"));
+        Assert.True(service.Find(".fc-nebula").InnerHtml.Length < auraMarkup.Length,
+            "a discipline-less row must render less ambient markup than a discipline row");
+    }
+
+    [Fact]
+    public void CalendarDayRow_WithNoDiscipline_DrawsLessAvatarAuraThanADisciplineRow()
+    {
+        var withDiscipline = Render<CalendarDayRow>(p => p.Add(c => c.Title, "Олена").Add(c => c.Initial, "О"));
+        var service = Render<CalendarDayRow>(p => p
+            .Add(c => c.Title, "admin").Add(c => c.Initial, "A").Add(c => c.HasDiscipline, false));
+
+        Assert.True(service.Find(".cdr-av").InnerHtml.Length < withDiscipline.Find(".cdr-av").InnerHtml.Length,
+            "a discipline-less day row must not carry the stand-in element's aura");
+    }
+
     [Fact]
     public void FlowCard_RendersAmbientNebulaBehindTheAvatar()
     {
@@ -890,6 +927,26 @@ public sealed class FlowCardTests : FlowOSTestContext
         int? IEventFeedItem.CapacityBooked => null;
         Guid? IEventFeedItem.BookingId => null;
         bool IEventFeedItem.SubjectIsEventInTime => SubjectIsEventInTimeValue;
+    }
+
+    // #6598 — stands in for a service entry (client/order/product/page): no discipline of its own.
+    private sealed record TestServiceItem() : IEventFeedItem
+    {
+        string IFeedItem.Title => "admin";
+        DateTimeOffset IFeedItem.FeedTime => DateTimeOffset.UtcNow;
+        string? IFeedItem.AccentElement => null;
+        FeedItemKind IFeedItem.Kind => FeedItemKind.Student;
+        Guid IFeedItem.Id => Guid.NewGuid();
+        bool IEventFeedItem.HasDiscipline => false;
+        DateTimeOffset IEventFeedItem.StartUtc => DateTimeOffset.UtcNow;
+        DateTimeOffset IEventFeedItem.EndUtc => DateTimeOffset.UtcNow;
+        string? IEventFeedItem.InstructorName => null;
+        string? IEventFeedItem.InstructorPhotoUrl => null;
+        string IEventFeedItem.StudioName => "Клієнти";
+        string? IEventFeedItem.Location => null;
+        int IEventFeedItem.CapacityTotal => 0;
+        int? IEventFeedItem.CapacityBooked => null;
+        Guid? IEventFeedItem.BookingId => null;
     }
 
     private sealed record TestEventItem(

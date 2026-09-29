@@ -42,6 +42,14 @@ public interface IEventFeedItem : IFeedItem
     // The default keeps every event projection byte-identical; a projection whose detail is not a place says so.
     string MetaIcon => "location-pin";
 
+    // #6598 — whether this row is ABOUT a discipline. AccentElement alone cannot say: the class projections
+    // (Slot/Booking) hard-code it to null yet ARE disciplines, so the renderers derive a stand-in element from
+    // the text and the row glows. A service entry — a client, an order, a product, a page — has no discipline
+    // at all, and painting it a derived colour is a glow that means nothing (owner report via Danylo,
+    // 2026-09-29). Default true keeps every class projection byte-identical; a projection that is not a
+    // class says so and its row/avatar render without the discipline aura.
+    bool HasDiscipline => true;
+
     // #4046 / DEC-081 — whether StudioName (the context eyebrow) NAMES the row's entity, or merely marks
     // its STATE. FlowCard's accent letter may draw from an entity name; it must never draw from a status
     // word, so a projection whose eyebrow carries a state — not a name — says so here and the letter falls
