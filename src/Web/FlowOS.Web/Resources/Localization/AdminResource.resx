@@ -4867,6 +4867,27 @@
   <data name="TeacherChannel.UnknownActor" xml:space="preserve">
     <value>Unknown</value>
   </data>
+  <data name="TeacherChannel.ContactAria" xml:space="preserve">
+    <value>Contact for teachers</value>
+  </data>
+  <data name="TeacherChannel.ContactNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="TeacherChannel.ContactPhone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="TeacherChannel.ContactEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="TeacherChannel.ContactPhoneLabel" xml:space="preserve">
+    <value>Phone number</value>
+  </data>
+  <data name="TeacherChannel.ContactEmailLabel" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="TeacherChannel.ContactHint" xml:space="preserve">
+    <value>Shown only to teachers who currently hold channel-right.</value>
+  </data>
   <data name="ClientRelationships.EmptyTitle" xml:space="preserve">
     <value>No client relationships yet</value>
   </data>

@@ -7,42 +7,87 @@
    control, inline-saving per row, no dock. There is no restore path — a revoked row is removed from
    the list rather than flipped to a second visual state (TeacherStudentEdge has no re-open command). *@
 
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Relationships
+@using FlowOS.Web.Student
 @inject ITeacherStudentEdgeClient TeacherStudentEdgeClient
+@inject IStudentClient StudentClient
 @inject IStringLocalizer<AdminResource> Localizer
 
 @if (_loading)
 {
     <p class="tcs-empty" aria-busy="true">@Localizer["TeacherChannel.Loading"]</p>
 }
-else if (_teachers.Count == 0)
-{
-    <div class="tcs-empty-state">
-        <p class="tcs-muted">@Localizer["TeacherChannel.EmptyTitle"]</p>
-        <p class="tcs-muted tcs-empty-hint">@Localizer["TeacherChannel.EmptyHint"]</p>
-    </div>
-}
 else
 {
-    @if (!string.IsNullOrWhiteSpace(_error))
-    {
-        <p class="tcs-message tcs-message--error" role="alert">@_error</p>
-    }
-
-    <div class="tcs-list">
-        @foreach (var t in _teachers)
+    @* DEC-153 piece 1 (#6560) — the student's own consent over what a teacher with channel-right
+       may see. Above the list: this is a per-STUDENT choice, not per-edge, so it does not belong
+       inside a row. See spec.md "Student's own contact-disclosure consent" for the full grammar. *@
+    <div class="tcs-consent">
+        @if (!string.IsNullOrWhiteSpace(_consentError))
         {
-            <AssistRow Icon="role-teacher" Title="@TitleOf(t)">
-                <Trailing>
-                    <FlowButton Text="@Localizer["TeacherChannel.Revoke"]"
-                                Style="FlowButtonStyle.Destructive"
-                                Disabled="@_saving.Contains(t.TeacherId)"
-                                Click="@(_ => OnRevokeAsync(t))" />
-                </Trailing>
-            </AssistRow>
+            <p class="tcs-message tcs-message--error" role="alert">@_consentError</p>
         }
+        <FlowSegmented Items="@ConsentItems"
+                       Filled="true"
+                       ActiveIndex="@((int)_activeKind)"
+                       ActiveIndexChanged="@OnConsentSegmentChangedAsync"
+                       AriaLabel="@Localizer["TeacherChannel.ContactAria"]" />
+        @if (_activeKind == TeacherContactDisclosureKind.Phone)
+        {
+            <div class="tcs-consent-field">
+                <FlowLineField @key="_consentFieldRevision"
+                               Label="@Localizer["TeacherChannel.ContactPhoneLabel"]"
+                               Name="TeacherContactPhone" Type="tel" Autocomplete="tel"
+                               Value="@_phoneValue"
+                               Disabled="@_consentSaving"
+                               OnValueChange="OnConsentValueChangedAsync" />
+            </div>
+        }
+        else if (_activeKind == TeacherContactDisclosureKind.Email)
+        {
+            <div class="tcs-consent-field">
+                <FlowLineField @key="_consentFieldRevision"
+                               Label="@Localizer["TeacherChannel.ContactEmailLabel"]"
+                               Name="TeacherContactEmail" Type="email" Autocomplete="email"
+                               Value="@_emailValue"
+                               Disabled="@_consentSaving"
+                               OnValueChange="OnConsentValueChangedAsync" />
+            </div>
+        }
+        <p class="tcs-muted tcs-consent-hint">@Localizer["TeacherChannel.ContactHint"]</p>
     </div>
+
+    if (_teachers.Count == 0)
+    {
+        <div class="tcs-empty-state">
+            <p class="tcs-muted">@Localizer["TeacherChannel.EmptyTitle"]</p>
+            <p class="tcs-muted tcs-empty-hint">@Localizer["TeacherChannel.EmptyHint"]</p>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <p class="tcs-message tcs-message--error" role="alert">@_error</p>
+        }
+
+        <div class="tcs-list">
+            @foreach (var t in _teachers)
+            {
+                <AssistRow Icon="role-teacher" Title="@TitleOf(t)">
+                    <Trailing>
+                        <FlowButton Text="@Localizer["TeacherChannel.Revoke"]"
+                                    Style="FlowButtonStyle.Destructive"
+                                    Disabled="@_saving.Contains(t.TeacherId)"
+                                    Click="@(_ => OnRevokeAsync(t))" />
+                    </Trailing>
+                </AssistRow>
+            }
+        </div>
+    }
 }
 
 @code {
@@ -55,13 +100,94 @@ else
     private string? _error;
     private PlatformActorId? _studentId;
 
+    // DEC-153 piece 1 — contact-disclosure consent state. A property, not a field initializer: the
+    // [Inject] Localizer is set via property injection AFTER the constructor runs, so a field
+    // initializer here would read it as null.
+    private string[] ConsentItems =>
+    [
+        Localizer["TeacherChannel.ContactNone"],
+        Localizer["TeacherChannel.ContactPhone"],
+        Localizer["TeacherChannel.ContactEmail"],
+    ];
+    private TeacherContactDisclosureKind _activeKind = TeacherContactDisclosureKind.None;
+    // The last kind the SERVER actually holds — distinct from _activeKind, which also tracks an
+    // unsaved segment switch (Phone/Email) waiting on its value field to commit. A refused write
+    // reverts _activeKind to this, never the other way — see SaveConsentAsync.
+    private TeacherContactDisclosureKind _savedKind = TeacherContactDisclosureKind.None;
+    private string? _phoneValue;
+    private string? _emailValue;
+    private bool _consentSaving;
+    private string? _consentError;
+    // #5793-style — bumped on a refused write so FlowLineField re-renders from the reverted value
+    // instead of Blazor's parameter diffing skipping an unchanged-looking box (see PersonalInfoSettingsBody).
+    private int _consentFieldRevision;
+
     protected override async Task OnInitializedAsync()
     {
         _studentId = await GetActorIdAsync();
         if (_studentId is null) { _loading = false; return; }
 
-        _teachers = await TeacherStudentEdgeClient.GetOpenChannelTeachersAsync(_studentId.Value, CancellationToken.None);
+        var teachersTask = TeacherStudentEdgeClient.GetOpenChannelTeachersAsync(_studentId.Value, CancellationToken.None);
+        var profileTask = StudentClient.GetOwnProfileAsync(_studentId.Value, CancellationToken.None);
+        await Task.WhenAll(teachersTask, profileTask);
+
+        _teachers = teachersTask.Result;
+        if (profileTask.Result is { } profile
+            && Enum.TryParse<TeacherContactDisclosureKind>(profile.TeacherContactDisclosureKind, out var kind))
+        {
+            _activeKind = _savedKind = kind;
+            _phoneValue = profile.DisclosedTeacherPhone;
+            _emailValue = profile.DisclosedTeacherEmail;
+        }
+
         _loading = false;
+    }
+
+    // Switching segments is a local view change, not a save — None is the one exception, since it
+    // has no value to collect (revoking is complete the moment it is chosen). Phone/Email only commit
+    // when the value field itself commits (OnConsentValueChangedAsync), matching the field's own
+    // instant-apply-on-blur law rather than the segmented control's.
+    private async Task OnConsentSegmentChangedAsync(int idx)
+    {
+        var kind = (TeacherContactDisclosureKind)idx;
+        if (kind == TeacherContactDisclosureKind.None)
+        {
+            await SaveConsentAsync(TeacherContactDisclosureKind.None, null);
+            return;
+        }
+
+        _activeKind = kind;
+    }
+
+    private Task OnConsentValueChangedAsync(ChangeEventArgs e)
+    {
+        var raw = e.Value?.ToString()?.Trim();
+        if (_activeKind == TeacherContactDisclosureKind.Phone) _phoneValue = raw;
+        else if (_activeKind == TeacherContactDisclosureKind.Email) _emailValue = raw;
+
+        return SaveConsentAsync(_activeKind, raw);
+    }
+
+    private async Task SaveConsentAsync(TeacherContactDisclosureKind kind, string? rawValue)
+    {
+        if (_studentId is null || _consentSaving) return;
+        _consentSaving = true;
+        _consentError = null;
+        try
+        {
+            await StudentClient.SetTeacherContactDisclosureAsync(_studentId.Value, kind, rawValue, CancellationToken.None);
+            _activeKind = _savedKind = kind;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _consentError = DomainErrorLocalizer.TryLocalize(ex.Message, out var msg) ? msg : ex.Message;
+            // The write did not take — the segment must not keep showing a choice the server never
+            // accepted (measured live: without this, a rejected Email attempt left "Email" highlighted
+            // while the server still held "Phone").
+            _activeKind = _savedKind;
+            _consentFieldRevision++;
+        }
+        finally { _consentSaving = false; }
     }
 
     private async Task OnRevokeAsync(TeacherChannelRowDto t)

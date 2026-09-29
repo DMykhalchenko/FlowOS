@@ -4867,6 +4867,27 @@
   <data name="TeacherChannel.UnknownActor" xml:space="preserve">
     <value>Невідомо</value>
   </data>
+  <data name="TeacherChannel.ContactAria" xml:space="preserve">
+    <value>Контакт для вчителів</value>
+  </data>
+  <data name="TeacherChannel.ContactNone" xml:space="preserve">
+    <value>Немає</value>
+  </data>
+  <data name="TeacherChannel.ContactPhone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="TeacherChannel.ContactEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="TeacherChannel.ContactPhoneLabel" xml:space="preserve">
+    <value>Номер телефону</value>
+  </data>
+  <data name="TeacherChannel.ContactEmailLabel" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="TeacherChannel.ContactHint" xml:space="preserve">
+    <value>Показується лише вчителям з відкритим доступом до вас.</value>
+  </data>
   <data name="ClientRelationships.EmptyTitle" xml:space="preserve">
     <value>Поки що немає жодних стосунків із клієнтами</value>
   </data>

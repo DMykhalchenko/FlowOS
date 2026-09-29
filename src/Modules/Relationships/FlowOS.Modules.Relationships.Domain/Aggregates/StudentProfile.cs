@@ -19,6 +19,13 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     public IReadOnlyList<string> DisciplinePreferences { get; private set; } = [];
     public Location? Location { get; private set; }
 
+    // DEC-153 piece 1 — the student's own choice of what teachers with an OPEN channel may see
+    // (TeacherStudentEdge.IsChannelOpen). Deliberately NOT sourced from the account's own phone/email
+    // (DEC-153 decision #2): an account contact that exists is not thereby disclosable.
+    public TeacherContactDisclosureKind TeacherContactDisclosureKind { get; private set; } = TeacherContactDisclosureKind.None;
+    public PhoneNumber? DisclosedTeacherPhone { get; private set; }
+    public Email? DisclosedTeacherEmail { get; private set; }
+
     // Source for derived practice-time ("практикує N років") on the hero — set once at creation.
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
@@ -100,6 +107,41 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     {
         Location = location;
         AddDomainEvent(new StudentLocationSet(ActorId, Id, location.City, DateTimeOffset.UtcNow));
+    }
+
+    // DEC-153 piece 1 — a single choice, mutually exclusive by construction: setting one channel
+    // clears the other, so "phone AND email" is not a reachable state. `None` clears both, and is
+    // idempotent (mirrors TeacherStudentEdge.RevokeChannel — a repeat call is a no-op on the stored
+    // value but still raises the event, since a caller's retry should observe its own write succeed).
+    public void SetTeacherContactDisclosure(TeacherContactDisclosureKind kind, string? rawValue)
+    {
+        switch (kind)
+        {
+            case TeacherContactDisclosureKind.None:
+                DisclosedTeacherPhone = null;
+                DisclosedTeacherEmail = null;
+                break;
+
+            case TeacherContactDisclosureKind.Phone:
+                if (!PhoneNumber.TryCreate(rawValue, out var phone))
+                    throw new InvalidOperationException("student.teacher_contact_phone_invalid");
+                DisclosedTeacherPhone = phone;
+                DisclosedTeacherEmail = null;
+                break;
+
+            case TeacherContactDisclosureKind.Email:
+                if (!Email.TryCreate(rawValue, out var email))
+                    throw new InvalidOperationException("student.teacher_contact_email_invalid");
+                DisclosedTeacherEmail = email;
+                DisclosedTeacherPhone = null;
+                break;
+
+            default:
+                throw new InvalidOperationException("student.teacher_contact_kind_invalid");
+        }
+
+        TeacherContactDisclosureKind = kind;
+        AddDomainEvent(new StudentTeacherContactDisclosureSet(ActorId, Id, kind, DateTimeOffset.UtcNow));
     }
 
     public void Suspend(string reasonCode)
