@@ -105,6 +105,11 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
             return;
         }
 
+        // #6591 — the host cancelled the whole class and each booking followed it: telling them "someone
+        // gave back a seat" once per participant would report their own action back to them as news.
+        if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.ClassCancelled)
+            return;
+
         var tenantId = new TenantId(payload.TenantId.Value);
 
         var resolved = await _recipients
