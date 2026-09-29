@@ -7905,8 +7905,9 @@ broken one (#4788).
 ## DEC-155
 - Title: Email sign-up returns as a way to CREATE an account, and the phone requirement moves from the
   door to a later gate — the gate itself is not built yet
-- Status: **Proposed — awaiting the owner's ratification.** The ruling below is the owner's; the shape,
-  the one open scope question and the recommendation are the drafter's.
+- Status: **Ratified by the owner, 2026-09-29** (team chat, on #6597: «Регистрацию думаю стоит давать, но позже
+  гейтить» and «6 — да» to the question below, whose recommended option was non-production only). The ruling
+  is the owner's; the shape is the drafter's.
 - Priority: P2
 - Owner: Danylo (chat ruling 2026-09-29, on #6597: «Регистрацию думаю стоит давать, но позже гейтить,
   сейчас даже разрабатывать очень неудобно»); drafted by Tesseract
@@ -7927,7 +7928,8 @@ broken one (#4788).
      at any other action that needs the account key). Until it ships, an email-only account is not stopped
      at those actions.
   3. The phone door of DEC-121 stays as it is, and stays the recommended path.
-- Open — the scope of item 1, needs the owner's word: **all environments, or non-production only?**
+- Scope of item 1 — **RESOLVED: non-production only, behind a configuration switch.** The question asked was
+  **all environments, or non-production only?**
   Read literally («сейчас даже разрабатывать неудобно»), the pain is development and testing. **Recommendation:**
   a configuration switch (`Auth:EmailRegistration`), on in Development and Staging, off in Production until
   the gate in item 2 exists — it gives the owner what blocks work today and does not open production to
