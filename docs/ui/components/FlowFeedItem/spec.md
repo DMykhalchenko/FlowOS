@@ -94,7 +94,7 @@ Perspective applies to **every object in the row together** — line, text, avat
 | `metal` | `--sumi-3` |
 | `default` / neutral | `--sumi-4` (no discipline) |
 
-`AccentElement` on the item picks the variant; absent → `fc-card--default`. The element itself is **never labelled** — colour (aura) is the only signal (canon §2 disciplines rule).
+`AccentElement` on the item picks the variant; absent → `fc-card--default`. **A row that is not about a discipline has no variant at all (#6598).** `IEventFeedItem.HasDiscipline` (default `true`) is `false` for the service projections — client, order, product, achievement, content page, collaboration request, trust reflection — and for those `FlowCard` derives no stand-in element: the row keeps `fc-card--default`, the ambient field and the avatar carry an empty discipline set (which draws no aura), so nothing glows. The class projections (Slot/Booking) hard-code `AccentElement => null` yet ARE disciplines, which is why the flag exists rather than reading `AccentElement is null` — they keep the text-derived element (Smith 2026-07-07). Owner request via Danylo 2026-09-29: «служебные записи, у которых нет дисциплины» must not glow. The element itself is **never labelled** — colour (aura) is the only signal (canon §2 disciplines rule).
 
 ### The row's ambient field (#5939, TRC-FEED-VOCAB-001)
 
