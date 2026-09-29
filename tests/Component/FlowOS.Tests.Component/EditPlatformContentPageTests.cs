@@ -116,6 +116,29 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
         }
     }
 
+    // #6593 — the badge rendered _page.Status directly, so a Ukrainian teacher read «Draft» and «Published».
+    [Theory]
+    [InlineData("Draft", "Чернетка")]
+    [InlineData("Published", "Опубліковано")]
+    [InlineData("Archived", "Архів")]
+    public void StatusBadge_ShowsTheUkrainianWord_NotTheRawEnumName(string status, string expected)
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            _client.Page = MakePage(_pageId, "draft-page", "Draft Page", status);
+
+            var cut = RenderPage();
+
+            cut.WaitForAssertion(() => Assert.Equal(expected, cut.Find(".ch-status").TextContent.Trim()));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
     [Fact]
     public void ChangingSlug_ShowsWarning_AndBlocksSaveUntilAcknowledged()
     {

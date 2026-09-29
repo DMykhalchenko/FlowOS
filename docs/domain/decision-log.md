@@ -7901,3 +7901,43 @@ broken one (#4788).
   - `PlatformScopeRatificationGuardTests` / `TenantOwnershipCoverageTests` need no exemption: `INullableTenantOwned` is the declaration.
 - Impacted Docs: `docs/domain/gamification.md`, `docs/domain/bounded-contexts.md`, `docs/domain/invariants.md`, `docs/domain/events.md`, `docs/ui/blueprints/gamification-framework.md`, `docs/ui/pages/me/feed/spec.md` — each updated by the slice that changes the behaviour it describes.
 - Next Action: file the six slices below #6274, each naming #6534 as its design source.
+
+## DEC-155
+- Title: Email sign-up returns as a way to CREATE an account, and the phone requirement moves from the
+  door to a later gate — the gate itself is not built yet
+- Status: **Proposed — awaiting the owner's ratification.** The ruling below is the owner's; the shape,
+  the one open scope question and the recommendation are the drafter's.
+- Priority: P2
+- Owner: Danylo (chat ruling 2026-09-29, on #6597: «Регистрацию думаю стоит давать, но позже гейтить,
+  сейчас даже разрабатывать очень неудобно»); drafted by Tesseract
+- Amends: DEC-121 ruling 3 (email+password "is no longer a way to create the key") and DEC-116 ruling 1
+  (the account key is the phone number) for the period until the gate ships. Does not touch DEC-117/120/122
+  (SMS and Telegram as channels that prove a number).
+- Related: #6597, #5236 (a typed number must never be an account key with nothing behind it), DEC-116,
+  DEC-121, DEC-122
+- Context: DEC-121 made the phone the one door. Every account, in every environment, now needs a working
+  SMS or Telegram confirmation to exist, which the owner finds unworkable while the product is still being
+  built and tested. The request on #6597 was "email sign-up, with the phone required only at booking or
+  any action that needs the account key".
+- Decision (as understood; ratify or correct each line):
+  1. **An account may be created from an email and a password, with no phone.** It exists with
+     `PhoneNumber = null`, so #5236's invariant holds by construction: there is no typed-but-unproven
+     number to mistake for a key.
+  2. **The phone gate is deferred, not dropped.** A later change asks for a verified phone at booking (and
+     at any other action that needs the account key). Until it ships, an email-only account is not stopped
+     at those actions.
+  3. The phone door of DEC-121 stays as it is, and stays the recommended path.
+- Open — the scope of item 1, needs the owner's word: **all environments, or non-production only?**
+  Read literally («сейчас даже разрабатывать неудобно»), the pain is development and testing. **Recommendation:**
+  a configuration switch (`Auth:EmailRegistration`), on in Development and Staging, off in Production until
+  the gate in item 2 exists — it gives the owner what blocks work today and does not open production to
+  phone-less accounts that can book with no proof of a person behind them. If the owner wants it on in
+  production too, the gate in item 2 becomes the precondition to think about first, not the follow-up.
+- Consequences: a registration path on the "other ways" sheet, with the name/email/password fields DEC-121
+  removed; the account-merge machinery already handles a phone later joining an email account
+  (`MoveBookingSubjectsOnMerge`), which is what makes deferring the gate cheap. `docs/ui/pages/account/
+  sign-in/spec.md` and its mockup change in the same PR that implements this.
+- Risks if Delayed: development and testing stay gated on real SMS delivery.
+- Risks if Accepted as read: an email-only account can act before any phone gate exists — a spam and
+  duplicate-person surface. Accepted for non-production; for production it is the reason for the switch
+  above.

@@ -510,6 +510,37 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Equal("true", cut.FindAll(".ftb .seg-item")[1].GetAttribute("aria-checked"));
     }
 
+    // #6600 — the persisted period is read over JS interop, so it arrives AFTER the first data render. Rows
+    // painted under the default «Усе» in that gap, then re-filtered to the user's choice: a visible flash on
+    // every arrival. While the read is outstanding the cell must not paint any rows.
+    [Fact]
+    public async Task WhileThePersistedPeriodIsUnread_NoRowsArePainted()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
+        var getPeriod = feedPrefs.Setup<string>("getPeriod");
+        feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        // The store answers at once, so the rows are LOADED and would be visible if nothing held them.
+        // A window is the only way to observe "never painted" — there is no event to wait for.
+        await Task.Delay(300);
+        Assert.Empty(cut.FindAll(".fd-item"));
+
+        getPeriod.SetResult("Week");
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
+        Assert.Equal("true", cut.FindAll(".ftb .seg-item")[1].GetAttribute("aria-checked"));
+    }
+
     // #6172 (review) — the search counted over the cell's WHOLE window, so the row it promised must not be
     // hidden again by a period chosen for browsing: under a text filter the period is not applied, and its
     // control leaves the plate for as long as the filter stands.
