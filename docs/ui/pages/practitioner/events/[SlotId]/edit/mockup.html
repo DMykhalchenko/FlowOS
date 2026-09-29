@@ -2,8 +2,8 @@
      Layout: PractitionerGateLayout. Tokens linked from the real
      src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css (provenance note, not duplicated locally).
      component-canon §4a: flat line-fields under a header, actions on a bottom action dock.
-     Adapted from ../../new/mockup.html (the create page) — same shell, minus Адреса (not persisted
-     on ScheduleSlot, see spec's Discrepancies), plus the not-found state and the cancel-with-reason
+     Adapted from ../../new/mockup.html (the create page) — same shell, plus a READ-ONLY Адреса
+     row (#6538 — persisted on ScheduleSlot, locked after save), plus the not-found state and the cancel-with-reason
      confirm step CreateSlotPage.razor's own «Скасувати подію» key already opens. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -80,6 +80,12 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 2p
     <label>Назва</label>
     <input value="Ранкова практика в парку">
   </div>
+
+  <div class="flow-field">
+    <label>Адреса</label>
+    <input value="Київ, Хрещатий парк" disabled>
+  </div>
+  <p class="flow-hint">Адресу не можна змінити після збереження події — за нею орієнтуються ті, хто записався.</p>
 
   <div class="flow-field-two">
     <div class="flow-field"><label>Початок</label><input value="2026-10-04T08:00"></div>

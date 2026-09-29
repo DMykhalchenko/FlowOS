@@ -57,18 +57,22 @@ copy: `EditSlot.CancelEvent`/`EditSlot.CancelConfirm`/`EditSlot.CancelEventConfi
 | Ціна | yes | `SlotEditDto.PriceKopecks` |
 | Опис | yes | `SlotEditDto.Description` |
 
-**Адреса is NOT on this page, and this is a named domain gap, not an oversight.** `ScheduleSlot` has
-no persisted `Location` field at all — the create form's own «Адреса» text flows exactly once into the
-`ScheduleCreated` domain event's display string (`ResolveLocation`, TRC-INT-005/TRC-GOOGLE-CALENDAR-001
-external-calendar-sync payload) and is never stored on the aggregate afterward, so there is nothing for
-an edit form to read back or resubmit. A practitioner who mistypes or needs to change their event's
-address today has no in-product way to correct it post-creation. Flagged here as an open question, not
-silently worked around — closing it needs a domain change (persisting `Location` on `ScheduleSlot`),
-which is out of #6523's own scope (view/manage/booking-entry-point, not a domain field addition).
+**Адреса is on this page READ-ONLY (#6538).** `ScheduleSlot.Location` now persists the address typed on
+`/practitioner/events/new` (nullable, ≤200 — the create form's own cap; migration `AddScheduleSlotLocation`),
+and `SlotEditDto.Location` carries it to a disabled `FlowLineField` after Назва with the hint «Адресу не
+можна змінити після збереження події…». It is locked because booked participants travel to it; a wrong
+address is fixed by cancelling and re-creating the event. The row renders **only when a Location is
+stored** — a slot that predates the column has none, and an empty disabled field would read as a bug.
+`GeoLocation` is not surfaced (no map on this page) and is equally immutable: `UpdateVenuelessSlotAsync`
+has never accepted either.
+
+**Booked-participant notification (#6538): no hint.** The create-page-family «N учнів записані — зміна
+сповістить» hint is not carried: the tenant-scoped edit page can notify because a tenant booking has a
+delivery channel; a venue-less booking has none wired (same reasoning as the cancel confirm's missing
+notify control, above), so the hint would promise something that does not happen.
 
 **Also out of scope, matching the create page's own exclusions**: Обкладинка (cover image — same
-missing upload path the create page's own spec names), GeoCoordinates (same "no map-picker exists"
-reasoning), Учасники (no CRM/booking machinery wired for venue-less yet, `EventDetail.razor`'s own
+missing upload path the create page's own spec names), GeoCoordinates (no map on this page), Учасники (no CRM/booking machinery wired for venue-less yet, `EventDetail.razor`'s own
 `#6523` dock comment states the same boundary for the view surface).
 
 ## Behaviour
@@ -123,9 +127,6 @@ reaching this page always means arriving via a specific event's own detail first
 
 ## Discrepancies / open questions
 
-- **Адреса cannot be edited — see the field table above.** This is the one open question this spec
-  raises rather than silently deciding: persisting `Location` on `ScheduleSlot` is a domain change,
-  out of #6523's scope.
 - No cover-image editing (matches the create page's own scope-out).
 - No participant list/roster on this page — `EventDetail`'s own dock offers nothing for it yet either
   (Part 1 of #6523); adding one is a later Feature once the booking/attendance machinery for venue-less
