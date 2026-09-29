@@ -91,6 +91,11 @@ public abstract class FlowOSTestContext : BunitContext
 
     protected FlowOSTestContext()
     {
+        // FlowCalendar imports its swipe module on first render; every page hosting one would otherwise
+        // fail on the unplanned import. Loose because the gesture itself needs a real touch device —
+        // FlowCalendarTests drives the JSInvokable it calls instead.
+        JSInterop.SetupModule($"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+
         // bUnit's default WaitForAssertion budget is ONE SECOND — measured off the assembly, not
         // recalled: BunitContext.DefaultWaitTimeout == 00:00:01. Fifty test files call WaitForAssertion
         // and none passes a timeout of its own, so the entire component suite waits one second for a
