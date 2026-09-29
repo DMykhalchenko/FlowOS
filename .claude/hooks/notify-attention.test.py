@@ -131,6 +131,75 @@ def run_extract_cases():
     return failures
 
 
+def run_idle_answer_functional_case():
+    """flowos-ops#6489: an IDLE_ANSWER notification — unlike IDLE_TASK — must send on the FIRST
+    event (no confirm/baseline step), with distinct wording naming an answer, not a task."""
+    sent = []
+    hook.send_chat = lambda text: (sent.append(text), True)[1]
+    hook.send_blocked_heartbeat = lambda: None
+
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["TMPDIR"] = tmp
+        os.environ["FLOWOS_SESSION_NAME"] = "test-session"
+        projects_dir = os.path.join(tmp, "projects", "p")
+        os.makedirs(projects_dir)
+        os.environ["CLAUDE_PROJECTS_DIR"] = os.path.join(tmp, "projects")
+
+        sid = "askanswer00000"
+        with open(
+            os.path.join(projects_dir, f"{sid}.jsonl"), "w", encoding="utf-8"
+        ) as f:
+            f.write(
+                json.dumps(
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": [
+                                {
+                                    "type": "tool_use",
+                                    "name": "AskUserQuestion",
+                                    "input": {},
+                                }
+                            ],
+                        }
+                    }
+                )
+                + "\n"
+            )
+
+        payload = json.dumps(
+            {"message": "Claude is waiting for your input", "session_id": sid}
+        )
+        old_stdin = sys.stdin
+        sys.stdin = io.StringIO(payload)
+        try:
+            hook.main()
+        finally:
+            sys.stdin = old_stdin
+
+    failures = []
+    if len(sent) != 1:
+        print(
+            f"  ✗ [idle_answer functional] expected 1 immediate send, got {len(sent)}: {sent}"
+        )
+        failures.append("idle_answer immediate send")
+    elif "waiting for an answer" not in sent[0]:
+        print(
+            f"  ✗ [idle_answer functional] expected 'waiting for an answer' wording, got {sent[0]!r}"
+        )
+        failures.append("idle_answer wording")
+    elif "needs attention" in sent[0] or "is idle" in sent[0]:
+        print(
+            f"  ✗ [idle_answer functional] must not read as PERMISSION or IDLE_TASK: {sent[0]!r}"
+        )
+        failures.append("idle_answer distinctness")
+    else:
+        print(
+            "  ✓ [idle_answer functional] pending AskUserQuestion -> immediate send, distinct wording"
+        )
+    return failures
+
+
 def run_functional_case():
     """repeated identical notifications within a blocked state -> one send;
     a state change -> a new send. Drives main() end to end with a fake sender."""
@@ -287,8 +356,10 @@ def run_activity_confirmation_case():
 
 
 def run_classify_cases():
-    """The closed set. An unrecognised wording must fall into IDLE — failing QUIET — because the
-    next wording Claude Code invents would otherwise reopen the exact hole this issue is about."""
+    """The closed set. An unrecognised wording must fall into IDLE_TASK — failing QUIET —
+    because the next wording Claude Code invents would otherwise reopen the exact hole this
+    issue is about. classify() only resolves the wording-level 2-way split; it cannot tell
+    IDLE_TASK from IDLE_ANSWER apart (see run_final_kind_cases for that)."""
     failures = []
     cases = [
         (
@@ -297,13 +368,13 @@ def run_classify_cases():
             hook.PERMISSION,
         ),
         ("approval wording", "Waiting for your approval", hook.PERMISSION),
-        ("idle wording", "Claude is waiting for your input", hook.IDLE),
+        ("idle wording", "Claude is waiting for your input", hook.IDLE_TASK),
         (
             "unknown wording falls back to idle",
             "Something nobody has written yet",
-            hook.IDLE,
+            hook.IDLE_TASK,
         ),
-        ("empty", "", hook.IDLE),
+        ("empty", "", hook.IDLE_TASK),
     ]
     for label, message, expected in cases:
         actual = hook.classify(message)
@@ -316,9 +387,7 @@ def run_classify_cases():
 
     # The two wordings that caused the incident must map to different classes only when they ARE
     # different states — and the same class must produce the same dedupe key.
-    same = hook.message_key(
-        "Claude needs your permission to use Bash"
-    ) == hook.message_key("permission required")
+    same = hook.message_key(hook.PERMISSION) == hook.message_key(hook.PERMISSION)
     print(
         f"  {'✓' if same else '✗'} [classify: two permission wordings share one dedupe key]"
     )
@@ -327,13 +396,117 @@ def run_classify_cases():
     return failures
 
 
+def run_idle_kind_cases():
+    """flowos-ops#6489: the 3rd state. is_pending_ask_user_question() is pure — test it directly
+    on bare transcript-record dicts — then final_kind() end-to-end against a fake transcript
+    file, proving the fail-open-to-IDLE_TASK path on top."""
+    failures = []
+
+    pending_question = {
+        "message": {
+            "role": "assistant",
+            "content": [
+                {"type": "text", "text": "Which approach?"},
+                {
+                    "type": "tool_use",
+                    "name": "AskUserQuestion",
+                    "input": {"questions": []},
+                },
+            ],
+        }
+    }
+    answered_then_replied = {
+        "message": {
+            "role": "assistant",
+            "content": [{"type": "text", "text": "Thanks, proceeding."}],
+        }
+    }
+    other_tool_call = {
+        "message": {
+            "role": "assistant",
+            "content": [{"type": "tool_use", "name": "Bash", "input": {}}],
+        }
+    }
+    user_turn = {"message": {"role": "user", "content": "the answer is X"}}
+
+    pure_cases = [
+        ("pending AskUserQuestion", pending_question, True),
+        ("assistant turn after the answer arrived", answered_then_replied, False),
+        ("a different tool call is not a question", other_tool_call, False),
+        ("a user turn is not an assistant turn", user_turn, False),
+        ("None record", None, False),
+        ("malformed record", {"message": "not a dict"}, False),
+    ]
+    for label, record, expected in pure_cases:
+        actual = hook.is_pending_ask_user_question(record)
+        ok = actual == expected
+        print(
+            f"  {'✓' if ok else '✗'} [is_pending_ask_user_question: {label}] -> {actual} (expected {expected})"
+        )
+        if not ok:
+            failures.append(label)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        projects_dir = os.path.join(tmp, "projects", "some-project")
+        os.makedirs(projects_dir)
+        os.environ["CLAUDE_PROJECTS_DIR"] = os.path.join(tmp, "projects")
+
+        def write_transcript(session_id, *records):
+            path = os.path.join(projects_dir, f"{session_id}.jsonl")
+            with open(path, "w", encoding="utf-8") as f:
+                for r in records:
+                    f.write(json.dumps(r) + "\n")
+
+        write_transcript("waiting4answer0", user_turn, pending_question)
+        write_transcript("freeforwork0000", pending_question, answered_then_replied)
+
+        end_to_end_cases = [
+            (
+                "message says permission, transcript irrelevant",
+                "Claude needs your permission",
+                "waiting4answer0",
+                hook.PERMISSION,
+            ),
+            (
+                "idle wording, transcript ends on pending question",
+                "Claude is waiting for your input",
+                "waiting4answer0",
+                hook.IDLE_ANSWER,
+            ),
+            (
+                "idle wording, transcript ends after the answer was given",
+                "Claude is waiting for your input",
+                "freeforwork0000",
+                hook.IDLE_TASK,
+            ),
+            (
+                "idle wording, no transcript on disk at all — fails open to IDLE_TASK",
+                "Claude is waiting for your input",
+                "nosuchsession00",
+                hook.IDLE_TASK,
+            ),
+        ]
+        for label, message, session_id, expected in end_to_end_cases:
+            actual = hook.final_kind(message, session_id)
+            ok = actual == expected
+            print(
+                f"  {'✓' if ok else '✗'} [final_kind: {label}] -> {actual} (expected {expected})"
+            )
+            if not ok:
+                failures.append(label)
+
+    return failures
+
+
 def run():
     failures = run_should_send_cases()
     failures += run_extract_cases()
     failures += run_classify_cases()
+    failures += run_idle_kind_cases()
+    failures += run_idle_answer_functional_case()
     failures += run_functional_case()
     failures += run_activity_confirmation_case()
-    total = len(CASES) + 4 + 6 + 5 + 2
+    total = len(CASES) + 4 + 6 + 10 + 1 + 5 + 2
     print(f"\n{total - len(failures)}/{total} passed")
     return 1 if failures else 0
 

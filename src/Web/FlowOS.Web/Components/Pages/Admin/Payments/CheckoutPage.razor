@@ -98,9 +98,26 @@
                        that path's picker is byte-identical to before. *@
                     <FlowClientPicker TenantId="@_tenantId!.Value"
                                       Selected="@_selectedClient"
-                                      SelectedChanged="@(c => _selectedClient = c)"
+                                      SelectedChanged="@OnClientSelected"
                                       PriorityClients="@_classAttendees"
                                       Label="@Localizer["Checkout.Client"]" />
+                }
+                @* #6488 — the Shop-order picker renders AFTER client, not before: unlike a class
+                   occurrence (tenant-wide), a Shop order's list IS the picked client's own unsettled
+                   orders — there is nothing to list until a client is chosen. Keyed on the client's id so
+                   switching clients forces a fresh load instead of showing the previous client's orders
+                   (docs/ui/pages/admin/payments/checkout/spec.md → "Picking a Shop order to pay for"). *@
+                @if (_typeIndex == ShopTypeIndex && _selectedClient is { } shopClient)
+                {
+                    <FlowShopOrderCheckoutPicker @key="shopClient.Id"
+                                                  TenantId="@_tenantId!.Value"
+                                                  ClientId="@shopClient.Id"
+                                                  Selected="@_selectedShopOrder"
+                                                  SelectedChanged="@OnShopOrderSelected"
+                                                  Label="@Localizer["Checkout.ShopOrderLabel"]"
+                                                  Help="@Localizer["Checkout.ShopOrderHelp"]"
+                                                  LoadingText="@Localizer["Checkout.ShopOrderLoading"]"
+                                                  EmptyText="@Localizer["Checkout.ShopOrderEmpty"]" />
                 }
                 @* §4a flat line-field form (#2197): the 10 boxed FlowField/FlowInput → FlowLineField
                    line-rows. *@
@@ -198,16 +215,20 @@
     [SupplyParameterFromQuery(Name = "clientId")]
     private Guid? ClientId { get; set; }
 
-    // #6453 — the type selector that now leads the form. Index 0 = free amount (today's default, unchanged
-    // behaviour), index 1 = class occurrence.
+    // #6453/#6488 — the type selector that now leads the form. Index 0 = free amount (today's default,
+    // unchanged behaviour), index 1 = class occurrence, index 2 = Shop order (#6488).
     private const int ClassTypeIndex = 1;
+    private const int ShopTypeIndex = 2;
     private int _typeIndex;
-    private string[] TypeLabels => [Localizer["Checkout.TypeFreeAmount"], Localizer["Checkout.TypeClass"]];
+    private string[] TypeLabels => [Localizer["Checkout.TypeFreeAmount"], Localizer["Checkout.TypeClass"], Localizer["Checkout.TypeShopOrder"]];
 
     private ClientDto? _selectedClient;
     // #6443 — null means the free-amount path below. #6453: now driven by _typeIndex rather than being
     // independently optional — switching the type back to free-amount clears this (OnTypeChanged).
     private CheckoutableOccurrenceDto? _selectedClass;
+    // #6488 — null means no Shop order bound. Cleared whenever the type or the picked client changes,
+    // for the same reason _selectedClass is cleared on a type switch (OnTypeChanged/OnClientSelected).
+    private CheckoutableShopOrderDto? _selectedShopOrder;
     // #6453 — the picked occurrence's roster (confirmed bookings), fed to FlowClientPicker's
     // PriorityClients so it lists them ahead of the general search. Empty on the free-amount path.
     private IReadOnlyList<ClientDto> _classAttendees = [];
@@ -260,12 +281,13 @@
     // crash) rather than just leaving the submit key disabled.
     private const decimal MaxAmountUah = AdminMoneyDisplay.MaxUah;
 
-    // #6453 — a class-occurrence type also requires an occurrence to be picked, not just a client: the
-    // type selector now states intent up front, so "Заняття" with nothing picked is an incomplete form,
-    // not a silent fall-through to the free-amount path.
+    // #6453/#6488 — a class-occurrence or Shop-order type also requires its own pick, not just a client:
+    // the type selector now states intent up front, so a bound type with nothing picked is an incomplete
+    // form, not a silent fall-through to the free-amount path.
     private bool CanSubmit =>
         _selectedClient is not null &&
         (_typeIndex != ClassTypeIndex || _selectedClass is not null) &&
+        (_typeIndex != ShopTypeIndex || _selectedShopOrder is not null) &&
         TryParseAmountUah(_amountText, out var amountUah) &&
         amountUah is > 0 and <= MaxAmountUah &&
         Money.FromUah(amountUah).Kopecks > 0;
@@ -320,9 +342,10 @@
 
     private Task ShowToClientAsync() => _presentationOverlay?.OpenAsync() ?? Task.CompletedTask;
 
-    // #6453 — switching back to the free-amount type clears any picked occurrence and its roster: nothing
-    // downstream (CanSubmit, SubmitAsync) should still see a class-bound intent once the operator has said
-    // otherwise. Switching TO the class type starts empty — the operator still has to pick one.
+    // #6453/#6488 — switching away from a bound type clears its own pick (and, for the class type, its
+    // roster): nothing downstream (CanSubmit, SubmitAsync) should still see a class- or Shop-bound intent
+    // once the operator has said otherwise. Switching TO a bound type starts empty — the operator still
+    // has to pick one.
     private void OnTypeChanged(int index)
     {
         _typeIndex = index;
@@ -331,6 +354,28 @@
             _selectedClass = null;
             _classAttendees = [];
         }
+        if (index != ShopTypeIndex)
+            _selectedShopOrder = null;
+    }
+
+    // #6488 — a picked Shop order is scoped to the client it was picked for; switching the client while a
+    // Shop order is selected would silently submit against the WRONG client's order (FlowShopOrderCheckoutPicker
+    // is keyed on the client's id, so it reloads its own list either way, but the stale selection has to be
+    // cleared here too).
+    private void OnClientSelected(ClientDto? client)
+    {
+        _selectedClient = client;
+        _selectedShopOrder = null;
+    }
+
+    private void OnShopOrderSelected(CheckoutableShopOrderDto? order)
+    {
+        _selectedShopOrder = order;
+        // #6488 — pre-fill from the order's OUTSTANDING balance, not its full amount due: a partially
+        // settled order pre-fills the remainder, matching the class-bound path's own pre-fill-from-price
+        // behaviour (OnClassSelectedAsync) in kind. Stays editable, same as that path.
+        if (order is not null && order.OutstandingKopecks > 0)
+            _amountText = AdminMoneyDisplay.Format(order.OutstandingKopecks);
     }
 
     private async Task OnClassSelectedAsync(CheckoutableOccurrenceDto? occurrence)
@@ -372,6 +417,8 @@
         {
             if (_selectedClass is { } occurrence)
                 await SubmitClassCheckoutAsync(occurrence, amountKopecks);
+            else if (_selectedShopOrder is { } shopOrder)
+                await SubmitShopOrderCheckoutAsync(shopOrder, amountKopecks);
             else
                 await SubmitFreeAmountCheckoutAsync(amountKopecks);
         }
@@ -408,6 +455,33 @@
             clientDisplayName, CancellationToken.None);
         // #6360 — encodes the minted PageUrl verbatim; LiqPay has no address to encode (its handoff is a
         // signed form POST), so it gets no QR.
+        _checkoutQr = _checkoutResult.Provider == PaymentProvider.Monobank
+            && !string.IsNullOrWhiteSpace(_checkoutResult.MonobankRedirectUrl)
+                ? QrCodeSvg.Encode(_checkoutResult.MonobankRedirectUrl)
+                : null;
+
+        _isSuccess = true;
+        _message = null;
+    }
+
+    // #6488 — the Shop-bound path: binds to the EXISTING Payments order already provisioned for this Shop
+    // order (OrderPlacedProvisionsPaymentsOrderHandler) by passing its SubjectRef as the orderId argument,
+    // instead of the freshly generated _orderNumber the free-amount path uses. GenerateOnlineCheckoutCommand's
+    // own handlers call OrderProvisioner.EnsureAsync internally and it is idempotent by subject ref, so
+    // this finds and reuses the existing order rather than creating a second one — this page's own code
+    // never calls EnsureAsync directly (see docs/ui/pages/admin/payments/checkout/spec.md → "Picking a
+    // Shop order to pay for", and the #5566 double-writer race it warns against).
+    private async Task SubmitShopOrderCheckoutAsync(CheckoutableShopOrderDto order, long amountKopecks)
+    {
+        var baseUrl = Nav.BaseUri.TrimEnd('/');
+        var liqPayCallbackUrl = $"{baseUrl}/payments/callback?tenantId={_tenantId!.Value.Value}";
+        var monobankWebHookUrl = $"{baseUrl}/payments/mono/callback";
+        var returnUrl = $"{baseUrl}/admin/payments";
+        var clientDisplayName = $"{_selectedClient!.FirstName} {_selectedClient.LastName}".Trim();
+        _checkoutResult = await PaymentClient.GenerateCheckoutAsync(
+            _tenantId.Value, _selectedClient.Id, order.SubjectRef, amountKopecks,
+            order.Description, liqPayCallbackUrl, monobankWebHookUrl, returnUrl,
+            clientDisplayName, CancellationToken.None);
         _checkoutQr = _checkoutResult.Provider == PaymentProvider.Monobank
             && !string.IsNullOrWhiteSpace(_checkoutResult.MonobankRedirectUrl)
                 ? QrCodeSvg.Encode(_checkoutResult.MonobankRedirectUrl)

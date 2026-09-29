@@ -17,24 +17,67 @@ Manually generate an online checkout for a client — order id, amount — reach
 
 ## Component inventory
 
-`FlowSegmented` (#6453, Type — the first field: "Без прив'язки" / "Заняття", §4a form-segmented treatment) · `FlowClientPicker` · `FlowClassCheckoutPicker` (#6443, conditional on Type) · `FlowLineField` (amount, UAH) · `FlowButton` (back-link, submit) · an inline-SVG QR plate on the monobank success state (#6360) · `FlowPresentationOverlay` (#6455, monobank success state only — component-canon §4c) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies). The order number is generated internally but **not rendered as a field** (#6454) — see *Behaviour*.
+`FlowSegmented` (#6453/#6488, Type — the first field: "Без прив'язки" / "Заняття" / "Товар", §4a form-segmented treatment) · `FlowClientPicker` · `FlowClassCheckoutPicker` (#6443, conditional on Type) · `FlowShopOrderCheckoutPicker` (#6488, conditional on Type + client) · `FlowLineField` (amount, UAH) · `FlowButton` (back-link, submit) · an inline-SVG QR plate on the monobank success state (#6360) · `FlowPresentationOverlay` (#6455, monobank success state only — component-canon §4c) — **no `FlowForm`/`EditForm` validation wrapper for per-field errors** (see Discrepancies). The order number is generated internally but **not rendered as a field** (#6454) — see *Behaviour*.
 
-## Field order (#6453, owner-requested reorder, 2026-09-28)
+## Field order (#6453, owner-requested reorder, 2026-09-28; #6488 added the Shop branch)
 
-The form leads with **type**, not client: **Type → Instance (conditional) → Client → Amount + description
-(auto-filled)**. This is the CURRENT order, replacing the client-first order #6443 shipped:
+The form leads with **type**, not client: **Type → Instance/Order (conditional, position depends on
+Type) → Client → Amount + description (auto-filled)**. Two conditional pickers exist and they sit on
+**opposite sides of Client**, because what each one is scoped to differs:
 
 | Step | Field | Notes |
 |---|---|---|
-| 1 | **Type** (`FlowSegmented`, Filled) | "Без прив'язки" (free amount, today's default) or "Заняття" (class occurrence) — extensible; Shop product and Leasing rental are scoped separately (#6452) and are not options here yet. |
-| 2 | **Instance** (`FlowClassCheckoutPicker`) | Renders only when Type = "Заняття". Picking an occurrence pre-fills the amount below from its price (still editable) and loads the occurrence's roster for step 3. |
+| 1 | **Type** (`FlowSegmented`, Filled) | "Без прив'язки" (free amount, today's default), "Заняття" (class occurrence), or "Товар" (Shop order, #6488) — extensible; Leasing rental is scoped separately (#6452) and is not an option here yet. |
+| 2a | **Instance** (`FlowClassCheckoutPicker`) — Type = "Заняття" only | Renders BEFORE Client: the occurrence is tenant-wide, not client-scoped. Picking one pre-fills the amount below from its price (still editable) and loads the occurrence's roster for step 3. |
 | 3 | **Client** (`FlowClientPicker`, or the locked bar — #6433) | For a class-occurrence Type, the picked occurrence's **confirmed-booking roster is listed ahead of the general search** (owner ruling, "сперва тех, кто на событии") — every confirmed booking regardless of check-in state. The general tenant-wide search still finds anyone not on that roster the moment the operator types a name. A `?clientId=`-locked entry (#6433) still renders the client LOCKED regardless of Type — locking pre-answers "who", not "what for". |
-| 4 | **Amount + description** | Amount pre-fills from the occurrence's price on a class-bound Type (unchanged from #6443) and stays editable. The description is never a visible field on this page (see *Behaviour*) — it is built internally and, for a class-bound checkout, is now the BARE occurrence title (see below), matching the free-amount path's own generic order-based description in kind, not content. |
+| 2b | **Order** (`FlowShopOrderCheckoutPicker`, #6488) — Type = "Товар" only | Renders AFTER Client, not before: unlike a class occurrence, a Shop order's list IS the picked client's own placed-but-unsettled orders — there is nothing to list until a client is picked. Picking pre-fills the amount below from the order's outstanding balance and its internal description from the order's own line items (see *Behaviour*). |
+| 4 | **Amount + description** | Amount pre-fills from the occurrence's price on a class-bound Type (unchanged from #6443) or from the picked order's outstanding balance on a Shop-bound Type (#6488), and stays editable in both cases. The description is never a visible field on this page (see *Behaviour*) — it is built internally: the bare occurrence title for a class-bound checkout, the order's own line-item description for a Shop-bound one, matching the free-amount path's own generic order-based description in kind, not content. |
 
-Switching Type back to "Без прив'язки" clears any picked instance and its roster — a stale class
-selection cannot silently ride along on the free-amount path. Submitting with Type = "Заняття" and no
-instance picked is refused (the submit key stays disabled) — the Type now states intent up front, so an
-unfinished class pick is an incomplete form, not a silent fall-through to the free-amount path.
+Switching Type away from "Заняття"/"Товар" clears the picked instance/order (and the class roster, for
+"Заняття") — a stale selection cannot silently ride along on the free-amount path, and switching between
+"Заняття" and "Товар" cannot leave one type's pick attached to the other's submit. Submitting with Type =
+"Заняття"/"Товар" and nothing picked is refused (the submit key stays disabled) — the Type now states
+intent up front, so an unfinished pick is an incomplete form, not a silent fall-through to the free-amount
+path.
+
+## Picking a Shop order to pay for (#6488)
+
+The free-amount form is still the default (Type = "Без прив'язки"). Picking the "Товар" Type instead
+requires a client first (step 3 above) — the order list is scoped to that client, unlike the class
+picker, which lists tenant-wide before any client is chosen:
+
+- **Which orders.** That client's **placed-but-unsettled** Shop orders only: `SubjectRef` prefix
+  `"shop-order-"` (`ShopOrderPaymentOrderId`) over the existing `GetOutstandingOrdersInWindowQuery`
+  (Payments.Application, reused read-only — no new Application-layer query, matching #6443's own
+  precedent of Web-side composition over an existing query) filtered to the picked `ClientId`. Window:
+  90 days back to now (`ShopOrderCheckoutClient`'s own constant) — a Shop order carries no future
+  "upcoming" half the way a class occurrence does (it is always placed in the past), so this is
+  look-back only, sized the same way the class picker's window is: to keep the list short rather than
+  showing the client's whole order history.
+- **Amount.** Pre-fills from the order's `OutstandingKopecks` (its remaining balance — a partially
+  settled order pre-fills the remainder, not the original total) but stays **editable** (owner ruling,
+  same as the class-bound path) — a partial payment is still expressible. Checked against the order's
+  outstanding balance exactly as any other bound payment is (`Order.EnsureChargeable`, inside the same
+  `GenerateOnlineCheckoutCommand` pipeline every other checkout on this page already goes through).
+- **Description.** The order's own description, as `OrderPlacedProvisionsPaymentsOrderHandler` built it
+  at provisioning time — the product name(s), e.g. "Килимок для йоги ×2", or "Shop order" as its own
+  fallback when no line item can be read. No richer format is built here, matching the class-bound
+  path's #6453 ruling: one convention for a bound checkout's description, not a page-specific one.
+- **Binding to the order.** The existing Shop-provisioned Payments order, by its `SubjectRef`
+  (`ShopOrderPaymentOrderId.For(shopOrderId)`) — **no new order is created.** Submitting calls the same
+  `PaymentClient.GenerateCheckoutAsync` the free-amount path already uses, with the picked order's
+  `SubjectRef` as the `orderId` argument instead of a freshly generated one. `GenerateOnlineCheckoutCommand`'s
+  own handlers call `OrderProvisioner.EnsureAsync` internally (as they do for every checkout on this
+  page) — idempotent by subject ref, so against an already-provisioned Shop order it finds and returns
+  the existing order rather than creating a second one. **This page's own code never calls
+  `OrderProvisioner.EnsureAsync` directly** — see the *Task objective*'s own warning against
+  reintroducing the #5566 double-writer race; going through the existing command pipeline is what keeps
+  that true.
+- **A client with no unsettled Shop orders** sees the picker's own empty state (`FlowEntityPicker`'s
+  `EmptyMessage`), not a broken or silently-hidden field — matching the class picker's own empty-window
+  handling.
+
+## Behaviour
 
 ## Picking a class to pay for (#6443, owner ruling 2026-09-27; narrowed #6460, owner ruling 2026-09-28; reordered by #6453)
 
@@ -149,6 +192,16 @@ which navigates to `/admin/payments/checkout?clientId={ClientId}`.
 
 ## Change log
 
+- **#6488** — added "Товар" (Shop product) as a third Type option, offering an existing
+  placed-but-unsettled Shop order as a payment-type entry alongside "Заняття" (see *Picking a Shop
+  order to pay for* above). Existing-order-only scope, per #6452's own scoping: the picker offers an
+  order already placed, it does not create one inline (that is deferred to a follow-up issue pending an
+  owner ruling — see the Feature's own *Open question*). No Payments/Shop domain or Application-layer
+  change: reuses `GetOutstandingOrdersInWindowQuery` (filtered to the `shop-order-` `SubjectRef` prefix
+  and the picked client) and the existing `GenerateOnlineCheckoutCommand` pipeline, exactly as the
+  free-amount path already does — new composition-only Web-layer type `ShopOrderCheckoutClient`
+  (`src/Web/FlowOS.Web/Payments/ShopOrderCheckoutClient.cs`), mirroring `ClassCheckoutClient`'s own
+  shape (#6443).
 - **#6486** — fixed two live-reported defects in the monobank success state. (1) The inline QR plate
   rendered visually detached, offset toward the bottom-right of the viewport: `FlowPresentationOverlay`'s
   `.fp-overlay` rule set `display: flex` unqualified, and Blazor's CSS-isolation scope attribute

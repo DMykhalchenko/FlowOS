@@ -372,6 +372,8 @@ builder.Services.AddScoped<FlowOS.Web.Attendance.IConductorPhoneAddClient, FlowO
 builder.Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient, FlowOS.Web.Attendance.WalkInPaymentClient>();
 // #6443 — resolves an admin-picked class occurrence to a ClassPaymentSubject for /admin/payments/checkout.
 builder.Services.AddScoped<FlowOS.Web.Payments.IClassCheckoutClient, FlowOS.Web.Payments.ClassCheckoutClient>();
+// #6488 — lists an admin-picked client's own placed-but-unsettled Shop orders for /admin/payments/checkout.
+builder.Services.AddScoped<FlowOS.Web.Payments.IShopOrderCheckoutClient, FlowOS.Web.Payments.ShopOrderCheckoutClient>();
 builder.Services.AddSingleton<FlowOS.Web.Attendance.ConductorPhoneAddRateLimiter>();
 // #3110 — projects a sealed class's outcome into the feed (viewer's own mark / host's count). Scope-
 // isolated (ADR-0014): it opens fresh child scopes, so it never shares the circuit's DbContext.

@@ -1,0 +1,79 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #6488 — the admin checkout page's OPTIONAL Shop-order picker: a client's own placed-but-unsettled
+   Shop orders, so the operator can generate a checkout against one instead of only a bare client + free
+   amount. A thin wrapper over FlowEntityPicker, mirroring FlowClassCheckoutPicker's shape (#6443) — but
+   the list IS the picked client's own orders, so the caller keys this component on ClientId (@key) to
+   force a fresh AutoLoad when the client changes, rather than reloading in place. *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Payments
+@inject IShopOrderCheckoutClient ShopOrderCheckoutClient
+
+<FlowEntityPicker T="CheckoutableShopOrderDto"
+                  RootClass="flow-shop-order-checkout-picker"
+                  AutoLoad="@(TenantId != default && ClientId != default)"
+                  Help="@Help"
+                  Label="@Label"
+                  Load="@LoadOrdersAsync"
+                  Columns="@DisplayColumns"
+                  Selected="@Selected"
+                  OnSelect="@OnSelectedAsync"
+                  OnClear="@OnClearedAsync"
+                  LoadingText="@LoadingText"
+                  EmptyText="@EmptyText"
+                  EmptyMessage="@EmptyText">
+    <SelectedTemplate Context="order">
+        <span>
+            @order.Description <span class="flow-muted">· @FormatOutstanding(order)</span>
+        </span>
+    </SelectedTemplate>
+</FlowEntityPicker>
+
+@code {
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+
+    [Parameter, EditorRequired] public Guid ClientId { get; set; }
+
+    [Parameter] public CheckoutableShopOrderDto? Selected { get; set; }
+
+    [Parameter] public EventCallback<CheckoutableShopOrderDto?> SelectedChanged { get; set; }
+
+    [Parameter] public string Label { get; set; } = "Order";
+
+    [Parameter] public string? Help { get; set; }
+
+    [Parameter] public string LoadingText { get; set; } = "Loading orders…";
+
+    [Parameter] public string EmptyText { get; set; } = "No unsettled orders for this client.";
+
+    private IReadOnlyList<FlowDataGridColumn<CheckoutableShopOrderDto>> DisplayColumns => _columns ??= BuildColumns();
+    private IReadOnlyList<FlowDataGridColumn<CheckoutableShopOrderDto>>? _columns;
+
+    private IReadOnlyList<FlowDataGridColumn<CheckoutableShopOrderDto>> BuildColumns() =>
+    [
+        new() { Header = "Order", Value = o => o.Description },
+        new() { Header = "Outstanding", Value = o => FormatOutstanding(o) },
+    ];
+
+    private async Task<IReadOnlyList<CheckoutableShopOrderDto>> LoadOrdersAsync(string? query)
+    {
+        var orders = await ShopOrderCheckoutClient.GetOutstandingOrdersAsync(TenantId, ClientId, CancellationToken.None);
+        return string.IsNullOrWhiteSpace(query)
+            ? orders
+            : [.. orders.Where(o => o.Description.Contains(query, StringComparison.OrdinalIgnoreCase))];
+    }
+
+    private async Task OnSelectedAsync(CheckoutableShopOrderDto order)
+    {
+        Selected = order;
+        await SelectedChanged.InvokeAsync(order);
+    }
+
+    private async Task OnClearedAsync()
+    {
+        Selected = null;
+        await SelectedChanged.InvokeAsync(null);
+    }
+
+    private static string FormatOutstanding(CheckoutableShopOrderDto order) =>
+        AdminMoneyDisplay.Format(order.OutstandingKopecks);
+}
