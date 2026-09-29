@@ -58,9 +58,9 @@
        no explicit wiring needed beyond the markup/CSS existing. Without it (the prior state of this
        file), a lost circuit gave the user no signal at all: a rejected circuit cannot resume, and
        with no visible warning the in-progress form silently read back at its initial values on the
-       next interaction. The `rejected` state below is the one that matters most — it never
-       auto-reloads, so the user sees the warning and explicitly chooses to reload, rather than
-       losing unsaved input without notice.
+       next interaction. The `rejected` state below is the one that matters most — circuit-reconnect.js
+       (#6622) reloads a screen with no user-edited input by itself, and on a dirty one leaves the
+       warning so the user explicitly chooses to reload, rather than losing unsaved input without notice.
        `paused` intentionally renders nothing (falls through to the base `display:none` in app.css):
        circuit-pause-resume.js (#6475) calls Blazor.pauseCircuit() on the Page Lifecycle `freeze`
        event and Blazor.resumeCircuit() on `resume`, and while the tab is frozen there is no user
