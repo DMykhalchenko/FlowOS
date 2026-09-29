@@ -91,6 +91,11 @@
                  TitleEditable="true"
                  OnTitleChanged="OnPanelTitleChanged">
 
+    @* #6615 — «У студії / Без студії», the first row of the create form; hidden in edit mode and for anyone with
+       no choice (see EventCreateModeSwitch). A series or masterclass has no venue-less form, so «Без студії»
+       is locked while one is selected. *@
+    <EventCreateModeSwitch IsStudioForm="true" Hidden="@IsEdit" SoloLocked="@(EffectiveType != "class")" />
+
     @if (State == CreateSlotState.Forbidden)
     {
         @* #4796 — a Teacher with no studio (no tenant claim, no collaboration) landed here on a dead

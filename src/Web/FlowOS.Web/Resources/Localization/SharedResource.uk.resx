@@ -1851,4 +1851,16 @@ Email: {Email}
   <data name="Nav.Platform.Metrics" xml:space="preserve">
     <value>Метрики</value>
   </data>
+  <data name="EventMode.Aria" xml:space="preserve">
+    <value>Де проходить подія?</value>
+  </data>
+  <data name="EventMode.Studio" xml:space="preserve">
+    <value>У студії</value>
+  </data>
+  <data name="EventMode.Solo" xml:space="preserve">
+    <value>Без студії</value>
+  </data>
+  <data name="EventMode.SoloLocked" xml:space="preserve">
+    <value>лише заняття</value>
+  </data>
 </root>

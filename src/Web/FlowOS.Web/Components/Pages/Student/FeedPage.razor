@@ -1724,6 +1724,9 @@
                 // #6551 — the studio create card is a 403 for an account with no tenant; the venue-less card
                 // beside it in the same set is that account's create path.
                 .Where(c => _tenantId is not null || c.NavigateTo != EventCreateRoute.Studio)
+                // #6615 — one create card per person: a tenant holder makes the studio / no-studio choice inside
+                // the form, so the venue-less card is only for an account with no tenant.
+                .Where(c => _tenantId is null || c.NavigateTo != EventCreateRoute.Venueless)
                 .Select(c => new FeedAssistCardView(
                 c.Icon, Localizer[c.ContextKey].Value, Localizer[c.TitleKey].Value, Localizer[c.DetailKey].Value, c.NavigateTo))]);
     }

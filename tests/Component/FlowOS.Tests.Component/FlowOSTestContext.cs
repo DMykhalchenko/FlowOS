@@ -158,7 +158,12 @@ public abstract class FlowOSTestContext : BunitContext
         feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
 
         Services.AddAuthorization(options =>
-            options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
+        {
+            options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser());
+            // #6615 — EventCreateModeSwitch asks the Practitioner policy; an unregistered policy THROWS in
+            // the framework's evaluator, which would fail every create-form test that mounts it.
+            options.AddPolicy(AuthorizationPolicies.Practitioner, p => p.RequireAuthenticatedUser());
+        });
 
         // #3058 — FlowCard and FeedPage now resolve StudioTime to render a slot's hour, and FlowCard is
         // rendered by a large share of this suite: without the registration every one of those tests fails
