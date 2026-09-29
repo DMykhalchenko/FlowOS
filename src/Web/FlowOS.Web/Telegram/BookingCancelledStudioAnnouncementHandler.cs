@@ -97,6 +97,12 @@ public sealed class BookingCancelledStudioAnnouncementHandler : IOutboxEventHand
 
             // Reported, not thrown: an unreadable payload would otherwise be indistinguishable in the log
             // from a delivered announcement, and it is the one failure this consumer must still report.
+            // #6311 / DEC-119 — a venue-less booking serializes TenantId as JSON null: no studio to announce
+            // an open place for. That is the expected shape of one, not an unreadable payload, so it must not
+            // reach the LogError below.
+            if (payload is { TenantId: null, SlotId: not null, BookingId: not null })
+                return;
+
             if (payload?.TenantId is null || payload.SlotId is null || payload.BookingId is null)
             {
                 _logger.LogError(

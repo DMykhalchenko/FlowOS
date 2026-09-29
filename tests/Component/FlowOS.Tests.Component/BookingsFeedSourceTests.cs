@@ -155,6 +155,8 @@ public sealed class BookingsFeedSourceTests
         // The point of the fold, as a signature: cancelling takes the REASON and nothing else. The class
         // start and the cancellation window are resolved by the client, never handed to it by a caller who
         // could choose values that make the domain's deadline check pass.
+        public Task<FlowOS.Web.Booking.VenuelessCancelEligibility> GetVenuelessCancelEligibilityAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task CancelVenuelessBookingAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid bookingId, Guid slotId, string reasonCode, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<BookingDto> CancelBookingWithReasonAsync(TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken ct)
             => throw new NotSupportedException();
 

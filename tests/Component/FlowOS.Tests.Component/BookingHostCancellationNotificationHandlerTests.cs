@@ -359,4 +359,25 @@ public sealed class BookingHostCancellationNotificationHandlerTests
         Assert.True(NotificationTaxonomy.IsRegistered(BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey));
         Assert.False(NotificationTaxonomy.IsRegistered("booking.host_definitely_not_a_real_key"));
     }
+
+    // #6311 / DEC-119 — a venue-less booking's cancellation serializes TenantId as JSON null. There is no
+    // studio host to tell (the canceller is the class's own teacher), so nothing is attempted and nothing
+    // throws. The event is the REAL one a venue-less booking raises.
+    [Fact]
+    public async Task HandleAsync_VenuelessCancellation_NotifiesNobody_AndDoesNotThrow()
+    {
+        var tenantId = TenantId.New();
+        var slot = ASlot(tenantId);
+        var built = Build(slot, instructor: null, hostFallback: PlatformActorId.New());
+        var venueless = OutboxMessage.For(
+            null,
+            "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
+            JsonSerializer.Serialize(new FlowOS.Modules.Booking.Domain.Events.BookingCancelled(
+                null, FlowOS.Modules.Booking.Domain.ValueObjects.BookingId.New(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(slot.Id.Value), DateTimeOffset.UtcNow, "slot_owner_cancelled")),
+            DateTimeOffset.UtcNow);
+
+        await built.Handler.HandleAsync(venueless, CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+    }
 }

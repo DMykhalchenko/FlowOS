@@ -8,6 +8,7 @@
    passes. The class start is a fact of the SLOT and the window is a studio POLICY; neither is the
    operator's to give. See BookingAdminClient.CancelBookingWithReasonAsync. *@
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Booking.Domain.Entities
 @using FlowOS.Web.Booking
@@ -170,6 +171,11 @@
     [Parameter, EditorRequired] public string ContextLine { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string ClassTitle { get; set; } = string.Empty;
 
+    // #6311 — who is looking. Needed only for a venue-less row, whose «Скасувати» belongs to the owner of
+    // its slot; a studio row is authorised by its tenant and never reads this. Absent (no cascading auth
+    // state, as in a bare render) = no viewer = no venue-less key, which fails closed.
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
     [Parameter] public EventCallback OnCancelled { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
@@ -226,6 +232,14 @@
     // to paper over with the caller's tenant.
     private Guid? BookingTenant => Booking.TenantId ?? (Booking.ClientId is null ? null : TenantId);
 
+    // #6311 — the venue-less counterpart: no studio, so the authority is the owner of the booking's slot
+    // and the window is that teacher's own setting. Both come from IBookingAdminClient's eligibility read,
+    // which answers "not the owner" for every case that should withhold the key; the server refuses the
+    // same cases again on the cancel itself.
+    private bool IsVenueless => Booking.TenantId is null && Booking.ClientId is null;
+    private bool _isVenuelessOwner;
+    private PlatformActorId? _viewerActor;
+
     // #4344 — the same window gate EventDetail applies, using the ClassStartUtc this sheet already renders
     // in its hero and the window this sheet's own client passes to CancelBookingCommand.
     //
@@ -235,7 +249,7 @@
     // below already renders its refusal legibly — which is why an unknown can be left to it here and could
     // not be left to it on the student surface, where the refusal costs a typed reason first.
     private bool CanCancel =>
-        BookingTenant.HasValue
+        (BookingTenant.HasValue || _isVenuelessOwner)
         && !IsCancelled
         && (Booking.ClassStartUtc is not { } start
             || DateTimeOffset.UtcNow < start - _cancellationWindow);
@@ -243,7 +257,22 @@
     protected override async Task OnParametersSetAsync()
     {
         if (BookingTenant is { } tenant)
+        {
             _cancellationWindow = await BookingClient.GetCancellationWindowAsync(new TenantId(tenant), CancellationToken.None);
+        }
+        else if (IsVenueless)
+        {
+            // Assigned only once the answer is in, so a re-render never flashes the key off while it waits.
+            var isOwner = false;
+            if (await ViewerActorAsync() is { } viewer)
+            {
+                var eligibility = await BookingClient.GetVenuelessCancelEligibilityAsync(viewer, Booking.SlotId, CancellationToken.None);
+                isOwner = eligibility.IsSlotOwner;
+                _cancellationWindow = eligibility.CancellationWindow;
+            }
+
+            _isVenuelessOwner = isOwner;
+        }
 
         if (Booking.BookingId == _loadedId)
             return;
@@ -254,6 +283,17 @@
         _askingReason = false;
         _reasonCode = string.Empty;
         RefreshDock();
+    }
+
+    private async Task<PlatformActorId?> ViewerActorAsync()
+    {
+        if (_viewerActor is not null || AuthState is null)
+            return _viewerActor;
+
+        var claim = (await AuthState).User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (claim is not null && Guid.TryParse(claim, out var guid))
+            _viewerActor = new PlatformActorId(guid);
+        return _viewerActor;
     }
 
     private void RefreshDock()
@@ -287,7 +327,11 @@
 
     private async Task CancelAsync()
     {
-        if (_busy || !CanCancel || BookingTenant is not { } tenant || string.IsNullOrWhiteSpace(_reasonCode))
+        if (_busy || !CanCancel || string.IsNullOrWhiteSpace(_reasonCode))
+            return;
+
+        var studio = BookingTenant;
+        if (studio is null && _viewerActor is null)
             return;
 
         _busy = true;
@@ -298,8 +342,12 @@
         try
         {
             // Reason only. The class start and the window are resolved, not typed — see the header comment.
-            await BookingClient.CancelBookingWithReasonAsync(
-                new TenantId(tenant), Booking.BookingId, _reasonCode.Trim(), CancellationToken.None);
+            if (studio is { } tenant)
+                await BookingClient.CancelBookingWithReasonAsync(
+                    new TenantId(tenant), Booking.BookingId, _reasonCode.Trim(), CancellationToken.None);
+            else
+                await BookingClient.CancelVenuelessBookingAsync(
+                    _viewerActor!.Value, Booking.BookingId, Booking.SlotId, _reasonCode.Trim(), CancellationToken.None);
             _busy = false;
             await OnCancelled.InvokeAsync();
             return;
