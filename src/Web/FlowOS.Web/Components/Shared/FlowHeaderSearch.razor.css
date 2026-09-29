@@ -30,7 +30,7 @@
    screen the field sits in the bar's empty centre (page-canon §1), capped at 640px, never a 1400px line. */
 .hs-bar {
     position: absolute;
-    top: env(safe-area-inset-top, 0px);
+    top: env(safe-area-inset-top, 0);
     right: 0;
     bottom: 0;
     left: 0;
