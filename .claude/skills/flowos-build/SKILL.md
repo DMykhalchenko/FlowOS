@@ -120,6 +120,14 @@ Then the same full run on your branch and compare **counts**, not impressions (`
 
 Both forms share one precondition: **confirm the same tests ran before comparing verdicts.** The denominator does it — `57` on both hosts, `1367` on both runs. A comparison against a different denominator is two measurements of two things.
 
+## MSBuild node reuse — off locally (#6524)
+
+`MSBUILDDISABLENODEREUSE=1` is set by `dev.ps1` (unless already set) and by `.claude/settings.json` → `env` for Claude sessions, so bare `dotnet build|test|format` in an agent session is covered too. Reason: idle `MSBuild.dll` worker nodes survive a build and accumulate (2.76GB / 11 processes on zenbook, 1.6GB / 7 on a second host, per #6524).
+
+Measured on flowos-dev-host (4 cores), full rebuild, reuse on vs off: `Booking.Application` 7.4s vs 7.5s (3 successive builds); `FlowOS.Web` 226s vs 219s; idle memory after `Web` 2009MB (4 procs) vs 1455MB (1 proc). Reuse bought no measurable latency.
+
+Do **not** also set `UseSharedCompilation=false`: the remaining `VBCSCompiler` is one shared process that exits on its own after ~10 minutes idle, and turning it off doubled compile time (15.8s vs 7.4s). A stuck one is cleared with `dotnet build-server shutdown`. Note `pkill -f MSBuild.dll` matches its own shell — write the pattern as `MSBuil[d].dll`.
+
 ## Offloading verbose output
 
 Build and test runs are the noisiest commands in this repo. Two mechanisms keep their bulk out of the main context:
