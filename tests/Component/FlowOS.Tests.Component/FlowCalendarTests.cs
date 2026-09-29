@@ -167,6 +167,46 @@ public sealed class FlowCalendarTests : FlowOSTestContext
                 items.Where(i => i.StartUtc >= from && i.StartUtc < to).ToList())));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public async Task Month_SwipePage_PagesTheMonthLikeTheArrows(int direction)
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        var initialPeriod = cut.Find(".fcal-period").TextContent;
+
+        await cut.InvokeAsync(() => cut.Instance.SwipePage(direction));
+        await cut.WaitForStateAsync(() => cut.Find(".fcal-period").TextContent != initialPeriod);
+
+        var arrow = cut.FindAll(".fcal-nav-btn")[direction > 0 ? 1 : 0];
+        var swiped = cut.Find(".fcal-period").TextContent;
+        await arrow.ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.Find(".fcal-period").TextContent != swiped);
+        Assert.NotEqual(initialPeriod, swiped);
+    }
+
+    [Fact]
+    public async Task Week_SwipePage_IsIgnored()
+    {
+        var loads = 0;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) =>
+            {
+                loads++;
+                return Task.FromResult<IReadOnlyList<TestCalItem>>([]);
+            }));
+        await cut.WaitForStateAsync(() => loads >= 1);
+        var before = loads;
+
+        await cut.InvokeAsync(() => cut.Instance.SwipePage(1));
+
+        Assert.Equal(before, loads);
+    }
+
     [Fact]
     public async Task Month_PrevNav_TriggersReload()
     {

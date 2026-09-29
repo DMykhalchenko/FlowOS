@@ -99,6 +99,7 @@
 /* ── Month grid ─────────────────────────────────────────────────────────── */
 /* 7 columns, rounded day cells separated by a gap (not a hairline table grid, §5). */
 .fcal-grid {
+    touch-action: pan-y;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     grid-template-rows: auto;

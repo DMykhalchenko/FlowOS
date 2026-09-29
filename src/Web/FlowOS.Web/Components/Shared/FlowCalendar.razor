@@ -5,6 +5,8 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 @* FlowCalendar — the consolidated calendar (component-canon §5 · §4a, TRC-CALENDAR-001).
    One component, two representations of the same LoadItems window:
@@ -12,7 +14,7 @@
      Mode=Week  → a feed-barrel day list of FlowFeedItem rows.
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
-<div class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "")">
+<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "")">
     @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
@@ -300,6 +302,9 @@
     // panel the user opened by tapping a day (sheet shows on mobile too). #1779
     private bool _panelUserOpened;
     private ElementReference _panelRef;
+    private ElementReference _shell;
+    private IJSObjectReference? _swipeModule;
+    private DotNetObjectReference<FlowCalendar<TItem>>? _self;
     private bool _focusPanelOnRender;
 
     // Week state.
@@ -416,6 +421,28 @@
         await LoadAsync();
     }
 
+    // Called by js/flow-calendar.js once per recognised month-grid swipe, never per move.
+    [JSInvokable]
+    public Task SwipePage(int direction) => InvokeAsync(async () =>
+    {
+        if (_mode != CalendarMode.Month || _state == CalState.Loading)
+            return;
+        await (direction > 0 ? PageNext() : PagePrev());
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_swipeModule is not null)
+        {
+            await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+            {
+                await _swipeModule.InvokeVoidAsync("detach", _shell);
+                await _swipeModule.DisposeAsync();
+            });
+        }
+        _self?.Dispose();
+    }
+
     private async Task PagePrev()
     {
         if (_mode == CalendarMode.Month)
@@ -516,6 +543,14 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            _swipeModule = await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}");
+            _self = DotNetObjectReference.Create(this);
+            await _swipeModule.InvokeVoidAsync("attach", _shell, _self);
+        }
+
         if (_focusPanelOnRender && _panelDay is not null)
         {
             _focusPanelOnRender = false;
