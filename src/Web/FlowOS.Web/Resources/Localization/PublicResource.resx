@@ -4675,4 +4675,34 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="BookingSettings.SaveError" xml:space="preserve">
     <value>Could not save. Try again.</value>
   </data>
+  <data name="NewStudents.EnrolPlan" xml:space="preserve">
+    <value>Enrol in a plan</value>
+  </data>
+  <data name="NewStudents.EnrolConfirm" xml:space="preserve">
+    <value>Enrol</value>
+  </data>
+  <data name="NewStudents.EnrolHeading" xml:space="preserve">
+    <value>Enrol in a plan</value>
+  </data>
+  <data name="NewStudents.EnrolAria" xml:space="preserve">
+    <value>Learning plans</value>
+  </data>
+  <data name="NewStudents.EnrolNoPlans" xml:space="preserve">
+    <value>You have no published plans yet</value>
+  </data>
+  <data name="NewStudents.EnrolPlansLoading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="NewStudents.EnrolPlansRefused" xml:space="preserve">
+    <value>Could not load your plans</value>
+  </data>
+  <data name="NewStudents.EnrolDone" xml:space="preserve">
+    <value>Enrolled in “{0}”</value>
+  </data>
+  <data name="NewStudents.EnrolFailed" xml:space="preserve">
+    <value>Could not enrol</value>
+  </data>
+  <data name="NewStudents.EnrolAlready" xml:space="preserve">
+    <value>The student is already enrolled in this plan</value>
+  </data>
 </root>

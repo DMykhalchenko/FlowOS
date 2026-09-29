@@ -5,7 +5,14 @@
    (NewStudentFeedItem carries everything this view needs) — no separate fetch, no loading state for the
    hero itself; Sever (#4953) is the one action here with real server work, so it gets the busy/notice
    pair EventDetail's own destructive key (Скасувати) uses. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Pagination
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.LearningPaths.Application.Queries
+@using FlowOS.Modules.LearningPaths.Domain.Aggregates
+@using FlowOS.Modules.LearningPaths.Domain.ValueObjects
+@using FlowOS.Web.Profile
+@using FlowOS.Web.LearningPaths
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Relationships
@@ -25,52 +32,98 @@
             @(IsWelcomed ? Localizer["NewStudents.Greeted"].Value : RelativeDateFormatter.RelativeDay(Student.EstablishedAt, StudioTime))
         </div>
     </div>
-    <div class="sd-rows">
-        <div class="sd-row">
-            <span class="sd-row-tx">@Localizer["NewStudents.KnownSince"].Value</span>
-            <span class="sd-row-rt">@StudioTime.ToDisplay(Student.EstablishedAt).ToString("d MMM yyyy")</span>
+    @if (_step == Step.EnrolPlan)
+    {
+        @* #6592 — «Записати на план»: a body STEP, never a nested sheet (§6b), and NOT EnrolSheet (tenant-bound —
+           a teacher-plan enrolment has no tenant). The teacher's PUBLISHED plans, one selectable; the dock
+           swaps to «Назад» (to the base view) + «Записати». *@
+        <div class="sd-step" role="group" aria-label="@Localizer["NewStudents.EnrolAria"].Value">
+            <p class="sd-step-heading">@Localizer["NewStudents.EnrolHeading"].Value</p>
+            @if (!_plansLoaded)
+            {
+                <p class="sd-history-hint">@Localizer["NewStudents.EnrolPlansLoading"].Value</p>
+            }
+            else if (_plansFailed)
+            {
+                <p class="sd-history-hint" role="alert">@Localizer["NewStudents.EnrolPlansRefused"].Value</p>
+            }
+            else if (_plans!.Count == 0)
+            {
+                <p class="sd-history-hint">@Localizer["NewStudents.EnrolNoPlans"].Value</p>
+            }
+            else
+            {
+                <div class="sd-plans" role="radiogroup" aria-label="@Localizer["NewStudents.EnrolAria"].Value">
+                    @foreach (var plan in _plans)
+                    {
+                        var chosen = plan.Id == _selectedPlanId;
+                        var planId = plan.Id;
+                        <button type="button" role="radio" aria-checked="@(chosen ? "true" : "false")"
+                                class="@(chosen ? "sd-plan sd-plan--sel" : "sd-plan")"
+                                @onclick="() => SelectPlan(planId)">
+                            <span class="sd-plan-b">
+                                <span class="sd-plan-t">@plan.Title</span>
+                                <span class="sd-plan-n">@ProfileMetaFormatter.Plural(Localizer, "LearningPath.StepCount", plan.StepCount)</span>
+                            </span>
+                            @if (chosen)
+                            {
+                                <FlowIcon Name="check" Size="18" />
+                            }
+                        </button>
+                    }
+                </div>
+            }
         </div>
-        <div class="sd-row">
-            <span class="sd-row-tx">@Localizer["NewStudents.Channel"].Value</span>
-            <span class="sd-row-rt">@Localizer[Student.ChannelOpen ? "NewStudents.ChannelOpen" : "NewStudents.ChannelRevoked"].Value</span>
-        </div>
-    </div>
-    @* #6547 — «Заняття разом», the one exception to this component's "no fetch" contract (mirrors
-       PaymentDetail's contact-reach carve-out, #6142): no fetch, no dock key, auto-loaded for the
-       sheet's own audience — same shape as EventDetail's «Присутні» roster (#3298). *@
-    <div class="sd-history" role="group" aria-label="@Localizer["NewStudents.HistoryAria"].Value">
-        @if (!_historyLoaded)
-        {
-            <p class="sd-history-heading">@Localizer["NewStudents.HistoryHeading"].Value</p>
-            <p class="sd-history-hint">@Localizer["NewStudents.HistoryLoading"].Value</p>
-        }
-        else if (_historyFailed)
-        {
-            <p class="sd-history-heading">@Localizer["NewStudents.HistoryHeading"].Value</p>
-            <p class="sd-history-hint" role="alert">@Localizer["NewStudents.HistoryRefused"].Value</p>
-        }
-        else if (_history!.Count == 0)
-        {
-            <p class="sd-history-heading">@Localizer["NewStudents.HistoryHeading"].Value</p>
-            <p class="sd-history-hint">@Localizer["NewStudents.HistoryEmpty"].Value</p>
-        }
-        else
-        {
-            <p class="sd-history-label">@Localizer["NewStudents.HistoryCount", _history.Count].Value</p>
-            <div class="sd-history-list" role="list">
-                @foreach (var booking in _history)
-                {
-                    <ProfileEventRow Focus="ProfileEventFocus.Studio"
-                                      Completed="true"
-                                      Initial="@booking.TenantName"
-                                      Context="@booking.SlotTitle"
-                                      Title="@booking.TenantName"
-                                      Detail="@FormatHistoryDetail(booking)"
-                                      Href="@($"/me/event/{booking.SlotId}")" />
-                }
+    }
+    else
+    {
+        <div class="sd-rows">
+            <div class="sd-row">
+                <span class="sd-row-tx">@Localizer["NewStudents.KnownSince"].Value</span>
+                <span class="sd-row-rt">@StudioTime.ToDisplay(Student.EstablishedAt).ToString("d MMM yyyy")</span>
             </div>
-        }
-    </div>
+            <div class="sd-row">
+                <span class="sd-row-tx">@Localizer["NewStudents.Channel"].Value</span>
+                <span class="sd-row-rt">@Localizer[Student.ChannelOpen ? "NewStudents.ChannelOpen" : "NewStudents.ChannelRevoked"].Value</span>
+            </div>
+        </div>
+        @* #6547 — «Заняття разом», the one exception to this component's "no fetch" contract (mirrors
+           PaymentDetail's contact-reach carve-out, #6142): no fetch, no dock key, auto-loaded for the
+           sheet's own audience — same shape as EventDetail's «Присутні» roster (#3298). *@
+        <div class="sd-history" role="group" aria-label="@Localizer["NewStudents.HistoryAria"].Value">
+            @if (!_historyLoaded)
+            {
+                <p class="sd-history-heading">@Localizer["NewStudents.HistoryHeading"].Value</p>
+                <p class="sd-history-hint">@Localizer["NewStudents.HistoryLoading"].Value</p>
+            }
+            else if (_historyFailed)
+            {
+                <p class="sd-history-heading">@Localizer["NewStudents.HistoryHeading"].Value</p>
+                <p class="sd-history-hint" role="alert">@Localizer["NewStudents.HistoryRefused"].Value</p>
+            }
+            else if (_history!.Count == 0)
+            {
+                <p class="sd-history-heading">@Localizer["NewStudents.HistoryHeading"].Value</p>
+                <p class="sd-history-hint">@Localizer["NewStudents.HistoryEmpty"].Value</p>
+            }
+            else
+            {
+                <p class="sd-history-label">@Localizer["NewStudents.HistoryCount", _history.Count].Value</p>
+                <div class="sd-history-list" role="list">
+                    @foreach (var booking in _history)
+                    {
+                        <ProfileEventRow Focus="ProfileEventFocus.Studio"
+                                          Completed="true"
+                                          Initial="@booking.TenantName"
+                                          Context="@booking.SlotTitle"
+                                          Title="@booking.TenantName"
+                                          Detail="@FormatHistoryDetail(booking)"
+                                          Href="@($"/me/event/{booking.SlotId}")" />
+                    }
+                </div>
+            }
+        </div>
+    }
     @if (_notice is not null)
     {
         <p class="sd-notice" role="status">@_notice</p>
@@ -99,6 +152,16 @@
     [Inject] private FlowOS.Web.Scheduling.StudioTime StudioTime { get; set; } = default!;
     [Inject] private ITeacherStudentEdgeClient EdgeClient { get; set; } = default!;
     [Inject] private IStudentBookingClient BookingClient { get; set; } = default!;
+    [Inject] private ILearningPathClient LearningPaths { get; set; } = default!;
+    [Inject] private IEnrollmentClient Enrollments { get; set; } = default!;
+
+    // #6592 — the sheet's two views: the base view, and the «Записати на план» step.
+    private enum Step { None, EnrolPlan }
+    private Step _step = Step.None;
+    private bool _plansLoaded;
+    private bool _plansFailed;
+    private IReadOnlyList<LearningPathListItemDto>? _plans;
+    private Guid? _selectedPlanId;
 
     private Guid _loadedStudentId;
     private bool _busy;
@@ -125,6 +188,8 @@
         _loadedStudentId = Student.StudentId;
         _loadedTeacherId = TeacherId.Value;
         _notice = null;
+        _step = Step.None;
+        _selectedPlanId = null;
         RefreshDock();
 
         var gen = ++_gen;
@@ -166,14 +231,112 @@
     // «Скасувати» precedent).
     private void RefreshDock()
     {
+        // #6592 — while the enrol step is open the dock is «Назад» (back to the base view, NOT a close) + «Записати».
+        if (_step == Step.EnrolPlan)
+        {
+            var stepKeys = new List<DockKey>
+            {
+                DockKey.Exit(Localizer, EventCallback.Factory.Create(this, LeaveEnrolStep)),
+                new(Localizer["NewStudents.EnrolConfirm"].Value, "check", EventCallback.Factory.Create(this, EnrolAsync),
+                    DockKeyKind.Primary, Enabled: !_busy && _selectedPlanId is not null),
+            };
+            _dockToken = Dock.Enter(new DockContext(
+                OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+                OnClose: () => { }, CloseLabel: string.Empty, Keys: stepKeys));
+            return;
+        }
+
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
         if (!IsWelcomed)
             keys.Add(new DockKey(Localizer["NewStudents.Greet"].Value, "check", EventCallback.Factory.Create(this, GreetAsync), DockKeyKind.Primary, Enabled: !_busy));
+        // #6592 — the open-TeacherStudentEdge rule is the aggregate's refusal (IEnrollmentClient composes it),
+        // so the key is ABSENT, not disabled, while the student has revoked the channel — a key never offers
+        // what the domain would refuse.
+        if (Student.ChannelOpen)
+            keys.Add(new DockKey(Localizer["NewStudents.EnrolPlan"].Value, "content", EventCallback.Factory.Create(this, OpenEnrolStepAsync), Enabled: !_busy));
         keys.Add(new DockKey(Localizer["NewStudents.Sever"].Value, "remove", EventCallback.Factory.Create(this, SeverAsync), DockKeyKind.Danger, Enabled: !_busy));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private async Task OpenEnrolStepAsync()
+    {
+        _step = Step.EnrolPlan;
+        _notice = null;
+        _selectedPlanId = null;
+        _plansLoaded = false;
+        _plansFailed = false;
+        _plans = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var page = await LearningPaths.GetOwnedPathsAsync(
+                PlanOwner.Practitioner(TeacherId), LearningPathStatus.Published, PageRequest.Of(1, 50), CancellationToken.None)
+                .ConfigureAwait(true);
+            _plans = page.Items;
+        }
+        catch (Exception)
+        {
+            // Degrade the step to a refused state rather than blanking the whole feed page (same reasoning as the
+            // history region, #6547): MainLayout has one ErrorBoundary around the page body, none around this sheet.
+            _plansFailed = true;
+        }
+
+        _plansLoaded = true;
+        StateHasChanged();
+    }
+
+    private void LeaveEnrolStep()
+    {
+        _step = Step.None;
+        _selectedPlanId = null;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private void SelectPlan(Guid planId)
+    {
+        _selectedPlanId = planId;
+        RefreshDock();
+    }
+
+    private async Task EnrolAsync()
+    {
+        if (_busy || _selectedPlanId is not { } planId) return;
+        var plan = _plans?.FirstOrDefault(p => p.Id == planId);
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await Enrollments.EnrolIntoTeacherPlanAsync(TeacherId, planId, new PlatformActorId(Student.StudentId), CancellationToken.None)
+                .ConfigureAwait(true);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // A domain refusal (already enrolled, no open channel, plan unpublished since the list loaded) stays
+            // on the step with an inline word — never a thrown error into the page.
+            _busy = false;
+            _notice = ex.Message == DomainErrorCodes.Enrollment.AlreadyEnrolled
+                ? Localizer["NewStudents.EnrolAlready"].Value
+                : Localizer["NewStudents.EnrolFailed"].Value;
+            RefreshDock();
+            StateHasChanged();
+            return;
+        }
+
+        _busy = false;
+        _step = Step.None;
+        _selectedPlanId = null;
+        _notice = Localizer["NewStudents.EnrolDone", plan?.Title ?? string.Empty].Value;
+        RefreshDock();
+        StateHasChanged();
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();

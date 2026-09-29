@@ -4678,4 +4678,34 @@
   <data name="BookingSettings.SaveError" xml:space="preserve">
     <value>Не вдалося зберегти. Спробуйте ще раз.</value>
   </data>
+  <data name="NewStudents.EnrolPlan" xml:space="preserve">
+    <value>Записати на план</value>
+  </data>
+  <data name="NewStudents.EnrolConfirm" xml:space="preserve">
+    <value>Записати</value>
+  </data>
+  <data name="NewStudents.EnrolHeading" xml:space="preserve">
+    <value>Записати на план</value>
+  </data>
+  <data name="NewStudents.EnrolAria" xml:space="preserve">
+    <value>Плани навчання</value>
+  </data>
+  <data name="NewStudents.EnrolNoPlans" xml:space="preserve">
+    <value>У вас ще немає опублікованих планів</value>
+  </data>
+  <data name="NewStudents.EnrolPlansLoading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="NewStudents.EnrolPlansRefused" xml:space="preserve">
+    <value>Не вдалося завантажити плани</value>
+  </data>
+  <data name="NewStudents.EnrolDone" xml:space="preserve">
+    <value>Записано на «{0}»</value>
+  </data>
+  <data name="NewStudents.EnrolFailed" xml:space="preserve">
+    <value>Не вдалося записати</value>
+  </data>
+  <data name="NewStudents.EnrolAlready" xml:space="preserve">
+    <value>Учень уже записаний на цей план</value>
+  </data>
 </root>
