@@ -8,38 +8,62 @@
     gap: var(--space-4);
 }
 
-/* hero photo band (#2095) — ScheduleSlot.CoverImageUrl. Fixed 16:9 so the skeleton (.ev-skel--hero)
-   reserves the exact final height and nothing shifts on resolve (#2477's rule). Rounded per
-   component-canon; the empty state is a flat placeholder tile with a centred glyph, never a broken-image
-   icon and never omitted — the band's presence is a stable landmark whether or not a photo was set. */
-.ev-hero-photo {
-    width: 100%;
-    aspect-ratio: 16 / 9;
+/* #6611 — «title + place»: the image is a fixed 88px thumbnail beside the class title and the hall, not a
+   16:9 band above everything (owner ruling 2026-09-29). Fixed pixels — not a ratio — so the Loading skeleton
+   (.ev-skel--where) reserves the exact final height and nothing shifts on resolve (#2477's rule). Omitted when
+   there is no image at all: this reverses #2095's «always rendered» (nothing is reserved beside the text, so
+   there is no gap and no grey tile). */
+.ev-where {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+}
+
+.ev-where-img {
+    width: 88px;
+    height: 88px;
+    flex: none;
     border-radius: var(--r-lg, 14px);
     overflow: hidden;
 }
 
-.ev-hero-photo img {
+.ev-where-img img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
 }
 
-.ev-hero-photo--empty {
+.ev-where-tx {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+}
+
+.ev-where-img + .ev-where-tx { min-height: 88px; }
+
+.ev-where-title {
+    font-size: var(--text-md, 16px);
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.ev-where-place {
     display: flex;
     align-items: center;
-    justify-content: center;
-    background: var(--paper-2);
-    border: 1px solid var(--line-1);
-    color: var(--sumi-3);
+    gap: 6px;
+    font-size: 13px;
+    color: var(--sumi-2);
 }
 
 /* hero — tonal, lines not a box */
 .ev-hero {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
     padding-bottom: var(--space-3);
     position: relative;
 }
@@ -52,21 +76,61 @@
     background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
 }
 
-/* studio name (eyebrow) on the left, the studio-follow toggle opposite it for a non-owner (#2939).
-   #3353 — the owner's «Редагувати» moved off this row onto the contextual nav-dock. */
-.ev-hero-ctx {
+/* #6611 — teacher and studio are two rows of ONE grammar: [face 44px] [name + caption] … [follow].
+   Same size and weight; the focus stays on the teacher by ORDER and by being the <h1> (#1987). A squircle face
+   reads as a place, a circle as a person (component-canon §6). */
+.ev-person {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-3);
+    min-height: 44px;
+}
+
+.ev-face {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: flex;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.ev-face--sq { border-radius: 12px; }
+
+.ev-face--host {
+    align-items: center;
+    justify-content: center;
+    background: var(--paper-2);
+    border: 1.5px solid var(--sumi-4);
+    color: var(--sumi-2);
+}
+
+.ev-person-tx {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.ev-person-cap {
+    font-size: 12px;
+    color: var(--sumi-3);
 }
 
 .ev-hero-studio {
-    font-size: 11px;
+    font-family: var(--serif);
+    font-size: 19px;
     font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
+    line-height: 1.15;
+    color: var(--sumi);
+}
+
+/* the venue-less host row is a sentence, not a name */
+.ev-hero-studio--note {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--sumi-2);
 }
 
 /* #4801 — an <a> when the studio/teacher has a public page to link to; unstyled to read exactly as
@@ -94,22 +158,11 @@ a.ev-hero-studio:focus-visible,
 /* FOCUS = the person (#1987): the teacher's name is the hero, the class the sub-line. */
 .ev-hero-title {
     font-family: var(--serif);
-    font-size: 26px;
+    font-size: 19px;
+    font-weight: 600;
     color: var(--sumi);
     margin: 0;
     line-height: 1.15;
-}
-
-.ev-hero-sub {
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
-/* Teacher-follow sits inline after the discipline (sub); Razor collapses the whitespace,
-   so separate it explicitly (#2120 item 8). The studio action is no longer a flow-btn-link
-   (it moved to the right-aligned .ev-hero-act below, #2939). */
-.ev-hero-sub .flow-btn-link {
-    margin-left: 8px;
 }
 
 /* #2939 — the studio-follow toggle: icon + label ghost, ≥44px hit area, right-aligned opposite
@@ -165,7 +218,6 @@ a.ev-hero-studio:focus-visible,
 
 .ev-row-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
 .ev-row-tx { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); }
-.ev-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
 
 /* price (#2245) — the amount reads as a value (medium weight); a free class is take-tinted. */
 .ev-row--price .ev-row-tx { font-weight: 600; }
@@ -209,10 +261,45 @@ a.ev-hero-studio:focus-visible,
 }
 
 /* capacity meter — line track + take fill (no fill slab) */
-.ev-cap { display: flex; flex-direction: column; gap: 8px; }
+/* #6611 — four facts: start · duration · fill · enrolled. Two columns at phone width, one row of four once
+   the 560px shell has the room. */
+.ev-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+}
 
-.ev-cap-head { display: flex; align-items: baseline; }
-.ev-cap-label { font-size: 13px; color: var(--sumi-2); }
+@media (min-width: 520px) {
+    .ev-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.ev-fact { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.ev-fv {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi);
+    font-variant-numeric: tabular-nums;
+}
+
+.ev-fc {
+    font-size: 11px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.ev-enrolled-names {
+    font-size: 12px;
+    color: var(--sumi-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ev-cap { display: flex; flex-direction: column; gap: 4px; }
+
+.ev-cap-label { font-size: 15px; color: var(--sumi); }
 
 .ev-cap-track {
     height: 4px;
@@ -281,13 +368,14 @@ a.ev-hero-studio:focus-visible,
 
 .ev-skel { background: var(--paper-2); border-radius: 8px; animation: ev-pulse 1.4s ease-in-out infinite; }
 .ev-skel--hero { height: 96px; }
+.ev-skel--where { height: 88px; }
+.ev-skel--facts { height: 92px; }
 .ev-skel--row { height: 44px; }
 /* .ev-cap is unconditional in the loaded state (every event has capacity) but had no skeleton
    placeholder at all — the single guaranteed-present block most responsible for the height jump
    the skeleton→content swap caused on resolve (#2477: canon's "skeletons reserve the exact final
    dimensions" only holds if every unconditional real block has a matching placeholder). ~32px
    approximates .ev-cap-head's line height + 8px gap + .ev-cap-track's 4px. */
-.ev-skel--cap { height: 32px; }
 @keyframes ev-pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
 
 .ev-notice { text-align: center; font-size: 13px; color: var(--take-ink); padding-top: var(--space-2); }

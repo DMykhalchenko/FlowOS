@@ -4678,4 +4678,40 @@
   <data name="BookingSettings.SaveError" xml:space="preserve">
     <value>Не вдалося зберегти. Спробуйте ще раз.</value>
   </data>
+  <data name="Detail.RoleTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Detail.RoleStudio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Detail.HostToo" xml:space="preserve">
+    <value>Викладач також є організатором</value>
+  </data>
+  <data name="Detail.FactStart" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="Detail.FactDuration" xml:space="preserve">
+    <value>Тривалість</value>
+  </data>
+  <data name="Detail.FactFill" xml:space="preserve">
+    <value>Заповнено</value>
+  </data>
+  <data name="Detail.FactAttendance" xml:space="preserve">
+    <value>Відвідуваність</value>
+  </data>
+  <data name="Detail.FactEnrolled" xml:space="preserve">
+    <value>Записані</value>
+  </data>
+  <data name="Detail.FactPresent" xml:space="preserve">
+    <value>Присутні</value>
+  </data>
+  <data name="Detail.DurationMin" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="Detail.DurationHour" xml:space="preserve">
+    <value>{0} г</value>
+  </data>
+  <data name="Detail.DurationHourMin" xml:space="preserve">
+    <value>{0} г {1} хв</value>
+  </data>
 </root>
