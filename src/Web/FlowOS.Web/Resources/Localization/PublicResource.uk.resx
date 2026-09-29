@@ -4684,4 +4684,37 @@
   <data name="Feed.ViewClientsAll" xml:space="preserve">
     <value>Усі</value>
   </data>
+  <data name="Detail.RoleTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Detail.RoleStudio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Detail.HostToo" xml:space="preserve">
+    <value>Викладач також є організатором</value>
+  </data>
+  <data name="Detail.FactStart" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="Detail.FactDuration" xml:space="preserve">
+    <value>Тривалість</value>
+  </data>
+  <data name="Detail.FactEnrolled" xml:space="preserve">
+    <value>Записані</value>
+  </data>
+  <data name="Detail.FactPresent" xml:space="preserve">
+    <value>Присутні</value>
+  </data>
+  <data name="Detail.DurationMin" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="Detail.DurationHours" xml:space="preserve">
+    <value>{0} год ({1} хв)</value>
+  </data>
+  <data name="Detail.EnrolledOfCapacity" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Detail.SignUpsNobody" xml:space="preserve">
+    <value>Поки нікого</value>
+  </data>
 </root>
