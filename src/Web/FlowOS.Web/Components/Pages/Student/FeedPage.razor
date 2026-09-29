@@ -597,7 +597,7 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.LearningPathsCreate"]"
-                               Href="/admin/learning-paths/new" />
+                               Href="@(_actualFacet == FeedRole.Teacher ? "/practitioner/learning-paths/new" : "/admin/learning-paths/new")" />
                     @{ var rows = Visible.OfType<LearningPathFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
@@ -1417,6 +1417,7 @@
                 @* #5241/#5243 — no OnResolved: this sheet makes no mutation of its own (canon docs/ui/
                    components/LearningPathDetail/spec.md). Publish/Unpublish/Archive live on the editor. *@
                 <LearningPathDetail Path="learningPath" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                                    OwnerKind="@(_actualFacet == FeedRole.Teacher ? FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwnerKind.Practitioner : FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwnerKind.Studio)"
                                     OnClose="ClearSelection" />
             }
             else if (_selectedEnrollment is { } enrollment)

@@ -50,6 +50,18 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    [Theory]
+    [InlineData(false, "/pricing")]
+    [InlineData(true, "/admin/settings/billing/plans")]
+    public void UnlockPro_LinksToAPageTheSubjectCanOpen(bool studio, string expectedHref)
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+
+        var cut = RenderBody(studio ? new TenantId(Guid.NewGuid()) : null);
+
+        cut.WaitForAssertion(() => Assert.Equal(expectedHref, cut.Find("a.sub-assist").GetAttribute("href")));
+    }
+
     [Fact]
     public void ClientFailure_Renders_Error_Not_FreePlan()
     {
