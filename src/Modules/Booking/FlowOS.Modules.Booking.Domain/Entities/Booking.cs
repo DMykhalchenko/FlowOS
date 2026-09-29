@@ -354,6 +354,24 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, reasonCode));
     }
 
+    // #6591 — the class itself was cancelled by whoever runs it, so the participant's own cancellation
+    // window is beside the point: nobody chose to leave, and refusing here would strand a Confirmed booking
+    // on a class that will never happen. Idempotent (outbox delivery is at-least-once), and it raises the
+    // same BookingCancelled every consumer already reads — refund, participant notice — under a reason code
+    // consumers can tell apart from a person cancelling.
+    public void CancelBecauseClassCancelled(DateTimeOffset nowUtc)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            return;
+        }
+
+        Status = BookingStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
+        CancellationReasonCode = BookingCancellationReasons.ClassCancelled;
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.ClassCancelled));
+    }
+
     // #6311 — the venue-less counterpart of Cancel: a booking with no studio has nobody to cancel it but
     // the teacher who owns the slot (SlotOwner.Practitioner). Booking cannot see Scheduling, so the caller
     // reports who the slot's owner is and the aggregate decides — the same split Cancel already makes for

@@ -682,6 +682,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.RentChargeOnC
 // #3639 — the first Payments-to-Booking reaction: an expired online payment (tenant policy Required +
 // ReleaseOnExpiry) releases the seat it was holding instead of leaving it occupied forever.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnPaymentExpiryHandler>();
+// #6591 — a cancelled class cancels its bookings, which is what fires the refund and the participant notice.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.CancelBookingsOnClassCancelledHandler>();
 // #3832 — the timeout was only one of the ways an attempt ends with no money. A REFUSED card raised its own
 // event and reached nobody here, and the timer could not rescue it either: Payment.Expire() requires
 // Pending, so a Failed row never became Expired and the seat stayed held against class capacity forever.

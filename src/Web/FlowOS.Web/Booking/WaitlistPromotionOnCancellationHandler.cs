@@ -65,6 +65,11 @@ public sealed class WaitlistPromotionOnCancellationHandler : IOutboxEventHandler
             return;
         }
 
+        // #6591 — the class itself is cancelled, so there is no seat to offer anyone: promoting from the
+        // waitlist here would invite a person to a class that will never happen.
+        if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.ClassCancelled)
+            return;
+
         var tenantId = new TenantId(payload.TenantId.Value);
         var slotId = new SlotId(payload.SlotId.Value);
 

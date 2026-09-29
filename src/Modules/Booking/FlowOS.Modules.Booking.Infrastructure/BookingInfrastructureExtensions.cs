@@ -35,6 +35,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<CreateVenuelessBookingHandler>();
         services.AddScoped<CancelBookingHandler>();
         services.AddScoped<CancelVenuelessBookingHandler>();
+        services.AddScoped<CancelBookingsForCancelledSlotHandler>();
         services.AddScoped<GetClientBookingsQueryHandler>();
         services.AddScoped<GetTenantWaitlistInWindowQueryHandler>();
         services.AddScoped<GetWaitlistForSlotsQueryHandler>();
