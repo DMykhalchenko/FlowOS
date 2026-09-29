@@ -52,12 +52,6 @@ public sealed class PaymentRepository : IPaymentRepository
         return query.CountAsync(cancellationToken);
     }
 
-    public Task<int> CountUnsettledAsync(TenantId tenantId, CancellationToken cancellationToken)
-        => _db.Payments
-            .CountAsync(p => p.TenantId == tenantId
-                          && (p.Status == PaymentStatus.Pending || p.Status == PaymentStatus.RefundOwed),
-                cancellationToken);
-
     public Task<int> CountByTenantAndProviderAsync(TenantId tenantId, PaymentProvider provider, PaymentStatus? status, CancellationToken cancellationToken)
     {
         var query = _db.Payments.Where(p => p.TenantId == tenantId && p.Provider == provider);

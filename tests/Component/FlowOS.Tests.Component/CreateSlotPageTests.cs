@@ -2302,7 +2302,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     // page must not reach for anything else, and a silent no-op would let it.
     private sealed class RecordingHostPaymentClient : IHostPaymentClient
     {
-        public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
         // #6424 — this page has no T2P surface, so these must throw like every other unrelated member here.
         public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken)
@@ -2656,9 +2655,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>> GetClassesAsync(FlowOS.Web.Leasing.HostLeaseDto lease, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>>([]);
 
-        public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
 
-        public Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)
             => throw new NotSupportedException();

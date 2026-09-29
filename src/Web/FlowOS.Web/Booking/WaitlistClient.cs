@@ -46,11 +46,6 @@ public interface IWaitlistClient
     Task<IReadOnlyList<WaitlistRowView>> GetInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
-    // The «Черга» ring badge (#5942): how many are still queued. Deliberately NOT derived from
-    // GetInWindowAsync — that composes CRM names and Scheduling titles for every row, and the ring
-    // needs one number, not the cell.
-    Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken cancellationToken);
-
     // #6294 — the Teacher facet's «Черга»: every entry of the classes the teacher owns or leads, starting
     // in [from, to], any status. A venue-less class has no queue (joining one needs a studio), so only
     // hoteling and led classes can ever contribute rows.
@@ -102,15 +97,6 @@ public sealed class WaitlistClient : IWaitlistClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<LeaveWaitlistHandler>()
             .HandleAsync(new LeaveWaitlistCommand(tenantId, entryId), cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    public async Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        return await scope.ServiceProvider
-            .GetRequiredService<GetQueuedWaitlistCountQueryHandler>()
-            .HandleAsync(new GetQueuedWaitlistCountQuery(tenantId), cancellationToken)
             .ConfigureAwait(false);
     }
 

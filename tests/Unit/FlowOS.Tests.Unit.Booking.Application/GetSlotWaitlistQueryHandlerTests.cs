@@ -54,7 +54,6 @@ public sealed class GetSlotWaitlistQueryHandlerTests
     // calling another read fails loudly here instead of passing against an invented answer.
     private sealed class FakeSlotWaitlist : IWaitlistRepository
     {
-        public Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
 
         private readonly IReadOnlyList<WaitlistEntry> _queued;
         public TenantId? AskedTenant { get; private set; }

@@ -146,7 +146,6 @@ public sealed class RentChargeClientTests
 
     private sealed class FakeRentChargeRepository(IReadOnlyList<RentCharge> charges) : IRentChargeRepository
     {
-        public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<RentCharge?> FindAsync(TenantId landlordTenantId, RentChargeId id, CancellationToken cancellationToken)
             => throw new NotSupportedException();

@@ -580,7 +580,6 @@ public sealed class RescheduleClientTests
     // through its order and the reschedule read (GetPaymentStatusByOrderIdQuery) resolves by subject.
     private sealed class FakeOrders : IOrderRepository
     {
-        public Task<OrderBalanceCounts> CountOutstandingAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(default(OrderBalanceCounts));
 
         public List<Order> Store { get; } = [];
 
@@ -613,7 +612,6 @@ public sealed class RescheduleClientTests
 
     private sealed class FakePayments : IPaymentRepository
     {
-        public Task<int> CountUnsettledAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
 
         private readonly Dictionary<(TenantId, string), Payment> _byOrderId = [];
 

@@ -923,7 +923,6 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
     private sealed class FakePaymentClient(Exception? acceptException = null) : IHostPaymentClient
     {
-        public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
         // #6424 — the T2P method's own controllable fake surface. StartTerminalChargeException lets a test
         // simulate a domain refusal the same way `acceptException` already does for AcceptAsync.

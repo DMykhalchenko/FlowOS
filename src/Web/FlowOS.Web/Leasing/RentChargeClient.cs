@@ -24,10 +24,6 @@ public interface IRentChargeClient
     Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(
         TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
-    // #5952 — the rent half of the «Оплати» ring badge: what this studio is still owed as landlord.
-    // A COUNT, not GetForLandlordAsync().Count — that read resolves a payer's display name per row.
-    Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken);
-
     // The PRACTITIONER's own obligations, across every venue they lease from (deliberately cross-tenant).
     Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
@@ -92,14 +88,6 @@ public sealed class RentChargeClient : IRentChargeClient
                 r, resolved.GetValueOrDefault(r.Payer.Id), landlordName: string.Empty,
                 faces.GetValueOrDefault(r.Payer.Id)))
             .ToList();
-    }
-
-    public async Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IRentChargeRepository>()
-            .CountDueForLandlordAsync(landlordTenantId, cancellationToken)
-            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)

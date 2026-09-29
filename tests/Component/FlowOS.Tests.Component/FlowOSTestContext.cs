@@ -639,7 +639,6 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullWaitlistClient : FlowOS.Web.Booking.IWaitlistClient
     {
-        public Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<IReadOnlyList<FlowOS.Web.Booking.WaitlistRowView>> GetInWindowAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
@@ -847,7 +846,6 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullHostPaymentClient : IHostPaymentClient
     {
-        public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
             Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
@@ -1073,9 +1071,7 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>> GetClassesAsync(FlowOS.Web.Leasing.HostLeaseDto lease, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>>([]);
 
-        public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
 
-        public Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>>([]);
@@ -1107,7 +1103,6 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>>([]);
 
-        public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken) => Task.FromResult(0);
 
         public Task<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.RentChargeDto>>([]);

@@ -591,7 +591,6 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         public Task<IReadOnlyList<RentChargeDto>> GetForLandlordAsync(TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken ct)
             => throw new NotSupportedException();
@@ -615,9 +614,7 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
                 : Task.FromResult(classes ?? []);
         }
 
-        public Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken ct) => Task.FromResult(0);
 
-        public Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken ct) => Task.FromResult(0);
 
         public bool WithdrawCalled { get; private set; }
 

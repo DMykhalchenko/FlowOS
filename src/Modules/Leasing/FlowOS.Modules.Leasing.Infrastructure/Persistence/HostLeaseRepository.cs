@@ -29,16 +29,6 @@ public sealed class HostLeaseRepository : IHostLeaseRepository
             .OrderByDescending(l => l.ProposedAt)
             .ToListAsync(cancellationToken);
 
-    public Task<int> CountProposedForStudioAsync(TenantId tenantId, CancellationToken cancellationToken)
-        => _db.HostLeases
-            .CountAsync(l => l.TenantId == tenantId && l.Status == HostLeaseStatus.Proposed, cancellationToken);
-
-    // Not tenant-filtered either, and for the same reason ListForGranteeAsync is not: the practitioner
-    // this counts for may hold offers from three venues and a tenant of their own from none of them.
-    public Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken)
-        => _db.HostLeases
-            .CountAsync(l => l.GranteeActorId == granteeActorId && l.Status == HostLeaseStatus.Proposed, cancellationToken);
-
     public Task AddAsync(HostLease lease, CancellationToken cancellationToken)
     {
         _db.HostLeases.Add(lease);

@@ -106,7 +106,6 @@ public sealed class TerminalChargeReturnPageTests : FlowOSTestContext
         public Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
             => Task.FromResult(StatusSequence.Count > 0 ? StatusSequence.Dequeue() : null);
 
-        public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken) => throw new NotSupportedException();
