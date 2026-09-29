@@ -83,14 +83,15 @@
 .fcal-toolbar ::deep .seg-line { display: none; }
 .fcal-toolbar ::deep .seg-item.seg-on { color: var(--take-ink); }
 
-/* Quiet period line under the toolbar — the month name + year (e.g. «Липень 2026»), not just the year
-   (§5). Tone only, never a "Today" plate; the selected day's full date lives in the day-detail
-   inspector, so it isn't repeated here (#2068). */
+/* Period line above the toolbar — the month name + year (e.g. «Липень 2026»), not just the year (§5).
+   Tone only, never a "Today" plate; the selected day's full date lives in the day-detail inspector, so it
+   isn't repeated here (#2068). Active-element colour since #6607: the same --take-ink as the active
+   Тиждень/Місяць segment beside it, so the header reads as one lit group. */
 .fcal-period {
     align-self: center;
     margin-bottom: 3px;
     font: 600 12px/1 var(--num, var(--sans));
-    color: var(--sumi-3);
+    color: var(--take-ink);
     letter-spacing: .04em;
     text-transform: capitalize;
     pointer-events: none;
