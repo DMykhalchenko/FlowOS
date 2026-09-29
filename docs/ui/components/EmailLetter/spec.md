@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `EmailLetter` |
-| **Source** | [`src/Web/FlowOS.Web/Notifications/Letter/`](../../../../src/Web/FlowOS.Web/Notifications/Letter/) — `EmailLetterRenderer` (markup), `EmailLetterComposer` (policy), `EmailLetterMoodMap` (the 21 keys), `EmailLetterPalette` (the literal hex). Not a `.razor` surface — see *Production-markup rules* |
+| **Source** | [`src/Web/FlowOS.Web/Notifications/Letter/`](../../../../src/Web/FlowOS.Web/Notifications/Letter/) — `EmailLetterRenderer` (markup), `EmailLetterComposer` (policy), `EmailLetterMoodMap` (the 22 keys), `EmailLetterPalette` (the literal hex). Not a `.razor` surface — see *Production-markup rules* |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §14 — Transactional letter (foreign surface) |
 | **Vocabulary** | *(foreign surface — not Feed / Form / Settings, and not a system surface either; it renders outside the app)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
@@ -16,7 +16,7 @@
 ## What it is
 
 The single HTML shell every outbound FlowOS email renders inside. One shell, **six moods**, wrapping
-the 21 `Email.*` templates the product sends today (§ *Mood → template key map*). It is the HTML half
+the 22 `Email.*` templates the product sends today (§ *Mood → template key map*). It is the HTML half
 of a `multipart/alternative` message — the existing plain-text body stays as the first alternative and
 is never removed.
 
@@ -178,14 +178,16 @@ implementation detail: *the sentence and the header land together or neither doe
 
 ## Mood → template key map
 
-All 21 emails the product sends. Every key appears exactly once. Counts measured on `main`
+All 22 emails the product sends. Every key appears exactly once. Counts measured on `main`
 2026-08-17: 18 keys in `SharedResource.resx` (42 entries = 18 Subject + 18 Body + 6 `.Body.Templated`)
 plus 2 in `PublicResource.resx`. **Updated 2026-09-09 (#5502):** `privacy.export_requested` and
 `privacy.deletion_requested` gained a `.Body.Templated` each (44 entries now: 18 Subject + 18 Body + 8
 `.Body.Templated`) — the key count and the other four Templated bodies are unchanged. **Updated
 2026-09-24 (#6126):** `attendance.host_registered_participant` added, with all three entries (Subject +
 Body + `.Body.Templated`) — 19 keys in `SharedResource.resx` now (47 entries: 19 Subject + 19 Body + 9
-`.Body.Templated`) plus the same 2 in `PublicResource.resx`.
+`.Body.Templated`) plus the same 2 in `PublicResource.resx`. **Updated 2026-09-29 (#6553):**
+`booking.participant_cancelled` added, with all three entries — 20 keys in `SharedResource.resx` now (50
+entries: 20 Subject + 20 Body + 10 `.Body.Templated`) plus the same 2 in `PublicResource.resx`.
 
 | Mood | Template key | Source | Notes |
 |---|---|---|---|
@@ -199,6 +201,7 @@ Body + `.Body.Templated`) — 19 keys in `SharedResource.resx` now (47 entries: 
 | | `booking.host_cancelled` | Shared | facts: `{Name}`, `{ClassName}` |
 | | `booking.host_seat_released` | Shared | facts: `{Name}`, `{ClassName}` |
 | | `attendance.host_registered_participant` | Shared | facts: `{Name}`, `{ClassName}` — #6126, the roster analogue of the two booking-host keys above |
+| | `booking.participant_cancelled` | Shared | no facts; route resolves **from the notification** — #6553, the participant's own half of `BookingCancelled`, addressed to a Client or a venue-less booking's PlatformActor subject (DEC-119) rather than to the studio |
 | | `platform.conversion_lead_captured` | Shared | facts: `{Name}`, `{Email}`, `{City}`, `{Discipline}`, `{SubmittedAt}` — but **no fact block**, see mood 3 |
 | **4 ВІКНО** | `telegram.waitlist.promoted` | Shared | deadline is a parameter (`{DeadlineAt}`) since #4143; carries the fact block |
 | | `attendance.class.closed` | Shared | no deadline expressed today |
@@ -218,20 +221,21 @@ they carry no `Email.*` resx entry at all and are in-app only by design. Resolvi
 ## The CTA is conditional on a destination that half the keys do not have
 
 **Measured on `main` after #4139, and this is the single most consequential fact for #4124:**
-`NotificationTarget.Resolve` returns `null` for **10 of the 19** Shared keys — every `privacy.*`,
+`NotificationTarget.Resolve` returns `null` for **10 of the 20** Shared keys — every `privacy.*`,
 `platform.*` and the pre-existing `attendance.class.closed` mail (this table has never carried
 `attendance.occurrence_needs_closing`/`_escalation` — both have `Email.*` entries and are null too, but
 were absent from this table before this change and stay absent now; not this change's gap to close). The
-other **9** resolve: `booking.confirmed` and `telegram.waitlist.promoted` (→ `/me/feed`),
+other **10** resolve: `booking.confirmed` and `telegram.waitlist.promoted` (→ `/me/feed`),
 `collaboration.invited` (→ `/practitioner/collaborations`), the two `payment.host_*` (→
-`/me/feed?group=payments`), and four keys that resolve **from the notification, not from the key** (below)
-— the three `booking.host_*` plus `attendance.host_registered_participant` (#6126, reuses
-`NotificationTarget.ForBookingHost` exactly as its booking-host siblings do). The 2 auth mails bypass the
-resolver and carry their own absolute URL.
+`/me/feed?group=payments`), and five keys that resolve **from the notification, not from the key** (below)
+— the three `booking.host_*`, `attendance.host_registered_participant` (#6126, reuses
+`NotificationTarget.ForBookingHost` exactly as its booking-host siblings do), and `booking.participant_cancelled`
+(#6553, stores `/me/event/{slotId}` or `/me/feed` the same way `booking.confirmed` does). The 2 auth mails
+bypass the resolver and carry their own absolute URL.
 
-So **11 of 21 letters have a destination**. Fewer *render* a button: moods 2 and 6 forbid the CTA by
+So **12 of 22 letters have a destination**. Fewer *render* a button: moods 2 and 6 forbid the CTA by
 rule whatever the resolver says, which removes `booking.confirmed` and `payment.host_received`, so
-**9 of 21 letters actually carry one**. Both numbers are worth holding — the first is what the plumbing
+**10 of 22 letters actually carry one**. Both numbers are worth holding — the first is what the plumbing
 supplies, the second is what the reader sees, and they are not the same question.
 
 **The signature #4124 must call is `Resolve(key, storedTarget)`, not `Resolve(key)`.** For the booking

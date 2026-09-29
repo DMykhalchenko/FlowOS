@@ -35,6 +35,12 @@ public static class NotificationTaxonomy
         ["booking.host_cancelled"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         ["booking.host_seat_released"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #6553 — the participant's own half of BookingCancelled: someone ELSE removed a booking that was
+        // theirs. Transactional like booking.confirmed above rather than Operational like the host pair:
+        // a person cannot be allowed to opt out of hearing their own booking no longer exists, or they show
+        // up to a class that has closed to them.
+        ["booking.participant_cancelled"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
         // #3872 — money arrived, told to the studio side. Fanned out over all four settlement events, so
         // one key covers card, Monobank, in-person terminal and hand-recorded cash alike. Operational/Normal
         // like the three booking host keys above: useful, not a receipt of the host's own action, and a

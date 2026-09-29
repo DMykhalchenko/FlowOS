@@ -607,6 +607,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefun
 // failure (#5262) — a throwing handler no longer denies the event to a co-subscriber — so registration
 // order here is no longer a correctness requirement, only reading order.
 builder.Services.AddScoped<IOutboxEventHandler, BookingHostCancellationNotificationHandler>();
+// #6553 — the fourth subscriber to BookingCancelled: the person the booking was FOR, who until this had no
+// consumer addressing them at all.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingParticipantCancellationNotificationHandler>();
 // #6126 — the notification half of epic #6122: a host-added walk-in (linked or DEC-057 surrogate) who
 // carries a phone number is a roster change the studio would not otherwise see until the class closed.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.AttendanceHostRegisteredParticipantNotificationHandler>();

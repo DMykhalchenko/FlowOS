@@ -27,6 +27,11 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         ["booking.confirmed"] = ["ClassName", "When", "Where", "DeliveredTo"],
         // #5623 — the upcoming-class reminder (24h/2h before start).
         ["booking.reminder.upcoming"] = ["ClassName", "When"],
+        // #6553 — the participant's own half of BookingCancelled. No DeliveredTo: unlike booking.confirmed,
+        // the recipient can be a bare platform actor with no CRM client to read an email off of, and the
+        // address is resolved at send time regardless (EmailNotificationDispatchWorker.ResolveAddressAsync) —
+        // this field is display-only, and this template does not need to restate where it was sent.
+        ["booking.participant_cancelled"] = ["ClassName", "When", "Where"],
         ["booking.host_notified"] = ["Name", "ClassName"],
         ["booking.host_cancelled"] = ["Name", "ClassName"],
         ["booking.host_seat_released"] = ["Name", "ClassName"],

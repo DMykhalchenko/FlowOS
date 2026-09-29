@@ -57,6 +57,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #5886 — the refund-owed twin of the two entries above.
             ["payment.host_refund_owed"] = "Notifications.Type.PaymentHostRefundOwed",
             ["booking.host_seat_released"] = "Notifications.Type.BookingHostSeatReleased",
+            // #6553 — the participant's own half of BookingCancelled.
+            [BookingParticipantCancellationNotificationHandler.TemplateKey] = "Notifications.Type.BookingParticipantCancelled",
 
             // #5625 — the client-facing counterpart: an online checkout started and never completed.
             ["payment.client_checkout_abandoned"] = "Notifications.Type.PaymentCheckoutAbandoned",
@@ -126,6 +128,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // resolver never listed the key, so the in-app card fell straight through to the static
             // "Бронювання підтверджено" label and the class/time it already had went unread.
             ["booking.confirmed"] = ["ClassName", "When"],
+            [BookingParticipantCancellationNotificationHandler.TemplateKey] = ["ClassName"],
             [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
             [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
 

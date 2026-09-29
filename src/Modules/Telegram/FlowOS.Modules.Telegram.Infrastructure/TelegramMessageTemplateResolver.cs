@@ -13,6 +13,7 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingHostNotified] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingHostCancelled] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingHostSeatReleased] = ["Name", "ClassName"],
+        [TelegramTemplateKeys.BookingParticipantCancelled] = ["ClassName"],
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = ["Name", "ClassName"],
         [TelegramTemplateKeys.PaymentHostReceived] = ["Name", "Price"],
         // #5886 — the refund-owed twin of the entry directly above.
@@ -152,6 +153,14 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Запис на вашому занятті не оплачено вчасно — місце знову вільне.",
             ["uk-UA"] = "Запис на вашому занятті не оплачено вчасно — місце знову вільне.",
         },
+        // #6553 — the participant's own half of BookingCancelled: someone ELSE cancelled a booking that was
+        // theirs. Distinct from BookingCancelled below, which is the client's own self-cancel confirmation.
+        [TelegramTemplateKeys.BookingParticipantCancelled] = new()
+        {
+            ["en"] = "Your booking was cancelled.",
+            ["uk"] = "Ваш запис скасовано.",
+            ["uk-UA"] = "Ваш запис скасовано.",
+        },
         // #6126 — the roster analogue of the two entries above: a host added a walk-in with a phone number.
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = new()
         {
@@ -259,6 +268,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "A held place in {ClassName} for {Name} was not paid for in time and is available again.",
             ["uk"] = "Запис на заняття «{ClassName}» не оплачено вчасно — місце знову вільне. Учасник: {Name}.",
             ["uk-UA"] = "Запис на заняття «{ClassName}» не оплачено вчасно — місце знову вільне. Учасник: {Name}.",
+        },
+        [TelegramTemplateKeys.BookingParticipantCancelled] = new()
+        {
+            ["en"] = "Your booking for {ClassName} was cancelled.",
+            ["uk"] = "Скасовано ваш запис на «{ClassName}».",
+            ["uk-UA"] = "Скасовано ваш запис на «{ClassName}».",
         },
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = new()
         {
