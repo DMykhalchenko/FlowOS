@@ -38,10 +38,35 @@
 
   /* EventDetail */
   .ev{background:var(--paper-1);padding:20px 18px 16px}
-  /* hero photo band (#2095) — ScheduleSlot.CoverImageUrl, always rendered above the text hero; the
-     empty state is a flat placeholder tile with a centred glyph, never omitted. */
-  .ev-photo{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;margin-bottom:14px;background:linear-gradient(135deg,var(--take-lo),var(--paper-2))}
-  .ev-photo--empty{display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line-1);color:var(--sumi-3);font-size:22px}
+  /* #6611 — the old 16:9 hero band (#2095) is gone. The image is an 88px thumbnail INSIDE the «title + place»
+     block, omitted when there is none; teacher and studio are two rows of one grammar; the info block is three
+     facts (start · duration · fill, the fill figure being the enrolled count). Owner rulings 2026-09-29 (Danylo). */
+  .ppl{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .ppl-row{display:flex;align-items:center;gap:12px;min-height:44px}
+  .face{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--paper-2);border:1.5px solid var(--sumi-4);color:var(--sumi);font-size:16px}
+  .face--sq{border-radius:12px}            /* squircle = a place, circle = a person (component-canon §6) */
+  .face--host{color:var(--sumi-2)}
+  .ppl-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+  .ppl-name{font-family:var(--serif,inherit);font-size:19px;font-weight:600;color:var(--sumi);line-height:1.15;margin:0}
+  .ppl-cap{font-size:12px;color:var(--sumi-3)}
+  .where{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px}
+  .where-img{width:88px;height:88px;flex:none;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,var(--take-lo),var(--paper-2))}
+  .where-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center;min-height:88px}
+  .where:not(:has(.where-img)) .where-tx{min-height:0}
+  .where-title{font-size:16px;font-weight:600}
+  .where-place{font-size:13px;color:var(--sumi-2)}
+  .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px;margin:0 0 14px}
+  .fact--fill{grid-column:1/-1}
+  /* container query on the sheet, not the window: the 1440px master-detail pane is ~300px wide and stays 2x2 */
+  .ev{container:evc/inline-size}
+  @container evc (min-width:520px){.facts{grid-template-columns:repeat(3,1fr)} .fact--fill{grid-column:auto}}
+  .fact{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .fv{font-size:15px;font-weight:600;color:var(--sumi);font-variant-numeric:tabular-nums}
+  .sdiv{border:0;border-top:1px solid var(--line-1);margin:12px 0 8px}
+  .splace{font-size:13px;color:var(--sumi-3);margin:0}
+  .fv-sub{font-size:12px;font-weight:400;color:var(--sumi-3);margin-left:6px}
+  .fc{font-size:11px;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.05em}
+  .ev-enrolled-names{font-size:12px;color:var(--sumi-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* names, never faces (owner 2026-09-29) */
   /* #2939 — studio name left, EXACTLY ONE action right (edit for owner, follow for others), icon+label. */
   .ev-ctx{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3);
     display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -181,20 +206,20 @@
         </div>
       </div>
       <div class="ev">
-        <div class="ev-photo" role="img" aria-label="Обкладинка заняття"></div>
-        <div class="ev-ctx"><span>Studio Ліхтар</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
-        <div class="ev-title">Марина Коваль</div>
-        <div class="ev-sub">Ранкова йога · Хатха <a href="#">Стежити</a></div>
+<div class="ppl">
+          <div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
+          <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
+        </div>
+        <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div></div></div>
+        <div class="facts">
+          <div class="fact"><span class="fv">08:00<span class="fv-sub">сб, 4 лип</span></span><span class="fc">Початок</span></div>
+          <div class="fact"><span class="fv">1,5 год (90 хв)</span><span class="fc">Тривалість</span></div>
+          <div class="fact fact--fill"><span class="fv">8 з 12</span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div><span class="ev-enrolled-names">Аліна К., Олег П., Ірина С. +5</span><span class="fc">Записані</span></div>
+        </div>
         <div class="ev-rows">
-          <div class="row"><span class="ic">🗓</span><span>субота, 4 липня</span><span class="rt">09:00–10:30</span></div>
-          <div class="row"><span class="ic">🚪</span><span>Зал «Вода»</span></div>
           <div class="row price"><span class="ic">₴</span><span>Ціна</span><span class="badge trial">Знижка на перше заняття</span><span class="val rt">150 ₴ <s class="was" aria-label="Звичайна ціна">250 ₴</s></span></div>
         </div>
         <p class="desc">Плавна практика для початку дня: розігрів, базові асани, дихальні техніки. Підходить для будь-якого рівня.</p>
-        <div class="cap-box">
-          <div class="cap-head"><span>Вільно 4 з 12</span></div>
-          <div class="cap-track"><div class="cap-fill"></div></div>
-        </div>
         <div class="banner">✓ Ви записані</div>
       </div>
     </div>
@@ -205,9 +230,10 @@
     <p class="note">Booking actions morph the nav-dock (§6b) — never an inline button row. The description paragraph (#2247) sits below the info rows and is omitted entirely when the slot has none. A host viewing their own class also gets a «Провести заняття» dock key (#2278) opening the class-conduct roster sheet, shown in the third frame below — reuses the same bottom-sheet chrome as the booking sheet above, with a roster list instead of pay-timing options; see the spec's States section.</p>
     <div class="ev" style="margin-top:16px;border:1px solid var(--line-1);border-radius:14px">
       <p class="note" style="margin:0 0 10px;text-align:left"><b>Host viewing their OWN class (#2939, dock key moved #3353)</b> — no studio action beside the name at all (follow is hidden: you do not follow your own studio; edit moved to the dock). The booking key is silently withheld — no separate «Ви проводите це заняття» banner any more, since the pane (edit/conduct dock keys, sign-up list) is already the host's own run-context.</p>
-      <div class="ev-ctx"><span>Studio Ліхтар</span></div>
-      <div class="ev-title">Марина Коваль</div>
-      <div class="ev-sub">Ранкова йога · Хатха</div>
+      <div class="ppl">
+        <div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div></div>
+        <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div></div>
+      </div>
       <div class="dock" style="position:static;margin-top:10px">
         <button class="dk"><span class="g">←</span>Назад</button>
         <button class="dk"><span class="g">✎</span>Редагувати</button>
@@ -215,9 +241,10 @@
     </div>
     <div class="ev" style="margin-top:16px;border:1px solid var(--line-1);border-radius:14px">
       <p class="note" style="margin:0 0 10px;text-align:left"><b>Time-state line (#3081)</b> — a passive-status banner: <code>schedule</code> icon + <code>--sumi-3</code>, no <code>--take</code> fill, no pill. Shown to EVERY viewer of a begun class, not only to the one whose booking key was withheld. Boundary is <b><code>EndUtc</code></b>, not the <code>StartUtc</code> the key-gates use — a class in progress is not past.</p>
-      <div class="ev-ctx"><span>Studio Ліхтар</span></div>
-      <div class="ev-title">Марина Коваль</div>
-      <div class="ev-sub">Ранкова йога · Хатха</div>
+      <div class="ppl">
+        <div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div></div>
+        <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div></div>
+      </div>
       <div class="banner own"><span class="g">🕘</span> Заняття триває</div>
       <p class="note" style="text-align:left;margin:2px 0 10px"><code>StartUtc ≤ now &lt; EndUtc</code> — booking keys already withheld, «Провести заняття» already offered to the host.</p>
       <div class="banner own"><span class="g">🕘</span> Заняття вже відбулося</div>
@@ -229,24 +256,25 @@
     <p class="cap">Mobile — bottom-sheet (50/50, price variants)</p>
     <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
       <h2 class="sec">Безкоштовне заняття</h2>
-      <div class="ev-photo ev-photo--empty" aria-hidden="true">🖼</div>
-      <div class="ev-ctx">Studio Ліхтар</div>
-      <div class="ev-title">Пробний клас</div>
-      <div class="ev-sub">Контемп</div>
-      <div class="ev-rows">
-        <div class="row"><span class="ic">🗓</span><span>неділя, 5 липня</span><span class="rt">18:00–19:00</span></div>
-        <div class="row price free"><span class="ic">₴</span><span>Ціна</span><span class="val rt">Безкоштовно</span></div>
+      <div class="ppl">
+        <div class="ppl-row"><span class="face">ОП</span><div class="ppl-tx"><h1 class="ppl-name">Ольга Петренко</h1><span class="ppl-cap">Викладач</span></div></div>
+        <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div></div>
       </div>
-      <div class="cap-box">
-        <div class="cap-head"><span>Вільно 10 з 10</span></div>
-        <div class="cap-track"><div class="cap-fill" style="width:2%"></div></div>
+      <div class="where"><div class="where-tx"><div class="where-title">Пробний клас · Контемп</div></div></div>
+      <div class="facts">
+          <div class="fact"><span class="fv">18:00<span class="fv-sub">нд, 5 лип</span></span><span class="fc">Початок</span></div>
+          <div class="fact"><span class="fv">1 год (60 хв)</span><span class="fc">Тривалість</span></div>
+          <div class="fact fact--fill"><span class="fv">0 з 10</span><div class="cap-track"><div class="cap-fill" style="width:2%"></div></div><span class="fc">Записані</span></div>
+        </div>
+      <div class="ev-rows">
+        <div class="row price free"><span class="ic">₴</span><span>Ціна</span><span class="val rt">Безкоштовно</span></div>
       </div>
     </div>
     <div class="dock">
       <button class="dk"><span class="g">←</span>Назад</button>
       <button class="dk primary"><span class="g">✓</span>Записатися</button>
     </div>
-    <p class="note">A slot with <b>no price set</b> omits the price row entirely (not shown = null).</p>
+    <p class="note">A slot with <b>no price set</b> omits the price row entirely (not shown = null). Here: no image at all, so no thumbnail is drawn (#6611 — the place block is just the title); an empty class reads «0 з 10» and shows no names. This is the 390px bottom-sheet; the same order holds in the 1440px master-detail pane (the shell caps at 560px at both widths).</p>
   </div>
   <div class="frame">
     <p class="cap">«Хто записався» step (#3111) — host / this class's teacher only</p>
@@ -302,20 +330,68 @@
     </p>
   </div>
   <div class="frame">
+    <p class="cap">#6611 — state variants (all at 390px; the 1440px pane is the same order in the 560px shell)</p>
+
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Studio WITHOUT a logo, WITH an image</b> — the studio face falls back to the studio's initial in the same squircle; the thumbnail sits inside the place block beside the title and the hall.</p>
+      <div class="ppl">
+        <div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
+        <div class="ppl-row"><span class="face face--sq">Т</span><div class="ppl-tx"><span class="ppl-name">Тиха вода</span><span class="ppl-cap">Студія</span></div><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
+      </div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div></div></div>
+    </div>
+
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Studio, NO image</b> — the thumbnail is not drawn and the text column takes the full width. This REVERSES #2095's «always rendered»: nothing is reserved beside the text, so no gap and no grey tile.</p>
+      <div class="where"><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div></div></div>
+    </div>
+
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Venue-less (tenant NULL, #6523)</b> — no studio, so the studio row becomes a HOST row: the <code>role-host</code> icon in the squircle logo slot and one short line. No follow key, no link (owner ruling 2026-09-29).</p>
+      <div class="ppl">
+        <div class="ppl-row"><span class="face">ОП</span><div class="ppl-tx"><h1 class="ppl-name">Ольга Петренко</h1><span class="ppl-cap">Викладач</span></div></div>
+        <div class="ppl-row"><span class="face face--sq face--host" aria-hidden="true">⌂</span><div class="ppl-tx"><span class="ppl-name" style="font-size:15px;font-weight:500">Викладач також є організатором</span></div></div>
+      </div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Практика в парку</div><div class="where-place">📍 Парк Шевченка</div></div></div>
+    </div>
+
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>No named teacher</b> — the class title becomes the <code>&lt;h1&gt;</code>, the teacher row is omitted, the studio row stands alone.</p>
+      <div class="ppl">
+        <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><h1 class="ppl-name">Ранкова йога</h1><span class="ppl-cap">Studio Ліхтар</span></div><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
+      </div>
+    </div>
+
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Full class, and what a non-privileged viewer sees</b> — the meter is at 100% and the figure reads «12 з 12». A stranger sees the figure only. Names appear under the meter only for the host and the class's own instructor, who already see the sign-up list — and never as faces.</p>
+      <div class="facts">
+          <div class="fact"><span class="fv">18:30<span class="fv-sub">вт, 16 вер</span></span><span class="fc">Початок</span></div>
+          <div class="fact"><span class="fv">1 год (60 хв)</span><span class="fc">Тривалість</span></div>
+          <div class="fact fact--fill"><span class="fv">3 з 12</span><div class="cap-track"><div class="cap-fill" style="width:25%"></div></div><span class="ev-enrolled-names">Ігор М., Олена К., Тарас Б.</span><span class="fc">Присутні</span></div>
+        </div>
+    </div>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Empty sign-up list (host / own instructor)</b> — a hairline and one short placeholder instead of «Хто записався» + «Ще ніхто не записався» (owner review 2026-09-29): the Fill fact above already says «0 з 10». The «Хто записався» heading appears only once there is at least one row under it.</p>
+      <hr class="sdiv">
+      <p class="splace">Поки нікого</p>
+    </div>
+    <p class="note">Empty class: meter at 0%, figure «0 з 10», no names. Sealed past class: the figure becomes «Присутні 3 з 12» — see the «Присутні» frame.</p>
+  </div>
+
+  <div class="frame">
     <p class="cap">A class that has happened — «Присутні» (#6364), opened from the teacher's profile</p>
     <div class="sheet">
       <div class="grip"></div>
-      <div class="ev-ctx">Sunrise Yoga</div>
-      <div class="ev-title">Харитина Мамій</div>
-      <div class="ev-sub">Вечірня Виньяса</div>
-      <div class="ev-rows">
-        <div class="row"><span class="ic">🗓</span><span>вівторок, 16 вересня</span><span class="rt">18:30–19:30</span></div>
-        <div class="row"><span class="ic">▭</span><span>Зал А</span></div>
+      <div class="ppl">
+        <div class="ppl-row"><span class="face">ХМ</span><div class="ppl-tx"><h1 class="ppl-name">Харитина Мамій</h1><span class="ppl-cap">Викладач</span></div></div>
+        <div class="ppl-row"><span class="face face--sq">S</span><div class="ppl-tx"><span class="ppl-name">Sunrise Yoga</span><span class="ppl-cap">Студія</span></div></div>
       </div>
-      <div class="cap-box">
-        <div class="cap-head"><span>Присутні 3 з 12</span></div>
-        <div class="cap-track"><div class="cap-fill" style="width:25%"></div></div>
-      </div>
+      <div class="where"><div class="where-tx"><div class="where-title">Вечірня Виньяса</div><div class="where-place">▭ Зал А</div></div></div>
+      <div class="facts">
+          <div class="fact"><span class="fv">09:00<span class="fv-sub">сб, 4 лип</span></span><span class="fc">Початок</span></div>
+          <div class="fact"><span class="fv">1,5 год (90 хв)</span><span class="fc">Тривалість</span></div>
+          <div class="fact fact--fill"><span class="fv">12 з 12</span><div class="cap-track"><div class="cap-fill" style="width:100%"></div></div><span class="fc">Записані</span></div>
+        </div>
       <div class="banner own"><span class="g">🕘</span> Заняття вже відбулося</div>
       <p class="secl">Присутні · 3</p>
       <ul class="signup">
