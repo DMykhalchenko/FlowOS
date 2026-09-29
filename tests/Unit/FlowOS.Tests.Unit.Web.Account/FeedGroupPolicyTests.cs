@@ -86,18 +86,44 @@ public sealed class FeedGroupPolicyTests
 
         Assert.Equal(2, rows.Count);
         // Both owner-sketch clusters concatenate into one row, in the owner's own order — «Оплати» (the
-        // second cluster's own member) trails «Розклад»/«Бронювання»/«Шляхи» (the first cluster), it does
+        // second cluster's own member) trails «Розклад»/«Бронювання» (the first cluster), it does
         // not float above them the way #6472's old resequencing would have placed a shorter cluster.
+        Assert.Equal([FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.PaymentsId], rows[0]);
+        // The fixed last row (the consumer lenses) never moves and is never part of the business flow;
+        // #6616 — «Навч. плани» closes it, after «Сторінки».
         Assert.Equal(
-            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
-            rows[0]);
-        // The fixed last row (the consumer lenses) never moves and is never part of the business flow.
-        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            rows[^1]);
     }
 
     // DoD (#6490/#6518): an account missing some named business ids (feature-gated, or nothing to show
     // yet) packs into a SHORTER business row than a fully-populated account — never a separate extra row,
     // and never the same length regardless of how much is actually present.
+    // #6616 — at the 8-column tier the owner's Host screenshot had nine business tiles (an eight-tile line
+    // plus «Навч. плани» alone) and three lines in all. With the tile in the last row the business flow is
+    // eight, so the launcher is two rows.
+    [Fact]
+    public void GridRowsFor_Host_LearningPathsClosesTheLastRow_NotTheBusinessFlow()
+    {
+        string[] roles = [FlowOSRoles.Host];
+        string[] ids =
+        [
+            FeedGroupPolicy.StudioId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.BookingsId,
+            FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId,
+            FeedGroupPolicy.NotificationsId, FeedGroupPolicy.LearningPathsId,
+            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
+        ];
+
+        var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
+
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(8, rows[0].Count);
+        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, rows[0]);
+        Assert.Equal(
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            rows[1]);
+    }
+
     [Fact]
     public void GridRowsFor_Teacher_FewerPresentIds_PacksIntoAShorterRow_NotAnExtraRow()
     {
@@ -119,10 +145,10 @@ public sealed class FeedGroupPolicyTests
         Assert.True(partialRows[0].Count < fullRows[0].Count);
         // Rank order is respected across what remains — the two absent ids simply drop out, nothing else
         // in the flow moves or gets reordered.
+        Assert.Equal([FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.PaymentsId], partialRows[0]);
         Assert.Equal(
-            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
-            partialRows[0]);
-        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], partialRows[^1]);
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            partialRows[^1]);
     }
 
     [Fact]

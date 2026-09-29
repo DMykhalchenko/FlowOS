@@ -29,6 +29,7 @@ public sealed record CollaborationRequestFeedItem(CollaborationDto Request, Stud
         : Request.TenantName!;
 
     string? IFeedItem.AccentElement => null;
+    bool IEventFeedItem.HasDiscipline => false;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Other;
 
     bool IFeedItem.HasTime => false;

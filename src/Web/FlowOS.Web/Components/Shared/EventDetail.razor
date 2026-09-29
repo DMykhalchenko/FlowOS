@@ -51,13 +51,13 @@
 <div class="ev-shell">
     @if (_state == ViewState.Loading)
     {
+        @* #6611 — people pair + place block + four facts, each reserving its loaded height (#2477's
+           zero-jump rule). The facts block is unconditional in the loaded state (every event has a start,
+           a duration and a capacity), so its placeholder always matches real content; the place block is
+           only absent for a class with no image, no title line and no hall. *@
         <div class="ev-skel ev-skel--hero" aria-busy="true"></div>
-        <div class="ev-skel ev-skel--row"></div>
-        <div class="ev-skel ev-skel--row"></div>
-        @* .ev-cap is unconditional in the loaded state — every event has a capacity block, so this is
-           the one placeholder that always matches real content, unlike the conditional hall/price
-           rows/description (#2477). *@
-        <div class="ev-skel ev-skel--cap"></div>
+        <div class="ev-skel ev-skel--where"></div>
+        <div class="ev-skel ev-skel--facts"></div>
     }
     else if (_state == ViewState.Error)
     {
@@ -73,49 +73,73 @@
         @* Per-event tab/history title — restored on the extracted component so the deep-link page keeps
            its identifying title and the in-feed drill-in names the tab after the opened event. *@
         <PageTitle>@_model.Title</PageTitle>
-        @* Hero photo band (#2095) — ScheduleSlot.CoverImageUrl. Always rendered, never conditionally
-           omitted: a slot with no cover image shows the empty-state placeholder tile rather than a
-           broken-image icon or a blank gap, so the band is a stable landmark either way.
-           #3304 — HeroImageUrl, not CoverImageUrl: a class without a cover of its own falls back to the
-           photo of the HALL it happens in. The fold lives here, at the render site, and not in the query:
-           the two URLs stay distinct in the DTO so the edit form can still tell "no cover chosen" from
-           "showing the room", and never saves the hall's photo onto the slot. The empty tile below is now
-           the honest last resort — no cover AND no hall photo. *@
-        @if (!string.IsNullOrEmpty(_model.HeroImageUrl))
-        {
-            <div class="ev-hero-photo">
-                <img src="@_model.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" />
-            </div>
-        }
-        else
-        {
-            <div class="ev-hero-photo ev-hero-photo--empty" aria-hidden="true">
-                <FlowIcon Name="image" Size="28" />
-            </div>
-        }
+        @* #6611 — the header is a PEOPLE PAIR: teacher row then studio row, one row grammar, same size and
+           weight. «Same level» is size and height; the FOCUS stays on the teacher by order and by being the
+           <h1> (#1987). A venue-less slot (#6523, TenantId null) has no studio, so its second row is a HOST
+           row — the role-host icon in the logo slot plus one line (owner ruling 2026-09-29). *@
         <header class="ev-hero">
-            @* #6523 — a venue-less slot has no studio (TenantId is null): omitted entirely, the same
-               "absent, not empty" treatment the hall row already gets below — never a blank span or a
-               Follow toggle with nothing behind it. *@
+            @if (_what is not null)
+            {
+                <div class="ev-person">
+                    <span class="ev-face"><FlowAvatar FirstLetter="@Initial(_who)" Size="44" /></span>
+                    <div class="ev-person-tx">
+                        @* #4801 — the name links to the teacher's public practitioner profile when one resolves
+                           (a named teacher with an Active PractitionerProfile); otherwise plain text — no dead
+                           link (closed #1897). *@
+                        @if (_model.InstructorProfileSlug is { } instructorSlug)
+                        {
+                            <h1 class="ev-hero-title"><a class="ev-hero-title-link" href="@($"/p/{instructorSlug}")">@_who</a></h1>
+                        }
+                        else
+                        {
+                            <h1 class="ev-hero-title">@_who</h1>
+                        }
+                        <span class="ev-person-cap">@Localizer["Detail.RoleTeacher"]</span>
+                    </div>
+                    @* «Стежити» adds the follow edge that feeds the «Мої вчителі» lens (#2061b); hidden on your
+                       own classes. *@
+                    @if (_model.InstructorActorId is { } teacherId && _actor is not null && _actor.Value.Value != teacherId)
+                    {
+                        <button type="button" class="ev-hero-act" @onclick="ToggleFollowAsync" aria-pressed="@_isFollowing">
+                            <FlowIcon Name="@(_isFollowing ? "check" : "add")" Size="15" />
+                            <span>@(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)</span>
+                        </button>
+                    }
+                </div>
+            }
             @if (_model.TenantId is not null)
             {
-                <div class="ev-hero-ctx">
-                    @* #4801 — the studio name links to its public page when the studio has one to show
-                       (Active tenant with a slug); otherwise plain text, same as before — no dead link
-                       (see closed #1897). *@
-                    @if (_model.StudioSlug is { } studioSlug)
-                    {
-                        <a class="ev-hero-studio" href="@($"/s/{studioSlug}")">@_model.StudioName</a>
-                    }
-                    else
-                    {
-                        <span class="ev-hero-studio">@_model.StudioName</span>
-                    }
-                    @* #3353 — «Редагувати» moved off the hero onto the contextual nav-dock, beside «Назад»
-                       (RefreshDock): the run-context pane already tells the owner this is their class, so a
-                       second affordance beside the studio name was redundant. The owner-vs-everyone-else split
-                       stays here for the follow toggle alone — following your own studio is still nonsense
-                       (the same shape as booking your own class, #2523), so it is hidden for the host. *@
+                <div class="ev-person">
+                    <span class="ev-face ev-face--sq">
+                        <FlowAvatar FirstLetter="@Initial(_model.StudioName)" Size="44"
+                                    ImageSrc="@(string.IsNullOrEmpty(_model.StudioLogoRef) ? null : $"/media/{_model.StudioLogoRef}")" />
+                    </span>
+                    <div class="ev-person-tx">
+                        @* A class with no named teacher: the class title is the focus (<h1>) and the studio is its
+                           context line, so there is still exactly one heading. *@
+                        @if (_what is null)
+                        {
+                            <h1 class="ev-hero-title">@_who</h1>
+                            <span class="ev-person-cap">@_model.StudioName</span>
+                        }
+                        else
+                        {
+                            @* #4801 — the studio name links to its public page when the studio has one to show
+                               (Active tenant with a slug); otherwise plain text — no dead link (closed #1897). *@
+                            @if (_model.StudioSlug is { } studioSlug)
+                            {
+                                <a class="ev-hero-studio" href="@($"/s/{studioSlug}")">@_model.StudioName</a>
+                            }
+                            else
+                            {
+                                <span class="ev-hero-studio">@_model.StudioName</span>
+                            }
+                            <span class="ev-person-cap">@Localizer["Detail.RoleStudio"]</span>
+                        }
+                    </div>
+                    @* #3353 — «Редагувати» lives on the nav-dock; the owner-vs-everyone split stays here for the
+                       studio follow alone — following your OWN studio is nonsense (#2523), so it is hidden for
+                       the host. *@
                     @if (!_canEdit && _actor is not null)
                     {
                         @* Follow the studio → feeds «Мої студії» (#2061b2). Silent toggle. *@
@@ -126,50 +150,78 @@
                     }
                 </div>
             }
-            @* FOCUS = the person (#1987). The teacher's name leads; the class title is the sub-line.
-               A class with no named teacher falls back to the class title as the focus.
-               #4801 — the name links to the teacher's public practitioner profile when one resolves
-               (a named teacher with an Active PractitionerProfile); otherwise plain text, same as
-               before — no dead link (see closed #1897). Gated on _what too: a class with no named
-               teacher renders the class TITLE as _who, which is never a person to link to. *@
-            @if (_what is not null && _model.InstructorProfileSlug is { } instructorSlug)
-            {
-                <h1 class="ev-hero-title"><a class="ev-hero-title-link" href="@($"/p/{instructorSlug}")">@_who</a></h1>
-            }
             else
             {
-                <h1 class="ev-hero-title">@_who</h1>
-            }
-            @if (_what is not null)
-            {
-                <div class="ev-hero-sub">
-                    @_what
-                    @* «Стежити» adds the follow edge that feeds the «Мої вчителі» lens (#2061b); hidden on
-                       your own classes. *@
-                    @if (_model.InstructorActorId is { } teacherId && _actor is not null && _actor.Value.Value != teacherId)
-                    {
-                        <button type="button" class="flow-btn-link" @onclick="ToggleFollowAsync" aria-pressed="@_isFollowing">
-                            @(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)
-                        </button>
-                    }
+                @* No named teacher AND no studio: the class title is still the one heading. *@
+                @if (_what is null)
+                {
+                    <h1 class="ev-hero-title">@_who</h1>
+                }
+                <div class="ev-person">
+                    <span class="ev-face ev-face--sq ev-face--host" aria-hidden="true"><FlowIcon Name="role-host" Size="22" /></span>
+                    <div class="ev-person-tx"><span class="ev-hero-studio ev-hero-studio--note">@Localizer["Detail.HostToo"]</span></div>
                 </div>
             }
         </header>
 
-        <div class="ev-rows">
-            <div class="ev-row">
-                <span class="ev-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
-                <span class="ev-row-tx">@StudioTime.ToDisplay(_model.StartUtc).ToString("dddd, d MMMM")</span>
-                <span class="ev-row-rt">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")–@StudioTime.ToDisplay(_model.EndUtc).ToString("HH:mm")</span>
-            </div>
-            @* Hall (зал) — surfaced from ScheduleSlot.HallId (#2096); omitted when the slot has no hall. *@
-            @if (!string.IsNullOrEmpty(_model.HallName))
-            {
-                <div class="ev-row">
-                    <span class="ev-row-ic"><FlowIcon Name="room" Size="18" /></span>
-                    <span class="ev-row-tx">@_model.HallName</span>
+        @* #6611 — the image belongs to «title + place»: a fixed 88px thumbnail beside the class title and the
+           hall, not a band above everything (owner ruling 2026-09-29). Omitted when there is no image at all
+           — this reverses #2095's «always rendered». #3304 — HeroImageUrl, not CoverImageUrl: a class with
+           no cover of its own shows the photo of the HALL it happens in. The fold lives HERE, at the render
+           site, and not in the query: the two URLs stay distinct in the DTO so the edit form can still tell
+           «no cover chosen» from «showing the room», and never saves the hall's photo onto the slot. *@
+        @if (!string.IsNullOrEmpty(_model.HeroImageUrl) || _what is not null || !string.IsNullOrEmpty(_model.HallName))
+        {
+            <div class="ev-where">
+                @if (!string.IsNullOrEmpty(_model.HeroImageUrl))
+                {
+                    <div class="ev-where-img"><img src="@_model.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" /></div>
+                }
+                <div class="ev-where-tx">
+                    @if (_what is not null)
+                    {
+                        <div class="ev-where-title">@_what</div>
+                    }
+                    @if (!string.IsNullOrEmpty(_model.HallName))
+                    {
+                        <div class="ev-where-place"><FlowIcon Name="room" Size="16" /><span>@_model.HallName</span></div>
+                    }
                 </div>
-            }
+            </div>
+        }
+
+        @* #6611 — FOUR FACTS instead of icon rows: start, duration, fill, enrolled. Fill keeps the one
+           bucketed meter (CSS class, not inline style — CSP §602) and is stated ONCE (#5803): the label is
+           the only text the fact gets. #6364 — once the class is sealed the block states ATTENDANCE. *@
+        <div class="ev-facts">
+            @* The TIME is the value: in the calendar the day is already the selected one, so the date is a
+               small muted companion (owner review 2026-09-29), kept only so the sheet stands alone in the feed. *@
+            <div class="ev-fact">
+                <span class="ev-fv">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")<span class="ev-fv-sub">@StudioTime.ToDisplay(_model.StartUtc).ToString("ddd, d MMM")</span></span>
+                <span class="ev-fc">@Localizer["Detail.FactStart"]</span>
+            </div>
+            <div class="ev-fact">
+                <span class="ev-fv">@DurationText</span>
+                <span class="ev-fc">@Localizer["Detail.FactDuration"]</span>
+            </div>
+            @* The fill meter's own figure is the ENROLLED count over capacity — a separate «Записані» counter
+               beside it said the same number twice (owner review 2026-09-29). #6364 — sealed: who CAME. *@
+            <div class="ev-fact ev-cap">
+                <span class="ev-fv ev-cap-label">@Localizer["Detail.EnrolledOfCapacity", _past?.PresentCount ?? _model.Booked, _model.Capacity]</span>
+                <div class="ev-cap-track" role="progressbar" aria-valuenow="@(_past?.PresentCount ?? _model.Booked)" aria-valuemax="@_model.Capacity">
+                    <div class="ev-cap-fill ev-cap-fill--@FillBucket"></div>
+                </div>
+                @* Names, never faces (owner ruling 2026-09-29), and only for the audience that already sees the
+                   sign-up list — this fact does not widen that gate. Everyone else sees the figure alone. *@
+                @if (EnrolledNames is { Length: > 0 } names)
+                {
+                    <span class="ev-enrolled-names">@names</span>
+                }
+                <span class="ev-fc">@(_past is not null ? Localizer["Detail.FactPresent"].Value : Localizer["Detail.FactEnrolled"].Value)</span>
+            </div>
+        </div>
+
+        <div class="ev-rows">
             @* Price (#2245) — surfaced from ScheduleSlot.PriceKopecks: null = no amount shown, 0 = free
                class, >0 = the UAH amount (#5803 — PublicPriceDisplay, the visitor-facing shape this
                price also carries on the public class card and booking page, never Money.ToDisplay's
@@ -220,24 +272,6 @@
         {
             <p class="ev-desc">@_model.Description</p>
         }
-
-        <div class="ev-cap">
-            @* #5803 — capacity stated ONCE (canon: docs/ui/components/EventDetail/spec.md, "Capacity"):
-               the label already carries the same fact the removed .ev-cap-count badge restated in
-               digits beside it («Вільно 12 з 12» next to «0 / 12» for the same slot) — a second,
-               differently-worded rendering of one number, not a second fact. The meter is the numeral
-               face; the label is its words. *@
-            @* #6364 — once the class is sealed the block states ATTENDANCE: «Вільно» is a claim about the
-               future, and false after the fact. Same meter, filled by who came rather than who booked. *@
-            <div class="ev-cap-head">
-                <span class="ev-cap-label">@(_past is { } past
-                    ? Localizer["Detail.PresentOfCapacity", past.PresentCount, _model.Capacity].Value
-                    : _model.IsFull ? Localizer["Detail.NoSpotsLeft"].Value : Localizer["Detail.SpotsAvailable", _model.Remaining, _model.Capacity].Value)</span>
-            </div>
-            <div class="ev-cap-track" role="progressbar" aria-valuenow="@(_past?.PresentCount ?? _model.Booked)" aria-valuemax="@_model.Capacity">
-                <div class="ev-cap-fill ev-cap-fill--@FillBucket"></div>
-            </div>
-        </div>
 
         @if (_myBookingId is not null)
         {
@@ -608,7 +642,10 @@
                 @* #3298 — a region heading now that the list is inline, not reached by a labelled dock key:
                    without it a list of names would appear below the capacity bar with no word for what it is.
                    Reuses «Хто записався» (Detail.SignUps) — the retired key's own label. *@
-                <h2 class="ev-signup-heading">@Localizer["Detail.SignUps"]</h2>
+                @if (!SignUpsKnownEmpty)
+                {
+                    <h2 class="ev-signup-heading">@Localizer["Detail.SignUps"]</h2>
+                }
                 @if (!_signUpsLoaded)
                 {
                     <p class="ev-step-hint">@Localizer["Detail.SignUpsLoading"]</p>
@@ -625,8 +662,11 @@
                 }
                 else if (_signUps.SignedUp.Count == 0 && _signUps.Waitlisted.Count == 0)
                 {
-                    @* An empty view is a real answer, not a failure: nobody has booked and nobody is queued. *@
-                    <p class="ev-step-hint">@Localizer["Detail.SignUpsEmpty"]</p>
+                    @* An empty view is a real answer, not a failure: nobody has booked and nobody is queued. It is a
+                       divider and one short placeholder, not a heading plus a sentence (#6611, owner review
+                       2026-09-29) — the fill figure above already says «0 з N». *@
+                    <hr class="ev-signup-divider" />
+                    <p class="ev-signup-empty">@Localizer["Detail.SignUpsNobody"]</p>
                 }
                 else
                 {
@@ -1195,6 +1235,53 @@
     // teacher → the class title becomes the focus and the sub-line is dropped.
     private string _who = string.Empty;
     private string? _what;
+
+    // #6611 — the first letter a face falls back to when there is no photo/logo (FlowAvatar's own default is
+    // a literal "?", which would read as a broken avatar beside a perfectly good name).
+    private static string Initial(string? name)
+    {
+        foreach (var c in name ?? string.Empty)
+        {
+            if (char.IsLetterOrDigit(c))
+                return char.ToUpperInvariant(c).ToString();
+        }
+
+        return "?";
+    }
+
+    // #6611 — the duration fact replaces the explicit end time (owner ruling 2026-09-29). The unit is «год»,
+    // never «г» (which reads as «рік»): hours as a decimal with the minutes in brackets — «1,5 год (90 хв)» —
+    // and just «45 хв» under an hour.
+    private string DurationText
+    {
+        get
+        {
+            var minutes = Math.Max(0, (int)Math.Round((_model!.EndUtc - _model.StartUtc).TotalMinutes));
+            return minutes < 60
+                ? Localizer["Detail.DurationMin", minutes].Value
+                : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
+        }
+    }
+
+    // The empty-list state hides the «Хто записався» heading: a heading over a divider and a placeholder is
+    // the two-line sentence the owner asked to drop (#6611).
+    private bool SignUpsKnownEmpty => _signUpsLoaded && _signUps is { SignedUp.Count: 0, Waitlisted.Count: 0 };
+
+    // #6611 — the enrolled people by NAME, never by face. Only when the sign-up list is already ours to see
+    // (_canSeeSignUps, the same gate that loads it): this fact must not widen who may read a class's clients.
+    private const int EnrolledNamesShown = 3;
+
+    private string? EnrolledNames
+    {
+        get
+        {
+            if (!_canSeeSignUps || _signUps is not { SignedUp.Count: > 0 } list || _past is not null)
+                return null;
+
+            var shown = string.Join(", ", list.SignedUp.Take(EnrolledNamesShown).Select(e => e.DisplayName));
+            return list.SignedUp.Count > EnrolledNamesShown ? $"{shown} +{list.SignedUp.Count - EnrolledNamesShown}" : shown;
+        }
+    }
 
     // CSP forbids inline style= (#602) — the meter width is a bucketed class (0..100 by 10) the CSS
     // hooks onto (ev-cap-fill--N).

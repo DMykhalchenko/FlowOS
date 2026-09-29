@@ -23,6 +23,7 @@ The **Month-mode calendar day-panel's own row** — a deliberately trimmed relat
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `Element` | `string?` | — | Discipline element driving `FlowAvatar`'s aura tint. Absent/unrecognized → a stable hash of `Title`+`Detail` picks one of the five elements, mirroring `FlowCard.DeriveElement` — every real `IEventFeedItem` the calendar renders (`BookingFeedItem`, `SlotFeedItem`, `ScheduleSlotFeedItem`) carries no `AccentElement`, so an "absent → neutral" default (`ProfileEventRow`'s rule) would grey out every production row |
+| `HasDiscipline` | `bool` | `true` | `false` for an entry that is not about a discipline (#6598): no stand-in element is derived, so the avatar carries no aura. Fed from `IEventFeedItem.HasDiscipline`; same rule as `FlowCard`. |
 | `Initial` | `string` | `"?"` | Avatar glyph fallback |
 | `AvatarRef` | `string?` | — | Instructor photo; else `Initial` |
 | `Eyebrow` | `string?` | `null` | Studio name, shown only when the caller decides the day's rows are NOT all the same studio (`FeedEyebrowPolicy.IsConstant`, mirroring `FlowCard`'s `HideEyebrow` #5948 — decided by the host over the day's loaded set, never per row) |

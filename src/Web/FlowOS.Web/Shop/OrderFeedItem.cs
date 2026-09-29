@@ -25,6 +25,7 @@ public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string
     string IFeedItem.Title => Summary;
     DateTimeOffset IFeedItem.FeedTime => Order.PlacedAt;
     string? IFeedItem.AccentElement => null;
+    bool IEventFeedItem.HasDiscipline => false;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Other;
 
     DateTimeOffset IEventFeedItem.StartUtc => Order.PlacedAt;

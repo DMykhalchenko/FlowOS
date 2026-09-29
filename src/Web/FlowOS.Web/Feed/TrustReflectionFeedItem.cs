@@ -28,6 +28,7 @@ public sealed record TrustReflectionFeedItem(
     string IFeedItem.Title => ClassTitle;
     DateTimeOffset IFeedItem.FeedTime => SealedAt;
     string? IFeedItem.AccentElement => null;
+    bool IEventFeedItem.HasDiscipline => false;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Trust;
 
     DateTimeOffset IEventFeedItem.StartUtc => SealedAt;

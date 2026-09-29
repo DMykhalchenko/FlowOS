@@ -309,19 +309,28 @@
         // shown). Prefer the item's real AccentElement; when the projection didn't carry one (Smith
         // 2026-07-07 — otherwise the row falls to grey), derive a stable element from the class name so
         // every row still reads as a coloured discipline.
-        var element = Item.AccentElement?.ToLowerInvariant() ?? DeriveElement(_essence + Item.Title + Item.StudioName);
-        _disciplines  = new Dictionary<string, double> { [element] = 1.0 };
-        _elementClass = $"fc-card--{element}";
-        _avElement    = element;
+        // #6598 — a row that is not about a discipline (a client, an order, a product, a page) gets NO derived
+        // element: an empty dictionary draws no aura (FlowAvatar._hasAura) and the row keeps the default class,
+        // instead of glowing a colour picked from its text.
+        var element = Item.HasDiscipline
+            ? Item.AccentElement?.ToLowerInvariant() ?? DeriveElement(_essence + Item.Title + Item.StudioName)
+            : null;
+        _disciplines  = element is null
+            ? new Dictionary<string, double>()
+            : new Dictionary<string, double> { [element] = 1.0 };
+        _elementClass = element is null ? "fc-card--default" : $"fc-card--{element}";
+        _avElement    = element ?? "neutral";
 
         // #6139 — the AVATAR's own nebula is a different subject: the TEACHER's accumulated discipline
         // light (avatar-nebula-ring.md), never the event's. Sources that resolve the teacher's real
         // aura populate InstructorElement; one that hasn't been wired yet leaves it null, and the avatar
         // falls back to today's behaviour (the same element as the row) rather than rendering neutral.
         var avatarElement = Item.InstructorElement?.ToLowerInvariant() ?? element;
-        _avatarDisciplines = avatarElement == element
-            ? _disciplines
-            : new Dictionary<string, double> { [avatarElement] = 1.0 };
+        _avatarDisciplines = avatarElement is null
+            ? new Dictionary<string, double>()
+            : avatarElement == element
+                ? _disciplines
+                : new Dictionary<string, double> { [avatarElement] = 1.0 };
 
         if (Item.HasTime)
         {

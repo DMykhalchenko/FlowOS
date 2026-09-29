@@ -32,6 +32,9 @@
 
 @code {
     [Parameter] public string? Element { get; set; }
+
+    // #6598 — false for an entry that is not about a discipline: no derived element, so no aura.
+    [Parameter] public bool HasDiscipline { get; set; } = true;
     [Parameter] public string Initial { get; set; } = "?";
     [Parameter] public string? AvatarRef { get; set; }
 
@@ -62,8 +65,9 @@
         // flat grey avatar in production. Mirrors FlowCard's own DeriveElement fallback instead — a
         // stable hash of the row's own text — so every row still reads as a coloured discipline.
         var e = Element?.ToLowerInvariant();
-        var element = e is not null && Array.IndexOf(Elements, e) >= 0 ? e : DeriveElement(Title + Detail);
-        _disciplines = new Dictionary<string, double> { [element] = 1.0 };
+        _disciplines = HasDiscipline
+            ? new Dictionary<string, double> { [e is not null && Array.IndexOf(Elements, e) >= 0 ? e : DeriveElement(Title + Detail)] = 1.0 }
+            : new Dictionary<string, double>();
         _photoUrl = string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}";
         _ariaLabel = Title;
     }

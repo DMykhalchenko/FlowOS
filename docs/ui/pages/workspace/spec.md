@@ -219,7 +219,13 @@ The owner's Host sketch, top to bottom:
 |---|---|
 | 1 — the studio's day | Розклад (the `studio` cell, relabelled by #6269) · Викладачі · Клієнти · Бронювання |
 | 2 — money and goods | Оплати · Абонементи · Оренда · Товари · Замовлення · Повідомлення |
-| 3 — the consumer lenses | Актуальне · Обране · Сторінки |
+| 3 — the consumer lenses | Актуальне · Обране · Сторінки · Навч. плани (#6616) |
+
+**#6616 — «Навч. плани» closes the last row for Host and Teacher** (owner, 2026-09-29: «перенеси
+учебные планы ... вниз, за "страницы"»). On the 8-column tier the Host flow had nine business tiles: an
+eight-tile line and «Навч. плани» alone on the next, three lines in all. Named in the last row it leaves
+the flow, which fits one line, and the launcher is two rows. «Повідомлення» stays in the money cluster
+(owner: «может» — open; moving it down is one id in `HostGridOrder.Last`).
 
 «Повідомлення» (#6266) is not in the sketch; the epic keeps it for Host, so it closes row 2. «Pro»
 (non-Pro tenant only) closes row 2 as well.
@@ -232,9 +238,9 @@ Teacher rows stay interim until #6298 finalises them after #6293–#6296:
 
 | Row | Teacher | Student |
 |---|---|---|
-| 1 | Розклад · Бронювання · Навч. плани | — |
+| 1 | Розклад · Бронювання | — |
 | 2 | Учні · Студії · Оплати (+ «Досягнення», unnamed — see below) | — |
-| last | Актуальне · Обране · Сторінки | Актуальне · Досліджуйте · Дисципліни · Навчання (no «Обране», #6368) |
+| last | Актуальне · Обране · Сторінки · Навч. плани (#6616) | Актуальне · Досліджуйте · Дисципліни · Навчання (no «Обране», #6368) |
 
 **#6368 — no «Обране» tile for the Student** (owner, 2026-09-27: «одинокая кнопка "избранное" никуда
 не годится, можно ее просто убрать, у студента не так много фидов»). On a phone the #6351 sequence
@@ -315,7 +321,7 @@ ever shorter. Ties keep the template's own order (a stable sort). **Only the row
 member ids never move between rows**, so each row's own left-to-right order (already the owner's
 most-used-leftmost pick) is untouched. Source of truth: `FeedGroupPolicy.GridRowsFor`.
 
-**A cell the grid order does not name** — «Навч. плани» and «Досягнення» on Host, «Досягнення» on
+**A cell the grid order does not name** — «Досягнення» on Host and
 Teacher (#6270/#6274) — is appended to the end of the second-to-last row, never dropped, so an
 unfolded cell stays reachable. «Види абонементів» is no longer a cell: #6267 made it the «Види»
 sub-view of «Абонементи» (component-canon §6a-subview), reached from that tile. «Заняття» likewise:

@@ -16,6 +16,7 @@ public sealed record ClientFeedItem(ClientDto Client, string DisplayName, string
     string IFeedItem.Title => DisplayName;
     DateTimeOffset IFeedItem.FeedTime => Client.RelationshipStartedAt;
     string? IFeedItem.AccentElement => null;
+    bool IEventFeedItem.HasDiscipline => false;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Student;
 
     DateTimeOffset IEventFeedItem.StartUtc => Client.RelationshipStartedAt;

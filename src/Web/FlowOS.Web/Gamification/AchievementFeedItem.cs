@@ -16,6 +16,7 @@ public sealed record AchievementFeedItem(TenantAchievementView Achievement, stri
     string IFeedItem.Title => TypeLabel;
     DateTimeOffset IFeedItem.FeedTime => Achievement.UnlockedAt;
     string? IFeedItem.AccentElement => null;
+    bool IEventFeedItem.HasDiscipline => false;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Achievement;
 
     DateTimeOffset IEventFeedItem.StartUtc => Achievement.UnlockedAt;

@@ -162,6 +162,7 @@
                         {
                             var it = item;
                             <CalendarDayRow Element="@it.AccentElement"
+                                            HasDiscipline="@it.HasDiscipline"
                                             Initial="@RowInitial(it)"
                                             AvatarRef="@it.InstructorPhotoUrl"
                                             Eyebrow="@(HideDayEyebrow ? null : it.StudioName)"

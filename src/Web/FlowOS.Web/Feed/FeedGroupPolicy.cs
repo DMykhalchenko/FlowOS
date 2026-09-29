@@ -591,6 +591,12 @@ public static class FeedGroupPolicy
     // gone, #6490); `Last` is the fixed, always-full consumer-lens row that never merges with it.
     private readonly record struct GridOrder(string[] Business, string[] Last);
 
+    // #6616 — «Навч. плани» closes the LAST row for Host and Teacher (owner: «перенеси учебные планы ...
+    // вниз, за "страницы"»). On the 8-column tier Host's business flow was 9 tiles — an eight-tile line
+    // plus «Навч. плани» alone on a second one, three lines in all; out of the flow it fits one line, so
+    // the launcher is two rows. Without the tile the appended-unnamed rule would put it back at the end
+    // of the business flow, so it is named in Last.
+    //
     // Host is the owner's sketch verbatim, clusters concatenated: "the studio's day" then "money and
     // goods". «Черга» is gone from the grid entirely — #6268 folds it into «Бронювання» as a sub-view, not
     // a sibling tile (the same treatment #6269 gave «Заняття»); «Повідомлення» (#6266) is not in the
@@ -602,15 +608,15 @@ public static class FeedGroupPolicy
             StudioId, PractitionersId, ClientsId, BookingsId,
             PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId,
         ],
-        Last: [ActualId, FavoritesId, ContentId]);
+        Last: [ActualId, FavoritesId, ContentId, LearningPathsId]);
 
     // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); #6295 folded
     // «Простори» into «Розклад» as its «Вільні» sub-view, and #6296 merged «Запити»/«Оренда залів» into
     // one «Студії» tile, so neither is a tile of its own here anymore. The clusters stay interim until
     // #6298 finalises them after the remaining Teacher Features land.
     private static readonly GridOrder TeacherGridOrder = new(
-        Business: [ScheduleId, BookingsId, LearningPathsId, NewStudentsId, StudioRelationsId, PaymentsId],
-        Last: [ActualId, FavoritesId, ContentId]);
+        Business: [ScheduleId, BookingsId, NewStudentsId, StudioRelationsId, PaymentsId],
+        Last: [ActualId, FavoritesId, ContentId, LearningPathsId]);
 
     // #6351 — one sequence in the owner's order. #6368 took «Обране» out of it (below), so the four
     // tiles are one line at every width, «Актуальне» next to the dock. No business cluster: Student was
