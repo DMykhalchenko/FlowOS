@@ -168,4 +168,27 @@ public sealed class PhotonGeoSuggestionProviderTests
         Assert.DoesNotContain(" ", url);
         Assert.Contains("%20", url);
     }
+
+    // #6566 — the map pick's address line. Coordinates are sent as lat/lon in invariant form (a comma
+    // decimal separator would silently query the wrong place) and a failure yields null, not an exception.
+    [Fact]
+    public async Task ReverseAsync_QueriesReverseEndpointWithInvariantCoordinates_AndMapsFirstFeature()
+    {
+        var handler = new CountingHandler();
+        var provider = Make(handler);
+
+        var place = await provider.ReverseAsync(50.45, 30.5, CancellationToken.None);
+
+        Assert.Equal("Тестова вулиця, 1", place!.Street);
+        Assert.Equal("Київ", place.Locality);
+        Assert.EndsWith("/reverse?lat=50.45&lon=30.5&limit=1", Assert.Single(handler.Urls));
+    }
+
+    [Fact]
+    public async Task ReverseAsync_ReturnsNull_WhenUpstreamFails()
+    {
+        var provider = Make(new CountingHandler(HttpStatusCode.TooManyRequests));
+
+        Assert.Null(await provider.ReverseAsync(50.45, 30.5, CancellationToken.None));
+    }
 }

@@ -31,7 +31,12 @@ function loadLeaflet() {
         const script = document.createElement('script');
         script.src = '/lib/leaflet/leaflet.js';
         script.async = true;
-        script.onload = () => resolve(window.L);
+        script.onload = () => {
+            // Leaflet derives the marker image URL from leaflet.css at load time; the stylesheet is injected
+            // moments earlier and may not have applied yet, which left the marker without an icon (#6566).
+            window.L.Icon.Default.imagePath = '/lib/leaflet/images/';
+            resolve(window.L);
+        };
         script.onerror = () => reject(new Error('leaflet failed to load'));
         document.head.appendChild(script);
     });
