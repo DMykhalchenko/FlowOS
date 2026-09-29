@@ -34,6 +34,7 @@ public static class BookingInfrastructureExtensions
         // deserializing the handler itself as the body, not with a clean "not registered" error.
         services.AddScoped<CreateVenuelessBookingHandler>();
         services.AddScoped<CancelBookingHandler>();
+        services.AddScoped<CancelVenuelessBookingHandler>();
         services.AddScoped<GetClientBookingsQueryHandler>();
         services.AddScoped<GetTenantWaitlistInWindowQueryHandler>();
         services.AddScoped<GetWaitlistForSlotsQueryHandler>();

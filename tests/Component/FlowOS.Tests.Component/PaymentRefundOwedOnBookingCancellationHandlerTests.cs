@@ -264,4 +264,24 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
                 ReasonCode = "client.cancel",
             }),
             DateTimeOffset.UtcNow);
+
+    // #6311 / DEC-119 — a venue-less booking's cancellation serializes TenantId as JSON null. Payments is
+    // tenant-required, no order was ever provisioned for such a booking, so there is nothing to owe back:
+    // the handler returns, touching no repository. The event is the REAL one a venue-less booking raises.
+    [Fact]
+    public async Task VenuelessCancellation_OwesNothing_AndDoesNotThrow()
+    {
+        var (payments, orders) = RepositoriesReturning();
+        var venueless = OutboxMessage.For(
+            null,
+            "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
+            JsonSerializer.Serialize(new FlowOS.Modules.Booking.Domain.Events.BookingCancelled(
+                null, FlowOS.Modules.Booking.Domain.ValueObjects.BookingId.New(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(Guid.NewGuid()), DateTimeOffset.UtcNow, "slot_owner_cancelled")),
+            DateTimeOffset.UtcNow);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(venueless, CancellationToken.None);
+
+        await orders.DidNotReceiveWithAnyArgs().FindBySubjectRefAsync(default, default!, default);
+    }
 }

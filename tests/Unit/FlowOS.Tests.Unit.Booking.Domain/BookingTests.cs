@@ -678,4 +678,92 @@ public sealed class BookingTests
 
         Assert.Equal("booking.subject_not_platform_actor", ex.Message);
     }
+
+    // #6311 — a venue-less booking is cancelled by the owner of its slot, and only by them. Booking cannot
+    // see Scheduling, so the caller reports the owner and the aggregate decides.
+    private static BookingAggregate AVenuelessBooking(PlatformActorId participant) =>
+        BookingAggregate.CreateForVenuelessEvent(participant, SlotId.New(),
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UtcNow.AddDays(3), nowUtc: DateTimeOffset.UtcNow);
+
+    [Fact]
+    public void CancelAsSlotOwner_ByTheOwner_CancelsAndRaisesBookingCancelledWithNoTenant()
+    {
+        var owner = PlatformActorId.New();
+        var booking = AVenuelessBooking(PlatformActorId.New());
+        var now = DateTimeOffset.UtcNow;
+
+        booking.CancelAsSlotOwner(owner, owner, now, now.AddDays(3), TimeSpan.FromHours(4), "slot_owner_cancelled");
+
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+        var cancelled = Assert.Single(booking.DomainEvents.OfType<BookingCancelled>());
+        Assert.Null(cancelled.TenantIdOrNull);
+        Assert.Equal("slot_owner_cancelled", cancelled.ReasonCode);
+    }
+
+    [Fact]
+    public void CancelAsSlotOwner_ByAnActorWhoDoesNotOwnTheSlot_IsRefused_AndNothingChanges()
+    {
+        var booking = AVenuelessBooking(PlatformActorId.New());
+        var now = DateTimeOffset.UtcNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.CancelAsSlotOwner(
+            PlatformActorId.New(), PlatformActorId.New(), now, now.AddDays(3), TimeSpan.FromHours(4), "x"));
+
+        Assert.Equal("booking.cancel_not_slot_owner", ex.Message);
+        Assert.NotEqual(BookingStatus.Cancelled, booking.Status);
+    }
+
+    // A slot with no practitioner owner (a studio's, or one that vanished) reports null — nobody is its owner.
+    [Fact]
+    public void CancelAsSlotOwner_WhenTheSlotHasNoOwner_IsRefused()
+    {
+        var booking = AVenuelessBooking(PlatformActorId.New());
+        var now = DateTimeOffset.UtcNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.CancelAsSlotOwner(
+            PlatformActorId.New(), slotOwnerActorId: null, now, now.AddDays(3), TimeSpan.FromHours(4), "x"));
+
+        Assert.Equal("booking.cancel_not_slot_owner", ex.Message);
+    }
+
+    [Fact]
+    public void CancelAsSlotOwner_OnAStudioBooking_IsRefused_EvenForTheNamedOwner()
+    {
+        var owner = PlatformActorId.New();
+        var studioBooking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UtcNow.AddDays(3), nowUtc: DateTimeOffset.UtcNow);
+        var now = DateTimeOffset.UtcNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() => studioBooking.CancelAsSlotOwner(
+            owner, owner, now, now.AddDays(3), TimeSpan.FromHours(4), "x"));
+
+        Assert.Equal("booking.not_venueless", ex.Message);
+    }
+
+    // The window is the teacher's own: the same instant is refused under a wide window and accepted under a
+    // narrow one, which is what tells "the passed window decides" from "some window was applied".
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(48, false)]
+    public void CancelAsSlotOwner_AppliesThePassedWindow(int windowHours, bool cancels)
+    {
+        var owner = PlatformActorId.New();
+        var booking = AVenuelessBooking(PlatformActorId.New());
+        var now = DateTimeOffset.UtcNow;
+        var classStart = now.AddHours(20);
+
+        if (cancels)
+        {
+            booking.CancelAsSlotOwner(owner, owner, now, classStart, TimeSpan.FromHours(windowHours), "x");
+            Assert.Equal(BookingStatus.Cancelled, booking.Status);
+        }
+        else
+        {
+            var ex = Assert.Throws<InvalidOperationException>(() =>
+                booking.CancelAsSlotOwner(owner, owner, now, classStart, TimeSpan.FromHours(windowHours), "x"));
+            Assert.Equal("booking.cancellation_window_expired", ex.Message);
+        }
+    }
 }

@@ -15,6 +15,7 @@
 
    Own `.lpd-*` scoped classes rather than borrowing a sibling's — component-canon §6b asks each member for
    its own scoped shell, and Blazor scopes a stylesheet to the component that declares it. *@
+@using FlowOS.Modules.LearningPaths.Domain.ValueObjects
 @using FlowOS.Web.LearningPaths
 @using FlowOS.Web.Localization
 @inject ILearningPathClient LearningPaths
@@ -78,6 +79,10 @@
 
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
 
+    // Which owner's plan this is decides the editor route: a Teacher's own plan has no studio and cannot
+    // open the Host-only /admin/* editor (#6556).
+    [Parameter] public PlanOwnerKind OwnerKind { get; set; } = PlanOwnerKind.Studio;
+
     [Parameter] public EventCallback OnClose { get; set; }
 
     private bool IsDraftWithNoSteps => Path.Path.Status == "Draft" && Path.Path.StepCount == 0;
@@ -139,7 +144,8 @@
     // itself (see the file header — Publish/Unpublish/Archive live on the editor's own dock).
     private Task EditAsync()
     {
-        Nav.NavigateTo($"/admin/learning-paths/{Path.Path.Id}");
+        var routeBase = OwnerKind == PlanOwnerKind.Studio ? "/admin/learning-paths" : "/practitioner/learning-paths";
+        Nav.NavigateTo($"{routeBase}/{Path.Path.Id}");
         return Task.CompletedTask;
     }
 

@@ -198,6 +198,7 @@
     {
         _editContext = new EditContext(_model);
         SetDefaultTimes();
+        ApplyCalendarPrefill();
     }
 
     protected override Task OnParametersSetAsync() => LoadAsync();
@@ -334,6 +335,21 @@
         var start = now.Date.AddHours(now.Hour + 1);
         _model.Start = start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
+    // Calendar entry (?date=YYYY-MM-DD, #6551): keep the default time of day, move to the picked day —
+    // the same contract /admin/schedule/new honours for the studio form.
+    private void ApplyCalendarPrefill()
+    {
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        if (!query.TryGetValue("date", out var raw)
+            || !DateOnly.TryParse(raw.ToString(), CultureInfo.InvariantCulture, out var date)
+            || !TryParseWallClock(_model.Start, out var start)
+            || !TryParseWallClock(_model.End, out var end))
+            return;
+
+        _model.Start = date.ToDateTime(TimeOnly.FromDateTime(start.DateTime)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _model.End = date.ToDateTime(TimeOnly.FromDateTime(end.DateTime)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
 
     // Keeps End one hour ahead of Start until the person edits End themselves — same courtesy

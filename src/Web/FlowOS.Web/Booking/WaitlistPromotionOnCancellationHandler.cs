@@ -53,6 +53,18 @@ public sealed class WaitlistPromotionOnCancellationHandler : IOutboxEventHandler
         var payload = JsonSerializer.Deserialize<BookingCancelledPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.booking_cancelled_unreadable");
 
+        // #6311 / DEC-119 — a venue-less booking serializes TenantId as JSON null. It has no studio and so no
+        // waitlist to offer the seat to (the waitlist is tenant-scoped); returning leaves the message handled,
+        // where dereferencing would throw and poison the message for every other subscriber of it.
+        if (payload.TenantId is null)
+        {
+            // A payload with neither a tenant NOR a booking/slot is not a venue-less cancellation, it is an
+            // unreadable one — that stays a failure so it is recorded and retried, not swallowed.
+            if (payload.BookingId is null || payload.SlotId is null)
+                throw new InvalidOperationException("outbox.booking_cancelled_unreadable");
+            return;
+        }
+
         var tenantId = new TenantId(payload.TenantId.Value);
         var slotId = new SlotId(payload.SlotId.Value);
 
@@ -93,7 +105,7 @@ public sealed class WaitlistPromotionOnCancellationHandler : IOutboxEventHandler
 
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.
     private sealed record BookingCancelledPayload(
-        GuidValue TenantId,
+        GuidValue? TenantId,
         GuidValue BookingId,
         GuidValue ClientId,
         GuidValue SlotId,

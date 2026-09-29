@@ -1,0 +1,58 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Domain.Aggregates;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.LearningPaths;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #6556 — «Редагувати» is a navigation to the editor, and which editor is the plan OWNER's: a studio-less
+// teacher's own plan cannot open the Host-only /admin/learning-paths/* route.
+public sealed class LearningPathDetailTests : FlowOSTestContext
+{
+    private static readonly Guid PathId = Guid.NewGuid();
+
+    public LearningPathDetailTests() => Services.AddSingleton<ILearningPathClient>(new FakeLearningPathClient());
+
+    [Theory]
+    [InlineData(PlanOwnerKind.Studio, "/admin/learning-paths/")]
+    [InlineData(PlanOwnerKind.Practitioner, "/practitioner/learning-paths/")]
+    public async Task Edit_NavigatesToTheEditorOfThePlansOwner(PlanOwnerKind ownerKind, string routeBase)
+    {
+        var item = new LearningPathFeedItem(
+            new LearningPathListItemDto(PathId, "yoga", "Yoga", "Draft", 1, null, DateTimeOffset.UtcNow), "Draft", "1 step");
+        var cut = Render<LearningPathDetail>(p => p
+            .Add(c => c.Path, item)
+            .Add(c => c.TenantId, Guid.Empty)
+            .Add(c => c.OwnerKind, ownerKind));
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        Assert.EndsWith($"{routeBase}{PathId}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    private sealed class FakeLearningPathClient : ILearningPathClient
+    {
+        public Task<PublishedLearningPathDto?> GetPublishedAsync(TenantId tenantId, string slug, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PagedResult<LearningPathListItemDto>> GetTenantPathsAsync(TenantId tenantId, LearningPathStatus? statusFilter, PageRequest page, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PagedResult<LearningPathListItemDto>> GetOwnedPathsAsync(PlanOwner owner, LearningPathStatus? statusFilter, PageRequest page, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<LearningPathEnrollmentView>> GetEnrollmentsForPathAsync(TenantId tenantId, Guid learningPathId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>([]);
+        public Task<IReadOnlyList<PublishedStepDto>?> GetStepsAsync(PlanOwner owner, Guid learningPathId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto?> GetAsync(PlanOwner owner, Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> CreateAsync(PlanOwner owner, string slug, string title, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> AddStepAsync(PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> RemoveStepAsync(PlanOwner owner, Guid pathId, Guid stepId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> ReorderStepsAsync(PlanOwner owner, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> PublishAsync(PlanOwner owner, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> UnpublishAsync(PlanOwner owner, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<LearningPathDetailDto> ArchiveAsync(PlanOwner owner, Guid pathId, CancellationToken ct) => throw new NotSupportedException();
+    }
+}

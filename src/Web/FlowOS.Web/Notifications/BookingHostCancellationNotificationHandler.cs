@@ -94,6 +94,17 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         var payload = JsonSerializer.Deserialize<BookingCancelledPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.booking_cancelled_unreadable");
 
+        // #6311 / DEC-119 — a venue-less booking serializes TenantId as JSON null. It has no studio and so no
+        // studio host to tell; the person who cancelled it is the class's own teacher.
+        if (payload.TenantId is null)
+        {
+            // A payload with neither a tenant NOR a booking/slot is not a venue-less cancellation, it is an
+            // unreadable one — that stays a failure so it is recorded and retried, not swallowed.
+            if (payload.BookingId is null || payload.SlotId is null)
+                throw new InvalidOperationException("outbox.booking_cancelled_unreadable");
+            return;
+        }
+
         var tenantId = new TenantId(payload.TenantId.Value);
 
         var resolved = await _recipients
@@ -173,7 +184,7 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }; ReasonCode is a
     // plain string on the event.
     private sealed record BookingCancelledPayload(
-        GuidValue TenantId,
+        GuidValue? TenantId,
         GuidValue BookingId,
         GuidValue ClientId,
         GuidValue SlotId,

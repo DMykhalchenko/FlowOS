@@ -56,7 +56,7 @@ public sealed class FirstRunNudgesTests : FlowOSTestContext
     [InlineData(NudgeTemplateKeys.StudentCompleteProfile, "/me/profile")]
     [InlineData(NudgeTemplateKeys.StudentFindClass, "/me/feed")]
     [InlineData(NudgeTemplateKeys.TeacherSetDisciplines, "/practitioner/settings/disciplines")]
-    [InlineData(NudgeTemplateKeys.TeacherCreateClass, "/admin/schedule/new")]
+    [InlineData(NudgeTemplateKeys.TeacherCreateClass, "/practitioner/events/new")]
     [InlineData(NudgeTemplateKeys.HostCreateClass, "/admin/schedule/new")]
     [InlineData(NudgeTemplateKeys.HostInviteClients, "/admin/crm/new")]
     public void NotificationTarget_ResolvesEachNudge_ToItsStepSurface(string key, string route)

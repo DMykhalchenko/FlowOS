@@ -128,6 +128,9 @@ only reached the `ScheduleCreated` event's display string and was never stored).
 
 ## Entry point — the Teacher creator feed's empty-state assist (ratified here)
 
+**Amended by #6551 — a studio-less teacher's single «Додати подію» row (feed «Розклад»/«Актуальне» and the calendar day panel) points HERE, empty cell or not.** The empty-state card below was the only entry, and it disappears the moment the cell holds an event (#6520 made venue-less events visible), leaving only the studio row, which is a 403 for an account with no tenant. `EventCreateRoute.Href(hasTenant, date)` picks the destination; this page honours `?date=YYYY-MM-DD` (keeps the default time of day, moves the date), as `/admin/schedule/new` does.
+
+
 Reached from `/me/feed`'s Teacher-facet empty **Актуальне**/**Розклад** assist set
 (`RoleBasedFeedAssistProvider`), as a third card alongside the existing «Приєднатися до студії» and
 «Створити заняття» cards — not from `/practitioner/schedule`'s own empty state.
