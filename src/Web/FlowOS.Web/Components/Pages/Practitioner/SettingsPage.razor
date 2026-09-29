@@ -84,6 +84,9 @@
             case "followers":
                 <FollowersSettingsBody />
                 break;
+            case "bookings":
+                <BookingSettingsBody />
+                break;
             case "googleCalendar":
                 <GoogleCalendarSettingsBody />
                 break;
@@ -193,6 +196,9 @@
             // #4907 — FollowBlock's safety valve: visible to EVERY practitioner, like clients/googleCalendar
             // above, since blocking a follower has nothing to do with independence or studio employment.
             ("followers", Localizer["Settings.Section.Followers"]),
+            // #6311 — the teacher's own cancellation window for venue-less bookings. Visible to EVERY
+            // practitioner (a venue-less class needs no studio and no independence), like followers above.
+            ("bookings", Localizer["Settings.Section.Bookings"]),
         };
         if (_isIndependent)
         {

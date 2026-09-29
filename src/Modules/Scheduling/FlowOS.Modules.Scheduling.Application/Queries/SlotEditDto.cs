@@ -23,7 +23,9 @@ public sealed record SlotEditDto(
     Guid? InstructorId = null,
     // #3330 — the stored event type, so the edit form's type control can show it instead of displaying
     // nothing a saved slot can read back (the #3304 create-only limitation this task removes).
-    string EventType = "Class")
+    string EventType = "Class",
+    // #6538 — the address a venue-less slot was created with, shown read-only on its edit page; null when none was stored.
+    string? Location = null)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -38,5 +40,6 @@ public sealed record SlotEditDto(
         slot.Description,
         slot.CoverImageUrl,
         slot.InstructorId?.Value,
-        slot.EventType.ToString());
+        slot.EventType.ToString(),
+        slot.Location);
 }

@@ -4639,4 +4639,22 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="VenuelessBooking.Remaining" xml:space="preserve">
     <value>{0} spots left</value>
   </data>
+  <data name="Settings.Section.Bookings" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
+  <data name="BookingSettings.CancellationWindowLabel" xml:space="preserve">
+    <value>Cancellation window, hours</value>
+  </data>
+  <data name="BookingSettings.CancellationWindowHint" xml:space="preserve">
+    <value>How many hours before the start a participant's booking on your venue-less class can still be cancelled. Default: 4.</value>
+  </data>
+  <data name="BookingSettings.CancellationWindowInvalidNumber" xml:space="preserve">
+    <value>Enter the number of hours, e.g. 4.</value>
+  </data>
+  <data name="BookingSettings.Saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="BookingSettings.SaveError" xml:space="preserve">
+    <value>Could not save. Try again.</value>
+  </data>
 </root>

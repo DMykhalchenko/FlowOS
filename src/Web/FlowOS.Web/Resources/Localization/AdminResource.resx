@@ -7180,6 +7180,9 @@
   <data name="EditVenuelessEvent.CancelConfirm" xml:space="preserve">
     <value>Cancel this event? Anyone who booked it will no longer be able to attend — this cannot be undone.</value>
   </data>
+  <data name="EditVenuelessEvent.LocationLockedHint" xml:space="preserve">
+    <value>The address can't be changed after the event is saved — people who booked are relying on it.</value>
+  </data>
   <data name="EditVenuelessEvent.BookingLink" xml:space="preserve">
     <value>Booking link</value>
   </data>
