@@ -194,27 +194,25 @@
            bucketed meter (CSS class, not inline style — CSP §602) and is stated ONCE (#5803): the label is
            the only text the fact gets. #6364 — once the class is sealed the block states ATTENDANCE. *@
         <div class="ev-facts">
+            @* The TIME is the value: in the calendar the day is already the selected one, so the date is a
+               small muted companion (owner review 2026-09-29), kept only so the sheet stands alone in the feed. *@
             <div class="ev-fact">
-                <span class="ev-fv">@StudioTime.ToDisplay(_model.StartUtc).ToString("ddd, d MMM") · @StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")</span>
+                <span class="ev-fv">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")<span class="ev-fv-sub">@StudioTime.ToDisplay(_model.StartUtc).ToString("ddd, d MMM")</span></span>
                 <span class="ev-fc">@Localizer["Detail.FactStart"]</span>
             </div>
             <div class="ev-fact">
                 <span class="ev-fv">@DurationText</span>
                 <span class="ev-fc">@Localizer["Detail.FactDuration"]</span>
             </div>
+            @* The fill meter's own figure is the ENROLLED count over capacity — a separate «Записані» counter
+               beside it said the same number twice (owner review 2026-09-29). #6364 — sealed: who CAME. *@
             <div class="ev-fact ev-cap">
-                <span class="ev-fv ev-cap-label">@(_past is { } past
-                    ? Localizer["Detail.PresentOfCapacity", past.PresentCount, _model.Capacity].Value
-                    : _model.IsFull ? Localizer["Detail.NoSpotsLeft"].Value : Localizer["Detail.SpotsAvailable", _model.Remaining, _model.Capacity].Value)</span>
+                <span class="ev-fv ev-cap-label">@Localizer["Detail.EnrolledOfCapacity", _past?.PresentCount ?? _model.Booked, _model.Capacity]</span>
                 <div class="ev-cap-track" role="progressbar" aria-valuenow="@(_past?.PresentCount ?? _model.Booked)" aria-valuemax="@_model.Capacity">
                     <div class="ev-cap-fill ev-cap-fill--@FillBucket"></div>
                 </div>
-                <span class="ev-fc">@(_past is not null ? Localizer["Detail.FactAttendance"].Value : Localizer["Detail.FactFill"].Value)</span>
-            </div>
-            <div class="ev-fact">
-                <span class="ev-fv">@(_past?.PresentCount ?? _model.Booked)</span>
                 @* Names, never faces (owner ruling 2026-09-29), and only for the audience that already sees the
-                   sign-up list — this fact does not widen that gate. Everyone else sees the count alone. *@
+                   sign-up list — this fact does not widen that gate. Everyone else sees the figure alone. *@
                 @if (EnrolledNames is { Length: > 0 } names)
                 {
                     <span class="ev-enrolled-names">@names</span>
@@ -644,7 +642,10 @@
                 @* #3298 — a region heading now that the list is inline, not reached by a labelled dock key:
                    without it a list of names would appear below the capacity bar with no word for what it is.
                    Reuses «Хто записався» (Detail.SignUps) — the retired key's own label. *@
-                <h2 class="ev-signup-heading">@Localizer["Detail.SignUps"]</h2>
+                @if (!SignUpsKnownEmpty)
+                {
+                    <h2 class="ev-signup-heading">@Localizer["Detail.SignUps"]</h2>
+                }
                 @if (!_signUpsLoaded)
                 {
                     <p class="ev-step-hint">@Localizer["Detail.SignUpsLoading"]</p>
@@ -661,8 +662,11 @@
                 }
                 else if (_signUps.SignedUp.Count == 0 && _signUps.Waitlisted.Count == 0)
                 {
-                    @* An empty view is a real answer, not a failure: nobody has booked and nobody is queued. *@
-                    <p class="ev-step-hint">@Localizer["Detail.SignUpsEmpty"]</p>
+                    @* An empty view is a real answer, not a failure: nobody has booked and nobody is queued. It is a
+                       divider and one short placeholder, not a heading plus a sentence (#6611, owner review
+                       2026-09-29) — the fill figure above already says «0 з N». *@
+                    <hr class="ev-signup-divider" />
+                    <p class="ev-signup-empty">@Localizer["Detail.SignUpsNobody"]</p>
                 }
                 else
                 {
@@ -1245,21 +1249,23 @@
         return "?";
     }
 
-    // #6611 — the duration fact replaces the explicit end time (owner ruling 2026-09-29).
+    // #6611 — the duration fact replaces the explicit end time (owner ruling 2026-09-29). The unit is «год»,
+    // never «г» (which reads as «рік»): hours as a decimal with the minutes in brackets — «1,5 год (90 хв)» —
+    // and just «45 хв» under an hour.
     private string DurationText
     {
         get
         {
             var minutes = Math.Max(0, (int)Math.Round((_model!.EndUtc - _model.StartUtc).TotalMinutes));
-            var hours = minutes / 60;
-            var rest = minutes % 60;
-            return hours == 0
-                ? Localizer["Detail.DurationMin", rest].Value
-                : rest == 0
-                    ? Localizer["Detail.DurationHour", hours].Value
-                    : Localizer["Detail.DurationHourMin", hours, rest].Value;
+            return minutes < 60
+                ? Localizer["Detail.DurationMin", minutes].Value
+                : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
         }
     }
+
+    // The empty-list state hides the «Хто записався» heading: a heading over a divider and a placeholder is
+    // the two-line sentence the owner asked to drop (#6611).
+    private bool SignUpsKnownEmpty => _signUpsLoaded && _signUps is { SignedUp.Count: 0, Waitlisted.Count: 0 };
 
     // #6611 — the enrolled people by NAME, never by face. Only when the sign-up list is already ours to see
     // (_canSeeSignUps, the same gate that loads it): this fact must not widen who may read a class's clients.

@@ -4690,12 +4690,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.FactDuration" xml:space="preserve">
     <value>Duration</value>
   </data>
-  <data name="Detail.FactFill" xml:space="preserve">
-    <value>Filled</value>
-  </data>
-  <data name="Detail.FactAttendance" xml:space="preserve">
-    <value>Attendance</value>
-  </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Enrolled</value>
   </data>
@@ -4705,10 +4699,13 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.DurationMin" xml:space="preserve">
     <value>{0} min</value>
   </data>
-  <data name="Detail.DurationHour" xml:space="preserve">
-    <value>{0} h</value>
+  <data name="Detail.DurationHours" xml:space="preserve">
+    <value>{0} h ({1} min)</value>
   </data>
-  <data name="Detail.DurationHourMin" xml:space="preserve">
-    <value>{0} h {1} min</value>
+  <data name="Detail.EnrolledOfCapacity" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Detail.SignUpsNobody" xml:space="preserve">
+    <value>Nobody yet</value>
   </data>
 </root>

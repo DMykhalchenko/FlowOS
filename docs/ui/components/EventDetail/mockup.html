@@ -39,8 +39,8 @@
   /* EventDetail */
   .ev{background:var(--paper-1);padding:20px 18px 16px}
   /* #6611 — the old 16:9 hero band (#2095) is gone. The image is an 88px thumbnail INSIDE the «title + place»
-     block, omitted when there is none; teacher and studio are two rows of one grammar; the info block is four
-     facts. Owner rulings 2026-09-29 (Danylo). */
+     block, omitted when there is none; teacher and studio are two rows of one grammar; the info block is three
+     facts (start · duration · fill, the fill figure being the enrolled count). Owner rulings 2026-09-29 (Danylo). */
   .ppl{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
   .ppl-row{display:flex;align-items:center;gap:12px;min-height:44px}
   .face{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--paper-2);border:1.5px solid var(--sumi-4);color:var(--sumi);font-size:16px}
@@ -56,11 +56,15 @@
   .where-title{font-size:16px;font-weight:600}
   .where-place{font-size:13px;color:var(--sumi-2)}
   .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px;margin:0 0 14px}
+  .fact--fill{grid-column:1/-1}
   /* container query on the sheet, not the window: the 1440px master-detail pane is ~300px wide and stays 2x2 */
   .ev{container:evc/inline-size}
-  @container evc (min-width:520px){.facts{grid-template-columns:repeat(4,1fr)}}
+  @container evc (min-width:520px){.facts{grid-template-columns:repeat(3,1fr)} .fact--fill{grid-column:auto}}
   .fact{display:flex;flex-direction:column;gap:4px;min-width:0}
   .fv{font-size:15px;font-weight:600;color:var(--sumi);font-variant-numeric:tabular-nums}
+  .sdiv{border:0;border-top:1px solid var(--line-1);margin:12px 0 8px}
+  .splace{font-size:13px;color:var(--sumi-3);margin:0}
+  .fv-sub{font-size:12px;font-weight:400;color:var(--sumi-3);margin-left:6px}
   .fc{font-size:11px;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.05em}
   .ev-enrolled-names{font-size:12px;color:var(--sumi-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* names, never faces (owner 2026-09-29) */
   /* #2939 — studio name left, EXACTLY ONE action right (edit for owner, follow for others), icon+label. */
@@ -208,10 +212,9 @@
         </div>
         <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div></div></div>
         <div class="facts">
-          <div class="fact"><span class="fv">Сб, 4 лип · 09:00</span><span class="fc">Початок</span></div>
-          <div class="fact"><span class="fv">90 хв</span><span class="fc">Тривалість</span></div>
-          <div class="fact"><span class="fv">Вільно 4 з 12</span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div><span class="fc">Заповнено</span></div>
-          <div class="fact"><span class="fv">8</span><span class="ev-enrolled-names">Аліна К., Олег П., Ірина С. +5</span><span class="fc">Записані</span></div>
+          <div class="fact"><span class="fv">08:00<span class="fv-sub">сб, 4 лип</span></span><span class="fc">Початок</span></div>
+          <div class="fact"><span class="fv">1,5 год (90 хв)</span><span class="fc">Тривалість</span></div>
+          <div class="fact fact--fill"><span class="fv">8 з 12</span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div><span class="ev-enrolled-names">Аліна К., Олег П., Ірина С. +5</span><span class="fc">Записані</span></div>
         </div>
         <div class="ev-rows">
           <div class="row price"><span class="ic">₴</span><span>Ціна</span><span class="badge trial">Знижка на перше заняття</span><span class="val rt">150 ₴ <s class="was" aria-label="Звичайна ціна">250 ₴</s></span></div>
@@ -259,11 +262,10 @@
       </div>
       <div class="where"><div class="where-tx"><div class="where-title">Пробний клас · Контемп</div></div></div>
       <div class="facts">
-        <div class="fact"><span class="fv">Нд, 5 лип · 18:00</span><span class="fc">Початок</span></div>
-        <div class="fact"><span class="fv">60 хв</span><span class="fc">Тривалість</span></div>
-        <div class="fact"><span class="fv">Вільно 10 з 10</span><div class="cap-track"><div class="cap-fill" style="width:2%"></div></div><span class="fc">Заповнено</span></div>
-        <div class="fact"><span class="fv">0</span><span class="fc">Записані</span></div>
-      </div>
+          <div class="fact"><span class="fv">18:00<span class="fv-sub">нд, 5 лип</span></span><span class="fc">Початок</span></div>
+          <div class="fact"><span class="fv">1 год (60 хв)</span><span class="fc">Тривалість</span></div>
+          <div class="fact fact--fill"><span class="fv">0 з 10</span><div class="cap-track"><div class="cap-fill" style="width:2%"></div></div><span class="fc">Записані</span></div>
+        </div>
       <div class="ev-rows">
         <div class="row price free"><span class="ic">₴</span><span>Ціна</span><span class="val rt">Безкоштовно</span></div>
       </div>
@@ -272,7 +274,7 @@
       <button class="dk"><span class="g">←</span>Назад</button>
       <button class="dk primary"><span class="g">✓</span>Записатися</button>
     </div>
-    <p class="note">A slot with <b>no price set</b> omits the price row entirely (not shown = null). Here: no image at all, so no thumbnail is drawn (#6611 — the place block is just the title); an empty class shows «0» and no names. This is the 390px bottom-sheet; the same order holds in the 1440px master-detail pane (the shell caps at 560px at both widths).</p>
+    <p class="note">A slot with <b>no price set</b> omits the price row entirely (not shown = null). Here: no image at all, so no thumbnail is drawn (#6611 — the place block is just the title); an empty class reads «0 з 10» and shows no names. This is the 390px bottom-sheet; the same order holds in the 1440px master-detail pane (the shell caps at 560px at both widths).</p>
   </div>
   <div class="frame">
     <p class="cap">«Хто записався» step (#3111) — host / this class's teacher only</p>
@@ -361,15 +363,19 @@
     </div>
 
     <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
-      <p class="note" style="margin:0 0 10px;text-align:left"><b>Full class, and what a non-privileged viewer sees</b> — the meter is at 100% and reads «Немає місць»; the Enrolled fact is the COUNT only. Names appear under it only for the host and the class's own instructor, who already see the sign-up list — and never as faces.</p>
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Full class, and what a non-privileged viewer sees</b> — the meter is at 100% and the figure reads «12 з 12». A stranger sees the figure only. Names appear under the meter only for the host and the class's own instructor, who already see the sign-up list — and never as faces.</p>
       <div class="facts">
-        <div class="fact"><span class="fv">Сб, 4 лип · 09:00</span><span class="fc">Початок</span></div>
-        <div class="fact"><span class="fv">90 хв</span><span class="fc">Тривалість</span></div>
-        <div class="fact"><span class="fv">Немає місць</span><div class="cap-track"><div class="cap-fill" style="width:100%"></div></div><span class="fc">Заповнено</span></div>
-        <div class="fact"><span class="fv">12</span><span class="fc">Записані</span></div>
-      </div>
+          <div class="fact"><span class="fv">18:30<span class="fv-sub">вт, 16 вер</span></span><span class="fc">Початок</span></div>
+          <div class="fact"><span class="fv">1 год (60 хв)</span><span class="fc">Тривалість</span></div>
+          <div class="fact fact--fill"><span class="fv">3 з 12</span><div class="cap-track"><div class="cap-fill" style="width:25%"></div></div><span class="ev-enrolled-names">Ігор М., Олена К., Тарас Б.</span><span class="fc">Присутні</span></div>
+        </div>
     </div>
-    <p class="note">Empty class: meter at 0%, Enrolled shows «0» and no names. Sealed past class: Fill becomes attendance and Enrolled becomes the present set — see the «Присутні» frame.</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Empty sign-up list (host / own instructor)</b> — a hairline and one short placeholder instead of «Хто записався» + «Ще ніхто не записався» (owner review 2026-09-29): the Fill fact above already says «0 з 10». The «Хто записався» heading appears only once there is at least one row under it.</p>
+      <hr class="sdiv">
+      <p class="splace">Поки нікого</p>
+    </div>
+    <p class="note">Empty class: meter at 0%, figure «0 з 10», no names. Sealed past class: the figure becomes «Присутні 3 з 12» — see the «Присутні» frame.</p>
   </div>
 
   <div class="frame">
@@ -382,11 +388,10 @@
       </div>
       <div class="where"><div class="where-tx"><div class="where-title">Вечірня Виньяса</div><div class="where-place">▭ Зал А</div></div></div>
       <div class="facts">
-        <div class="fact"><span class="fv">Вт, 16 вер · 18:30</span><span class="fc">Початок</span></div>
-        <div class="fact"><span class="fv">60 хв</span><span class="fc">Тривалість</span></div>
-        <div class="fact"><span class="fv">Присутні 3 з 12</span><div class="cap-track"><div class="cap-fill" style="width:25%"></div></div><span class="fc">Відвідуваність</span></div>
-        <div class="fact"><span class="fv">3</span><span class="ev-enrolled-names">Ігор М., Олена К., Тарас Б.</span><span class="fc">Присутні</span></div>
-      </div>
+          <div class="fact"><span class="fv">09:00<span class="fv-sub">сб, 4 лип</span></span><span class="fc">Початок</span></div>
+          <div class="fact"><span class="fv">1,5 год (90 хв)</span><span class="fc">Тривалість</span></div>
+          <div class="fact fact--fill"><span class="fv">12 з 12</span><div class="cap-track"><div class="cap-fill" style="width:100%"></div></div><span class="fc">Записані</span></div>
+        </div>
       <div class="banner own"><span class="g">🕘</span> Заняття вже відбулося</div>
       <p class="secl">Присутні · 3</p>
       <ul class="signup">

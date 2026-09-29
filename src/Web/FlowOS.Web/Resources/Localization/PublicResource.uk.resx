@@ -4693,12 +4693,6 @@
   <data name="Detail.FactDuration" xml:space="preserve">
     <value>Тривалість</value>
   </data>
-  <data name="Detail.FactFill" xml:space="preserve">
-    <value>Заповнено</value>
-  </data>
-  <data name="Detail.FactAttendance" xml:space="preserve">
-    <value>Відвідуваність</value>
-  </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Записані</value>
   </data>
@@ -4708,10 +4702,13 @@
   <data name="Detail.DurationMin" xml:space="preserve">
     <value>{0} хв</value>
   </data>
-  <data name="Detail.DurationHour" xml:space="preserve">
-    <value>{0} г</value>
+  <data name="Detail.DurationHours" xml:space="preserve">
+    <value>{0} год ({1} хв)</value>
   </data>
-  <data name="Detail.DurationHourMin" xml:space="preserve">
-    <value>{0} г {1} хв</value>
+  <data name="Detail.EnrolledOfCapacity" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Detail.SignUpsNobody" xml:space="preserve">
+    <value>Поки нікого</value>
   </data>
 </root>

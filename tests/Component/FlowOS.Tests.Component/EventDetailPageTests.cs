@@ -762,7 +762,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => pick.Click());
 
         cut.WaitForAssertion(() => Assert.True(fakeClient.GetAsyncCallCount >= 2, "AddParticipantFromClient must re-fetch the model (LoadAsync), not just notify the parent"));
-        cut.WaitForAssertion(() => Assert.Contains("3 of 8 available", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Equal("5 of 8", cut.Find(".ev-cap-label").TextContent.Trim())); // #6611: the fill figure IS the enrolled count
     }
 
     // #6245 — the picker's no-match state offers inline create-new-person. Creating one must book
@@ -1539,7 +1539,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             new(Guid.NewGuid(), "Олена Коваль", null),
         ]));
 
-        cut.WaitForAssertion(() => Assert.Contains("Present 2 of 8", cut.Markup));
+        // #6611 — the figure is «N of M», captioned «Present» once the class is sealed.
+        cut.WaitForAssertion(() => Assert.Equal("2 of 8", cut.Find(".ev-cap-label").TextContent.Trim()));
+        Assert.Contains("Present", cut.Find(".ev-cap .ev-fc").TextContent);
         Assert.DoesNotContain("of 8 available", cut.Markup);
         var names = cut.FindAll(".ev-signup-name").Select(n => n.TextContent).ToList();
         Assert.Equal(["Ігор Мельник", "Олена Коваль"], names);
@@ -1553,7 +1555,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // count alone, never as «nobody came», which would be a false statement about the class.
         var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(5, null));
 
-        cut.WaitForAssertion(() => Assert.Contains("Present 5 of 8", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Equal("5 of 8", cut.Find(".ev-cap-label").TextContent.Trim()));
         Assert.Empty(cut.FindAll(".ev-signup-name"));
         Assert.DoesNotContain("Nobody came", cut.Markup);
     }
@@ -1564,7 +1566,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(0, []));
 
         cut.WaitForAssertion(() => Assert.Contains("Nobody came", cut.Markup));
-        Assert.Contains("Present 0 of 8", cut.Markup);
+        Assert.Equal("0 of 8", cut.Find(".ev-cap-label").TextContent.Trim());
     }
 
     [Fact]
@@ -1572,9 +1574,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(3, []), start: DateTimeOffset.UtcNow.AddHours(24));
 
-        cut.WaitForAssertion(() => Assert.Contains("4 of 8 available", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Equal("4 of 8", cut.Find(".ev-cap-label").TextContent.Trim()));
         Assert.Equal(0, _pastClient!.Calls);
-        Assert.DoesNotContain("Present 3", cut.Markup);
+        Assert.DoesNotContain("Present", cut.Find(".ev-cap .ev-fc").TextContent); // booked, not attendance
     }
 
     // ── «Хто записався» (#3111) ──────────────────────────────────────────────
@@ -1773,7 +1775,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         // #3298 — the empty list auto-loads and reads as empty (not a failure), no tap.
-        cut.WaitForAssertion(() => Assert.Contains("Nobody has signed up yet", cut.Markup));
+        // #6611 — an empty list is a divider and one short placeholder, not the «Хто записався» heading plus a
+        // sentence; the fill figure above already says «4 of 8».
+        cut.WaitForAssertion(() => Assert.Equal("Nobody yet", cut.Find(".ev-signup-empty").TextContent.Trim()));
+        Assert.NotEmpty(cut.FindAll(".ev-signup-divider"));
+        Assert.Empty(cut.FindAll(".ev-signup-heading"));
         Assert.Empty(cut.FindAll(".ev-signup-row"));
         Assert.True(_signUpClient!.Calls >= 1);
     }
@@ -3926,10 +3932,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-facts img"));
     }
 
-    // #6611 — start, duration, fill and enrolled, as four facts. Duration is the length («1 г 30 хв»/«1 h 30 min»),
-    // replacing the explicit end time.
+    // #6611 — start, duration and fill, as three facts (owner review: the separate «enrolled» counter repeated the
+    // fill meter's number, so the meter's own figure is the enrolled count). The TIME is the start's value, the
+    // date a small companion; duration reads «1.5 h (90 min)» — hours as a decimal, minutes in brackets.
     [Fact]
-    public void Facts_ShowStartDurationFillAndEnrolled()
+    public void Facts_ShowStartDurationAndFill_TheFillFigureBeingTheEnrolledCount()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(90), "My Studio",
@@ -3938,11 +3945,29 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
         var facts = cut.FindAll(".ev-facts .ev-fact");
-        Assert.Equal(4, facts.Count);
-        Assert.Contains("1 h 30 min", facts[1].TextContent);
-        Assert.Contains("4", facts[3].TextContent);                 // the enrolled COUNT
+        Assert.Equal(3, facts.Count);
+        Assert.NotEmpty(facts[0].QuerySelectorAll(".ev-fv-sub"));   // the date is secondary, next to the time
+        Assert.Matches(@"^\d{2}:\d{2}", facts[0].QuerySelector(".ev-fv")!.FirstChild!.TextContent);
+        Assert.Contains("1.5 h (90 min)", facts[1].TextContent);
+        Assert.Equal("4 of 8", facts[2].QuerySelector(".ev-cap-label")!.TextContent.Trim());
         Assert.Empty(cut.FindAll(".ev-facts img"));                 // never faces
-        Assert.Empty(cut.FindAll(".ev-enrolled-names"));            // a stranger sees the count alone
+        Assert.Empty(cut.FindAll(".ev-enrolled-names"));            // a stranger sees the figure alone
+    }
+
+    // #6611 — under an hour the duration is just minutes; on the hour, «1 h (60 min)».
+    [Theory]
+    [InlineData(45, "45 min")]
+    [InlineData(60, "1 h (60 min)")]
+    [InlineData(120, "2 h (120 min)")]
+    public void Duration_ReadsHoursWithMinutesInBrackets_AndPlainMinutesUnderAnHour(int minutes, string expected)
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(minutes), "My Studio",
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Equal(expected, cut.FindAll(".ev-facts .ev-fact")[1].QuerySelector(".ev-fv")!.TextContent.Trim());
     }
 
     // Same shape as PageTitleSuffixTests' own: a docs file is addressed from the repo root, not from the
