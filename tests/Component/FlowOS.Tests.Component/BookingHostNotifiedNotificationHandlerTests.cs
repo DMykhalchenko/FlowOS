@@ -113,6 +113,30 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
             DateTimeOffset.UtcNow);
 
     [Fact]
+    public async Task HandleAsync_VenuelessBooking_RequestsNothing_AndDoesNotThrow()
+    {
+        var built = Build(slot: null, instructor: null, hostFallback: PlatformActorId.New(), tryAddSucceeds: _ => true);
+
+        await built.Handler.HandleAsync(AVenuelessBookingCreatedMessage(), CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+    }
+
+    // #6554 / DEC-119 — the REAL event, serialized, for a venue-less booking: TenantId and ClientId come out
+    // as JSON null (an anonymous object with nulls would prove only what the test author assumed).
+    private static OutboxMessage AVenuelessBookingCreatedMessage() =>
+        OutboxMessage.For(
+            tenantId: null,
+            "FlowOS.Modules.Booking.Domain.Events.BookingCreated",
+            JsonSerializer.Serialize(new FlowOS.Modules.Booking.Domain.Events.BookingCreated(
+                TenantIdOrNull: null,
+                new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(Guid.NewGuid()),
+                FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(PlatformActorId.New()),
+                new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(Guid.NewGuid()),
+                DateTimeOffset.UtcNow)),
+            DateTimeOffset.UtcNow);
+
+    [Fact]
     public async Task HandleAsync_LinkedInstructor_AddressesTheInstructorsActor_OnAllChannels()
     {
         var tenantId = TenantId.New();
