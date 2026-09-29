@@ -7896,8 +7896,8 @@ broken one (#4788).
 - Consequences:
   - **DEC-137's merge exemption for Gamification ends**: it was justified by the module holding no person reference, and a `PlatformActor` subject is one. A re-pointing handler (as `MoveLearningPathsOnMergeHandler` did in #6305), an emptiness-probe entry and a GDPR export entry are part of slice 1, not follow-ups.
   - Every repository predicate matches subject Kind **and** Id — a `ClientId` and a `PlatformActorId` share one Guid column (the ADR-0019 collision case) — with a real-database test.
-  - Unresolved, deliberately: `Reward` and `RewardGrant`. With no configuration model there is no teacher-defined reward, so both are recommended to stay `ITenantOwned` and studio-only, and `RewardGrant` keeps `AchievementClientId`. This departs from #6534's «all three» and needs the owner's word before slice 1 is scoped.
+  - `Reward` and `RewardGrant` stay `ITenantOwned` and studio-only (owner, 2026-09-29, «да»): with no configuration model there is no teacher-defined reward, and `RewardGrant` keeps `AchievementClientId`. This narrows #6534's «all three aggregates» to two.
   - `EventRollup` (#4148/#4628) serves reporting only (slice 5); it cannot compute a live per-subject unlock.
   - `PlatformScopeRatificationGuardTests` / `TenantOwnershipCoverageTests` need no exemption: `INullableTenantOwned` is the declaration.
 - Impacted Docs: `docs/domain/gamification.md`, `docs/domain/bounded-contexts.md`, `docs/domain/invariants.md`, `docs/domain/events.md`, `docs/ui/blueprints/gamification-framework.md`, `docs/ui/pages/me/feed/spec.md` — each updated by the slice that changes the behaviour it describes.
-- Next Action: owner answers the `Reward`/`RewardGrant` question; then file the six slices below #6274, each naming #6534 as its design source.
+- Next Action: file the six slices below #6274, each naming #6534 as its design source.
