@@ -940,6 +940,12 @@
   <data name="Notifications.Type.BookingHostCancelled.Templated" xml:space="preserve">
     <value>Скасовано запис: {Name} — «{ClassName}»</value>
   </data>
+  <data name="Notifications.Type.BookingParticipantCancelled" xml:space="preserve">
+    <value>Ваш запис скасовано</value>
+  </data>
+  <data name="Notifications.Type.BookingParticipantCancelled.Templated" xml:space="preserve">
+    <value>Скасовано ваш запис на «{ClassName}»</value>
+  </data>
   <data name="Notifications.Type.AttendanceHostRegisteredParticipant" xml:space="preserve">
     <value>Ви зареєстрували учасника на своє заняття</value>
   </data>
@@ -1194,6 +1200,15 @@
   </data>
   <data name="Email.booking.reminder.upcoming.Body.Templated" xml:space="preserve">
     <value>«{ClassName}» починається {When}. До зустрічі.</value>
+  </data>
+  <data name="Email.booking.participant_cancelled.Subject" xml:space="preserve">
+    <value>Ваш запис скасовано</value>
+  </data>
+  <data name="Email.booking.participant_cancelled.Body" xml:space="preserve">
+    <value>Ваш запис скасовано. Інші заняття — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.participant_cancelled.Body.Templated" xml:space="preserve">
+    <value>Ваш запис на «{ClassName}» {When} у {Where} скасовано. Інші заняття — у FlowOS.</value>
   </data>
   <data name="Email.booking.host_notified.Subject" xml:space="preserve">
     <value>Новий запис на ваше заняття</value>

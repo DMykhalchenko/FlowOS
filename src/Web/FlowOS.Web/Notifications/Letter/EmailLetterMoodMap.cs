@@ -44,6 +44,13 @@ internal static class EmailLetterMoodMap
         ["booking.host_seat_released"] = EmailLetterMood.Movement,
         // #6126 — the roster analogue of the three keys above: something moved in work you host.
         [AttendanceHostRegisteredParticipantNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
+        // #6553 — the participant's own half of BookingCancelled. Not ЗАВЕРШЕНО, despite reading as a
+        // finished fact: unlike booking.confirmed (something the reader wanted), a cancellation the reader
+        // did not choose is worth a CTA back into the app to find another class, and Movement is the one
+        // mood that allows one without a deadline row it does not have (ВІКНО) or a duty framing that does
+        // not fit (ЧЕРГА). The "host-facing" framing in this spec's own prose describes every OTHER member
+        // of this bucket, not a rule TryResolveMood or AllowsCallToAction enforces.
+        [BookingParticipantCancellationNotificationHandler.TemplateKey] = EmailLetterMood.Movement,
         [ConversionNotificationTemplateKeys.LeadCaptured] = EmailLetterMood.Movement,
         [FeedbackNotificationTemplateKeys.SubmissionCaptured] = EmailLetterMood.Movement,
 
