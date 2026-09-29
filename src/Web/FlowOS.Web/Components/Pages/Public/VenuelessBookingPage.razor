@@ -106,7 +106,7 @@
     private bool _isSuccess;
     private string? _message;
 
-    private string MessageClass => _isSuccess ? "flow-msg-success" : "flow-msg-error";
+    private string MessageClass => _isSuccess ? "flow-inline-message flow-inline-message-success" : "flow-inline-message flow-inline-message-error";
     private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/events/{SlotId}/book")}";
 
     protected override Task OnParametersSetAsync() => LoadAsync();

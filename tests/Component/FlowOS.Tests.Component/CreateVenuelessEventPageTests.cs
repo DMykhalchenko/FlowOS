@@ -155,6 +155,33 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         });
     }
 
+    [Fact]
+    public void Save_WithNoDiscipline_RendersTheMessageInTheDefinedErrorStyle()
+    {
+        var cut = RenderPage();
+
+        cut.Find("[name=event-title]").Change("Ранкова практика");
+        cut.Find("[name=event-location]").Change("Парк Шевченка");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            var message = cut.Find("[role=status]");
+            Assert.Contains("flow-inline-message-error", message.ClassName);
+            Assert.DoesNotContain("flow-msg-", message.ClassName);
+        });
+    }
+
+    [Fact]
+    public void EndField_CannotBePicked_BeforeTheStartValue()
+    {
+        var cut = RenderPage();
+
+        var start = cut.Find("[name=event-start]").GetAttribute("value");
+        Assert.False(string.IsNullOrEmpty(start));
+        Assert.Equal(start, cut.Find("[name=event-end]").GetAttribute("min"));
+    }
+
     // #6506 — the address field grows a suggestion menu (StudioSettingsBody's own street-address
     // mechanism, geo-suggest.js/places-autocomplete.js) and a map picker (AddressMapPicker). Same
     // provider-neutral seam StudioSettingsPageTests already exercises for that mechanism; Photon (the
