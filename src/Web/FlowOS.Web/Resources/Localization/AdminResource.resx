@@ -3385,6 +3385,27 @@
   <data name="Payments.ClientPlaceholder" xml:space="preserve">
     <value>Client</value>
   </data>
+  <data name="Payments.PayerModeCrm" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Payments.PayerModeEvent" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Payments.PayerModeAria" xml:space="preserve">
+    <value>Find payer by</value>
+  </data>
+  <data name="Payments.EventPlaceholder" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Payments.ParticipantPlaceholder" xml:space="preserve">
+    <value>Participant</value>
+  </data>
+  <data name="Payments.ParticipantLoading" xml:space="preserve">
+    <value>Loading participants…</value>
+  </data>
+  <data name="Payments.ParticipantEmpty" xml:space="preserve">
+    <value>Nobody has signed up for this event yet.</value>
+  </data>
   <data name="Payments.DescPlaceholder" xml:space="preserve">
     <value>Description (event, date)</value>
   </data>
