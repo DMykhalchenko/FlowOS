@@ -481,6 +481,12 @@
   <data name="Notifications.Type.LeaseProposed" xml:space="preserve">
     <value>Пропозиції залів</value>
   </data>
+  <data name="Notifications.Type.InterestRequested" xml:space="preserve">
+    <value>Хтось просить вас про заняття</value>
+  </data>
+  <data name="Notifications.Type.InterestRequested.Templated" xml:space="preserve">
+    <value>{Name} просить вас про заняття: {Window}</value>
+  </data>
   <data name="Notifications.Channel.Email" xml:space="preserve">
     <value>Email</value>
   </data>
@@ -1182,6 +1188,15 @@
   </data>
   <data name="Email.lease.proposed.Body.Templated" xml:space="preserve">
     <value>Студія «{Name}» пропонує вам зал на період {Window}. Оренда: {Price}. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
+  </data>
+  <data name="Email.interest.requested.Subject" xml:space="preserve">
+    <value>Вас просять про заняття</value>
+  </data>
+  <data name="Email.interest.requested.Body" xml:space="preserve">
+    <value>Студент просить вас про заняття через FlowOS. Відкрийте FlowOS, щоб побачити запит.</value>
+  </data>
+  <data name="Email.interest.requested.Body.Templated" xml:space="preserve">
+    <value>{Name} просить вас про заняття: {Window}. Відкрийте FlowOS, щоб побачити запит.</value>
   </data>
   <data name="Email.booking.confirmed.Subject" xml:space="preserve">
     <value>Бронювання підтверджено</value>

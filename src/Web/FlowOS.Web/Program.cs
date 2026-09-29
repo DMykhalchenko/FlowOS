@@ -592,6 +592,12 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.WaitlistPromo
 builder.Services.AddScoped<IOutboxEventHandler, WaitlistPromotedNotificationHandler>();
 // #5953 — HostLeaseProposed had ZERO consumers: a practitioner offered a hall was told nowhere.
 builder.Services.AddScoped<IOutboxEventHandler, HostLeaseProposedNotificationHandler>();
+// #6233 — SessionInterestRequested had ZERO consumers: a practitioner asked for a session was told nowhere.
+// InApp on the event; Email is the delayed fallback for a notification nobody read (owner ruling 2026-09-25).
+builder.Services.AddScoped<IOutboxEventHandler, SessionInterestRequestedNotificationHandler>();
+builder.Services.AddScoped<SessionInterestEmailFallbackSweeper>();
+builder.Services.AddHeartbeatWorker<SessionInterestEmailFallbackService>(
+    "notifications-session-interest-email-fallback", SessionInterestEmailFallbackService.SweepInterval);
 // #3250 — audit trail for trial-policy create/change (money-adjacent governance), the first consumer of
 // TrialClassPolicySet.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPolicyAuditHandler>();

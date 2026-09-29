@@ -20,6 +20,12 @@ public interface INotificationRepository
     // TenantId, which callers must pass explicitly into every downstream call.
     Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken cancellationToken);
     Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken cancellationToken);
+    // Background fallback sweep (#6233): the still-unread rows of ONE template on ONE channel requested
+    // in [requestedFromUtc, requestedToUtc). Bounded on both sides on purpose — a fallback only ever
+    // matters shortly after its delay, so the sweep must not rescan every unread row that ever existed.
+    Task<IReadOnlyList<NotificationRequest>> GetUnreadAsync(
+        TenantId tenantId, NotificationChannel channel, string templateKey,
+        DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken);
     // Duplicate-request check: has this exact (recipient, correlation, channel, template) already
     // been requested? Scoped to all four so an unrelated notification reusing the same correlation
     // key (e.g. a different template for the same booking) isn't wrongly treated as a duplicate.

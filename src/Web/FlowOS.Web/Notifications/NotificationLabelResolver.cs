@@ -29,6 +29,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #5953 — registered WITH the handler that dispatches it, for the reason every entry here
             // states: an unmapped key does not fail, it degrades to the generic title.
             [HostLeaseProposedNotificationHandler.TemplateKey] = "Notifications.Type.LeaseProposed",
+            // #6233 — registered with the handler that dispatches it, for the reason every entry here states.
+            [SessionInterestRequestedNotificationHandler.TemplateKey] = "Notifications.Type.InterestRequested",
             ["booking.confirmed"] = "Notifications.Type.BookingConfirmed",
             ["telegram.waitlist.promoted"] = "Notifications.Type.WaitlistPromoted",
             ["attendance.class.closed"] = "Notifications.Type.ClassClosed",
@@ -122,6 +124,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
         new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["booking.host_notified"] = ["Name", "ClassName"],
+            [SessionInterestRequestedNotificationHandler.TemplateKey] = ["Name", "Window"],
             ["booking.host_cancelled"] = ["Name", "ClassName"],
             [AttendanceHostRegisteredParticipantNotificationHandler.TemplateKey] = ["Name", "ClassName"],
             // #5729 — BookingConfirmedNotificationHandler has carried ClassName/When since #5599, but this

@@ -77,6 +77,12 @@ public static class NotificationTaxonomy
         // receipt. Unanswered it costs the venue an unfilled hall, not the recipient a missed commitment.
         ["lease.proposed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #6233 — a student asked you for a session. Addressed to you and asking for an answer, but a person
+        // may reasonably mute session requests, so Operational (opt-out-able) at Normal urgency — the same
+        // classification as lease.proposed directly above, whose shape (an ask from someone outside your
+        // studio) it shares.
+        ["interest.requested"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // You moved off the waitlist into the class — useful, but a person may reasonably mute waitlist
         // pings, so it too is Operational, not always-on. (#2860 split ruling.) The key still carries the
         // telegram. prefix it was first sent under; renaming it is delivery-affecting and out of scope.
