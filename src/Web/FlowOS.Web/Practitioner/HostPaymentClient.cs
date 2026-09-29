@@ -112,13 +112,6 @@ public interface IHostPaymentClient
     // with the payment's status anyway). See docs/ui/components/PaymentDetail/spec.md → Behaviour notes.
     Task<PaymentDto?> GetStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken);
 
-    // #5942/#5952 — the «Оплати» ring badge, Payments' half of it: payments still in flight or owed
-    // back, PLUS orders still owed on and orders collected twice. One number, because the cell is one
-    // list. A COUNT, deliberately not the cell's own read: selecting «Оплати» runs four merged queries
-    // and resolves a name per row, and the ring must trigger none of it. Rent the studio is owed is the
-    // fourth kind and belongs to Leasing — IRentChargeClient counts it, and the caller adds the two.
-    Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken cancellationToken);
-
     // #3478 — what the studio is OWED in the same window the cell already shows. A separate read from
     // GetInWindowAsync because a debt is an ORDER with an unsettled balance, not a Payment: the two are
     // different kinds, and collapsing them would make a debt indistinguishable from a receipt.
@@ -206,14 +199,6 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var dtos = await handler.HandleAsync(
             new GetTenantPaymentsInWindowQuery(new TenantId(tenantId), from, to), cancellationToken).ConfigureAwait(false);
         return dtos.Select(dto => ToView(dto)).ToList();
-    }
-
-    public async Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<GetUnsettledMoneyCountQueryHandler>()
-            .HandleAsync(new GetUnsettledMoneyCountQuery(new TenantId(tenantId)), cancellationToken)
-            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(

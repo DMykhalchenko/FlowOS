@@ -1053,7 +1053,6 @@ public sealed class EventDetailClientTests
 
     private sealed class ThrowingWaitlistRepository : IWaitlistRepository
     {
-        public Task<int> CountQueuedAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<IReadOnlyList<WaitlistEntry>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<WaitlistEntry>> GetBySlotIdsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct) => throw new NotSupportedException();

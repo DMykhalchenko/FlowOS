@@ -231,7 +231,6 @@ internal sealed class PassThroughSignature : ILiqPaySignatureService
 
 internal sealed class SeededOrders : IOrderRepository
 {
-    public Task<OrderBalanceCounts> CountOutstandingAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(default(OrderBalanceCounts));
 
     private readonly List<Order> _store = [];
     public void Seed(Order order) => _store.Add(order);
@@ -258,7 +257,6 @@ internal sealed class SeededOrders : IOrderRepository
 
 internal sealed class SeededPayments : IPaymentRepository
 {
-    public Task<int> CountUnsettledAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
 
     // #5053 — this fake does not exercise the monobank invoice sweep; an empty span is the honest answer.
     public Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)

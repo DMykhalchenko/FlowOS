@@ -27,10 +27,6 @@ public sealed class RentChargeRepository : IRentChargeRepository
             .OrderByDescending(c => c.RecordedAt)
             .ToListAsync(cancellationToken);
 
-    public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
-        => _db.RentCharges
-            .CountAsync(c => c.TenantId == landlordTenantId && c.Status == RentChargeStatus.Due, cancellationToken);
-
     public async Task<IReadOnlyList<RentCharge>> ListForLeaseAsync(
         TenantId landlordTenantId, HostLeaseId leaseId, CancellationToken cancellationToken)
         => await _db.RentCharges

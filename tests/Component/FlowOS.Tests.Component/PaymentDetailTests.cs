@@ -618,7 +618,6 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         HostPaymentView? contactView = null)
         : IHostPaymentClient
     {
-        public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
         // #6424
         public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(false);

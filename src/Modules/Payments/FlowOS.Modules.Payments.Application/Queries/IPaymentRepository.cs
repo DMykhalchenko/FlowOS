@@ -25,14 +25,6 @@ public interface IPaymentRepository
     Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken);
 
-    // #5942 — the «Оплати» ring badge: settlement rows that still ask a human for something. Two
-    // statuses, not one, and the second is the reason this is not a CountByTenantAsync call: `Pending`
-    // is an attempt in flight the operator may Accept, and `RefundOwed` (DEC-069) is money owed back
-    // with no provider call made — "a human settles it manually", in the enum's own words. Counting
-    // only `Pending` would leave a studio owing three refunds with a bare cell, which is precisely the
-    // state the badge exists to announce.
-    Task<int> CountUnsettledAsync(TenantId tenantId, CancellationToken cancellationToken);
-
     // INV-PAY-012 guards (Disconnect/Rotate) key on this, not CountByTenantAsync: a Pending payment only
     // depends on the credential of the provider IT used — a pending charge under provider A has no bearing
     // on rotating or disconnecting provider B's credential.

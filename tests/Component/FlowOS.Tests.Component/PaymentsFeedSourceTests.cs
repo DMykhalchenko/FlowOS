@@ -249,7 +249,6 @@ public sealed class PaymentsFeedSourceTests
 
     private sealed class FakeRentChargeClient(IReadOnlyList<RentChargeDto> charges) : IRentChargeClient
     {
-        public Task<int> CountDueForLandlordAsync(TenantId landlordTenantId, CancellationToken ct) => Task.FromResult(0);
 
         public Task<RentUseSummary> GetUseForLeaseAsync(
             TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId leaseId, CancellationToken ct)
@@ -291,7 +290,6 @@ public sealed class PaymentsFeedSourceTests
         IReadOnlyList<HostDebtView>? debts = null,
         IReadOnlyList<HostCreditView>? credits = null) : IHostPaymentClient
     {
-        public Task<int> CountUnsettledAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(0);
 
         // #6424
         public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(false);

@@ -232,46 +232,4 @@ public sealed class RentChargePersistenceTests(SharedPostgresContainer postgres)
         Assert.Contains("payer_id", definition, StringComparison.Ordinal);
     }
 
-    // #5952 — the rent half of the «Оплати» ring badge. `Due` is the whole predicate: overdue is a
-    // READING of Due plus the clock rather than a stored fact (DEC-096), so there is nothing narrower to
-    // count, and every other status has been answered by somebody.
-    [Fact]
-    public async Task DueCount_CountsWhatIsStillOwedToThisLandlordOnly()
-    {
-        var otherLandlord = TenantId.New();
-
-        await using (var ctx = new LeasingDbContext(Options()))
-        {
-            ctx.RentCharges.Add(Charge("slot-due-1"));
-            ctx.RentCharges.Add(Charge("slot-due-2"));
-
-            // Answered, each in its own way — none of them is owed any more.
-            var settled = Charge("slot-settled");
-            settled.Settle(DateTimeOffset.UtcNow);
-            ctx.RentCharges.Add(settled);
-
-            var waived = Charge("slot-waived");
-            waived.Waive("landlord.goodwill", DateTimeOffset.UtcNow);
-            ctx.RentCharges.Add(waived);
-
-            var cancelled = Charge("slot-cancelled");
-            cancelled.Cancel("occurrence.cancelled", DateTimeOffset.UtcNow);
-            ctx.RentCharges.Add(cancelled);
-
-            // Another venue's receivable — the control.
-            ctx.RentCharges.Add(RentCharge.Record(
-                otherLandlord, RentPayer.Practitioner(Teacher), Lease, "slot-foreign", 50_000, DateTimeOffset.UtcNow));
-
-            await ctx.SaveChangesAsync();
-        }
-
-        await using (var ctx = new LeasingDbContext(Options()))
-        {
-            var repository = new RentChargeRepository(ctx);
-
-            Assert.Equal(2, await repository.CountDueForLandlordAsync(Landlord, CancellationToken.None));
-            Assert.Equal(1, await repository.CountDueForLandlordAsync(otherLandlord, CancellationToken.None));
-            Assert.Equal(0, await repository.CountDueForLandlordAsync(TenantId.New(), CancellationToken.None));
-        }
-    }
 }

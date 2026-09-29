@@ -133,7 +133,7 @@ Primary chain:
   ordinal-enum discipline does NOT apply to `Order`/`Payment` status (persisted as strings)
 - Commands / Queries: `OrderProvisioner.EnsureAsync`/`FindAsync`, `Order.Void`, `Order.RepointSubject`,
   `Payment.MarkCompleted`/`MarkFailed`/`MarkRefundOwed`/`MarkCompletedByMonobankAfterFailure`,
-  `GetOutstandingOrdersInWindowQuery`, `CountOutstandingAsync`
+  `GetOutstandingOrdersInWindowQuery`
 - Events: `OrderCreated`, `OrderVoided`, `OrderSubjectRepointed`, `PaymentCompleted`, `PaymentAccepted`,
   `PaymentFailed`, `PaymentExpired`, `PaymentAbandonmentLapsed`, `PaymentRefundOwed`, `PaymentRefunded`,
   `PaymentRefundedManually`, `PaymentRefundConfirmed`, `PaymentRefundRejected`, `PosRefundInitiated` — the

@@ -26,19 +26,9 @@ public interface IHostLeaseClient
     // roster has, and the repository carries no window of its own.
     Task<IReadOnlyList<HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken);
 
-    // The «Оренда» ring badge (#5942): offers still unanswered. A count, not GetForStudioAsync().Count —
-    // that read resolves a hall name and a grantee name per row, which the ring must not do to show a
-    // number.
-    Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken);
-
     // The GRANTEE's own view, across every venue that has offered them space — keyed on the actor and
     // deliberately NOT on a tenant (a teacher leasing from three studios is the normal case).
     Task<IReadOnlyList<HostLeaseDto>> GetForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken);
-
-    // The «Оренда залів» ring badge (#5953): offers awaiting this practitioner's own answer. A count, not
-    // GetForGranteeAsync().Count — that read resolves a studio name and a hall dictionary per tenant the
-    // grantee holds a lease in, which the ring must not do to show a number.
-    Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken);
 
     // Whom a studio can offer a hall to. The DOMAIN accepts any actor (HostLease.Propose requires no
     // collaboration — #4626 was explicit that the two correlate without a foreign key); this narrowing
@@ -102,14 +92,6 @@ public sealed class HostLeaseClient : IHostLeaseClient
             .ToList();
     }
 
-    public async Task<int> CountProposedForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IHostLeaseRepository>()
-            .CountProposedForStudioAsync(studioTenantId, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
     public async Task<IReadOnlyList<HostLeaseDto>> GetForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -135,14 +117,6 @@ public sealed class HostLeaseClient : IHostLeaseClient
         return rows
             .Select(r => ToGranteeDto(r, studios[r.TenantId.Value], HallName(hallsByTenant[r.TenantId.Value], r.HallId)))
             .ToList();
-    }
-
-    public async Task<int> CountProposedForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IHostLeaseRepository>()
-            .CountProposedForGranteeAsync(granteeActorId, cancellationToken)
-            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<LeaseCandidate>> GetLeaseCandidatesAsync(TenantId studioTenantId, CancellationToken cancellationToken)
