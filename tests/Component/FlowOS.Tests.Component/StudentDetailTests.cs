@@ -1,10 +1,17 @@
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Domain.Aggregates;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.LearningPaths;
 using FlowOS.Web.Relationships;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -222,6 +229,131 @@ public sealed class StudentDetailTests : FlowOSTestContext
         Assert.Contains(cut.FindAll(".sd-history-hint"), n => n.GetAttribute("role") == "alert");
         Assert.Empty(cut.FindAll(".sd-history-list"));
     }
+
+    // #6592 — «Записати на план»: EnrolIntoTeacherPlanAsync's first caller. A key never offers what the
+    // domain would refuse, so it is ABSENT (not disabled) once the student revoked the channel.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void EnrolKey_IsOffered_OnlyWhileTheChannelIsOpen(bool channelOpen, bool offered)
+    {
+        Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent(channelOpen: channelOpen)));
+
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        Assert.Equal(offered, keys.Any(k => k.IconName == "content"));
+    }
+
+    [Fact]
+    public async Task EnrolStep_ListsThePublishedPlans_AndConfirmStaysDisabledUntilOneIsChosen()
+    {
+        var teacherId = new PlatformActorId(Guid.NewGuid());
+        var (_, plans) = RegisterEnrolClients([Plan("Осінній курс", 4), Plan("Дихання", 2)]);
+
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()).Add(c => c.TeacherId, teacherId));
+        await OpenEnrolStep(cut);
+
+        await plans.Received(1).GetOwnedPathsAsync(
+            PlanOwner.Practitioner(teacherId), LearningPathStatus.Published, Arg.Any<PageRequest>(), Arg.Any<CancellationToken>());
+        Assert.Equal(2, cut.FindAll(".sd-plan").Count);
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!,
+            k => k.Kind == DockKeyKind.Primary && k is { IconName: "check", Enabled: false });
+
+        cut.FindAll(".sd-plan")[0].Click();
+
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().Current!.Keys!,
+            k => k.Kind == DockKeyKind.Primary && k is { IconName: "check", Enabled: true });
+        Assert.Equal("true", cut.FindAll(".sd-plan")[0].GetAttribute("aria-checked"));
+    }
+
+    [Fact]
+    public async Task EnrolStep_WithNoPublishedPlans_ShowsTheHint_AndNoPlanRows()
+    {
+        RegisterEnrolClients([]);
+
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()));
+        await OpenEnrolStep(cut);
+
+        Assert.Empty(cut.FindAll(".sd-plan"));
+        Assert.NotEmpty(cut.FindAll(".sd-step .sd-history-hint"));
+    }
+
+    [Fact]
+    public async Task EnrolStep_Confirm_EnrolsTheStudentIntoTheChosenPlan_ThenReturnsToTheBaseView()
+    {
+        var teacherId = new PlatformActorId(Guid.NewGuid());
+        var student = MakeStudent();
+        var plan = Plan("Осінній курс", 4);
+        var (enrollments, _) = RegisterEnrolClients([plan]);
+
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, student).Add(c => c.TeacherId, teacherId));
+        await OpenEnrolStep(cut);
+        cut.Find(".sd-plan").Click();
+        await ConfirmEnrol(cut);
+
+        await enrollments.Received(1).EnrolIntoTeacherPlanAsync(
+            teacherId, plan.Id, new PlatformActorId(student.StudentId), Arg.Any<CancellationToken>());
+        Assert.Empty(cut.FindAll(".sd-step"));
+        Assert.Contains("Осінній курс", cut.Find(".sd-notice").TextContent);
+    }
+
+    [Fact]
+    public async Task EnrolStep_DomainRefusal_StaysOnTheStep_WithAnInlineNotice()
+    {
+        var (enrollments, _) = RegisterEnrolClients([Plan("Осінній курс", 4)]);
+        enrollments.EnrolIntoTeacherPlanAsync(default, default, default, default)
+            .ReturnsForAnyArgs<Task<StudentEnrollmentView>>(_ => throw new InvalidOperationException(DomainErrorCodes.Enrollment.AlreadyEnrolled));
+
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()));
+        await OpenEnrolStep(cut);
+        cut.Find(".sd-plan").Click();
+        await ConfirmEnrol(cut);
+
+        Assert.NotEmpty(cut.FindAll(".sd-step"));
+        Assert.NotEmpty(cut.FindAll(".sd-notice"));
+    }
+
+    [Fact]
+    public async Task EnrolStep_Back_ReturnsToTheBaseView_WithoutClosingTheSheet()
+    {
+        RegisterEnrolClients([Plan("Осінній курс", 4)]);
+        var closed = false;
+
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()).Add(c => c.OnClose, () => closed = true));
+        await OpenEnrolStep(cut);
+        var back = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "back-arrow");
+        await cut.InvokeAsync(() => back.OnClick.InvokeAsync());
+
+        Assert.Empty(cut.FindAll(".sd-step"));
+        Assert.Equal(2, cut.FindAll(".sd-row").Count);
+        Assert.False(closed);
+    }
+
+    private (IEnrollmentClient Enrollments, ILearningPathClient Plans) RegisterEnrolClients(IReadOnlyList<LearningPathListItemDto> published)
+    {
+        var plans = Substitute.For<ILearningPathClient>();
+        plans.GetOwnedPathsAsync(default!, default, default!, default)
+            .ReturnsForAnyArgs(_ => Task.FromResult(PagedResult<LearningPathListItemDto>.From(published, published.Count, PageRequest.Of(1, 50))));
+        var enrollments = Substitute.For<IEnrollmentClient>();
+        Services.AddSingleton(plans);
+        Services.AddSingleton(enrollments);
+        return (enrollments, plans);
+    }
+
+    private async Task OpenEnrolStep(IRenderedComponent<StudentDetail> cut)
+    {
+        var enrol = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "content");
+        await cut.InvokeAsync(() => enrol.OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sd-step")));
+    }
+
+    private async Task ConfirmEnrol(IRenderedComponent<StudentDetail> cut)
+    {
+        var confirm = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k is { IconName: "check", Enabled: true });
+        await cut.InvokeAsync(() => confirm.OnClick.InvokeAsync());
+    }
+
+    private static LearningPathListItemDto Plan(string title, int steps) =>
+        new(Guid.NewGuid(), title.ToLowerInvariant().Replace(' ', '-'), title, "Published", steps, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
 
     private sealed class ThrowingStudentBookingClient : IStudentBookingClient
     {
