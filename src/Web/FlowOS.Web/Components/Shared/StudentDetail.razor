@@ -6,6 +6,7 @@
    hero itself; Sever (#4953) is the one action here with real server work, so it gets the busy/notice
    pair EventDetail's own destructive key (Скасувати) uses. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Booking
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Relationships
 @inject ShellDockState Dock
@@ -34,6 +35,42 @@
             <span class="sd-row-rt">@Localizer[Student.ChannelOpen ? "NewStudents.ChannelOpen" : "NewStudents.ChannelRevoked"].Value</span>
         </div>
     </div>
+    @* #6547 — «Заняття разом», the one exception to this component's "no fetch" contract (mirrors
+       PaymentDetail's contact-reach carve-out, #6142): no fetch, no dock key, auto-loaded for the
+       sheet's own audience — same shape as EventDetail's «Присутні» roster (#3298). *@
+    <div class="sd-history" role="group" aria-label="@Localizer["NewStudents.HistoryAria"].Value">
+        @if (!_historyLoaded)
+        {
+            <p class="sd-history-heading">@Localizer["NewStudents.HistoryHeading"].Value</p>
+            <p class="sd-history-hint">@Localizer["NewStudents.HistoryLoading"].Value</p>
+        }
+        else if (_historyFailed)
+        {
+            <p class="sd-history-heading">@Localizer["NewStudents.HistoryHeading"].Value</p>
+            <p class="sd-history-hint" role="alert">@Localizer["NewStudents.HistoryRefused"].Value</p>
+        }
+        else if (_history!.Count == 0)
+        {
+            <p class="sd-history-heading">@Localizer["NewStudents.HistoryHeading"].Value</p>
+            <p class="sd-history-hint">@Localizer["NewStudents.HistoryEmpty"].Value</p>
+        }
+        else
+        {
+            <p class="sd-history-label">@Localizer["NewStudents.HistoryCount", _history.Count].Value</p>
+            <div class="sd-history-list" role="list">
+                @foreach (var booking in _history)
+                {
+                    <ProfileEventRow Focus="ProfileEventFocus.Studio"
+                                      Completed="true"
+                                      Initial="@booking.TenantName"
+                                      Context="@booking.SlotTitle"
+                                      Title="@booking.TenantName"
+                                      Detail="@FormatHistoryDetail(booking)"
+                                      Href="@($"/me/event/{booking.SlotId}")" />
+                }
+            </div>
+        }
+    </div>
     @if (_notice is not null)
     {
         <p class="sd-notice" role="status">@_notice</p>
@@ -61,22 +98,62 @@
     [Inject] private IStringLocalizer<PublicResource> Localizer { get; set; } = default!;
     [Inject] private FlowOS.Web.Scheduling.StudioTime StudioTime { get; set; } = default!;
     [Inject] private ITeacherStudentEdgeClient EdgeClient { get; set; } = default!;
+    [Inject] private IStudentBookingClient BookingClient { get; set; } = default!;
 
     private Guid _loadedStudentId;
     private bool _busy;
     private string? _notice;
 
-    protected override void OnParametersSet()
+    // #6547 — the history region's own load state. Guarded by a generation token, not just the
+    // selection-changed check below: a fast A→B student switch reuses this instance, so a stale B-less
+    // load must not win over a newer one (mirrors EventDetail's own roster load, #3298).
+    private int _gen;
+    private Guid _loadedTeacherId;
+    private bool _historyLoaded;
+    private bool _historyFailed;
+    private IReadOnlyList<EnrichedBookingDto>? _history;
+
+    protected override async Task OnParametersSetAsync()
     {
         // Same "reuse one instance, only refresh dock when the selection actually changes" guard as
-        // EventDetail — FeedPage re-renders (search, scroll) must not re-trigger Dock.Enter().
-        if (Student.StudentId == _loadedStudentId)
+        // EventDetail — FeedPage re-renders (search, scroll) must not re-trigger Dock.Enter(). Keyed on
+        // BOTH ids: TeacherId alone changing (a re-resolved acting identity, same student still
+        // selected) must still refresh the history region, which is scoped to the pair, not the row.
+        if (Student.StudentId == _loadedStudentId && TeacherId.Value == _loadedTeacherId)
             return;
 
         _loadedStudentId = Student.StudentId;
+        _loadedTeacherId = TeacherId.Value;
         _notice = null;
         RefreshDock();
+
+        var gen = ++_gen;
+        _historyLoaded = false;
+        _historyFailed = false;
+        _history = null;
+        try
+        {
+            var history = await BookingClient.GetBookingHistoryWithTeacherAsync(
+                new PlatformActorId(Student.StudentId), TeacherId, CancellationToken.None).ConfigureAwait(true);
+            if (gen != _gen) return; // a newer selection superseded this one
+            _history = history;
+        }
+        catch (Exception) when (gen == _gen)
+        {
+            // The one exception to this component's "no fetch" contract can fail where nothing else on
+            // the sheet does (#6547) — degrade the region to a refused state (EventDetail's own
+            // SignUpsRefused precedent, #3298) rather than letting an unhandled exception here blank
+            // the WHOLE feed page: MainLayout wraps the page body in one ErrorBoundary, with no inner
+            // boundary around this sheet.
+            _historyFailed = true;
+        }
+
+        _historyLoaded = true;
+        StateHasChanged();
     }
+
+    private string FormatHistoryDetail(EnrichedBookingDto booking) =>
+        StudioTime.ToDisplay(booking.StartUtc).ToString("d MMM · HH:mm");
 
     // «Привітати» lives on the dock only while the student hasn't been greeted yet — an
     // already-welcomed row (tapped from the welcomed history bucket) is close-only, matching

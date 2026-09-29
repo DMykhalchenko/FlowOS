@@ -253,6 +253,10 @@ public abstract class FlowOSTestContext : BunitContext
         // SeverAsync no-op, GetStudentsAsync empty — a test about Sever itself registers its own fake
         // (matching the rest of this file's convention).
         Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentEdgeClient, NullTeacherStudentEdgeClient>();
+        // #6547 — StudentDetail injects this for its auto-loaded «Заняття разом» region. Default: no
+        // shared history for anyone, matching the rest of this file's convention — a test about the
+        // region itself registers its own fake.
+        Services.AddScoped<FlowOS.Web.Booking.IStudentBookingClient, NullStudentBookingClient>();
         Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, NullSessionInterestClient>();
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
@@ -681,6 +685,23 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.Scheduling.SignUpListView?> GetAsync(
             Guid slotId, System.Security.Claims.ClaimsPrincipal viewer, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Web.Scheduling.SignUpListView?>(null);
+    }
+
+    // #6547 — default double for IStudentBookingClient: empty everywhere, matching every other Null*
+    // default in this file. A test about the «Заняття разом» region itself registers its own fake.
+    private sealed class NullStudentBookingClient : FlowOS.Web.Booking.IStudentBookingClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>> GetUpcomingBookingsAsync(
+            PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>>([]);
+
+        public Task<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>> GetBookingHistoryAsync(
+            PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>>([]);
+
+        public Task<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>> GetBookingHistoryWithTeacherAsync(
+            PlatformActorId studentActorId, PlatformActorId teacherActorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>>([]);
     }
 
     private sealed class FakeDisciplineTaxonomyReader : FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader

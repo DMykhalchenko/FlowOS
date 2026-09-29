@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
@@ -170,6 +171,86 @@ public sealed class StudentDetailTests : FlowOSTestContext
         Assert.NotEmpty(openValue);
         Assert.NotEmpty(revokedValue);
         Assert.NotEqual(openValue, revokedValue);
+    }
+
+    // #6547 — «Заняття разом» auto-loads with no dock key (component-canon §6b, #3111/#3298 shape).
+    [Fact]
+    public void NoSharedHistory_RendersHeadingAndEmptyHint_NotTheList()
+    {
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()));
+
+        Assert.NotEmpty(cut.FindAll(".sd-history-heading"));
+        Assert.NotEmpty(cut.FindAll(".sd-history-hint"));
+        Assert.Empty(cut.FindAll(".sd-history-list"));
+    }
+
+    [Fact]
+    public void SharedHistory_RendersCountLabel_AndOneNavigatingRowPerBooking()
+    {
+        var teacherId = new PlatformActorId(Guid.NewGuid());
+        var student = MakeStudent();
+        var slotId = Guid.NewGuid();
+        Services.AddScoped<IStudentBookingClient>(_ => new FakeStudentBookingClient(
+        [
+            new EnrichedBookingDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Студія «Дихання»", slotId, "Hatha",
+                DateTimeOffset.UtcNow.AddDays(-7), DateTimeOffset.UtcNow.AddDays(-7).AddHours(1),
+                "Confirmed", DateTimeOffset.UtcNow.AddDays(-8), null, null,
+                InstructorDisplayName: "Викладач", InstructorActorId: teacherId.Value)
+        ]));
+
+        var cut = Render<StudentDetail>(p => p
+            .Add(c => c.Student, student)
+            .Add(c => c.TeacherId, teacherId));
+
+        Assert.Contains("1", cut.Find(".sd-history-label").TextContent);
+        var link = cut.Find($"a[href='/me/event/{slotId}']");
+        Assert.Contains("Студія «Дихання»", link.TextContent);
+    }
+
+    // #6547 — a failed fetch degrades the region to a refused state rather than throwing through
+    // OnParametersSetAsync, which would otherwise blank the whole feed page (one ErrorBoundary covers
+    // the entire body — MainLayout.razor).
+    [Fact]
+    public void HistoryFetchFails_ShowsRefusedHint_NotAnException()
+    {
+        Services.AddScoped<IStudentBookingClient>(_ => new ThrowingStudentBookingClient());
+
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()));
+
+        Assert.NotEmpty(cut.FindAll(".sd-history-heading"));
+        Assert.Contains(cut.FindAll(".sd-history-hint"), n => n.GetAttribute("role") == "alert");
+        Assert.Empty(cut.FindAll(".sd-history-list"));
+    }
+
+    private sealed class ThrowingStudentBookingClient : IStudentBookingClient
+    {
+        public Task<IReadOnlyList<EnrichedBookingDto>> GetUpcomingBookingsAsync(
+            PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<EnrichedBookingDto>>([]);
+
+        public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryAsync(
+            PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<EnrichedBookingDto>>([]);
+
+        public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryWithTeacherAsync(
+            PlatformActorId studentActorId, PlatformActorId teacherActorId, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("boom");
+    }
+
+    private sealed class FakeStudentBookingClient(IReadOnlyList<EnrichedBookingDto> history) : IStudentBookingClient
+    {
+        public Task<IReadOnlyList<EnrichedBookingDto>> GetUpcomingBookingsAsync(
+            PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<EnrichedBookingDto>>([]);
+
+        public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryAsync(
+            PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<EnrichedBookingDto>>([]);
+
+        public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryWithTeacherAsync(
+            PlatformActorId studentActorId, PlatformActorId teacherActorId, CancellationToken cancellationToken)
+            => Task.FromResult(history);
     }
 
     private static NewStudentFeedItem MakeStudent(string? discipline = null, bool channelOpen = true) =>

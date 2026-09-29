@@ -259,6 +259,10 @@ public sealed class StudentCommitmentFeedSourceTests
 
         public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(History);
+
+        public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryWithTeacherAsync(
+            PlatformActorId studentActorId, PlatformActorId teacherActorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<EnrichedBookingDto>>([]);
     }
 
     private sealed class FakeAttendanceProjectionClient : ISlotAttendanceProjectionClient

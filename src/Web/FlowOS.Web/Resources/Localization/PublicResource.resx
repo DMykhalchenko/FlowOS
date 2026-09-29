@@ -2103,6 +2103,24 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="NewStudents.ChannelRevoked" xml:space="preserve">
     <value>Closed by student</value>
   </data>
+  <data name="NewStudents.HistoryAria" xml:space="preserve">
+    <value>Classes together</value>
+  </data>
+  <data name="NewStudents.HistoryHeading" xml:space="preserve">
+    <value>Classes together</value>
+  </data>
+  <data name="NewStudents.HistoryLoading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="NewStudents.HistoryEmpty" xml:space="preserve">
+    <value>No classes together yet</value>
+  </data>
+  <data name="NewStudents.HistoryRefused" xml:space="preserve">
+    <value>Couldn't load classes together right now</value>
+  </data>
+  <data name="NewStudents.HistoryCount" xml:space="preserve">
+    <value>Classes together · {0}</value>
+  </data>
   <data name="FeedAssist.Ctx.NewRole" xml:space="preserve">
     <value>New role</value>
   </data>
