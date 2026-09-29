@@ -39,34 +39,21 @@
                 <FlowIcon Name="add" Size="16" />@Localizer["Collaborations.Invite"]
             </a>
         }
-        @* #4642 — the cross-venue rent obligations these collaborations sit alongside. Always visible
-           (unlike «Запросити»): what a practitioner owes is a fact of their own leases, not a Host-only
-           action. A DIFFERENT class from «Запросити» on purpose — CollaborationsPageTests.cs selects
-           `.cl-invite` expecting exactly the Host-gated invite link, and this link's own tests would race
-           it if the two shared a class (#4642 review). Placed here rather than folded into this list
-           because it is a different aggregate entirely (RentCharge, not StudioCollaboration) — see
-           docs/ui/pages/practitioner/rent-charges. *@
-        <a class="cl-secondary-link" href="/practitioner/rent-charges">
-            <FlowIcon Name="payment" Size="16" />@Localizer["RentCharges.Title"]
-        </a>
-        @* #4646 — the leases those charges are billed under. Beside the link above, sharing its class and
-           its always-visible rule: a grant offered to you is a fact of your own practice, not a Host
-           action. A lease is the agreement, a rent charge is what the agreement has billed — see
-           docs/ui/pages/practitioner/host-leases.
-           #5953 — it names the FEED CELL «Оренда залів» directly rather than /practitioner/host-leases,
-           which now only redirects there: name the surface, skip the redirect hop (#2907).
-           #6296 — «Оренда залів» folded into «Студії» as a sub-view; this link names the merged
-           surface directly (?group=studio-relations&view=leases) rather than relying on the
-           ?group=leased-halls alias bounce, for the same "name the surface" reason. *@
-        <a class="cl-secondary-link" href="/me/feed?group=studio-relations&view=leases">
-            <FlowIcon Name="location-pin" Size="16" />@Localizer["HostLeases.Title"]
-        </a>
+        @* #6498 — the «Розрахунки» (rent-charges) and «Оренда залів» (host-leases) links that used to sit
+           here are GONE, not merely hidden: both now live as persistent assist rows inside the Teacher's
+           «Студії» feed cell («Оренда залів» sub-view, `FeedPage.razor`) — see docs/ui/pages/me/feed/spec.md
+           → «Оренда залів» sub-view. The owner reopened #2325's page-vs-feed split for exactly these two
+           (team chat, 2026-09-28: «не пойму почему эти кнопки не в фіді 'студії' у вчителя»), and naming the
+           feed cell as the one surface removes the duplicate entry point rather than adding a second one
+           beside it (#2907's "name the surface, skip the redirect hop", applied to the whole link this time,
+           not just its target). «Відкрити студію» stays below — a Host-onboarding action, out of scope for a
+           TEACHER-only feed cell. *@
         @* #4715 — a practitioner with no studio at all has no path on this page (or any /practitioner/*
            route) to the one mechanic that already lets them schedule independently: becoming their own
-           Host and self-assigning. Always visible, alongside the other two "your relationship with
-           studios" facts above — this is the third and completes the distinction the acceptance criteria
-           ask for (accept a collaboration / accept a host-lease / host your own), rather than a competing
-           action inside the empty state below (component-canon.md §"Empty state" caps that at one). *@
+           Host and self-assigning. Always visible — this completes the distinction the acceptance
+           criteria ask for (accept a collaboration / accept a host-lease / host your own; the first two
+           now live in the feed per #6498 above), rather than a competing action inside the empty state
+           below (component-canon.md §"Empty state" caps that at one). *@
         <a class="cl-secondary-link" href="/onboarding/host">
             <FlowIcon Name="role-host" Size="16" />@Localizer["Collaborations.HostOwnStudio"]
         </a>
