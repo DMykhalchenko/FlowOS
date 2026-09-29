@@ -271,6 +271,12 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.SeedRunner>();
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 builder.Services.AddScoped<IPointsAwardPort, PointsAwardAdapter>();
 builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>();
+// #6533 — LearningPaths' points triggers, moved out of LearningPaths.Infrastructure's deleted
+// GamificationPointsAdapter/IPointsPort indirection: the outbox already drains StudentEnrolled/
+// StepCompleted/EnrollmentCompleted universally, so Gamification just needs a consumer for each.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStudentEnrolledHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStepCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnEnrollmentCompletedHandler>();
 
 // Cross-module adapters — live in the web host, the only layer that may reference both modules.
 builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapter>();

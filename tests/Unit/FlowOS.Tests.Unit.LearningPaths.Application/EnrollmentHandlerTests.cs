@@ -1,7 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Application.Commands;
-using FlowOS.Modules.LearningPaths.Application.Ports;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -27,13 +26,12 @@ public class EnrollmentHandlerTests
     // ─── EnrolStudentHandler ─────────────────────────────────────────────────
 
     [Fact]
-    public async Task EnrolStudent_PublishedPath_CreatesEnrollmentAndAwardsPoints()
+    public async Task EnrolStudent_PublishedPath_CreatesEnrollment()
     {
         var path = PublishedPath();
         var pathRepo = new FakeLearningPathRepository(path);
         var enrollRepo = new FakeEnrollmentRepository();
-        var points = new FakePointsPort();
-        var handler = new EnrolStudentHandler(pathRepo, enrollRepo, points);
+        var handler = new EnrolStudentHandler(pathRepo, enrollRepo);
 
         var dto = await handler.HandleAsync(
             new EnrolStudentCommand(PlanOwner.Studio(Tenant), path.Id, EnrollmentSubject.OfClient(Client)),
@@ -42,8 +40,6 @@ public class EnrollmentHandlerTests
         Assert.Equal("Active", dto.Status);
         Assert.Equal(2, dto.TotalSteps);
         Assert.Single(enrollRepo.All);
-        Assert.Equal(1, points.TotalAwarded);
-        Assert.Equal(10, points.TotalPoints);
     }
 
     [Fact]
@@ -52,7 +48,7 @@ public class EnrollmentHandlerTests
         var path = LearningPath.Create(PlanOwner.Studio(Tenant), "path", "Path", Now);
         path.AddStep("Step", null, null, true, Now);
         var pathRepo = new FakeLearningPathRepository(path);
-        var handler = new EnrolStudentHandler(pathRepo, new FakeEnrollmentRepository(), new FakePointsPort());
+        var handler = new EnrolStudentHandler(pathRepo, new FakeEnrollmentRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(Tenant), path.Id, EnrollmentSubject.OfClient(Client)), CancellationToken.None));
@@ -65,7 +61,7 @@ public class EnrollmentHandlerTests
         var path = PublishedPath();
         var pathRepo = new FakeLearningPathRepository(path);
         var enrollRepo = new FakeEnrollmentRepository();
-        var handler = new EnrolStudentHandler(pathRepo, enrollRepo, new FakePointsPort());
+        var handler = new EnrolStudentHandler(pathRepo, enrollRepo);
 
         await handler.HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(Tenant), path.Id, EnrollmentSubject.OfClient(Client)), CancellationToken.None);
 
@@ -80,7 +76,7 @@ public class EnrollmentHandlerTests
         // The Published check precedes the duplicate check — the order this handler had before DEC-146.
         var path = PublishedPath();
         var enrollRepo = new FakeEnrollmentRepository();
-        var handler = new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo, new FakePointsPort());
+        var handler = new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo);
         await handler.HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(Tenant), path.Id, EnrollmentSubject.OfClient(Client)), CancellationToken.None);
         path.Unpublish(Now);
 
@@ -91,14 +87,18 @@ public class EnrollmentHandlerTests
 
     // ─── MarkStepCompleteHandler ─────────────────────────────────────────────
 
+    // #6533 — points-awarding moved out of this handler entirely (to FlowOS.Web.Gamification's own
+    // IOutboxEventHandler consumers, which react to the StepCompleted/EnrollmentCompleted events this
+    // handler still raises via Enrollment.MarkStepComplete). Event-raising itself is covered by
+    // EnrollmentTests (Domain); the correlation-key/points assertions that used to live here moved with
+    // the awarding logic to LearningPathsPointsHandlersTests (Component).
     [Fact]
-    public async Task MarkStepComplete_ValidStep_AwardsStepPoints()
+    public async Task MarkStepComplete_ValidStep_MarksProgress()
     {
         var path = PublishedPath();
         var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Client), Now);
         var enrollRepo = new FakeEnrollmentRepository(enrollment);
-        var points = new FakePointsPort();
-        var handler = new MarkStepCompleteHandler(enrollRepo, points);
+        var handler = new MarkStepCompleteHandler(enrollRepo);
         var stepId = path.Steps[0].Id;
 
         var dto = await handler.HandleAsync(
@@ -106,53 +106,6 @@ public class EnrollmentHandlerTests
             CancellationToken.None);
 
         Assert.Equal(1, dto.Progress.Count(p => p.IsComplete));
-        Assert.Equal(1, points.TotalAwarded);
-        Assert.Equal(5, points.TotalPoints);
-    }
-
-    [Fact]
-    public async Task MarkStepComplete_LastRequiredStep_AwardsStepAndPathPoints()
-    {
-        var path = LearningPath.Create(PlanOwner.Studio(Tenant), "p", "P", Now);
-        path.AddStep("Only Step", null, null, isRequired: true, Now);
-        path.Publish(Now);
-        var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Client), Now);
-        var enrollRepo = new FakeEnrollmentRepository(enrollment);
-        var points = new FakePointsPort();
-        var handler = new MarkStepCompleteHandler(enrollRepo, points);
-
-        await handler.HandleAsync(
-            new MarkStepCompleteCommand(PlanOwner.Studio(Tenant), enrollment.Id, path.Steps[0].Id),
-            CancellationToken.None);
-
-        Assert.Equal(2, points.TotalAwarded);
-        Assert.Equal(55, points.TotalPoints);
-    }
-
-    // #5246 — regression for the bug this task's own live-click verification found:
-    // GamificationPointsAdapter passed the literal "learning_paths" as Gamification's idempotency
-    // SOURCE for every award, so a second student completing a step under the same tenant collided
-    // with the first student's row and was silently dropped (Gamification enforces a (TenantId, Source)
-    // UNIQUE constraint — PointTransaction.cs's own doc comment). Asserted on the CORRELATION KEY each
-    // call actually carries, not merely on a count, because TotalAwarded alone cannot distinguish "two
-    // real awards" from "two calls that would collide under a real unique constraint" — the fake has no
-    // constraint to violate, which is exactly why the original bug reached a live click undetected.
-    [Fact]
-    public async Task MarkStepComplete_TwoDifferentEnrollments_UseDistinctCorrelationKeys()
-    {
-        var path = PublishedPath();
-        var otherClient = Guid.NewGuid();
-        var mine = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Client), Now);
-        var theirs = Enrollment.Enrol(path, EnrollmentSubject.OfClient(otherClient), Now);
-        var enrollRepo = new FakeEnrollmentRepository(mine, theirs);
-        var points = new FakePointsPort();
-        var handler = new MarkStepCompleteHandler(enrollRepo, points);
-
-        await handler.HandleAsync(new MarkStepCompleteCommand(PlanOwner.Studio(Tenant), mine.Id, path.Steps[0].Id), CancellationToken.None);
-        await handler.HandleAsync(new MarkStepCompleteCommand(PlanOwner.Studio(Tenant), theirs.Id, path.Steps[0].Id), CancellationToken.None);
-
-        Assert.Equal(2, points.TotalAwarded);
-        Assert.Equal(2, points.CorrelationKeys.Distinct().Count());
     }
 
     // ─── WithdrawEnrollmentHandler ───────────────────────────────────────────
@@ -218,9 +171,8 @@ public class EnrollmentHandlerTests
         var otherPath = PublishedPath();
         var otherClient = Guid.NewGuid();
         var enrollRepo = new FakeEnrollmentRepository();
-        var points = new FakePointsPort();
-        var enrolHandler = new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo, points);
-        var otherEnrolHandler = new EnrolStudentHandler(new FakeLearningPathRepository(otherPath), enrollRepo, points);
+        var enrolHandler = new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo);
+        var otherEnrolHandler = new EnrolStudentHandler(new FakeLearningPathRepository(otherPath), enrollRepo);
 
         var mine = await enrolHandler.HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(Tenant), path.Id, EnrollmentSubject.OfClient(Client)), CancellationToken.None);
         await enrolHandler.HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(Tenant), path.Id, EnrollmentSubject.OfClient(otherClient)), CancellationToken.None);
@@ -228,7 +180,7 @@ public class EnrollmentHandlerTests
         // "everyone enrolled in ONE path" read (LearningPathDetail spec), not GetBySubjectAsync's own axis.
         await otherEnrolHandler.HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(Tenant), otherPath.Id, EnrollmentSubject.OfClient(Client)), CancellationToken.None);
 
-        var markHandler = new MarkStepCompleteHandler(enrollRepo, points);
+        var markHandler = new MarkStepCompleteHandler(enrollRepo);
         await markHandler.HandleAsync(
             new MarkStepCompleteCommand(PlanOwner.Studio(Tenant), new EnrollmentId(mine.EnrollmentId), path.Steps[0].Id), CancellationToken.None);
 
@@ -278,17 +230,16 @@ public class EnrollmentHandlerTests
         var unrelatedClient = Guid.NewGuid();
 
         var enrollRepo = new FakeEnrollmentRepository();
-        var points = new FakePointsPort();
-        await new EnrolStudentHandler(new FakeLearningPathRepository(pathA), enrollRepo, points)
+        await new EnrolStudentHandler(new FakeLearningPathRepository(pathA), enrollRepo)
             .HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(tenantA), pathA.Id, EnrollmentSubject.OfClient(clientInA)), CancellationToken.None);
-        await new EnrolStudentHandler(new FakeLearningPathRepository(pathB), enrollRepo, points)
+        await new EnrolStudentHandler(new FakeLearningPathRepository(pathB), enrollRepo)
             .HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(tenantB), pathB.Id, EnrollmentSubject.OfClient(clientInB)), CancellationToken.None);
         // A third tenant's enrollment for a client id NOT in the query's set must not leak in — the
         // guard the cross-tenant read exists to be, mirroring CRM's own GetByLinkedActorAcrossTenantsAsync.
         var pathC = LearningPath.Create(PlanOwner.Studio(TenantId.New()), "path-c", "Path C", Now);
         pathC.AddStep("Step", null, null, isRequired: true, Now);
         pathC.Publish(Now);
-        await new EnrolStudentHandler(new FakeLearningPathRepository(pathC), enrollRepo, points)
+        await new EnrolStudentHandler(new FakeLearningPathRepository(pathC), enrollRepo)
             .HandleAsync(new EnrolStudentCommand(pathC.Owner, pathC.Id, EnrollmentSubject.OfClient(unrelatedClient)), CancellationToken.None);
 
         var handler = new GetEnrollmentsForSubjectsQueryHandler(enrollRepo);
@@ -315,13 +266,12 @@ public class EnrollmentHandlerTests
         path.Publish(Now);
 
         var enrollRepo = new FakeEnrollmentRepository();
-        var points = new FakePointsPort();
-        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo, points)
+        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo)
             .HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(Tenant), path.Id, EnrollmentSubject.OfClient(Client)), CancellationToken.None);
 
         // Complete only the OPTIONAL step — the required fraction must stay 0/1, not 1/2.
         var optionalStepId = path.Steps.Single(s => !s.IsRequired).Id;
-        await new MarkStepCompleteHandler(enrollRepo, points).HandleAsync(
+        await new MarkStepCompleteHandler(enrollRepo).HandleAsync(
             new MarkStepCompleteCommand(PlanOwner.Studio(Tenant), new EnrollmentId(enrolled.EnrollmentId), optionalStepId), CancellationToken.None);
 
         var handler = new GetEnrollmentsForSubjectsQueryHandler(enrollRepo);
@@ -336,31 +286,33 @@ public class EnrollmentHandlerTests
     // ─── DEC-146 — plan ownership ────────────────────────────────────────────
 
     [Fact]
-    public async Task EnrolStudent_TeacherPlan_EnrolsTheActor_AndAwardsNoPoints()
+    public async Task EnrolStudent_TeacherPlan_EnrolsTheActor_WithNoTenant()
     {
-        // Rule 5: points stay on studio plans — Gamification is tenant-scoped and a teacher plan has no tenant.
+        // Rule 5: points stay on studio plans — Gamification is tenant-scoped and a teacher plan has no
+        // tenant. This handler no longer awards points itself (#6533); PointsOnStudentEnrolledHandler /
+        // PointsOnEnrollmentCompletedHandler (Web, Component tests) are what gate on TenantId being null.
         var teacher = PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid()));
         var path = LearningPath.Create(teacher, "mine", "Mine", Now);
         path.AddStep("Lesson", Guid.NewGuid(), null, isRequired: true, Now);
         path.Publish(Now);
         var enrollRepo = new FakeEnrollmentRepository();
-        var points = new FakePointsPort();
         var student = EnrollmentSubject.OfActor(PlatformActorId.From(Guid.NewGuid()));
 
-        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo, points)
+        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo)
             .HandleAsync(new EnrolStudentCommand(teacher, path.Id, student), CancellationToken.None);
-        await new MarkStepCompleteHandler(enrollRepo, points).HandleAsync(
+        await new MarkStepCompleteHandler(enrollRepo).HandleAsync(
             new MarkStepCompleteCommand(teacher, new EnrollmentId(enrolled.EnrollmentId), path.Steps[0].Id), CancellationToken.None);
 
-        Assert.Equal("Completed", Assert.Single(enrollRepo.All).Status.ToString());
-        Assert.Equal(0, points.TotalAwarded);
+        var stored = Assert.Single(enrollRepo.All);
+        Assert.Equal("Completed", stored.Status.ToString());
+        Assert.Null(stored.TenantId);
     }
 
     [Fact]
     public async Task EnrolStudent_PlanOfAnotherOwner_ReadsAsNotPublished()
     {
         var path = PublishedPath();
-        var handler = new EnrolStudentHandler(new FakeLearningPathRepository(path), new FakeEnrollmentRepository(), new FakePointsPort());
+        var handler = new EnrolStudentHandler(new FakeLearningPathRepository(path), new FakeEnrollmentRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
             new EnrolStudentCommand(PlanOwner.Studio(TenantId.New()), path.Id, EnrollmentSubject.OfClient(Client)),
@@ -379,11 +331,10 @@ public class EnrollmentHandlerTests
         teacherPath.AddStep("Lesson", null, null, isRequired: true, Now);
         teacherPath.Publish(Now);
         var enrollRepo = new FakeEnrollmentRepository();
-        var points = new FakePointsPort();
 
-        await new EnrolStudentHandler(new FakeLearningPathRepository(studioPath), enrollRepo, points)
+        await new EnrolStudentHandler(new FakeLearningPathRepository(studioPath), enrollRepo)
             .HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(Tenant), studioPath.Id, EnrollmentSubject.OfClient(shared)), CancellationToken.None);
-        await new EnrolStudentHandler(new FakeLearningPathRepository(teacherPath), enrollRepo, points)
+        await new EnrolStudentHandler(new FakeLearningPathRepository(teacherPath), enrollRepo)
             .HandleAsync(new EnrolStudentCommand(teacher, teacherPath.Id, EnrollmentSubject.OfActor(PlatformActorId.From(shared))), CancellationToken.None);
 
         var acrossTenants = await new GetEnrollmentsForSubjectsQueryHandler(enrollRepo)
@@ -403,8 +354,7 @@ public class EnrollmentHandlerTests
     {
         var path = PublishedPath();
         var enrollRepo = new FakeEnrollmentRepository();
-        var points = new FakePointsPort();
-        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo, points)
+        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo)
             .HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(Tenant), path.Id, EnrollmentSubject.OfClient(Client)), CancellationToken.None);
         var withdrawHandler = new WithdrawEnrollmentHandler(enrollRepo);
         await withdrawHandler.HandleAsync(new WithdrawEnrollmentCommand(PlanOwner.Studio(Tenant), new EnrollmentId(enrolled.EnrollmentId)), CancellationToken.None);
@@ -422,10 +372,9 @@ public class EnrollmentHandlerTests
     {
         var path = PublishedPath();
         var enrollRepo = new FakeEnrollmentRepository();
-        var points = new FakePointsPort();
-        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo, points)
+        var enrolled = await new EnrolStudentHandler(new FakeLearningPathRepository(path), enrollRepo)
             .HandleAsync(new EnrolStudentCommand(PlanOwner.Studio(Tenant), path.Id, EnrollmentSubject.OfClient(Client)), CancellationToken.None);
-        var markHandler = new MarkStepCompleteHandler(enrollRepo, points);
+        var markHandler = new MarkStepCompleteHandler(enrollRepo);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => markHandler.HandleAsync(
             new MarkStepCompleteCommand(PlanOwner.Studio(Tenant), new EnrollmentId(enrolled.EnrollmentId), new StepId(Guid.NewGuid())), CancellationToken.None));
@@ -477,19 +426,4 @@ internal sealed class FakeEnrollmentRepository : IEnrollmentRepository
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => Task.CompletedTask;
-}
-
-internal sealed class FakePointsPort : IPointsPort
-{
-    public int TotalAwarded { get; private set; }
-    public int TotalPoints { get; private set; }
-    public List<string> CorrelationKeys { get; } = [];
-
-    public Task AwardAsync(TenantId tenantId, Guid clientId, int points, string correlationKey, string reason, CancellationToken cancellationToken)
-    {
-        TotalAwarded++;
-        TotalPoints += points;
-        CorrelationKeys.Add(correlationKey);
-        return Task.CompletedTask;
-    }
 }
