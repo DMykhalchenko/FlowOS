@@ -160,12 +160,24 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
         Assert.False(_client.CreateCalled);
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId)
+    // #6603 — the route's policy is PractitionerOrHost and a studio's own Teacher carries the tenant claim
+    // without the Host role, so the tenant alone was enough to type this URL and roster an instructor.
+    [Fact]
+    public void ATeacherWithTheTenantClaimButNoHostRole_SeesTheForbiddenPanel_AndNoForm()
+    {
+        var cut = RenderPage(_tenantId, FlowOSRoles.Teacher);
+
+        Assert.NotEmpty(cut.FindAll("[role=alert]"));
+        Assert.Empty(cut.FindAll("input[name=instructor-name]"));
+        Assert.False(_client.CreateCalled);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId, string role = FlowOSRoles.Host)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Host"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim(ClaimTypes.Role, role),
             new Claim("tenant_id", tenantId.ToString())
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));

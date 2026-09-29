@@ -1461,6 +1461,30 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("Add a teacher", cut.Markup);
     }
 
+    // #6603 — rostering a studio's teachers is a host act. A studio's own Teacher reaches this form with the
+    // tenant claim and no Host role, and used to be offered «add a teacher» on an empty roster.
+    [Fact]
+    public void AnEmptyRoster_DoesNotOfferToAddATeacher_ToAStudiosTeacher()
+    {
+        _instructorClient.NoInstructors = true;
+        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Studio teacher"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim("tenant_id", _tenantId.ToString())
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateSlotPage>());
+
+        Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline")); // the form did render
+        Assert.DoesNotContain("/practitioner/instructors/new", cut.Markup);
+        Assert.DoesNotContain("Add a teacher", cut.Markup);
+    }
+
     // #3261 — edit prefill: the select starts on the slot's current instructor, so an ordinary edit does
     // not silently reassign the class to whoever the host happens to pick again.
     [Fact]
