@@ -29,6 +29,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly ContentPagesFeedSource _contentPages;
     private readonly PlatformContentPagesFeedSource _platformContentPages;
     private readonly LearningPathsFeedSource _learningPaths;
+    private readonly PlatformLearningPathsFeedSource _platformLearningPaths;
     private readonly EnrollmentsFeedSource _enrollments;
     private readonly ProductsFeedSource _products;
     private readonly NotificationsFeedSource _notifications;
@@ -77,6 +78,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         ContentPagesFeedSource contentPages,
         PlatformContentPagesFeedSource platformContentPages,
         LearningPathsFeedSource learningPaths,
+        PlatformLearningPathsFeedSource platformLearningPaths,
         EnrollmentsFeedSource enrollments,
         ProductsFeedSource products,
         NotificationsFeedSource notifications,
@@ -116,6 +118,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _contentPages = contentPages;
         _platformContentPages = platformContentPages;
         _learningPaths = learningPaths;
+        _platformLearningPaths = platformLearningPaths;
         _enrollments = enrollments;
         _products = products;
         _notifications = notifications;
@@ -336,12 +339,19 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Content when actualFacet == FeedRole.Teacher:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("content", () => _platformContentPages.GetAsync(actorId, CancellationToken.None))));
                     break;
-                // «Шляхи» (#5243) — unlike «Сторінки» directly above, LearningPath carries no PlatformActor-
-                // owned counterpart (ITenantOwned only), so there is exactly ONE source and ONE guard: a
-                // resolvable tenant, matched for either facet. A teacher instructing at this studio curates
-                // the same set the Host facet already holds natively — not a second track keyed on actorId.
-                case FeedRole.LearningPaths when tenantId.HasValue && (actualFacet == FeedRole.Host || actualFacet == FeedRole.Teacher):
+                // «Шляхи» — SPLIT by facet since #6270/DEC-146, the same shape as «Сторінки» directly
+                // above: LearningPath gained a PlatformActor-owned counterpart (#6304/#6305's dual
+                // PlanOwner model), so Host reads the studio's own tenant-owned plans and Teacher reads
+                // the teacher's own actor-owned plans — two sources, not the single tenant-gated one this
+                // case used before DEC-146.
+                case FeedRole.LearningPaths when actualFacet == FeedRole.Host && tenantId.HasValue:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("learning-paths", () => _learningPaths.GetAsync(tenantId.Value, CancellationToken.None))));
+                    break;
+                // TEACHER, explicitly — not "anything that is not Host", the same distinction the Content
+                // case above draws for the same reason: a cell showing one person's plans under another's
+                // name is the failure mode an unmatched-facet silent drop avoids (#2506).
+                case FeedRole.LearningPaths when actualFacet == FeedRole.Teacher:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("learning-paths", () => _platformLearningPaths.GetAsync(actorId, CancellationToken.None))));
                     break;
                 // «Навчання» (#5246) — the student's own mirror of «Шляхи» above, read from the other end:
                 // cross-tenant, ACTOR-scoped with no tenant guard, «Запити»/«Оренда залів»'s reason — a

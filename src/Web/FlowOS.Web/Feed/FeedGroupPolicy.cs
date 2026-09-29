@@ -339,11 +339,12 @@ public static class FeedGroupPolicy
             groups.Add(new FeedGroupDescriptor(ContentId, "Feed.GroupContent", AllowsCreate: false, FeedRole.Content));
 
         // «Шляхи» (#5241/#5243) — the studio's authored learning paths, new (epic #4900 shipped the
-        // domain with zero surface). Both facets, ONE data source (unlike «Сторінки»'s Host/Teacher
-        // split): LearningPath is ITenantOwned only, so a teacher instructing at this studio sees and
-        // curates the same set the Host facet already holds natively. AllowsCreate stays FALSE for the
-        // same reason «Сторінки»/«Товари»/«Види абонементів» keep it false — the cell's own create
-        // trigger routes to the editor FORM, not the CreateMenu's event-creation sheet.
+        // domain with zero surface). Since #6270/DEC-146 this is a dual-source cell like «Сторінки»
+        // (#5013): Host reads studio-owned plans by tenant, Teacher reads the teacher's OWN plans by
+        // actorId — the subject is chosen in DefaultActiveFeedStore, so this descriptor and its OR
+        // conditional stay unchanged, same as «Сторінки»'s own comment notes. AllowsCreate stays FALSE
+        // for the same reason «Сторінки»/«Товари»/«Види абонементів» keep it false — the cell's own
+        // create trigger routes to the editor FORM, not the CreateMenu's event-creation sheet.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(LearningPathsId, "Feed.GroupLearningPaths", AllowsCreate: false, FeedRole.LearningPaths));
 
