@@ -594,6 +594,27 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".fcal-week-day"));
     }
 
+    // #6625 — the Week list is the feed's belt: the drum owns depth and the single «зараз» focus, so no
+    // card may carry fc-focus/fc-depth of its own (every row read as active), and a class that has
+    // ENDED carries the canon §6c past-mark.
+    [Fact]
+    public async Task Week_Cards_AreBeltManaged_AndAnEndedClassIsMarkedPast()
+    {
+        var noon = StudioNoonUtc();
+        var ended = new TestCalItem(Guid.NewGuid(), "Ended", noon.AddDays(-2), noon.AddDays(-2).AddHours(1), "Studio", "wood", 0, null, null, FeedItemKind.Schedule, InTime: true);
+        var ahead = new TestCalItem(Guid.NewGuid(), "Ahead", noon.AddDays(1), noon.AddDays(1).AddHours(1), "Studio", "wood", 0, null, null, FeedItemKind.Schedule, InTime: true);
+
+        var cut = RenderWeek([ended, ahead]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fc-focus"));
+        Assert.Empty(cut.FindAll("[class*='fc-depth-']"));
+        var past = cut.FindAll(".fc-card--past");
+        Assert.All(past, c => Assert.DoesNotContain("Ahead", c.TextContent));
+        Assert.Equal(cut.FindAll(".fc-card").Count(c => c.TextContent.Contains("Ended")), past.Count);
+    }
+
     // #3316 — the fallback CSS (@supports not (animation-timeline: view()), prefers-reduced-motion) has
     // no scroll position to derive the focus row from, so the row nearest «зараз» must be marked in
     // markup — exactly as FeedPage marks data-fd-now (component-canon §6: focus is a law of the row
@@ -937,8 +958,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         string StudioName, string? DisciplineElement,
         int CapacityTotal, int? CapacityBooked,
         Guid? BookingId, FeedItemKind Kind,
-        string? InstructorNameValue = null, string? LocationValue = null) : IEventFeedItem
+        string? InstructorNameValue = null, string? LocationValue = null, bool InTime = false) : IEventFeedItem
     {
+        bool IEventFeedItem.SubjectIsEventInTime => InTime;
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;
         string? IEventFeedItem.InstructorName => InstructorNameValue;
