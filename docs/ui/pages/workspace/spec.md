@@ -231,8 +231,8 @@ the flow, which fits one line, and the launcher is two rows. «Повідомл�
 (non-Pro tenant only) closes row 2 as well.
 
 **The same rule for the other facets** — work first, the consumer lenses last. The Teacher audit
-(#6273, owner ruling 2026-09-26) took the studio-business cells off Teacher (#6299, below); the
-Teacher rows stay interim until #6298 finalises them after #6293–#6296:
+(#6273, owner ruling 2026-09-26) took the studio-business cells off Teacher (#6299, below), and #6298
+finalised the Teacher rows once #6293–#6296 had landed. The set below is the ruled one, no longer interim:
 
 **#6295 — «Простори» left row 1 entirely, not just its position in it.** It is no longer a workspace tile at all: the retired cell folded into «Розклад»'s «Вільні» sub-view (`docs/ui/pages/me/feed/spec.md` → «Простори»), the same treatment «Заняття» got in #6269. Opening «Розклад» from this row reaches it exactly as before, one segment tap away rather than a separate tile.
 
@@ -241,6 +241,25 @@ Teacher rows stay interim until #6298 finalises them after #6293–#6296:
 | 1 | Розклад · Бронювання | — |
 | 2 | Учні · Студії · Оплати (+ «Досягнення», unnamed — see below) | — |
 | last | Актуальне · Обране · Сторінки · Навч. плани (#6616) | Актуальне · Досліджуйте · Дисципліни · Навчання (no «Обране», #6368) |
+
+**#6298 — the Teacher rows, measured** (`FeedGroupPolicy.GridRowsFor` over the ids `Resolve` emits for
+`[Student, Teacher]`; pinned by `FeedGroupPolicyTests`). `Resolve` depends on roles alone — the tenant only
+decides which resolved cells *bind*, and for the Teacher facet the one that needs a tenant is «Досягнення»
+(a Pro-tenant cell, `DefaultActiveFeedStore`). So the two account shapes differ by that one tile:
+
+| Account shape | Tiles | Business flow (row 1) | Last row |
+|---|---|---|---|
+| (a) a teacher with no tenant | 9 | Розклад · Бронювання · Учні · Студії · Оплати (5) | Актуальне · Обране · Сторінки · Навч. плани (4) |
+| (b) a studio owner as Teacher, non-Pro | 9 | the same as (a) | the same as (a) |
+| (b′) a studio owner as Teacher, Pro | 10 | (a) + «Досягнення» appended at the end (6) | the same as (a) |
+
+«Досягнення» stays unnamed until #6274 replaces it with the plans-linked gamification; the
+append-never-drop rule below keeps it reachable meanwhile.
+
+**The ring's `GroupingThreshold` outcome (7): sectioned for both shapes.** `Resolve` arranges the
+descriptors, so tenant-gated binding cannot move the outcome: the Teacher ring is 10 cells (9 without the
+Pro cell), past the threshold either way, and `Arrange` sections it into `SectionMoney/People/Classes/
+Community`. The grid stays flat regardless (*Rows* above draws no sections).
 
 **#6368 — no «Обране» tile for the Student** (owner, 2026-09-27: «одинокая кнопка "избранное" никуда
 не годится, можно ее просто убрать, у студента не так много фидов»). On a phone the #6351 sequence
@@ -427,8 +446,8 @@ rulings:
 ### Sections
 
 `FeedGroupPolicy.Arrange` already sections any role's cell set into `SectionMoney/People/Classes/
-Community` once the count exceeds `GroupingThreshold` (7) — the ring does this today for Host (19
-cells) and Teacher (19); Student (4 cells) never crosses the threshold and is unaffected, one flat
+Community` once the count exceeds `GroupingThreshold` (7) — the ring does this today for Host and for Teacher (10 cells, 9 without the Pro-only «Досягнення»,
+measured by `FeedGroupPolicyTests`); Student (4 cells) never crosses the threshold and is unaffected, one flat
 run exactly as before. `IActiveFeedStore.GetGroupsAsync` already returns each `FeedGroup` with its
 `SectionId` stamped (§6a-group, `ArrangeInSections`); `WorkspacePage.LoadAsync` previously dropped
 this field on the way into `Tile` — the only change needed was carrying it through and rendering a
