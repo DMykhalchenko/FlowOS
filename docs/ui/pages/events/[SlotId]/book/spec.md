@@ -32,8 +32,8 @@ page's route mirrors it for the same reason — there is no slug segment to key 
 ## Component inventory
 
 A single centred card (no `FlowMasterDetail`, no dock — this is a standalone public page, not a
-detail drilled into from a feed): event summary (title, teacher name if any, time, price if set,
-capacity/remaining — the same fields `EventDetail`'s own body already renders, reusing
+detail drilled into from a feed): event summary (title, teacher name if any, time, **place** — the typed address the teacher entered
+(`ScheduleSlot.Location`, #6538) — when set, price if set, capacity/remaining — the same fields `EventDetail`'s own body already renders, reusing
 `IEventDetailClient.GetAsync`'s now venue-less-safe read, #6523 Part 1) + one primary confirm button.
 No pay-timing step (see *Deliberately not decided* below).
 
