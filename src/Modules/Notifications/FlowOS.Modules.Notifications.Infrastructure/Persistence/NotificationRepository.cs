@@ -56,6 +56,16 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
               .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
     }
 
+    public async Task<IReadOnlyList<NotificationRequest>> GetUnreadAsync(
+        TenantId tenantId, NotificationChannel channel, string templateKey,
+        DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken)
+        => await _db.Notifications
+            .Where(n => n.TenantId == tenantId && n.Channel == channel && n.TemplateKey == templateKey
+                && !n.IsRead && n.RequestedAtUtc >= requestedFromUtc && n.RequestedAtUtc < requestedToUtc)
+            .OrderBy(n => n.RequestedAtUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken cancellationToken)
         => _db.Notifications.CountAsync(n => n.TenantId == tenantId && !n.IsRead, cancellationToken);
 

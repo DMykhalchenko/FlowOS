@@ -60,6 +60,11 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // resolves, and the static Body is what that falls back to.
         [HostLeaseProposedNotificationHandler.TemplateKey] = ["Name", "Window", "Price"],
 
+        // #6233 — who is asking and for when, resolved at request time by
+        // SessionInterestRequestedNotificationHandler. Name is absent exactly when the student has no profile
+        // to name; the static Body is what that falls back to. Note is optional and is not a required key.
+        [SessionInterestRequestedNotificationHandler.TemplateKey] = ["Name", "Window"],
+
         // #4143 — the ВІКНО mood's one deadline, pre-formatted by WaitlistPromotedNotificationHandler.
         ["telegram.waitlist.promoted"] = ["DeadlineAt"],
 

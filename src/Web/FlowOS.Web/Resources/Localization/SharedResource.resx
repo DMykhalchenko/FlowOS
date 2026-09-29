@@ -481,6 +481,12 @@
   <data name="Notifications.Type.LeaseProposed" xml:space="preserve">
     <value>Hall lease offers</value>
   </data>
+  <data name="Notifications.Type.InterestRequested" xml:space="preserve">
+    <value>Someone asked you for a session</value>
+  </data>
+  <data name="Notifications.Type.InterestRequested.Templated" xml:space="preserve">
+    <value>{Name} asked you for a session on {Window}</value>
+  </data>
   <data name="Notifications.Channel.Email" xml:space="preserve">
     <value>Email</value>
   </data>
@@ -1182,6 +1188,15 @@
   </data>
   <data name="Email.lease.proposed.Body.Templated" xml:space="preserve">
     <value>{Name} is offering you a hall for {Window}. Rent: {Price}. Open FlowOS to accept or decline the offer.</value>
+  </data>
+  <data name="Email.interest.requested.Subject" xml:space="preserve">
+    <value>Someone asked you for a session</value>
+  </data>
+  <data name="Email.interest.requested.Body" xml:space="preserve">
+    <value>A student asked you for a session on FlowOS. Open FlowOS to see the request.</value>
+  </data>
+  <data name="Email.interest.requested.Body.Templated" xml:space="preserve">
+    <value>{Name} asked you for a session on {Window}. Open FlowOS to see the request.</value>
   </data>
   <data name="Email.booking.confirmed.Subject" xml:space="preserve">
     <value>Your booking is confirmed</value>

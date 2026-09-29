@@ -52,6 +52,7 @@ file sealed class GatedNotificationRepository(ContextGate gate) : INotificationR
     public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId t, DateTimeOffset f, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId t, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel c, int m, int b, CancellationToken ct) => throw new NotSupportedException();
+    public Task<IReadOnlyList<NotificationRequest>> GetUnreadAsync(TenantId tenantId, NotificationChannel channel, string templateKey, DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<int> GetUnreadCountAsync(TenantId t, CancellationToken ct) => throw new NotSupportedException();
     public Task MarkAllReadAsync(TenantId t, DateTimeOffset r, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> r, CancellationToken ct) => throw new NotSupportedException();

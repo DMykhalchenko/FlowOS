@@ -74,6 +74,9 @@ internal static class EmailLetterMoodMap
         // CTA back to the cell where the answer is given. ВІКНО for the same reason its mirror
         // «collaboration.invited» directly above is, rather than ЗВЕРШЕНО (which forbids a CTA by rule).
         [HostLeaseProposedNotificationHandler.TemplateKey] = EmailLetterMood.Window,
+        // #6233 — a student asks for a session at a time; the letter's point is the CTA back to answer it,
+        // so ВІКНО for the same reason the lease offer directly above is.
+        [SessionInterestRequestedNotificationHandler.TemplateKey] = EmailLetterMood.Window,
         // #5623 — a class you're booked on is coming up; the letter's whole point is its CTA back to the
         // class. ВІКНО, same as the class-closed and waitlist-promoted reminders above.
         ["booking.reminder.upcoming"] = EmailLetterMood.Window,

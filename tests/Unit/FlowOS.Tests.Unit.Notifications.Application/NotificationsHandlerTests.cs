@@ -30,6 +30,7 @@ internal sealed class FakeNotificationRepository : INotificationRepository
             .OrderBy(n => n.RequestedAtUtc)
             .Take(batchSize)
             .ToList());
+    public Task<IReadOnlyList<NotificationRequest>> GetUnreadAsync(TenantId tenantId, NotificationChannel channel, string templateKey, DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.Count(n => n.TenantId == tenantId && !n.IsRead));
     public Task<bool> ExistsForCorrelationAsync(
