@@ -125,11 +125,3 @@
 
 .dd-row-tx { flex: 1; color: var(--sumi); }
 .dd-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
-
-/* The «remainder not supported» line (#3478) — DebtDetail borrowed this name from
-   PractitionerDirectoryPage, an unrelated public page that happens to share the prefix. */
-.dd-note {
-    font-size: 12.5px;
-    color: var(--sumi-3);
-    margin: 0;
-}

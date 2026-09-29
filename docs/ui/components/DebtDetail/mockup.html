@@ -140,7 +140,7 @@
 </div>
 
 <div class="frame dark">
-  <p class="cap">3 · dark · partially settled · method chosen → key enabled</p>
+  <p class="cap">3 · dark · partially settled · method chosen → key enabled, records the REMAINDER</p>
   <div class="shell">
     <div class="drum dim">
       <div class="row"><span class="av debt"></span><span class="row-b"><span class="row-ctx owed">НЕ ОПЛАЧЕНО · ЧАСТКОВО</span><div class="row-name">Абонемент 8 занять</div><span class="row-amt">400,00 ₴ з 900,00 ₴</span></span></div>
@@ -152,13 +152,18 @@
         <div class="hero-sub">Абонемент 8 занять</div>
       </div>
       <div class="partial"><span>Уже сплачено</span><b>400,00 ₴ з 900,00 ₴</b></div>
-      <p class="note" style="margin:14px 4px 0">Решту цього ордера поки не можна записати звідси.</p>
+      <div class="opts">
+        <div class="opt"><span class="opt-b"><span class="opt-l">Готівка</span><span class="opt-s">отримано в студії</span></span><span class="rd"></span></div>
+        <div class="opt on"><span class="opt-b"><span class="opt-l">Термінал</span><span class="opt-s">POS / безконтактно</span></span><span class="rd"></span></div>
+        <div class="opt"><span class="opt-b"><span class="opt-l">Онлайн</span><span class="opt-s">переказ / еквайринг</span></span><span class="rd"></span></div>
+      </div>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
+      <span class="key pri"><i>✓</i>Записати</span>
     </div>
   </div>
-  <p class="note"><b>The partial case offers NOTHING, and the domain is why.</b> <code>RecordOfflinePayment</code> keys the settlement by the order's subject reference, and <code>provider_order_ref</code> is <b>unique per tenant</b> (<code>uq_payments_tenant_order_id</code>) so a provider callback resolves exactly one row (ADR-0017). A second settlement under the same reference is refused with <code>payment.order_already_recorded</code> — so «Записати» here would be offered and then refuse, which §6b calls out as worse than never offering it. Settling a remainder needs a command that appends to a KNOWN order under a fresh reference; it does not exist yet and is filed, not faked. The first draft of this mockup showed the key here — the domain corrected it.</p>
+  <p class="note"><b>#6405 — the sheet-side follow-up DEC-150 (#6396) named.</b> <code>RecordOfflinePaymentHandler</code> now takes the first settlement under the bare subject reference and every settlement past it under its own <code>:desk:&lt;n&gt;</code> reference on the SAME order (<code>uq_payments_tenant_order_id</code> stays satisfied — each desk settlement gets its own reference, ADR-0017). «Записати» here records the AMOUNT STILL OWED (500,00 ₴), not the order's original 900,00 ₴. Refused, in words, only while an online attempt is still in flight (<code>payment.checkout_still_open</code>) or the amount exceeds what is left (<code>payment.amount_exceeds_outstanding</code>) — the same retryable shape every other refusal in this sheet already takes. The first draft of this mockup offered nothing here — the domain now takes it.</p>
 </div>
 
 </body>
