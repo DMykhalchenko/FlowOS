@@ -158,6 +158,35 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Equal(slotId, Assert.Single(merged).Id);
     }
 
+    // #6520 — a practitioner's own venue-less slot (SlotOwner.Practitioner, no booking) must fold into
+    // the student-facet «Актуальне» commitments even though it was never booked and carries no BookingId.
+    [Fact]
+    public void MergeOwnedSlots_FoldsOwnedSlotIntoStudentCommitments()
+    {
+        var studentCommitments = new[] { Item(Guid.NewGuid(), "Booked Class", Now.AddDays(1), instructor: "Olena", capacity: 10, bookingId: Guid.NewGuid()) };
+        var ownedSlot = Item(Guid.NewGuid(), "My Venue-less Class", Now.AddDays(2), instructor: null, capacity: 5, bookingId: null);
+
+        var merged = DefaultActiveFeedStore.MergeOwnedSlots(studentCommitments, [ownedSlot]);
+
+        Assert.Equal(2, merged.Count);
+        Assert.Contains(merged, i => i.Title == "My Venue-less Class");
+        Assert.Contains(merged, i => i.Title == "Booked Class");
+    }
+
+    // The same slot id showing up on both legs (should not happen — you don't book your own class — but
+    // the dedup is free insurance) collapses to one row rather than rendering twice.
+    [Fact]
+    public void MergeOwnedSlots_DedupsBySlotId()
+    {
+        var slotId = Guid.NewGuid();
+        var studentSide = Item(slotId, "Same Slot", Now.AddDays(1), instructor: "Olena", capacity: 10, bookingId: Guid.NewGuid());
+        var ownedSide = Item(slotId, "Same Slot", Now.AddDays(1), instructor: null, capacity: 10, bookingId: null);
+
+        var merged = DefaultActiveFeedStore.MergeOwnedSlots([studentSide], [ownedSide]);
+
+        Assert.Equal(slotId, Assert.Single(merged).Id);
+    }
+
     // #2937 — the calendar is an ALLOWLIST of the three time-axis event roles; every other cell is a
     // person/payment/document/relationship, not an event at an instant, and must be kept off the calendar
     // or its row masquerades as an event and opens «event not found» (the «Практики»/Practitioners leak).

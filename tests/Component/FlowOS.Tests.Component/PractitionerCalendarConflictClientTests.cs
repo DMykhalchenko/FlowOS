@@ -231,7 +231,15 @@ public sealed class PractitionerCalendarConflictClientTests
         // Mirrors the real repository's own filter (StartUtc >= from && StartUtc < to), see
         // ScheduleSlotRepository.GetByInstructorIdsAndDateRangeAsync — the exact boundary the callers
         // above rely on (passing [StartUtc, EndUtc) for a single session always includes it).
-        public Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        // #6520 — GetTeacherCommitmentsHandler now reads through the owned-or-led union (#6294); this
+        // fake seeds no practitioner-owned (venue-less) slot, so it adds the ownership leg alongside
+        // the existing led-instructor match rather than throwing.
+        public Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<ScheduleSlot>>(seeded
+                .Where(s => s.TimeRange.StartUtc >= from && s.TimeRange.StartUtc < to
+                    && ((s.Owner.Kind == SlotOwnerKind.Practitioner && s.Owner.Id == actorId.Value)
+                        || (s.InstructorId.HasValue && instructorIds.Contains(s.InstructorId.Value))))
+                .ToList());
         public Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<ScheduleSlot>>(seeded
                 .Where(s => s.InstructorId.HasValue && instructorIds.Contains(s.InstructorId.Value)

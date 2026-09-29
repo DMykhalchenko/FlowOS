@@ -60,6 +60,43 @@ public sealed class GetCommitmentFeedHandlersTests
         Assert.Empty(result);
     }
 
+    // #6520 — a practitioner with ZERO StudioInstructor links anywhere (DEC-107's venue-less target
+    // audience) still owns their own slot directly (SlotOwner.Practitioner), and that must surface here:
+    // before #6520 `instructors.Count == 0` short-circuited to an empty list regardless of ownership.
+    [Fact]
+    public async Task TeacherCommitments_OwnedVenuelessSlot_NoLinkedInstructor_StillAppears()
+    {
+        var practitioner = new PlatformActorId(Guid.NewGuid());
+        var owned = ScheduleSlot.CreateHistoricalFixture(null, "Venue-less Flow", new TimeRange(Now.AddDays(1), Now.AddDays(1).AddHours(1)),
+            10, "Hatha", null, ownedBy: SlotOwner.Practitioner(practitioner));
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(owned, CancellationToken.None);
+
+        var handler = new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository(), slots);
+        var result = await handler.HandleAsync(new GetTeacherCommitmentsQuery(practitioner, From, To), CancellationToken.None);
+
+        Assert.Equal("Venue-less Flow", Assert.Single(result).Title);
+    }
+
+    // A cancelled owned slot is not a live commitment, matching the instructor-led case above.
+    [Fact]
+    public async Task TeacherCommitments_CancelledOwnedSlot_Excluded()
+    {
+        var practitioner = new PlatformActorId(Guid.NewGuid());
+        var owned = ScheduleSlot.CreateHistoricalFixture(null, "Cancelled Venue-less", new TimeRange(Now.AddDays(1), Now.AddDays(1).AddHours(1)),
+            10, "Hatha", null, ownedBy: SlotOwner.Practitioner(practitioner));
+        owned.Cancel("practitioner.cancelled", Now);
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(owned, CancellationToken.None);
+
+        var handler = new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository(), slots);
+        var result = await handler.HandleAsync(new GetTeacherCommitmentsQuery(practitioner, From, To), CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
     [Fact]
     public async Task HostCommitments_IncludeNonCancelledPastAndFuture_ExcludeCancelled()
     {

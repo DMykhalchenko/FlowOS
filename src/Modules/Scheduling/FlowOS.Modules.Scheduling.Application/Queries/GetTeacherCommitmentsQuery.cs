@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
 // Teacher «Актуальне» commitments (#2100): the teacher's OWN led classes over a window — past attended
 // + future scheduled, non-cancelled (not just the forward booking-open ones the «Розклад» lens shows).
-// Scoped to the teacher's own linked instructor records, mirroring GetTeacherFeed.
+// Scoped to the teacher's own linked instructor records, mirroring GetTeacherFeed — PLUS (#6520) every
+// slot the teacher OWNS directly (SlotOwner.Practitioner: venue-less/hoteling, DEC-107/DEC-119), which
+// carries no instructor-roster row at all. Before #6520 a practitioner with zero StudioInstructor links
+// anywhere (the DEC-107 target audience) got `instructors.Count == 0` and an empty commitments list no
+// matter how many venue-less classes they had actually created.
 public sealed record GetTeacherCommitmentsQuery(
     PlatformActorId TeacherActorId,
     DateTimeOffset From,
@@ -30,13 +35,15 @@ public sealed class GetTeacherCommitmentsHandler
             .GetByLinkedActorIdsAsync([query.TeacherActorId], cancellationToken)
             .ConfigureAwait(false);
 
-        if (instructors.Count == 0)
-            return [];
-
         var instructorIds = instructors.Select(i => i.Id).ToList();
-        var slots = await _slots
-            .GetByInstructorIdsAndDateRangeAsync(instructorIds, query.From, query.To, cancellationToken)
-            .ConfigureAwait(false);
+        // #6520 — owned-or-led, same union GetTeacherSlotsInWindowQuery already uses for «Бронювання»/
+        // «Черга» (#6294). Unlike that query this cell wants non-cancelled only (a cancelled class is
+        // not a live commitment), matching the pre-#6520 GetByInstructorIdsAndDateRangeAsync filter.
+        var slots = (await _slots
+            .GetOwnedOrLedInWindowAsync(query.TeacherActorId, instructorIds, query.From, query.To, cancellationToken)
+            .ConfigureAwait(false))
+            .Where(s => s.Status != ScheduleSlotStatus.Cancelled)
+            .ToList();
 
         var instructorMap = instructors.ToDictionary(i => i.Id);
 
