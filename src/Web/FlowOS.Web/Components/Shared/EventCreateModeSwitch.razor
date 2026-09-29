@@ -16,7 +16,7 @@
 @using Microsoft.AspNetCore.WebUtilities
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
-@inject IClientPermissionCheck Permissions
+@inject ActiveFacetRoles FacetRoles
 
 @if (_visible)
 {
@@ -55,10 +55,10 @@
         }
 
         var user = (await AuthenticationStateTask).User;
-        // The Teacher check goes through the policy evaluator, not a hand-rolled IsInRole (ClientPermissionCheck's
-        // own rule): it is the same question /practitioner/events/new is authorized by.
+        // HoldsAsync, not IsActiveAsync: the choice exists because the PERSON holds both pages, whichever hat is
+        // on. HoldsAsync(Teacher) is the Practitioner policy — the question /practitioner/events/new is authorized by.
         _visible = TenantIntegrationAdminEndpoints.TryGetTenantId(user, out _)
-            && await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.Practitioner);
+            && await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
     }
 
     private void OnChanged(int index)
