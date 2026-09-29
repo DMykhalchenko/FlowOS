@@ -7855,3 +7855,19 @@ broken one (#4788).
   row. Both were written from the same owner ruling in the same session; a future reader finding this
   entry duplicated (once per sibling branch, before either merged) should treat the duplication as
   expected coordination cost, not drift — keep one canonical copy on merge.
+
+## DEC-153
+- Title: A teacher may see a student's tel/mailto contact only while the channel is open, only what the student consented to disclose, and every read is audited on a platform-scoped record
+- Status: Decided
+- Priority: P3
+- Owner: Danylo (owner ruling, session chat, 2026-09-29: approved the recommendation «контакт только при открытом канале, только указанный учеником, аудит каждого показа» and, after the tenant-scope finding below, «ок, продолжаем» on the platform-audit + student-consent shape)
+- Related: #6548, #6493, #6263, DEC-011, DEC-035, RES-009, `docs/ui/components/StudentDetail/spec.md`, `docs/ui/components/EventDetail/spec.md`, `docs/architecture/privacy-and-compliance.md`
+- Context: `StudentDetail` (Стрічка → «Учні») is the drill-in of a `TeacherStudentEdge`, which is platform-scoped: a student is a platform actor with no tenant (DEC-011). Nothing carries a teacher-facing contact for that person today. `EventDetail` grants contacts only per class, and its spec makes the disclosure audit (`ContactDisclosure`, Compliance) required in the same change as any widening. But `ContactDisclosure` is `ITenantOwned` with studio-only subject kinds (`ScheduleSlot`, `Payment`), so it cannot record a read whose viewer and subject have no tenant. RES-009/DEC-035 treat the teacher-student edge as a privacy keystone.
+- Decision:
+  1. **Gate.** A contact is shown to a teacher only while `TeacherStudentEdge.IsChannelOpen` is true. A revoked channel (`RevokeChannel`, #5329) removes the contact from the sheet immediately; the edge and the row stay.
+  2. **Source is the student's own consent, not the account.** Only a contact the student has explicitly chosen to disclose to their teachers is readable. An account phone or email that exists is NOT thereby disclosable. Absent consent, or absent a contact, the glyph is omitted, not disabled and not «немає».
+  3. **Audit.** Every read that actually returns a contact writes a disclosure record in the same change, never at key-render time; a refusal writes nothing (the rule `ContactDisclosure` already follows). Because neither viewer nor subject has a tenant, the record is a NEW platform-scoped aggregate (`IPlatformOwned`, guarded by `PlatformScopeInvariantTests`), keyed on viewer actor and student actor, not on the contact value. `ContactDisclosure` is left tenant-owned and unchanged: widening it to `INullableTenantOwned` was rejected because it would blend an audit of studio-client access with an audit of platform-person access.
+  4. **Reach.** `StudentDetail` renders `tel:` / `mailto:` reach glyphs from that read, per the edge-fact-row grammar in its spec.
+- Consequences: three separable pieces, filed as their own tasks rather than folded into #6548: the student-side consent surface, the platform-scoped disclosure aggregate with its migration and guard registration, and the `StudentDetail` glyphs plus the query behind them. #6548 itself is spec-first only until those exist. The «No fetch» contract of `StudentDetail` is relaxed for contacts only, and only via that gated read.
+- Impacted Docs: `docs/ui/components/StudentDetail/spec.md`, `docs/architecture/privacy-and-compliance.md` (Deferred Controls: platform-scoped disclosure).
+- Next Action: follow-up tasks below; implement in the order consent, audit, glyphs.
