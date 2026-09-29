@@ -619,8 +619,9 @@ public static class FeedGroupPolicy
 
     // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); #6295 folded
     // «Простори» into «Розклад» as its «Вільні» sub-view, and #6296 merged «Запити»/«Оренда залів» into
-    // one «Студії» tile, so neither is a tile of its own here anymore. The clusters stay interim until
-    // #6298 finalises them after the remaining Teacher Features land.
+    // one «Студії» tile, so neither is a tile of its own here anymore. #6298 finalised this set: the
+    // Teacher Features it waited on have landed. «Досягнення» (Pro-only) stays unnamed, so it is appended
+    // to the business flow, until #6274 replaces it.
     private static readonly GridOrder TeacherGridOrder = new(
         Business: [ScheduleId, BookingsId, NewStudentsId, StudioRelationsId, PaymentsId],
         Last: [ActualId, FavoritesId, ContentId, LearningPathsId]);

@@ -151,6 +151,63 @@ public sealed class FeedGroupPolicyTests
             partialRows[^1]);
     }
 
+    // #6298 — the Teacher grid measured for the two account shapes the audit (#6273) named. Resolve
+    // depends on roles alone; the tenant only decides which resolved cells BIND, and for the Teacher facet
+    // the one that needs a tenant is «Досягнення» (a Pro-tenant cell, DefaultActiveFeedStore) — so a
+    // teacher with no tenant and a non-Pro studio owner wearing the Teacher hat see the same nine tiles.
+    [Fact]
+    public void GridRowsFor_Teacher_NoTenantAndNonProStudioOwner_SameNineTilesInTwoRows()
+    {
+        string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
+        string[] bound =
+        [
+            .. FeedGroupPolicy.Resolve(roles).Select(g => g.Id).Where(id => id != FeedGroupPolicy.AchievementsId),
+        ];
+
+        var rows = FeedGroupPolicy.GridRowsFor(bound, roles);
+
+        Assert.Equal(9, bound.Length);
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(
+            [
+                FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.NewStudentsId,
+                FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId,
+            ],
+            rows[0]);
+        Assert.Equal(
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            rows[1]);
+    }
+
+    [Fact]
+    public void GridRowsFor_Teacher_ProStudioOwner_AchievementsTrailsTheBusinessFlow_NotDropped()
+    {
+        string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
+        string[] bound = [.. FeedGroupPolicy.Resolve(roles).Select(g => g.Id)];
+
+        var rows = FeedGroupPolicy.GridRowsFor(bound, roles);
+
+        Assert.Equal(10, bound.Length);
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(6, rows[0].Count);
+        Assert.Equal(FeedGroupPolicy.AchievementsId, rows[0][^1]);
+        Assert.Equal(4, rows[1].Count);
+    }
+
+    // The ring's answer for the same two shapes: Resolve arranges the DESCRIPTORS, so tenant-gated
+    // binding cannot move the outcome — 9 or 10 cells are both past GroupingThreshold (7) and sectioned.
+    [Fact]
+    public void Resolve_Teacher_RingIsSectioned_WithOrWithoutTheProCell()
+    {
+        string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
+        var groups = FeedGroupPolicy.Resolve(roles);
+
+        Assert.Equal(10, groups.Count);
+        Assert.Equal(9, groups.Count(g => g.Id != FeedGroupPolicy.AchievementsId));
+        Assert.All(new[] { 9, 10 }, count => Assert.True(count > FeedGroupPolicy.GroupingThreshold));
+        Assert.Contains(groups, g => g.SectionId is not null);
+    }
+
     [Fact]
     public void Resolve_Teacher_CentresSchedule_AndKeepsBlockContract()
     {
