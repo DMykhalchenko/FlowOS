@@ -94,32 +94,38 @@
             </div>
         }
         <header class="ev-hero">
-            <div class="ev-hero-ctx">
-                @* #4801 — the studio name links to its public page when the studio has one to show
-                   (Active tenant with a slug); otherwise plain text, same as before — no dead link
-                   (see closed #1897). *@
-                @if (_model.StudioSlug is { } studioSlug)
-                {
-                    <a class="ev-hero-studio" href="@($"/s/{studioSlug}")">@_model.StudioName</a>
-                }
-                else
-                {
-                    <span class="ev-hero-studio">@_model.StudioName</span>
-                }
-                @* #3353 — «Редагувати» moved off the hero onto the contextual nav-dock, beside «Назад»
-                   (RefreshDock): the run-context pane already tells the owner this is their class, so a
-                   second affordance beside the studio name was redundant. The owner-vs-everyone-else split
-                   stays here for the follow toggle alone — following your own studio is still nonsense
-                   (the same shape as booking your own class, #2523), so it is hidden for the host. *@
-                @if (!_canEdit && _actor is not null)
-                {
-                    @* Follow the studio → feeds «Мої студії» (#2061b2). Silent toggle. *@
-                    <button type="button" class="ev-hero-act" @onclick="ToggleStudioFollowAsync" aria-pressed="@_isFollowingStudio">
-                        <FlowIcon Name="@(_isFollowingStudio ? "check" : "add")" Size="15" />
-                        <span>@(_isFollowingStudio ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)</span>
-                    </button>
-                }
-            </div>
+            @* #6523 — a venue-less slot has no studio (TenantId is null): omitted entirely, the same
+               "absent, not empty" treatment the hall row already gets below — never a blank span or a
+               Follow toggle with nothing behind it. *@
+            @if (_model.TenantId is not null)
+            {
+                <div class="ev-hero-ctx">
+                    @* #4801 — the studio name links to its public page when the studio has one to show
+                       (Active tenant with a slug); otherwise plain text, same as before — no dead link
+                       (see closed #1897). *@
+                    @if (_model.StudioSlug is { } studioSlug)
+                    {
+                        <a class="ev-hero-studio" href="@($"/s/{studioSlug}")">@_model.StudioName</a>
+                    }
+                    else
+                    {
+                        <span class="ev-hero-studio">@_model.StudioName</span>
+                    }
+                    @* #3353 — «Редагувати» moved off the hero onto the contextual nav-dock, beside «Назад»
+                       (RefreshDock): the run-context pane already tells the owner this is their class, so a
+                       second affordance beside the studio name was redundant. The owner-vs-everyone-else split
+                       stays here for the follow toggle alone — following your own studio is still nonsense
+                       (the same shape as booking your own class, #2523), so it is hidden for the host. *@
+                    @if (!_canEdit && _actor is not null)
+                    {
+                        @* Follow the studio → feeds «Мої студії» (#2061b2). Silent toggle. *@
+                        <button type="button" class="ev-hero-act" @onclick="ToggleStudioFollowAsync" aria-pressed="@_isFollowingStudio">
+                            <FlowIcon Name="@(_isFollowingStudio ? "check" : "add")" Size="15" />
+                            <span>@(_isFollowingStudio ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)</span>
+                        </button>
+                    }
+                </div>
+            }
             @* FOCUS = the person (#1987). The teacher's name leads; the class title is the sub-line.
                A class with no named teacher falls back to the class title as the focus.
                #4801 — the name links to the teacher's public practitioner profile when one resolves
@@ -403,7 +409,10 @@
                                   OnRemove="RemoveAddedParticipant" />
                 @if (_addParticipantPickerOpen)
                 {
-                    <FlowClientPicker TenantId="@(new TenantId(_model.TenantId))"
+                    @* #6523 — this step opens only from the host-only «Додати учасника» dock key
+                       (_canEdit-gated, which requires model.TenantId == the viewer's own tenant), so
+                       TenantId is never null here; null-forgiven rather than re-guarded. *@
+                    <FlowClientPicker TenantId="@(new TenantId(_model.TenantId!.Value))"
                                       Selected="null"
                                       SelectedChanged="AddParticipantFromClient"
                                       Label="@Localizer["Detail.AddParticipant"].Value"
@@ -1015,6 +1024,12 @@
     // True when the viewer RUNS this class (host of its tenant, or its instructor) — see #2523.
     private bool _ownsThisClass;
 
+    // #6523 — true when the viewer is a venue-less slot's own SlotOwner.Practitioner. Distinct from
+    // _ownsThisClass: that one keys off InstructorActorId, which is always null for a venue-less slot
+    // (no StudioInstructor row can exist with no tenant, #2719) — this reads EventDetailViewModel's
+    // OwnerActorId instead (only ever set when TenantId is null).
+    private bool _ownsVenuelessSlot;
+
     // #4471 — does the VIEWING PRACTITIONER (the instructor teaching this class) have a personal-calendar
     // busy block overlapping it? Read only when the viewer IS that instructor (Feature #4401's DoD names
     // "the viewing practitioner", not every viewer) — a student or host never triggers this query.
@@ -1258,9 +1273,11 @@
 
     private async Task ToggleStudioFollowAsync()
     {
-        if (_model is null || _actor is null) return;
+        // #6523 — a venue-less slot has no studio to follow; the hero never renders this toggle for one
+        // (TenantId is null), so this guard mirrors that rather than introducing a second rule.
+        if (_model?.TenantId is not { } tenantId || _actor is null) return;
         _isFollowingStudio = !_isFollowingStudio;
-        await Follow.SetFollowingStudioAsync(_actor.Value, new TenantId(_model.TenantId), _isFollowingStudio, CancellationToken.None);
+        await Follow.SetFollowingStudioAsync(_actor.Value, new TenantId(tenantId), _isFollowingStudio, CancellationToken.None);
     }
 
     private async Task LoadAsync()
@@ -1273,7 +1290,13 @@
         try
         {
             var model = await Client.GetAsync(SlotId, CancellationToken.None);
-            var bookingId = model is not null && _actor is not null
+            // #6523 — GetMyBookingIdAsync/GetTrialEligibilityAsync both call RequireTenantId internally
+            // (booking/membership machinery genuinely not wired for venue-less yet, #4952's own scope
+            // note) — unconditionally awaiting either here used to throw on EVERY venue-less load, caught
+            // by this method's own broad catch below and landing back on the generic ViewState.Error this
+            // issue exists to fix. Neither applies to a venue-less slot's own viewer today: no booking
+            // flow reaches this slot yet (Part 3 of #6523 books through a separate, tenant-free door).
+            var bookingId = model?.TenantId is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
             // #3402 — whether this booking still needs an online payment. Only asked when a booking
@@ -1281,7 +1304,7 @@
             var paymentState = bookingId is { } bid
                 ? await Client.GetBookingPaymentStateAsync(SlotId, bid, CancellationToken.None)
                 : null;
-            var trial = model is not null && _actor is not null
+            var trial = model?.TenantId is not null && _actor is not null
                 ? await Client.GetTrialEligibilityAsync(SlotId, _actor.Value, CancellationToken.None)
                 : FlowOS.Web.Booking.TrialEligibility.None;
             // #3674 — whether the viewer's OWN booking (if any) is itself a trial, so the badge survives
@@ -1291,8 +1314,9 @@
                 : (IsTrial: false, IsDiscounted: false);
             var following = model?.InstructorActorId is { } tid && _actor is not null
                 && await Follow.IsFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), CancellationToken.None);
-            var followingStudio = model is not null && _actor is not null
-                && await Follow.IsFollowingStudioAsync(_actor.Value, new TenantId(model.TenantId), CancellationToken.None);
+            // #6523 — a venue-less slot has no studio to follow (TenantId is null).
+            var followingStudio = model?.TenantId is { } studioTenantId && _actor is not null
+                && await Follow.IsFollowingStudioAsync(_actor.Value, new TenantId(studioTenantId), CancellationToken.None);
             // #4471 — only the instructor teaching this class ever asks; a student or host is not "the
             // viewing practitioner" the DoD names, and must not trigger a query onto their own busy blocks.
             var calendarConflict = model is not null && model.InstructorActorId is { } teachingActor
@@ -1306,15 +1330,17 @@
             // DEC-147 (#6362) — conduct belongs to the class's teacher at the start, or, when it has no teacher
             // with a platform account, to a Host of the studio. Asked only once the class has begun: before
             // that there is nothing to conduct. The client asks again on every conduct action.
-            var mayConduct = model is not null && _actor is { } conductViewer && DateTimeOffset.UtcNow >= model.StartUtc
-                && await AttendanceClient.MayConductAsync(model.TenantId, SlotId, conductViewer.Value, CancellationToken.None);
+            // #6523 — Attendance is entirely tenant-scoped today (every IAttendanceAdminClient method takes
+            // a non-nullable Guid tenantId); a venue-less slot has no conduct roster to open yet.
+            var mayConduct = model?.TenantId is { } conductTenantId && _actor is { } conductViewer && DateTimeOffset.UtcNow >= model.StartUtc
+                && await AttendanceClient.MayConductAsync(conductTenantId, SlotId, conductViewer.Value, CancellationToken.None);
             // #6494 — Sealed only, never Closing: the closing window is roster reconciliation and stays
             // Open (GetRosterForSlotAsync's own mapping), so «Провести заняття» must keep offering entry
             // to the roster there. Batch status lookup (#6460), not GetRosterForSlotAsync — that composes
             // CRM/walk-in detail this check does not need and, for a Sealed occurrence, also drains the
             // trust-eligibility ledger as a side effect, which every page load must not trigger.
             var occurrenceSealed = mayConduct
-                && (await AttendanceClient.GetOccurrenceStatusesForSlotsAsync(model!.TenantId, [SlotId], CancellationToken.None))
+                && (await AttendanceClient.GetOccurrenceStatusesForSlotsAsync(model!.TenantId!.Value, [SlotId], CancellationToken.None))
                     .TryGetValue(SlotId, out var occurrenceStatus)
                 && occurrenceStatus == FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus.Sealed;
 
@@ -1487,6 +1513,25 @@
         // is close-only (no booking key that would act on stale/unknown slot state).
         if (_state == ViewState.Loaded && _model is not null)
         {
+            // #6523 — a venue-less slot (DEC-107/109) has no tenant, so none of the machinery below
+            // (booking, waitlist, attendance/conduct, add-participant, reschedule, payment) applies —
+            // none of it is wired for venue-less yet, and offering it would offer what nothing has
+            // built (the same "keys = the guards" law this dock states everywhere else). The dock
+            // offers only «Редагувати» to the owning practitioner; manage (edit/cancel) lives on its
+            // own page, not this component (#6523 Part 2).
+            if (_model.TenantId is null)
+            {
+                if (_ownsVenuelessSlot && _model.StartUtc > DateTimeOffset.UtcNow)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenVenuelessEditAsync), Enabled: !_busy));
+                }
+
+                _dockToken = Dock.Enter(new DockContext(
+                    OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+                    OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+                return;
+            }
+
             // #3353 — «Редагувати» moved off the hero and onto the dock, beside «Назад» (component-canon
             // §6b's contextual-key pattern — the same shape «Провести заняття» below already uses). Same
             // ownership gate as before (_canEdit) and the same time gate (#3297 — the domain refuses
@@ -1662,8 +1707,10 @@
         // viewer who actually holds a usable membership for this tenant sees it.
         try
         {
+            // #6523 — this sheet opens only from the booking dock key, never offered on a venue-less slot
+            // (RefreshDock's null-tenant branch), so TenantId is never null here.
             _hasMembership = _model is not null && _actor is not null
-                && await Client.HasUsableMembershipAsync(_model.TenantId, _actor.Value, CancellationToken.None);
+                && await Client.HasUsableMembershipAsync(_model.TenantId!.Value, _actor.Value, CancellationToken.None);
             // #5569 — resolved beside the membership, and for the same reason: PayTimings must know what this
             // studio can honour BEFORE the step renders its options. Not asked when a membership already covers
             // the class (nothing else is offered then) or when the class is free — neither can reach a checkout.
@@ -1702,6 +1749,17 @@
         return Task.CompletedTask;
     }
 
+    // #6523 — the venue-less counterpart of OpenEditAsync above: a venue-less slot's manage surface is
+    // its own sibling page (Part 2 of #6523), not /admin/schedule/{id}/edit — that route is tenant-scoped
+    // top to bottom (CreateSlotPage's own _tenantId Forbidden gate) and has no branch for a tenant-less
+    // SlotOwner.Practitioner.
+    private Task OpenVenuelessEditAsync()
+    {
+        if (_busy) return Task.CompletedTask;
+        Nav.NavigateTo($"/practitioner/events/{SlotId}/edit");
+        return Task.CompletedTask;
+    }
+
     // #6125 — opens the pre-class add-participant step. Same gates as OpenEditAsync's own dock key
     // (_canEdit + not-yet-begun), re-checked here rather than trusted from RefreshDock's key visibility,
     // matching every other entrypoint in this file.
@@ -1734,7 +1792,8 @@
         RefreshDock(); StateHasChanged();
         try
         {
-            var booking = await BookingAdmin.CreateBookingAsync(new TenantId(_model.TenantId), client.Id, SlotId, _model.Capacity, CancellationToken.None);
+            // #6523 — host-only step (_canEdit-gated), never reachable on a venue-less slot.
+            var booking = await BookingAdmin.CreateBookingAsync(new TenantId(_model.TenantId!.Value), client.Id, SlotId, _model.Capacity, CancellationToken.None);
             _addedParticipantBookingIds[id] = booking.Id;
             _addedParticipants.Add(new FlowParticipant(id, $"{client.FirstName} {client.LastName}".Trim(), client.Email ?? client.Phone ?? string.Empty));
             // #6184 — the «Вільно X з N» counter reads _model.Remaining/Booked, which LoadAsync alone
@@ -1764,7 +1823,8 @@
         RefreshDock(); StateHasChanged();
         try
         {
-            await BookingAdmin.CancelBookingWithReasonAsync(new TenantId(_model.TenantId), bookingId, "host_added_in_error", CancellationToken.None);
+            // #6523 — host-only step (_canEdit-gated), never reachable on a venue-less slot.
+            await BookingAdmin.CancelBookingWithReasonAsync(new TenantId(_model.TenantId!.Value), bookingId, "host_added_in_error", CancellationToken.None);
             _addedParticipants.Remove(participant);
             _addedParticipantBookingIds.Remove(participant.Id);
             await LoadAsync();
@@ -1793,7 +1853,9 @@
         StateHasChanged();
 
         var now = DateTimeOffset.UtcNow;
-        _rescheduleCandidates = await Reschedule.GetCandidateSlotsAsync(_model.TenantId, SlotId, now, now.AddDays(30), CancellationToken.None);
+        // #6523 — reachable only with an own confirmed booking (_myBookingId), never true on a
+        // venue-less slot (no booking flow wired there yet).
+        _rescheduleCandidates = await Reschedule.GetCandidateSlotsAsync(_model.TenantId!.Value, SlotId, now, now.AddDays(30), CancellationToken.None);
         _rescheduleLoading = false;
         StateHasChanged();
     }
@@ -1870,7 +1932,7 @@
         StateHasChanged();
 
         var now = DateTimeOffset.UtcNow;
-        _rescheduleCandidates = await Reschedule.GetCandidateSlotsAsync(_model.TenantId, SlotId, now, now.AddDays(30), CancellationToken.None);
+        _rescheduleCandidates = await Reschedule.GetCandidateSlotsAsync(_model.TenantId!.Value, SlotId, now, now.AddDays(30), CancellationToken.None);
         // Capacity must cover every selected participant, not just one — a target with 1 free seat is not
         // a valid destination for 3 people (the orchestration's own per-participant NewSlotFull already
         // covers the RACE where a target fills mid-transfer; this is the simpler up-front case: it never
@@ -2140,8 +2202,9 @@
         {
             try
             {
-                var visitor = await CrmAdmin.CreateAnonymousVisitorAsync(new TenantId(_model.TenantId), label, CancellationToken.None);
-                var booking = await BookingAdmin.CreateBookingAsync(new TenantId(_model.TenantId), visitor.Id, SlotId, _model.Capacity, CancellationToken.None);
+                // #6523 — host-only pre-class step (_canEdit-gated), never reachable on a venue-less slot.
+                var visitor = await CrmAdmin.CreateAnonymousVisitorAsync(new TenantId(_model.TenantId!.Value), label, CancellationToken.None);
+                var booking = await BookingAdmin.CreateBookingAsync(new TenantId(_model.TenantId!.Value), visitor.Id, SlotId, _model.Capacity, CancellationToken.None);
                 _phoneAddPhase = PhoneAddPhase.Added;
                 _phoneAddAddedName = visitor.FirstName;
                 await LoadAsync();
@@ -2155,7 +2218,7 @@
         }
         else if (_roster?.OccurrenceId is { } occurrenceId)
         {
-            var result = await AttendanceClient.AddAnonymousVisitorWalkInAsync(_model.TenantId, occurrenceId, label, _actor.Value.Value, CancellationToken.None);
+            var result = await AttendanceClient.AddAnonymousVisitorWalkInAsync(_model.TenantId!.Value, occurrenceId, label, _actor.Value.Value, CancellationToken.None);
             if (result.IsSuccess)
             {
                 _phoneAddPhase = PhoneAddPhase.Added;
@@ -2391,7 +2454,7 @@
         if (_model is null || _conductBusy || _actor is null || row.ActorId is not { } actorId || _roster?.OccurrenceId is not { } occurrenceId) return;
         _conductBusy = true;
         StateHasChanged();
-        await AttendanceClient.RetractPresenceAsync(_model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
+        await AttendanceClient.RetractPresenceAsync(_model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         await LoadRosterAsync();
     }
@@ -2556,7 +2619,7 @@
 
         if (_roster is null || _roster.State == FlowOS.Web.Attendance.RosterStateKind.NotOpen)
         {
-            await AttendanceClient.OpenOccurrenceForSlotAsync(_model.TenantId, SlotId, _actor.Value.Value, CancellationToken.None);
+            await AttendanceClient.OpenOccurrenceForSlotAsync(_model.TenantId!.Value, SlotId, _actor.Value.Value, CancellationToken.None);
             await LoadRosterAsync();
         }
 
@@ -2587,7 +2650,7 @@
         if (_model is null) return;
         _conductLoading = true;
         StateHasChanged();
-        _roster = await AttendanceClient.GetRosterForSlotAsync(_model.TenantId, SlotId, CancellationToken.None);
+        _roster = await AttendanceClient.GetRosterForSlotAsync(_model.TenantId!.Value, SlotId, CancellationToken.None);
         // #6362 PR 4b — what each walk-in who was asked to pay still owes, for «Очікує оплату» / «Оплата».
         var walkInParts = _roster?.Rows
             .Where(r => r.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn && r.PartId != Guid.Empty)
@@ -2611,8 +2674,8 @@
         _notice = null;
         StateHasChanged();
         var result = row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher
-            ? await AttendanceClient.RecordTeacherPresentAsync(_model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None)
-            : await AttendanceClient.RecordStudentPresentAsync(_model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
+            ? await AttendanceClient.RecordTeacherPresentAsync(_model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None)
+            : await AttendanceClient.RecordStudentPresentAsync(_model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess)
             _notice = Localizer["Detail.MarkPresentFailed"];
@@ -2625,7 +2688,7 @@
         _conductBusy = true;
         StateHasChanged();
         if (_actor is null) return;
-        var result = await AttendanceClient.RecordPartNotFulfilledAsync(_model.TenantId, occurrenceId, row.Role, row.ActorId, _model.StartUtc, _actor.Value.Value, CancellationToken.None);
+        var result = await AttendanceClient.RecordPartNotFulfilledAsync(_model.TenantId!.Value, occurrenceId, row.Role, row.ActorId, _model.StartUtc, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess && result.ErrorCode == "attendance.window_not_expired")
             _notice = Localizer["Detail.MarkAbsentTooEarly"];
@@ -2639,7 +2702,7 @@
         if (_model is null || _actor is null || _conductBusy) return;
         _conductBusy = true;
         StateHasChanged();
-        var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId, SlotId, _actor.Value.Value, CancellationToken.None);
+        var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId!.Value, SlotId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (result.Kind == FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts)
             _notice = Localizer["Detail.PendingParticipants"];
@@ -2708,7 +2771,7 @@
         if (generation != _walkInSearchGeneration) return;
 
         var candidates = await AttendanceClient.SearchWalkInCandidatesAsync(
-            _model.TenantId, term, RosterActorIds(), CancellationToken.None);
+            _model.TenantId!.Value, term, RosterActorIds(), CancellationToken.None);
 
         if (generation != _walkInSearchGeneration) return;
 
@@ -2745,7 +2808,7 @@
         _notice = null;
         StateHasChanged();
         var result = await AttendanceClient.AddWalkInAsync(
-            _model.TenantId, occurrenceId, candidate.ActorId, _actor.Value.Value, CancellationToken.None);
+            _model.TenantId!.Value, occurrenceId, candidate.ActorId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess)
             _notice = Localizer["Detail.RosterWalkInAddFailed"];
@@ -2761,7 +2824,7 @@
         _notice = null;
         StateHasChanged();
         var result = await AttendanceClient.RemoveWalkInAsync(
-            _model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
+            _model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         // The key is offered only on a walk-in row of an open act, so a refusal here means the list is
         // stale (someone else sealed or removed it) — say so rather than leaving the row apparently intact.
@@ -2896,6 +2959,12 @@
         // belongs to, or being the person teaching it.
         _ownsThisClass = model is not null
             && (_canEdit || (_actor is { } me && model.InstructorActorId == me.Value));
+
+        // #6523 — the venue-less counterpart of _ownsThisClass above: a venue-less slot's InstructorActorId
+        // is always null (no StudioInstructor row can exist with no tenant), so ownership there reads
+        // OwnerActorId (EventDetailViewModel, sourced from SlotOwner.Practitioner) instead.
+        _ownsVenuelessSlot = model is { TenantId: null }
+            && _actor is { } venuelessViewer && model.OwnerActorId == venuelessViewer.Value;
     }
 
 

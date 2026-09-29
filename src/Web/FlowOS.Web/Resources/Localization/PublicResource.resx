@@ -4594,4 +4594,37 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.WalkInPay.Error.OrderPending" xml:space="preserve">
     <value>The booking is saved, but the bill for this class is not ready yet — the payment cannot be taken right now.</value>
   </data>
+  <data name="VenuelessBooking.PageTitle" xml:space="preserve">
+    <value>Book this event</value>
+  </data>
+  <data name="VenuelessBooking.NotFound" xml:space="preserve">
+    <value>Event not found.</value>
+  </data>
+  <data name="VenuelessBooking.AlreadyStarted" xml:space="preserve">
+    <value>This event has already started.</value>
+  </data>
+  <data name="VenuelessBooking.SignInRequired" xml:space="preserve">
+    <value>Sign in to your FlowOS account to book this event.</value>
+  </data>
+  <data name="VenuelessBooking.SignInAction" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="VenuelessBooking.Confirm" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="VenuelessBooking.Booking" xml:space="preserve">
+    <value>Booking…</value>
+  </data>
+  <data name="VenuelessBooking.Success" xml:space="preserve">
+    <value>You're booked</value>
+  </data>
+  <data name="VenuelessBooking.Free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="VenuelessBooking.Full" xml:space="preserve">
+    <value>No spots left</value>
+  </data>
+  <data name="VenuelessBooking.Remaining" xml:space="preserve">
+    <value>{0} spots left</value>
+  </data>
 </root>

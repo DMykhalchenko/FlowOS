@@ -1,0 +1,181 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/events/{SlotId:guid}/book"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IEventDetailClient EventDetail
+@inject IVenuelessBookingClient BookingClient
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<VenuelessBookingPage> Logger
+
+<PageTitle>@(_model?.Title ?? Localizer["VenuelessBooking.PageTitle"].Value) — FlowOS</PageTitle>
+
+@* #6523 Part 3 — the missing UI caller of POST /venueless-events/{slotId}/book (#5159/#5126/DEC-119),
+   which has worked end-to-end since it shipped with nothing in src/Web ever reaching it. Slug-less by
+   design, mirroring the endpoint's own route: a venue-less slot has no tenant to scope a /s/{Slug}/...
+   route on. No pay step — see spec's "Deliberately not decided: money". *@
+<div class="vlb-wrap">
+    <div class="vlb-card">
+        @if (_state == BookState.Loading)
+        {
+            <div class="vlb-skel" aria-busy="true"></div>
+        }
+        else if (_state == BookState.NotFound)
+        {
+            <p class="vlb-panel">@Localizer["VenuelessBooking.NotFound"]</p>
+        }
+        else if (_state == BookState.AlreadyStarted)
+        {
+            <p class="vlb-panel">@Localizer["VenuelessBooking.AlreadyStarted"]</p>
+        }
+        else if (_state == BookState.Success)
+        {
+            <div class="vlb-success">
+                <div class="vlb-check"><FlowIcon Name="check" Size="22" /></div>
+                <h1 class="vlb-title">@Localizer["VenuelessBooking.Success"]</h1>
+                <p class="vlb-sub">@_model!.Title · @StudioTime.ToDisplay(_model.StartUtc).ToString("d MMMM · HH:mm")</p>
+            </div>
+        }
+        else if (_model is not null)
+        {
+            <h1 class="vlb-title">@_model.Title</h1>
+            @if (!string.IsNullOrWhiteSpace(_model.InstructorDisplayName))
+            {
+                <p class="vlb-teacher">@_model.InstructorDisplayName</p>
+            }
+
+            <div class="vlb-row"><FlowIcon Name="schedule" Size="15" /> @StudioTime.ToDisplay(_model.StartUtc).ToString("d MMMM · HH:mm")–@StudioTime.ToDisplay(_model.EndUtc).ToString("HH:mm")</div>
+            @if (!string.IsNullOrWhiteSpace(_model.HallName))
+            {
+                <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.HallName</div>
+            }
+            @if (_model.PriceKopecks is { } priceKopecks)
+            {
+                <div class="vlb-row"><FlowIcon Name="payment" Size="15" /> @(priceKopecks == 0 ? Localizer["VenuelessBooking.Free"].Value : PublicPriceDisplay.Format(priceKopecks))</div>
+            }
+
+            <div class="vlb-cap-track"><div class="vlb-cap-fill"></div></div>
+            <p class="vlb-cap-label">@(_model.IsFull ? Localizer["VenuelessBooking.Full"].Value : Localizer["VenuelessBooking.Remaining", _model.Remaining].Value)</p>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="@MessageClass" role="status">@_message</p>
+            }
+
+            @if (_state == BookState.SignInRequired)
+            {
+                <p class="vlb-panel">@Localizer["VenuelessBooking.SignInRequired"]</p>
+                <a class="vlb-signin" href="@SignInUrl">@Localizer["VenuelessBooking.SignInAction"] →</a>
+            }
+            else if (!_model.IsFull)
+            {
+                <button type="button" class="vlb-btn" disabled="@_isBooking" @onclick="ConfirmAsync">
+                    @(_isBooking ? Localizer["VenuelessBooking.Booking"].Value : Localizer["VenuelessBooking.Confirm"].Value)
+                </button>
+            }
+            else
+            {
+                <p class="vlb-panel">@Localizer["VenuelessBooking.Full"]</p>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public Guid SlotId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Inject]
+    private FlowOS.Web.Scheduling.StudioTime StudioTime { get; set; } = null!;
+
+    private enum BookState { Loading, Ready, NotFound, AlreadyStarted, SignInRequired, Success }
+
+    private BookState _state = BookState.Loading;
+    private EventDetailViewModel? _model;
+    private bool _isBooking;
+    private bool _isSuccess;
+    private string? _message;
+
+    private string MessageClass => _isSuccess ? "flow-msg-success" : "flow-msg-error";
+    private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/events/{SlotId}/book")}";
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _state = BookState.Loading;
+        var model = await EventDetail.GetAsync(SlotId, CancellationToken.None);
+
+        // This door is for a venue-less slot only — matches VenuelessBookingEndpoints.cs's own
+        // booking.not_a_venueless_slot refusal. A tenant-scoped link landing here is a wrong link, not
+        // a different case to render.
+        if (model is null || model.TenantId is not null)
+        {
+            _state = BookState.NotFound;
+            return;
+        }
+
+        _model = model;
+
+        if (model.EndUtc <= DateTimeOffset.UtcNow)
+        {
+            _state = BookState.AlreadyStarted;
+            return;
+        }
+
+        var actorId = await GetActorIdAsync();
+        _state = actorId is null ? BookState.SignInRequired : BookState.Ready;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_isBooking) return;
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            _state = BookState.SignInRequired;
+            return;
+        }
+
+        _isBooking = true;
+        _message = null;
+        try
+        {
+            await BookingClient.BookAsync(SlotId, actorId.Value, CancellationToken.None);
+            _state = BookState.Success;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unexpected error booking venue-less slot {SlotId}", SlotId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isBooking = false;
+        }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

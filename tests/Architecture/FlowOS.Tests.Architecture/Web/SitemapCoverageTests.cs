@@ -119,6 +119,11 @@ public sealed class SitemapCoverageTests
         // `/s/*/book/` independently of this table.
         ["/s/{Slug}/book/{SlotId:guid}"] = "conversion point, not a landing page — robots.txt already disallows /s/*/book/",
         ["/s/{Slug}/buy/{PlanId:guid}"] = "conversion point, not a landing page — its content (plan name, terms, price) is already advertised inside /s/{slug}'s Абонементи region; robots.txt disallows /s/*/buy/ (page-canon §6)",
+
+        // #6523 Part 3 — the venue-less counterpart of /s/{Slug}/book/{SlotId} above, same reasoning: a
+        // conversion point reached only via a link the event's own owning practitioner shares directly,
+        // never a landing page a search result should send anyone to. robots.txt disallows /events/*/book/.
+        ["/events/{SlotId:guid}/book"] = "conversion point, not a landing page — robots.txt disallows /events/*/book/",
     };
 
     [Fact]

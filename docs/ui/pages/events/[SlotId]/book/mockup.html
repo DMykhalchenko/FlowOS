@@ -1,0 +1,82 @@
+<!-- Mockup for docs/ui/pages/events/[SlotId]/book/spec.md — /events/{id}/book
+     Layout: LandingLayout (public, matches BookingPage.razor's own choice).
+     A single centred card — no FlowMasterDetail, no dock (standalone public page, not a feed drill-in). -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /events/{id}/book</title>
+<link rel="stylesheet" href="../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle, .state-toggle { position:fixed; top:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; flex-wrap:wrap; max-width:60%; }
+.theme-toggle { right:12px; } .state-toggle { right:220px; }
+.theme-toggle button, .state-toggle button { border:none; background:transparent; color:var(--sumi-2); font:11px var(--sans); padding:6px 10px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"], .state-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+.card { max-width:420px; width:100%; background:var(--paper-1); border-radius:20px; padding:32px 28px; box-shadow:0 4px 24px rgba(0,0,0,.08); }
+h1.ev-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 4px; }
+.ev-teacher { font-size:13px; color:var(--sumi-3); margin:0 0 20px; }
+.ev-row { display:flex; align-items:center; gap:10px; font-size:14px; color:var(--sumi-2); margin-bottom:10px; }
+.ev-row .dot { width:6px; height:6px; border-radius:50%; background:var(--sumi-3); }
+.ev-cap-track { height:4px; background:var(--line-1); border-radius:2px; margin:16px 0 24px; overflow:hidden; }
+.ev-cap-fill { height:100%; width:40%; background:var(--take); }
+/* Lit primary key — content-sized + centered, tone + line, no solid fill (component-canon §4):
+   full-width single-action buttons are forbidden (FullWidthButtonGuardTests). Same shape
+   BookingPage.razor.css's own .bk-confirm-btn already establishes. */
+.ev-btn { display:block; margin:0 auto; min-width:200px; padding:13px 32px; border-radius:100px; border:1.5px solid var(--take); background:transparent; color:var(--take-ink); font:15px var(--sans); font-weight:700; cursor:pointer; }
+.ev-btn:disabled { opacity:.5; cursor:default; }
+.ev-panel { text-align:center; padding:20px 0; color:var(--sumi-3); font-size:14px; }
+.ev-success { text-align:center; }
+.ev-success .check { width:48px; height:48px; border-radius:50%; background:var(--take-lo); color:var(--take); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:22px; }
+.ev-signin { display:inline-block; margin-top:12px; color:var(--take); text-decoration:none; font-weight:600; }
+[data-view] { display:none; } [data-view].is-active { display:block; }
+</style>
+</head>
+<body>
+<div class="state-toggle">
+  <button data-state="ready" aria-pressed="true" onclick="setView('ready')">Ready</button>
+  <button data-state="signin" onclick="setView('signin')">Sign-in required</button>
+  <button data-state="success" onclick="setView('success')">Success</button>
+  <button data-state="started" onclick="setView('started')">Already started</button>
+  <button data-state="notfound" onclick="setView('notfound')">Not found</button>
+</div>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" onclick="setTheme('dark')">Dark</button>
+</div>
+
+<div class="wrap">
+  <div class="card" data-view="ready">
+    <h1 class="ev-title">Ранкова практика в парку</h1>
+    <p class="ev-teacher">Оксана Мельник</p>
+    <div class="ev-row"><span class="dot"></span> Сб, 4 жовтня · 08:00–09:00</div>
+    <div class="ev-row"><span class="dot"></span> Парк Шевченка, головний вхід</div>
+    <div class="ev-row"><span class="dot"></span> Безкоштовно</div>
+    <div class="ev-cap-track"><div class="ev-cap-fill"></div></div>
+    <button class="ev-btn">Записатися</button>
+  </div>
+
+  <div class="card ev-panel" data-view="signin">
+    Щоб записатися, увійдіть у свій акаунт FlowOS.
+    <a class="ev-signin" href="#">Увійти →</a>
+  </div>
+
+  <div class="card ev-success" data-view="success">
+    <div class="check">✓</div>
+    <h1 class="ev-title">Ви записані</h1>
+    <p class="ev-teacher">Ранкова практика в парку · Сб, 4 жовтня · 08:00</p>
+  </div>
+
+  <div class="card ev-panel" data-view="started">Подія вже почалася.</div>
+  <div class="card ev-panel" data-view="notfound">Подію не знайдено.</div>
+</div>
+
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function setView(v){document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('is-active',el.dataset.view===v));document.querySelectorAll('.state-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===v));}
+setView('ready');
+</script>
+</body>
+</html>

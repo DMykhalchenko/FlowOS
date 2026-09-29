@@ -1,0 +1,97 @@
+# Book a venue-less event (`/events/{SlotId}/book`) — page spec
+
+Trace ID: TRC-004, TRC-005
+
+| field | value |
+|---|---|
+| **Route** | `/events/{SlotId:guid}/book` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor` |
+| **Layout** | `LandingLayout` (matches `BookingPage.razor`'s own choice — public, not the authenticated shell) |
+| **Auth** | `[AllowAnonymous]` at the page, matching `BookingPage.razor`'s own reason: an unauthenticated visitor must still see the event summary and be offered a sign-in link with `returnUrl` back to this page, rather than the router redirecting them away before the page ever renders. The BOOKING action itself needs any signed-in FlowOS identity (matching `VenuelessBookingEndpoints.cs`'s own `.RequireAuthorization()` with no policy, including the lightweight phone-only accounts DEC-119/DEC-120 already allow through this door) — enforced by the page's own `SignInRequired` state, checked in code, not by the route attribute |
+| **Archetype** | a strict subset of the Public class-booking page (`docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md`) |
+| **Mockup** | `./mockup.html` |
+| **Status** | new (#6523 Part 3) |
+
+## Purpose
+
+`POST /venueless-events/{slotId}/book` (#5159/#5126/DEC-119) has worked end-to-end since it shipped,
+but nothing in `src/Web` ever called it — no page, button, or link anywhere reaches it, and nothing
+shows the event's owning practitioner a link to hand to a client either (Part 2's own manage page and
+the create page's success step close that second half). This page is the missing entry point: a
+client who has been handed the link books the event, or discovers they need to sign in first.
+
+## Why a new, slug-less page — not `/s/{Slug}/book/{SlotId}`
+
+`BookingPage.razor` is keyed on `{Slug}` throughout: the slot lookup, the studio's suspension check
+(`ITenantStatusQuery.GetStatusAsync(Slot.TenantId)` — a non-nullable `TenantId`), the studio address
+lookup, the payment-rail resolution, and the anonymous-guest CRM `Client` resolution all assume a
+tenant that a venue-less slot does not have. `VenuelessBookingEndpoints.cs`'s own route
+(`/venueless-events/{slotId}/book`, no slug) already states the same reasoning for the API side; this
+page's route mirrors it for the same reason — there is no slug segment to key on.
+
+## Component inventory
+
+A single centred card (no `FlowMasterDetail`, no dock — this is a standalone public page, not a
+detail drilled into from a feed): event summary (title, teacher name if any, time, price if set,
+capacity/remaining — the same fields `EventDetail`'s own body already renders, reusing
+`IEventDetailClient.GetAsync`'s now venue-less-safe read, #6523 Part 1) + one primary confirm button.
+No pay-timing step (see *Deliberately not decided* below).
+
+## Behaviour
+
+- On param-set: calls `IEventDetailClient.GetAsync(SlotId)`. `null` → `NotFound`. A model with
+  `TenantId is not null` → `NotFound` as well (this door is for a venue-less slot only, matching
+  `VenuelessBookingEndpoints.cs`'s own `booking.not_a_venueless_slot` refusal — a tenant-scoped link
+  landing here is a wrong link, not a different case to render).
+- `model.EndUtc <= now` → `AlreadyStarted` (mirrors `BookingPage.razor`'s own state name and the
+  standing "has this begun" rule, `EventDetail/spec.md` §*Two states, and the boundary is not the
+  gate's*).
+- Not authenticated → `SignInRequired`: a link to sign-in carrying `returnUrl` back to this page (same
+  shape `BookingPage.razor`'s own `SignInRequired` state uses), so confirming after sign-in lands the
+  visitor back here rather than on a generic post-login destination.
+- Confirm calls `IVenuelessBookingClient.BookAsync(SlotId, actorId)`. Success → `Success` (a plain
+  confirmation, «Ви записані»/«ось деталі» — no receipt, no checkout, matching the endpoint's own
+  response shape, which carries no payment reference at all). A domain refusal
+  (`booking.duplicate_active_booking`, `schedule.slot_not_bookable`, an instructor-cannot-book-own-class
+  refusal, or any other `InvalidOperationException`) renders inline via `DomainErrorLocalizer`, the
+  same pattern every other booking surface in this module uses — never a crashed circuit (the same
+  `try`/`catch` discipline `EventDetail.razor`'s own pay-step refusal law states: *the outcome is
+  surfaced, never silently, and never left to propagate*).
+
+## Deliberately not decided: money
+
+`BookingPaymentFlow.cs`'s own comment already states this door is outside the five-door
+payment-timing-policy register: *"the timing policy is the VENUE's and a venue-less slot has none...
+whether a priced venue-less class should charge its owner's rail anyway is a product question this
+register does not answer."* This page does not answer it either. A priced venue-less slot booked
+through this page collects no money — presence constitutes the booking act, the same standing rule
+`EventDetail/spec.md`'s *Booking ≠ payment* states, but with no "оплатити зараз/пізніше" step behind
+it, because no payment-timing policy exists for a venue-less slot to ask. **This is flagged as an open
+question for the PR, not a silent design decision** — closing it needs a product ruling on whether/how
+a venue-less event's owner collects money at all, which is out of #6523's own scope (an entry point to
+the existing endpoint, not new booking or payment logic, per the issue's own text).
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| loading | skeleton matching the final card's layout (hero-less — a venue-less slot's own `HeroImageUrl` still renders when set, `EventDetail`'s own "omitted when none" rule for the rest) |
+| not-found | «Подію не знайдено» — covers missing, cancelled-cannot-tell-apart-from-missing (matches `VenuelessBookingEndpoints`'s own `schedule.slot_not_found`), and a tenant-scoped slot's link landing here |
+| already-started | «Подія вже почалася» — no confirm affordance, matching `EventDetail`'s own time-state banner wording for a begun class |
+| sign-in required | a message + a sign-in link carrying `returnUrl` back to this page |
+| confirming | the confirm button disables and swaps label, same convention every mutation surface in this module uses |
+| success | «Ви записані» + the event's own summary restated (no separate receipt view — there is nothing to receipt, no payment happened) |
+| refusal | `DomainErrorLocalizer`-localized message inline, confirm button re-enabled |
+
+## Traceability
+
+- Endpoint: `POST /venueless-events/{slotId}/book` is NOT called from this page — `VenuelessBookingEndpoints.cs`
+  is the door for a caller with no Blazor circuit (a raw HTTP client, a future bot integration). This
+  page, already inside a DI scope with an authenticated `ClaimsPrincipal`, resolves the same handlers
+  directly (`CreateVenuelessBookingHandler`, `IsActorSlotInstructorHandler`, `IScheduleSlotRepository`)
+  via the new `IVenuelessBookingClient` (`src/Web/FlowOS.Web/Booking/VenuelessBookingClient.cs`),
+  replicating the endpoint's own guard order rather than sharing code with it — the same "every other
+  `I*Client` resolves its handlers directly, never re-enters over HTTP" convention
+  `EventDetailClient`/`ScheduleAdminClient` already follow.
+- Read: `IEventDetailClient.GetAsync` — already venue-less-safe (#6523 Part 1), reused rather than a
+  new query.

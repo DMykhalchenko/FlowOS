@@ -765,6 +765,38 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal("Cancelled", dto.Status);
     }
 
+    // #6523 — the manage page's own «Скасувати подію», by the owning practitioner.
+    [Fact]
+    public async Task CancelSlot_VenuelessSlot_OwningActor_TransitionsToCancelled()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddHours(1), Now.AddHours(2)), 5, "Hatha", null, ownedBy: SlotOwner.Practitioner(actorId));
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var handler = new CancelSlotHandler(repo);
+        var dto = await handler.HandleAsync(
+            new CancelSlotCommand(TenantId: null, slot.Id, "weather", RequestingActorId: actorId), CancellationToken.None);
+
+        Assert.Equal("Cancelled", dto.Status);
+    }
+
+    [Fact]
+    public async Task CancelSlot_VenuelessSlot_WrongActor_Throws_AndDoesNotCancel()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddHours(1), Now.AddHours(2)), 5, "Hatha", null, ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new CancelSlotHandler(repo);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new CancelSlotCommand(TenantId: null, slot.Id, "weather", RequestingActorId: new PlatformActorId(Guid.NewGuid())), CancellationToken.None));
+
+        Assert.Equal("schedule.slot_not_found", ex.Message);
+        var stored = await repo.FindByIdAsync(slot.Id, CancellationToken.None);
+        Assert.NotEqual("Cancelled", stored!.Status.ToString());
+    }
+
     // ── UpdateScheduleSlotHandler (#2173) ────────────────────────────────
 
     [Fact]
@@ -799,6 +831,72 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal("New blurb", stored.Description);
         Assert.Equal(newStart, stored.TimeRange.StartUtc);
         Assert.Equal(newEnd, stored.TimeRange.EndUtc);
+    }
+
+    // #6523 — the manage page's own save, by the owning practitioner: no hall/instructor/availability
+    // machinery reached at all (none of it applies with no tenant), matching UpdateVenuelessSlotAsync's
+    // own field set (title/discipline/time/capacity/price/description only).
+    [Fact]
+    public async Task UpdateSlot_VenuelessSlot_OwningActor_AppliesChanges()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", null, priceKopecks: 10000, ownedBy: SlotOwner.Practitioner(actorId));
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
+
+        var newStart = Now.AddDays(2);
+        var newEnd = newStart.AddHours(2);
+        var dto = await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(TenantId: null, slot.Id, "Evening Flow", newStart, newEnd, 12, Discipline: "Ashtanga", PriceKopecks: 20000, Description: "New blurb", RequestingActorId: actorId),
+            CancellationToken.None);
+
+        Assert.Equal("Evening Flow", dto.Title);
+        Assert.Equal(12, dto.Capacity);
+
+        var stored = await repo.FindByIdAsync(slot.Id, CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Equal("Evening Flow", stored.Title);
+        Assert.Equal("Ashtanga", stored.Discipline);
+        Assert.Equal(20000, stored.PriceKopecks);
+        Assert.Null(stored.HallId);
+        Assert.Null(stored.TenantId);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_VenuelessSlot_WrongActor_Throws_AndDoesNotChange()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", null, ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(TenantId: null, slot.Id, "Hijacked", Now.AddDays(2), Now.AddDays(2).AddHours(1), 12, Discipline: "Yin", RequestingActorId: new PlatformActorId(Guid.NewGuid())),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.slot_not_found", ex.Message);
+        var stored = await repo.FindByIdAsync(slot.Id, CancellationToken.None);
+        Assert.Equal(DefaultTitle, stored!.Title);
+    }
+
+    // The narrowed domain guard (#6523) still refuses naming a hall with no tenant to own it.
+    [Fact]
+    public async Task UpdateSlot_VenuelessSlot_WithHall_ThrowsHallRequiresTenant()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", null, ownedBy: SlotOwner.Practitioner(actorId));
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(TenantId: null, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, HallId: HallId.New(), Discipline: "Yin", RequestingActorId: actorId),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.hall_requires_tenant", ex.Message);
     }
 
     // #4480 — admin substitution (AssignInstructor) is a session assignment too; reassigning onto a
@@ -1132,6 +1230,51 @@ public sealed class ScheduleSlotHandlerTests
         var handler = new GetSlotForEditHandler(repo);
 
         var dto = await handler.HandleAsync(new GetSlotForEditQuery(TenantId.New(), slot.Id), CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
+    // #6523 — the manage page's own load: an owning practitioner reopening their venue-less slot.
+    [Fact]
+    public async Task GetSlotForEdit_VenuelessSlot_OwningActor_ReturnsEditableFields()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now, Later), 7, "Yin", null, priceKopecks: 15000, ownedBy: SlotOwner.Practitioner(actorId));
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new GetSlotForEditHandler(repo);
+
+        var dto = await handler.HandleAsync(new GetSlotForEditQuery(TenantId: null, slot.Id, RequestingActorId: actorId), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal(DefaultTitle, dto.Title);
+        Assert.Equal(15000, dto.PriceKopecks);
+    }
+
+    // Not the owner: collapses to the same null a missing slot returns (EditPlatformContentPage's own
+    // precedent) — never a distinct "forbidden" the caller could use to enumerate other people's slots.
+    [Fact]
+    public async Task GetSlotForEdit_VenuelessSlot_WrongActor_ReturnsNull()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now, Later), 5, "Hatha", null, ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new GetSlotForEditHandler(repo);
+
+        var dto = await handler.HandleAsync(new GetSlotForEditQuery(TenantId: null, slot.Id, RequestingActorId: new PlatformActorId(Guid.NewGuid())), CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task GetSlotForEdit_VenuelessSlot_NoRequestingActor_ReturnsNull()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(null, DefaultTitle, new(Now, Later), 5, "Hatha", null, ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new GetSlotForEditHandler(repo);
+
+        var dto = await handler.HandleAsync(new GetSlotForEditQuery(TenantId: null, slot.Id), CancellationToken.None);
 
         Assert.Null(dto);
     }

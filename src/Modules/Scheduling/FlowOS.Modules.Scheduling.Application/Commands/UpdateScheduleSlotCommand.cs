@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -7,8 +8,13 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Commands;
 
+// #6523 — TenantId is nullable so this same command serves a venue-less slot's own manage page too,
+// the same shape DEC-109 already gave CreateScheduleSlotCommand: one aggregate operation, not a second
+// command for the tenant-less case. On that path Hall/Instructor/EventType must be null (the venue-less
+// edit form has no hall or instructor concept to offer) and RequestingActorId carries the ownership
+// check GetSlotForEditQuery's own null-tenant branch already states the reasoning for.
 public sealed record UpdateScheduleSlotCommand(
-    TenantId TenantId,
+    TenantId? TenantId,
     ScheduleSlotId SlotId,
     string Title,
     DateTimeOffset StartUtc,
@@ -32,7 +38,11 @@ public sealed record UpdateScheduleSlotCommand(
     StudioInstructorId? InstructorId = null,
     // #3330 — Class ↔ Masterclass relabelling only; the aggregate refuses claiming or abandoning Series
     // (SetEventType). Null = leave the current type, matching the InstructorId convention above.
-    ScheduleEventType? EventType = null);
+    ScheduleEventType? EventType = null,
+    // #6523 — consulted ONLY when TenantId is null: the venue-less edit page's own caller, checked
+    // against the slot's SlotOwner.Practitioner before anything is written. A tenant-scoped caller is
+    // already authorized upstream (tenant-claim membership) and never needs to supply this.
+    PlatformActorId? RequestingActorId = null);
 
 public sealed class UpdateScheduleSlotHandler
 {
@@ -70,45 +80,75 @@ public sealed class UpdateScheduleSlotHandler
         if (!_taxonomy.TryGetElement(command.Discipline, out _))
             throw new InvalidOperationException("schedule.discipline_unknown");
 
-        var slot = await _repository.FindAsync(command.SlotId, command.TenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("schedule.slot_not_found");
+        ScheduleSlot slot;
+        FlowOS.Modules.Scheduling.Domain.Entities.Hall? hall = null;
 
-        // The target space: the one named, or the class's current one. #2534 requires a STUDIO-hosted
-        // class to have a space; DEC-109/INV-SCH-005 legalised a tenant-owned slot with NO hall at all
-        // (a studio's own off-site event) — so "no hall" is no longer automatically an error here, only
-        // "no hall AND the caller named one that doesn't exist" is. This handler still edits a
-        // tenant-owned slot only (ScheduleSlot.UpdateDetails refuses a venue-less target unconditionally).
-        var hallId = command.HallId ?? slot.HallId;
-        var hall = hallId is { } targetHallId
-            ? await _halls.FindAsync(targetHallId, command.TenantId, cancellationToken).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("schedule.hall_not_found")
-            : null;
-
-        // #3352 — the same availability check create enforces, re-run on every edit: a time/hall/instructor
-        // move can create the exact double-booking a create call would have been refused for. The instructor
-        // is the target one (named, or the class's current) — the same resolution AssignInstructor uses below.
-        var targetInstructorId = command.InstructorId ?? slot.InstructorId;
-        await SlotAvailabilityGuard.EnsureAvailableAsync(
-            _repository, command.TenantId, command.StartUtc, command.EndUtc, hall?.Id, targetInstructorId,
-            excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
-
-        // #4480 — checked for the TARGET instructor (named, or the slot's current one, same resolution as
-        // SlotAvailabilityGuard above) against the TARGET time range, unconditionally on every edit — not
-        // only when the instructor changes. A code-review finding on this Feature's own PR caught the gap
-        // this guards against: a time-only reschedule of an ALREADY-assigned practitioner into a range
-        // they have since marked Unavailable must be refused exactly as surely as an explicit
-        // reassignment into one (INV-SCH-004 says "hard block, no override path" — that has to mean every
-        // door, not just the reassignment one). LinkedActorId is null for an unregistered/placeholder
-        // roster entry (DEC-031), and so is a not-found lookup — neither case has a personal calendar to
-        // check, and this handler has never validated instructor existence beyond what AssignInstructor
-        // itself does (a bare FK, no existence guard), so this does not add a new one.
-        if (targetInstructorId is { } targetId)
+        if (command.TenantId is { } tenantId)
         {
-            var targetInstructor = await _instructors.FindAsync(targetId, command.TenantId, cancellationToken).ConfigureAwait(false);
-            await PractitionerAvailabilityGuard
-                .EnsureAvailableAsync(
-                    _availability, targetInstructor?.LinkedActorId, new TimeRange(command.StartUtc, command.EndUtc), cancellationToken)
-                .ConfigureAwait(false);
+            slot = await _repository.FindAsync(command.SlotId, tenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("schedule.slot_not_found");
+
+            // The target space: the one named, or the class's current one. #2534 requires a STUDIO-hosted
+            // class to have a space; DEC-109/INV-SCH-005 legalised a tenant-owned slot with NO hall at all
+            // (a studio's own off-site event) — so "no hall" is no longer automatically an error here, only
+            // "no hall AND the caller named one that doesn't exist" is.
+            var hallId = command.HallId ?? slot.HallId;
+            hall = hallId is { } targetHallId
+                ? await _halls.FindAsync(targetHallId, tenantId, cancellationToken).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException("schedule.hall_not_found")
+                : null;
+
+            // #3352 — the same availability check create enforces, re-run on every edit: a time/hall/instructor
+            // move can create the exact double-booking a create call would have been refused for. The instructor
+            // is the target one (named, or the class's current) — the same resolution AssignInstructor uses below.
+            var targetInstructorId = command.InstructorId ?? slot.InstructorId;
+            await SlotAvailabilityGuard.EnsureAvailableAsync(
+                _repository, tenantId, command.StartUtc, command.EndUtc, hall?.Id, targetInstructorId,
+                excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
+
+            // #4480 — checked for the TARGET instructor (named, or the slot's current one, same resolution as
+            // SlotAvailabilityGuard above) against the TARGET time range, unconditionally on every edit — not
+            // only when the instructor changes. A code-review finding on this Feature's own PR caught the gap
+            // this guards against: a time-only reschedule of an ALREADY-assigned practitioner into a range
+            // they have since marked Unavailable must be refused exactly as surely as an explicit
+            // reassignment into one (INV-SCH-004 says "hard block, no override path" — that has to mean every
+            // door, not just the reassignment one). LinkedActorId is null for an unregistered/placeholder
+            // roster entry (DEC-031), and so is a not-found lookup — neither case has a personal calendar to
+            // check, and this handler has never validated instructor existence beyond what AssignInstructor
+            // itself does (a bare FK, no existence guard), so this does not add a new one.
+            if (targetInstructorId is { } targetId)
+            {
+                var targetInstructor = await _instructors.FindAsync(targetId, tenantId, cancellationToken).ConfigureAwait(false);
+                await PractitionerAvailabilityGuard
+                    .EnsureAvailableAsync(
+                        _availability, targetInstructor?.LinkedActorId, new TimeRange(command.StartUtc, command.EndUtc), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary
+            // edit does not raise a spurious SlotInstructorAssigned event on every save. A null InstructorId
+            // means "leave the current assignment" (a caller that does not manage the instructor at all).
+            if (command.InstructorId is { } instructorId && slot.InstructorId != instructorId)
+                slot.AssignInstructor(instructorId);
+        }
+        else
+        {
+            // #6523 — a venue-less slot: no tenant to scope the lookup or the hall/instructor/availability
+            // machinery above on, none of which this shape has. Ownership is re-asserted here, exactly as
+            // GetSlotForEditQuery's own null-tenant branch does — the Web layer's own check (the edit page
+            // never opens for a slot GetSlotForEditQuery already refused) is not trusted alone. Deliberately
+            // NOT covered by SlotAvailabilityGuard's own double-booking check — that guard is tenant-scoped
+            // by shape, and giving a venue-less practitioner the same cross-check against their OWN other
+            // slots is a real, separate gap this issue does not close.
+            slot = await _repository.FindByIdAsync(command.SlotId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("schedule.slot_not_found");
+            if (slot.TenantId is not null
+                || command.RequestingActorId is not { } actorId
+                || slot.Owner.Kind != SlotOwnerKind.Practitioner
+                || slot.Owner.Id != actorId.Value)
+                throw new InvalidOperationException("schedule.slot_not_found");
+            if (command.HallId is not null)
+                throw new InvalidOperationException("schedule.hall_requires_tenant");
         }
 
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
@@ -116,12 +156,6 @@ public sealed class UpdateScheduleSlotHandler
         slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall?.Name);
         slot.UpdateDetails(command.Title, command.Discipline, hall?.Id, command.Capacity, command.PriceKopecks, hall?.Capacity, command.Description, hall?.Name);
         slot.SetCoverImage(command.CoverImageUrl);
-
-        // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary
-        // edit does not raise a spurious SlotInstructorAssigned event on every save. A null InstructorId
-        // means "leave the current assignment" (a caller that does not manage the instructor at all).
-        if (command.InstructorId is { } instructorId && slot.InstructorId != instructorId)
-            slot.AssignInstructor(instructorId);
 
         // #3330 — same "only if named and changed" shape as the instructor reassignment above: an
         // ordinary save with no type change must not re-run the aggregate's Series/RecurrenceGroupId

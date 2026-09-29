@@ -90,6 +90,15 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         // than a visitor browsing a studio's classes. Belongs to no studio or practitioner, so it owes
         // no storefront edge. Its /`` back-to-home link on the done state is a return, not a funnel step.
         ["FeedbackPage.razor"] = "/feedback — a platform-scoped message box, addressed to whoever wants to report a bug or leave a suggestion rather than a storefront visitor: it belongs to no studio or practitioner, so there is no storefront edge it owes",
+
+        // #6523 Part 3 — same shape as DataDeletionPage above: nobody arrives here from Instagram or
+        // search (it is EXCLUDED from the sitemap for exactly that reason, SitemapPolicy), they arrive
+        // holding a link the event's own owning practitioner shared with them directly. A venue-less
+        // slot's InstructorActorId/InstructorProfileSlug are always empty (no StudioInstructorId row can
+        // exist with no tenant, #2719) — there is no public practitioner profile this page could even
+        // link onward to. It belongs to a practitioner rather than a studio, but the practitioner has no
+        // public storefront page of their own linked from here, so there is no onward edge to record.
+        ["VenuelessBookingPage.razor"] = "/events/{id}/book — reached only via a shared link, never browsed into; no public profile to hand the visitor onward to (see comment)",
     };
 
     [Fact]

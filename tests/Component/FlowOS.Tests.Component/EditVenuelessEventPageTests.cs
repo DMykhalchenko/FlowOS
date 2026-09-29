@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.BuildingBlocks.Domain.Geo;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #6523 Part 2 — the manage destination EventDetail's «Редагувати» key navigates a venue-less slot's
+// owning practitioner to. Component (bUnit) coverage: not-found for a missing/not-owned slot, correct
+// prefill, save calling UpdateVenuelessSlotAsync with the signed-in actor, and the cancel-with-reason
+// confirm step calling CancelVenuelessSlotAsync.
+public sealed class EditVenuelessEventPageTests : FlowOSTestContext
+{
+    private readonly FakeScheduleAdminClient _scheduleClient = new();
+    private readonly FakePractitionerClient _practitionerClient = new();
+    private readonly Guid _actorId = Guid.NewGuid();
+    private readonly Guid _slotId = Guid.NewGuid();
+
+    public EditVenuelessEventPageTests()
+    {
+        Services.AddSingleton<IScheduleAdminClient>(_scheduleClient);
+        Services.AddSingleton<IPractitionerClient>(_practitionerClient);
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+    }
+
+    [Fact]
+    public void NullSlot_RendersNotFound_NoForm()
+    {
+        _scheduleClient.SlotForEdit = null;
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("not found", cut.Markup, StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(cut.FindAll("[name=event-title]"));
+    }
+
+    // #6523 Part 3 — the durable, always-reachable place to find this event's booking link.
+    [Fact]
+    public void ExistingSlot_RendersBookingLink()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains($"/events/{_slotId}/book", cut.Find(".evl-link-value").TextContent));
+    }
+
+    [Fact]
+    public void ExistingSlot_PrefillsFields()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", 15000, "BookingOpen", "A calm morning session.");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова практика", cut.Find("[name=event-title]").GetAttribute("value")));
+        Assert.Equal("8", cut.Find("[name=event-capacity]").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void Save_Calls_UpdateVenuelessSlot_WithTheSignedInActor()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-title]")));
+
+        cut.Find("[name=event-title]").Change("Оновлена назва");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
+        Assert.Equal(_actorId, _scheduleClient.LastUpdateActorId!.Value.Value);
+        Assert.Equal(_slotId, _scheduleClient.LastUpdateSlotId);
+        Assert.Equal("Оновлена назва", _scheduleClient.LastUpdateTitle);
+    }
+
+    [Fact]
+    public async Task CancelConfirm_ThenConfirm_Calls_CancelVenuelessSlot_WithTheSignedInActor()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+        var cut = RenderPage();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        // The dock danger key OPENS the two-step confirm rather than cancelling on first press —
+        // same shape CreateSlotPage.razor's own «Скасувати подію» key already uses.
+        var danger = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Danger);
+        await cut.InvokeAsync(() => danger.OnClick.InvokeAsync());
+
+        Assert.False(_scheduleClient.CancelCalled);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-confirm")));
+
+        cut.Find(".flow-confirm .flow-btn-danger").Click();
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.CancelCalled));
+        Assert.Equal(_actorId, _scheduleClient.LastCancelActorId!.Value.Value);
+        Assert.Equal(_slotId, _scheduleClient.LastCancelSlotId);
+    }
+
+    private static PractitionerProfileDto MakeProfile(IReadOnlyList<(string Name, string Category)> disciplines) =>
+        new(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "Test Practitioner",
+            "test-practitioner",
+            "Active",
+            [.. disciplines.Select(d => new DisciplineDto(d.Name, d.Category, "Fire"))],
+            [],
+            null,
+            null,
+            DateTimeOffset.UtcNow);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Practitioner"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim(FlowClaimTypes.PlatformActorId, _actorId.ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<EditVenuelessEventPage>(cps => cps.Add(p => p.SlotId, _slotId)));
+    }
+
+    private sealed class FakePractitionerClient : IPractitionerClient
+    {
+        public PractitionerProfileDto? OwnProfile { get; set; }
+
+        public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy() =>
+        [
+            new DisciplineTaxonomyEntry("Ashtanga Mysore", "Fire"),
+            new DisciplineTaxonomyEntry("Hatha", "Water"),
+        ];
+
+        public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(OwnProfile);
+
+        public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetDisciplinesAsync(PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task SetSlugAsync(PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<bool> IsSlugAvailableAsync(PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId id, string? bio, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class FakeScheduleAdminClient : IScheduleAdminClient
+    {
+        public SlotEditDto? SlotForEdit { get; set; }
+        public bool UpdateCalled { get; private set; }
+        public PlatformActorId? LastUpdateActorId { get; private set; }
+        public Guid? LastUpdateSlotId { get; private set; }
+        public string? LastUpdateTitle { get; private set; }
+        public bool CancelCalled { get; private set; }
+        public PlatformActorId? LastCancelActorId { get; private set; }
+        public Guid? LastCancelSlotId { get; private set; }
+
+        public Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(SlotForEdit);
+
+        public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
+        {
+            UpdateCalled = true;
+            LastUpdateActorId = actorId;
+            LastUpdateSlotId = slotId;
+            LastUpdateTitle = title;
+            return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "BookingOpen"));
+        }
+
+        public Task<ScheduleSlotDto> CancelVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+        {
+            CancelCalled = true;
+            LastCancelActorId = actorId;
+            LastCancelSlotId = slotId;
+            return Task.FromResult(new ScheduleSlotDto(slotId, "Cancelled", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 0, "Cancelled"));
+        }
+
+        public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> SetSlotIncludeInPublicFeedAsync(TenantId tenantId, Guid slotId, bool includeInPublicFeed, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<string> UploadSlotCoverImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ScheduleImportResult> ParseImportAsync(TenantId tenantId, string rawInput, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleImportConfirmRowResult>> ConfirmImportAsync(IReadOnlyList<ScheduleImportConfirmRow> rows, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<SlotHostDetailDto?> GetSlotHostDetailAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+}

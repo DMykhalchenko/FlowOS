@@ -7159,4 +7159,34 @@
   <data name="CreateVenuelessEvent.InvalidPrice" xml:space="preserve">
     <value>Price must be a non-negative amount in UAH.</value>
   </data>
+  <data name="EditVenuelessEvent.PageTitle" xml:space="preserve">
+    <value>Edit event</value>
+  </data>
+  <data name="EditVenuelessEvent.Subtitle" xml:space="preserve">
+    <value>No studio — you're the sole owner of this event</value>
+  </data>
+  <data name="EditVenuelessEvent.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="EditVenuelessEvent.Saving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="EditVenuelessEvent.FormAria" xml:space="preserve">
+    <value>Edit a venue-less event</value>
+  </data>
+  <data name="EditVenuelessEvent.NotFound" xml:space="preserve">
+    <value>Event not found.</value>
+  </data>
+  <data name="EditVenuelessEvent.CancelConfirm" xml:space="preserve">
+    <value>Cancel this event? Anyone who booked it will no longer be able to attend — this cannot be undone.</value>
+  </data>
+  <data name="EditVenuelessEvent.BookingLink" xml:space="preserve">
+    <value>Booking link</value>
+  </data>
+  <data name="EditVenuelessEvent.CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="EditVenuelessEvent.LinkCopied" xml:space="preserve">
+    <value>Link copied.</value>
+  </data>
 </root>

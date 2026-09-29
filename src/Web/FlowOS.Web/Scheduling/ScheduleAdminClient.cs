@@ -32,12 +32,24 @@ public interface IScheduleAdminClient
     Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken);
     // Edit-form prefill (#2173): the editable field set of one slot, tenant-scoped; null when not found.
     Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
+    // #6523 — the venue-less counterpart of GetSlotForEditAsync above: no TenantId (there is none), an
+    // actorId instead, so the manage page's own load resolves through GetSlotForEditQuery's null-tenant
+    // branch. Null when the slot does not exist OR is not this actor's own SlotOwner.Practitioner slot —
+    // the two collapse to the same answer server-side (EditPlatformContentPage's own precedent).
+    Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken);
     // #3330 — eventType null = leave the stored type unchanged (matches instructorId's convention below).
     Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null);
+    // #6523 — the venue-less counterpart of UpdateSlotAsync above: no hall/instructor/eventType concept
+    // (the venue-less create form has none either), an actorId instead of a TenantId, re-checked
+    // server-side against SlotOwner.Practitioner before anything is written.
+    Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken);
     // #5357 — same createdByActorId rule as CreateSlotAsync, applied once to every generated occurrence.
     Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null);
     Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
+    // #6523 — the venue-less counterpart of CancelSlotAsync above, same actorId/ownership shape as
+    // UpdateVenuelessSlotAsync.
+    Task<ScheduleSlotDto> CancelVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
     // TRC-ICAL-FEED-001 (#5025) — the per-session half of the public iCal feed: include this one session
     // in the studio's feed, or hold it back. The feed-level token (enable/rotate/disable) is a different
     // aggregate in a different module and stays in PublicCalendarFeedSettingsBody.
@@ -131,11 +143,27 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         return await handler.HandleAsync(new GetSlotForEditQuery(tenantId, new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetSlotForEditHandler>();
+        return await handler.HandleAsync(new GetSlotForEditQuery(TenantId: null, new ScheduleSlotId(slotId), RequestingActorId: actorId), cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<UpdateScheduleSlotHandler>();
         return await handler.HandleAsync(new UpdateScheduleSlotCommand(tenantId, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline, PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, InstructorId: ToInstructorId(instructorId), EventType: eventType), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<UpdateScheduleSlotHandler>();
+        return await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(TenantId: null, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, Discipline: discipline, PriceKopecks: priceKopecks, Description: description, RequestingActorId: actorId),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null)
@@ -215,6 +243,13 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CancelSlotHandler>();
         return await handler.HandleAsync(new CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScheduleSlotDto> CancelVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<CancelSlotHandler>();
+        return await handler.HandleAsync(new CancelSlotCommand(TenantId: null, new ScheduleSlotId(slotId), reasonCode, RequestingActorId: actorId), cancellationToken).ConfigureAwait(false);
     }
 
     // The availability handler takes a callback that queries the booking repository, so BOTH must come
