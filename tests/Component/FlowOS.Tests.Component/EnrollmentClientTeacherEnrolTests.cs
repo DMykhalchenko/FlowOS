@@ -1,7 +1,6 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.LearningPaths.Application.Commands;
-using FlowOS.Modules.LearningPaths.Application.Ports;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -58,7 +57,6 @@ public sealed class EnrollmentClientTeacherEnrolTests
         services.AddSingleton(edges);
         services.AddSingleton(paths);
         services.AddSingleton(enrollments);
-        services.AddSingleton(Substitute.For<IPointsPort>());
         services.AddScoped<EnrolStudentHandler>();
         using var provider = services.BuildServiceProvider();
         var sut = new EnrollmentClient(provider.GetRequiredService<IServiceScopeFactory>());

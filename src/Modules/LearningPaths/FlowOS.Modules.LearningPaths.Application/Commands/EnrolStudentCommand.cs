@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Domain.Tenancy;
-using FlowOS.Modules.LearningPaths.Application.Ports;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -13,16 +11,13 @@ public sealed class EnrolStudentHandler
 {
     private readonly ILearningPathRepository _pathRepository;
     private readonly IEnrollmentRepository _enrollmentRepository;
-    private readonly IPointsPort _points;
 
     public EnrolStudentHandler(
         ILearningPathRepository pathRepository,
-        IEnrollmentRepository enrollmentRepository,
-        IPointsPort points)
+        IEnrollmentRepository enrollmentRepository)
     {
         _pathRepository = pathRepository;
         _enrollmentRepository = enrollmentRepository;
-        _points = points;
     }
 
     public async Task<StudentEnrollmentView> HandleAsync(EnrolStudentCommand command, CancellationToken cancellationToken)
@@ -43,12 +38,6 @@ public sealed class EnrolStudentHandler
 
         await _enrollmentRepository.AddAsync(enrollment, cancellationToken).ConfigureAwait(false);
         await _enrollmentRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        // #5246 — correlation key is the new enrollment's own id, never a bare "enrolled" label (see
-        // IPointsPort's own doc: a fixed label collides with every other award under the same tenant).
-        // DEC-146 rule 5 — points only on a studio plan (see MarkStepCompleteHandler).
-        if (enrollment.TenantId is { } tenantId)
-            await _points.AwardAsync(tenantId, enrollment.ClientId, 10, $"enrolled:{enrollment.Id}", "enrolled", cancellationToken).ConfigureAwait(false);
 
         return StudentEnrollmentView.From(enrollment);
     }
