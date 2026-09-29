@@ -3433,9 +3433,6 @@
   <data name="Payments.SettledOfTotal" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>
-  <data name="Payments.PartialRemainderNotSupported" xml:space="preserve">
-    <value>Решту за цим замовленням поки не можна зафіксувати звідси.</value>
-  </data>
   <data name="Payments.CreditAccruedVsSettled" xml:space="preserve">
     <value>Нараховано {0} / отримано {1}</value>
   </data>

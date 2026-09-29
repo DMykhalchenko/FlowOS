@@ -1,0 +1,236 @@
+using Bunit;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Payments;
+using FlowOS.Web.Practitioner;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #6405, DEC-150 follow-up — DebtDetail's own «Записати» key on a PARTIALLY settled order. The domain
+// (RecordOfflinePaymentHandler) took a desk settlement past the first under its own :desk:<n> reference
+// on the same order since #6396; this is the sheet offering the key that follow-up named, rather than
+// the "offers nothing" answer the family law forced before the domain could take it (component-canon
+// §6b, docs/ui/components/DebtDetail/spec.md).
+public sealed class DebtDetailTests : FlowOSTestContext
+{
+    private static readonly Guid TenantGuid = Guid.NewGuid();
+
+    private IRenderedComponent<DebtDetail> RenderDetail(
+        FakeHostPaymentClient paymentClient, DebtFeedItem? item = null,
+        Action? onRecorded = null, Action? onClose = null)
+    {
+        Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
+
+        return Render<DebtDetail>(p => p
+            .Add(c => c.Debt, item ?? WholeDebtItem())
+            .Add(c => c.TenantId, TenantGuid)
+            .Add(c => c.OnRecorded, () => onRecorded?.Invoke())
+            .Add(c => c.OnClose, () => onClose?.Invoke()));
+    }
+
+    [Fact]
+    public void WhollyUnsettled_ShowsNoAlreadySettledRow_AndRecordKeyDisabledUntilMethodChosen()
+    {
+        var cut = RenderDetail(new FakeHostPaymentClient());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        Assert.Empty(cut.FindAll(".dd-row"));
+        Assert.Equal(3, cut.FindAll(".dd-opt").Count);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary && !k.Enabled);
+    }
+
+    // The DoD line: "the partial case offers «Записати» for what is still owed".
+    [Fact]
+    public void PartiallySettled_ShowsAlreadySettledRow_AndMethodRadiogroup_AndRecordKeyDisabledUntilChosen()
+    {
+        var cut = RenderDetail(new FakeHostPaymentClient(), item: PartialDebtItem());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        Assert.Contains("500", cut.Find(".dd-hero-title").TextContent); // the REMAINDER, not the 900 total
+        Assert.Single(cut.FindAll(".dd-row"));
+        Assert.Equal(3, cut.FindAll(".dd-opt").Count);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary && !k.Enabled);
+    }
+
+    [Fact]
+    public void PartiallySettled_MethodChosen_EnablesRecordKey()
+    {
+        var cut = RenderDetail(new FakeHostPaymentClient(), item: PartialDebtItem());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.FindAll(".dd-opt")[0].Click(); // cash
+
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "back-arrow");
+    }
+
+    [Fact]
+    public async Task PartiallySettled_RecordKey_CallsRecordOfflineAsync_WithTheRemainder_ThenRaisesOnRecorded()
+    {
+        var recorded = false;
+        var paymentClient = new FakeHostPaymentClient();
+        var item = PartialDebtItem();
+        var cut = RenderDetail(paymentClient, item: item, onRecorded: () => recorded = true);
+
+        cut.FindAll(".dd-opt")[1].Click(); // pos
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var recordKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => recordKey.OnClick.InvokeAsync());
+
+        Assert.True(paymentClient.RecordOfflineCalled);
+        Assert.Equal(TenantGuid, paymentClient.LastTenantId);
+        Assert.Equal(item.Debt.SubjectRef, paymentClient.LastOrderId);
+        // The remainder (500,00), never the order's original total (900,00).
+        Assert.Equal(item.Debt.OutstandingKopecks, paymentClient.LastAmountKopecks);
+        Assert.Equal("pos", paymentClient.LastMethod);
+        Assert.True(recorded);
+    }
+
+    // "refused in words (not a code) while a checkout is in flight" — the DoD line, and the exact race
+    // a debt row surviving to this sheet at all would mean (#3638 already drops one with an attempt
+    // already in flight at load time; this is one starting between load and the click).
+    [Fact]
+    public async Task PartiallySettled_WhenCheckoutStillOpen_ShowsLocalizedError_NotARawCode_AndKeyStaysRetryable()
+    {
+        var recorded = false;
+        var paymentClient = new FakeHostPaymentClient(recordException: new InvalidOperationException("payment.checkout_still_open"));
+        var cut = RenderDetail(paymentClient, item: PartialDebtItem(), onRecorded: () => recorded = true);
+
+        cut.Find(".dd-opt").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var recordKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => recordKey.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.DoesNotContain("payment.checkout_still_open", cut.Markup);
+        Assert.False(recorded);
+        // Retryable, not stuck disabled — a transient race must not dead-end the sheet.
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
+    }
+
+    [Fact]
+    public async Task PartiallySettled_WhenAmountExceedsOutstanding_ShowsLocalizedError_NotARawCode()
+    {
+        var paymentClient = new FakeHostPaymentClient(recordException: new InvalidOperationException("payment.amount_exceeds_outstanding"));
+        var cut = RenderDetail(paymentClient, item: PartialDebtItem());
+
+        cut.Find(".dd-opt").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var recordKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => recordKey.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.DoesNotContain("payment.amount_exceeds_outstanding", cut.Markup);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
+    }
+
+    // The third race the spec names alongside checkout-still-open: someone else (a second desk session,
+    // an online attempt that completed) fully settled the order between this sheet's load and the click.
+    [Fact]
+    public async Task PartiallySettled_WhenOrderAlreadyRecorded_ShowsLocalizedError_NotARawCode()
+    {
+        var paymentClient = new FakeHostPaymentClient(recordException: new InvalidOperationException("payment.order_already_recorded"));
+        var cut = RenderDetail(paymentClient, item: PartialDebtItem());
+
+        cut.Find(".dd-opt").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var recordKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => recordKey.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.DoesNotContain("payment.order_already_recorded", cut.Markup);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
+    }
+
+    [Fact]
+    public void Dispose_ExitsTheDock()
+    {
+        var cut = RenderDetail(new FakeHostPaymentClient(), item: PartialDebtItem());
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.True(dock.ContextActive);
+
+        cut.Instance.Dispose();
+
+        Assert.False(dock.ContextActive);
+    }
+
+    private static DebtFeedItem WholeDebtItem() => new(new HostDebtView(
+        Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.NewGuid(), "Хатха-йога, чт 19:00",
+        25000, 0, 25000, DateTimeOffset.UtcNow, "Марта Дорошенко", HasSettlementInFlight: false));
+
+    private static DebtFeedItem PartialDebtItem() => new(new HostDebtView(
+        Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.NewGuid(), "Абонемент 8 занять",
+        90000, 40000, 50000, DateTimeOffset.UtcNow, "Ірина Левченко", HasSettlementInFlight: false));
+
+    private sealed class FakeHostPaymentClient(Exception? recordException = null) : IHostPaymentClient
+    {
+        public bool RecordOfflineCalled { get; private set; }
+        public Guid LastTenantId { get; private set; }
+        public string? LastOrderId { get; private set; }
+        public long LastAmountKopecks { get; private set; }
+        public string? LastMethod { get; private set; }
+
+        public Task<Guid> RecordOfflineAsync(
+            Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+            string method, string? clientDisplayName, CancellationToken cancellationToken)
+        {
+            RecordOfflineCalled = true;
+            LastTenantId = tenantId;
+            LastOrderId = orderId;
+            LastAmountKopecks = amountKopecks;
+            LastMethod = method;
+            if (recordException is not null) throw recordException;
+            return Task.FromResult(Guid.NewGuid());
+        }
+
+        public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
+
+        public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
+
+        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId viewer, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentDto?> GetStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostDebtView>>([]);
+
+        public Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostCreditView>>([]);
+
+        public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
+        public Task<HostTerminalChargeResult> StartTerminalChargeAsync(
+            Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+            string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
+
+        public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId,
+            string providerTransactionReference, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task RecordRefundAsync(
+            Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<HostSettleRefundResult> SettleRefundAsync(
+            Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+}
