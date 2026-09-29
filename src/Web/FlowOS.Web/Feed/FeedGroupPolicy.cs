@@ -68,6 +68,7 @@ public static class FeedGroupPolicy
     public const string ViewOpen = "open";
     public const string ViewDrafts = "drafts";
     public const string ViewAll = "all";
+    public const string ViewActive = "active";
     public const string ViewQueue = "queue";
     public const string ViewSpaces = "spaces";
     public const string ViewLeases = "leases";
@@ -419,7 +420,13 @@ public static class FeedGroupPolicy
         // with the Host role, AccountEndpoints), where they ran the same studio-wide query as that owner's
         // own Host facet — so nothing becomes unreachable, and a `?group=` for one of them switches to Host.
         if (roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients));
+            groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients,
+                SubViews:
+                [
+                    // #6596 — «Активні | Усі»: Inactive (deactivated in CRM) and Blocked hide behind «Усі».
+                    new(ClientsId, "Feed.ViewClientsActive", AllowsCreate: false, FeedRole.Clients, ViewId: ViewActive),
+                    new(ClientsId, "Feed.ViewClientsAll", AllowsCreate: false, FeedRole.Clients, ViewId: ViewAll),
+                ]));
 
         // «Оренда» (#4646) — the studio's host leases. HOST ONLY, like «Повідомлення» and «Практики»:
         // leasing out the venue's space is the studio's act, and a Teacher facet on the same tenant must

@@ -77,7 +77,11 @@ public sealed record EventDetailViewModel(
     // ownership signal EventDetail.razor uses for "the viewer owns this" on a venue-less slot —
     // InstructorActorId cannot serve that role there (always null: no StudioInstructor row can exist
     // with no tenant, #2719). Always null on a tenant-scoped slot; ownership there stays _canEdit.
-    Guid? OwnerActorId = null)
+    Guid? OwnerActorId = null,
+    // #6611 — the studio's logo reference (Tenant.LogoRef), so the people pair can draw the studio face.
+    // Null when the studio has no logo (the row falls back to the studio's initial) and always null on a
+    // venue-less slot, which has no studio. The same field StudioPublicHomeClient/PublicScheduleClient read.
+    string? StudioLogoRef = null)
 {
     public int Remaining => Math.Max(0, Capacity - Booked);
     public bool IsFull => Capacity > 0 && Booked >= Capacity;
@@ -347,7 +351,8 @@ public sealed class EventDetailClient : IEventDetailClient
             studioSlug, instructorProfileSlug,
             // #5621 — the studio's own setting; a missing tenant (should not happen, see above) falls back
             // to the same default a newly-created Tenant starts at.
-            TimeSpan.FromHours(tenant?.CancellationWindowHours ?? Tenant.DefaultCancellationWindowHours));
+            TimeSpan.FromHours(tenant?.CancellationWindowHours ?? Tenant.DefaultCancellationWindowHours),
+            StudioLogoRef: tenant?.LogoRef);
     }
 
     public async Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
