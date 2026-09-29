@@ -14,6 +14,7 @@ public sealed class ComplianceDbContext : DbContext
     public ComplianceDbContext(DbContextOptions<ComplianceDbContext> options) : base(options) { }
 
     public DbSet<ContactDisclosure> ContactDisclosures => Set<ContactDisclosure>();
+    public DbSet<PlatformContactDisclosure> PlatformContactDisclosures => Set<PlatformContactDisclosure>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -50,6 +51,34 @@ public sealed class ComplianceDbContext : DbContext
             // never queried by subject or by tenant alone.
             b.HasIndex(nameof(ContactDisclosure.TenantId), nameof(ContactDisclosure.ViewerActorId), nameof(ContactDisclosure.DisclosedAt))
              .HasDatabaseName("ix_contact_disclosures_tenant_viewer_disclosed");
+        });
+
+        // DEC-153 / #6561 — the platform-scoped sibling: no TenantId anywhere in this mapping, on
+        // purpose (PlatformScopeInvariantTests). Same outbox-hygiene reasoning as ContactDisclosure
+        // above: this aggregate never raises an event either, and b.Ignore(DomainEvents) is required
+        // EF mapping hygiene, not an opt-out.
+        builder.Entity<PlatformContactDisclosure>(b =>
+        {
+            b.ToTable("platform_contact_disclosures", "compliance");
+            b.HasKey(d => d.Id);
+            b.Property(d => d.Id)
+             .HasConversion(id => id.Value, raw => new PlatformContactDisclosureId(raw))
+             .HasColumnName("id");
+            b.Property(d => d.ActorId)
+             .HasConversion(
+                 new ValueConverter<PlatformActorId, Guid>(id => id.Value, raw => new PlatformActorId(raw)))
+             .HasColumnName("viewer_actor_id");
+            b.Property(d => d.StudentActorId)
+             .HasConversion(
+                 new ValueConverter<PlatformActorId, Guid>(id => id.Value, raw => new PlatformActorId(raw)))
+             .HasColumnName("student_actor_id");
+            b.Property(d => d.DisclosedAt).HasColumnName("disclosed_at");
+            b.Ignore(d => d.DomainEvents);
+
+            // Same read shape as ContactDisclosure, minus the tenant that does not exist here: "what
+            // has this viewer looked at, and when".
+            b.HasIndex(nameof(PlatformContactDisclosure.ActorId), nameof(PlatformContactDisclosure.DisclosedAt))
+             .HasDatabaseName("ix_platform_contact_disclosures_viewer_disclosed");
         });
     }
 }
