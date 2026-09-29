@@ -164,6 +164,26 @@ public sealed class ScheduleSlotTests
         Assert.Equal("Online", created.Location);
     }
 
+    // #6538 — the typed address is kept on the aggregate (trimmed) so the venue-less edit page can show it
+    // read-only; a blank one stores null, never the event's "Online" display fallback.
+    [Fact]
+    public void Create_WithLocation_PersistsItTrimmed()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Vinyasa", ValidRange(), 12, "Vinyasa", Space, location: "  Studio A ");
+
+        Assert.Equal("Studio A", slot.Location);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void Create_WithNoOrBlankLocation_PersistsNull(string? location)
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Vinyasa", ValidRange(), 12, "Vinyasa", Space, location: location);
+
+        Assert.Null(slot.Location);
+    }
+
     [Fact]
     public void Create_WithBlankLocation_DefaultsToOnline()
     {

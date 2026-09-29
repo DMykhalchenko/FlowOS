@@ -99,18 +99,12 @@ Owner request (team chat, 2026-09-28, verbatim): «заведи так же за
   `GeoCoordinates?` parameter before this task (#6479) — this page simply started populating it instead
   of submitting `null` unconditionally.
 
-## Locked after save — N/A, no edit surface exists (#6506)
+## Locked after save (#6506 → #6538)
 
-The owner's third requirement — the address becomes non-editable once the event is saved — has nothing
-to attach to today: **no edit surface for a venue-less event exists at all.**
-`IScheduleAdminClient.GetSlotForEditAsync`/`UpdateSlotAsync` are both `TenantId`-scoped, and `SlotDetail`
-(the one detail sheet that could plausibly grow an edit affordance) requires a `TenantId` parameter too
-— grepped, no `.razor` route or component offers editing a `TenantId: null` slot. The field is therefore
-already, trivially, locked after save: there is no UI path that can change it. Building a venue-less
-event's own edit page is real, separately-scoped work (its own field set, its own dock danger key,
-its own booked-participant-notification question) and is out of this task's bound — filed as
-[#6538](https://github.com/DMykhalchenko/FlowOS/issues/6538) rather than guessed at here. If/when that
-page ships, its own Адреса row should read-only-render `Location`/`GeoLocation` per this requirement.
+The address becomes non-editable once the event is saved. `/practitioner/events/{SlotId}/edit`
+(#6523) is the edit surface, and its Адреса row is **read-only** — see that spec's *Field set*. It reads
+`ScheduleSlot.Location`, which the create form's address now persists (#6538; before it, the typed text
+only reached the `ScheduleCreated` event's display string and was never stored).
 
 ## Behaviour
 
@@ -173,8 +167,7 @@ represents a studio, so the "no active collaboration" case this card exists for 
   top of that baseline for one specific page; adopting it here before it is generalised into a shared
   primitive would be inventing a second copy of an unpromoted, page-local pattern.
 - Обкладинка (cover image) is out of scope — see the field table above.
-- «Locked after save» (#6506) has no edit surface to enforce against — see that section above; the
-  edit surface itself is tracked separately (#6538).
+- «Locked after save» is enforced on the edit page (#6538) — see that section above.
 
 ## Traceability
 

@@ -25,9 +25,9 @@
    slot's owning practitioner to (RefreshDock's null-tenant branch). Sibling to
    /practitioner/events/new (#6479), for the same reason that page is a sibling of
    /admin/schedule/new rather than a widened one — see docs/ui/pages/practitioner/events/[SlotId]/edit/
-   spec.md → "Why a NEW page". Адреса is deliberately absent: ScheduleSlot has no persisted Location
-   field to read back (see that spec's Discrepancies section) — this is a named domain gap, not an
-   omission. *@
+   spec.md → "Why a NEW page". Адреса renders READ-ONLY (#6538): booked participants travel to it, so
+   it is locked once saved; it is shown only for a slot that has one stored (slots predating
+   ScheduleSlot.Location have none, and get no empty disabled field). *@
 @if (_notFound)
 {
     <div class="flow-state-panel">@Localizer["EditVenuelessEvent.NotFound"]</div>
@@ -88,6 +88,15 @@ else if (_model is not null)
                 <FlowLineField Label="@Localizer["CreateVenuelessEvent.Title"]"
                                Name="event-title"
                                @bind-Value="_formModel.Title" />
+
+                @if (!string.IsNullOrWhiteSpace(_model.Location))
+                {
+                    <FlowLineField Label="@Localizer["CreateVenuelessEvent.Location"]"
+                                   Name="event-location"
+                                   Disabled="true"
+                                   Value="@_model.Location"
+                                   Hint="@Localizer["EditVenuelessEvent.LocationLockedHint"].Value" />
+                }
 
                 <FlowFieldRow>
                     <FlowDateTimeField Name="event-start"

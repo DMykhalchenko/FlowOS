@@ -75,6 +75,33 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.Equal("8", cut.Find("[name=event-capacity]").GetAttribute("value"));
     }
 
+    // #6538 — the address is locked once saved: shown, but never editable.
+    [Fact]
+    public void ExistingSlot_WithLocation_RendersItReadOnly()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen", Location: "Київ, Хрещатий парк");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var field = cut.Find("[name=event-location]");
+            Assert.Equal("Київ, Хрещатий парк", field.GetAttribute("value"));
+            Assert.True(field.HasAttribute("disabled"));
+        });
+    }
+
+    [Fact]
+    public void ExistingSlot_WithoutLocation_RendersNoAddressField()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-title]")));
+        Assert.Empty(cut.FindAll("[name=event-location]"));
+    }
+
     [Fact]
     public void Save_Calls_UpdateVenuelessSlot_WithTheSignedInActor()
     {
