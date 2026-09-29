@@ -40,6 +40,21 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("button.adk-confirm"));
     }
 
+    // #6499 — step 1 had no way to leave the wizard short of the undocumented browser/OS back
+    // gesture. Same "link, not a submit" shape SignOutPage's own cancel key uses.
+    [Fact]
+    public async Task Step1_RendersCancelLink_ToSettings()
+    {
+        var authState = BuildAuthState();
+        var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
+
+        await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
+
+        var cancel = cut.Find("a.adk");
+        Assert.Equal("/me/settings", cancel.GetAttribute("href"));
+        Assert.Contains("Cancel", cancel.TextContent);
+    }
+
     [Fact]
     public async Task Step1_NextButton_DisabledUntilNameEntered()
     {
