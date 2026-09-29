@@ -7118,7 +7118,7 @@
     <value>e.g. Shevchenko Park, main entrance</value>
   </data>
   <data name="CreateVenuelessEvent.LocationHint" xml:space="preserve">
-    <value>A GPS point can be added later — just the text address for now.</value>
+    <value>Type to see suggestions, or pick a precise point on the map.</value>
   </data>
   <data name="CreateVenuelessEvent.Capacity" xml:space="preserve">
     <value>Capacity</value>

@@ -146,10 +146,13 @@ public sealed class HoverGuardTests
     private static string Collapse(string s) =>
         string.Join(' ', s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
+    // `wwwroot/lib/` holds vendored third-party stylesheets (Leaflet, #6506) — canon §1a is this
+    // project's own hover-safety rule for OUR authored CSS, not a constraint on an upstream library's.
     private static IEnumerable<string> CssFiles() =>
         Directory.EnumerateFiles(Path.Combine(FindRepoRoot(), "src", "Web"), "*.css", SearchOption.AllDirectories)
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
-                        && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
+                        && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
+                        && !path.Replace('\\', '/').Contains("/wwwroot/lib/", StringComparison.Ordinal));
 
     private static string ToRelative(string path) =>
         Path.GetRelativePath(FindRepoRoot(), path).Replace('\\', '/');

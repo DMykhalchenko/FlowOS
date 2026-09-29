@@ -1717,6 +1717,18 @@ Submitted: {SubmittedAt}</value>
   <data name="PlaceSuggest.OpenStreetMapCredit" xml:space="preserve">
     <value>© OpenStreetMap contributors</value>
   </data>
+  <data name="AddressMapPicker.Trigger" xml:space="preserve">
+    <value>View / pick on map</value>
+  </data>
+  <data name="AddressMapPicker.Title" xml:space="preserve">
+    <value>Pick a location</value>
+  </data>
+  <data name="AddressMapPicker.Hint" xml:space="preserve">
+    <value>Drag the pin to the exact spot, then confirm.</value>
+  </data>
+  <data name="AddressMapPicker.Confirm" xml:space="preserve">
+    <value>Use this location</value>
+  </data>
   <data name="Email.Mood.Key" xml:space="preserve">
     <value>Key</value>
   </data>

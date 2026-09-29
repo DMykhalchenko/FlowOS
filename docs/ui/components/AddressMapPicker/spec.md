@@ -1,0 +1,73 @@
+# AddressMapPicker — spec
+
+| field | value |
+|---|---|
+| **Type** | `AddressMapPicker` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/AddressMapPicker.razor` (+ `.razor.css`, `wwwroot/js/address-map-picker.js`) |
+| **Canon** | New instantiation of two existing primitives — the native-`<dialog>` bottom-sheet shell (`FlowUpload`'s crop step, #4146, `window.flowosDialog`) and the §4a bottom-action-dock footer geometry (equal keys, hairline divider, take-coloured confirm) — not a new dialog kind. See *Why this shape* below. |
+| **Mockup** | none — a map surface has no static mockup worth drawing; the sheet chrome mirrors `FlowUpload`'s `.fu-sheet` (`docs/ui/components/FlowUpload/mockup.html` if present) |
+| **Status** | new (#6506) |
+
+## What it is
+
+A trigger + bottom sheet that lets a person refine a free-text address with an actual point on a map:
+drag a pin (or tap elsewhere on the map to move it), confirm, and the picked `GeoCoordinates` flow back
+to the caller. It does **not** touch the address text field — text and coordinates are two independent
+inputs a caller may combine however its own field needs (see `CreateVenuelessEventPage`'s own usage).
+
+**First map-picker in the codebase.** Grepped before writing this: the only prior map-shaped surface is
+`StudioDirections.cs` (#3522/TRC-GOOGLE-MAPS-005), a plain `https://www.google.com/maps/dir/...` deep
+link with no in-app map at all — chosen specifically because DEC-074 declined to buy the billed
+server-side key Directions would need, and a deep link needs no CSP change (no fetch, no iframe, no
+script). This component is a genuinely new surface, not an extension of that one.
+
+## Why this shape (owner-scoped decisions, #6506)
+
+Two decisions were made explicit before writing code, because both diverge from the *obvious* choice:
+
+1. **Leaflet + OpenStreetMap tiles, not Google Maps JS.** Google's interactive "Dynamic Maps" load is
+   billed per-load — the same billing category DEC-074 already declined for Directions. Leaflet is
+   vendored under `wwwroot/lib/leaflet/` (see `NOTICE`) rather than loaded from a CDN, so the CSP
+   `script-src` directive needs no change (stays `'self'`).
+2. **Tiles are proxied through `/geo/tile/{z}/{x}/{y}` (`OsmTileProvider.cs`), never fetched by the
+   browser from `tile.openstreetmap.org` directly.** `MediaCspImgSrcGuardTests` enforces ADR-0011 §3 —
+   the CSP `img-src` directive stays `'self' data:` for media non-extractability — so a `<img>`/Leaflet
+   tile layer cannot point at a third-party host at all, the same constraint `/geo/suggest` (#3537)
+   already solved for address suggestions by proxying the call instead of widening CSP. `GeoSuggestionEndpoints.MapGeoSuggestionEndpoints`
+   carries both routes now; the tile route gets its own `geo-tile` rate-limit policy (600/min per user,
+   `SecurityExtensions.cs`) since a single map open fires a burst of tile requests, not one per keystroke.
+   No server-side `OutputCache` on the tile route — `UseOutputCache()` runs before `UseAuthorization()`
+   in `Program.cs`, so caching there would let a cached tile bypass auth/rate-limiting on every repeat
+   hit; a long client-side `Cache-Control` header does the same job per-viewer without that gap.
+
+## API
+
+| parameter | type | notes |
+|---|---|---|
+| `Value` | `GeoCoordinates?` | The coordinate the sheet opens centred on (zoomed in on that point) when present; `null` centres on a Ukraine-wide default (Kyiv) rather than geocoding the caller's address text — that would be a second network round trip for a component whose only job is a pin drag. |
+| `ValueChanged` | `EventCallback<GeoCoordinates>` | Fires once, on confirm only. Cancel/close fires nothing — the caller's own `Value` is left exactly as it was. |
+
+No `OnCancel` — a caller that needs to know the sheet closed without a pick has nothing to react to;
+its own state is simply unchanged.
+
+## Behaviour
+
+- **Trigger**: a plain take-coloured text trigger (`location-pin` icon + label), placed beside the address
+  field it refines — proximity, same placement rule §4c already states for a viewer trigger.
+- **Opening**: promotes a native `<dialog>` via `window.flowosDialog.show` (same mechanism as every other
+  FlowOS dialog, #4529) after first paint (`await Task.Yield()`) so the map container has a real box to
+  measure — Leaflet reads the container's size on init and renders a blank grey plate against one that
+  has not painted yet.
+- **Map**: Leaflet tile layer over `/geo/tile/{z}/{x}/{y}`, one draggable marker. Tapping elsewhere on the
+  map also moves the pin — dragging precisely is harder than tapping on a touch device, so both paths
+  exist.
+- **Confirm**: reads the marker's current `LatLng` via JS interop, invokes `ValueChanged` with a
+  `GeoCoordinates`, closes and disposes the map.
+- **Cancel / close (×, backdrop, or the ghost key)**: closes and disposes the map, invokes nothing.
+- **Dispose**: `map.remove()` — Leaflet's own teardown, called before the JS handle itself is disposed, so
+  no Leaflet internal timer/listener survives the sheet closing.
+
+## Placement
+
+Reached from a text trigger immediately after the address field it refines (`CreateVenuelessEventPage`
+today — see `docs/ui/pages/practitioner/events/spec.md`). No independent page placement of its own.

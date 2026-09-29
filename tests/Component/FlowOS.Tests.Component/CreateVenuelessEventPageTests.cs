@@ -16,10 +16,12 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
@@ -116,6 +118,109 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         {
             Assert.False(_scheduleClient.CreateVenuelessCalled);
             Assert.NotEmpty(cut.FindAll("[role=status]"));
+        });
+    }
+
+    // #6506 — the address field grows a suggestion menu (StudioSettingsBody's own street-address
+    // mechanism, geo-suggest.js/places-autocomplete.js) and a map picker (AddressMapPicker). Same
+    // provider-neutral seam StudioSettingsPageTests already exercises for that mechanism; Photon (the
+    // keyless default) is enough to cover the behaviour, which does not depend on which provider answers.
+    [Fact]
+    public async Task SelectingASuggestion_SetsLocationText_AndCapturesCoordinates()
+    {
+        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Geo:SuggestionProvider"] = "photon" })
+            .Build());
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var module = JSInterop.SetupModule("./js/geo-suggest.js");
+        module.Setup<CreateVenuelessEventPage.ResolvedPlace?>("resolve", _ => true)
+            .SetResult(new CreateVenuelessEventPage.ResolvedPlace("вул. Тестова, 1", "Київ", 50.45, 30.52));
+
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        var page = cut.FindComponent<CreateVenuelessEventPage>();
+
+        await page.InvokeAsync(() => page.Instance.OnSuggestions([
+            new CreateVenuelessEventPage.PlaceSuggestion("photon-0", "вул. Тестова, 1", "Київ, Україна")
+        ]));
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".cve-opt")));
+        page.Find(".cve-opt").Click();
+
+        cut.Find("[name=event-title]").Change("Ранкова практика");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_scheduleClient.CreateVenuelessCalled);
+            Assert.Equal("вул. Тестова, 1, Київ", _scheduleClient.LastLocation);
+            Assert.Equal(new GeoCoordinates(50.45, 30.52), _scheduleClient.LastGeoLocation);
+        });
+    }
+
+    [Fact]
+    public async Task TypingAddressByHand_AfterASuggestionPick_ClearsCapturedCoordinates()
+    {
+        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Geo:SuggestionProvider"] = "photon" })
+            .Build());
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var module = JSInterop.SetupModule("./js/geo-suggest.js");
+        module.Setup<CreateVenuelessEventPage.ResolvedPlace?>("resolve", _ => true)
+            .SetResult(new CreateVenuelessEventPage.ResolvedPlace("вул. Тестова, 1", "Київ", 50.45, 30.52));
+
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        var page = cut.FindComponent<CreateVenuelessEventPage>();
+
+        await page.InvokeAsync(() => page.Instance.OnSuggestions([
+            new CreateVenuelessEventPage.PlaceSuggestion("photon-0", "вул. Тестова, 1", "Київ, Україна")
+        ]));
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".cve-opt")));
+        page.Find(".cve-opt").Click();
+
+        cut.Find("[name=event-title]").Change("Ранкова практика");
+        // Editing the text by hand afterwards must drop the coordinate the suggestion captured — it no
+        // longer describes the place that pin was taken for (same rule as StudioSettingsBody's own row).
+        cut.Find("[name=event-location]").Change("Інша адреса вручну");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_scheduleClient.CreateVenuelessCalled);
+            Assert.Equal("Інша адреса вручну", _scheduleClient.LastLocation);
+            Assert.Null(_scheduleClient.LastGeoLocation);
+        });
+    }
+
+    [Fact]
+    public async Task MapPicker_ConfirmedPosition_FlowsToSaveAsGeoLocation()
+    {
+        // AutocompleteEnabled defaults true for Photon even with no config at all (its base-URL fallback
+        // is never blank — see the property), so OnAfterRenderAsync always attempts the geo-suggest.js
+        // import; under bUnit's default Strict JSInterop mode an unconfigured import throws every render.
+        // The map picker itself needs none of this — it is set up only so that unrelated import does not
+        // spin retrying in the background of a test about a different mechanism.
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule("./js/geo-suggest.js");
+
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        var picker = cut.FindComponent<AddressMapPicker>();
+
+        cut.Find("[name=event-title]").Change("Пленер");
+        // Типing the address FIRST, then picking on the map — the reverse order would clear the just-typed
+        // text's own coordinate-less state right back to null (OnLocationField's own rule, asserted by the
+        // sibling TypingAddressByHand test).
+        cut.Find("[name=event-location]").Change("Парк");
+        await cut.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(new GeoCoordinates(48.5, 22.3)));
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_scheduleClient.CreateVenuelessCalled);
+            Assert.Equal(new GeoCoordinates(48.5, 22.3), _scheduleClient.LastGeoLocation);
+            // The map pick refines the COORDINATE only — it never rewrites the typed Адреса text.
+            Assert.Equal("Парк", _scheduleClient.LastLocation);
         });
     }
 

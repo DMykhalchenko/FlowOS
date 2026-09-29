@@ -122,11 +122,19 @@ public sealed class LicenseHeaderBoundaryGuardTests
     // `bin/` and `obj/` hold build output — including generated `.cs` that is not in source control and
     // must not be rewritten. Enumerating them would make the guard fail on a machine that has built and
     // pass on one that has not.
+    //
+    // `wwwroot/lib/` holds vendored third-party script/style libraries (Leaflet, #6506) — not authored by
+    // this project, so stamping our own SPDX identifier on their files would misstate whose licence they
+    // carry. Same reasoning as the font exemption (`wwwroot/fonts/`), which needs no entry here only
+    // because `.woff2`/`.ttf` are not in `LicensedExtensions` to begin with; a vendored `.js`/`.css` needs
+    // a path exclusion instead. Its actual licence is recorded once, in `NOTICE`, and travels with the
+    // vendored file itself (`wwwroot/lib/leaflet/LICENSE`) rather than per-file.
     private static bool IsAuthored(string path)
     {
         var normalized = path.Replace('\\', '/');
         return !normalized.Contains("/bin/", StringComparison.Ordinal)
-            && !normalized.Contains("/obj/", StringComparison.Ordinal);
+            && !normalized.Contains("/obj/", StringComparison.Ordinal)
+            && !normalized.Contains("/wwwroot/lib/", StringComparison.Ordinal);
     }
 
     private static string FindRepoRoot()

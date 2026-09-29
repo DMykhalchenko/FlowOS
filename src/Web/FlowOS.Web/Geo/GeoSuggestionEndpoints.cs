@@ -27,8 +27,7 @@ internal static class GeoSuggestionEndpoints
     internal static IEndpointRouteBuilder MapGeoSuggestionEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/geo")
-            .RequireAuthorization()
-            .RequireRateLimiting("geo-suggest");
+            .RequireAuthorization();
 
         group.MapGet("/suggest", async (
             string? q,
@@ -53,7 +52,33 @@ internal static class GeoSuggestionEndpoints
 
             var suggestions = await provider.SuggestAsync(q ?? "", ct);
             return Results.Ok(suggestions);
-        });
+        }).RequireRateLimiting("geo-suggest");
+
+        // #6506 — the map-picker's tile source. See OsmTileProvider for why this exists (ADR-0011 img-src)
+        // and geo-tile's own rate-limit policy for why the allowance is far above geo-suggest's: a single
+        // map view fires a burst of tile requests on load and again on every pan/zoom, not one per keystroke.
+        //
+        // No server-side OutputCache here deliberately: this pipeline runs UseOutputCache() BEFORE
+        // UseAuthorization() (Program.cs), so a cached response would bypass RequireAuthorization/
+        // RequireRateLimiting on every hit after the first. A long client-side Cache-Control instead keeps
+        // authorization on every request while still letting the SAME browser skip re-fetching a tile it
+        // already has — the one thing a per-viewer picker actually needs.
+        group.MapGet("/tile/{z:int}/{x:int}/{y:int}", async (
+            int z,
+            int x,
+            int y,
+            OsmTileProvider provider,
+            HttpContext context,
+            CancellationToken ct) =>
+        {
+            var tile = await provider.FetchAsync(z, x, y, ct);
+            if (tile is null) return Results.NotFound();
+
+            // A tile's content never changes for a given z/x/y (OSM redraws by replacing the whole map,
+            // not a coordinate's tile), so a long-lived cache costs nothing in staleness.
+            context.Response.Headers.CacheControl = "public, max-age=604800, immutable";
+            return Results.File(tile.Value.Bytes, tile.Value.ContentType, lastModified: null, enableRangeProcessing: false);
+        }).RequireRateLimiting("geo-tile");
 
         return app;
     }
