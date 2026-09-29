@@ -96,7 +96,7 @@ else
                still live there and the fix is the card, which its own banner above already says. *@
             @if (!view.GrantsPro)
             {
-                <a class="sub-assist" href="/admin/settings/billing/plans">
+                <a class="sub-assist" href="@UpgradeHref">
                     <span class="sub-assist-av" aria-hidden="true"><FlowIcon Name="lock_open" Size="16" /></span>
                     <span class="sub-assist-b">
                         <span class="sub-assist-t">@Shared["Subscription.Free.UnlockPro"]</span>
@@ -233,6 +233,10 @@ else
     // instance (#3184a), which resolves the actor from the auth state. One body, two subjects (page-canon §76).
     [Parameter]
     public TenantId? Tenant { get; set; }
+
+    // The practitioner instance has no studio, and /admin/settings/billing/plans is Host-only (StudioStaff),
+    // so the way back in there is the public comparison — the same split PaymentsSettingsBody makes (#6556).
+    private string UpgradeHref => Tenant is null ? "/pricing" : "/admin/settings/billing/plans";
 
     private SubscriptionBillingView? _view;
     private BodyState _state = BodyState.Loading;
