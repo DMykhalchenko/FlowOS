@@ -189,6 +189,7 @@ public sealed class OrphanedHandlerGuardTests
         ["GetPractitionerOpenInterestRequestsHandler"] = "#6236 — practitioner inbox list, not yet built",
         ["GetStudentInterestRequestsHandler"] = "#6237 — student view of their own requests, not yet built",
         ["WithdrawSessionInterestHandler"] = "#6237 — student Withdraw dock, not yet built",
+        ["RecordPlatformContactDisclosureHandler"] = "#6562 — StudentDetail's gated, audited contact read is its only caller (DEC-153 piece 3), blocked by #6560; remove this entry when #6562 wires it",
 
         // #4577 shipped the teacher-facing READ/toggle surface (ClientRelationshipsSettingsBody, via
         // IClientRelationshipsClient) — GetClientRelationshipsForTeacherHandler and
