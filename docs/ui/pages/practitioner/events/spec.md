@@ -41,7 +41,7 @@ to fork.
 
 ## Component inventory
 
-`FlowCreatePanel` (title «Нова подія», parent link → `/practitioner/schedule`) · `EditForm` +
+`FlowCreatePanel` (title «Нова подія», parent link → `/calendar`) · `EditForm` +
 `DataAnnotationsValidator` · `OptionPicker<string>` (Дисципліна) · `FlowLineField` (Назва, Адреса,
 Місткість, Ціна — all flat line-fields, no boxed inputs) · the address-suggestion mechanism
 (`geo-suggest.js`/`places-autocomplete.js` + `Geo:SuggestionProvider`, same mechanism as
@@ -123,7 +123,7 @@ only reached the `ScheduleCreated` event's display string and was never stored).
   attempting save, never by a silently inert key).
 - Save calls `IScheduleAdminClient.CreateVenuelessSlotAsync` with the signed-in actor as
   `createdByActorId`, `TenantId` implicitly null (the method takes no tenant parameter at all — see
-  its own doc comment in `ScheduleAdminClient.cs`). On success, navigates to `/practitioner/schedule`.
+  its own doc comment in `ScheduleAdminClient.cs`). On success, navigates to `/calendar` (#6577 — the teacher's own taught classes, venue-less ones included; `/practitioner/schedule` is the studio-collaboration calendar and shows «Поки немає співпраць» for an account with none, so it hid the event just created).
 - On domain refusal (e.g. `schedule.slot_start_in_past`), the message renders inline via
   `DomainErrorLocalizer`, same pattern as every other create surface in this module.
 

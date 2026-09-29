@@ -116,6 +116,9 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.Equal(_actorId, _scheduleClient.LastUpdateActorId!.Value.Value);
         Assert.Equal(_slotId, _scheduleClient.LastUpdateSlotId);
         Assert.Equal("Оновлена назва", _scheduleClient.LastUpdateTitle);
+        cut.WaitForAssertion(() => Assert.EndsWith(
+            "/calendar",
+            Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri));
     }
 
     [Fact]

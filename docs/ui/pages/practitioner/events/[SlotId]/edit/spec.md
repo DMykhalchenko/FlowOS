@@ -37,7 +37,7 @@ smaller, more legible change, exactly as ratified for `/practitioner/events/new`
 ## Component inventory
 
 `FlowCreatePanel` (title = the slot's own `Title` once loaded, parent link → `/practitioner/events/new`'s
-own return destination, `/practitioner/schedule`) · `EditForm` + `DataAnnotationsValidator` ·
+own return destination, `/calendar`) · `EditForm` + `DataAnnotationsValidator` ·
 `OptionPicker<string>` (Дисципліна) · `FlowLineField` (Назва, Місткість, Ціна) · `FlowFieldRow`
 (Початок/Кінець two-up; Місткість/Ціна two-up) · `FlowDateTimeField` (Початок, Кінець) · `FlowTextarea`
 (Опис, optional) · the same `.flow-confirm` cancel-with-reason step `CreateSlotPage.razor`'s own
@@ -101,7 +101,7 @@ missing upload path the create page's own spec names), GeoCoordinates (no map on
   no notification wiring either). Withheld once the class has begun (`ScheduleSlot.Cancel`'s own
   `schedule.slot_already_started` guard) — the dock key is hidden past `StartUtc`, matching
   `CreateSlotPage.razor`'s own `#3230` gate on the tenant-scoped page.
-- On success (save or cancel), navigates to `/practitioner/schedule`.
+- On success (save or cancel), navigates to `/calendar` (#6577).
 - On domain refusal, the message renders inline via `DomainErrorLocalizer`, same pattern as every
   other Scheduling mutation surface.
 
@@ -118,7 +118,7 @@ reaching this page always means arriving via a specific event's own detail first
 | State | Handling |
 |---|---|
 | initial loading | the OptionPicker's own loading affordance, same as the create page — the required cluster does not render until the slot AND the discipline options both resolve |
-| not-found / not-yours | a `flow-state-panel` — «Подію не знайдено» — no edit affordance, no dock action beyond a link back to `/practitioner/schedule` |
+| not-found / not-yours | a `flow-state-panel` — «Подію не знайдено» — no edit affordance, no dock action beyond a link back to `/calendar` |
 | validation failure | `DataAnnotationsValidator` + per-field `ValidationMessage` (Назва, Початок/Кінець) plus the create page's own custom checks (Дисципліна, end-before-start, non-positive capacity) |
 | mutation pending | dock's confirm key swaps label to "Збереження…" and disables, matching the create page's "Створення…" convention |
 | mutation failure | `DomainErrorLocalizer`-localized domain errors; unexpected errors fall back to the generic message |

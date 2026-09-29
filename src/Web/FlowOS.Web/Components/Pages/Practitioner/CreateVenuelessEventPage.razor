@@ -31,7 +31,7 @@
 <FlowCreatePanel Title="@Localizer["CreateVenuelessEvent.PageTitle"]"
                  Subtitle="@Localizer["CreateVenuelessEvent.Subtitle"]"
                  ParentLabel="@Shared["Nav.Schedule"]"
-                 ParentHref="/practitioner/schedule"
+                 ParentHref="/calendar"
                  OnSave="CreateAsync"
                  SaveLabel="@(_isLoading ? Localizer["CreateVenuelessEvent.Saving"].Value : Localizer["CreateVenuelessEvent.Save"].Value)"
                  CanSave="@(!_isLoading)">
@@ -459,7 +459,7 @@
                 string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
                 CancellationToken.None);
 
-            Navigation.NavigateTo("/practitioner/schedule");
+            Navigation.NavigateTo("/calendar");
         }
         catch (InvalidOperationException ex)
         {

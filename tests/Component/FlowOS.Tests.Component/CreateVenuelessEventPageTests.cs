@@ -121,6 +121,24 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         });
     }
 
+    // #6577 — /practitioner/schedule is the studio-collaboration calendar and is empty for a studio-less
+    // teacher, so a saved event must land where it is listed.
+    [Fact]
+    public void Save_NavigatesToTheOwnCalendar_NotTheStudioSchedule()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+        cut.Find("[name=event-title]").Change("Ранкова практика в парку");
+        cut.Find("[name=event-location]").Change("Парк Шевченка, головний вхід");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.EndsWith(
+            "/calendar",
+            Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri));
+    }
+
     [Fact]
     public void Save_WithNoDiscipline_ShowsMessage_AndDoesNotCallCreate()
     {
