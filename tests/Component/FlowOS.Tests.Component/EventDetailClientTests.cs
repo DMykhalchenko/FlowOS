@@ -548,12 +548,14 @@ public sealed class EventDetailClientTests
     {
         var ownerActorId = new PlatformActorId(Guid.NewGuid());
         var slotId = ScheduleSlotId.New();
-        var slot = SeedVenuelessSlot(ownerActorId, slotId);
+        var slot = SeedVenuelessSlot(ownerActorId, slotId, location: "Київ, парк Шевченка");
         var slots = new FakeScheduleSlotRepository(slot);
         var bookings = new FakeBookingRepository { ConfirmedCountForSlot = 3 };
+        var ownerProfile = PractitionerProfile.Create(ownerActorId, "Оксана Мельник");
 
         // ThrowingTenantRepository (the default) proves GetAsync never reaches it for a venue-less slot.
-        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository());
+        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository(),
+            practitionerProfileRepository: new FakePractitionerProfileRepository(ownerProfile));
 
         var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
 
@@ -565,6 +567,10 @@ public sealed class EventDetailClientTests
         Assert.Null(detail.BookingOpensAtUtc);
         Assert.Equal(default, detail.CancellationWindow);
         Assert.Equal(ownerActorId.Value, detail.OwnerActorId);
+        // #6613 — the participant learns where to go and who they meet: the typed address rides through,
+        // and the teacher is the owning practitioner (a venue-less slot has no StudioInstructor row).
+        Assert.Equal("Київ, парк Шевченка", detail.Location);
+        Assert.Equal("Оксана Мельник", detail.InstructorDisplayName);
         // Cross-tenant BY DESIGN (IBookingRepository.CountConfirmedForSlotsAsync) — the capacity meter
         // reads the real confirmed count even with no tenant to key a per-tenant count on.
         Assert.Equal(3, detail.Booked);
@@ -581,7 +587,8 @@ public sealed class EventDetailClientTests
         var slot = SeedVenuelessSlot(ownerActorId, slotId);
         var slots = new FakeScheduleSlotRepository(slot);
 
-        var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository());
+        var client = BuildClient(slots, new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            practitionerProfileRepository: new FakePractitionerProfileRepository(profile: null));
 
         var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
 
@@ -829,11 +836,11 @@ public sealed class EventDetailClientTests
 
     // #6523 — a venue-less slot (DEC-107/109): no tenant, no hall, SlotOwner.Practitioner(actorId) —
     // the only owner kind a null-tenant slot may carry.
-    private static ScheduleSlot SeedVenuelessSlot(PlatformActorId ownerActorId, ScheduleSlotId slotId, int capacity = 10, long? priceKopecks = null)
+    private static ScheduleSlot SeedVenuelessSlot(PlatformActorId ownerActorId, ScheduleSlotId slotId, int capacity = 10, long? priceKopecks = null, string? location = null)
     {
         var slot = ScheduleSlot.Create(
             tenantId: null, "Особисте заняття", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa", hallId: null,
-            priceKopecks: priceKopecks, ownedBy: SlotOwner.Practitioner(ownerActorId));
+            priceKopecks: priceKopecks, location: location, ownedBy: SlotOwner.Practitioner(ownerActorId));
         slot.OpenBooking();
         SetId(slot, slotId);
         return slot;
