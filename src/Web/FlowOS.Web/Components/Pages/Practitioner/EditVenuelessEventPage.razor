@@ -106,6 +106,7 @@ else if (_model is not null)
                                         @bind-Value:after="OnStartChanged" />
                     <FlowDateTimeField Name="event-end"
                                         Label="@Localizer["CreateVenuelessEvent.End"]"
+                                        Min="@_formModel.Start"
                                         @bind-Value="_formModel.End" />
                 </FlowFieldRow>
 
@@ -154,7 +155,7 @@ else if (_model is not null)
     private string? _message;
     private bool _cancelConfirmOpen;
 
-    private string MessageClass => _isSuccess ? "flow-msg-success" : "flow-msg-error";
+    private string MessageClass => _isSuccess ? "flow-inline-message flow-inline-message-success" : "flow-inline-message flow-inline-message-error";
 
     private string MinStart => StudioTime.Today.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
