@@ -35,4 +35,7 @@ public sealed record EventDetailDto(
     // no cover of its own shows the room it happens in, but the two stay distinguishable: the edit form
     // reads "no cover chosen" from CoverImageUrl, and folding the fallback here would make it save the
     // hall's photo onto the slot the first time anyone edited it. null = the hall has no photo either.
-    string? HallPhotoUrl = null);
+    string? HallPhotoUrl = null,
+    // #6613 — the typed address a venue-less slot was created with (ScheduleSlot.Location, #6538); null
+    // for a hall-held slot, whose place is HallName, and for any slot created without one.
+    string? Location = null);

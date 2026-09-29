@@ -52,7 +52,11 @@
             }
 
             <div class="vlb-row"><FlowIcon Name="schedule" Size="15" /> @StudioTime.ToDisplay(_model.StartUtc).ToString("d MMMM · HH:mm")–@StudioTime.ToDisplay(_model.EndUtc).ToString("HH:mm")</div>
-            @if (!string.IsNullOrWhiteSpace(_model.HallName))
+            @if (!string.IsNullOrWhiteSpace(_model.Location))
+            {
+                <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.Location</div>
+            }
+            else if (!string.IsNullOrWhiteSpace(_model.HallName))
             {
                 <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.HallName</div>
             }

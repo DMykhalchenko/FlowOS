@@ -72,6 +72,7 @@ public sealed class GetEventDetailHandler
             slot.Description,
             slot.CoverImageUrl,
             // #3304 — the hall is already loaded for its name, so the fallback photo costs no extra read.
-            hall?.PhotoUrl);
+            hall?.PhotoUrl,
+            slot.Location);
     }
 }
