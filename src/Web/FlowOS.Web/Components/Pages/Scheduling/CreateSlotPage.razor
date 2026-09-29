@@ -307,9 +307,9 @@
                                   Options="_instructorOptions"
                                   Placeholder="@Localizer["CreateSlot.InstructorPlaceholder"]"
                                   Required="true"
-                                  OnAddNew="GoToAddInstructor"
+                                  OnAddNew="@(_isHost ? EventCallback.Factory.Create(this, GoToAddInstructor) : default)"
                                   AddNewLabel="@Localizer["CreateSlot.NeedsInstructorCta"]"
-                                  AddNewHref="@($"/practitioner/instructors/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}")"
+                                  AddNewHref="@(_isHost ? $"/practitioner/instructors/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}" : null)"
                                   @bind-Value="_selectedInstructorId"
                                   @bind-Value:after="OnInstructorChanged" />
 

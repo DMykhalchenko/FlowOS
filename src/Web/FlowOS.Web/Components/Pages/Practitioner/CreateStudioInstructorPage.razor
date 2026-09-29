@@ -5,6 +5,8 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Practitioner
+@using FlowOS.Modules.Practitioner.Domain.Collaborations
 @using FlowOS.Web.Scheduling
 @inject IStudioInstructorClient Client
 @inject NavigationManager Navigation
@@ -111,7 +113,13 @@
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
-        _forbidden = _tenantId is null;
+
+        // #6603 — the route's policy is the wider PractitionerOrHost, and a studio's own Teacher carries the
+        // tenant claim without the Host role, so the tenant alone let a colleague type this URL and add a
+        // studio instructor. Rostering the studio's teachers is a host act; the resolver grants the studio
+        // identity only alongside Host, the same question InstructorsPage asks before offering «Завершити».
+        var acting = AuthenticationStateTask is null ? default : CollaborationPartyResolver.From((await AuthenticationStateTask).User);
+        _forbidden = _tenantId is null || acting.TenantId is null;
     }
 
     // The dock's Save validates the form (there is no inline submit button now) then creates.
