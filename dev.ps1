@@ -14,6 +14,10 @@ param(
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
+# Workaround: idle MSBuild worker nodes outlive a local build and pin ~200-500MB each; CI already sets this.
+# Measured no latency cost (FlowOS.Web full rebuild 226s reuse vs 219s without) — remove when reuse pays off (#6524).
+if (-not $env:MSBUILDDISABLENODEREUSE) { $env:MSBUILDDISABLENODEREUSE = "1" }
+
 $solutionPath = "FlowOS.sln"
 $coverageResultsDir = Join-Path "artifacts" "coverage"
 $coverageReportDir  = Join-Path "artifacts" "coverage-report"

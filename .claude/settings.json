@@ -1,5 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "MSBUILDDISABLENODEREUSE": "1"
+  },
   "permissions": {
     "allow": [
       "Bash(./dev.ps1 fast:*)",
