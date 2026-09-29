@@ -49,7 +49,7 @@ else
                 <FlowIcon Name="chevron-left" Size="18" />
             </button>
             <span class="ch-eyebrow">@Shared["Nav.ContentHub"]</span>
-            <span class="ch-status @BadgeClass(_page.Status)">@_page.Status</span>
+            <span class="ch-status @BadgeClass(_page.Status)">@StatusLabel(_page.Status)</span>
         </div>
 
         @* ── Slug display row ────────────────────────────────────────── *@
@@ -209,6 +209,13 @@ else
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
+
+    private string StatusLabel(string status) => status switch
+    {
+        "Published" => Localizer["ContentHub.FilterPublished"],
+        "Archived" => Localizer["ContentHub.FilterArchived"],
+        _ => Localizer["ContentHub.FilterDraft"],
+    };
 
     private static string BadgeClass(string status) =>
         $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
