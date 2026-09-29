@@ -8,7 +8,7 @@
 | **Family** | [`CollaborationRequestDetail`](../CollaborationRequestDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) — a directed, unresolved ask between two actors, read from both sides of it |
 | **Vocabulary** | FeedItem (expanded) — **session-interest** kind, `SessionInterestFeedItem` |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-first (#6235) |
+| **Status** | Practitioner side shipped (#6236) · Student side (`Side`, «Відкликати») lands with #6237 |
 
 The **expanded view of one `SessionInterestRequest`** — a student's signal to a practitioner, *"I'd like a session at this time"* (TRC-INTEREST-001) — read from **either side** of it. One aggregate, two viewers, the exact shape `HostLeaseDetail` already established for a lease read from landlord and grantee: **one sheet, a `Side` parameter, not two components** — §6b's family law gives a detail per item **kind**, and a session-interest signal is one kind whichever party is reading it.
 
@@ -24,7 +24,8 @@ Different aggregate (`Relationships.SessionInterestRequest`, not `Practitioner.S
 |---|---|---|---|
 | `Request` | `SessionInterestFeedItem` | — | **EditorRequired.** The full feed row (request id, counterparty identity + display name, requested window, note, studio hint, status); no fetch. |
 | `Side` | `SessionInterestSide` | `Practitioner` | Which party is reading. `Practitioner` → hero names the **student**, dock offers Підтвердити/Відхилити. `Student` → hero names the **practitioner**, dock offers Відкликати. It selects among the aggregate's existing guards; it does not restate them. |
-| `OnResolved` | `EventCallback<SessionInterestRequestDto>` | no-op | Raised after a **successful** transition, carrying the state the sheet **read back** — never one the caller infers. The practitioner's cell (`GetPractitionerOpenInterestRequestsQuery` only ever returns `Open` rows) drops the row on any resolution; the student's cell keeps it, since `GetStudentInterestRequestsQuery` returns every status ("a resolved request is still an answer the student is waiting to read"). |
+| `PractitionerId` | `PlatformActorId` | — | **EditorRequired** (as built, #6236). The actor the answer is made *as*; the handlers refuse any other with `relationships.interest_request_not_found`. |
+| `OnResolved` | `EventCallback<Guid>` *(as built for the practitioner side, #6236)* | no-op | Raised after a **successful** answer, carrying the resolved request's id. The practitioner's cell (`GetPractitionerOpenInterestRequestsQuery` only ever returns `Open` rows) **drops** the row on either answer, so there is no resolved state to read back and show — the callback originally specced to carry a read-back `SessionInterestRequestDto` had nothing to carry. #6237's student cell keeps a resolved row (`GetStudentInterestRequestsQuery` returns every status) and may need the richer payload; that is its call. |
 | `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
 
 Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no per-detail button row.
@@ -40,7 +41,8 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 
 | State (Side="Practitioner") | The dock offers |
 |---|---|
-| **Open** | «Назад» + **«Підтвердити»** (primary) + **«Відхилити»** *(Danger, confirmed)* |
+| **Open** | «Назад» + **«Підтвердити»** (primary, `success-check`) + **«Відхилити»** *(Danger, `cancel`)* |
+| **Open, «Відхилити» tapped** | «Назад» + **one** Danger «Підтвердити» (`check`) and a line asking «Відхилити цей запит? Це не можна скасувати.» — **the acknowledge key is not offered while the question is open** |
 | a transition is in flight | the acting key shows "…" and disables; the other stays as-is |
 | resolved (Acknowledged/Declined/Withdrawn/Expired) | «Назад» only — reachable only if the sheet is reopened after the practitioner's own inbox query has moved on, since that query returns Open rows alone |
 
@@ -54,6 +56,8 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 
 Asked of the aggregate, not assumed (`SessionInterestRequest.cs`). Every transition — `Acknowledge()`, `Decline()`, `Withdraw()` — is legal **only from `Open`**; each calls the same private `EnsureOpen()`, which throws `relationships.interest_request_not_open` otherwise. So a resolved request offers no acting key on either side — there is nothing left the domain will honour, and offering one anyway is the #2520 shape this law exists to prevent. **Acknowledge/Decline are absent on the Student side and Withdraw is absent on the Practitioner side** for the actor-gating reason, not the state one: the application handlers (`AcknowledgeSessionInterestHandler`/`DeclineSessionInterestHandler`/`WithdrawSessionInterestHandler`) each load the row and check the acting actor against `PractitionerId`/`StudentId` **before** calling the aggregate, refusing a mismatch with `relationships.interest_request_not_found` — the same code a genuinely missing request returns. That conflation is deliberate (not sourced from an issue comment — read directly off the handler code for this task): a wrong-party caller learns nothing about a request that isn't theirs to see, the same non-disclosure shape a 404 gives an unauthorized read anywhere else in the platform. Each side's own query only ever returns rows addressed to the viewer, so the sheet itself never has to make this check — it is the handlers' floor, not a gate this component re-implements.
 
+**Why the acknowledge key leaves the dock during the decline confirmation (found live, #6236).** Both keys are labelled «Підтвердити» — one confirms the *student's request*, the other confirms the *decline* — and with both on the dock a real click on the intended decline-confirm answered the request the practitioner meant to refuse (the database read `Acknowledged`). Two keys with one word and opposite meanings is a mis-tap by construction, so the confirmation step shows one. «Назад» leaves the sheet and reopening starts from the plain dock.
+
 **«Відхилити» is `Danger`, confirmed, and does not share a glyph with «Назад»** (family law #3, per this task's own instruction) — it carries `cancel`, the glyph the family already standardized on for a destructive key (#2621: `BookingDetail`/`SlotDetail`/`MembershipDetail`). **«Відкликати» is `Primary`, not `Danger`** — the same judgement `CollaborationRequestDetail`'s own «Скасувати пропозицію» already recorded for the identical shape (a student/practitioner retracting their *own* unanswered ask, where a fresh ask costs nothing to send again, unlike forfeiting a waitlist position): retracting a session-interest signal loses no scarce resource, so it does not carry the Danger tint or a confirmation step. Recorded here rather than decided silently, matching how `WaitlistDetail`'s own Danger-vs-Primary call is recorded in [the family spec's Discrepancies](../DetailSheet/spec.md#discrepancies) rather than restated on every sheet that makes it.
 
 ## What this sheet deliberately does not offer
@@ -64,5 +68,5 @@ Asked of the aggregate, not assumed (`SessionInterestRequest.cs`). Every transit
 
 ## Open
 
-- **Which glyph for «Підтвердити».** Family law #5 (`FlowIcon`'s closed registry) means the icon must be one `FlowIcon.razor`'s `@switch` already knows; this spec does not pick one — Tasks 2/3's implementer resolves it against the live registry rather than this doc guessing a name that silently renders empty (the exact #2613 shape the family's own Discrepancies section records).
-- **Studio-hint resolution when the hinted tenant is gone or the practitioner has no visibility into it.** `StudioHintId` is a bare reference, not ownership (ADR-0016's `FollowedRef` precedent) — an unresolvable or inaccessible tenant should fall back to a generic label the same way an unresolvable counterparty name does, but no sibling sheet has had to resolve a *third-party* reference like this one before, so the exact fallback copy is left to the implementer rather than invented here.
+- ~~Which glyph for «Підтвердити».~~ **Resolved (#6236): `success-check`** — in `FlowIcon.razor`'s registry (verified against its `@switch`, not guessed), and distinct from the `check` glyph the Danger confirm step carries.
+- **Studio-hint resolution when the hinted tenant is gone or the practitioner has no visibility into it.** `StudioHintId` is a bare reference, not ownership (ADR-0016's `FollowedRef` precedent) — an unresolvable or inaccessible tenant should fall back to a generic label the same way an unresolvable counterparty name does, but no sibling sheet has had to resolve a *third-party* reference like this one before, so the exact fallback copy is left to the implementer rather than invented here. **As built (#6236): the hint line is omitted when the tenant does not resolve** — a muted context line carries no information worth a placeholder, and «Бажана студія: Студія» would say nothing.

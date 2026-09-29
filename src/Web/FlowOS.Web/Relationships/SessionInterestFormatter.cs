@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Scheduling;
+
+namespace FlowOS.Web.Relationships;
+
+// #6236 — the «Інтерес» strings, for BOTH surfaces that state them: the feed row and the detail sheet it
+// opens. Read through AdminText (a static accessor over AdminResource) because a feed-item record has no DI
+// and so no IStringLocalizer; the row and the sheet share one implementation, so a request never reads in
+// two languages a single tap apart (the CollaborationRequestFormatter shape).
+internal static class SessionInterestFormatter
+{
+    public static string StateLabel() => AdminText.Get("SessionInterest.StateLabel");
+
+    // Never a raw actor id: a requester with no profile to name reads as this generic label, the same
+    // fallback the sibling sheets use for an unresolvable counterparty.
+    public static string StudentFallback() => AdminText.Get("SessionInterest.StudentFallback");
+
+    // A single INSTANT (RequestedWindow carries no end), on the STUDIO's clock — never ToLocalTime(), which
+    // answers in the server's zone (UTC in the container, #3058). Day and time together, as EventDetail
+    // renders a class's start, because the time is the whole content of the ask.
+    public static string Window(DateTimeOffset startsAt, StudioTime studioTime) =>
+        studioTime.ToDisplay(startsAt).ToString("d MMMM, HH:mm", CultureInfo.CurrentCulture);
+
+    public static string StudioHint(string studioName) =>
+        string.Format(CultureInfo.CurrentCulture, AdminText.Get("SessionInterest.StudioHint"), studioName);
+}

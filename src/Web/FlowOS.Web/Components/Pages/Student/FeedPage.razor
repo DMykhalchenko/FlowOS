@@ -13,6 +13,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Relationships
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Gamification
 @using FlowOS.Web.ContentHub
@@ -80,7 +81,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedLearningPath is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedLearningPath is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -110,7 +111,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.LearningPaths or FeedRole.Enrollments))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.LearningPaths or FeedRole.Enrollments))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -1221,6 +1222,62 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.SessionInterest)
+            {
+                @* «Інтерес» (#6236, canon docs/ui/components/SessionInterestDetail + pages/me/feed/spec.md → «Інтерес»)
+                   — the session-interest signals students have sent THIS practitioner and not yet answered, the
+                   third sub-view of «Бронювання» (owner ruling 2026-09-30).
+                   Unlike the lease/request cells the row HAS a moment: the requested window is the instant the
+                   student asks to meet, so it sits on the normal «зараз» axis like a class, soonest first.
+                   Tap a row → SessionInterestDetail, whose dock offers «Підтвердити» and «Відхилити» (Danger,
+                   confirmed). The cell holds Open requests only, so an answered one leaves it.
+                   An empty cell is the NORMAL state and offers nothing to do — no act a practitioner can take
+                   makes a signal appear, so a plain muted line rather than the §6a assist barrel (which exists to
+                   point at an action, and there is none). No create trigger either: nothing on this side of the
+                   aggregate is created by the practitioner. *@
+                <div class="fd-ct">
+                    @{ var rows = Visible.OfType<SessionInterestFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                                @Localizer["Feed.PeriodAll"]
+                            </button>
+                        </div>
+                    }
+                    else if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.EmptyInterest"]</p>
+                        </div>
+                    }
+                    else if (rows.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.NoSearchResults"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.ViewBookingsInterest"]" @ref="_drum">
+                            @PeriodLineAt(rows, end: false)
+                            @for (var i = 0; i < rows.Count; i++)
+                            {
+                                var item = (SessionInterestFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Request.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenSessionInterest(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                                </div>
+                            }
+                            @PeriodLineAt(rows, end: true)
+                        </div>
+                    }
+                </div>
+            }
             else if (_active?.Role == FeedRole.CollaborationRequests)
             {
                 @* «Запити» (#5655, split out of #5609) — the collaboration requests this practitioner SENT
@@ -1418,6 +1475,15 @@
                 <CollaborationRequestDetail Request="collaborationRequest"
                                             OnResolved="CollaborationRequestWithdrawn"
                                             OnClose="ClearSelection" />
+            }
+            else if (_selectedSessionInterest is { } sessionInterest)
+            {
+                @* #6236 — a student's signal to this practitioner is neither money nor a permission already
+                   granted: its next-moves are to answer it, so it is its own sheet (§6b's family law). *@
+                <SessionInterestDetail Request="sessionInterest"
+                                       PractitionerId="@(_actorId ?? default)"
+                                       OnResolved="SessionInterestAnswered"
+                                       OnClose="ClearSelection" />
             }
             else if (_selectedLearningPath is { } learningPath)
             {
@@ -1647,6 +1713,7 @@
     private HostLeaseFeedItem? _selectedHostLease;
     private LeasedHallFeedItem? _selectedLeasedHall;
     private CollaborationRequestFeedItem? _selectedCollaborationRequest;
+    private SessionInterestFeedItem? _selectedSessionInterest;
     // #5241/#5243 — «Шляхи» rows open a detail sheet (LearningPathDetail), not straight to the editor:
     // a curriculum carries something worth reviewing (who is enrolled) before you touch it.
     private LearningPathFeedItem? _selectedLearningPath;
@@ -2199,6 +2266,13 @@
                         ? [.. items.OrderByDescending(i => i is LeasedHallFeedItem { NeedsAttention: true })
                                    .ThenByDescending(i => i is LeasedHallFeedItem { IsLive: true })
                                    .ThenByDescending(i => i is LeasedHallFeedItem l ? l.WindowStartUtc : DateTimeOffset.MinValue)]
+                    // Session-interest requests (#6236): a request HAS a moment — the instant the student asks to
+                    // meet — so unlike the request/lease cells around it it sits on the «зараз» axis, and SOONEST FIRST (canon:
+                    // the query's own order), because the practitioner's question is «what is coming up that I
+                    // have not answered». Ascending, not the descending law Bookings uses: every row here is an
+                    // open ask about a moment still ahead, so the far future must not lead.
+                    : _active.Role == FeedRole.SessionInterest
+                        ? [.. items.OrderBy(i => i.FeedTime)]
                     // Collaboration requests (#5655): no time (a request has no start and no end), and no
                     // attention half either — every row in this cell is unanswered by construction, so
                     // the one honest axis is when it went out: newest sent first.
@@ -2650,6 +2724,23 @@
     // money sheet nor HostLeaseDetail fits.
     private void OpenCollaborationRequest(CollaborationRequestFeedItem item) => _selectedCollaborationRequest = item;
 
+    // #6236 — a session-interest row opens SessionInterestDetail. Opening it marks read the practitioner's
+    // notification about it (its correlation key is the request id), so an unread InApp card does not go on to
+    // earn the Email fallback for a request they have already looked at (#6233).
+    private Task OpenSessionInterest(SessionInterestFeedItem item)
+    {
+        _selectedSessionInterest = item;
+        return MarkOpenedReadAsync(item.Request.Id);
+    }
+
+    // Either answer makes the request non-Open, and this cell holds only Open ones — so the row is DROPPED
+    // rather than replaced in place, exactly as a withdrawn collaboration request is.
+    private void SessionInterestAnswered(Guid requestId)
+    {
+        _items = [.. _items.Where(i => i.Id != requestId)];
+        ClearSelection();
+    }
+
     // #5243 — «Шляхи» rows open the sheet, never navigate straight to the editor (see the file header).
     private void OpenLearningPath(LearningPathFeedItem item) => _selectedLearningPath = item;
 
@@ -2961,6 +3052,7 @@
         _selectedHostLease = null;
         _selectedLeasedHall = null;
         _selectedCollaborationRequest = null;
+        _selectedSessionInterest = null;
         _selectedLearningPath = null;
         _selectedEnrollment = null;
         // #2973 — this line was missing, and its absence did not close ONE sheet badly: DetailOpen is a

@@ -5287,6 +5287,27 @@
   <data name="RelativeDay.WeeksAgo" xml:space="preserve">
     <value>{0}w ago</value>
   </data>
+  <data name="SessionInterest.StateLabel" xml:space="preserve">
+    <value>Awaiting your answer</value>
+  </data>
+  <data name="SessionInterest.StudentFallback" xml:space="preserve">
+    <value>A student</value>
+  </data>
+  <data name="SessionInterest.StudioHint" xml:space="preserve">
+    <value>Preferred studio: {0}</value>
+  </data>
+  <data name="SessionInterest.Acknowledge" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="SessionInterest.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="SessionInterest.DeclineAsk" xml:space="preserve">
+    <value>Decline this request? This cannot be undone.</value>
+  </data>
+  <data name="SessionInterest.AcknowledgeNote" xml:space="preserve">
+    <value>Confirming tells the student you are open to meeting. It does not create a class or a booking.</value>
+  </data>
   <data name="CollaborationRequest.StateLabel" xml:space="preserve">
     <value>awaiting reply</value>
   </data>

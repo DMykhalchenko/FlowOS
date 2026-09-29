@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Mirrors CollaborationRequestDetail.razor.css's hero rhythm under this component's own prefix (component-canon
+   §6b — each family member declares its own scoped shell; a Blazor stylesheet applies only to the component
+   that owns it, so a borrowed class name inherits the name and none of the rules).
+   No line-rows: an unanswered ask has no terms to list — who, when, and (if they said) why. */
+.sid-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.sid-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.sid-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.sid-hero-ctx {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+/* FOCUS = who is asking; the sub-line is when they'd like to meet. */
+.sid-hero-title {
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.15;
+}
+
+.sid-hero-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.sid-hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+/* The student's own words, verbatim; a quote rule rather than a card (no bordered box on this surface). */
+.sid-note {
+    margin: 0;
+    padding: 0 0 0 var(--space-3);
+    border-left: 2px solid var(--line-1);
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--sumi);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.sid-explain {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-3);
+}

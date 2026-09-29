@@ -1,0 +1,189 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* SessionInterestDetail — the detail sheet for one session-interest request addressed to THIS practitioner
+   (#6236, canon docs/ui/components/SessionInterestDetail, TRC-INTEREST-001).
+   A student's signal «I'd like a session at this time» — nothing is agreed and nothing is booked, so the
+   sheet's whole job is to carry the ask to this side and this side's answer back: «Підтвердити» records
+   that the practitioner has seen it and is open to it, «Відхилити» closes it.
+
+   Same grammar as the family (CollaborationRequestDetail, HostLeaseDetail): no per-detail button row,
+   «Назад»/«Підтвердити»/«Відхилити» live on the always-present contextual nav-dock. Everything shown is
+   already on the loaded row — no fetch.
+
+   Practitioner side only. The student's side of the same aggregate (a `Side` parameter, «Відкликати») lands
+   with #6237; nothing here pre-builds it.
+
+   Own `.sid-*` scoped classes rather than borrowing a sibling's: component-canon §6b asks each member for its
+   own scoped shell, and Blazor scopes a stylesheet to the component that declares it. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Domain.Aggregates
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Scheduling
+@inject ISessionInterestClient Interest
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
+@inject ILogger<SessionInterestDetail> Logger
+@implements IDisposable
+
+<div class="sid-shell">
+    <header class="sid-hero">
+        <div class="sid-hero-ctx">@SessionInterestFormatter.StateLabel()</div>
+        <h1 class="sid-hero-title">@StudentName</h1>
+        <div class="sid-hero-sub">@SessionInterestFormatter.Window(Request.Request.WindowStartsAt, StudioTime)</div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(Request.Row.StudioName))
+    {
+        @* The studio the student had in mind — a hint left for context, never a scope: nothing about the request
+           is tenant-owned, so it changes nothing about who can act. Omitted when it does not resolve. *@
+        <p class="sid-hint">@SessionInterestFormatter.StudioHint(Request.Row.StudioName!)</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Request.Request.Note))
+    {
+        <blockquote class="sid-note">@Request.Request.Note</blockquote>
+    }
+
+    @* Said at the moment of the decision. Confirming arranges nothing; and once «Відхилити» has been tapped the
+       sheet asks the question it is about to act on, in words, rather than leaving the dock to carry it. *@
+    @if (Request.Request.Status == RequestStatus.Open)
+    {
+        <p class="sid-explain">@AdminLocalizer[_askingDecline ? "SessionInterest.DeclineAsk" : "SessionInterest.AcknowledgeNote"]</p>
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    private int _dockToken;
+
+    [Parameter, EditorRequired] public SessionInterestFeedItem Request { get; set; } = default!;
+
+    // The acting practitioner. The handlers refuse any other actor with the same code a missing request gets,
+    // so this is the identity the answer is made AS, not a gate this sheet re-implements.
+    [Parameter, EditorRequired] public PlatformActorId PractitionerId { get; set; }
+
+    // Raised after a successful answer, carrying the resolved request's id. The cell DROPS the row on either
+    // answer — its query returns Open rows alone — so there is no resolved state to read back and show.
+    [Parameter] public EventCallback<Guid> OnResolved { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _busy;
+    private bool _askingDecline;
+    private string? _notice;
+    private Guid _loadedId;
+
+    private string StudentName => string.IsNullOrWhiteSpace(Request.Row.StudentName)
+        ? SessionInterestFormatter.StudentFallback()
+        : Request.Row.StudentName!;
+
+    protected override void OnParametersSet()
+    {
+        // Same re-entrancy guard as its siblings: the feed's own re-renders must not clear an error the
+        // practitioner has just been shown, or a pending decline confirmation — only a real selection
+        // change resets the sheet.
+        if (Request.Request.Id == _loadedId)
+            return;
+
+        _loadedId = Request.Request.Id;
+        _notice = null;
+        _busy = false;
+        _askingDecline = false;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+
+        // Asked of the aggregate, not assumed: Acknowledge/Decline are each legal ONLY from Open (every
+        // transition calls the same EnsureOpen). A resolved request offers no acting key — there is nothing
+        // left the domain will honour, and offering one anyway is the #2520 shape.
+        if (Request.Request.Status == RequestStatus.Open)
+        {
+            // «Відхилити» is Danger and two-step, and does not share «Назад»'s glyph (family law #3): the
+            // first tap asks, the second (Confirm) acts.
+            //
+            // While it is asking, «Підтвердити» (the acknowledge key) is NOT offered. Both are labelled
+            // «Підтвердити» — one confirms the STUDENT'S request, the other confirms the DECLINE — and two
+            // keys with one word and opposite meanings on one dock is a mis-tap that answers the question the
+            // practitioner meant to refuse. Found live: a real click on the confirm-decline key acknowledged
+            // the request instead. «Назад» leaves the sheet, and reopening it starts from the plain dock.
+            if (_askingDecline)
+            {
+                keys.Add(new DockKey(Shared["Common.Confirm"].Value, "check",
+                    EventCallback.Factory.Create(this, DeclineAsync), DockKeyKind.Danger, Enabled: !_busy));
+            }
+            else
+            {
+                keys.Add(new DockKey(AdminLocalizer["SessionInterest.Acknowledge"].Value, "success-check",
+                    EventCallback.Factory.Create(this, AcknowledgeAsync), DockKeyKind.Primary, Enabled: !_busy));
+                keys.Add(new DockKey(AdminLocalizer["SessionInterest.Decline"].Value, "cancel",
+                    EventCallback.Factory.Create(this, AskDecline), DockKeyKind.Danger, Enabled: !_busy));
+            }
+        }
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task AskDecline()
+    {
+        _askingDecline = true;
+        RefreshDock();
+        return Task.CompletedTask;
+    }
+
+    private Task AcknowledgeAsync() => AnswerAsync(() =>
+        Interest.AcknowledgeAsync(PractitionerId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None));
+
+    private Task DeclineAsync() => AnswerAsync(() =>
+        Interest.DeclineAsync(PractitionerId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None));
+
+    private async Task AnswerAsync(Func<Task> answer)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await answer();
+            _busy = false;
+            await OnResolved.InvokeAsync(Request.Request.Id);
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Answering session-interest request {RequestId} failed", Request.Request.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        _askingDecline = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

@@ -486,10 +486,38 @@ public sealed class FeedGroupPolicyTests
         var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, role]), g => g.Id == FeedGroupPolicy.BookingsId);
 
         Assert.NotNull(cell.SubViews);
-        Assert.Equal([FeedGroupPolicy.ViewAll, FeedGroupPolicy.ViewQueue], cell.SubViews!.Select(v => v.ViewId));
-        Assert.Equal([FeedRole.Bookings, FeedRole.Waitlist], cell.SubViews!.Select(v => v.Role));
+        Assert.Equal(FeedGroupPolicy.ViewAll, cell.SubViews![0].ViewId);
+        Assert.Equal(FeedGroupPolicy.ViewQueue, cell.SubViews![1].ViewId);
+        Assert.Equal(FeedRole.Bookings, cell.SubViews![0].Role);
+        Assert.Equal(FeedRole.Waitlist, cell.SubViews![1].Role);
         Assert.All(cell.SubViews!, v => Assert.Equal(FeedGroupPolicy.BookingsId, v.Id));
         Assert.All(cell.SubViews!, v => Assert.False(v.AllowsCreate));
+    }
+
+    // #6236 (owner ruling 2026-09-30) — «Інтерес» is the THIRD sub-view of «Бронювання», and TEACHER only: a
+    // student asks a person, so a studio owner is answered through their own Teacher hat and Host keeps two
+    // segments. The Host case is the control — it proves the third segment is gated, not merely present.
+    [Fact]
+    public void Resolve_Bookings_TeacherGetsTheInterestSubView_AsTheThirdSegment()
+    {
+        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]), g => g.Id == FeedGroupPolicy.BookingsId);
+
+        Assert.Equal(
+            [FeedGroupPolicy.ViewAll, FeedGroupPolicy.ViewQueue, FeedGroupPolicy.ViewInterest],
+            cell.SubViews!.Select(v => v.ViewId));
+        var interest = cell.SubViews![2];
+        Assert.Equal(FeedRole.SessionInterest, interest.Role);
+        Assert.Equal("Feed.ViewBookingsInterest", interest.LabelKey);
+        Assert.False(interest.AllowsCreate);
+    }
+
+    [Fact]
+    public void Resolve_Bookings_HostDoesNotGetTheInterestSubView()
+    {
+        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]), g => g.Id == FeedGroupPolicy.BookingsId);
+
+        Assert.Equal(2, cell.SubViews!.Count);
+        Assert.DoesNotContain(cell.SubViews!, v => v.Role == FeedRole.SessionInterest);
     }
 
     // The retired id resolves to the Host's «Розклад» first and the Teacher's second; FeedPage takes the first
