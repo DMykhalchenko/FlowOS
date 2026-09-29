@@ -7871,3 +7871,33 @@ broken one (#4788).
 - Consequences: three separable pieces, filed as their own tasks rather than folded into #6548: the student-side consent surface, the platform-scoped disclosure aggregate with its migration and guard registration, and the `StudentDetail` glyphs plus the query behind them. #6548 itself is spec-first only until those exist. The «No fetch» contract of `StudentDetail` is relaxed for contacts only, and only via that gated read.
 - Impacted Docs: `docs/ui/components/StudentDetail/spec.md`, `docs/architecture/privacy-and-compliance.md` (Deferred Controls: platform-scoped disclosure).
 - Next Action: follow-up tasks below; implement in the order consent, audit, glyphs.
+
+## DEC-154
+- Title: Gamification serves learning plans of both owner kinds — `Achievement`/`PointTransaction` gain a `GamificationSubject` and become `INullableTenantOwned`; the Pro gate leaves gamification and the standalone «Досягнення» cell is retired
+- Status: Decided (owner, 2026-09-29, on #6534 Q1–Q5)
+- Priority: P3
+- Owner: Danylo (rulings on #6534 open questions, session chat); design by `flowos-domain-designer` shape, recorded on #6534
+- Supersedes: DEC-146 item 5 («Gamification points stay on studio plans only») — that item deferred exactly this decision («a separate decision»).
+- Related: #6534, #6274, #6533, #3182, #3183, #4148, #4628; DEC-109, DEC-115, DEC-137, DEC-146; ADR-0015
+- Context: DEC-146 gave learning plans two owners (`PlanOwner` Studio | Practitioner) and two enrolment subjects (`EnrollmentSubject` Client | PlatformActor). `Achievement`, `PointTransaction` and `RewardGrant` still require a non-null `TenantId` and a CRM `AchievementClientId`, so a teacher-owned plan motivating a platform-actor student (no tenant, no CRM record) cannot be represented. Separately, `LearningPaths → Gamification` is a `ProjectReference` edge (`IPointsPort`), a boundary violation filed as #6533.
+- Options:
+  - A: reshape the three aggregates in place with a subject value object and a nullable tenant (selected).
+  - B: a second platform-scoped gamification aggregate set beside the tenant one — rejected for the reason DEC-146 rejected its Option B: every read would ask two aggregates.
+- Decision:
+  1. **`GamificationSubject(Client | PlatformActor, Id)`** replaces `AchievementClientId` on `Achievement` and `PointTransaction`. Same shape as `EnrollmentSubject`.
+  2. **`Achievement` and `PointTransaction` implement `INullableTenantOwned`.** `TenantId` is present iff the subject is a `Client` (a studio plan) and null for a `PlatformActor` (a teacher plan); the kind/tenant pairing is enforced in the factory and by a CHECK constraint, not left to callers.
+  3. **Idempotency re-keys** from `(TenantId, Source)` to `(TenantId, SubjectKind, SubjectId, Source)`; a null tenant cannot disambiguate two owners.
+  4. **`AchievementType` stays append-only, ordinal, explicit numbers**; learning-plan triggers are appended at the end.
+  5. **Consumption is event-driven.** Gamification.Infrastructure registers `IOutboxEventHandler`s (non-generic, `string EventType`) for `StudentEnrolled`, `StepCompleted`, `EnrollmentCompleted`, `EnrollmentWithdrawn`; withdrawal reverses per `docs/domain/gamification.md`. `IPointsPort` / `GamificationPointsAdapter` and the `LearningPaths → Gamification` reference are deleted (closes #6533). The Booking→Gamification Web-trigger wiring migrates to the outbox only where a slice touches it — not as its own piece of work.
+  6. **Fixed award rules, no configuration aggregate** (owner: «пока без конфига»). The `Program`/`Rule` model in `docs/domain/gamification.md` stays unbuilt.
+  7. **Pro is unbound from gamification** (owner: «Про отвязывается от геймификации»). The award-side gate (#3182) and the `AchievementsId` entry in `FeedGroupPolicy.ProGatedIds` both go. A studio's gamification no longer depends on its plan.
+  8. **The standalone «Досягнення» cell is retired.** Achievement history renders beside the Enrollments cell, marked with an indication that it comes from a plan (owner: «рядом, но с индикацией»); the exact grammar is a canon spec-first change, not settled here.
+  9. **No data migration.** Existing rows may be dropped (owner: «можно дроп»), so slice 1 is a fresh schema, with no backfill.
+- Consequences:
+  - **DEC-137's merge exemption for Gamification ends**: it was justified by the module holding no person reference, and a `PlatformActor` subject is one. A re-pointing handler (as `MoveLearningPathsOnMergeHandler` did in #6305), an emptiness-probe entry and a GDPR export entry are part of slice 1, not follow-ups.
+  - Every repository predicate matches subject Kind **and** Id — a `ClientId` and a `PlatformActorId` share one Guid column (the ADR-0019 collision case) — with a real-database test.
+  - Unresolved, deliberately: `Reward` and `RewardGrant`. With no configuration model there is no teacher-defined reward, so both are recommended to stay `ITenantOwned` and studio-only, and `RewardGrant` keeps `AchievementClientId`. This departs from #6534's «all three» and needs the owner's word before slice 1 is scoped.
+  - `EventRollup` (#4148/#4628) serves reporting only (slice 5); it cannot compute a live per-subject unlock.
+  - `PlatformScopeRatificationGuardTests` / `TenantOwnershipCoverageTests` need no exemption: `INullableTenantOwned` is the declaration.
+- Impacted Docs: `docs/domain/gamification.md`, `docs/domain/bounded-contexts.md`, `docs/domain/invariants.md`, `docs/domain/events.md`, `docs/ui/blueprints/gamification-framework.md`, `docs/ui/pages/me/feed/spec.md` — each updated by the slice that changes the behaviour it describes.
+- Next Action: owner answers the `Reward`/`RewardGrant` question; then file the six slices below #6274, each naming #6534 as its design source.
