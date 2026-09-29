@@ -1732,6 +1732,18 @@
   <data name="CreateContent.SlugPlaceholder" xml:space="preserve">
     <value>about-us</value>
   </data>
+  <data name="CreateContent.SlugHint" xml:space="preserve">
+    <value>Посилання: {0}</value>
+  </data>
+  <data name="CreateContent.EditLink" xml:space="preserve">
+    <value>редагувати посилання</value>
+  </data>
+  <data name="CreateContent.SlugAuto" xml:space="preserve">
+    <value>автоматично</value>
+  </data>
+  <data name="CreateContent.SlugPending" xml:space="preserve">
+    <value>Посилання з'явиться, щойно ви введете назву</value>
+  </data>
   <data name="CreateContent.Blocks" xml:space="preserve">
     <value>Блоки</value>
   </data>

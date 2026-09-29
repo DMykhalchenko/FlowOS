@@ -1732,6 +1732,18 @@
   <data name="CreateContent.SlugPlaceholder" xml:space="preserve">
     <value>about-us</value>
   </data>
+  <data name="CreateContent.SlugHint" xml:space="preserve">
+    <value>Link: {0}</value>
+  </data>
+  <data name="CreateContent.EditLink" xml:space="preserve">
+    <value>edit link</value>
+  </data>
+  <data name="CreateContent.SlugAuto" xml:space="preserve">
+    <value>automatic</value>
+  </data>
+  <data name="CreateContent.SlugPending" xml:space="preserve">
+    <value>The link will appear once you type a title</value>
+  </data>
   <data name="CreateContent.Blocks" xml:space="preserve">
     <value>Blocks</value>
   </data>

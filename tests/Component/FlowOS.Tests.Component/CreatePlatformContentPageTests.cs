@@ -29,8 +29,9 @@ public sealed class CreatePlatformContentPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
+        // #6501 — slug is not touched: the auto-derived value (from DeriveSlug, collapsed behind the
+        // edit-link toggle) is what actually reaches CreateAsync on the path most users take.
         cut.Find("input[name='page-title']").Change("My First Article");
-        cut.Find("input[name='page-slug']").Change("my-first-article");
         cut.Find("form").Submit();
 
         cut.WaitForAssertion(() =>
@@ -48,7 +49,6 @@ public sealed class CreatePlatformContentPageTests : FlowOSTestContext
 
         var cut = RenderPage();
         cut.Find("input[name='page-title']").Change("Dup");
-        cut.Find("input[name='page-slug']").Change("dup");
         cut.Find("form").Submit();
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
@@ -60,6 +60,77 @@ public sealed class CreatePlatformContentPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Contains("cbe-root", cut.Markup));
+    }
+
+    [Fact]
+    public void DeriveSlug_TransliteratesCyrillicTitle_InsteadOfDerivingEmpty()
+    {
+        // #6501 — found live: the pre-existing ToSlug (`[^a-z0-9]+` strip) reduces an all-Cyrillic
+        // Назва to an empty string, which made the new collapsed hint's "the link will appear once
+        // you type a title" promise false for the common case on a Ukrainian-first product. Now
+        // routed through the same LearningPathSlugs.Derive table CreateLearningPathPage already uses.
+        var cut = RenderPage();
+
+        cut.Find("input[name='page-title']").Change("Про мою практику йоги");
+
+        cut.WaitForAssertion(() => Assert.Contains("pro-moiu-praktyku-iohy", cut.Markup));
+    }
+
+    [Fact]
+    public void SlugField_HiddenByDefault_CollapsedRowShowsDerivedValue()
+    {
+        // #6501 — owner report: the slug field sat always-visible, competing with Назва, when the
+        // auto-derived value is right for most titles. Collapsed by default; no page-slug input in
+        // the DOM at all until the edit-link toggle is pressed.
+        var cut = RenderPage();
+
+        Assert.DoesNotContain("name=\"page-slug\"", cut.Markup);
+
+        cut.Find("input[name='page-title']").Change("My First Article");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("name=\"page-slug\"", cut.Markup);
+            Assert.Contains("my-first-article", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void EditLinkToggle_RevealsSlugField_ManualEditOverridesDerivedValue()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name='page-title']").Change("My First Article");
+        cut.Find("button.flow-btn-link").Click();
+
+        var slugInput = cut.Find("input[name='page-slug']");
+        Assert.Equal("my-first-article", slugInput.GetAttribute("value"));
+
+        slugInput.Change("custom-link");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal("custom-link", _client.CreatedSlug));
+    }
+
+    [Fact]
+    public void SlugAutoToggle_DiscardsManualEdit_HandsSlugBackToDerivation()
+    {
+        // #6501 — mirrors CreateSlotPage.DisableManualEndOverride: turning the override back off hands
+        // the value back to derivation immediately, discarding whatever the manual edit held.
+        var cut = RenderPage();
+
+        cut.Find("input[name='page-title']").Change("My First Article");
+        cut.Find("button.flow-btn-link").Click();
+        cut.Find("input[name='page-slug']").Change("custom-link");
+
+        cut.Find("button.flow-btn-link").Click();
+
+        Assert.DoesNotContain("name=\"page-slug\"", cut.Markup);
+        Assert.Contains("my-first-article", cut.Markup);
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal("my-first-article", _client.CreatedSlug));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()

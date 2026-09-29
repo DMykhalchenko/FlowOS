@@ -69,3 +69,25 @@
 .ch-drum {
     padding: 16px 16px 8px;
 }
+
+/* #6501 — collapsed slug hint, replacing the always-visible FlowLineField by default. Same shape as
+   CreateSlotPage's .cs-duration-hint (component-canon §4a, #5844): a computed-value line + a
+   `.flow-btn-link` (app.css) toggle, min-height 44px on the button for a touch target without
+   inflating the text line itself. */
+.ch-slug-hint,
+.ch-slug-revert {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 4px;
+    font-size: 12.5px;
+    color: var(--sumi-3);
+}
+
+.ch-slug-hint .flow-btn-link,
+.ch-slug-revert .flow-btn-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
