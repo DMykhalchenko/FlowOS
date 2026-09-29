@@ -1,0 +1,73 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #6615 — the «У студії | Без студії» choice, made INSIDE the create form (owner ruling 2026-09-29). A person
+   with a studio tenant AND the Teacher role has two create pages (/admin/schedule/new and
+   /practitioner/events/new); one «Додати подію» entry lands on the studio form and this switch is the way
+   to the other. Selecting a segment navigates to the sibling page (`replace`, so Back does not ping-pong)
+   carrying `?date=` only. Renders nothing for anyone who has no choice: Host-only, tenant-less teachers,
+   and edit mode. Keyed on the Practitioner POLICY (the Teacher role), not the active facet — the Practitioner policy is role-based
+   and ActiveFacetRoles restores asynchronously (#3337). *@
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.WebUtilities
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject ActiveFacetRoles FacetRoles
+
+@if (_visible)
+{
+    <FlowSegmented Items="_labels"
+                   ActiveIndex="@(IsStudioForm ? 0 : 1)"
+                   ActiveIndexChanged="OnChanged"
+                   Filled="true"
+                   AriaLabel="@Shared["EventMode.Aria"].Value"
+                   LockedIndex="@(SoloLocked ? 1 : null)"
+                   LockedHint="@(SoloLocked ? Shared["EventMode.SoloLocked"].Value : null)" />
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    /// <summary>The form this switch sits on: the studio form (true) or the venue-less form (false).</summary>
+    [Parameter] public bool IsStudioForm { get; set; }
+
+    /// <summary>Edit mode has no switch: the two edit routes are separate pages.</summary>
+    [Parameter] public bool Hidden { get; set; }
+
+    /// <summary>Series and masterclass have no venue-less form, so «Без студії» is locked while one is selected.</summary>
+    [Parameter] public bool SoloLocked { get; set; }
+
+    private string[] _labels = [];
+    private bool _visible;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _labels = [Shared["EventMode.Studio"].Value, Shared["EventMode.Solo"].Value];
+
+        if (Hidden || AuthenticationStateTask is null)
+        {
+            _visible = false;
+            return;
+        }
+
+        var user = (await AuthenticationStateTask).User;
+        // HoldsAsync, not IsActiveAsync: the choice exists because the PERSON holds both pages, whichever hat is
+        // on. HoldsAsync(Teacher) is the Practitioner policy — the question /practitioner/events/new is authorized by.
+        _visible = TenantIntegrationAdminEndpoints.TryGetTenantId(user, out _)
+            && await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
+    }
+
+    private void OnChanged(int index)
+    {
+        var toStudio = index == 0;
+        if (toStudio == IsStudioForm) return;
+
+        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        var date = query.TryGetValue("date", out var d) ? d.ToString() : null;
+        Navigation.NavigateTo(EventCreateRoute.Sibling(toStudio, date), replace: true);
+    }
+}

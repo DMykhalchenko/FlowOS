@@ -42,6 +42,10 @@
     }
 
     <section aria-label="@Localizer["CreateVenuelessEvent.FormAria"]">
+        @* #6615 — the mirror of the switch on /admin/schedule/new; only a person with a studio tenant AND the
+           Teacher role sees it. *@
+        <EventCreateModeSwitch IsStudioForm="false" />
+
         @* Дисципліна sits outside the EditForm, same as /admin/schedule/new's own OptionPicker rows —
            its Required is enforced manually in CreateAsync (DisciplineRequired), matching that page's
            own "a select is validated by attempting save, never by an inert dock key" rule (#3650). *@

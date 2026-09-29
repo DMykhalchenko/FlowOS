@@ -127,6 +127,10 @@ only reached the `ScheduleCreated` event's display string and was never stored).
 - On domain refusal (e.g. `schedule.slot_start_in_past`), the message renders inline via
   `DomainErrorLocalizer`, same pattern as every other create surface in this module.
 
+## Studio / no-studio choice (#6615)
+
+**«У студії | Без студії» (#6615, owner ruling 2026-09-29):** a person who has BOTH a studio tenant and the Teacher role makes the choice **inside the form**, with one «Додати подію» entry everywhere. This page carries the mirror of the toggle on `/admin/schedule/new`: the first row of the form is the same two-segment `FlowSegmented`, «Без студії» selected, and choosing «У студії» navigates (`replace`) to `/admin/schedule/new`, carrying `?date=`. Visibility is the same rule — a person with a tenant claim and the Teacher role; a tenant-less teacher sees no toggle and lands here exactly as before, and a Host-only person cannot open this page at all (policy Practitioner). The choice is made in the form, so the feed no longer offers a second create card to a person who has a studio: one create entry per person — a tenant holder gets the studio card, a tenant-less teacher gets this page's card.
+
 ## Entry point — the Teacher creator feed's empty-state assist (ratified here)
 
 **Amended by #6551 — a studio-less teacher's single «Додати подію» row (feed «Розклад»/«Актуальне» and the calendar day panel) points HERE, empty cell or not.** The empty-state card below was the only entry, and it disappears the moment the cell holds an event (#6520 made venue-less events visible), leaving only the studio row, which is a 403 for an account with no tenant. `EventCreateRoute.Href(hasTenant, date)` picks the destination; this page honours `?date=YYYY-MM-DD` (keeps the default time of day, moves the date), as `/admin/schedule/new` does.
@@ -164,6 +168,8 @@ represents a studio, so the "no active collaboration" case this card exists for 
 | unauthenticated actor | silent `NavigateTo("/")`, no forbidden/error message shown (matches `/practitioner/schedule`) |
 
 ## Discrepancies / open questions
+
+- **Switching forms carries `?date=` only (#6615, first slice).** Дисципліна, times and Опис are not carried across, so switching after typing costs a re-entry. A consume-once circuit-scoped holder (not the query string — Опис would land in the URL) is the way to carry them if the owner finds the cost real.
 
 - No Дата+Тривалість split (#5844's own shape for `/admin/schedule/new`): this page uses the simpler,
   canon-baseline Початок/Кінець two-up (component-canon §4a's own worked example — "Paired numerics

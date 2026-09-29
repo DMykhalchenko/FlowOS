@@ -1408,10 +1408,12 @@ public sealed class FeedPageTests : FlowOSTestContext
 
     // #6551 — the empty-state assist set carries the studio create card AND the venue-less one; an account with
     // no tenant must not be offered the first (it is a 403), and keeps the second.
+    // #6615 — and one create card per person: a tenant holder makes the studio / no-studio choice inside the
+    // form, so they are offered the studio card only.
     [Theory]
     [InlineData(false, false, true)]
-    [InlineData(true, true, true)]
-    public void EmptyCreatorFeed_AssistCards_StudioCardOnlyWhenThereIsATenant(bool withTenant, bool studioCard, bool venuelessCard)
+    [InlineData(true, true, false)]
+    public void EmptyCreatorFeed_AssistCards_OneCreateCardPerPerson(bool withTenant, bool studioCard, bool venuelessCard)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new EmptyCreatorFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new FixedAssistProvider(new FeedAssistSet(
@@ -1434,7 +1436,9 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a[href='/practitioner/events/new']")));
+        // Wait for whichever create card the person keeps — the venue-less one is gone for a tenant holder.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(
+            withTenant ? "a[href='/admin/schedule/new']" : "a[href='/practitioner/events/new']")));
         Assert.Equal(venuelessCard, cut.FindAll("a[href='/practitioner/events/new']").Count > 0);
         Assert.Equal(studioCard, cut.FindAll(".fd-assist a[href='/admin/schedule/new'], .fa a[href='/admin/schedule/new']").Count > 0);
     }

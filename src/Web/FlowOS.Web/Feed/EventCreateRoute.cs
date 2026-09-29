@@ -10,4 +10,12 @@ public static class EventCreateRoute
     public const string Venueless = "/practitioner/events/new";
 
     public static string Href(bool hasTenant) => hasTenant ? Studio : Venueless;
+
+    // #6615 — the other create form, for the in-form «У студії / Без студії» switch. Only `?date=` travels;
+    // anything longer (a description) would belong in a holder, not a URL.
+    public static string Sibling(bool toStudio, string? date)
+    {
+        var route = toStudio ? Studio : Venueless;
+        return string.IsNullOrWhiteSpace(date) ? route : $"{route}?date={Uri.EscapeDataString(date)}";
+    }
 }
