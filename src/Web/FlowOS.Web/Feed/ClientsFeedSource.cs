@@ -35,10 +35,17 @@ internal sealed class ClientsFeedSource
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
-        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken, bool activeOnly = false)
     {
-        var clients = await _crm
+        var joined = await _crm
             .GetJoinedInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
+
+        // #6596 — filtered after the window's one bounded read (see the feed spec, «Клієнти»): a year of a
+        // studio's clients is small next to what the read already returns, and the read's signature stays
+        // one for every implementer. ClientDto.Status is the enum's ToString(), like the row's context line.
+        var clients = activeOnly
+            ? [.. joined.Where(c => c.Status == nameof(FlowOS.Modules.CRM.Domain.ValueObjects.ClientStatus.Active))]
+            : joined;
 
         // #5698 — `Client.Erase` nulls LinkedActorId along with the name/contact fields, so an erased
         // client already falls out of this filter on its own; no separate IsErased check is needed here.

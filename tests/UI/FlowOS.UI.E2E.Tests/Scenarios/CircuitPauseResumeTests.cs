@@ -77,4 +77,50 @@ public sealed class CircuitPauseResumeTests : IClassFixture<PlaywrightFixture>
         Assert.DoesNotContain("components-reconnect-rejected", modalClass);
         Assert.DoesNotContain("components-reconnect-failed", modalClass);
     }
+
+    private const string RejectedStateScript = @"() => document.getElementById('components-reconnect-modal')
+        .dispatchEvent(new CustomEvent('components-reconnect-state-changed', { detail: { state: 'rejected' } }))";
+
+    // #6622 — the terminal `rejected` state on a screen with no user-edited input must recover by
+    // itself. The framework's own event is dispatched on the modal, exactly as blazor.web.js does.
+    [SkippableFact]
+    public async Task RejectedCircuit_OnACleanScreen_ReloadsThePageWithoutATap()
+    {
+        await using var context = await _pw.BrowserFor(BrowserProfile.Desktop)
+            .NewContextAsync(BrowserProfiles.ForProfile(BrowserProfile.Desktop));
+        var page = await context.NewPageAsync();
+
+        await page.GotoAsync($"{_pw.BaseUrl}/");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.EvaluateAsync("() => { window.__flowosBeforeReload = true; }");
+
+        await page.EvaluateAsync(RejectedStateScript);
+        await page.WaitForFunctionAsync("() => window.__flowosBeforeReload !== true", null, new() { Timeout = 5000 });
+    }
+
+    // #6622 — a screen the user has typed into keeps the warning: reloading would discard their input.
+    [SkippableFact]
+    public async Task RejectedCircuit_WithTypedInput_KeepsTheWarningAndDoesNotReload()
+    {
+        await using var context = await _pw.BrowserFor(BrowserProfile.Desktop)
+            .NewContextAsync(BrowserProfiles.ForProfile(BrowserProfile.Desktop));
+        var page = await context.NewPageAsync();
+
+        await page.GotoAsync($"{_pw.BaseUrl}/");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.EvaluateAsync(@"() => {
+            window.__flowosBeforeReload = true;
+            const field = document.createElement('input');
+            field.id = 'flowos-e2e-dirty-field';
+            document.body.prepend(field);
+        }");
+        await page.FocusAsync("#flowos-e2e-dirty-field");
+        await page.Keyboard.TypeAsync("unsaved");
+
+        await page.EvaluateAsync(RejectedStateScript);
+        await page.WaitForTimeoutAsync(1500);
+
+        Assert.True(await page.EvaluateAsync<bool>("() => window.__flowosBeforeReload === true"),
+            "the page reloaded although the user had typed unsaved input");
+    }
 }
