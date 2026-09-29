@@ -261,6 +261,11 @@
     [Parameter]
     public CalendarRole Role { get; set; } = CalendarRole.Consumer;
 
+    // The creator assist's destination (#6551): the studio form by default; a viewer with no tenant gets
+    // the venue-less one, because the studio form refuses an account with no tenant. Both take ?date=.
+    [Parameter]
+    public string CreateHref { get; set; } = "/admin/schedule/new";
+
     [Parameter]
     public EventCallback<DateOnly> OnDateClick { get; set; }
 
@@ -566,7 +571,7 @@
         if (_panelDay is null) return;
         var date = _panelDay.Date;
         ClosePanel();
-        Nav.NavigateTo($"/admin/schedule/new?date={date:yyyy-MM-dd}");
+        Nav.NavigateTo($"{CreateHref}?date={date:yyyy-MM-dd}");
     }
 
     // A consumer jumps to discovery (/discover) to find a class to join — unchanged by #2732.

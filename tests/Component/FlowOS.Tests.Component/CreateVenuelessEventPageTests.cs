@@ -237,6 +237,23 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
             null,
             DateTimeOffset.UtcNow);
 
+    // #6551 — the calendar's «Додати подію» hands a studio-less teacher this form with ?date=; the page keeps
+    // its default time of day and moves to the picked day, as /admin/schedule/new does.
+    [Fact]
+    public void CalendarDate_MovesStartAndEnd_ToThePickedDay_KeepingTheTimeOfDay()
+    {
+        var day = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(9));
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?date={day:yyyy-MM-dd}");
+
+        var cut = RenderPage();
+
+        var start = cut.Find("[name=event-start]").GetAttribute("value");
+        var end = cut.Find("[name=event-end]").GetAttribute("value");
+        Assert.StartsWith(day.ToString("yyyy-MM-dd"), start);
+        Assert.StartsWith(day.ToString("yyyy-MM-dd"), end);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(

@@ -135,7 +135,7 @@
             {
                 <AssistRow Icon="plus"
                            Title="@Localizer["Feed.AddEvent"]"
-                           Href="/admin/schedule/new" />
+                           Href="@EventCreateRoute.Href(_tenantId is not null)" />
             }
             @* #2890 — the teacher «Колаборації» working link, re-homed here from the retired «Роль і студії»
                settings category as a persistent teacher-feed assist row (page-canon §1/§6a). Teacher-only
@@ -182,7 +182,7 @@
             {
                 <AssistRow Icon="plus"
                            Title="@Localizer["Feed.AddEvent"]"
-                           Href="/admin/schedule/new" />
+                           Href="@EventCreateRoute.Href(_tenantId is not null)" />
             }
 
             @* #2890 — teacher «Колаборації» assist row (persistent, same as on the empty feed above). *@
@@ -1719,7 +1719,11 @@
         return new AssistView(
             set.InlineLink is null ? null : Localizer[set.InlineLink.TextKey].Value,
             set.InlineLink?.NavigateTo,
-            [.. set.Cards.Select(c => new FeedAssistCardView(
+            [.. set.Cards
+                // #6551 — the studio create card is a 403 for an account with no tenant; the venue-less card
+                // beside it in the same set is that account's create path.
+                .Where(c => _tenantId is not null || c.NavigateTo != EventCreateRoute.Studio)
+                .Select(c => new FeedAssistCardView(
                 c.Icon, Localizer[c.ContextKey].Value, Localizer[c.TitleKey].Value, Localizer[c.DetailKey].Value, c.NavigateTo))]);
     }
 
