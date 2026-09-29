@@ -161,6 +161,15 @@ public sealed class EmptinessProbeRegistryCoverageTests
         // regardless of their own account's data. Excluded on purpose, not deferred.
         ["FlowOS.Modules.Compliance.Domain.Aggregates.ContactDisclosure"] =
             "ViewerActorId is the OPERATOR who viewed a contact, not the client whose contact was disclosed — same reasoning as OperatorAuditEntry above; excluded on purpose, not deferred",
+
+        // DEC-153/#6561 — the platform-scoped sibling of ContactDisclosure above, same reasoning applied to
+        // BOTH members it carries. ActorId is the VIEWER (teacher), same as ContactDisclosure.ViewerActorId.
+        // StudentActorId is the subject — but this is an audit of ACCESS, not of the student's own data
+        // (rule #3: it deliberately survives the subject's own data changing/being erased), so probing it
+        // would report HasData=true for a student purely because a teacher once looked at them, including
+        // after their real data is gone. Excluded on purpose, not deferred.
+        ["FlowOS.Modules.Compliance.Domain.Aggregates.PlatformContactDisclosure"] =
+            "ActorId is the VIEWER (teacher), same reasoning as ContactDisclosure.ViewerActorId; StudentActorId is an access-audit fact about the subject, not the subject's own data, and deliberately outlives it — probing either would misattribute; excluded on purpose, not deferred",
     };
 
     [Fact]

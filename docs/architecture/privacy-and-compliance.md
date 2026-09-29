@@ -363,7 +363,17 @@ broader, or moves the data off-surface, and the audit ships *with* that change, 
 A teacher reading a *platform* student's contact through a `TeacherStudentEdge` has no tenant on either
 side, so `ContactDisclosure` (tenant-owned) cannot record it. That read is audited on a separate
 platform-scoped record (viewer actor + student actor, never the contact value), under the same four
-rules; `ContactDisclosure` itself is unchanged. Not built yet: no such read exists today.
+rules; `ContactDisclosure` itself is unchanged.
+>
+> **The record built by #6561:** `FlowOS.Modules.Compliance` (`PlatformContactDisclosure` aggregate,
+> `platform_contact_disclosures` table, schema `compliance`) — `IPlatformOwned`, keyed on
+> `ActorId` (viewer) + `StudentActorId`, no `TenantId` column, guarded by
+> `PlatformScopeInvariantTests`. Built to the same four rules with no deviation: durable Postgres
+> table (rule #1); `Record(viewer, student)` is the only public entry point, with no lesser overload
+> a caller could reach on a refused read (rule #4); keyed on the two actors, never the contact value
+> (rule #3). **Not yet wired to a read** — #6562 (`StudentDetail` tel/mailto glyphs) is the surface
+> that will call `RecordPlatformContactDisclosureHandler` at the point a read actually returns data
+> (rule #2); until it lands, this table has a writer nothing calls.
 
 ### Export-archive retention (#4617, deferred by the design pass on #4539 — now tracked as #4666)
 

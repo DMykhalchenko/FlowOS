@@ -25,6 +25,9 @@ public static class ComplianceInfrastructureExtensions
         services.AddScoped<IContactDisclosureRepository, EfContactDisclosureRepository>();
         services.AddScoped<RecordContactDisclosureHandler>();
 
+        services.AddScoped<IPlatformContactDisclosureRepository, EfPlatformContactDisclosureRepository>();
+        services.AddScoped<RecordPlatformContactDisclosureHandler>();
+
         return services;
     }
 }
