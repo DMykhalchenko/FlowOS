@@ -5,6 +5,7 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.ContentHub
+@using FlowOS.Web.LearningPaths
 @using Microsoft.AspNetCore.Authorization
 @inject IPlatformContentAdminClient ContentClient
 @inject NavigationManager Navigation
@@ -42,10 +43,43 @@ else
                            Name="page-title"
                            @bind-Value="_model.Title"
                            @bind-Value:after="DeriveSlug" />
-            <FlowLineField Label="@Localizer["CreateContent.Slug"]"
-                           Name="page-slug"
-                           @bind-Value="_model.Slug"
-                           @bind-Value:after="OnSlugEdited" />
+            @* #6501 — hidden by default: the always-visible slug field competed with Назва for a value the
+               auto-derivation (DeriveSlug above) gets right for the large majority of titles. Same shape as
+               CreateSlotPage's «змінити вручну» End-time override (component-canon §4a, #5844): a computed
+               value shown as inline hint text + a `.flow-btn-link` toggle reveals the real field; turning
+               the toggle back OFF (DisableSlugOverride) hands the value back to derivation immediately,
+               discarding whatever the manual edit held — same semantics as DisableManualEndOverride there.
+               DeriveSlug (above) writes _model.Slug directly, not through this field's own @bind-Value:after,
+               so the hint keeps live-updating from Title regardless of reveal state, exactly as the field did
+               when always visible. *@
+            @if (_slugEditing)
+            {
+                <FlowLineField Label="@Localizer["CreateContent.Slug"]"
+                               Name="page-slug"
+                               @bind-Value="_model.Slug"
+                               @bind-Value:after="OnSlugEdited" />
+                <p class="ch-slug-revert">
+                    <button type="button" class="flow-btn-link" @onclick="DisableSlugOverride">
+                        @Localizer["CreateContent.SlugAuto"]
+                    </button>
+                </p>
+            }
+            else
+            {
+                <p class="ch-slug-hint">
+                    @if (!string.IsNullOrWhiteSpace(_model.Slug))
+                    {
+                        @Localizer["CreateContent.SlugHint", _model.Slug]
+                    }
+                    else
+                    {
+                        @Localizer["CreateContent.SlugPending"]
+                    }
+                    <button type="button" class="flow-btn-link" @onclick="() => _slugEditing = true">
+                        @Localizer["CreateContent.EditLink"]
+                    </button>
+                </p>
+            }
             @* #5122 — implicit submission needs a submit button IN the form. The dock key that replaced
                the old `type="submit" form="ch-meta"` one is a click handler outside the form, so without
                this, pressing Enter in a field stopped doing anything for keyboard users. Hidden, not
@@ -74,6 +108,8 @@ else
     private PlatformActorId? _actorId;
     private string? _error;
     private bool _saving;
+    // #6501 — toggles the collapsed slug hint vs. the real field; see the field's own comment in the markup.
+    private bool _slugEditing;
 
     private readonly CreateModel _model = new();
     private readonly List<ContentBlockEditorItem> _blocks =
@@ -85,10 +121,16 @@ else
     private bool? _dockSaving;
     private Guid? _createdPageId;
 
+    // #6501 — was a bare `[^a-z0-9]+` strip, which reduces an all-Cyrillic Назва to an empty string
+    // (nothing in it matches a-z0-9), silently defeating the collapsed hint's own "the link will appear
+    // once you type a title" promise for the common case on a Ukrainian-first product. LearningPathSlugs
+    // already carries the real Cyrillic-to-Latin table for exactly this derive-a-slug-from-a-title job
+    // (own header comment there explains why it's copied rather than referenced from the Practitioner
+    // module's Domain layer); reused here rather than duplicating a third copy of the same table.
     private void DeriveSlug()
     {
         if (!_slugManuallyEdited && !string.IsNullOrWhiteSpace(_model.Title))
-            _model.Slug = ToSlug(_model.Title);
+            _model.Slug = LearningPathSlugs.Derive(_model.Title);
     }
 
     private void OnSlugEdited()
@@ -96,8 +138,15 @@ else
         _slugManuallyEdited = !string.IsNullOrWhiteSpace(_model.Slug);
     }
 
-    private static string ToSlug(string title) =>
-        System.Text.RegularExpressions.Regex.Replace(title.ToLowerInvariant().Trim(), @"[^a-z0-9]+", "-").Trim('-');
+    // #6501 — mirrors CreateSlotPage.DisableManualEndOverride (component-canon §4a, #5844): turning the
+    // toggle back off hands the value back to derivation immediately, discarding whatever the manual
+    // edit held, rather than leaving a stale manually-typed value behind a hint that no longer shows it.
+    private void DisableSlugOverride()
+    {
+        _slugEditing = false;
+        _slugManuallyEdited = false;
+        DeriveSlug();
+    }
 
     private void GoBack() => Navigation.NavigateTo("/practitioner/content");
 

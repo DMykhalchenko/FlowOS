@@ -26,6 +26,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .err { color:var(--rose); font-size:11px; margin-top:4px; }
 .actions { margin-top:28px; }
 .submit { border:none; background:transparent; color:var(--take); font:14px var(--sans); padding:0; cursor:pointer; }
+.slug-hint { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; margin:6px 0 20px; font-size:12.5px; color:var(--sumi-3); }
+.flow-btn-link { appearance:none; background:none; border:none; padding:0; cursor:pointer; font:600 12px var(--sans); color:var(--take-ink); }
+.blocks-label { font-size:12px; color:var(--sumi-3); margin:8px 0 8px; }
+.block-item { border:1px solid var(--line-1); border-radius:8px; padding:10px 12px; font-size:13px; color:var(--sumi-2); margin-bottom:8px; }
 .nav-dock { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; background:var(--paper-1); border-radius:var(--r-pill); overflow:hidden; }
 .nav-dock button { border:none; background:none; color:var(--sumi-3); font-size:11px; padding:8px 18px; border-right:1px solid var(--line); }
 .nav-dock button:last-child { border-right:none; }
@@ -46,9 +50,13 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <button class="back">← Назад</button>
   </div>
   <div class="lf"><label>Назва</label><input value="Про мою практику" placeholder="My first article"></div>
-  <div class="lf"><label>Slug</label><input value="pro-praktyku" placeholder="my-first-article">
-    <p class="err" style="display:none">The Slug field is required.</p>
-  </div>
+  <!-- #6501 — collapsed by default, same shape as CreateSlotPage's «змінити вручну» End-time override
+       (component-canon §4a, #5844): a computed-value hint + a .flow-btn-link toggle, not a boxed
+       control. Tapping "редагувати посилання" swaps the hint for the real slug FlowLineField, next to
+       an "автоматично" toggle that reverses it (see spec.md Behaviour). -->
+  <p class="slug-hint">Посилання: pro-praktyku <button class="flow-btn-link">редагувати посилання</button></p>
+  <p class="blocks-label">Блоки</p>
+  <div class="block-item">Форматований текст</div>
 </div>
 <!-- #5122 — an editor surface has ONE dock, and it is the shell's: the three nav keys are REPLACED by
      the editor's own, they do not sit underneath them. This mockup used to show an in-form «Створити»
