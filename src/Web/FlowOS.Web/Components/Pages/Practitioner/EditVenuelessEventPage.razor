@@ -37,7 +37,7 @@ else if (_model is not null)
     <FlowCreatePanel Title="@(string.IsNullOrWhiteSpace(_model.Title) ? Localizer["EditVenuelessEvent.PageTitle"].Value : _model.Title)"
                      Subtitle="@Localizer["EditVenuelessEvent.Subtitle"]"
                      ParentLabel="@Shared["Nav.Schedule"]"
-                     ParentHref="/practitioner/schedule"
+                     ParentHref="/calendar"
                      OnSave="SaveAsync"
                      SaveLabel="@(_isLoading ? Localizer["EditVenuelessEvent.Saving"].Value : Localizer["EditVenuelessEvent.Save"].Value)"
                      CanSave="@(!_isLoading)"
@@ -241,7 +241,7 @@ else if (_model is not null)
         try
         {
             await ScheduleClient.CancelVenuelessSlotAsync(_actorId.Value, SlotId, "practitioner.cancelled", CancellationToken.None);
-            Navigation.NavigateTo("/practitioner/schedule");
+            Navigation.NavigateTo("/calendar");
         }
         catch (InvalidOperationException ex)
         {
@@ -326,7 +326,7 @@ else if (_model is not null)
                 string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
                 CancellationToken.None);
 
-            Navigation.NavigateTo("/practitioner/schedule");
+            Navigation.NavigateTo("/calendar");
         }
         catch (InvalidOperationException ex)
         {
