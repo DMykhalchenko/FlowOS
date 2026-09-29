@@ -81,7 +81,9 @@ public sealed record EventDetailViewModel(
     // #6611 — the studio's logo reference (Tenant.LogoRef), so the people pair can draw the studio face.
     // Null when the studio has no logo (the row falls back to the studio's initial) and always null on a
     // venue-less slot, which has no studio. The same field StudioPublicHomeClient/PublicScheduleClient read.
-    string? StudioLogoRef = null)
+    string? StudioLogoRef = null,
+    // #6613 — a venue-less event's typed address (EventDetailDto.Location); null on a tenant-scoped slot.
+    string? Location = null)
 {
     public int Remaining => Math.Max(0, Capacity - Booked);
     public bool IsFull => Capacity > 0 && Booked >= Capacity;
@@ -281,6 +283,17 @@ public sealed class EventDetailClient : IEventDetailClient
                 .CountConfirmedForSlotsAsync([new SlotId(slotId)], cancellationToken)
                 .ConfigureAwait(false);
 
+            // #6613 — a venue-less slot has no StudioInstructor row, so InstructorDisplayName is always
+            // empty; the person the participant meets is the owning practitioner.
+            var venuelessTeacherName = detail.InstructorDisplayName;
+            if (string.IsNullOrWhiteSpace(venuelessTeacherName) && detail.Owner.Kind == SlotOwnerKind.Practitioner)
+            {
+                var ownerProfile = await sp.GetRequiredService<IPractitionerProfileRepository>()
+                    .FindByActorAsync(new PlatformActorId(detail.Owner.Id), cancellationToken)
+                    .ConfigureAwait(false);
+                venuelessTeacherName = ownerProfile?.DisplayName ?? string.Empty;
+            }
+
             return new EventDetailViewModel(
                 SlotId: detail.SlotId,
                 Title: detail.Title,
@@ -288,7 +301,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 EndUtc: detail.EndUtc,
                 StudioName: string.Empty,
                 TenantId: null,
-                InstructorDisplayName: detail.InstructorDisplayName,
+                InstructorDisplayName: venuelessTeacherName,
                 InstructorActorId: detail.InstructorActorId,
                 Capacity: detail.Capacity,
                 Booked: venuelessBooked.GetValueOrDefault(new SlotId(slotId)),
@@ -307,7 +320,8 @@ public sealed class EventDetailClient : IEventDetailClient
                 // null-tenant slot can carry (DEC-109). This is the signal EventDetail.razor uses to
                 // recognise "the viewer owns this" with no InstructorActorId to key on (a venue-less
                 // slot has no StudioInstructor row to assign one from, #2719).
-                OwnerActorId: detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : null);
+                OwnerActorId: detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : null,
+                Location: detail.Location);
         }
 
         var tenantId = RequireTenantId(detail);
