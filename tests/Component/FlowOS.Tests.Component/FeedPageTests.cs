@@ -512,9 +512,9 @@ public sealed class FeedPageTests : FlowOSTestContext
 
     // #6600 — the persisted period is read over JS interop, so it arrives AFTER the first data render. Rows
     // painted under the default «Усе» in that gap, then re-filtered to the user's choice: a visible flash on
-    // every arrival. While the read is outstanding the cell must show neither rows nor the period control.
+    // every arrival. While the read is outstanding the cell must not paint any rows.
     [Fact]
-    public async Task WhileThePersistedPeriodIsUnread_NoRowsAndNoPeriodControlArePainted()
+    public async Task WhileThePersistedPeriodIsUnread_NoRowsArePainted()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -534,7 +534,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         // A window is the only way to observe "never painted" — there is no event to wait for.
         await Task.Delay(300);
         Assert.Empty(cut.FindAll(".fd-item"));
-        Assert.Empty(cut.FindAll(".ftb .seg-item"));
 
         getPeriod.SetResult("Week");
 

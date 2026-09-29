@@ -68,7 +68,7 @@
     {
         <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" AnchorId="@FeedGroupPolicy.ActualId" OnActivate="ActivateAsync" />
     }
-    @if (ShowPlate && _periodReady)
+    @if (ShowPlate)
     {
         <FlowFeedToolbar Period="@_period" OnPeriodChanged="OnPeriodChanged"
                           HasTimelineAxis="@(HasTimelineAxis && !Searching)"
@@ -1655,8 +1655,10 @@
 
     // #6600 — the persisted choice is only readable once the circuit is up (JS interop), so until then
     // `_period` is the DEFAULT, not the user's choice. Painting rows under it showed the whole window and
-    // then re-filtered to «Сьогодні» a beat later. The cell stays in its loading placeholder until the
-    // read has settled (found, absent, or failed — LoadPeriodPreferenceAsync always sets this).
+    // then re-filtered to «Сьогодні» a beat later. The ROWS stay in the loading placeholder until the read
+    // has settled (found, absent, or failed — LoadPeriodPreferenceAsync always sets this). The plate is
+    // deliberately NOT held back: it is pinned at a fixed height (#3332), so mounting it late would move
+    // the feed, and it only ever shows the segment, which is cheap next to a whole list re-filtering.
     private bool _periodReady;
     private IJSObjectReference? _feedPrefsModule;
 
