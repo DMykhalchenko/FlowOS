@@ -56,13 +56,13 @@
   .where-title{font-size:16px;font-weight:600}
   .where-place{font-size:13px;color:var(--sumi-2)}
   .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px;margin:0 0 14px}
-  @media (min-width:520px){.facts{grid-template-columns:repeat(4,1fr)}}
+  /* container query on the sheet, not the window: the 1440px master-detail pane is ~300px wide and stays 2x2 */
+  .ev{container:evc/inline-size}
+  @container evc (min-width:520px){.facts{grid-template-columns:repeat(4,1fr)}}
   .fact{display:flex;flex-direction:column;gap:4px;min-width:0}
   .fv{font-size:15px;font-weight:600;color:var(--sumi);font-variant-numeric:tabular-nums}
   .fc{font-size:11px;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.05em}
-  .stack{display:flex}
-  .stack i{width:28px;height:28px;border-radius:50%;background:var(--paper-2);border:1.5px solid var(--paper-1);margin-left:-8px;display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--sumi-2)}
-  .stack i:first-child{margin-left:0}
+  .ev-enrolled-names{font-size:12px;color:var(--sumi-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* names, never faces (owner 2026-09-29) */
   /* #2939 — studio name left, EXACTLY ONE action right (edit for owner, follow for others), icon+label. */
   .ev-ctx{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3);
     display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -211,7 +211,7 @@
           <div class="fact"><span class="fv">Сб, 4 лип · 09:00</span><span class="fc">Початок</span></div>
           <div class="fact"><span class="fv">90 хв</span><span class="fc">Тривалість</span></div>
           <div class="fact"><span class="fv">Вільно 4 з 12</span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div><span class="fc">Заповнено</span></div>
-          <div class="fact"><span class="stack" aria-label="Записані: 8"><i>АК</i><i>ОП</i><i>ІС</i><i>+5</i></span><span class="fc">Записані</span></div>
+          <div class="fact"><span class="fv">8</span><span class="ev-enrolled-names">Аліна К., Олег П., Ірина С. +5</span><span class="fc">Записані</span></div>
         </div>
         <div class="ev-rows">
           <div class="row price"><span class="ic">₴</span><span>Ціна</span><span class="badge trial">Знижка на перше заняття</span><span class="val rt">150 ₴ <s class="was" aria-label="Звичайна ціна">250 ₴</s></span></div>
@@ -272,7 +272,7 @@
       <button class="dk"><span class="g">←</span>Назад</button>
       <button class="dk primary"><span class="g">✓</span>Записатися</button>
     </div>
-    <p class="note">A slot with <b>no price set</b> omits the price row entirely (not shown = null). Here: no image at all, so no thumbnail is drawn (#6611 — the place block is just the title); an empty class draws no avatars, the Enrolled fact shows «0». This is the 390px bottom-sheet; the same order holds in the 1440px master-detail pane (the shell caps at 560px at both widths).</p>
+    <p class="note">A slot with <b>no price set</b> omits the price row entirely (not shown = null). Here: no image at all, so no thumbnail is drawn (#6611 — the place block is just the title); an empty class shows «0» and no names. This is the 390px bottom-sheet; the same order holds in the 1440px master-detail pane (the shell caps at 560px at both widths).</p>
   </div>
   <div class="frame">
     <p class="cap">«Хто записався» step (#3111) — host / this class's teacher only</p>
@@ -361,7 +361,7 @@
     </div>
 
     <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
-      <p class="note" style="margin:0 0 10px;text-align:left"><b>Full class, and what a non-privileged viewer sees</b> — the meter is at 100% and reads «Немає місць»; the Enrolled fact is the COUNT only, no faces (avatars are drawn only for the host and the class's own instructor, who already see the sign-up list).</p>
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Full class, and what a non-privileged viewer sees</b> — the meter is at 100% and reads «Немає місць»; the Enrolled fact is the COUNT only. Names appear under it only for the host and the class's own instructor, who already see the sign-up list — and never as faces.</p>
       <div class="facts">
         <div class="fact"><span class="fv">Сб, 4 лип · 09:00</span><span class="fc">Початок</span></div>
         <div class="fact"><span class="fv">90 хв</span><span class="fc">Тривалість</span></div>
@@ -369,7 +369,7 @@
         <div class="fact"><span class="fv">12</span><span class="fc">Записані</span></div>
       </div>
     </div>
-    <p class="note">Empty class: meter at 0%, Enrolled shows «0» and draws no avatars (no placeholder ring). Sealed past class: Fill becomes attendance and Enrolled becomes the present set — see the «Присутні» frame.</p>
+    <p class="note">Empty class: meter at 0%, Enrolled shows «0» and no names. Sealed past class: Fill becomes attendance and Enrolled becomes the present set — see the «Присутні» frame.</p>
   </div>
 
   <div class="frame">
@@ -385,7 +385,7 @@
         <div class="fact"><span class="fv">Вт, 16 вер · 18:30</span><span class="fc">Початок</span></div>
         <div class="fact"><span class="fv">60 хв</span><span class="fc">Тривалість</span></div>
         <div class="fact"><span class="fv">Присутні 3 з 12</span><div class="cap-track"><div class="cap-fill" style="width:25%"></div></div><span class="fc">Відвідуваність</span></div>
-        <div class="fact"><span class="stack" aria-label="Присутні: 3"><i>ІМ</i><i>ОК</i><i>ТБ</i></span><span class="fc">Присутні</span></div>
+        <div class="fact"><span class="fv">3</span><span class="ev-enrolled-names">Ігор М., Олена К., Тарас Б.</span><span class="fc">Присутні</span></div>
       </div>
       <div class="banner own"><span class="g">🕘</span> Заняття вже відбулося</div>
       <p class="secl">Присутні · 3</p>
