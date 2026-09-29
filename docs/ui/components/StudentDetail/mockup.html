@@ -62,6 +62,19 @@
   .r:last-child::after{display:none}
   .r-tx{flex:1;color:var(--sumi)} .r-rt{font-size:13px;color:var(--sumi-3);white-space:nowrap}
   .note{font-size:12px;color:#5a5346;margin:10px 2px 0}
+
+  /* #6547 — «Заняття разом», auto-loaded read-only region, no dock key (mirrors EventDetail's
+     «Присутні» roster, #3298). Heading collapses into a count-bearing label once resolved; each row is
+     ProfileEventRow (Focus="Studio", Completed, Href → EventDetail). */
+  .hist-label{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--sumi-3);margin:14px 2px 8px}
+  .hist-row{display:flex;align-items:center;gap:12px;padding:8px 2px;position:relative;text-decoration:none;color:inherit}
+  .hist-row::after{content:'';position:absolute;left:2px;right:2px;bottom:0;height:1px;background:var(--line)}
+  .hist-av{width:36px;height:36px;border-radius:33%;border:1px solid var(--sumi-4);flex:none;filter:grayscale(1);opacity:.75}
+  .hist-b{flex:1;min-width:0}
+  .hist-ctx{font-size:11px;color:var(--sumi-3)}
+  .hist-title{font-size:14px;color:var(--sumi)}
+  .hist-det{font-size:12px;color:var(--sumi-3)}
+  .hist-done{font-size:12px;color:var(--sumi-3);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -83,6 +96,9 @@
         <div class="r"><span class="r-tx">Знайомі з</span><span class="r-rt">28 вер 2026</span></div>
         <div class="r"><span class="r-tx">Канал</span><span class="r-rt">Відкрито</span></div>
       </div>
+      <p class="hist-label">Заняття разом · 2</p>
+      <a class="hist-row" href="#"><span class="hist-av"></span><span class="hist-b"><span class="hist-ctx">Hatha — ранкова</span><div class="hist-title">Студія «Дихання»</div><span class="hist-det">24 вер · 09:00</span></span><span class="hist-done">✓ Відвідано</span></a>
+      <a class="hist-row" href="#"><span class="hist-av"></span><span class="hist-b"><span class="hist-ctx">Hatha</span><div class="hist-title">Студія «Дихання»</div><span class="hist-det">17 вер · 09:00</span></span><span class="hist-done">✓ Відвідано</span></a>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
@@ -90,7 +106,7 @@
       <span class="key danger"><i>✕</i>Прибрати</span>
     </div>
   </div>
-  <p class="note">FOCUS = the person. No rows below the hero — a relationship has no line-facts. The greet/sever actions are dock keys, never per-row buttons. «Прибрати» (#4953) never shares a glyph with the keys beside it — a destructive key takes its own.</p>
+  <p class="note">FOCUS = the person. The greet/sever actions are dock keys, never per-row buttons. «Прибрати» (#4953) never shares a glyph with the keys beside it — a destructive key takes its own. «Заняття разом» (#6547) auto-loads below the two edge-fact rows, no dock key — each row is `ProfileEventRow` (Focus=Studio, Completed, Href into that class's `EventDetail`), never a nested sheet.</p>
 </div>
 
 <div class="frame dark">
@@ -110,13 +126,15 @@
         <div class="r"><span class="r-tx">Знайомі з</span><span class="r-rt">28 вер 2026</span></div>
         <div class="r"><span class="r-tx">Канал</span><span class="r-rt">Закрито учнем</span></div>
       </div>
+      <p class="hist-label" style="margin-bottom:2px">Заняття разом</p>
+      <p style="font-size:13px;color:var(--sumi-3);margin:0 2px">Ще не було спільних занять</p>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
       <span class="key danger"><i>✕</i>Прибрати</span>
     </div>
   </div>
-  <p class="note">A key never acts on state that no longer applies: «Привітати» is <b>absent</b>, not disabled, once the student is greeted. «Прибрати» (#4953) stays offered in <b>both</b> states — severing isn't gated on welcome status.</p>
+  <p class="note">A key never acts on state that no longer applies: «Привітати» is <b>absent</b>, not disabled, once the student is greeted. «Прибрати» (#4953) stays offered in <b>both</b> states — severing isn't gated on welcome status. Zero shared classes is an explicit answer (#6547), not an omission — the heading stays, a quiet line replaces the list.</p>
 </div>
 
 </body>

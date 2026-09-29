@@ -44,6 +44,14 @@ public interface IStudentBookingClient
 
     Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryAsync(
         PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // #6547 — StudentDetail's «Заняття разом» region (the teacher's own history with THIS student).
+    // Booking has no concept of "teacher" at all (it knows SlotId + BookingSubject, tenant-scoped), so
+    // there is no Booking-module query to add here — this reuses EnrichAsync's existing cross-tenant
+    // client/instructor join (already resolves every booking's InstructorActorId, #5565) and filters by
+    // it. Confirmed + past only: a cancelled booking never became a class the two of them shared.
+    Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryWithTeacherAsync(
+        PlatformActorId studentActorId, PlatformActorId teacherActorId, CancellationToken cancellationToken);
 }
 
 public sealed class StudentBookingClient : IStudentBookingClient
@@ -74,6 +82,17 @@ public sealed class StudentBookingClient : IStudentBookingClient
         var now = DateTimeOffset.UtcNow;
         var enriched = await EnrichAsync(actorId, cancellationToken).ConfigureAwait(false);
         return enriched.Where(b => b.Status == "Cancelled" || b.StartUtc < now)
+            .OrderByDescending(b => b.StartUtc)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryWithTeacherAsync(
+        PlatformActorId studentActorId, PlatformActorId teacherActorId, CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var enriched = await EnrichAsync(studentActorId, cancellationToken).ConfigureAwait(false);
+        return enriched
+            .Where(b => b.Status == "Confirmed" && b.StartUtc < now && b.InstructorActorId == teacherActorId.Value)
             .OrderByDescending(b => b.StartUtc)
             .ToList();
     }
