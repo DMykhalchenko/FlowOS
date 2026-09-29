@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
@@ -8,6 +10,8 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -27,7 +31,7 @@ public sealed class BookingDetailTests : FlowOSTestContext
 
     private IRenderedComponent<BookingDetail> RenderDetail(
         DateTimeOffset? classStartUtc, string status = nameof(BookingStatus.Confirmed),
-        Guid? clientId = null, bool venueless = false, Guid? rowTenant = null)
+        Guid? clientId = null, bool venueless = false, Guid? rowTenant = null, PlatformActorId? viewer = null)
     {
         Services.AddScoped<IBookingAdminClient>(_ => _client);
 
@@ -36,11 +40,25 @@ public sealed class BookingDetailTests : FlowOSTestContext
             classStartUtc, status, DateTimeOffset.UtcNow.AddDays(-30),
             ClientActorId: venueless ? Guid.NewGuid() : null, TenantId: rowTenant);
 
-        return Render<BookingDetail>(p => p
-            .Add(c => c.Booking, booking)
-            .Add(c => c.TenantId, TenantGuid)
-            .Add(c => c.ContextLine, "Дарія Коваль")
-            .Add(c => c.ClassTitle, "Ранкова Hatha"));
+        if (viewer is null)
+        {
+            return Render<BookingDetail>(p => p
+                .Add(c => c.Booking, booking)
+                .Add(c => c.TenantId, TenantGuid)
+                .Add(c => c.ContextLine, "Дарія Коваль")
+                .Add(c => c.ClassTitle, "Ранкова Hatha"));
+        }
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, viewer.Value.Value.ToString())], "test"));
+        return Render<CascadingValue<Task<AuthenticationState>>>(p => p
+                .Add(c => c.Value, Task.FromResult(new AuthenticationState(user)))
+                .AddChildContent<BookingDetail>(b => b
+                    .Add(c => c.Booking, booking)
+                    .Add(c => c.TenantId, TenantGuid)
+                    .Add(c => c.ContextLine, "Дарія Коваль")
+                    .Add(c => c.ClassTitle, "Ранкова Hatha")))
+            .FindComponent<BookingDetail>();
     }
 
     private bool HasCancelKey()
@@ -87,16 +105,56 @@ public sealed class BookingDetailTests : FlowOSTestContext
         Assert.False(HasCancelKey());
     }
 
-    // #6294 Q2 — a venue-less booking has no studio: no cancel path and no studio window exist for it, so
-    // the key is ABSENT rather than offered against the caller's tenant. The control is the first test in
-    // this class (72h out, a studio booking, key present); this row differs from it only in having no studio.
+    // #6294 Q2 / #6311 — a venue-less booking has no studio, so the key is never offered against the
+    // caller's tenant and no studio window is ever asked for. It is offered instead to the OWNER of the
+    // booking's slot, against that teacher's own window. The control is the first test in this class
+    // (72h out, a studio booking, key present); the rows below differ from it only in having no studio.
     [Fact]
-    public void VenuelessBooking_HasNoCancelKey_AndAsksNoStudioForAWindow()
+    public void VenuelessBooking_WithNoViewer_HasNoCancelKey_AndAsksNoStudioForAWindow()
     {
         RenderDetail(DateTimeOffset.UtcNow.AddHours(72), venueless: true);
 
         Assert.False(HasCancelKey());
         Assert.Empty(_client.WindowAskedFor);
+    }
+
+    [Fact]
+    public void VenuelessBooking_OwnerViewer_OutsideTheirWindow_HasTheCancelKey()
+    {
+        var owner = PlatformActorId.New();
+        _client.SlotOwner = owner;
+        _client.VenuelessWindow = TimeSpan.FromHours(4);
+
+        RenderDetail(DateTimeOffset.UtcNow.AddHours(72), venueless: true, viewer: owner);
+
+        Assert.True(HasCancelKey());
+        Assert.Empty(_client.WindowAskedFor);
+    }
+
+    // The window is the TEACHER's setting: the same 20h-out class is cancellable under a 4h window and not
+    // under a 48h one, which is what tells "reads the teacher's window" from "any window at all".
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(48, false)]
+    public void VenuelessBooking_OwnerViewer_KeyFollowsTheTeachersWindow(int windowHours, bool expectKey)
+    {
+        var owner = PlatformActorId.New();
+        _client.SlotOwner = owner;
+        _client.VenuelessWindow = TimeSpan.FromHours(windowHours);
+
+        RenderDetail(DateTimeOffset.UtcNow.AddHours(20), venueless: true, viewer: owner);
+
+        Assert.Equal(expectKey, HasCancelKey());
+    }
+
+    [Fact]
+    public void VenuelessBooking_ViewerWhoDoesNotOwnTheSlot_HasNoCancelKey()
+    {
+        _client.SlotOwner = PlatformActorId.New();
+
+        RenderDetail(DateTimeOffset.UtcNow.AddHours(72), venueless: true, viewer: PlatformActorId.New());
+
+        Assert.False(HasCancelKey());
     }
 
     // #6294 — a Teacher-facet row names its own studio, which may not be the caller's. The window (and the
@@ -219,6 +277,19 @@ public sealed class BookingDetailTests : FlowOSTestContext
     private sealed class FakeBookingAdminClient : IBookingAdminClient
     {
         public List<Guid> WindowAskedFor { get; } = [];
+
+        // #6311 — who owns the venue-less slot, and that owner's window. The fake answers as the real
+        // client does: IsSlotOwner only for the owner.
+        public PlatformActorId? SlotOwner { get; set; }
+        public TimeSpan VenuelessWindow { get; set; } = TimeSpan.FromHours(4);
+
+        public Task<VenuelessCancelEligibility> GetVenuelessCancelEligibilityAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(SlotOwner == actorId
+                ? new VenuelessCancelEligibility(true, VenuelessWindow)
+                : new VenuelessCancelEligibility(false, TimeSpan.Zero));
+
+        public Task CancelVenuelessBookingAsync(PlatformActorId actorId, Guid bookingId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
 
         // #5621 — the studio's own setting, asked asynchronously now (BookingDetail.OnParametersSetAsync
         // loads it once per render). Kept at 24h so this suite's existing boundary cases are unchanged.

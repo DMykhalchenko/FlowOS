@@ -6,6 +6,8 @@ using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.CRM;
@@ -50,6 +52,9 @@ public sealed record TenantBookingView(
     long? PriceKopecks = null,
     FlowOS.Modules.CRM.Application.Queries.ClientDto? Client = null);
 
+// #6311 — what BookingDetail needs to decide whether a venue-less row offers «Скасувати».
+public readonly record struct VenuelessCancelEligibility(bool IsSlotOwner, TimeSpan CancellationWindow);
+
 public interface IBookingAdminClient
 {
     // The «Бронювання» cell's window (#2536): every booking of the studio's classes STARTING in [from, to],
@@ -86,6 +91,15 @@ public interface IBookingAdminClient
     // it — it was never a reason for the sheet to offer the key regardless of it. Now the studio's own
     // setting (#5621), not a shared constant, so it is asked per tenant rather than read as a property.
     Task<TimeSpan> GetCancellationWindowAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // #6311 — a venue-less booking has no studio, so neither the cancel nor its window can be asked of a
+    // tenant. The authority is the OWNER of the booking's slot (SlotOwner.Practitioner), and the window is
+    // that teacher's own setting (PractitionerProfile.CancellationWindowHours).
+    // Eligibility is the sheet's read: is this viewer the slot's owner, and what is their window.
+    // A slot that does not exist, has a studio, or belongs to someone else all answer IsSlotOwner = false —
+    // the sheet withholds the key, and CancelVenuelessBookingAsync below refuses the same cases on its own.
+    Task<VenuelessCancelEligibility> GetVenuelessCancelEligibilityAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken);
+    Task CancelVenuelessBookingAsync(PlatformActorId actorId, Guid bookingId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
 
     Task<PagedResult<BookingDto>> GetClientBookingsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken);
     Task<BookingDto> CreateBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken);
@@ -279,6 +293,62 @@ public sealed class BookingAdminClient : IBookingAdminClient
         var hours = await scope.ServiceProvider.GetRequiredService<ITenantStatusQuery>()
             .GetCancellationWindowHoursAsync(tenantId, cancellationToken).ConfigureAwait(false);
         return TimeSpan.FromHours(hours);
+    }
+
+    public async Task<VenuelessCancelEligibility> GetVenuelessCancelEligibilityAsync(
+        PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var owner = await FindVenuelessSlotOwnerAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
+        if (owner is not { } ownerId || ownerId != actorId)
+            return new VenuelessCancelEligibility(false, TimeSpan.Zero);
+
+        return new VenuelessCancelEligibility(true, await WindowOfAsync(sp, actorId, cancellationToken).ConfigureAwait(false));
+    }
+
+    public async Task CancelVenuelessBookingAsync(
+        PlatformActorId actorId, Guid bookingId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        // The class start is a FACT OF THE SLOT, and the owner is too — both are resolved here, never taken
+        // from the caller. A slot that has vanished cannot have its deadline computed and must not be
+        // cancelled against on a guessed one (the studio path's rule, CancelBookingWithReasonAsync).
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+        if (slot is null || slot.TenantId is not null)
+            throw new InvalidOperationException("booking.slot_not_found");
+
+        var owner = slot.Owner.Kind == SlotOwnerKind.Practitioner ? PlatformActorId.From(slot.Owner.Id) : (PlatformActorId?)null;
+
+        // The window is the OWNER's setting; a caller who is not the owner is refused by the aggregate, so
+        // whose window it is only matters on the path that will succeed.
+        var window = await WindowOfAsync(sp, actorId, cancellationToken).ConfigureAwait(false);
+
+        await sp.GetRequiredService<CancelVenuelessBookingHandler>().HandleAsync(
+            new CancelVenuelessBookingCommand(
+                actorId, new BookingId(bookingId), new SlotId(slotId), owner, slot.TimeRange.StartUtc, window, reasonCode),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<PlatformActorId?> FindVenuelessSlotOwnerAsync(
+        IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
+    {
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+        return slot is { TenantId: null } && slot.Owner.Kind == SlotOwnerKind.Practitioner
+            ? PlatformActorId.From(slot.Owner.Id)
+            : null;
+    }
+
+    private static async Task<TimeSpan> WindowOfAsync(IServiceProvider sp, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        var profile = await sp.GetRequiredService<GetOwnPractitionerProfileHandler>()
+            .HandleAsync(new GetOwnPractitionerProfileQuery(actorId), cancellationToken).ConfigureAwait(false);
+        return TimeSpan.FromHours(profile?.CancellationWindowHours ?? PractitionerProfile.DefaultCancellationWindowHours);
     }
 
     public async Task<BookingDto> CancelBookingWithReasonAsync(

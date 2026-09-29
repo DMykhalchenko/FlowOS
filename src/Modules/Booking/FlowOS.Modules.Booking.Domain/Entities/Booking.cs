@@ -354,6 +354,32 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, reasonCode));
     }
 
+    // #6311 — the venue-less counterpart of Cancel: a booking with no studio has nobody to cancel it but
+    // the teacher who owns the slot (SlotOwner.Practitioner). Booking cannot see Scheduling, so the caller
+    // reports who the slot's owner is and the aggregate decides — the same split Cancel already makes for
+    // the class start and the window. The deadline itself is Cancel's, unchanged: the window is the
+    // owner's own setting (PractitionerProfile.CancellationWindowHours), passed in like the studio's is.
+    public void CancelAsSlotOwner(
+        PlatformActorId actingActorId,
+        PlatformActorId? slotOwnerActorId,
+        DateTimeOffset nowUtc,
+        DateTimeOffset classStartUtc,
+        TimeSpan cancellationWindow,
+        string reasonCode)
+    {
+        if (SubjectKind != BookingSubjectKind.PlatformActor)
+        {
+            throw new InvalidOperationException("booking.not_venueless");
+        }
+
+        if (slotOwnerActorId is not { } owner || owner != actingActorId)
+        {
+            throw new InvalidOperationException("booking.cancel_not_slot_owner");
+        }
+
+        Cancel(nowUtc, classStartUtc, cancellationWindow, reasonCode);
+    }
+
     private void AddEvent(object @event)
     {
         _domainEvents.Add(@event);

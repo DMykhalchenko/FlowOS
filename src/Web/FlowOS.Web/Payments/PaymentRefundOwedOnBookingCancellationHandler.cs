@@ -38,6 +38,18 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         var payload = JsonSerializer.Deserialize<BookingCancelledPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.booking_cancelled_unreadable");
 
+        // #6311 / DEC-119 — a venue-less booking serializes TenantId as JSON null. Payments stays
+        // tenant-required (DEC-107) and OrderOnBookingConfirmedHandler never provisions an order for one, so
+        // there is no money to owe back; see that handler for why this returns rather than throws.
+        if (payload.TenantId is null)
+        {
+            // A payload with neither a tenant NOR a booking/slot is not a venue-less cancellation, it is an
+            // unreadable one — that stays a failure so it is recorded and retried, not swallowed.
+            if (payload.BookingId is null || payload.SlotId is null)
+                throw new InvalidOperationException("outbox.booking_cancelled_unreadable");
+            return;
+        }
+
         var tenantId = new TenantId(payload.TenantId.Value);
         var subjectRef = BookingPaymentOrderId.For(payload.BookingId.Value);
 
@@ -108,7 +120,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
 
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.
     private sealed record BookingCancelledPayload(
-        GuidValue TenantId,
+        GuidValue? TenantId,
         GuidValue BookingId,
         GuidValue ClientId,
         GuidValue SlotId,

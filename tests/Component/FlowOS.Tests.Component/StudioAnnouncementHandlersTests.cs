@@ -17,6 +17,7 @@ using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Telegram;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -377,7 +378,8 @@ public sealed class StudioAnnouncementHandlersTests
         ITelegramAnnouncementSender sender,
         int confirmedAfterCancellation,
         WaitlistEntry? promotedForThisSeat = null,
-        ITelegramAnnouncementDeduplicationStore? dedup = null)
+        ITelegramAnnouncementDeduplicationStore? dedup = null,
+        ILogger<BookingCancelledStudioAnnouncementHandler>? logger = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), tenantId, Arg.Any<CancellationToken>()).Returns(slot);
@@ -396,7 +398,7 @@ public sealed class StudioAnnouncementHandlersTests
             bookings,
             waitlist,
             new SlotStartLookup(new GetSlotsByIdsQueryHandler(slots), slots),
-            NullLogger<BookingCancelledStudioAnnouncementHandler>.Instance);
+            logger ?? NullLogger<BookingCancelledStudioAnnouncementHandler>.Instance);
     }
 
     private static OutboxMessage ACancellationOf(TenantId tenantId, ScheduleSlot slot, BookingId bookingId) =>
@@ -699,5 +701,34 @@ public sealed class StudioAnnouncementHandlersTests
             CancellationToken.None);
 
         await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
+
+    // #6311 / DEC-119 — a venue-less booking's cancellation serializes TenantId as JSON null: no studio to
+    // announce an open place for. That is the expected shape of one, so it is skipped quietly (not logged as
+    // an unreadable payload) and nothing is sent. The event is the REAL one a venue-less booking raises.
+    [Fact]
+    public async Task FreedSeat_OnAVenuelessCancellation_AnnouncesNothing()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var logger = Substitute.For<ILogger<BookingCancelledStudioAnnouncementHandler>>();
+        var handler = FreedSeatHandler(
+            tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender, confirmedAfterCancellation: 9, logger: logger);
+
+        await handler.HandleAsync(
+            OutboxMessage.For(
+                null,
+                "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
+                JsonSerializer.Serialize(new BookingCancelled(
+                    null, BookingId.New(), BookingSubject.OfActor(PlatformActorId.New()), new SlotId(slot.Id.Value), Now, "slot_owner_cancelled")),
+                Now),
+            CancellationToken.None);
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+        // The positive half. Without the guard the payload falls into the unreadable-payload branch, which
+        // ALSO sends nothing — so the send assertion alone passes with the guard deleted. What tells the two
+        // apart is that a venue-less cancellation is expected, and must not be reported as an error.
+        Assert.DoesNotContain(logger.ReceivedCalls(), c =>
+            c.GetMethodInfo().Name == nameof(ILogger.Log) && c.GetArguments()[0] is LogLevel.Error);
     }
 }

@@ -158,4 +158,26 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
                 ReasonCode = "client.cancel",
             }),
             DateTimeOffset.UtcNow);
+
+    // #6311 / DEC-119 — a venue-less booking's cancellation serializes TenantId as JSON null. There is no
+    // studio and so no waitlist; the handler must leave the message handled instead of dereferencing the
+    // null (which would throw and be retried, poisoning the message for its other subscribers). The event
+    // is the REAL one a venue-less booking raises, not a hand-built payload.
+    [Fact]
+    public async Task VenuelessCancellation_PromotesNobody_AndDoesNotThrow()
+    {
+        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        var handler = Build(capacity: 10, confirmed: 9, queue: [waiting], out var waitlist);
+        var venueless = OutboxMessage.For(
+            null,
+            "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
+            JsonSerializer.Serialize(new FlowOS.Modules.Booking.Domain.Events.BookingCancelled(
+                null, FlowOS.Modules.Booking.Domain.ValueObjects.BookingId.New(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), _slot, DateTimeOffset.UtcNow, "slot_owner_cancelled")),
+            DateTimeOffset.UtcNow);
+
+        await handler.HandleAsync(venueless, CancellationToken.None);
+
+        Assert.Equal(WaitlistStatus.Queued, waiting.Status);
+        await waitlist.DidNotReceiveWithAnyArgs().TrySavePromotionAsync(default!, default);
+    }
 }
