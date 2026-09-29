@@ -4678,4 +4678,10 @@
   <data name="BookingSettings.SaveError" xml:space="preserve">
     <value>Не вдалося зберегти. Спробуйте ще раз.</value>
   </data>
+  <data name="Feed.ViewClientsActive" xml:space="preserve">
+    <value>Активні</value>
+  </data>
+  <data name="Feed.ViewClientsAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
 </root>
