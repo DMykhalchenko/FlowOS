@@ -148,7 +148,7 @@ html {
    first `body {` it finds. */
 body {
     font-size: var(--text-base);
-    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
 }
 
 /* The public landing page (LandingLayout, .lp-root) never uses the fixed app shell above — it is a
@@ -554,7 +554,7 @@ a {
     inset: 0;
     overflow: hidden;
     grid-template-columns: minmax(0, 1fr);
-    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
 }
 
 /* Brand link in header */

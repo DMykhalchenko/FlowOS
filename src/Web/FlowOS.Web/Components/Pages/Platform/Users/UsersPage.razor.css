@@ -70,7 +70,7 @@
 .us-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
 .us-act-why { font-size: 12px; line-height: 1.5; color: var(--sumi-2); flex: 1 1 200px; }
 
-.us-dv { padding: 14px 0 4px; border-top: 1px solid var(--line-1); margin: 0 0; }
+.us-dv { padding: 14px 0 4px; border-top: 1px solid var(--line-1); margin: 0; }
 .us-dv-val { display: block; font: 600 14px var(--num); color: var(--sumi); padding: 0 20px; }
 
 .us-state { padding: 26px 20px 0; font-size: 14px; line-height: 1.55; color: var(--sumi-2); }
