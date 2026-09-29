@@ -289,6 +289,13 @@ public sealed class FeedGroupPolicyTests
         // a class, not a client; see the teacher test).
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.StudioId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
+
+        // #6596 — «Клієнти» splits into «Активні | Усі»; the FIRST sub-view is the default, so «Активні» leads.
+        var clients = groups.Single(g => g.Id == FeedGroupPolicy.ClientsId);
+        Assert.NotNull(clients.SubViews);
+        Assert.Equal(
+            [(FeedGroupPolicy.ViewActive, FeedRole.Clients), (FeedGroupPolicy.ViewAll, FeedRole.Clients)],
+            clients.SubViews!.Select(v => (v.ViewId, v.Role)));
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.PaymentsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.NotificationsId).AllowsCreate);
         // #6267 — «Види абонементів» is no longer a cell: it is the «Види» sub-view of «Абонементи»

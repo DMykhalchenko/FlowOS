@@ -1093,6 +1093,13 @@
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.ClientsEmpty"]</p>
+                            @if (_active?.ViewId == FeedGroupPolicy.ViewActive)
+                            {
+                                @* #6596 — «Активні» can be empty only because every client in the window is deactivated. *@
+                                <button type="button" class="fd-empty-action" @onclick="@(() => SelectViewAsync(FeedGroupPolicy.ViewAll))">
+                                    @Localizer["Feed.ViewClientsAll"]
+                                </button>
+                            }
                         </div>
                     }
                     else
@@ -2129,7 +2136,10 @@
             // Other event feeds are forward-only lenses: nearest upcoming first (ascending).
             // Achievements: purely historical, newest first — the same descending lay-out, for the simpler
             // reason that everything in it is already behind «зараз».
-            OpenRequestedClientIfAny(items);
+            // #6596 — a link naming a client «Активні» hides switches the cell to «Усі» after this load settles;
+            // the reload that follows opens the card.
+            if (OpenRequestedClientIfAny(items))
+                _ = InvokeAsync(() => SelectViewAsync(FeedGroupPolicy.ViewAll));
             await OpenRequestedItemIfAnyAsync(items);
             _items = _active.Role is FeedRole.NewStudents or FeedRole.Achievements || _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
@@ -2690,15 +2700,26 @@
     // outside the window is spent too — it is one honouring of the link either way.
     private bool _requestedClientHonoured;
 
-    private void OpenRequestedClientIfAny(IReadOnlyList<IEventFeedItem> items)
+    // Returns true when the link names a client the «Активні» sub-view hides (#6596): the link is then left
+    // UNSPENT so the load that follows the switch to «Усі» honours it. Under «Усі» there is no further place
+    // to look, so a miss there spends the link exactly as before.
+    private bool OpenRequestedClientIfAny(IReadOnlyList<IEventFeedItem> items)
     {
         if (RequestedClient is not { } id || _requestedClientHonoured || _active?.Role != FeedRole.Clients)
-            return;
-
-        _requestedClientHonoured = true;
+            return false;
 
         if (items.OfType<ClientFeedItem>().FirstOrDefault(c => c.Client.Id == id) is { } item)
+        {
+            _requestedClientHonoured = true;
             _selectedClient = item;
+            return false;
+        }
+
+        if (_active.ViewId == FeedGroupPolicy.ViewActive)
+            return true;
+
+        _requestedClientHonoured = true;
+        return false;
     }
 
     // #6322 — `?item=`, honoured once per link exactly like `?client=` (#2973: closing the sheet must not

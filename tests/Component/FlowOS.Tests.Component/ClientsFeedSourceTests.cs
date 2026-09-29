@@ -53,6 +53,35 @@ public sealed class ClientsFeedSourceTests
         Assert.Contains(items, i => i.StudioName.Contains("Inactive", StringComparison.OrdinalIgnoreCase));
     }
 
+    // #6596 — «Активні» hides a client the host deactivated in CRM, and a blocked one with it; «Усі» is the
+    // unfiltered roster above. The window's own membership is untouched by the switch.
+    [Fact]
+    public async Task GetAsync_ActiveOnly_HidesInactiveAndBlockedClients()
+    {
+        var source = Source(
+            Client("A", "Active", joined: Now.AddDays(-2), status: "Active"),
+            Client("B", "Gone", joined: Now.AddDays(-9), status: "Inactive"),
+            Client("C", "Barred", joined: Now.AddDays(-12), status: "Blocked"));
+
+        var items = await source.GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None, activeOnly: true);
+
+        var only = Assert.Single(items);
+        Assert.Equal("A Active", only.Title);
+    }
+
+    [Fact]
+    public async Task GetAsync_NotActiveOnly_StillCarriesEveryStatus()
+    {
+        var source = Source(
+            Client("A", "Active", joined: Now.AddDays(-2), status: "Active"),
+            Client("B", "Gone", joined: Now.AddDays(-9), status: "Inactive"),
+            Client("C", "Barred", joined: Now.AddDays(-12), status: "Blocked"));
+
+        var items = await source.GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None, activeOnly: false);
+
+        Assert.Equal(3, items.Count);
+    }
+
     // An erased client keeps its row — the relationship existed — but the row does not put the aggregate's
     // raw "[erased]" placeholder on screen as if it were a person's name.
     [Fact]
