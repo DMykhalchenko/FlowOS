@@ -8,7 +8,7 @@
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · **StudentDetail** · [`SpaceDetail`](../SpaceDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) |
 | **Vocabulary** | FeedItem (expanded) — relationship kind |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done — shipped (#2417, the first slice of #2416; canon written #2441); Sever key added #4953 |
+| **Status** | spec-done — shipped (#2417, the first slice of #2416; canon written #2441); Sever key added #4953; edge-fact rows #6493 |
 
 The **expanded view of one new student** — the drill-in of Стрічка's «Учні» cell (`pages/me/feed`, teacher facet). Before #2417 this group rendered hand-rolled `fd-ns-*` cards with an inline «Привітати» button; folding it onto the standard row law made the greeting a **dock action on an item-open sheet**, like every other group's next-move.
 
@@ -18,7 +18,7 @@ FOCUS = **the person** (the student's name), matching `EventDetail`'s own hero e
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `Student` | `NewStudentFeedItem` | — | **EditorRequired.** The full feed row. No fetch: the loaded item already carries everything shown here (there is no query to re-fetch a single relationship by id). |
+| `Student` | `NewStudentFeedItem` | — | **EditorRequired.** The full feed row (name, discipline, `EstablishedAt`, `ChannelOpen` — #6493). No fetch: the loaded item already carries everything shown here (there is no query to re-fetch a single relationship by id). |
 | `IsWelcomed` | `bool` | `false` | Whether this student has already been greeted — decides whether the dock offers «Привітати». |
 | `TeacherId` | `PlatformActorId` | — | **EditorRequired** (#4953). The acting teacher — `SeverTeacherEdgeCommand(TeacherId, StudentId)`'s other half. |
 | `OnGreet` | `EventCallback` | no-op | Raised by the dock's «Привітати» key; the feed marks the student welcomed. |
@@ -30,7 +30,12 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState` 
 ## Content
 
 - **Hero** — `PrimaryDiscipline` as the ctx eyebrow (omitted when the student has none); the **student's display name as the serif focus**; sub-line = «Привітано» when already greeted, otherwise the relative join date (`RelativeDateFormatter.RelativeDay`, e.g. «сьогодні» / «3 дні тому»).
-- **No avatar image** — text-only hero, the same precedent `EventDetail` sets. No rows below the hero: a relationship has no line-facts to list.
+- **No avatar image** — text-only hero, the same precedent `EventDetail` sets.
+- **Edge-fact rows (#6493)** — the same `pd-row` line-row grammar as `PaymentDetail`'s record rows (label left, value right, hairline between, no card), reading only what the edge already carries — **no fetch**, so the «No fetch» contract above holds:
+  - **Знайомі з** — `EstablishedAt` as an absolute date (`d MMM yyyy`, studio time). The hero sub-line already says how long ago; this row says exactly when. Always present.
+  - **Канал** — `ChannelOpen` (`TeacherStudentEdge.IsChannelOpen`): **Відкрито** while the student has left the teacher's channel-right in place, **Закрито учнем** once the student revoked it (`RevokeChannel`, #5329). The row is the answer to «can I still write to this person» — the edge survives a revoke, so the student stays in the feed and without this row the two cases look identical. Always present.
+  - Both rows render in **every** state (not greeted / greeted): they are facts of the relationship, not of the greeting.
+- **Deliberately not here** — a student's contacts (privacy ruling pending, #6548) and history with this teacher (needs a Booking query, #6547). A relationship's line-facts were «none» in #2417 only because the edge carried nothing; it carries two, and the sheet shows exactly those two.
 
 ## States
 

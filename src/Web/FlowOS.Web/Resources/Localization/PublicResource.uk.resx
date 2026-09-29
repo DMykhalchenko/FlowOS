@@ -2094,6 +2094,18 @@
   <data name="NewStudents.SeverFailed" xml:space="preserve">
     <value>Не вдалося прибрати учня. Спробуйте ще раз.</value>
   </data>
+  <data name="NewStudents.KnownSince" xml:space="preserve">
+    <value>Знайомі з</value>
+  </data>
+  <data name="NewStudents.Channel" xml:space="preserve">
+    <value>Канал</value>
+  </data>
+  <data name="NewStudents.ChannelOpen" xml:space="preserve">
+    <value>Відкрито</value>
+  </data>
+  <data name="NewStudents.ChannelRevoked" xml:space="preserve">
+    <value>Закрито учнем</value>
+  </data>
   <data name="FeedAssist.Ctx.NewRole" xml:space="preserve">
     <value>Нова роль</value>
   </data>

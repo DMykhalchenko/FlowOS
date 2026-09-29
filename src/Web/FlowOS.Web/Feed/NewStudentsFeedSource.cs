@@ -78,7 +78,8 @@ internal sealed class NewStudentsFeedSource
                 primary is null ? null : DisciplineDisplayName.Resolve(primary.Name, taxonomyEntries),
                 primary?.Element,
                 faces.GetValueOrDefault(edge.StudentId.Value),
-                edge.EstablishedAt));
+                edge.EstablishedAt,
+                edge.IsChannelOpen));
         }
 
         return items;

@@ -24,6 +24,16 @@
             @(IsWelcomed ? Localizer["NewStudents.Greeted"].Value : RelativeDateFormatter.RelativeDay(Student.EstablishedAt, StudioTime))
         </div>
     </div>
+    <div class="sd-rows">
+        <div class="sd-row">
+            <span class="sd-row-tx">@Localizer["NewStudents.KnownSince"].Value</span>
+            <span class="sd-row-rt">@StudioTime.ToDisplay(Student.EstablishedAt).ToString("d MMM yyyy")</span>
+        </div>
+        <div class="sd-row">
+            <span class="sd-row-tx">@Localizer["NewStudents.Channel"].Value</span>
+            <span class="sd-row-rt">@Localizer[Student.ChannelOpen ? "NewStudents.ChannelOpen" : "NewStudents.ChannelRevoked"].Value</span>
+        </div>
+    </div>
     @if (_notice is not null)
     {
         <p class="sd-notice" role="status">@_notice</p>

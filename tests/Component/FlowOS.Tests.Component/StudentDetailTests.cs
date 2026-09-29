@@ -146,8 +146,34 @@ public sealed class StudentDetailTests : FlowOSTestContext
         Assert.Contains("sd-notice", cut.Markup);
     }
 
-    private static NewStudentFeedItem MakeStudent(string? discipline = null) =>
-        new(Guid.NewGuid(), "Марія К.", discipline, "wood", null, DateTimeOffset.UtcNow);
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RendersEdgeFactRows_InEveryGreetState(bool welcomed)
+    {
+        var cut = Render<StudentDetail>(p => p
+            .Add(c => c.Student, MakeStudent())
+            .Add(c => c.IsWelcomed, welcomed));
+
+        Assert.Equal(2, cut.FindAll(".sd-row").Count);
+    }
+
+    [Fact]
+    public void ChannelRow_DiffersBetweenOpenAndRevoked()
+    {
+        var open = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent(channelOpen: true)));
+        var openValue = open.FindAll(".sd-row-rt")[1].TextContent.Trim();
+
+        var revoked = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent(channelOpen: false)));
+        var revokedValue = revoked.FindAll(".sd-row-rt")[1].TextContent.Trim();
+
+        Assert.NotEmpty(openValue);
+        Assert.NotEmpty(revokedValue);
+        Assert.NotEqual(openValue, revokedValue);
+    }
+
+    private static NewStudentFeedItem MakeStudent(string? discipline = null, bool channelOpen = true) =>
+        new(Guid.NewGuid(), "Марія К.", discipline, "wood", null, DateTimeOffset.UtcNow, channelOpen);
 
     private sealed class FakeTeacherStudentEdgeClient(
         Action<PlatformActorId, PlatformActorId>? onSever = null, bool severThrows = false)

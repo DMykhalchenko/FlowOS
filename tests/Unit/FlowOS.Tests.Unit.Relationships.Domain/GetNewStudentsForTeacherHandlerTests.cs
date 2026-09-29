@@ -57,4 +57,24 @@ public sealed class GetNewStudentsForTeacherHandlerTests
         for (var i = 1; i < result.Count; i++)
             Assert.True(result[i - 1].EstablishedAt >= result[i].EstablishedAt);
     }
+
+    [Fact]
+    public async Task Handle_CarriesWhetherTheStudentRevokedTheChannel()
+    {
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var kept = new PlatformActorId(Guid.NewGuid());
+        var revoked = new PlatformActorId(Guid.NewGuid());
+
+        var repo = new FakeEdgeRepository();
+        await repo.AddTeacherEdgeAsync(TeacherStudentEdge.Open(teacher, kept), CancellationToken.None);
+        var revokedEdge = TeacherStudentEdge.Open(teacher, revoked);
+        revokedEdge.RevokeChannel();
+        await repo.AddTeacherEdgeAsync(revokedEdge, CancellationToken.None);
+
+        var result = await new GetNewStudentsForTeacherHandler(repo)
+            .HandleAsync(new GetNewStudentsForTeacherQuery(teacher), CancellationToken.None);
+
+        Assert.True(result.Single(e => e.StudentId == kept).IsChannelOpen);
+        Assert.False(result.Single(e => e.StudentId == revoked).IsChannelOpen);
+    }
 }
