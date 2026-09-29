@@ -8,7 +8,7 @@
     align-items: center;
     gap: 12px;
     border-bottom: 1px solid var(--line-1);
-    padding: 12px 4px;
+    padding: 12px var(--space-4);
     min-height: 44px; /* touch-target row height (canon §1) */
     cursor: pointer;
     color: inherit;

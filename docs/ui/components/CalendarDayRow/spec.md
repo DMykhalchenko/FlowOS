@@ -41,6 +41,7 @@ Owner-confirmed exclusions (2026-09-29, via #6495's clarifying questions — non
 
 - Composes `FlowAvatar` at **36px** (`ProfileEventRow`'s weight), circular, discipline-tinted aura.
 - **No** `fcal-depth` scroll-timeline ladder, **no** «зараз» focus, **no** capacity dots — dropping the ladder sidesteps §6a-ink's "inside a ladder, neutral text is `--sumi` only" constraint entirely, which the new secondary line does not need. The day-panel lists one day's classes (bounded, short) — the same shape `ProfileEventRow`'s retrospective lists are, not the continuous multi-day barrel Week-mode is.
+- **The row owns its side gutter: `padding: 12px var(--space-4)` (16px), the same inset as the panel header (`.fcal-panel-hdr`) and the assist row (`AssistRow`, 14px 16px) it sits between (#6605).** It was `12px 4px`, copied from the mockup, whose `.shell` supplied the other 12px — the live day-panel has no such wrapper, so on a phone the avatar and the time sat 4px from the sheet edge while the title above them sat 16px in. The mockup now takes the gutter from the row, not from its frame, so it can no longer hide the difference.
 - Row law: avatar · body (`Eyebrow` when shown · `Title` essence · `Detail` secondary) · trailing (`Time`), hairline bottom border only — no card fill/frame/shadow, matching `ProfileEventRow`'s composition.
 - Colour is never the only signal (§9).
 
