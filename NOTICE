@@ -33,3 +33,19 @@ The licence texts and their copyright notices are in:
 
 See src/Web/FlowOS.Web/wwwroot/fonts/README.md for which family serves which
 typographic role, and why two of them supply a script their name does not suggest.
+
+--------------------------------------------------------------------------------
+THIRD-PARTY SCRIPT LIBRARY
+
+This product bundles and redistributes Leaflet, a JavaScript library for
+interactive maps, licensed under the BSD 2-Clause License.
+
+  Leaflet   Copyright 2010-2023 Vladimir Agafonkin, 2010-2011 CloudMade
+      https://github.com/Leaflet/Leaflet
+      -> src/Web/FlowOS.Web/wwwroot/lib/leaflet/LICENSE
+
+Vendored (not loaded from a CDN) so the app's script-src CSP directive can stay
+'self' — see #6506 and SecurityHeadersMiddleware.cs. Map tiles are OpenStreetMap
+imagery, served through our own /geo/tile proxy so img-src also stays 'self'
+(ADR-0011 §3, MediaCspImgSrcGuardTests) — see src/Web/FlowOS.Web/Geo/OsmTileProvider.cs.
+© OpenStreetMap contributors, https://www.openstreetmap.org/copyright.

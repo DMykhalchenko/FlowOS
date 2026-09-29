@@ -1692,6 +1692,18 @@ Email: {Email}
   <data name="PlaceSuggest.OpenStreetMapCredit" xml:space="preserve">
     <value>© Учасники OpenStreetMap</value>
   </data>
+  <data name="AddressMapPicker.Trigger" xml:space="preserve">
+    <value>Переглянути / обрати на карті</value>
+  </data>
+  <data name="AddressMapPicker.Title" xml:space="preserve">
+    <value>Оберіть місце</value>
+  </data>
+  <data name="AddressMapPicker.Hint" xml:space="preserve">
+    <value>Перетягніть мітку в потрібну точку, потім підтвердіть.</value>
+  </data>
+  <data name="AddressMapPicker.Confirm" xml:space="preserve">
+    <value>Використати це місце</value>
+  </data>
   <data name="Email.Mood.Key" xml:space="preserve">
     <value>Доступ</value>
   </data>

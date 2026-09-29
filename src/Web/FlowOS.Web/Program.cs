@@ -250,6 +250,15 @@ builder.Services.AddHttpClient<PhotonGeoSuggestionProvider>(client =>
     // fair-use consumer blocked. This names US, never the end user — that is the whole point of #3537.
     client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowOS/1.0 (+https://github.com/DMykhalchenko/FlowOS)");
 });
+// #6506 — the map-picker's tile source (OsmTileProvider). Same UA-identification rule as Photon above:
+// OSM's tile usage policy asks callers to identify themselves rather than look like an anonymous browser
+// flood, and a short timeout keeps a hung tile host from holding a request thread for a picker that is
+// an accelerator, not a gate.
+builder.Services.AddHttpClient<FlowOS.Web.Geo.OsmTileProvider>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowOS/1.0 (+https://github.com/DMykhalchenko/FlowOS)");
+});
 // #4518 — probes the Maps Embed API server-side so a refused key degrades to "no map" instead of
 // Google's own error box reaching a public visitor. Singleton: the verdict is cached in-process, keyed
 // by nothing (one platform-wide key), so a scoped/transient client would just re-probe every request.

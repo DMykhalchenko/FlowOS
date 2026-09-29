@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #6506 — the Адреса suggestion menu, same visual grammar as StudioSettingsBody's own street-address
+   row (.ssb-ac/.ssb-menu/.ssb-opt), reproduced under this page's own scope rather than borrowed: Blazor
+   scopes a stylesheet's selectors to the component that owns it, so importing another component's class
+   NAMES here would inherit none of their rules (component-canon §6b's own correctness rule). */
+.cve-ac {
+    position: relative;
+}
+
+.cve-sel-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    border: none;
+    background: transparent;
+    cursor: default;
+}
+
+.cve-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    z-index: 5;
+    max-height: 280px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--paper-1, #fff);
+    border-radius: 10px;
+    box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .28);
+    padding: 4px;
+}
+
+.cve-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    font-family: var(--sans, system-ui, sans-serif);
+    text-align: left;
+    border: none;
+    background: transparent;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .cve-opt:hover {
+        background: var(--paper-2, #f3f1ea);
+    }
+}
+
+.cve-opt:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: -2px;
+    background: var(--paper-2, #f3f1ea);
+}
+
+.cve-opt-main {
+    font-size: 15px;
+    color: var(--sumi, #2b2924);
+}
+
+.cve-opt-sub {
+    font-size: 11px;
+    color: var(--sumi-3, #8a877e);
+}
+
+/* Required by Google's Places policy whenever predictions are shown outside a Google map; the same
+   line renders for the Photon/OSM default too, crediting whichever provider actually answered. */
+.cve-menu-attr {
+    margin: 4px 0 0;
+    padding: 6px 12px 4px;
+    border-top: 1px solid var(--line, rgba(43, 41, 36, .12));
+    font-family: var(--sans, system-ui, sans-serif);
+    font-size: 10px;
+    letter-spacing: .02em;
+    color: var(--sumi-3, #8a877e);
+}

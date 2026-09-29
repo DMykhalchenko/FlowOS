@@ -1,0 +1,163 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #6506 — the trigger sits beside the Адреса field (proximity, §4c's own placement rule for a
+   viewer/picker trigger next to the content it acts on). Plain text, take-coloured, no fill — §3's
+   "no button fill" law, same shape as any other secondary/ghost trigger in a form. */
+.amp-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 4px;
+    margin-top: 4px;
+    border: none;
+    background: transparent;
+    color: var(--take-ink, #4b6132);
+    font-family: var(--sans, system-ui, sans-serif);
+    font-size: .875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .amp-trigger:hover {
+        text-shadow: 0 0 8px var(--take-glow, rgba(94, 122, 63, .30));
+    }
+}
+
+.amp-trigger:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+}
+
+/* Same native-<dialog> bottom-sheet shell as FlowUpload's crop step (#4146) — see that component's
+   own .fu-sheet for the measured reasoning behind each inset. */
+.amp-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 40;
+    width: 100%;
+    max-width: none;
+    max-height: 88vh;
+    margin: 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    border: none;
+    border-radius: 16px 16px 0 0;
+    background: var(--paper-1, #fff);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.amp-sheet::backdrop {
+    background: rgba(43, 41, 36, .32);
+}
+
+@media (min-width: 768px) {
+    .amp-sheet {
+        left: 50%;
+        right: auto;
+        bottom: 24px;
+        top: auto;
+        width: 560px;
+        max-height: 80vh;
+        transform: translateX(-50%);
+        border-radius: 14px;
+        border: 1px solid var(--line-1, rgba(43, 41, 36, .12));
+        padding: 16px;
+    }
+}
+
+.amp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.amp-title {
+    font-family: var(--serif, serif);
+    font-size: 1.1rem;
+    color: var(--sumi, #2b2924);
+}
+
+.amp-close {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--sumi-3, #8a877e);
+    cursor: pointer;
+}
+
+.amp-close:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: -2px;
+}
+
+.amp-hint {
+    margin: 0;
+    font-size: .8125rem;
+    color: var(--sumi-3, #8a877e);
+}
+
+/* Leaflet needs an explicit height on its container — it measures the box on init and renders nothing
+   (a grey plate, no error) against a height:auto ancestor. */
+.amp-map {
+    width: 100%;
+    height: min(50vh, 420px);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--paper-2, #f3f1ea);
+}
+
+.amp-attr {
+    margin: 0;
+    font-size: 10px;
+    letter-spacing: .02em;
+    color: var(--sumi-3, #8a877e);
+}
+
+/* §4a's own dock geometry (bottom action dock): equal-width keys separated by a hairline, confirm
+   take-coloured — the same footer law a create/edit form's own action dock already uses. */
+.amp-acts {
+    display: flex;
+    border-top: 1px solid var(--line-1, rgba(43, 41, 36, .12));
+    padding-top: 10px;
+}
+
+.amp-ghost,
+.amp-confirm {
+    flex: 1;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    font-family: var(--sans, system-ui, sans-serif);
+    font-size: .9375rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.amp-ghost {
+    color: var(--sumi-2, #4a473f);
+    border-right: 1px solid var(--line-1, rgba(43, 41, 36, .12));
+}
+
+.amp-confirm {
+    color: var(--take-ink, #4b6132);
+}
+
+.amp-confirm:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.amp-ghost:focus-visible,
+.amp-confirm:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: -2px;
+}

@@ -1,9 +1,11 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/events/new"
 @attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@implements IAsyncDisposable
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Geo
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Localization
@@ -16,6 +18,8 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CreateVenuelessEventPage> Logger
+@inject IConfiguration Configuration
+@inject IJSRuntime JS
 
 <PageTitle>@Localizer["CreateVenuelessEvent.PageTitle"] — FlowOS</PageTitle>
 
@@ -70,10 +74,42 @@
                                     @bind-Value="_model.End" />
             </FlowFieldRow>
 
-            <FlowLineField Label="@Localizer["CreateVenuelessEvent.Location"]"
-                           Name="event-location"
-                           @bind-Value="_model.Location"
-                           Hint="@Localizer["CreateVenuelessEvent.LocationHint"].Value" />
+            @* #6506 — same suggestion mechanism as StudioSettingsBody's street-address row
+               (geo-suggest.js/places-autocomplete.js + Geo:SuggestionProvider, #3519/#3529/#3537), not
+               PlaceSuggestField — that component is locality-only (no street, no coordinates), and this
+               field needs the full street + coordinate capture. See docs/ui/pages/practitioner/events/
+               spec.md → "Address suggestions + map picker" for the full reasoning. *@
+            <div class="cve-ac" @ref="_locationFieldRef">
+                <FlowLineField Label="@Localizer["CreateVenuelessEvent.Location"]"
+                               Name="event-location"
+                               Value="@_model.Location"
+                               OnValueChange="OnLocationField"
+                               Hint="@Localizer["CreateVenuelessEvent.LocationHint"].Value" />
+                @* Gated on the provider too, not only on having rows — same rule as StudioSettingsBody's
+                   own menu: a disabled provider must be unable to render a menu at all. *@
+                @if (AutocompleteEnabled && _suggestions.Count > 0)
+                {
+                    <button type="button" class="cve-sel-backdrop" aria-hidden="true" @onclick="ClearSuggestions"></button>
+                    <div class="cve-menu" role="listbox" aria-label="@Shared["PlaceSuggest.Suggestions"]">
+                        @foreach (var suggestion in _suggestions)
+                        {
+                            <button type="button"
+                                    role="option"
+                                    aria-selected="false"
+                                    class="cve-opt"
+                                    @onclick="@(() => SelectSuggestionAsync(suggestion.PlaceId))">
+                                <span class="cve-opt-main">@suggestion.Main</span>
+                                @if (!string.IsNullOrWhiteSpace(suggestion.Secondary))
+                                {
+                                    <span class="cve-opt-sub">@suggestion.Secondary</span>
+                                }
+                            </button>
+                        }
+                        <p class="cve-menu-attr">@AttributionText</p>
+                    </div>
+                }
+            </div>
+            <AddressMapPicker Value="_geoLocation" ValueChanged="OnMapPicked" />
 
             <FlowFieldRow>
                 <FlowLineField Label="@Localizer["CreateVenuelessEvent.Capacity"]"
@@ -111,6 +147,47 @@
     private bool _isSuccess;
     private string? _message;
 
+    // #6506 — captured from a suggestion pick or the map picker, never typed. Cleared whenever the
+    // address text is edited by hand (OnLocationField) — same rule as StudioSettingsBody's own street
+    // row: a coordinate the text no longer describes is worse than none, silently.
+    private GeoCoordinates? _geoLocation;
+
+    private ElementReference _locationFieldRef;
+    private IJSObjectReference? _placesModule;
+    private IJSObjectReference? _placesHandle;
+    private bool _placesStarting;
+    private DotNetObjectReference<CreateVenuelessEventPage>? _selfRef;
+    private List<PlaceSuggestion> _suggestions = [];
+
+    // Same platform-owned, referrer-restricted browser key StudioSettingsBody's own street row uses
+    // (#3518) — empty until ops configures it, which leaves this field exactly the plain line-field it
+    // was before #6506.
+    private string? MapsApiKey => Configuration["GoogleMaps:BrowserApiKey"];
+
+    private const string PhotonProvider = "photon";
+    private const string GoogleProvider = "google";
+
+    private string SuggestionProvider =>
+        Configuration["Geo:SuggestionProvider"] is { Length: > 0 } configured ? configured : PhotonProvider;
+
+    private string PhotonBaseUrl =>
+        Configuration["Geo:Photon:BaseUrl"] is { Length: > 0 } configured ? configured : "https://photon.komoot.io";
+
+    private bool AutocompleteEnabled => SuggestionProvider switch
+    {
+        PhotonProvider => !string.IsNullOrWhiteSpace(PhotonBaseUrl),
+        GoogleProvider => !string.IsNullOrWhiteSpace(MapsApiKey),
+        _ => false
+    };
+
+    private string SuggestionModulePath => SuggestionProvider == GoogleProvider
+        ? "./js/places-autocomplete.js"
+        : "./js/geo-suggest.js";
+
+    private string AttributionText => SuggestionProvider == GoogleProvider
+        ? Shared["PlaceSuggest.PoweredByGoogle"].Value
+        : Shared["PlaceSuggest.OpenStreetMapCredit"].Value;
+
     private string MessageClass => _isSuccess ? "flow-msg-success" : "flow-msg-error";
 
     // #3351's own Min courtesy, restated: day granularity, the domain (schedule.slot_start_in_past)
@@ -124,6 +201,98 @@
     }
 
     protected override Task OnParametersSetAsync() => LoadAsync();
+
+    // #6506 — same re-entrancy guard as StudioSettingsBody's own OnAfterRenderAsync (#3583): _placesStarting
+    // is set BEFORE the first await so a re-render arriving mid-import cannot start the module twice, which
+    // would double the per-keystroke /geo/suggest disclosure and halve the effective rate limit.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_placesStarting || _placesModule is not null || !AutocompleteEnabled)
+            return;
+
+        _placesStarting = true;
+        _selfRef = DotNetObjectReference.Create(this);
+
+        // Same "an accelerator that cannot start must not take the page with it" rule as StudioSettingsBody
+        // (#3529) — the type list is deliberately not enumerated (JSException/JSDisconnectedException/other
+        // under a test renderer); losing the menu costs a convenience, losing the circuit costs the form.
+        try
+        {
+            _placesModule = await JS.InvokeAsync<IJSObjectReference>("import", SuggestionModulePath);
+            _placesHandle = await _placesModule.InvokeAsync<IJSObjectReference?>(
+                "start", _selfRef, _locationFieldRef, MapsApiKey, PhotonBaseUrl);
+        }
+        catch
+        {
+            _placesStarting = false;
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnSuggestions(PlaceSuggestion[] suggestions)
+    {
+        _suggestions = [.. suggestions];
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ClearSuggestions() => _suggestions = [];
+
+    // Typing by hand drops any coordinate a previous suggestion/map pick captured — the text no longer
+    // describes the place that pin was taken for (same rule as StudioSettingsBody's OnAddressField).
+    private void OnLocationField(ChangeEventArgs e)
+    {
+        _model.Location = e.Value?.ToString() ?? string.Empty;
+        _geoLocation = null;
+    }
+
+    private async Task SelectSuggestionAsync(string placeId)
+    {
+        _suggestions = [];
+
+        if (_placesHandle is null || _placesModule is null)
+            return;
+
+        var resolved = await _placesHandle.InvokeAsync<ResolvedPlace?>("resolve", placeId, MapsApiKey);
+        if (resolved is null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(resolved.Street))
+        {
+            var composed = !string.IsNullOrWhiteSpace(resolved.Locality)
+                ? $"{resolved.Street}, {resolved.Locality}"
+                : resolved.Street;
+            _model.Location = composed;
+            await _placesModule.InvokeVoidAsync("setInputValue", _locationFieldRef, composed);
+        }
+
+        _geoLocation = GeoCoordinates.CreateOptional(resolved.Latitude, resolved.Longitude);
+    }
+
+    // The map picker refines the COORDINATE only — it never rewrites the typed Адреса text, which may
+    // describe the place in words the practitioner chose deliberately ("Шевченко Парк, головний вхід").
+    private void OnMapPicked(GeoCoordinates coordinates) => _geoLocation = coordinates;
+
+    public sealed record PlaceSuggestion(string PlaceId, string Main, string Secondary);
+    public sealed record ResolvedPlace(string? Street, string? Locality, double? Latitude, double? Longitude);
+
+    public async ValueTask DisposeAsync()
+    {
+        // A circuit that has already gone (navigation, a dropped connection) makes every interop call
+        // throw — teardown must not be the thing that surfaces that (same helper StudioSettingsBody uses).
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+        {
+            if (_placesHandle is not null)
+            {
+                await _placesHandle.InvokeVoidAsync("dispose");
+                await _placesHandle.DisposeAsync();
+            }
+
+            if (_placesModule is not null)
+                await _placesModule.DisposeAsync();
+        });
+
+        _selfRef?.Dispose();
+    }
 
     private async Task LoadAsync()
     {
@@ -245,7 +414,7 @@
                 capacity,
                 _selectedDiscipline.Trim(),
                 _model.Location.Trim(),
-                geoLocation: null,
+                _geoLocation,
                 priceKopecks,
                 string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
                 CancellationToken.None);
