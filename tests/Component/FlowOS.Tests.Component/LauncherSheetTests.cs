@@ -134,7 +134,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
              FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.ProductsId,
              FeedGroupPolicy.OrdersId, FeedGroupPolicy.NotificationsId],
             rows[0][..10]);
-        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[1]);
+        Assert.Equal(
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            rows[1]);
     }
 
     // A cell the row order does not name (one still waiting for its fold) is appended to the END of the
@@ -149,13 +151,14 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         // #6267 folded «Види абонементів» into «Абонементи» (§6a-subview): 19 → 18, and it is no cell at all
         // now. #6269 folded «Заняття» into «Розклад»: 18 → 17. #6268 folded «Черга» into «Бронювання»:
-        // 17 → 16. #6490 retired «pro-upgrade» as a ring cell entirely: 16 → 15. «Навч. шляхи» is still an
-        // unnamed Host cell until #6270 moves it to Teacher only.
+        // 17 → 16. #6490 retired «pro-upgrade» as a ring cell entirely: 16 → 15.
         Assert.Equal(15, rows.Sum(r => r.Length));
         Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
-        Assert.Contains(FeedGroupPolicy.LearningPathsId, rows[0]);
-        // Unnamed cells trail the named business cluster — never the fixed last row.
-        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, rows[^1]);
+        // #6616 — «Навч. плани» closes the last row, after «Сторінки», not the business flow.
+        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, rows[0]);
+        Assert.Equal(
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            rows[^1]);
     }
 
     [Fact]
@@ -168,7 +171,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         Assert.Equal(2, rows.Count);
         Assert.Equal(FeedGroupPolicy.ScheduleId, rows[0][0]);
-        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId], rows[^1]);
+        // #6616 — «Навч. плани» closes it, after «Сторінки».
+        Assert.Equal(
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            rows[^1]);
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6299 made the four studio-business cells Host-only: 16 → 12.
         // #6295 folded «Простори» into «Розклад» as a sub-view: 12 → 11.
@@ -176,9 +182,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal(10, rows.Sum(r => r.Length));
         // Both owner-sketch clusters concatenate into one row, in the owner's own order.
         Assert.Equal(
-            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId,
              FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId],
-            rows[0][..6]);
+            rows[0][..5]);
         // «Досягнення» is named by no Teacher cluster, so GridRowsFor appends it at the end, never drops it
         // (#6274).
         Assert.Contains(FeedGroupPolicy.AchievementsId, rows[0]);
