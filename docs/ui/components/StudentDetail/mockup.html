@@ -74,6 +74,15 @@
   .hist-ctx{font-size:11px;color:var(--sumi-3)}
   .hist-title{font-size:14px;color:var(--sumi)}
   .hist-det{font-size:12px;color:var(--sumi-3)}
+  /* #6592 — the enrol step: a body STEP, never a nested sheet; the dock swaps to «Назад» + «Записати». */
+  .plans{display:flex;flex-direction:column;margin-top:4px}
+  .plan{display:flex;align-items:center;gap:12px;padding:13px 2px;position:relative;font-size:14px;color:var(--sumi)}
+  .plan::after{content:'';position:absolute;left:2px;right:2px;bottom:0;height:1px;background:var(--line)}
+  .plan:last-child::after{display:none}
+  .plan-b{flex:1;min-width:0} .plan-n{font-size:12px;color:var(--sumi-3)}
+  .plan-ck{width:20px;text-align:center;color:var(--take)}
+  .plan.sel .plan-t{color:var(--take)}
+  .step-h{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--sumi-3);margin:14px 2px 6px}
   .hist-done{font-size:12px;color:var(--sumi-3);white-space:nowrap}
 </style>
 </head>
@@ -103,10 +112,34 @@
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
       <span class="key pri"><i>✓</i>Привітати</span>
+      <span class="key"><i>▤</i>Записати на план</span>
       <span class="key danger"><i>✕</i>Прибрати</span>
     </div>
   </div>
   <p class="note">FOCUS = the person. The greet/sever actions are dock keys, never per-row buttons. «Прибрати» (#4953) never shares a glyph with the keys beside it — a destructive key takes its own. «Заняття разом» (#6547) auto-loads below the two edge-fact rows, no dock key — each row is `ProfileEventRow` (Focus=Studio, Completed, Href into that class's `EventDetail`), never a nested sheet.</p>
+</div>
+
+<div class="frame">
+  <p class="cap">StudentDetail · #6592 · «Записати на план» — the enrol STEP (narrow 390)</p>
+  <div class="shell">
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Hatha</div>
+        <h1 class="hero-title">Марія К.</h1>
+        <div class="hero-sub">приєдналася сьогодні</div>
+      </div>
+      <p class="step-h">Записати на план</p>
+      <div class="plans" role="radiogroup" aria-label="Плани навчання">
+        <div class="plan sel" role="radio" aria-checked="true"><span class="plan-b"><div class="plan-t">Базова практика · 8 тижнів</div><span class="plan-n">3 кроки</span></span><span class="plan-ck">✓</span></div>
+        <div class="plan" role="radio" aria-checked="false"><span class="plan-b"><div class="plan-t">Дихання для початківців</div><span class="plan-n">5 кроків</span></span><span class="plan-ck"></span></div>
+      </div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+      <span class="key pri"><i>✓</i>Записати</span>
+    </div>
+  </div>
+  <p class="note">A body STEP, never a nested sheet (§6b); it does not reuse <code>EnrolSheet</code> (tenant-bound). Lists only the teacher's PUBLISHED plans; «Назад» returns to the base view (it does not close the sheet); «Записати» is disabled until a plan is chosen. No published plan → the hint «У вас ще немає опублікованих планів» and no confirm key. The key that opens this step is ABSENT while the student has revoked the channel (the domain would refuse it). <b>Reserved, not drawn:</b> below «Заняття разом» the layout keeps ONE position for plan progress / gamification (owner: «под геймификацию нужно место оставить») — it appears only when it has content; no placeholder ships (DEC-146 point 5: no points for teacher-plan progress yet; #6274 owns the data).</p>
 </div>
 
 <div class="frame dark">

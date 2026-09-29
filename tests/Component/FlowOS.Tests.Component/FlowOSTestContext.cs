@@ -263,6 +263,10 @@ public abstract class FlowOSTestContext : BunitContext
         // region itself registers its own fake.
         Services.AddScoped<FlowOS.Web.Booking.IStudentBookingClient, NullStudentBookingClient>();
         Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, NullSessionInterestClient>();
+        // #6592 — StudentDetail injects both for its «Записати на план» step. Defaults are inert doubles: the step
+        // only calls them once opened, and a test about the step registers its own (last registration wins).
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.ILearningPathClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.IEnrollmentClient>());
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.
