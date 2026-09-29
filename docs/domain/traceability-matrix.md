@@ -136,8 +136,8 @@ Primary chain:
   `GetOutstandingOrdersInWindowQuery`, `CountOutstandingAsync`
 - Events: `OrderCreated`, `OrderVoided`, `OrderSubjectRepointed`, `PaymentCompleted`, `PaymentAccepted`,
   `PaymentFailed`, `PaymentExpired`, `PaymentAbandonmentLapsed`, `PaymentRefundOwed`, `PaymentRefunded`,
-  `PaymentRefundedManually`, `PaymentRefundConfirmed`, `PaymentRefundRejected` — the full terminal-outcome
-  set censused by `PaymentOutcomeConsumerCensusTests`
+  `PaymentRefundedManually`, `PaymentRefundConfirmed`, `PaymentRefundRejected`, `PosRefundInitiated` — the
+  full terminal-outcome set censused by `PaymentOutcomeConsumerCensusTests`
 - Test Focus: per-subject provisioning idempotency under at-least-once outbox delivery, tenant isolation,
   the terminal-outcome consumer census (every (event, subject) cell covered or classified), voided-order
   race handling
@@ -146,10 +146,14 @@ Primary chain:
   gap). **In-person terminal rails (#6359):** `InitiatePosCharge` (rail-neutral and retryable since #6407),
   `MarkPosChargeCompleted`/`MarkPosChargeFailed` (events `PosChargeInitiated`/`PosChargeCompleted`/`PosChargeFailed`,
   provider-neutral — the rail is on the row), `StartMonobankTerminalCharge` and `ConfirmTerminalCharge`, which
-  settles a monobank Tap-to-Phone payment only on monobank's authenticated status read (INV-PAY-023, #6408). `PaymentOutcomeConsumerCensusTests` is the machine-derived guard keeping this row honest as new
-  subjects or terminal transitions are added; its own committed artifact
-  (`payment-outcome-consumer-census.generated.json`) is the per-cell detail this summary row does not
-  restate.
+  settles a monobank Tap-to-Phone payment only on monobank's authenticated status read (INV-PAY-023, #6408).
+  **T2P refund (#6425):** `InitiatePosRefund`/`PosRefundInitiated`, `StartMonobankTerminalRefund` and
+  `ConfirmMonobankTerminalRefund`, settling the same way (INV-PAY-024) but on the refund attempt's OWN
+  status, never the original charge's — the existing `MarkRefundConfirmed`/`MarkRefundRejected` (DEC-069-A)
+  are reused as-is since they were already provider/rail-neutral. `PaymentOutcomeConsumerCensusTests` is the
+  machine-derived guard keeping this row honest as new subjects or terminal transitions are added; its own
+  committed artifact (`payment-outcome-consumer-census.generated.json`) is the per-cell detail this summary
+  row does not restate.
 
 ### TRC-011
 - Workflow: Gift Certificate Lifecycle

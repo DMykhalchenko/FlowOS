@@ -59,9 +59,11 @@ public sealed record MonobankTerminalListResult(MonobankTerminalListOutcome Outc
 }
 
 /// <summary>
-/// The fields settlement reads, no more. <c>maskedPan</c>/<c>approvalCode</c>/<c>rrn</c> are deliberately absent:
-/// monobank fills them only once the statement is built, so nothing may depend on them, and the masked card number
-/// has no reason to travel further than the provider's response.
+/// The fields settlement reads, plus (#6425) <c>Rrn</c>. <c>maskedPan</c>/<c>approvalCode</c> stay deliberately
+/// absent — nothing depends on them — but <c>rrn</c> is the one field a refund genuinely needs: monobank's T2P
+/// refund deeplink is keyed on the ORIGINAL charge's <c>rrn</c>, not its internal payment id. Like the other
+/// statement-derived fields it fills in only once the statement is built, so it may be null on a charge read soon
+/// after settlement — a refund attempt must treat that as "not yet refundable", never poll around it.
 /// </summary>
 public sealed record MonobankTerminalStatusAnswer(
     MonobankTerminalStatusKind Kind,
@@ -72,7 +74,8 @@ public sealed record MonobankTerminalStatusAnswer(
     string? InternalPaymentId = null,
     string? ResponseCode = null,
     string? ErrorMessage = null,
-    string? Terminal = null)
+    string? Terminal = null,
+    string? Rrn = null)
 {
     public static MonobankTerminalStatusAnswer NotFound { get; } = new(MonobankTerminalStatusKind.NotFound);
 }

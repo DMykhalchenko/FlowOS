@@ -161,6 +161,19 @@ public sealed class PaymentRepository : IPaymentRepository
             .Take(take)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Payment>> GetStuckTerminalRefundsAsync(
+        DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken cancellationToken)
+        => await _db.Payments
+            .Where(p => p.Kind == SettlementKind.Refund
+                     && p.Status == PaymentStatus.Pending
+                     && p.Provider == PaymentProvider.MonobankTerminal
+                     && p.PosOperationToken != null
+                     && p.CreatedAt < createdBefore
+                     && p.CreatedAt >= createdNotBefore)
+            .OrderBy(p => p.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken cancellationToken)
         => await _db.Payments
             .Where(p => p.ClientId == clientId)

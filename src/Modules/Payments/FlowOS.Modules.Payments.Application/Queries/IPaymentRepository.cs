@@ -148,6 +148,12 @@ public interface IPaymentRepository
     Task<IReadOnlyList<Payment>> GetStuckTerminalChargesAsync(
         DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken cancellationToken);
 
+    // #6425 — the Refund-kind sibling of GetStuckTerminalChargesAsync, for TerminalRefundReconciliationWorker. A
+    // separate method, not a Kind parameter on the charge query, because the two sweeps have independent windows
+    // and callers (a lost refund callback and a lost charge callback are unrelated events at unrelated times).
+    Task<IReadOnlyList<Payment>> GetStuckTerminalRefundsAsync(
+        DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken cancellationToken);
+
     // #6093, DEC-137 §4/§6 — every settlement row this PLATFORM ACTOR is billed under, across every
     // tenant they have ever paid in. Platform-wide like the sweeps above, for the same reason: an
     // operator account merge has no tenant in context, and PlatformActorId is tenant-less (DEC-011).

@@ -187,6 +187,10 @@ public static class DomainErrorCodes
         // #6408 — a monobank Tap-to-Phone attempt on this order is still in progress at the terminal (or its status
         // could not be read), so a second link would risk two charges for one order.
         public const string TerminalChargeInProgress = "payment.terminal_charge_in_progress";
+        // #6425 — monobank's T2P refund deeplink is keyed on the original charge's `rrn`, filled in only once
+        // the statement is built. A refund started before that has nothing to key the refund on; refused inline
+        // rather than polled for, since there is no documented SLA for when it appears.
+        public const string TerminalRefundRrnUnavailable = "payment.terminal_refund_rrn_unavailable";
         public const string NotFound = "payment.not_found";
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";
