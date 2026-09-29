@@ -283,15 +283,42 @@ public sealed class BookingConfirmedNotificationHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_VenuelessBooking_RequestsNothing_AndDoesNotThrow()
+    {
+        var (handler, attempted) = Build(_ => true, client: null);
+
+        await handler.HandleAsync(AVenuelessBookingCreatedMessage(), CancellationToken.None);
+
+        Assert.Empty(attempted);
+    }
+
+    // #6554 / DEC-119 — the REAL event, serialized, for a venue-less booking: TenantId and ClientId come out
+    // as JSON null (an anonymous object with nulls would prove only what the test author assumed).
+    private static OutboxMessage AVenuelessBookingCreatedMessage() =>
+        OutboxMessage.For(
+            tenantId: null,
+            "FlowOS.Modules.Booking.Domain.Events.BookingCreated",
+            JsonSerializer.Serialize(new FlowOS.Modules.Booking.Domain.Events.BookingCreated(
+                TenantIdOrNull: null,
+                new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(Guid.NewGuid()),
+                FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(PlatformActorId.New()),
+                new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(Guid.NewGuid()),
+                DateTimeOffset.UtcNow)),
+            DateTimeOffset.UtcNow);
+
+    [Fact]
     public async Task HandleAsync_UnreadablePayload_ThrowsRatherThanSwallow()
     {
         var (handler, _) = Build(_ => true, client: null);
         var message = OutboxMessage.For(
-            TenantId.New(), "FlowOS.Modules.Booking.Domain.Events.BookingCreated", "{}", DateTimeOffset.UtcNow);
+            TenantId.New(), "FlowOS.Modules.Booking.Domain.Events.BookingCreated",
+            JsonSerializer.Serialize(new { TenantId = new { Value = Guid.NewGuid() }, ClientId = new { Value = Guid.NewGuid() } }),
+            DateTimeOffset.UtcNow);
 
-        // "{}" deserializes to a payload with all-null required properties, which the record's non-nullable
-        // GuidValue fields cannot hold — a genuine bug (bad event shape), not a domain rejection, so it must
-        // bubble rather than being logged and swallowed like a DuplicateRequest.
+        // A payload naming a tenant and client but no booking/slot deserializes to a record whose required
+        // GuidValue fields are null — a genuine bug (bad event shape), not a domain rejection, so it must
+        // bubble rather than being logged and swallowed like a DuplicateRequest. (Both ids null is NOT this
+        // case: that is a venue-less booking and is skipped on purpose, #6554.)
         await Assert.ThrowsAnyAsync<Exception>(
             () => handler.HandleAsync(message, CancellationToken.None));
     }

@@ -77,6 +77,20 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         var payload = JsonSerializer.Deserialize<BookingCreatedPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.booking_created_unreadable");
 
+        // #6554 / DEC-119 — a venue-less booking (BookingSubject of a PlatformActorId) serializes TenantId and
+        // ClientId as JSON null, so the payload's own fields are nullable and CHECKED rather than dereferenced —
+        // the guard OrderOnBookingConfirmedHandler already carries for BookingConfirmed (#5255). There is no
+        // studio and no CRM client to notify, so the message is left handled. Throwing instead poisoned it for
+        // every OTHER subscriber of BookingCreated, because OutboxDrainer wraps all of one message's
+        // subscribers in a single try/catch.
+        if (payload.TenantId is null || payload.ClientId is null)
+        {
+            _logger.LogInformation(
+                "Booking {BookingId} was created without a studio — no client to notify, nothing requested.",
+                payload.BookingId.Value);
+            return;
+        }
+
         var tenantId = new TenantId(payload.TenantId.Value);
         var clientId = new ClientId(payload.ClientId.Value);
         var client = await _clients.FindAsync(clientId, tenantId, cancellationToken).ConfigureAwait(false);
@@ -209,9 +223,9 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
 
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.
     private sealed record BookingCreatedPayload(
-        GuidValue TenantId,
+        GuidValue? TenantId,
         GuidValue BookingId,
-        GuidValue ClientId,
+        GuidValue? ClientId,
         GuidValue SlotId,
         DateTimeOffset OccurredAtUtc);
 
