@@ -728,6 +728,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         [
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
             new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()),
         ], "test"));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
@@ -741,6 +742,32 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         Assert.Equal("/admin/schedule/new", href);
         Assert.Empty(cut.FindAll("button.asr"));   // nothing left that opens a nested menu
+    }
+
+    // #6551 — /admin/schedule/new resolves the tenant from the claims and refuses an account with none, so a
+    // studio-less teacher's create row must go to the venue-less form or it is a 403 on every tap.
+    [Fact]
+    public void EmptyCreatorFeed_TeacherWithNoTenant_CreateRowGoesToTheVenuelessForm()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new EmptyCreatorFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.asr")));
+
+        Assert.Equal("/practitioner/events/new", cut.Find("a.asr").GetAttribute("href"));
     }
 
     // #3334 — the client/student Актуальне reads as a flat LIVING STREAM: the drum carries .fd--stream

@@ -135,7 +135,7 @@
             {
                 <AssistRow Icon="plus"
                            Title="@Localizer["Feed.AddEvent"]"
-                           Href="/admin/schedule/new" />
+                           Href="@EventCreateRoute.Href(_tenantId is not null)" />
             }
             @* #2890 — the teacher «Колаборації» working link, re-homed here from the retired «Роль і студії»
                settings category as a persistent teacher-feed assist row (page-canon §1/§6a). Teacher-only
@@ -182,7 +182,7 @@
             {
                 <AssistRow Icon="plus"
                            Title="@Localizer["Feed.AddEvent"]"
-                           Href="/admin/schedule/new" />
+                           Href="@EventCreateRoute.Href(_tenantId is not null)" />
             }
 
             @* #2890 — teacher «Колаборації» assist row (persistent, same as on the empty feed above). *@

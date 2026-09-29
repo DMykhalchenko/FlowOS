@@ -689,6 +689,28 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     // ── Helpers ─────────────────────────────────────────────────────────────────
 
+    // #6551 — a viewer with no tenant is handed the venue-less form by the page; the calendar just follows
+    // the href it is given and still contributes the date.
+    [Fact]
+    public async Task Month_CreatorRole_CreateHref_OverridesTheDestination_KeepingTheDate()
+    {
+        var today = StudioToday;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.CreateHref, "/practitioner/events/new")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("Class", today)])));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.Find(".fcal-cell--today").ClickAsync(new());
+        await cut.Find(".asr").ClickAsync(new());
+
+        var uri = cut.Services.GetRequiredService<NavigationManager>().Uri;
+        Assert.Contains("/practitioner/events/new", uri);
+        Assert.DoesNotContain("/admin/schedule/new", uri);
+        Assert.Contains($"date={today:yyyy-MM-dd}", uri);
+    }
+
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonth(
         TestCalItem[] items,
         Func<DateOnly, Task>? onDateClick = null,

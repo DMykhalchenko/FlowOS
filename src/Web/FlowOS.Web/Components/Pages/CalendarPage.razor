@@ -39,6 +39,7 @@
                 <FlowCalendar TItem="IEventFeedItem"
                               Mode="CalendarMode.Month"
                               Role="_menuRole"
+                              CreateHref="@EventCreateRoute.Href(_tenantId is not null)"
                               LoadItems="_loadItems!"
                               OnItemSelected="SelectSlot"
                               OnDayPanelOpened="ClearSelection"
