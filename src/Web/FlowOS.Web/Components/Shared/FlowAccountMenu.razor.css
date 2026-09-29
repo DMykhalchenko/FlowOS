@@ -20,7 +20,7 @@
     width: 44px;
     height: 44px;
     padding: 0;
-    border-radius: 999px;
+    border-radius: 9px;
     cursor: pointer;
     transition: background .15s;
 }
