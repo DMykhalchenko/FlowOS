@@ -235,7 +235,10 @@
                     {
                         var it = item;
                         <div class="fcal-week-item" data-fcal-week-now="@(it.Id == _weekNowItemId ? "true" : null)">
-                            <FlowCard Item="@it" OnOpen="@(() => SelectWeekDayAndOpen(d.Date, it))" />
+                            @* #6625 — BeltManaged: the drum's own view() timeline owns depth and the single «зараз» focus here,
+                                 exactly as in FeedPage. Without it every card renders fc-depth-0 + fc-focus, so all
+                                 rows wear the lit «active» title and none reads as past or ordinary. *@
+                            <FlowCard Item="@it" BeltManaged="true" OnOpen="@(() => SelectWeekDayAndOpen(d.Date, it))" />
                         </div>
                     }
                 </div>
