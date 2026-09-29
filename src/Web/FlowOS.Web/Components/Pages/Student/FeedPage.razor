@@ -68,7 +68,7 @@
     {
         <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" AnchorId="@FeedGroupPolicy.ActualId" OnActivate="ActivateAsync" />
     }
-    @if (ShowPlate)
+    @if (ShowPlate && _periodReady)
     {
         <FlowFeedToolbar Period="@_period" OnPeriodChanged="OnPeriodChanged"
                           HasTimelineAxis="@(HasTimelineAxis && !Searching)"
@@ -95,7 +95,7 @@
            loading). A switch WITH prior content stays out of this branch and keeps that content visible
            until the new rows land — #2711's seamless swap. Decision lives in FeedDisplayPolicy so it is
            unit-tested. *@
-        @if (FeedDisplayPolicy.ShowsLoadingPlaceholder(_feedState, _showSkeleton, _items.Count))
+        @if (!_periodReady || FeedDisplayPolicy.ShowsLoadingPlaceholder(_feedState, _showSkeleton, _items.Count))
         {
             @if (FeedDisplayPolicy.ShowsSkeleton(_feedState, _showSkeleton, _items.Count))
             {
@@ -1652,6 +1652,12 @@
     // — what ShowPast=true showed) until the cookie-persisted choice loads on first render
     // (wwwroot/js/feed-prefs.js, same mechanism as flowos-theme) — see OnAfterRenderAsync below.
     private FeedPeriod _period = FeedPeriod.All;
+
+    // #6600 — the persisted choice is only readable once the circuit is up (JS interop), so until then
+    // `_period` is the DEFAULT, not the user's choice. Painting rows under it showed the whole window and
+    // then re-filtered to «Сьогодні» a beat later. The cell stays in its loading placeholder until the
+    // read has settled (found, absent, or failed — LoadPeriodPreferenceAsync always sets this).
+    private bool _periodReady;
     private IJSObjectReference? _feedPrefsModule;
 
     // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
@@ -2445,8 +2451,8 @@
         }
     }
 
-    // #6172 — read the persisted period once per circuit (wwwroot/js/feed-prefs.js). The default All
-    // already covers the pre-load window, so a silent no-op on disconnect just keeps that default.
+    // #6172 — read the persisted period once per circuit (wwwroot/js/feed-prefs.js). A disconnect or a
+    // failed read keeps the default All — but either way the read has SETTLED, so the rows may paint (#6600).
     private async Task LoadPeriodPreferenceAsync()
     {
         try
@@ -2454,15 +2460,21 @@
             _feedPrefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
                 "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
             var stored = await _feedPrefsModule.InvokeAsync<string>("getPeriod");
-            if (Enum.TryParse<FeedPeriod>(stored, out var period) && period != _period)
-            {
+            if (Enum.TryParse<FeedPeriod>(stored, out var period))
                 _period = period;
-                StateHasChanged();
-            }
         }
         catch (JSDisconnectedException)
         {
         }
+        catch (JSException)
+        {
+        }
+        finally
+        {
+            _periodReady = true;
+        }
+
+        StateHasChanged();
     }
 
     private async Task OnPeriodChanged(FeedPeriod value)

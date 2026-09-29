@@ -2,8 +2,9 @@
 // #6172 — the feed's period scope («Сьогодні · Тиждень · Усе») persistence, the same mechanism theme.js
 // uses for flowos-theme: a 1-year cookie (so the choice survives visits/cell switches) mirrored into
 // localStorage for a same-tab read with no network round trip. Read once per circuit
-// (FeedPage.OnAfterRenderAsync, firstRender): the period only gates which rows an already-rendering feed
-// keeps, so there is no pre-paint flash to avoid.
+// (FeedPage.OnAfterRenderAsync, firstRender). The read is only possible once the circuit is up, so until it
+// settles FeedPage holds the cell in its loading placeholder (#6600): painting rows under the default «Усе»
+// and re-filtering a beat later WAS a visible flash (this comment used to say there was none to avoid).
 //
 // It SUPERSEDES #6140's «Показати минуле» cookie rather than translating it: «hide the past» has no
 // equivalent segment — every narrower segment also bounds the future — so an old choice is dropped and
