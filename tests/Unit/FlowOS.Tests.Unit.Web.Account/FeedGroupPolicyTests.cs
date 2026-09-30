@@ -40,13 +40,13 @@ public sealed class FeedGroupPolicyTests
     {
         string[] roles = [FlowOSRoles.Student];
         var ringIds = FeedGroupPolicy.Resolve(roles).Select(g => g.Id).ToList();
-        ringIds.Add(FeedGroupPolicy.DisciplinesTileId);
+        ringIds.Add(FeedGroupPolicy.PublicPractitionersTileId);
 
         var rows = FeedGroupPolicy.GridRowsFor(ringIds, roles);
 
         Assert.Contains(FeedGroupPolicy.FavoritesId, ringIds);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.DisciplinesTileId, FeedGroupPolicy.EnrollmentsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.PublicPractitionersTileId, FeedGroupPolicy.EnrollmentsId],
             Assert.Single(rows));
     }
 

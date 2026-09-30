@@ -4423,8 +4423,8 @@
   <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
     <value>Цей акаунт Telegram не приєднано до жодного акаунта FlowOS.</value>
   </data>
-  <data name="Workspace.ExtraDisciplines" xml:space="preserve">
-    <value>Дисципліни</value>
+  <data name="Workspace.ExtraPractitioners" xml:space="preserve">
+    <value>Викладачі</value>
   </data>
   <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
     <value>Увійти ключем доступу</value>
@@ -4821,5 +4821,14 @@
   </data>
   <data name="Detail.EnrolledOfCapacity" xml:space="preserve">
     <value>{0} з {1}</value>
+  </data>
+  <data name="PublicHeader.OpenApp" xml:space="preserve">
+    <value>У застосунок</value>
+  </data>
+  <data name="Detail.ViewPublic" xml:space="preserve">
+    <value>Переглянути публічно</value>
+  </data>
+  <data name="ProfileSocial.ViewPublic" xml:space="preserve">
+    <value>Переглянути публічно</value>
   </data>
 </root>
