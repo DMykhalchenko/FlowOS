@@ -61,7 +61,9 @@
        Column order follows the hero triptych (цікавість → знання → простір); the essence and the
        elemental colour travel with the role, not with the position.
        #5709 — each role label carries the owner's own role glyph (FlowIcon role-*, #4798) in the
-       role's elemental colour. The label text beside it names the role, so the glyph is decorative. *@
+       role's elemental colour. The label text beside it names the role, so the glyph is decorative.
+       #6674 — four lines per role, not eight: the category words first (онлайн-запис, розклад,
+       абонементи, клієнтська база). The lines that left are pooled in the spec, not deleted from it. *@
     <section class="lp-b3" aria-labelledby="lp-b3-title">
         <div class="lp-section-inner">
             <h2 id="lp-b3-title" class="lp-scroll">@Localizer["Home.B3Title"]</h2>
@@ -75,10 +77,6 @@
                         <li class="lp-rl-dot">@Localizer["Home.B3Role1Point2"]</li>
                         <li class="lp-rl-dot">@Localizer["Home.B3Role1Point3"]</li>
                         <li class="lp-rl-dot">@Localizer["Home.B3Role1Point4"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point5"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point6"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point7"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point8"]</li>
                     </ul>
                 </div>
                 <div class="lp-rc lp-rc-wood lp-scroll">
@@ -90,10 +88,6 @@
                         <li class="lp-rl-dot">@Localizer["Home.B3Role2Point2"]</li>
                         <li class="lp-rl-dot">@Localizer["Home.B3Role2Point3"]</li>
                         <li class="lp-rl-dot">@Localizer["Home.B3Role2Point4"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point5"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point6"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point7"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point8"]</li>
                     </ul>
                 </div>
                 <div class="lp-rc lp-rc-fire lp-scroll">
@@ -105,57 +99,7 @@
                         <li class="lp-rl-dot">@Localizer["Home.B3Role3Point2"]</li>
                         <li class="lp-rl-dot">@Localizer["Home.B3Role3Point3"]</li>
                         <li class="lp-rl-dot">@Localizer["Home.B3Role3Point4"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point5"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point6"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point7"]</li>
-                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point8"]</li>
                     </ul>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    @* #3976 — distills narrative-foundation-the-why.md's barrier-of-distrust mechanism instead of
-       leaving the manifesto entirely implicit. Two columns ≥880px, stacked on mobile, matching the
-       lp-b3/lp-roles responsive rule. *@
-    <section class="lp-barrier lp-zone-raised" aria-labelledby="lp-barrier-title">
-        <div class="lp-section-inner lp-barrier-inner">
-            <div class="lp-scroll">
-                <p class="lp-label lp-label--section">@Localizer["Home.BarrierEyebrow"]</p>
-                <h2 id="lp-barrier-title">@Localizer["Home.BarrierTitle"]</h2>
-                <p class="lp-barrier-p">@Localizer["Home.BarrierBody1"]</p>
-                <p class="lp-barrier-p">@Localizer["Home.BarrierBody2"]</p>
-                <p class="lp-barrier-p">@Localizer["Home.BarrierBody3"]</p>
-            </div>
-            <ol class="lp-threshold lp-scroll" role="list">
-                <li class="lp-t-step">
-                    <div class="lp-t-label">@Localizer["Home.BarrierStep1Label"]</div>
-                    <p class="lp-t-sub">@Localizer["Home.BarrierStep1Sub"]</p>
-                </li>
-                <li class="lp-t-step">
-                    <div class="lp-t-label">@Localizer["Home.BarrierStep2Label"]</div>
-                    <p class="lp-t-sub">@Localizer["Home.BarrierStep2Sub"]</p>
-                </li>
-                <li class="lp-t-step lp-t-step-final">
-                    <div class="lp-t-label">@Localizer["Home.BarrierStep3Label"]</div>
-                    <p class="lp-t-sub">@Localizer["Home.BarrierStep3Sub"]</p>
-                </li>
-            </ol>
-            <div class="lp-instruments lp-scroll">
-                <div class="lp-instrument">
-                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument1Label"]</p>
-                    <h3>@Localizer["Home.BarrierInstrument1Title"]</h3>
-                    <p>@Localizer["Home.BarrierInstrument1Body"]</p>
-                </div>
-                <div class="lp-instrument">
-                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument2Label"]</p>
-                    <h3>@Localizer["Home.BarrierInstrument2Title"]</h3>
-                    <p>@Localizer["Home.BarrierInstrument2Body"]</p>
-                </div>
-                <div class="lp-instrument">
-                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument3Label"]</p>
-                    <h3>@Localizer["Home.BarrierInstrument3Title"]</h3>
-                    <p>@Localizer["Home.BarrierInstrument3Body"]</p>
                 </div>
             </div>
         </div>
@@ -209,10 +153,59 @@
         </div>
     </section>
 
+    @* #3976 — distills narrative-foundation-the-why.md's barrier-of-distrust mechanism instead of
+       leaving the manifesto entirely implicit. Two columns ≥880px, stacked on mobile, matching the
+       lp-b3/lp-roles responsive rule.
+       #6674 — sits below the steps: a visitor meets what the product does and how to start before
+       its philosophy. It keeps the raised zone, so the FAQ after it gives the raised zone up and the
+       zones still alternate. *@
+    <section class="lp-barrier lp-zone-raised" aria-labelledby="lp-barrier-title">
+        <div class="lp-section-inner lp-barrier-inner">
+            <div class="lp-scroll">
+                <p class="lp-label lp-label--section">@Localizer["Home.BarrierEyebrow"]</p>
+                <h2 id="lp-barrier-title">@Localizer["Home.BarrierTitle"]</h2>
+                <p class="lp-barrier-p">@Localizer["Home.BarrierBody1"]</p>
+                <p class="lp-barrier-p">@Localizer["Home.BarrierBody2"]</p>
+                <p class="lp-barrier-p">@Localizer["Home.BarrierBody3"]</p>
+            </div>
+            <ol class="lp-threshold lp-scroll" role="list">
+                <li class="lp-t-step">
+                    <div class="lp-t-label">@Localizer["Home.BarrierStep1Label"]</div>
+                    <p class="lp-t-sub">@Localizer["Home.BarrierStep1Sub"]</p>
+                </li>
+                <li class="lp-t-step">
+                    <div class="lp-t-label">@Localizer["Home.BarrierStep2Label"]</div>
+                    <p class="lp-t-sub">@Localizer["Home.BarrierStep2Sub"]</p>
+                </li>
+                <li class="lp-t-step lp-t-step-final">
+                    <div class="lp-t-label">@Localizer["Home.BarrierStep3Label"]</div>
+                    <p class="lp-t-sub">@Localizer["Home.BarrierStep3Sub"]</p>
+                </li>
+            </ol>
+            <div class="lp-instruments lp-scroll">
+                <div class="lp-instrument">
+                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument1Label"]</p>
+                    <h3>@Localizer["Home.BarrierInstrument1Title"]</h3>
+                    <p>@Localizer["Home.BarrierInstrument1Body"]</p>
+                </div>
+                <div class="lp-instrument">
+                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument2Label"]</p>
+                    <h3>@Localizer["Home.BarrierInstrument2Title"]</h3>
+                    <p>@Localizer["Home.BarrierInstrument2Body"]</p>
+                </div>
+                <div class="lp-instrument">
+                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument3Label"]</p>
+                    <h3>@Localizer["Home.BarrierInstrument3Title"]</h3>
+                    <p>@Localizer["Home.BarrierInstrument3Body"]</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     @* #3976 — seven anticipated objections, grounded in target-audience.md / market-thesis.md /
        licensing-and-monetization.md. Native <details>/<summary>: no JS accordion exists for public
        pages and one is not warranted for seven static items. *@
-    <section class="lp-faq lp-zone-raised" aria-labelledby="lp-faq-title">
+    <section class="lp-faq" aria-labelledby="lp-faq-title">
         <div class="lp-section-inner">
             <div class="lp-faq-head lp-scroll">
                 <p class="lp-label lp-label--section">@Localizer["Home.FaqEyebrow"]</p>

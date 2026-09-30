@@ -637,7 +637,7 @@
     <value>Ведіть заняття</value>
   </data>
   <data name="Home.Step3Body" xml:space="preserve">
-    <value>Нагадування, оплати й облік відвідуваності далі працюють самі, доки Довіра зростає.</value>
+    <value>Нагадування, списання абонементів і облік відвідуваності далі працюють самі, доки Довіра зростає.</value>
   </data>
   <data name="Home.FinalTitle" xml:space="preserve">
     <value>Ваші знання. Ваші люди. Ваша Довіра.</value>
@@ -778,16 +778,16 @@
     <value>Цікавість</value>
   </data>
   <data name="Home.B3Role1Point1" xml:space="preserve">
-    <value>Заняття з дисциплін, які вам цікаві</value>
+    <value>Викладачі й студії вашого міста — в одному розкладі</value>
   </data>
   <data name="Home.B3Role1Point2" xml:space="preserve">
-    <value>Викладачі й студії вашого міста зібрані в одному розкладі</value>
+    <value>Онлайн-запис у два дотики: ціну й деталі видно ще до входу</value>
   </data>
   <data name="Home.B3Role1Point3" xml:space="preserve">
-    <value>Запис у два дотики: ціну та деталі видно ще до входу</value>
+    <value>Заняття заповнене — стаєте в чергу й отримуєте місце, щойно воно звільниться</value>
   </data>
   <data name="Home.B3Role1Point4" xml:space="preserve">
-    <value>Абонемент оформлюєте онлайн, а відвідування списуються самі</value>
+    <value>Пропонуєте викладачеві заняття у зручний день, а він підтверджує чи відхиляє</value>
   </data>
   <data name="Home.B3Role2" xml:space="preserve">
     <value>Викладач</value>
@@ -796,16 +796,16 @@
     <value>Знання</value>
   </data>
   <data name="Home.B3Role2Point1" xml:space="preserve">
-    <value>Заняття, серія або майстер-клас створюється за кілька кроків</value>
+    <value>Розклад із повторюваними заняттями — у залі, у студії чи за адресою на мапі</value>
   </data>
   <data name="Home.B3Role2Point2" xml:space="preserve">
-    <value>Зал шукаєте й домовляєтеся про оренду всередині платформи</value>
+    <value>Запрошуєте учнів посиланням або QR-кодом, і ваша база учнів іде з вами</value>
   </data>
   <data name="Home.B3Role2Point3" xml:space="preserve">
-    <value>Ведете у своєму просторі чи в парку — запис працює так само</value>
+    <value>Навчальні плани з кроками, за якими учень бачить свій поступ</value>
   </data>
   <data name="Home.B3Role2Point4" xml:space="preserve">
-    <value>Розклад із повторюваними заняттями; наявний розклад можна імпортувати</value>
+    <value>Оплата на місці — готівкою, терміналом ПриватБанку чи monobank Tap-to-Phone, без комісії платформи</value>
   </data>
   <data name="Home.B3Role3" xml:space="preserve">
     <value>Хост</value>
@@ -814,13 +814,13 @@
     <value>Простір</value>
   </data>
   <data name="Home.B3Role3Point1" xml:space="preserve">
-    <value>Заняття ведуть ваші інструктори та запрошені викладачі</value>
+    <value>Один розклад по всіх залах, дисциплінах і викладачах — своїх і запрошених</value>
   </data>
   <data name="Home.B3Role3Point2" xml:space="preserve">
-    <value>Зал здається погодинно: умови, ціна й облік оренди — у системі</value>
+    <value>Абонементи, за якими відвідування списуються самі, щойно заняття закрито</value>
   </data>
   <data name="Home.B3Role3Point3" xml:space="preserve">
-    <value>Один розклад по всіх дисциплінах, залах і викладачах</value>
+    <value>Клієнтська база із запрошеннями й нотатками</value>
   </data>
   <data name="StudioClasses.NotFoundPageTitle" xml:space="preserve">
     <value>Не знайдено — FlowOS</value>
@@ -4456,49 +4456,13 @@
   <data name="Home.B3Role1Lead" xml:space="preserve">
     <value>Знаходите, у кого вчитися, і не губите знайдене в переписці.</value>
   </data>
-  <data name="Home.B3Role1Point5" xml:space="preserve">
-    <value>Заняття заповнене — стаєте в чергу й дізнаєтеся першими, коли звільниться місце</value>
-  </data>
-  <data name="Home.B3Role1Point6" xml:space="preserve">
-    <value>Сповіщення про зміни та скасування приходять у Telegram, на пошту чи в застосунок і мовчать у ваші години тиші</value>
-  </data>
-  <data name="Home.B3Role1Point7" xml:space="preserve">
-    <value>Вхід через Telegram, Google або Facebook</value>
-  </data>
-  <data name="Home.B3Role1Point8" xml:space="preserve">
-    <value>Довіра після заняття лишається приватною: ніяких зірочок і відгуків</value>
-  </data>
   <data name="Home.B3Role2Lead" xml:space="preserve">
     <value>Ведете заняття, знаходите зал і будуєте своє ім’я.</value>
-  </data>
-  <data name="Home.B3Role2Point5" xml:space="preserve">
-    <value>Двосторонній Google Calendar і одне посилання на календар для учнів</value>
-  </data>
-  <data name="Home.B3Role2Point6" xml:space="preserve">
-    <value>Telegram-група сама розсилає анонси, зміни, скасування та вільні місця</value>
-  </data>
-  <data name="Home.B3Role2Point7" xml:space="preserve">
-    <value>Своя сторінка, блог і власна база учнів, яка йде з вами</value>
-  </data>
-  <data name="Home.B3Role2Point8" xml:space="preserve">
-    <value>Гроші отримуєте на місці: готівкою або терміналом ПриватБанку, без комісії платформи</value>
   </data>
   <data name="Home.B3Role3Lead" xml:space="preserve">
     <value>Заповнюєте розклад і не платите за просування.</value>
   </data>
   <data name="Home.B3Role3Point4" xml:space="preserve">
-    <value>Абонементи, за якими відвідування списуються після закриття заняття</value>
-  </data>
-  <data name="Home.B3Role3Point5" xml:space="preserve">
-    <value>Клієнтська база із запрошеннями, нотатками та відповідями з Facebook і Instagram</value>
-  </data>
-  <data name="Home.B3Role3Point6" xml:space="preserve">
-    <value>Оплата на місці безкоштовна, оплата карткою онлайн — на платному тарифі</value>
-  </data>
-  <data name="Home.B3Role3Point7" xml:space="preserve">
-    <value>Сторінка студії з блогом, яку видно в пошуку</value>
-  </data>
-  <data name="Home.B3Role3Point8" xml:space="preserve">
     <value>Жодного платного просування й накручених рейтингів</value>
   </data>
   <data name="Notify.Lock.Subject" xml:space="preserve">
