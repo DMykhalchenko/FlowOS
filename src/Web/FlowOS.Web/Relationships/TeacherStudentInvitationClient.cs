@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -30,11 +31,19 @@ public sealed record TeacherInvitationLanding(TeacherInvitationPreviewState Stat
 public sealed class TeacherStudentInvitationClient : ITeacherStudentInvitationClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly TeacherInvitationRateLimiter _rateLimiter;
 
-    public TeacherStudentInvitationClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    public TeacherStudentInvitationClient(IServiceScopeFactory scopeFactory, TeacherInvitationRateLimiter rateLimiter)
+    {
+        _scopeFactory = scopeFactory;
+        _rateLimiter = rateLimiter;
+    }
 
     public async Task<string> InviteAsync(PlatformActorId teacherId, string? name, string? contact, CancellationToken cancellationToken)
     {
+        if (!_rateLimiter.TryAcquireIssue(teacherId))
+            throw new InvalidOperationException(DomainErrorCodes.Relationships.InvitationRateLimited);
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var token = await scope.ServiceProvider.GetRequiredService<InviteStudentAsTeacherHandler>()
             .HandleAsync(new InviteStudentAsTeacherCommand(teacherId, name, contact), cancellationToken)

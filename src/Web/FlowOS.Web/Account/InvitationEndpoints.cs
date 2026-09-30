@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -7,6 +8,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Relationships;
+using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Identity;
 namespace FlowOS.Web.Account;
 
@@ -39,8 +41,13 @@ internal static class InvitationEndpoints
         GetInvitationByTokenQuery invitations,
         AcceptClientInvitationHandler accept,
         ITenantRepository tenants,
+        TeacherInvitationRateLimiter rateLimiter,
         CancellationToken ct)
     {
+        // #6663 — before any token lookup: a refused source learns nothing about whether a token exists.
+        if (!rateLimiter.TryAcquireLookup(SecurityExtensions.ResolveClientIp(ctx)))
+            return Results.Redirect(AuthScreen(error: DomainErrorCodes.Relationships.InvitationRateLimited));
+
         // #6652 — a teacher's personal invitation lives in its own token space; ask it first, and fall
         // through to the studio's client invitation when the token is not one of theirs.
         var landing = await teacherInvitations.PreviewAsync(token, ct);

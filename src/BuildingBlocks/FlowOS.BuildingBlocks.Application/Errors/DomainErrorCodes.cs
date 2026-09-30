@@ -388,6 +388,8 @@ public static class DomainErrorCodes
         public const string InvitationRevoked = "relationships.invitation_revoked";
         public const string InvitationAlreadyAccepted = "relationships.invitation_already_accepted";
         public const string SelfEdgeForbidden = "relationships.self_edge_forbidden";
+        // #6663 — issuing (per teacher) and the anonymous /invite/{token} door (per IP) are both bounded.
+        public const string InvitationRateLimited = "relationships.invitation_rate_limited";
     }
 
     public static class Media

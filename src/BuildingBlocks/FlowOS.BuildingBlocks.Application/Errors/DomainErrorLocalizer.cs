@@ -221,6 +221,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Relationships.InvitationRevoked] = "Запрошення відкликано.",
         [DomainErrorCodes.Relationships.InvitationAlreadyAccepted] = "Це запрошення вже використано.",
         [DomainErrorCodes.Relationships.SelfEdgeForbidden] = "Не можна запросити самого себе.",
+        [DomainErrorCodes.Relationships.InvitationRateLimited] = "Забагато запрошень за короткий час. Спробуйте трохи пізніше.",
 
         [DomainErrorCodes.StudioCollaboration.NotInvited] = "Ця співпраця вже не на етапі запрошення.",
         [DomainErrorCodes.StudioCollaboration.NotActive] = "Співпраця не активна.",
@@ -473,6 +474,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Relationships.InvitationRevoked] = "This invitation was withdrawn.",
         [DomainErrorCodes.Relationships.InvitationAlreadyAccepted] = "This invitation has already been used.",
         [DomainErrorCodes.Relationships.SelfEdgeForbidden] = "You cannot invite yourself.",
+        [DomainErrorCodes.Relationships.InvitationRateLimited] = "Too many invitations in a short time. Please try again a little later.",
 
         [DomainErrorCodes.StudioCollaboration.NotInvited] = "Collaboration is not in invited state.",
         [DomainErrorCodes.StudioCollaboration.NotActive] = "Collaboration is not active.",

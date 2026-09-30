@@ -3238,6 +3238,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Auth.Invite.TeacherRevoked" xml:space="preserve">
     <value>The teacher withdrew this invitation.</value>
   </data>
+  <data name="Auth.Invite.RateLimited" xml:space="preserve">
+    <value>Too many invitation links opened from this connection. Please try again in a few minutes.</value>
+  </data>
   <data name="Auth.Invite.OwnLink" xml:space="preserve">
     <value>This is your own invitation — send it to your student.</value>
   </data>
