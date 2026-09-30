@@ -1272,8 +1272,75 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(BookingPayTiming.PayNow, client.RegisteredTiming);
         // The checkout affordance is on screen…
         cut.WaitForAssertion(() => Assert.Contains("https://pay.mbnk.test/invoice", cut.Markup));
-        // …and the half of the answer that says the seat is held has not been swept away with it.
-        Assert.Contains("booked.", cut.Markup);
+        // …and the half of the answer that says the seat is held has not been swept away with it: it is
+        // now the pay step's ONE line (#6655), not a notice and a banner beside it.
+        Assert.Contains("Spot reserved. Pay", cut.Markup);
+    }
+
+    // #6655 — on the pay step the dock offers «Оплатити», never the «Записатися» key for the thing just
+    // done, and the body says the fact once instead of banner + notice + hint.
+    [Fact]
+    public async Task PayStep_DockOffersPay_NotBook_AndBodySaysItOnce()
+    {
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        stepScroll.SetupVoid("activate", _ => true).SetVoidResult();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            PayFlow = BookingPayFlow.Choice,
+            RegisterResult = RegisterOutcome.BookedPaymentDue,
+            BookingIdAfterRegister = bookingId,
+            PaymentState = new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true),
+            Checkout = FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult.FromLiqPay(
+                new FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult("encoded-data", "sig", bookingId)),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Pay now")).Click());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("encoded-data", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == PayKeyLabel && k.Enabled));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
+        Assert.Equal(DockKeyKind.Primary, dock.Current!.Keys!.Single(k => k.Label == PayKeyLabel).Kind);
+
+        Assert.Single(cut.FindAll(".ev-step-hint"));
+        Assert.Empty(cut.FindAll(".ev-banner"));
+        Assert.Empty(cut.FindAll(".ev-notice"));
+        Assert.DoesNotContain("you're booked", cut.Markup);
+        Assert.DoesNotContain("to complete this booking", cut.Markup);
+
+        // The key presses the body's own control — it starts no checkout of its own.
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == PayKeyLabel).OnClick.InvokeAsync());
+        Assert.Single(stepScroll.Invocations, i => i.Identifier == "activate");
+    }
+
+    // #6655 — nothing owed, no «Оплатити»: a free class keeps «Записатися» on the dock, and the pay key never appears.
+    [Fact]
+    public void FreeClass_DockOffersBookOnly_NoPayKey()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == PayKeyLabel);
     }
 
     [Fact]

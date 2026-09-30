@@ -2690,7 +2690,7 @@
     <value>Готуємо оплату…</value>
   </data>
   <data name="Detail.PayPrompt" xml:space="preserve">
-    <value>Сплатіть {0}, щоб завершити бронювання.</value>
+    <value>Місце заброньовано. Сплатіть {0}</value>
   </data>
   <data name="Detail.PayNowButton" xml:space="preserve">
     <value>Сплатити {0}</value>
