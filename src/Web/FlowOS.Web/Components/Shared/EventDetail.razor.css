@@ -61,7 +61,16 @@
     gap: 1px;
 }
 
+.ev-where-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
 .ev-where-title {
+    flex: 1;
+    min-width: 0;
     font-size: var(--text-md, 16px);
     font-weight: 600;
     line-height: 1.2;
@@ -254,12 +263,10 @@ a.ev-hero-studio:focus-visible,
     text-decoration: underline;
 }
 
-/* #6696 — «Переглянути публічно»: a quiet body link, the studio-name tone; the 44px row is the hit area. */
+/* #6696, #6705 — «Переглянути»: a quiet link on the class-title row, right-aligned at the top, the studio-name tone. */
 .ev-public-link {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    font: 500 14px/1.3 var(--sans);
+    flex: none;
+    font: 500 14px/1.2 var(--sans);
     color: var(--sumi-2);
     text-decoration: none;
 }
@@ -303,6 +310,13 @@ a.ev-hero-studio:focus-visible,
     min-height: 18px;
 }
 
+.ev-price-main {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
 .ev-price-label {
     line-height: 18px;
     font-size: 11px;
@@ -311,7 +325,7 @@ a.ev-hero-studio:focus-visible,
     color: var(--sumi-3);
 }
 
-.ev-row-tx { font-size: 16px; font-weight: 600; color: var(--sumi); font-variant-numeric: tabular-nums; }
+.ev-row-tx { font-size: 20px; line-height: 18px; font-weight: 600; color: var(--sumi); font-variant-numeric: tabular-nums; }
 
 /* #3259 — free-trial offer badge on the price row. Outlined (never filled) so it does not compete with the
    dock's «Записатися»; the --take tone matches the free-price treatment — the class is free for this viewer. */
@@ -342,7 +356,6 @@ a.ev-hero-studio:focus-visible,
    the price row must not go on stating a bare amount once a booking exists to name its coverage. */
 .ev-payment-label {
     flex: none;
-    font: 600 13px/1 var(--sans);
     white-space: nowrap;
 }
 
@@ -354,7 +367,7 @@ a.ev-hero-studio:focus-visible,
 /* #6700 — a class that HAS HAPPENED: every label goes grey; the one exception is the time-state pill that says so
    (.ev-state--ended, full ink). Two class names deep so it beats the per-mark tones above. */
 .ev-group--past .ev-trial-badge { color: var(--sumi-3); box-shadow: inset 0 0 0 1px var(--sumi-3); }
-.ev-group--past .ev-status svg,
+.ev-group--past .ev-status-pill--ok,
 .ev-group--past .ev-payment-label { color: var(--sumi-3); }
 
 /* description (#2247) — a longer class blurb, plain body copy below the info rows. */
@@ -538,20 +551,31 @@ a.ev-hero-studio:focus-visible,
 /* One status line for one fact — no fill, no pill (a passive status, like the time-state and conflict lines). */
 .ev-status {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-start;
-    gap: 6px;
-    margin: 0;
+    justify-content: flex-end;
+    gap: 4px 6px;
+    margin: 4px 0 0;
     padding: 0;
-    text-align: left;
-    font-size: 13px;
     color: var(--sumi-2);
 }
 
-.ev-status svg { color: var(--take-ink); flex: none; }
+/* #6705 — the viewer's standing as outlined badges, right-aligned like the discount badge (never filled). */
+.ev-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: 600 11px/1 var(--sans);
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.ev-status-pill--ok { color: var(--take-ink); }
 
 /* the cancellation terms, stated once */
-.ev-terms { margin: 0; font-size: 12px; color: var(--sumi-3); }
+.ev-terms { margin: var(--space-2) 0 0; font-size: 12px; color: var(--sumi-3); text-align: center; }
 
 .ev-step {
     display: flex;
@@ -560,6 +584,9 @@ a.ev-hero-studio:focus-visible,
 }
 
 .ev-step-hint { font-size: 12px; color: var(--sumi-3); margin: 0 0 8px; }
+
+/* #6705 — the pay step's one line: larger and centred. */
+.ev-pay-line { font-size: 16px; line-height: 1.4; color: var(--sumi-2); text-align: center; margin: var(--space-2) 0; }
 
 .ev-opt {
     width: 100%; appearance: none; background: none; border: 0; cursor: pointer;

@@ -4336,8 +4336,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
         var text = cut.Find(".ev-where-tx");
-        Assert.Equal(new[] { "ev-where-title", "ev-where-when", "ev-where-dur", "ev-cap" },
+        Assert.Equal(new[] { "ev-where-head", "ev-where-when", "ev-where-dur", "ev-cap" },
             text.Children.Select(e => e.ClassName!.Split(' ')[0]).ToArray());
+        Assert.Equal("Ранкова Hatha", text.QuerySelector(".ev-where-head .ev-where-title")!.TextContent.Trim());   // the title is on the head row (#6705)
         Assert.Matches(@"^\d{2}:\d{2}$", text.QuerySelector(".ev-where-time")!.TextContent.Trim());
         Assert.False(string.IsNullOrWhiteSpace(text.QuerySelector(".ev-where-day")!.TextContent));
         Assert.NotEmpty(text.QuerySelectorAll(".ev-where-date"));
@@ -4427,7 +4428,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var status = cut.WaitForElement(".ev-status");
         Assert.Contains("ev-payment-label--awaiting", status.InnerHtml);
-        Assert.Contains("·", status.TextContent);
+        Assert.Equal(2, status.QuerySelectorAll(".ev-status-pill").Length);                  // #6705 — two badges: booked + the mark, no «·» separator
+        Assert.DoesNotContain("·", status.TextContent);
         // The mark is NOT in the price column any more, and the filled banner / notice are gone.
         Assert.Empty(cut.FindAll(".ev-row--price .ev-payment-label"));
         Assert.Empty(cut.FindAll(".ev-banner"));
