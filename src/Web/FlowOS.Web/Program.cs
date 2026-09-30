@@ -314,6 +314,12 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/account/sign-in";
     options.AccessDeniedPath = "/error/403";
     options.ReturnUrlParameter = "returnUrl";
+    // #6673 — a registration intent routes the account that was just created and nobody after it.
+    options.Events.OnSigningIn = context =>
+    {
+        FlowOS.Web.Account.RegistrationIntentCookie.ForgetUnlessNewAccount(context.HttpContext);
+        return Task.CompletedTask;
+    };
 });
 // #5977 — a revoked operator's cookie must stop working on the NEXT request, not after Identity's default
 // 30-minute revalidation interval: revoking a platform role updates the security stamp, and this is what makes

@@ -3178,6 +3178,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="TrustReflection.Later" xml:space="preserve">
     <value>Later</value>
   </data>
+  <data name="Auth.Intent.Teach" xml:space="preserve">
+    <value>Let's build your practice</value>
+  </data>
+  <data name="Auth.Intent.Host" xml:space="preserve">
+    <value>Let's open your space</value>
+  </data>
+  <data name="Auth.Intent.Learn" xml:space="preserve">
+    <value>Let's find who to learn from</value>
+  </data>
   <data name="Auth.BookingContext" xml:space="preserve">
     <value>Sign in to book {0} — {1} · {2}</value>
   </data>

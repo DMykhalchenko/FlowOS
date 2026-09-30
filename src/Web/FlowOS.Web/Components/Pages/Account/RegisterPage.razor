@@ -24,6 +24,10 @@
     [SupplyParameterFromQuery(Name = "invite")]
     public string? Invite { get; set; }
 
+    // #6673 — forwarded raw: the door is what validates it, against the same allow-list it uses for its own query.
+    [SupplyParameterFromQuery(Name = "intent")]
+    public string? Intent { get; set; }
+
     protected override void OnInitialized()
     {
         var qs = new List<string> { "mode=register" };
@@ -32,6 +36,7 @@
         if (!string.IsNullOrWhiteSpace(FullName)) qs.Add($"fullname={Uri.EscapeDataString(FullName)}");
         if (!string.IsNullOrWhiteSpace(Phone))    qs.Add($"phone={Uri.EscapeDataString(Phone)}");
         if (!string.IsNullOrWhiteSpace(Invite))   qs.Add($"invite={Uri.EscapeDataString(Invite)}");
+        if (!string.IsNullOrWhiteSpace(Intent))   qs.Add($"intent={Uri.EscapeDataString(Intent)}");
         Nav.NavigateTo($"/account/sign-in?{string.Join("&", qs)}", replace: true);
     }
 }

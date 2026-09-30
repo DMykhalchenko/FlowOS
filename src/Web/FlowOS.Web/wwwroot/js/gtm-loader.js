@@ -125,7 +125,15 @@
             var url = new URL(window.location.href);
             var evt = url.searchParams.get('fos_evt');
             if (!evt) return;
-            window.flowosAnalytics.track(evt);
+            // #6673 — event parameters ride beside it as fos_ep_<param> and are stripped with it
+            // (signup_complete's `intent`).
+            var params = {};
+            Array.from(url.searchParams.keys()).forEach(function (key) {
+                if (key.indexOf('fos_ep_') !== 0) return;
+                params[key.substring('fos_ep_'.length)] = url.searchParams.get(key);
+                url.searchParams.delete(key);
+            });
+            window.flowosAnalytics.track(evt, params);
             url.searchParams.delete('fos_evt');
             window.history.replaceState(window.history.state, '', url.toString());
         } catch { /* URL/history unsupported — skip */ }
