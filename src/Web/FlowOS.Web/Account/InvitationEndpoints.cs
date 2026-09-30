@@ -4,6 +4,8 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web.Relationships;
 using Microsoft.AspNetCore.Identity;
 namespace FlowOS.Web.Account;
 
@@ -30,11 +32,18 @@ internal static class InvitationEndpoints
         string token,
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
+        ITeacherStudentInvitationClient teacherInvitations,
         GetInvitationByTokenQuery invitations,
         AcceptClientInvitationHandler accept,
         ITenantRepository tenants,
         CancellationToken ct)
     {
+        // #6652 — a teacher's personal invitation lives in its own token space; ask it first, and fall
+        // through to the studio's client invitation when the token is not one of theirs.
+        var landing = await teacherInvitations.PreviewAsync(token, ct);
+        if (landing.State != TeacherInvitationPreviewState.NotFound)
+            return await HandleTeacherInvite(token, landing, ctx, userManager, teacherInvitations, ct);
+
         var preview = await invitations.HandleAsync(token, ct);
 
         if (preview is null)
@@ -61,6 +70,48 @@ internal static class InvitationEndpoints
         {
             var phone = user is { PhoneNumberConfirmed: true } ? user.PhoneNumber : null;
             await accept.HandleAsync(new AcceptClientInvitationCommand(token, PlatformActorId.From(user.Id), phone), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Redirect(AuthScreen(error: ex.Message));
+        }
+
+        return Results.Redirect("/me/feed");
+    }
+
+    private static async Task<IResult> HandleTeacherInvite(
+        string token,
+        TeacherInvitationLanding landing,
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        ITeacherStudentInvitationClient teacherInvitations,
+        CancellationToken ct)
+    {
+        switch (landing.State)
+        {
+            case TeacherInvitationPreviewState.Expired:
+                return Results.Redirect(AuthScreen(error: "relationships.invitation_expired"));
+            case TeacherInvitationPreviewState.Revoked:
+                return Results.Redirect(AuthScreen(error: "relationships.invitation_revoked"));
+        }
+
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+        {
+            if (landing.State == TeacherInvitationPreviewState.Accepted)
+                return Results.Redirect(AuthScreen(error: "relationships.invitation_already_accepted"));
+
+            // The banner reads «{teacher} запрошує вас приєднатися як {name}» — the teacher's name rides
+            // the same `studio` parameter the studio invitation uses.
+            var qs = $"mode=register&invite={Uri.EscapeDataString(token)}"
+                   + $"&invited={Uri.EscapeDataString(landing.InviteeName)}"
+                   + $"&studio={Uri.EscapeDataString(landing.TeacherName)}";
+            return Results.Redirect($"/account/sign-in?{qs}");
+        }
+
+        try
+        {
+            await teacherInvitations.AcceptAsync(token, PlatformActorId.From(user.Id), ct);
         }
         catch (InvalidOperationException ex)
         {
