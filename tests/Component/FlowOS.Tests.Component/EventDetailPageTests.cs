@@ -473,6 +473,126 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Book" or "Join waitlist" or "Cancel" or "Reschedule" or "Conduct");
     }
 
+    // ── #6696 — «Переглянути публічно»: the owner's link to the page a client sees. Ownership is the set that
+    // may not book the class (#2523/#6523); the destination is the class's own booking page, or for a
+    // venue-less slot (no studio, so no /s/{slug}) its slug-less door /events/{id}/book.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAs(Guid slotId, ClaimsPrincipal user) =>
+        Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, slotId)));
+
+    [Fact]
+    public void PublicLink_HostOfThisTenant_PointsAtTheStudiosBookingPage()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null, StudioSlug: "my-studio"));
+
+        ActivateHostFacet();
+        var cut = RenderAs(id, HostUser(Guid.NewGuid(), tenantId));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-public-link")));
+        Assert.Equal($"/s/my-studio/book/{id}", cut.Find(".ev-public-link").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void PublicLink_TheClassesOwnInstructor_SeesItWithNoFacet()
+    {
+        var id = Guid.NewGuid();
+        var instructorActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null, StudioSlug: "my-studio"));
+
+        var cut = RenderAs(id, StudentUser(instructorActorId));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-public-link")));
+        Assert.Equal($"/s/my-studio/book/{id}", cut.Find(".ev-public-link").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void PublicLink_OwningPractitionerOfAVenuelessSlot_PointsAtTheSlugLessDoor()
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Особисте заняття", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId));
+
+        var cut = RenderAs(id, StudentUser(ownerActorId));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-public-link")));
+        Assert.Equal($"/events/{id}/book", cut.Find(".ev-public-link").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void PublicLink_NonOwner_NeverSeesIt_OnEitherKindOfSlot()
+    {
+        // The positive cases above are what give these absences meaning: same models, other viewer.
+        var tenantId = Guid.NewGuid();
+        var tenantSlot = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(tenantSlot, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null, StudioSlug: "my-studio"));
+        var stranger = RenderAs(tenantSlot, StudentUser(Guid.NewGuid()));
+        stranger.WaitForAssertion(() => Assert.NotNull(Services.GetRequiredService<ShellDockState>().Current?.Keys));
+        Assert.Empty(stranger.FindAll(".ev-public-link"));
+    }
+
+    [Fact]
+    public void PublicLink_NonOwner_OfAVenuelessSlot_NeverSeesIt()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Особисте заняття", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: Guid.NewGuid()));
+
+        var cut = RenderAs(id, StudentUser(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.NotNull(Services.GetRequiredService<ShellDockState>().Current?.Keys));
+        Assert.Empty(cut.FindAll(".ev-public-link"));
+    }
+
+    [Fact]
+    public void PublicLink_OwnerOfAStudioWithNoPublicSlug_SeesNoDeadLink()
+    {
+        var id = Guid.NewGuid();
+        var instructorActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null, StudioSlug: null));
+
+        var cut = RenderAs(id, StudentUser(instructorActorId));
+
+        cut.WaitForAssertion(() => Assert.NotNull(Services.GetRequiredService<ShellDockState>().Current?.Keys));
+        Assert.Empty(cut.FindAll(".ev-public-link"));
+    }
+
+    [Fact]
+    public void PublicLink_OwnerOfAClassThatHasEnded_SeesNoLinkToAPageThatRefusesIt()
+    {
+        var id = Guid.NewGuid();
+        var instructorActorId = Guid.NewGuid();
+        var past = DateTimeOffset.UtcNow.AddDays(-3);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", past, past.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null, StudioSlug: "my-studio"));
+
+        var cut = RenderAs(id, StudentUser(instructorActorId));
+
+        cut.WaitForAssertion(() => Assert.NotNull(Services.GetRequiredService<ShellDockState>().Current?.Keys));
+        Assert.Empty(cut.FindAll(".ev-public-link"));
+    }
+
+    [Fact]
+    public void PublicLink_OwnerOfACancelledClass_SeesNoLink()
+    {
+        var id = Guid.NewGuid();
+        var instructorActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "Cancelled", null, null, StudioSlug: "my-studio"));
+
+        var cut = RenderAs(id, StudentUser(instructorActorId));
+
+        cut.WaitForAssertion(() => Assert.NotNull(Services.GetRequiredService<ShellDockState>().Current?.Keys));
+        Assert.Empty(cut.FindAll(".ev-public-link"));
+    }
+
     // ── #6125 — the pre-class «Додати учасника» key. Same ownership + not-yet-begun gates as «Редагувати»
     // directly above, so the two tests mirror HostOfThisTenant_SeesEditKeyOnDock_AndNoHeroFollow /
     // HostOfThisTenant_OnBegunClass_SeesNeitherEditKeyNorStudioFollow.

@@ -264,6 +264,47 @@ spec may say how an edge is drawn, never whether it exists.
 | `/s/{slug}` | `/s/{slug}/buy/{PlanId}` | the **Абонементи** region row (active plans only) — #3730, below |
 | `/s/{slug}/buy/{PlanId}` | `/s/{slug}` | the studio-name back-link, the same back-edge `/s/{slug}/classes` carries |
 
+#### App ↔ public edges (#6696)
+
+The graph above is public-to-public. The app and the public surface are two shells (`MainLayout` and
+`LandingLayout`) that a signed-in person moves between, and until #6696 the only edges between them were
+incidental (a teacher's name inside an open class, the wordmark). Owner, 2026-09-30: it is hard to get
+from the app to the public pages of teachers — after creating a class, to see how it looks publicly, or,
+for a newly registered student, to reach a teacher they already know. The edges are ratified as a set:
+
+| from | to | edge |
+|---|---|---|
+| `EventDetail` (the viewer owns the class: the host of its studio, its instructor, or a venue-less slot's owning practitioner) | the class's public page | **«Переглянути публічно»**, below |
+| `/practitioner/profile` | `/p/{slug}` | **«Переглянути публічно»** on the own-mode profile, when the profile is public (Active) |
+| the launcher sheet (Student) | `/practitioners` | the **«Викладачі»** tile (`pages/workspace/spec.md`) |
+| any `LandingLayout` page, signed in | `/me/feed` | the **«У застосунок»** key in the public header |
+| `EventDetail` (any viewer) | `/p/{slug}` · `/s/{slug}` | the teacher name and the studio name, unchanged (#4801) |
+
+**The public view of a class is the class's own booking page, and a venue-less slot has one (#6523).**
+A tenant-scoped class is `/s/{studioSlug}/book/{slotId}` (`pages/s/[Slug]/book/[SlotId]/spec.md`); a
+venue-less class (`TenantId` null, no studio, so no `{studioSlug}`) is `/events/{slotId}/book`
+(`pages/events/[SlotId]/book/spec.md`, `VenuelessBookingPage`). Both are what a client who was handed the
+link sees, which is exactly the question «як це виглядає публічно» asks; no new route and no anchor on
+`/p/{slug}` is needed. If a studio has no usable public slug (`StudioSlug` null: no slug, or the tenant is
+not Active — the same gate `StudioPublicHomePage` applies), the key is **absent** rather than pointing at a
+page that would answer not-found, mirroring how the teacher and studio names already degrade (#4801).
+
+**«Переглянути публічно» is a link, not a dock key.** The contextual dock carries «Назад» and the state
+action (§6b); a teacher's owner keys (Редагувати · Дублювати · Провести заняття…) already crowd it, and
+this is navigation, not a step in the class's lifecycle. It is a quiet text link in the detail body, on
+its own line directly under the class description and above the price group, in the `--sumi-2` tone the
+studio name uses (`ev-public-link`; underline on hover-capable pointers and on focus-visible, the #4801
+link treatment), and opens the public page in the **same tab** (the person is going somewhere and returns with «Назад», the browser
+back, or the new «У застосунок»). Owner-only: a viewer who is not the owner never sees it, because for
+them the page they are looking at IS the public one.
+
+**A student's route to a teacher they know is the public directory, reached from the launcher, not a
+bespoke list.** The student's known teachers are already reachable one tap from wherever they met them
+(the teacher name in `EventDetail`, `PractitionerDetail`'s profile link); what a *newly registered*
+student lacked was an entrance that needs no prior class. «Викладачі» in the launcher opens
+`/practitioners`, where any teacher is found by name. A per-student «Мої викладачі» list (from bookings
+and accepted invitations) would be a new read model and its own spec; it is deliberately not built here.
+
 **`/sitemap.xml` is this graph's other half, not a separate concern (#3726).** The table above answers
 *"a visitor who landed here can get anywhere"*; it says nothing about how they landed, and the two fail
 apart. When the graph above was completed and accepted live, the sitemap advertised three URLs — the
@@ -473,7 +514,7 @@ Every page must handle all of the following states. No raw status text, no expos
 
 > The public funnel (`/p`, `/s/{slug}/classes`, `/s/{slug}/book`, `/s/{slug}/buy`, `/pages/…`) is served on `LandingLayout` — enforced by `PublicFunnelLandingLayoutGuardTests`. Auth stance: browsing is anonymous; the **conversion points** — booking (`/s/.../book/...`) and membership purchase (`/s/.../buy/...`) — require a signed-in actor, with the sign-in `ReturnUrl` returning to the exact surface after login. Both carry `[AllowAnonymous]` and redirect themselves at the branch that actually converts (#3794): this app's default policy demands an authenticated user unless a page opts out, so a route left without `[AllowAnonymous]` never reaches its own code to decide anything.
 
-> **`LandingLayout` owns the public surface's chrome — the skip link, one `<header>` banner, and the `<main id="lp-main">` landmark around `@Body`** (#3612). A public page authors its **content**, never the bar above it. The banner carries, left to right: the **wordmark linking to `/`** (identity and the way home — the gap #3612 was filed for: a visitor arriving on `/p/{slug}` or `/practitioners` from search saw a bare page with neither), the **Викладачі** link, and — for an **anonymous** visitor only — **Увійти** and **Почати**, then `FlowLanguageSwitcher`. An authenticated visitor on a public page (mid-booking, say) is offered neither sign-in nor register, because both are nonsense to them; the bar quietly narrows to wordmark · Викладачі · locale.
+> **`LandingLayout` owns the public surface's chrome — the skip link, one `<header>` banner, and the `<main id="lp-main">` landmark around `@Body`** (#3612). A public page authors its **content**, never the bar above it. The banner carries, left to right: the **wordmark linking to `/`** (identity and the way home — the gap #3612 was filed for: a visitor arriving on `/p/{slug}` or `/practitioners` from search saw a bare page with neither), the **Викладачі** link, and — for an **anonymous** visitor only — **Увійти** and **Почати**, then `FlowLanguageSwitcher`. An authenticated visitor on a public page (mid-booking, say) is offered neither sign-in nor register, because both are nonsense to them; in that slot the bar shows one **«У застосунок»** key to `/me/feed` («Актуальне», the home for every facet, §1), so it reads wordmark · Викладачі · У застосунок · locale (#6696 — the wordmark goes to `/`, the marketing landing, and was the only way back). It is the same primary key «Почати» is for an anonymous visitor: one key in that slot, chosen by who is looking, never both.
 >
 > **This supersedes the per-page nav.** `/` authored its own `.lp-nav` and every other public page had nothing, which is precisely the parallel pattern the canon forbids — so the landing's bar was not copied into the layout, it *moved* there, and `Home.razor` no longer renders a header at all (owner ruling, 2026-08-05: one chrome for the whole public funnel, superseding the §8a *Landing* bullet's top-bar description below).
 >

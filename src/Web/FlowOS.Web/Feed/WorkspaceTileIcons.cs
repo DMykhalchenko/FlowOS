@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components;
 namespace FlowOS.Web.Feed;
 
 // The Workspace grid's own line-glyph set (docs/ui/pages/workspace/spec.md, mockup.html), one per
-// FeedGroupPolicy id plus the page's own "disciplines" extra tile. Kept local to the Workspace feature
+// FeedGroupPolicy id plus the page's own "public-practitioners" extra tile. Kept local to the Workspace feature
 // rather than folded into FlowIcon.razor's shared switch: every path here exists to reproduce the
 // ratified mockup exactly, not to be a general-purpose icon another surface would reach for.
 //
@@ -63,8 +63,9 @@ public static class WorkspaceTileIcons
         // The "lucide: crown" glyph that used to live here (ProUpgradeId) moved to FlowIcon's "crown"
         // case by #6490 — the tile it drew is gone, but the account-menu item replacing it reuses the
         // same path for visual continuity.
-        // lucide: graduation-cap — the one genuinely-unsurfaced Student extra (#5335 review), see WorkspacePage.razor.
-        ["disciplines"] = "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>",
+        // lucide: id-card — the Student's tile to the public directory (#6696) wears the same glyph as the Host's
+        // «Викладачі» cell: one word, one picture, two destinations.
+        [FeedGroupPolicy.PublicPractitionersTileId] = "<path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>",
     };
 
     private static readonly string FallbackPath = "<circle cx=\"12\" cy=\"12\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/>";

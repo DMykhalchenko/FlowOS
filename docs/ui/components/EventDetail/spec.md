@@ -140,6 +140,42 @@ client to actually book a venue-less event is a separate, slug-less door
 component's own booking machinery (membership lookup, pay-timing, CRM) is entirely tenant-scoped and
 does not apply to a venue-less slot.
 
+## «Переглянути публічно» — the owner's way to the public page (#6696)
+
+A teacher who has just made a class wants to know how it looks to the person who will be sent the link.
+Until #6696 nothing here pointed at that: the teacher name went to `/p/{slug}` and the studio to `/s/{slug}`,
+neither of which is THIS class. Canon: `page-canon.md` → *App ↔ public edges (#6696)*.
+
+- **What it is.** One quiet text link, «Переглянути публічно», on its own line directly under the class
+  description (or, with no description, directly under the `ev-where` block) and above the price group. It
+  is a body link, not a dock key: the dock is «Назад» + the state action + the owner keys, and this is
+  navigation rather than a step in the class's life. Tone `--sumi-2`, 14px, the studio-name treatment
+  (underline on `hover: hover` and on focus-visible, none at rest); its hit area is the full 44px row height.
+  Same tab.
+- **Who sees it — OWNERSHIP, the same set that may not book (#2523).** The host of the class's tenant
+  (`_canEdit`), the class's instructor (`InstructorActorId == viewer`), and for a venue-less slot its owning
+  practitioner (`_ownsVenuelessSlot`, #6523) — i.e. `_ownsThisClass || _ownsVenuelessSlot`, computed once in
+  `RecomputeIdentityDerived` and never re-derived at the markup. Everyone else is already looking at the
+  public content, so for them the link points at the page they are on; it is not drawn.
+- **Where it goes.**
+  - Tenant-scoped: `/s/{StudioSlug}/book/{SlotId}` — the public booking page, the page the class's link
+    resolves to.
+  - Venue-less (`TenantId is null`): `/events/{SlotId}/book` — `VenuelessBookingPage`. **This is the
+    decision the issue asked the spec to make**: a venue-less slot has no studio and so no
+    `/s/{slug}/book/{slotId}`, but it already has its own public door, so the public view of a venue-less
+    class is that door. No anchor on `/p/{slug}` and no new route.
+- **When it is absent** (never a link to a page that says not-found): the viewer does not own the class; a
+  tenant-scoped class whose `StudioSlug` is null (no usable slug, or the tenant is not Active — the same
+  gate #4801 applies to the studio name); the class has already ended (`EndUtc <= now`): both public pages
+  answer «вже почалася» for it, so the link would show the teacher a refusal rather than the class; a
+  cancelled class (`Status`), which neither page renders as bookable; and any `_step` other than
+  `Step.None`, so it never sits among an open pay / cancel / reschedule / transfer / conduct step.
+- **Back.** «Назад» on the public page is the browser's; the signed-in visitor also has «У застосунок»
+  in the public header (`page-canon.md` → *LandingLayout*), which lands on «Актуальне».
+- **Not added:** a copy-link / share key (the venue-less create page's success step already hands the
+  teacher the link, `pages/practitioner/events/spec.md`); a preview mode that disables booking; a new
+  icon.
+
 ## Clone «Дублювати» (#6608)
 
 Owner request (team chat, 2026-09-29): make a new class from an existing one, on a different date. Scope,

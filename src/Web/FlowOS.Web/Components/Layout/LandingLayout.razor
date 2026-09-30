@@ -43,6 +43,12 @@
                     <a class="lp-link lp-nav-signin" href="/account/sign-in">@Localizer["PublicHeader.SignIn"]</a>
                     <a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">@Localizer["PublicHeader.GetStarted"]</a>
                 }
+                else
+                {
+                    @* #6696 — the way back into the app. The wordmark goes to `/` (the marketing landing), so a signed-in
+                       visitor on /p/{slug} had no route home; «Актуальне» is every facet's home (page-canon §1). *@
+                    <a class="lp-btn lp-btn-primary lp-nav-app" href="/me/feed">@Localizer["PublicHeader.OpenApp"]</a>
+                }
                 <FlowLanguageSwitcher />
             </nav>
         </div>
