@@ -6127,6 +6127,20 @@ broken one (#4788).
   `TeacherEdgeEstablished`; the invitee's acceptance is the consent, and an existing edge (including one
   whose channel the student revoked) is left as it is. It creates no CRM `Client` (DEC-097). Nothing is
   delivered (point 5 stands); point 6's guardrail is unaffected because the flow only WRITES an edge.
+- Addendum (#6663, no owner ruling — a limit chosen and recorded; change it with the settings, not a DEC):
+  the invitation's two doors are bounded, because minting a link is free and `/invite/{token}` is
+  anonymous. **Issue**: 30 per teacher per 24 h (fixed window), checked in `TeacherStudentInvitationClient`
+  before any handler runs, so a refused call writes nothing. **Lookup/accept**: 60 per source IP per 10 min
+  on `/invite/{token}` (the one door for preview AND accept, studio and teacher tokens alike), checked
+  before any token is read so a refused source learns nothing about whether a token exists. Both refuse
+  with `relationships.invitation_rate_limited` (an `InvalidOperationException` on the teacher's page; a
+  redirect to the sign-in screen's banner for the anonymous door). One singleton,
+  `TeacherInvitationRateLimiter`, in memory — the shape `ConductorPhoneAddRateLimiter` (#6362) already set;
+  the two budgets are separate partitions, and each teacher/IP is its own partition, so nobody spends
+  another's. A restart resets the counters: accepted for a spam brake that is not a quota. Settings:
+  `RateLimiting:TeacherInvitation:{Enabled,IssuePerTeacherPermitLimit,IssuePerTeacherWindowHours,
+  LookupPerIpPermitLimit,LookupPerIpWindowMinutes}`. The IP limit is deliberately generous (a studio's
+  shared wifi is one IP); a revoked invitation does not refund the teacher's budget.
 
 ## DEC-124
 - Title: #5329 ships the persisted channel-right state DEC-123 point 3 named, and takes that same
