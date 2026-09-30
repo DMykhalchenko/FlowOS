@@ -38,7 +38,7 @@ smaller, more legible change, exactly as ratified for `/practitioner/events/new`
 
 `FlowCreatePanel` (title = the slot's own `Title`, **editable in the header — `TitleEditable`, #6650**; subtitle «Редагування»; parent link → `/practitioner/events/new`'s
 own return destination, `/calendar`) · `EditForm` + `DataAnnotationsValidator` ·
-`OptionPicker<string>` (Дисципліна) · [`EventTimingFields`](../../../../components/EventTimingFields/spec.md) (Дата · Початок | Тривалість, #6650) ·
+`OptionPicker<string>` (Дисципліна) · [`EventTimingFields`](../../../../../components/EventTimingFields/spec.md) (Дата · Початок | Тривалість, #6650) ·
 `FlowLineField` (Адреса — read-only —, Місткість, Ціна) · `FlowFieldRow` (Місткість/Ціна two-up) · `FlowTextarea`
 (Опис, optional) · the same `.flow-confirm` cancel-with-reason step `CreateSlotPage.razor`'s own
 «Скасувати подію» dock key already opens (component-canon's detail-sheet family reuses one grammar for
