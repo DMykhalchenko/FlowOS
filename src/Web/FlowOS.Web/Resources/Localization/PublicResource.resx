@@ -3637,9 +3637,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Directory.FilterByDiscipline" xml:space="preserve">
     <value>Discipline</value>
   </data>
-  <data name="Directory.FilterByLocation" xml:space="preserve">
-    <value>Filter by location</value>
-  </data>
   <data name="Directory.Clear" xml:space="preserve">
     <value>Clear</value>
   </data>
@@ -3663,6 +3660,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Directory.City" xml:space="preserve">
     <value>City</value>
+  </data>
+  <data name="Directory.City.All" xml:space="preserve">
+    <value>All</value>
   </data>
   <data name="Directory.Relax.Name" xml:space="preserve">
     <value>name search</value>

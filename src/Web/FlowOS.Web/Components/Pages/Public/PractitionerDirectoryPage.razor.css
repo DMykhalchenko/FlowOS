@@ -20,23 +20,33 @@
     display: flex;
     flex-wrap: wrap;
 
-    /* flex-start, not center: .pd-filter can grow taller than .pd-location on its own (its Clear
+    /* flex-start, not center: .pd-filter can grow taller than its neighbours on its own (its Clear
        button wrapping below `.dms`, see below) — centering would then float the shorter location row
        toward that taller block's midpoint instead of keeping both controls level at the top. */
     align-items: flex-start;
     column-gap: 16px;
     row-gap: 12px;
-    margin: 0 0 24px;
+
+    /* #6716 — the bar is one column of full-width fields now, so a 24px gap to the first row read as a
+       second section break; the row's own 14px padding is the rest of the rhythm. */
+    margin: 0 0 8px;
 }
 
-/* Location filter (#3888) — sits ABOVE .pd-filter on narrow widths, BESIDE it from desktop up (#5488):
-   it narrows BOTH sections, the discipline chips narrow Practitioners only. Reuses .pd-chip verbatim,
-   no element colour applies. Own margin now lives on .pd-filterbar. */
-.pd-location {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
+/* #6716 — the city filter is an OptionPicker (component-canon §0a); this only gives it the same full
+   line the name search and the discipline select take. */
+.pd-city {
+    flex: 1 1 100%;
+}
+
+/* The picker's own label is sentence-case with 18px of top padding (its form-field voice); in this bar it
+   must read like «Пошук» and «Дисципліна», so it takes `.pd-field-label`'s treatment. Only the label is
+   restyled — the chips stay the component's own. */
+.pd-city ::deep .op-label {
+    padding-top: 0;
+    margin-bottom: 4px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
 }
 
 /* #4118 — the discipline filter is DisciplineMultiSelect (Dropdown mode), superseding #4007's
@@ -112,17 +122,7 @@
     outline-offset: 2px;
 }
 
-.pd-location-wrap {
-    display: block;
-}
-
-/* The selected chip's check mark — the state must not depend on the --take wash alone. */
-.pd-chip-check {
-    display: inline-flex;
-    margin-right: 6px;
-}
-
-/* The row's own labelled action (spec.md → Entry by intent): text + chevron, the row stays the one link. */
+/* The row's trailing chevron (spec.md → Entry by intent, #6706): decorative, the row stays the one link. */
 .pd-row-go {
     display: inline-flex;
     align-items: center;
@@ -133,45 +133,12 @@
     white-space: nowrap;
 }
 
-.pd-chip {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--line-1);
-    background: var(--paper-1);
-    color: var(--sumi-2);
-    font: 13px var(--sans);
-    padding: 0 14px;
-    border-radius: 999px;
-    cursor: pointer;
-}
-
-@media (hover: hover) {
-    .pd-chip:hover {
-        background: var(--paper-2);
-    }
-}
-
-.pd-chip:focus-visible,
 .pd-clear:focus-visible,
 .pd-key:focus-visible,
 .pd-more:focus-visible,
 .pd-row:focus-visible {
     outline: 2px solid var(--take);
     outline-offset: 2px;
-}
-
-/* Selected: take border + take-lo wash — the selected-chip treatment already used by the state-tabs
-   and by s/{Slug}/classes' segmented control. Element ink stays on the label, so a selected chip
-   still says WHICH element it is.
-   The first version tried border-color:currentColor over --paper-2 and was invisible on the live
-   page (caught by screenshot, not by the bUnit test — which asserted aria-pressed and so passed a
-   selection nobody could see). Element ink is a low-contrast hue against the chip's own outline;
-   selection and identity were competing for one channel. */
-.pd-chip[aria-pressed="true"] {
-    border-color: var(--take);
-    background: var(--take-lo);
-    font-weight: 500;
 }
 
 /* Element colour = the INK twin (#3595), on the result-row discipline tags only now — the filter's

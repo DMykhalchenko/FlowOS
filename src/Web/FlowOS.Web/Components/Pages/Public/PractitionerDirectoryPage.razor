@@ -74,29 +74,19 @@
 
         @if (_localities.Count > 0)
         {
-            @* #3888 — narrows BOTH sections, so it sits above (now: beside) the discipline filter
-               (which narrows Practitioners only). Single-select chips sourced from listable-tenant
-               localities: a locality that maps to zero results can never appear here (spec.md →
-               Location filter). *@
-            @* #6675 — a visible label, and a check mark on the selected chip: the state must read without
-               the --take wash (never colour alone). *@
-            <div class="pd-location-wrap">
-                <span class="pd-field-label">@Localizer["Directory.City"]</span>
-                <div class="pd-location" role="group" aria-label="@Localizer["Directory.FilterByLocation"]">
-                    @foreach (var locality in _localities)
-                    {
-                        <button type="button"
-                                class="pd-chip"
-                                aria-pressed="@Pressed(IsLocalitySelected(locality))"
-                                @onclick="() => ToggleLocality(locality)">
-                            @if (IsLocalitySelected(locality))
-                            {
-                                <span class="pd-chip-check" aria-hidden="true"><FlowIcon Name="check" Size="14" /></span>
-                            }
-                            @locality
-                        </button>
-                    }
-                </div>
+            @* #3888 — narrows BOTH feeds. Since #6716 an OptionPicker (component-canon §0a: the one place a
+               filled chip is ratified), not a bespoke pill: Inline, clearable («Усі»), and forced Inline up
+               to the component's own limit so a single-city catalogue still renders as a filter. Options are
+               listable-tenant localities only, so a city that maps to zero results can never appear
+               (spec.md → Location filter). *@
+            <div class="pd-city">
+                <OptionPicker TValue="string"
+                              Label="@Localizer["Directory.City"]"
+                              Options="_localityOptions"
+                              Value="_localityValue"
+                              ValueChanged="SelectLocality"
+                              Placeholder="@Localizer["Directory.City.All"]"
+                              Mode="@(_localityOptions.Count <= LocalityInlineLimit ? PickerMode.Inline : PickerMode.Auto)" />
             </div>
         }
 
@@ -374,6 +364,14 @@
     // #3888 — populated once (independent of the URL filter state, like the taxonomy), from listable
     // tenants only, so a locality this list never offers can never map to zero results.
     private IReadOnlyList<string> _localities = [];
+    private IReadOnlyList<PickerOption<string>> _localityOptions = [];
+
+    // OptionPicker's own default InlineLimit; past it the component falls to its Sheet (search) mode.
+    private const int LocalityInlineLimit = 12;
+
+    // The option the URL's locality selects, matched case-insensitively ("?locality=kyiv" selects «Kyiv»);
+    // null = «Усі».
+    private string? _localityValue;
 
     private bool HasFilter => _disciplines.Length > 0 || _locality is not null || _name is not null;
 
@@ -405,8 +403,11 @@
     // has no query param of its own, so it still belongs in OnInitializedAsync. The Studios READ itself
     // moved to OnParametersSetAsync below (it now has one query param, `locality`, to react to) — it no
     // longer has a special "load once on init" path.
-    protected override async Task OnInitializedAsync() =>
+    protected override async Task OnInitializedAsync()
+    {
         _localities = await Studios.GetListableLocalitiesAsync(CancellationToken.None);
+        _localityOptions = [.. _localities.Select(l => new PickerOption<string>(l, l))];
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -420,6 +421,12 @@
         _selectedDisciplines = new HashSet<string>(_disciplines, StringComparer.OrdinalIgnoreCase);
         _locality = string.IsNullOrWhiteSpace(LocalityQuery) ? null : LocalityQuery.Trim();
         _name = string.IsNullOrWhiteSpace(NameQuery) ? null : NameQuery.Trim();
+        // The URL's city is only a filter if it IS an option: an unlisted one would narrow both feeds while the
+        // picker showed «Усі», an empty result nobody could explain. Canonical casing comes from the option.
+        _localityValue = _locality is null
+            ? null
+            : _localities.FirstOrDefault(l => string.Equals(l, _locality, StringComparison.OrdinalIgnoreCase));
+        _locality = _localityValue;
 
         // The window is a property of the filter, not of the address: a new filter starts at one page.
         // Only the ACTIVE feed reads (#6706): a feed nobody opened is never loaded, and returning to one
@@ -536,8 +543,6 @@
         await LoadStudiosAsync(showSkeleton: false);
     }
 
-    private static string Pressed(bool selected) => selected ? "true" : "false";
-
     private bool IsDisciplineSelected(string discipline) =>
         _disciplines.Contains(discipline, StringComparer.OrdinalIgnoreCase);
 
@@ -555,13 +560,10 @@
     private void ToggleAllDisciplines(bool selectAll) =>
         Navigate(selectAll ? _taxonomy.Select(e => e.Name).ToArray() : [], _locality, _name);
 
-    // #3888 — single-select: picking the already-selected chip clears it, so the row needs no separate
-    // "All locations" affordance the way the multi-select discipline chips need a "Clear" button.
-    private bool IsLocalitySelected(string locality) =>
-        _locality is not null && string.Equals(_locality, locality, StringComparison.OrdinalIgnoreCase);
-
-    private void ToggleLocality(string locality) =>
-        Navigate(_disciplines, IsLocalitySelected(locality) ? null : locality, _name);
+    // #3888 — single-select; «Усі» (null) clears it. Not a toggle since #6716: the OptionPicker's own leading
+    // chip is the explicit "all", so picking the selected city again is a no-op, like any radio.
+    private void SelectLocality(string? locality) =>
+        Navigate(_disciplines, locality, _name);
 
     // Clears ALL filter dimensions (name, city, discipline) — the visitor thinks of "my filter" as one thing, and this is the
     // one action offered from either section's filtered-empty state (spec.md → Location filter).

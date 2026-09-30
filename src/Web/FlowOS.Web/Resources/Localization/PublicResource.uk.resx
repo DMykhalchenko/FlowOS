@@ -3640,9 +3640,6 @@
   <data name="Directory.FilterByDiscipline" xml:space="preserve">
     <value>Дисципліна</value>
   </data>
-  <data name="Directory.FilterByLocation" xml:space="preserve">
-    <value>Фільтр за місцем</value>
-  </data>
   <data name="Directory.Clear" xml:space="preserve">
     <value>Очистити</value>
   </data>
@@ -3666,6 +3663,9 @@
   </data>
   <data name="Directory.City" xml:space="preserve">
     <value>Місто</value>
+  </data>
+  <data name="Directory.City.All" xml:space="preserve">
+    <value>Усі</value>
   </data>
   <data name="Directory.Relax.Name" xml:space="preserve">
     <value>пошук за іменем</value>
