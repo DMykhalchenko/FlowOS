@@ -267,6 +267,87 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         await collaborationRepo.DidNotReceiveWithAnyArgs().GetByTenantAsync(default!, default, default, default);
     }
 
+    // #6676 — a studio-less (venue-less) class used to drop out of Discover because the eligibility filter
+    // required a TenantId. It has no roster instructor either, so the owning practitioner is what says
+    // whose class it is; it is named «Без студії» and its fill comes from the tenant-free batch count.
+    [Fact]
+    public async Task GetAsync_VenuelessSlotOwnedByPractitioner_StaysInDiscover_WithoutTenantLookups()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var teacherProfile = PractitionerProfile.Create(actorId, "Вчитель без студії");
+        teacherProfile.AddDiscipline(new PractitionerDiscipline("Hatha", "Yoga", DisciplineElement.Fire));
+        teacherProfile.Activate();
+
+        var slot = ScheduleSlot.Create(
+            tenantId: null, "У парку",
+            new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)),
+            capacity: 8, discipline: "Hatha", hallId: null, location: "Парк Шевченка",
+            ownedBy: SlotOwner.Practitioner(actorId));
+        slot.OpenBooking(silent: true);
+
+        var profileRepo = Substitute.For<IPractitionerProfileRepository>();
+        profileRepo.GetByDisciplineAsync("Hatha", 0, 20, Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<PractitionerProfile>)[teacherProfile]);
+        profileRepo.GetByActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<PractitionerProfile>)[]);
+
+        var slotRepo = Substitute.For<IScheduleSlotRepository>();
+        slotRepo.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<ScheduleSlot>)[slot]);
+
+        var bookingRepo = Substitute.For<IBookingRepository>();
+        bookingRepo.CountConfirmedForSlotsAsync(
+                Arg.Any<IReadOnlyCollection<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyDictionary<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId, int>)
+                new Dictionary<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId, int>
+                {
+                    [new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(slot.Id.Value)] = 3,
+                });
+
+        var taxonomyReader = Substitute.For<IDisciplineTaxonomyReader>();
+        taxonomyReader.GetAll().Returns((IReadOnlyList<DisciplineTaxonomyEntry>)[]);
+
+        var occurrenceRepo = Substitute.For<IActOccurrenceRepository>();
+        occurrenceRepo.CountConductedBySubjectsAsync(Arg.Any<IReadOnlyCollection<TrustSubjectRef>>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyDictionary<TrustSubjectRef, int>)new Dictionary<TrustSubjectRef, int>());
+
+        var avatarClient = Substitute.For<IPersonAvatarClient>();
+        avatarClient.GetManyAsync(Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyDictionary<Guid, string>)new Dictionary<Guid, string>());
+
+        var instructorRepo = Substitute.For<IStudioInstructorRepository>();
+        var tenantRepo = Substitute.For<ITenantRepository>();
+
+        var services = new ServiceCollection();
+        services.AddScoped(_ => profileRepo);
+        services.AddScoped(_ => slotRepo);
+        services.AddScoped(_ => instructorRepo);
+        services.AddScoped(_ => tenantRepo);
+        services.AddScoped(_ => bookingRepo);
+        services.AddScoped(_ => taxonomyReader);
+        services.AddScoped(_ => occurrenceRepo);
+        services.AddScoped(_ => Substitute.For<IStudioCollaborationRepository>());
+        services.AddScoped<GetPractitionersByDisciplineHandler>();
+        services.AddScoped<GetPractitionersByActorIdsHandler>();
+        services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<GetConductedClassCountsQueryHandler>();
+        using var provider = services.BuildServiceProvider();
+
+        var localizer = Localizer();
+        var sut = new PractitionerDiscoveryFeedSource(localizer, avatarClient, provider.GetRequiredService<IServiceScopeFactory>());
+
+        var rows = await sut.GetAsync(["Hatha"], From, To, CancellationToken.None);
+
+        var row = Assert.Single(rows);
+        var cls = Assert.Single(row.Classes);
+        Assert.Equal(slot.Id.Value, cls.SlotId);
+        Assert.Equal(localizer["Practitioner.NoStudio"].Value, cls.StudioName);
+        Assert.Equal(8, cls.CapacityTotal);
+        Assert.Equal(3, cls.CapacityBooked);
+        await bookingRepo.DidNotReceiveWithAnyArgs().CountConfirmedForSlotAsync(default!, default, default);
+    }
+
     // The REAL resource set — PublicResource is internal, and NSubstitute cannot proxy an
     // IStringLocalizer<T> over an internal T (no InternalsVisibleTo for the dynamic-proxy assembly).
     private static IStringLocalizer<PublicResource> Localizer()

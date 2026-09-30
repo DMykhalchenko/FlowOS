@@ -2262,6 +2262,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
     <value>Upcoming classes: {0}</value>
   </data>
+  <data name="Practitioner.NoStudio" xml:space="preserve">
+    <value>No studio</value>
+  </data>
   <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
     <value>No classes yet</value>
   </data>
