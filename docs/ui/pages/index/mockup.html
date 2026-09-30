@@ -66,6 +66,12 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .cta .pk:active{background:var(--key-fill-hover);transform:translateY(1px)}
 .cta .pk:focus-visible{outline:2px solid var(--take);outline-offset:2px}
 .cta .gk{font-size:13.5px;font-weight:400;color:var(--sumi-2);padding:12px 14px;cursor:pointer}
+/* #6672 — the hero is an intent router: ONE filled key for the teacher (DEC-094), a line naming what
+   it costs, then two role entries of equal weight to each other (learn, host). «Увійти» is the
+   header's, not the hero's. Role entries are §3 ghost keys, never a second fill (§3a). */
+.cta-note{position:relative;z-index:1;font-size:12.5px;color:var(--sumi-2);margin-top:10px}
+.roles-entry{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:10px}
+.roles-entry .gk{min-height:44px;display:inline-flex;align-items:center;padding:12px 14px 12px 0}
 
 /* barrier / manifesto (#3976) — replaces the old zoomed event wheel */
 .barrier{display:flex;gap:22px;align-items:flex-start;padding:22px 24px 26px;position:relative;flex-wrap:wrap}
@@ -170,7 +176,9 @@ function topbar(){return `<div class="lt"><span class="logo">${LOGO}</span><span
 function hero(){return `<div class="hero">`+
   `<h1>Твоя цікавість.<br>Твої знання.<br>Твій простір.</h1>`+
   `<div class="promise">FlowOS — для тих, хто шукає знання, хто їх передає, і хто створює для цього простір. Середовище, побудоване на довірі.</div>`+
-  `<div class="cta"><span class="pk">${PLAY}Створити свою практику</span><span class="gk">Увійти</span></div></div>`;}
+  `<div class="cta"><span class="pk">Почати викладати — безкоштовно${PLAY}</span></div>`+
+  `<div class="cta-note">Без студії й без комісії платформи. Для входу досить номера телефону.</div>`+
+  `<div class="roles-entry"><span class="gk">Шукаю, у кого вчитися</span><span class="gk">Маю зал чи студію</span></div></div>`;}
 
 // barrier / manifesto (#4002 copy, #3976 structure) — distills narrative-foundation-the-why.md
 function blockBarrier(){return `<div class="barrier">`+

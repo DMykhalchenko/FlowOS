@@ -203,9 +203,10 @@ that introduces the tokens.
   The key is identified by its label, which holds 4.71:1, so the plate edge carries no information
   a reader must find. Nobody should raise this to 3:1 by adding a border; §0.2 forbids the line.
 
-The CSS lives in the implementation task (#6672), which adds the tokens to `radzen-theme.css` and
-moves `.cc-key-primary` and `.lp-btn-primary` onto them. This section was written before that code,
-spec-first.
+The CSS lives in the implementation task (#6672), which adds the tokens to `radzen-theme.css`, adds
+`.lp-btn-fill` (`app.css`) for the landing's filled key and moves `.cc-key-primary` onto them.
+`.lp-btn-primary` stays §3's take-ink text key: it is the header's «Почати», which this section does
+not cover. This section was written before that code, spec-first.
 
 ## 4. Status, feedback, grouping
 
