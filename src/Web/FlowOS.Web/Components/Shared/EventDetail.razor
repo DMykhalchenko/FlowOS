@@ -184,9 +184,17 @@
                (3) the duration, (4) the fill (the feed card's idiom: six dots + the exact ratio, or the «Заповнено»
                tag once full; #3342 — both channels always there; #6364 — once sealed it states ATTENDANCE). *@
             <div class="ev-where-tx">
-                @if (_what is not null)
+                @* #6705 — «Переглянути» (#6696) sits on the title row, right-aligned top (owner review 2026-09-30). *@
+                @{ var publicViewHref = _step == Step.None ? PublicViewHref : null; }
+                @if (_what is not null || publicViewHref is not null)
                 {
-                    <div class="ev-where-title">@_what</div>
+                    <div class="ev-where-head">
+                        <div class="ev-where-title">@_what</div>
+                        @if (publicViewHref is not null)
+                        {
+                            <a class="ev-public-link" href="@publicViewHref">@Localizer["Detail.ViewPublic"]</a>
+                        }
+                    </div>
                 }
                 <div class="ev-where-when">
                     <span class="ev-where-day">@DayName</span>
@@ -238,13 +246,6 @@
             <p class="ev-desc">@_model.Description</p>
         }
 
-        @* #6696 — «Переглянути публічно»: the OWNER's way to the page a client sees. A body link, not a dock key —
-           navigation, not a step in the class's life. See PublicViewHref for who gets it and where it goes. *@
-        @if (PublicViewHref is { } publicViewHref && _step == Step.None)
-        {
-            <a class="ev-public-link" href="@publicViewHref">@Localizer["Detail.ViewPublic"]</a>
-        }
-
         @* The PRICE-AND-PAYMENT group (revision 4) — everything the viewer pays or acts on, in ONE block under the
            second hairline divider: the price with any discount badge, the status line, the pay choice (or its
            one-line fact) and the cancellation terms. The divider is drawn only when the group has something to
@@ -268,7 +269,22 @@
                        (label at the left, badge aligned right); the AMOUNT sits under the label. There is no «Оплата»
                        label any more: the pay rows below are named for assistive tech only. *@
                     <div class="ev-price-head">
+                        <span class="ev-price-main">
                         <span class="ev-price-label">@Localizer["Detail.PriceLabel"]</span>
+                        @* #6705 — the amount shares the label's line, larger. *@
+                        @if (_model.PriceKopecks is { } shown)
+                        {
+                            @* #5893 — a Discounted trial's price is the figure; the list price is a struck-through secondary. *@
+                            @if (TrialPriceKopecks() is { } trialPrice && shown > 0)
+                            {
+                                <span class="ev-row-tx">@PublicPriceDisplay.Format(trialPrice) <s class="ev-price-was" aria-label="@Localizer["Detail.ListPriceAria"]">@PublicPriceDisplay.Format(shown)</s></span>
+                            }
+                            else
+                            {
+                                <span class="ev-row-tx">@(shown == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(shown))</span>
+                            }
+                        }
+                        </span>
                         @* #3259 — free-trial offer for an eligible newcomer on a priced class. Outlined badge (§ spec),
                            never competes with the dock's «Записатися». #5000 — a Discounted-mode trial says so
                            (matches BookingPage.razor), instead of always reading as the Free wording. *@
@@ -287,18 +303,6 @@
                             </span>
                         }
                     </div>
-                    @if (_model.PriceKopecks is { } shown)
-                    {
-                        @* #5893 — a Discounted trial's price is the figure; the list price is a struck-through secondary. *@
-                        @if (TrialPriceKopecks() is { } trialPrice && shown > 0)
-                        {
-                            <span class="ev-row-tx">@PublicPriceDisplay.Format(trialPrice) <s class="ev-price-was" aria-label="@Localizer["Detail.ListPriceAria"]">@PublicPriceDisplay.Format(shown)</s></span>
-                        }
-                        else
-                        {
-                            <span class="ev-row-tx">@(shown == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(shown))</span>
-                        }
-                    }
                 </div>
             }
 
@@ -310,13 +314,12 @@
            line says it. *@
         @if (showStatus)
         {
+            @* #6705 — the standing is two outlined badges, right-aligned like the discount badge, directly under the price. *@
             <p class="ev-status" role="status">
-                <FlowIcon Name="check" Size="14" />
-                <span>@Localizer["Detail.YouAreBooked"]</span>
+                <span class="ev-status-pill ev-status-pill--ok"><FlowIcon Name="check" Size="12" /> @Localizer["Detail.YouAreBooked"]</span>
                 @if (_paymentState is { Mark: not BookingPaymentMark.None } paid)
                 {
-                    <span aria-hidden="true">·</span>
-                    <span class="ev-payment-label ev-payment-label--@PaymentMarkModifier(paid.Mark)">@PaymentMarkLabel(paid.Mark)</span>
+                    <span class="ev-status-pill ev-payment-label ev-payment-label--@PaymentMarkModifier(paid.Mark)">@PaymentMarkLabel(paid.Mark)</span>
                 }
             </p>
         }
@@ -447,7 +450,7 @@
                 else if (_checkout is not null && _paymentState is not null)
                 {
                     var priceDisplay = PublicPriceDisplay.Format(_paymentState.PriceKopecks);
-                    <p class="ev-step-hint">@Localizer["Detail.PayPrompt", priceDisplay]</p>
+                    <p class="ev-step-hint ev-pay-line">@Localizer["Detail.PayPrompt", priceDisplay]</p>
                     @* #5047 — which provider generated this checkout is decided server-side; see BookingPage's
                        PayRedirect state for the same branch and its rationale. *@
                     @if (_checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)

@@ -4826,7 +4826,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Open the app</value>
   </data>
   <data name="Detail.ViewPublic" xml:space="preserve">
-    <value>View publicly</value>
+    <value>View</value>
   </data>
   <data name="ProfileSocial.ViewPublic" xml:space="preserve">
     <value>View publicly</value>
