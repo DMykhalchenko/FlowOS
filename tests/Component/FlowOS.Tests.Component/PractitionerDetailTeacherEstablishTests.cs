@@ -97,6 +97,19 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Request a session");
     }
 
+    // #6659 — «Стежити» is a small inline hero button, not a dock key.
+    [Fact]
+    public void ActorViewer_FollowIsInlineHeroButton_NotADockKey()
+    {
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient());
+
+        var cut = RenderDetail(Row(Guid.NewGuid()), viewerIsTeacher: false);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Follow");
+        Assert.Equal("Follow", cut.Find(".prd-hero .prd-follow").TextContent.Trim());
+    }
+
     [Fact]
     public void ViewerIsNotTeacher_NeverOffersMakeStudent()
     {

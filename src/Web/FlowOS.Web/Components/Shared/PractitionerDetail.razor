@@ -96,6 +96,16 @@
                         @Localizer["Feed.Practitioner.ViewProfile"]
                     </a>
                 }
+
+                @* #6659 — «Стежити» as a small inline toggle beside the profile link, moved off the dock. *@
+                @if (!IsStudio && _actor is not null)
+                {
+                    <button type="button" class="prd-follow" aria-pressed="@(_isFollowing ? "true" : "false")"
+                            disabled="@_busy" @onclick="ToggleFollowAsync">
+                        <FlowIcon Name="@(_isFollowing ? "check" : "add")" Size="12" />
+                        @(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])
+                    </button>
+                }
             </div>
         </div>
     </header>
@@ -583,9 +593,8 @@
         }
         else if (_actor is not null)
         {
-            var label = _isFollowing ? Localizer["Feed.Practitioner.Unfollow"].Value : Localizer["Feed.Practitioner.Follow"].Value;
-            keys.Add(new DockKey(label, _isFollowing ? "check" : "add", EventCallback.Factory.Create(this, ToggleFollowAsync), DockKeyKind.Primary, Enabled: !_busy));
-
+            // #6659 — «Стежити» left the dock for a small inline button on the hero (see the meta line
+            // above): following is a light, reversible toggle on the person, not a next move worth a dock slot.
             // #4953 — DEC-123 point 2's named exception. A SECONDARY key beside Follow, not a
             // replacement: following and the teacher-space edge are independent levers (DEC-032 does
             // not reach this edge at all — see DEC-123), so a teacher may want either, both, or

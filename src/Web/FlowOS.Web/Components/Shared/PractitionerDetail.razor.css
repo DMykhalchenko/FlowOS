@@ -269,7 +269,26 @@
     text-decoration: none;
 }
 
-.prd-profile-link::after {
+.prd-follow {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.prd-follow[aria-pressed="true"] { color: var(--sumi-2); }
+.prd-follow:disabled { opacity: .5; cursor: default; }
+
+.prd-profile-link::after,
+.prd-follow::after {
     content: '';
     position: absolute;
     inset: -14px -8px;
@@ -279,7 +298,8 @@
     .prd-profile-link:hover { text-decoration: underline; }
 }
 
-.prd-profile-link:focus-visible {
+.prd-profile-link:focus-visible,
+.prd-follow:focus-visible {
     outline: 2px solid var(--take);
     outline-offset: 2px;
 }
