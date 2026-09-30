@@ -622,6 +622,10 @@ public static class AccountEndpoints
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Student));
         await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
 
+        // #6673 — an invitation is the more specific errand (the door hides the intent line for it too), so an
+        // invited registration spends the intent at sign-in rather than carrying it to the name gate.
+        if (pending.InviteToken is null)
+            RegistrationIntentCookie.MarkNewAccount(ctx);
         await signInManager.SignInAsync(user, isPersistent: false);
 
         var actorId = PlatformActorId.From(user.Id);
@@ -658,7 +662,13 @@ public static class AccountEndpoints
         //
         // DEC-121 — the profile gate, THEN disciplines. What the door stopped asking for is asked here:
         // the name, and optionally an email for recovery.
-        return Results.Redirect("/me/settings/profile?gate=new-account&fos_evt=signup_complete");
+        //
+        // #6673 — the intent rides along as the event's parameter; READ, not spent: the name gate below is
+        // where it routes, and it is spent there.
+        var signupEvent = pending.InviteToken is null && RegistrationIntentCookie.Read(ctx) is { } intent
+            ? $"&fos_ep_intent={RegistrationIntentCookie.ToQueryValue(intent)}"
+            : string.Empty;
+        return Results.Redirect($"/me/settings/profile?gate=new-account&fos_evt=signup_complete{signupEvent}");
     }
 
     /// <summary>
@@ -690,6 +700,10 @@ public static class AccountEndpoints
         var user = await userManager.GetUserAsync(ctx.User);
         if (user is null)
             return Results.Redirect("/account/sign-in");
+
+        // #6673 — the gate refreshes the sign-in when an email is added; that refresh must not spend the intent
+        // this gate exists to route by, including on a refusal the person will retry.
+        RegistrationIntentCookie.MarkNewAccount(ctx);
 
         const string Gate = "/me/settings/profile?gate=new-account";
 
@@ -742,7 +756,12 @@ public static class AccountEndpoints
         if (!updatedAny)
             return Results.Redirect($"{Gate}&error=no_profile");
 
-        return Results.Redirect("/me/settings/disciplines");
+        // #6673 — the gate continues where the door's intent points (teach → /activate, host → /onboarding/host),
+        // otherwise to disciplines as before. Both of those pages grant only by their own POST.
+        var intentScreen = RegistrationIntentCookie.Take(ctx) is { } intent
+            ? RegistrationIntentCookie.FirstScreen(intent)
+            : null;
+        return Results.Redirect(intentScreen ?? "/me/settings/disciplines");
     }
 
     /// Abandon the attempt in flight and go back to the number step with the number still filled. The
@@ -2446,8 +2465,17 @@ public static class AccountEndpoints
         await ProvisionStudentForNewUserAsync(
             newUser, displayName, userManager, roleManager, activateStudent, cancellationToken);
 
+        RegistrationIntentCookie.MarkNewAccount(ctx);
         await signInManager.SignInAsync(newUser, isPersistent: false);
-        return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
+
+        // #6673 — OAuth has no gate of its own, so the intent routes directly — unless the door carried a real
+        // errand: a booking ReturnUrl (#5448) outranks a hint. The challenge already defaulted an absent
+        // ReturnUrl to «Актуальне», so that default is what "no errand" looks like by now.
+        var returnUrl = SanitizeReturnUrl(request.ReturnUrl);
+        var intentScreen = RegistrationIntentCookie.Take(ctx) is { } intent
+            ? RegistrationIntentCookie.FirstScreen(intent)
+            : null;
+        return Results.Redirect(returnUrl == AuthenticatedHome && intentScreen is not null ? intentScreen : returnUrl);
     }
 
     // Shared by both phone-signup redirect shapes below (caught in review, #5143 — was two independent

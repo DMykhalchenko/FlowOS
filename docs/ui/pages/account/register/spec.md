@@ -29,6 +29,7 @@ None — no markup is rendered; `OnInitialized` calls `NavigationManager.Navigat
 | `?email=<value>` | `&email=<value>` |
 | `?fullname=<value>` | `&fullname=<value>` |
 | `?phone=<value>` | `&phone=<value>` (#4788 — the phone is mandatory at registration, so a rejected submit must not make the person retype it) |
+| `?intent=<value>` | `&intent=<value>` (#6673 — why the visitor came; the door validates it, see [`../sign-in/spec.md`](../sign-in/spec.md) → *Registration intent*) |
 
 `mode=register` is always appended, unconditionally. `replace: true` is used so the redirect does not add a back-stack entry — pressing back from `/account/sign-in?mode=register` returns to whatever preceded `/account/register`, not to this shim.
 

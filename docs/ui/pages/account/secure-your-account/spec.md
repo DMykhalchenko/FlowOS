@@ -81,6 +81,7 @@ Three actions, each posting to an **existing, unmodified** endpoint — this pag
   `_facebookConfigured` — the same #3842 check, copied rather than shared because it is two lines and
   the alternative is extracting a helper for one caller each).
 - **Skip** — a plain link home, `/me/feed` («Актуальне», #6368; was `/me/workspace` under #6318). No POST, no state written, nothing to undo.
+  - **Unless the door carried a registration intent (#6673).** Then the skip link is where that intent routes a new account: `/activate` for `teach`, `/onboarding/host` for `host`. `learn` and no intent keep `/me/feed`. The endpoint spends the intent cookie and passes the parsed value as `?intent=`, which this page maps through the same allow-list and never echoes. See [`../sign-in/spec.md`](../sign-in/spec.md) → *Registration intent*.
 
 **Why none of the three can change the number.** `HandleChangePassword` and the link endpoints touch
 `UserManager` password/login state only; nothing on this page, or on the endpoints it posts to, ever

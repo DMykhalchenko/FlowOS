@@ -395,6 +395,29 @@ public sealed class PaymentProviderConnectionApplicationTests
         Assert.DoesNotContain("secret-token", dto.ToString());
     }
 
+    // #6668 — the handler is the only read that opens a stored credential, so it is where a seeded DEMO
+    // placeholder (#3881) becomes a flag the booking surfaces can act on. The control is the real key beside it.
+    [Theory]
+    [InlineData("flowos_placeholder_demo_public", true)]
+    [InlineData("i12345678901", false)]
+    public async Task GetConnections_LiqPay_FlagsOnlyADeclaredPlaceholderCredential(string publicKey, bool expectedDemo)
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(
+                ConnectionOwner.Studio(Tenant), PaymentProvider.LiqPay,
+                FlowOS.Modules.Payments.Domain.ValueObjects.LiqPayCredential.Create("private-secret", publicKey).Encode(), null, UserId),
+            CancellationToken.None);
+
+        var result = await new GetPaymentProviderConnectionsQueryHandler(repo, encryption).HandleAsync(
+            new GetPaymentProviderConnectionsQuery(ConnectionOwner.Studio(Tenant)), CancellationToken.None);
+
+        var dto = Assert.Single(result);
+        Assert.Equal(expectedDemo, dto.IsDemoPlaceholder);
+        Assert.DoesNotContain("private-secret", dto.ToString());
+    }
+
     // Without an encryption service (the couple of manual constructions that predate #6427) the handler
     // degrades to no id rather than throwing — every OTHER field is unaffected.
     [Fact]

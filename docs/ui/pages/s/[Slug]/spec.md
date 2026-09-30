@@ -249,6 +249,17 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > **Соцмережі**, `docs/ui/components/StudioSettingsBody/spec.md`), one network per commit — that tab
    > has no dock (#2648: every row saves itself), unlike `/practitioner/profile/edit`'s batch form, so
    > there is no batch command here, only `SetTenantSocialLinkCommand` per row.
+   > **Follow «Стежити» (#6668) — the studio-follow lives HERE, not in `EventDetail`.** Until revision 3
+   > of `components/EventDetail/spec.md` the studio-follow sat on the class detail's header; the owner moved
+   > it to the studio's own page, where the follow is about the place itself. It is a quiet text action in
+   > the identity cluster — on the kind line, «Студія · йога-простір · **+ Стежити**» — **not** a key beside
+   > the CTA (the CTA stays the §4 solo action). Shown only to a signed-in viewer (a `PlatformActorId`
+   > claim) who is **not the host of this tenant** (following your own studio is nonsense, #2523); absent
+   > for an anonymous visitor rather than a control that fails. `aria-pressed`, `add`/`check` glyph, «Стежу»
+   > once set, and it feeds «Мої студії» through the same `IFollowClient.SetFollowingStudioAsync` the class
+   > detail used — no new write path. It needs the tenant's id, so `StudioPublicHome` gains a trailing
+   > optional `TenantId` (set by `StudioPublicHomeClient`); the anonymous public read otherwise exposes
+   > nothing new.
 2. **CTA — «Записатись на заняття»** — the primary action, in the thumb zone. It leads to
    `/s/{Slug}/classes`, never directly into a booking: choosing a class is the visitor's step,
    not ours.
