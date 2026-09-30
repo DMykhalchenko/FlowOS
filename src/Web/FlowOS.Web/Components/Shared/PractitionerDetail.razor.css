@@ -17,7 +17,7 @@
 .prd-hero {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--space-3);
     padding-bottom: var(--space-3);
@@ -28,7 +28,7 @@
    off the left edge — without it, flex children refuse to shrink below their content. */
 .prd-hero-id {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
@@ -254,39 +254,34 @@
     outline-offset: -2px;
 }
 
-/* #6420 REVERSES #6337's icon-only rule — a green text link, the hero's trailing edge. A short label,
-   not a button: no fill, no border, same bare-text-link family as .prd-social/.prd-studio, tinted
-   take-ink (bamboo green — primary action) so it reads as the one navigational affordance in a hero
-   built otherwise of identity text. min-height 44px keeps the same hit area the icon-only version had.
-   flex-basis 100% ALWAYS wraps it onto its own line below avatar+identity, at every viewport — the
-   44px icon it replaces fit "beside the identity" at any width, but this text does not: measured live,
-   sharing the row with a long display name squeezed `.prd-hero-id` to 84px, and — with no
-   overflow-wrap on `.prd-hero-title` — the name overflowed its own box on top of this link rather than
-   wrapping (a long CJK/Cyrillic word does not break without one). A fixed line under the identity is
-   simpler than a width threshold that only fails on long names, and correct at every width instead of
-   only the ones this fix happened to test. margin-left:auto right-aligns it on that line. */
+/* #6659 — a small text link on the identity's own meta line (spec.md → "Link to full profile"), in the
+   same flow as city / practice-years / class count: no fill, no border, take-ink (bamboo green), 13px.
+   It is a child of .prd-hero-id, so it can neither wrap under the avatar nor squeeze the name (#6420's
+   84px squeeze came from being an avatar sibling). The 44px hit area is a ::after that grows the target
+   without growing the line, so the link stays visually small. */
 .prd-profile-link {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    flex: 1 1 100%;
-    justify-content: flex-end;
-    margin-left: auto;
-    min-height: 44px;
-    padding: 0 4px;
-    border-radius: 8px;
     font-size: 13px;
     font-weight: 600;
     color: var(--take-ink);
     text-decoration: none;
 }
 
+.prd-profile-link::after {
+    content: '';
+    position: absolute;
+    inset: -14px -8px;
+}
+
 @media (hover: hover) {
-    .prd-profile-link:hover { background: var(--key-press, rgba(42, 38, 32, .07)); }
+    .prd-profile-link:hover { text-decoration: underline; }
 }
 
 .prd-profile-link:focus-visible {
     outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline-offset: 2px;
 }
 
 /* #6292 — the in-body day/time + note step for «Запросити на заняття» (family law #1: input in the

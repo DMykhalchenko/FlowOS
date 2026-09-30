@@ -83,6 +83,20 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add as student" && k.Enabled);
     }
 
+    // #6659 — the dock key is a one-word «Запросити» (en «Invite»), not «Запросити на заняття»: the sheet
+    // body already says what is being requested, and the dock key is a short verb.
+    [Fact]
+    public void ActorViewer_RequestSessionKey_IsOneWordInvite()
+    {
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient());
+
+        RenderDetail(Row(Guid.NewGuid()), viewerIsTeacher: false);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Invite" && k.Enabled);
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Request a session");
+    }
+
     [Fact]
     public void ViewerIsNotTeacher_NeverOffersMakeStudent()
     {

@@ -2221,7 +2221,7 @@
     <value>Запросити знову</value>
   </data>
   <data name="Feed.Practitioner.RequestSession" xml:space="preserve">
-    <value>Запросити на заняття</value>
+    <value>Запросити</value>
   </data>
   <data name="Feed.Practitioner.RequestSent" xml:space="preserve">
     <value>Запит надіслано.</value>
@@ -2257,7 +2257,7 @@
     <value>Тепер веде в {0}</value>
   </data>
   <data name="Feed.Practitioner.ViewProfile" xml:space="preserve">
-    <value>Переглянути повний профіль</value>
+    <value>Переглянути</value>
   </data>
   <data name="Feed.Practitioner.ShowMoreClasses" xml:space="preserve">
     <value>ще {0}</value>

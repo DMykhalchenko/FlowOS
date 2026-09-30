@@ -85,19 +85,19 @@
                         @ProfileMetaFormatter.ClassCount(Localizer, conducted)
                     </span>
                 }
+
+                @* #6659 — a small text link on the identity's own meta line, never a row of its own and
+                   never a sibling of the avatar that could wrap under it. #6420 REVERSES #6337's
+                   icon-only ruling: visible words, because the glyph went undiscovered. Canon: spec.md →
+                   "Link to full profile". *@
+                @if (!string.IsNullOrEmpty(Practitioner.Slug))
+                {
+                    <a class="prd-profile-link" href="@($"/p/{Practitioner.Slug}")">
+                        @Localizer["Feed.Practitioner.ViewProfile"]
+                    </a>
+                }
             </div>
         </div>
-
-        @* #6420 REVERSES #6337's icon-only ruling — a green text link, beside the identity it expands,
-           carries the same «there is more about this person» fact but as visible words rather than a
-           glyph alone (owner finding, 2026-09-27: the icon-only affordance went undiscovered). Canon:
-           spec.md → "Link to full profile". *@
-        @if (!string.IsNullOrEmpty(Practitioner.Slug))
-        {
-            <a class="prd-profile-link" href="@($"/p/{Practitioner.Slug}")">
-                @Localizer["Feed.Practitioner.ViewProfile"]
-            </a>
-        }
     </header>
 
     @* #6292 — the entry point to RequestSessionInterestCommand: pressing «Запросити на заняття» on the
