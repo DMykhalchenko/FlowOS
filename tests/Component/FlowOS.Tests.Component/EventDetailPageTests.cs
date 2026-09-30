@@ -2621,6 +2621,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         private readonly bool _trialIsDiscounted;
         // #4471 — the practitioner's own calendar-conflict flag (Feature #4401).
         private readonly bool _hasCalendarConflict;
+        // #6709 — the viewer's own face and name, for the one row a booked student sees.
+        public FlowOS.Web.Scheduling.MyParticipantView? MyParticipant { get; set; }
+        public Task<FlowOS.Web.Scheduling.MyParticipantView?> GetMyParticipantAsync(PlatformActorId actor, CancellationToken ct) => Task.FromResult(MyParticipant);
         public bool Registered { get; private set; }
         // #5569 — what RegisterAsync answers, and what the step passed it. `Booked` is the default because
         // it is what every test written before this issue assumed; a test about the pay-now path sets
@@ -4435,6 +4438,58 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // A booked viewer is not offered the pay choice.
         Assert.Empty(cut.FindAll(".ev-pay"));
         Assert.Empty(cut.FindAll(".ev-pay-fact"));
+    }
+
+    // #6709 — a booked student sees ONLY their own row (face + name), never another participant and never a
+    // contact; a viewer with no booking sees none at all.
+    [Fact]
+    public void BookedStudent_SeesOnlyTheirOwnRow_WithNameAndNoContact()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid())
+        {
+            MyParticipant = new FlowOS.Web.Scheduling.MyParticipantView("Ірина Бондар", "faces/me.png"),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var rows = cut.WaitForElements(".ev-signup-row");
+        var row = Assert.Single(rows);
+        Assert.Equal("Ірина Бондар", row.QuerySelector(".ev-signup-name")!.TextContent.Trim());
+        Assert.NotNull(row.QuerySelector(".ev-signup-av"));
+        Assert.Empty(cut.FindAll(".ev-reach"));
+    }
+
+    [Fact]
+    public void StudentWithNoBooking_SeesNoSignUpRowAtAll()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            MyParticipant = new FlowOS.Web.Scheduling.MyParticipantView("Ірина Бондар", null),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForElement(".ev-cap-row");
+        Assert.Empty(cut.FindAll(".ev-signup-row"));
     }
 
     // A successful booking adds nothing the status line does not say, so it raises no «You're booked» notice.

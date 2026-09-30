@@ -2863,6 +2863,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.SignUpsCount" xml:space="preserve">
     <value>Signed up · {0}</value>
   </data>
+  <data name="Detail.MyRowLabel" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Detail.MyRowAria" xml:space="preserve">
+    <value>Your booking</value>
+  </data>
   <data name="Detail.SignUpConfirmed" xml:space="preserve">
     <value>Booking confirmed</value>
   </data>
