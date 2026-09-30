@@ -381,3 +381,6 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Reward vs Achievement: `Achievement` is milestone; `Reward` is granted benefit.
 - Notification vs Message: `Notification` is system intent/delivery model; `Message` is channel content artifact.
 - Platform billing vs studio client payments: platform billing concerns Studio->Platform obligations; client payments concern Client->Studio purchases.
+
+## Teacher–student invitation
+A one-time link a teacher issues for one named person (`TeacherStudentInvitation`, `Relationships`, #6652). Accepting it records a teacher→student edge (DEC-123 point 2). Not the CRM `ClientInvitation` («Запросити як учня»), which links a studio's `Client` record and belongs to a tenant; this one is platform-owned by the teacher and creates no `Client`. The **invitee** is the person named on it before an account exists — not a `Client`. Its contact is a recognition label, never a credential.

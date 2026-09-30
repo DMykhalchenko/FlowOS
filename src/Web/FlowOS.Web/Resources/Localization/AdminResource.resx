@@ -7279,4 +7279,49 @@
   <data name="EditVenuelessEvent.LinkCopied" xml:space="preserve">
     <value>Link copied.</value>
   </data>
+  <data name="InviteStudent.PageTitle" xml:space="preserve">
+    <value>Invite a student</value>
+  </data>
+  <data name="InviteStudent.Subtitle" xml:space="preserve">
+    <value>a personal invitation link for one person</value>
+  </data>
+  <data name="InviteStudent.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="InviteStudent.Contact" xml:space="preserve">
+    <value>Phone or email</value>
+  </data>
+  <data name="InviteStudent.ContactHint" xml:space="preserve">
+    <value>Only you see the contact — it just helps you recognise the invitation in the list. We send nothing: you pass the link on yourself.</value>
+  </data>
+  <data name="InviteStudent.Save" xml:space="preserve">
+    <value>Create invitation</value>
+  </data>
+  <data name="InviteStudent.Saving" xml:space="preserve">
+    <value>Creating…</value>
+  </data>
+  <data name="InviteStudent.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="InviteStudent.InvitedTitle" xml:space="preserve">
+    <value>The invitation for {0} is ready — send this link:</value>
+  </data>
+  <data name="InviteStudent.InvitedHint" xml:space="preserve">
+    <value>The link is valid for 14 days. Once the person opens it, they will appear among your students.</value>
+  </data>
+  <data name="InviteStudent.PendingTitle" xml:space="preserve">
+    <value>Awaiting a reply</value>
+  </data>
+  <data name="InviteStudent.Revoke" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="InviteStudent.DaysLeft" xml:space="preserve">
+    <value>{0} d left</value>
+  </data>
+  <data name="InviteStudent.NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="InviteStudent.ContactRequired" xml:space="preserve">
+    <value>Enter a phone number or email.</value>
+  </data>
 </root>
