@@ -219,7 +219,7 @@ The owner's Host sketch, top to bottom:
 |---|---|
 | 1 — the studio's day | Розклад (the `studio` cell, relabelled by #6269) · Викладачі · Клієнти · Бронювання |
 | 2 — money and goods | Оплати · Абонементи · Оренда · Товари · Замовлення · Повідомлення |
-| 3 — the consumer lenses | Актуальне · Обране · Сторінки · Навч. плани (#6616) |
+| 3 — the consumer lenses | Актуальне · Сторінки · Навч. плани (no «Обране», 2026-09-30) |
 
 **#6616 — «Навч. плани» closes the last row for Host and Teacher** (owner, 2026-09-29: «перенеси
 учебные планы ... вниз, за "страницы"»). On the 8-column tier the Host flow had nine business tiles: an
@@ -238,9 +238,8 @@ finalised the Teacher rows once #6293–#6296 had landed. The set below is the r
 
 | Row | Teacher | Student |
 |---|---|---|
-| 1 | Розклад · Бронювання | — |
-| 2 | Учні · Студії · Оплати (+ «Досягнення», unnamed — see below) | — |
-| last | Актуальне · Обране · Сторінки · Навч. плани (#6616) | Актуальне · Досліджуйте · Дисципліни · Навчання (no «Обране», #6368) |
+| 1 | Розклад · Бронювання · Учні · Студії (+ «Досягнення», unnamed — see below) | — |
+| last | Актуальне · Сторінки · Навч. плани · Оплати (no «Обране», «Оплати» closes it, 2026-09-30) | Актуальне · Досліджуйте · Дисципліни · Навчання (no «Обране», #6368) |
 
 **#6298 — the Teacher rows, measured** (`FeedGroupPolicy.GridRowsFor` over the ids `Resolve` emits for
 `[Student, Teacher]`; pinned by `FeedGroupPolicyTests`). `Resolve` depends on roles alone — the tenant only
@@ -249,9 +248,9 @@ decides which resolved cells *bind*, and for the Teacher facet the one that need
 
 | Account shape | Tiles | Business flow (row 1) | Last row |
 |---|---|---|---|
-| (a) a teacher with no tenant | 9 | Розклад · Бронювання · Учні · Студії · Оплати (5) | Актуальне · Обране · Сторінки · Навч. плани (4) |
-| (b) a studio owner as Teacher, non-Pro | 9 | the same as (a) | the same as (a) |
-| (b′) a studio owner as Teacher, Pro | 10 | (a) + «Досягнення» appended at the end (6) | the same as (a) |
+| (a) a teacher with no tenant | 8 grid tiles (9 ring cells) | Розклад · Бронювання · Учні · Студії (4) | Актуальне · Сторінки · Навч. плани · Оплати (4) |
+| (b) a studio owner as Teacher, non-Pro | 8 | the same as (a) | the same as (a) |
+| (b′) a studio owner as Teacher, Pro | 9 | (a) + «Досягнення» appended at the end (5) | the same as (a) |
 
 «Досягнення» stays unnamed until #6274 replaces it with the plans-linked gamification; the
 append-never-drop rule below keeps it reachable meanwhile.
@@ -260,6 +259,13 @@ append-never-drop rule below keeps it reachable meanwhile.
 descriptors, so tenant-gated binding cannot move the outcome: the Teacher ring is 10 cells (9 without the
 Pro cell), past the threshold either way, and `Arrange` sections it into `SectionMoney/People/Classes/
 Community`. The grid stays flat regardless (*Rows* above draws no sections).
+
+**2026-09-30 — no «Обране» tile for Teacher or Host either** (owner, on a phone screenshot: «у учителя в
+мобильном представлении нужно оставить 2 ряда кнопок, думаю стоит скрывать из панели кнопку "избранное",
+у хоста тоже убираем "избранное"»). Same treatment as the Student's (#6368 below): «Обране» stays a ring
+cell, one swipe from «Актуальне», and `GridRowsFor` does not append it back. For the Teacher that alone
+left five business tiles and three lenses — 4+1 then 3, three lines — so «Оплати» moves to the end of the
+last row: eight tiles, two full lines of four, «Актуальне» still bottom-left. Host is unchanged otherwise.
 
 **#6368 — no «Обране» tile for the Student** (owner, 2026-09-27: «одинокая кнопка "избранное" никуда
 не годится, можно ее просто убрать, у студента не так много фидов»). On a phone the #6351 sequence

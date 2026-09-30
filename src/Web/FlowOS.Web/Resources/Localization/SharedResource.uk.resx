@@ -280,6 +280,9 @@
   <data name="Error.BoundaryBody" xml:space="preserve">
     <value>Оновіть сторінку або поверніться до робочого простору.</value>
   </data>
+  <data name="Error.BoundaryReload" xml:space="preserve">
+    <value>Оновити сторінку</value>
+  </data>
   <data name="Table.Name" xml:space="preserve">
     <value>Ім’я</value>
   </data>
