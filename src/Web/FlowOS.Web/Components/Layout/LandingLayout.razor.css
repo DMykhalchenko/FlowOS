@@ -85,7 +85,7 @@
     .lp-nav-actions { gap: 4px; }
     .lp-nav-actions .lp-nav-browse { padding: 0 8px; }
     .lp-nav-signin { padding: 6px 2px; }
-    .lp-nav-actions .auth-lang-theme--inline { gap: 4px; }
+    .lp-nav-actions ::deep .auth-lang-theme--inline { gap: 4px; }
 }
 
 /* Below 340px even the compact row overflowed by 10px (measured at 320px): the links drop a size. */
@@ -94,5 +94,5 @@
     .lp-nav-actions { gap: 2px; }
     .lp-nav-actions .lp-link { font-size: var(--text-sm); }
     .lp-nav-actions .lp-nav-browse { padding: 0 6px; }
-    .lp-nav-actions .auth-lang-theme--inline { gap: 2px; }
+    .lp-nav-actions ::deep .auth-lang-theme--inline { gap: 2px; }
 }
