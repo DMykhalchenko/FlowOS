@@ -3620,13 +3620,13 @@
     <value>Політику приватності</value>
   </data>
   <data name="Directory.PageTitle" xml:space="preserve">
-    <value>Викладачі — FlowOS</value>
+    <value>Викладачі й студії — FlowOS</value>
   </data>
   <data name="Directory.MetaDescription" xml:space="preserve">
     <value>Перегляньте викладачів на FlowOS і знайдіть учителя за дисципліною.</value>
   </data>
   <data name="Directory.Title" xml:space="preserve">
-    <value>Викладачі</value>
+    <value>Викладачі й студії</value>
   </data>
   <data name="Directory.Subtitle" xml:space="preserve">
     <value>Викладачі, які ведуть свою практику на FlowOS.</value>
@@ -3650,10 +3650,37 @@
     <value>Ще ніхто не опублікував свій профіль.</value>
   </data>
   <data name="Directory.EmptyFiltered" xml:space="preserve">
-    <value>Немає практиків за цим фільтром.</value>
+    <value>Немає викладачів за цими умовами.</value>
   </data>
   <data name="Directory.Error" xml:space="preserve">
-    <value>Не вдалося завантажити практиків.</value>
+    <value>Не вдалося завантажити викладачів.</value>
+  </data>
+  <data name="Directory.SearchByName" xml:space="preserve">
+    <value>Пошук викладача за іменем</value>
+  </data>
+  <data name="Directory.SearchByName.Placeholder" xml:space="preserve">
+    <value>Ім’я</value>
+  </data>
+  <data name="Directory.City" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="Directory.Relax.Name" xml:space="preserve">
+    <value>пошук за іменем</value>
+  </data>
+  <data name="Directory.Relax.City" xml:space="preserve">
+    <value>місто</value>
+  </data>
+  <data name="Directory.Relax.Discipline" xml:space="preserve">
+    <value>дисципліну</value>
+  </data>
+  <data name="Directory.Row.Profile" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="Directory.Row.Studio" xml:space="preserve">
+    <value>Про студію</value>
+  </data>
+  <data name="Directory.EmptyFiltered.Relax" xml:space="preserve">
+    <value>Спробуйте прибрати:</value>
   </data>
   <data name="Directory.TryAgain" xml:space="preserve">
     <value>Спробувати ще раз</value>

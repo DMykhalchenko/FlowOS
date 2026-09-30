@@ -48,22 +48,41 @@
        shares itself whenever the two filters' real content fits, and wraps back to stacked whenever it
        doesn't (390px today; a longer locality list tomorrow), never squeezing either one. *@
     <div class="pd-filterbar">
+        @* #6675 — name search comes first and narrows the Practitioners section only; its label says so
+           (spec.md → Entry by intent). Committed on change (Enter / blur), not per keystroke: every
+           commit is a URL navigation, and a navigation per letter is a query per letter. *@
+        <label class="pd-search">
+            <span class="pd-field-label">@Localizer["Directory.SearchByName"]</span>
+            <input class="pd-search-input" type="search" autocomplete="off"
+                   placeholder="@Localizer["Directory.SearchByName.Placeholder"]"
+                   value="@_name" @onchange="OnNameChanged" />
+        </label>
+
         @if (_localities.Count > 0)
         {
             @* #3888 — narrows BOTH sections, so it sits above (now: beside) the discipline filter
                (which narrows Practitioners only). Single-select chips sourced from listable-tenant
                localities: a locality that maps to zero results can never appear here (spec.md →
                Location filter). *@
-            <div class="pd-location" role="group" aria-label="@Localizer["Directory.FilterByLocation"]">
-                @foreach (var locality in _localities)
-                {
-                    <button type="button"
-                            class="pd-chip"
-                            aria-pressed="@Pressed(IsLocalitySelected(locality))"
-                            @onclick="() => ToggleLocality(locality)">
-                        @locality
-                    </button>
-                }
+            @* #6675 — a visible label, and a check mark on the selected chip: the state must read without
+               the --take wash (never colour alone). *@
+            <div class="pd-location-wrap">
+                <span class="pd-field-label">@Localizer["Directory.City"]</span>
+                <div class="pd-location" role="group" aria-label="@Localizer["Directory.FilterByLocation"]">
+                    @foreach (var locality in _localities)
+                    {
+                        <button type="button"
+                                class="pd-chip"
+                                aria-pressed="@Pressed(IsLocalitySelected(locality))"
+                                @onclick="() => ToggleLocality(locality)">
+                            @if (IsLocalitySelected(locality))
+                            {
+                                <span class="pd-chip-check" aria-hidden="true"><FlowIcon Name="check" Size="14" /></span>
+                            }
+                            @locality
+                        </button>
+                    }
+                </div>
             </div>
         }
 
@@ -108,7 +127,8 @@
         @* Two different facts about the world, and only one of them is the visitor's to fix. *@
         @if (HasFilter)
         {
-            <p class="pd-note">@Localizer["Directory.EmptyFiltered"]</p>
+            @* #6675 — names the levers that are actually pulled, so the visitor knows which to relax. *@
+            <p class="pd-note">@Localizer["Directory.EmptyFiltered"] @Localizer["Directory.EmptyFiltered.Relax"] <span class="pd-relax">@ActiveFilterNames</span>.</p>
             <button type="button" class="pd-key" @onclick="ClearFilter">@Localizer["Directory.ClearFilter"]</button>
         }
         else
@@ -157,6 +177,7 @@
                         </span>
                     }
                 </span>
+                <span class="pd-row-go">@Localizer["Directory.Row.Profile"] <span aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span></span>
             </a>
         }
 
@@ -228,6 +249,7 @@
                             <span class="pd-row-loc">@studio.AddressLocality</span>
                         }
                     </span>
+                    <span class="pd-row-go">@Localizer["Directory.Row.Studio"] <span aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span></span>
                 </a>
             }
 
@@ -256,7 +278,7 @@
        PractitionerDirectoryPageTests, not by looking at the page: the rendered link looked correct. *@
     <div class="pd-forprac">
         <p class="pd-forprac-text">@Localizer["Directory.ForPractitioners.Prompt"]</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&source=practitioner-directory">@Localizer["Directory.ForPractitioners.Action"]</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&source=practitioner-directory&intent=teach">@Localizer["Directory.ForPractitioners.Action"]</a>
     </div>
 </div>
 
@@ -274,6 +296,10 @@
     [SupplyParameterFromQuery(Name = "locality")]
     public string? LocalityQuery { get; set; }
 
+    // #6675 — the name search. Practitioners only; the Studios section has no name predicate.
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? NameQuery { get; set; }
+
     private IReadOnlyList<PractitionerSearchResultReadModel> _results = [];
     // #5455 — one batch call per load, keyed by actor id (IPersonAvatarClient.GetManyAsync), not one
     // per row: a row-by-row resolve would turn this catalog into an N+1 read, same reasoning as
@@ -288,6 +314,7 @@
     // #3888 — a locality selection. null = unselected (matches _disciplines' empty-array "no filter",
     // but a single-select scalar has no meaningful "empty array" equivalent).
     private string? _locality;
+    private string? _name;
     private int _pageSize = PageStep;
     private bool _hasMore;
     private bool _loading = true;
@@ -315,7 +342,21 @@
     // tenants only, so a locality this list never offers can never map to zero results.
     private IReadOnlyList<string> _localities = [];
 
-    private bool HasFilter => _disciplines.Length > 0 || _locality is not null;
+    private bool HasFilter => _disciplines.Length > 0 || _locality is not null || _name is not null;
+
+    // #6675 — "Try removing: name search, city, discipline": only the filters that are active, in the
+    // order the bar shows them.
+    private string ActiveFilterNames => string.Join(", ", ActiveFilterKeys().Select(k => Localizer[k].Value));
+
+    private IEnumerable<string> ActiveFilterKeys()
+    {
+        if (_name is not null)
+            yield return "Directory.Relax.Name";
+        if (_locality is not null)
+            yield return "Directory.Relax.City";
+        if (_disciplines.Length > 0)
+            yield return "Directory.Relax.Discipline";
+    }
 
     // #4965 — window-honest, not a total (spec.md → Result count): _hasMore means one more row
     // answered "yes" without a total-count read, so a plain "N" would silently mean "how many I have
@@ -340,9 +381,10 @@
         _disciplines = ParseDisciplines(DisciplinesQuery);
         _selectedDisciplines = new HashSet<string>(_disciplines, StringComparer.OrdinalIgnoreCase);
         _locality = string.IsNullOrWhiteSpace(LocalityQuery) ? null : LocalityQuery.Trim();
+        _name = string.IsNullOrWhiteSpace(NameQuery) ? null : NameQuery.Trim();
 
         // The window is a property of the filter, not of the address: a new filter starts at one page.
-        var key = string.Join(',', _disciplines) + '|' + _locality;
+        var key = string.Join(',', _disciplines) + '|' + _locality + '|' + _name;
         if (key != _loadedKey)
         {
             _pageSize = PageStep;
@@ -376,6 +418,7 @@
                 null,
                 _disciplines.Length > 0 ? _disciplines : null,
                 _locality,
+                _name,
                 _pageSize + 1,
                 CancellationToken.None);
 
@@ -464,13 +507,13 @@
             ? _disciplines.Where(d => !string.Equals(d, discipline, StringComparison.OrdinalIgnoreCase)).ToArray()
             : [.. _disciplines, discipline];
 
-        Navigate(next, _locality);
+        Navigate(next, _locality, _name);
     }
 
     // DisciplineMultiSelect's own select-all row (#4118) — select every taxonomy entry, or clear back
     // to the landing "no filter = show everything" state.
     private void ToggleAllDisciplines(bool selectAll) =>
-        Navigate(selectAll ? _taxonomy.Select(e => e.Name).ToArray() : [], _locality);
+        Navigate(selectAll ? _taxonomy.Select(e => e.Name).ToArray() : [], _locality, _name);
 
     // #3888 — single-select: picking the already-selected chip clears it, so the row needs no separate
     // "All locations" affordance the way the multi-select discipline chips need a "Clear" button.
@@ -478,18 +521,25 @@
         _locality is not null && string.Equals(_locality, locality, StringComparison.OrdinalIgnoreCase);
 
     private void ToggleLocality(string locality) =>
-        Navigate(_disciplines, IsLocalitySelected(locality) ? null : locality);
+        Navigate(_disciplines, IsLocalitySelected(locality) ? null : locality, _name);
 
-    // Clears BOTH filter dimensions — the visitor thinks of "my filter" as one thing, and this is the
+    // Clears ALL filter dimensions (name, city, discipline) — the visitor thinks of "my filter" as one thing, and this is the
     // one action offered from either section's filtered-empty state (spec.md → Location filter).
-    private void ClearFilter() => Navigate([], null);
+    private void ClearFilter() => Navigate([], null, null);
 
-    private void Navigate(string[] disciplines, string? locality)
+    private void OnNameChanged(ChangeEventArgs args)
+    {
+        var typed = args.Value?.ToString();
+        Navigate(_disciplines, _locality, string.IsNullOrWhiteSpace(typed) ? null : typed.Trim());
+    }
+
+    private void Navigate(string[] disciplines, string? locality, string? name)
     {
         var query = new Dictionary<string, object?>
         {
             ["disciplines"] = disciplines.Length > 0 ? string.Join(',', disciplines) : null,
             ["locality"] = locality,
+            ["q"] = name,
         };
 
         // replace: true — filtering is not a place a visitor should have to press Back through.

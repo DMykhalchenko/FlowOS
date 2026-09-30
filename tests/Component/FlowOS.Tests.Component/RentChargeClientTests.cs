@@ -190,7 +190,7 @@ public sealed class RentChargeClientTests
             => throw new NotSupportedException();
         public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(
             IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take,
-            CancellationToken cancellationToken, IReadOnlyList<FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId>? profileIdAllowList = null)
+            CancellationToken cancellationToken, IReadOnlyList<FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId>? profileIdAllowList = null, string? nameContains = null)
             => throw new NotSupportedException();
         public Task<IReadOnlyList<PractitionerProfile>> GetByActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken)
             => throw new NotSupportedException();

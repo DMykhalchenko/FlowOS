@@ -27,6 +27,35 @@ public sealed class SearchPractitionersHandlerTests
         return profileId;
     }
 
+    // #6675 — the directory's name search: a case-insensitive substring of the display name, trimmed.
+    [Theory]
+    [InlineData("olena")]
+    [InlineData("  LENA ")]
+    public async Task NameContains_NarrowsResultsToMatchingDisplayNames_IgnoringCaseAndPadding(string typed)
+    {
+        var repo = new FakePractitionerProfileRepository();
+        await CreateActiveProfileAsync(repo, "Olena Kravets");
+        await CreateActiveProfileAsync(repo, "Andriy Bondar");
+
+        var results = await new SearchPractitionersHandler(repo)
+            .HandleAsync(new SearchPractitionersQuery(null, null, NameContains: typed), CancellationToken.None);
+
+        Assert.Equal("Olena Kravets", Assert.Single(results).DisplayName);
+    }
+
+    [Fact]
+    public async Task NameContains_NoMatch_ReturnsNothing_AndBlankAppliesNoFilter()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        await CreateActiveProfileAsync(repo, "Olena Kravets");
+        var handler = new SearchPractitionersHandler(repo);
+
+        Assert.Empty(await handler.HandleAsync(
+            new SearchPractitionersQuery(null, null, NameContains: "zzz"), CancellationToken.None));
+        Assert.Single(await handler.HandleAsync(
+            new SearchPractitionersQuery(null, null, NameContains: "   "), CancellationToken.None));
+    }
+
     [Fact]
     public async Task ProfileIdAllowList_NarrowsResultsToTheGivenProfiles()
     {
