@@ -74,7 +74,7 @@ p { margin: 0; }
 /* ── Hero — centered ── */
 .lp-hero {
     position: relative;
-    padding: 48px 0 32px;
+    padding: 48px 0 16px;
     overflow: hidden;
 }
 .lp-hero-center {
@@ -118,7 +118,6 @@ p { margin: 0; }
    `gap` declaration invalid, so the first draft of this line would have dropped the gap entirely
    rather than failing loudly. */
 .lp-hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px var(--space-8); margin-top: 26px; }
-.lp-hero-note { margin-top: 12px; font-size: var(--text-sm); color: var(--sumi-2); }
 /* #6672 — the learn and host doors: equal weight to each other, below the primary and its note, and
    the same 32px/stacked rhythm the #5859 pair had. The row gap is small because on a phone the two
    stack and each key's own 49px already separates them. */
@@ -274,7 +273,9 @@ p { margin: 0; }
 /* FlowOS#4238: the `.lp-b3 .lp-section-inner > h2` rule that used to sit here was byte-identical to
    the general `.lp-section-inner > h2` rule below (L293) — same clamp() and font-weight values —
    so it was pure dead weight and the source of a no-descending-specificity finding. Removed. */
-.lp-b3 { padding: 40px 0 52px; }
+/* #6704 — top 40 → 24 (and the hero's bottom padding halved): the gap between the hero keys and
+   «FlowOS пропонує» was 72px on a phone, 80px on desktop. */
+.lp-b3 { padding: 24px 0 52px; }
 .lp-roles {
     display: grid;
     grid-template-columns: 1fr;
@@ -397,6 +398,14 @@ p { margin: 0; }
     grid-template-columns: 1fr;
     gap: 20px;
 }
+/* #6704 — the number sits LEFT and the title + body to its right, the title on the number's level:
+   a two-column grid with the number spanning both rows. */
+.lp-step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    align-items: start;
+}
 .lp-step-num {
     display: inline-grid;
     place-items: center;
@@ -407,15 +416,15 @@ p { margin: 0; }
     color: var(--take-ink);
     font-family: var(--serif);
     font-size: 22px;
-    margin-bottom: 10px;
+    grid-row: 1 / span 2;
 }
-.lp-step h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 6px; }
+.lp-step h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 6px; grid-column: 2; }
 /* FlowOS#4238: flagged against the higher-specificity `.lp-instrument p:not(.lp-label)`
    (L131) — both set `color`/`line-height`, but `.lp-step` (the Steps <ol>) and `.lp-instrument` (the
    Barrier section's instrument cards) are separate, never-nested DOM subtrees, so no <p> can ever
    match both selectors. No cascade risk. */
 /* stylelint-disable-next-line no-descending-specificity */
-.lp-step p  { color: var(--sumi-2); line-height: 1.55; }
+.lp-step p  { color: var(--sumi-2); line-height: 1.55; grid-column: 2; }
 
 /* ── Final CTA band ── */
 .lp-final { padding: 40px 0 56px; text-align: center; }
@@ -464,7 +473,7 @@ p { margin: 0; }
 @media (min-width: 880px) {
     .lp-footer-group .lp-link { min-height: 0; display: inline-flex; }
 
-    .lp-hero { padding: 56px 0 40px; }
+    .lp-hero { padding: 56px 0 24px; }
 
     .lp-barrier-inner { grid-template-columns: 1.15fr 0.85fr; gap: 56px; }
     .lp-instruments { grid-template-columns: repeat(3, 1fr); }

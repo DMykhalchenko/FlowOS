@@ -16,7 +16,7 @@
 @* #3612 — the public surface's chrome belongs to the layout, once: skip link, one banner, one main
    landmark. Before this, `/` authored its own header and every other public page had none, so a
    visitor arriving on /p/{slug} or /practitioners from search had neither identity nor a way home.
-   The auth keys are anonymous-only: «Увійти»/«Почати» say nothing to a signed-in visitor who is
+   The auth keys are anonymous-only: «Увійти» says nothing to a signed-in visitor who is
    halfway through a booking, which is a real state on this layout ([Authorize] on /s/.../book). *@
 <div class="lp-root">
     @* #5468 — the href carries the current path, not a bare "#lp-main" fragment. App.razor's
@@ -38,10 +38,10 @@
             </a>
             <nav class="lp-nav-actions" aria-label="@Localizer["PublicHeader.NavPrimary"]">
                 <a class="lp-link lp-nav-browse" href="/practitioners">@Localizer["PublicHeader.Practitioners"]</a>
+                <AuthLangTheme Inline="true" />
                 @if (!_authenticated)
                 {
                     <a class="lp-link lp-nav-signin" href="/account/sign-in">@Localizer["PublicHeader.SignIn"]</a>
-                    <a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">@Localizer["PublicHeader.GetStarted"]</a>
                 }
                 else
                 {
@@ -49,7 +49,6 @@
                        visitor on /p/{slug} had no route home; «Актуальне» is every facet's home (page-canon §1). *@
                     <a class="lp-btn lp-btn-primary lp-nav-app" href="/me/feed">@Localizer["PublicHeader.OpenApp"]</a>
                 }
-                <AuthLangTheme Inline="true" />
             </nav>
         </div>
     </header>

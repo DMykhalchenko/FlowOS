@@ -69,8 +69,9 @@
     border-radius: 3px;
 }
 
+/* #6704 — was --sumi-4 at .55 opacity: --sumi-4 is not a text colour at any size, and the bar's
+   divider disappeared into the paper in both themes. --sumi-3 is the AA ink of the secondary scale. */
 .flow-lang-sep {
-    color: var(--sumi-4);
-    opacity: .55;
+    color: var(--sumi-3);
     user-select: none;
 }

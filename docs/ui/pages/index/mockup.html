@@ -44,7 +44,7 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .lt{display:flex;align-items:center;justify-content:space-between;padding:16px 24px}
 .lt .logo{height:20px;width:auto;display:block;color:var(--sumi)}
 .lt .nav{display:flex;align-items:center;gap:20px}.lt .nav a{font-size:13px;color:var(--sumi-2);text-decoration:none}
-.lt .nav a{font-weight:500}.lt .enter{color:var(--take)}
+.lt .nav a{font-weight:500}.lt .teachers{color:var(--take-ink);background:var(--take-lo);padding:8px 14px;border-radius:8px}.lt .lsep{color:var(--sumi-3);margin:0 6px}
 .lt .lang{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--sumi-2);cursor:pointer}.lt .lang svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7}.lt .lang .cv{width:11px;height:11px}
 .mobv .lt{padding:13px 14px}.mobv .lt .nav{gap:14px}.mobv .lt .nav a.signin{display:none}
 
@@ -73,7 +73,6 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 /* #6672 — the hero is an intent router: ONE filled key for the teacher (DEC-094), a line naming what
    it costs, then two role entries of equal weight to each other (learn, host). «Увійти» is the
    header's, not the hero's. Role entries are §3 ghost keys, never a second fill (§3a). */
-.cta-note{position:relative;z-index:1;font-size:12.5px;color:var(--sumi-2);margin-top:10px}
 .roles-entry{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:10px 12px;margin-top:14px}
 .roles-entry .gk{min-height:48px;display:inline-flex;align-items:center;padding:12px 20px;border-radius:8px;font-weight:500;background:var(--key-glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 @media (hover:hover){.roles-entry .gk:hover{background:var(--key-glass-hover)}}
@@ -154,7 +153,7 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .how::before{content:'';position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-1) 16% 84%,transparent)}
 .how h2{font-family:'Zen Old Mincho',serif;font-size:19px;color:var(--sumi);text-align:center;margin:22px 0 20px}
 .steps{display:flex;gap:14px}
-.stp{flex:1;text-align:center;position:relative;padding:0 8px}
+.stp{flex:1;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:start;text-align:left;position:relative;padding:0 8px}.stp .si{grid-column:1;grid-row:1/span 3;margin:0}.stp .sn,.stp .stt,.stp .spp{grid-column:2}
 .stp + .stp::before{content:'';position:absolute;left:-1px;top:18%;bottom:18%;width:1px;background:linear-gradient(to bottom,transparent,var(--line-1) 16% 84%,transparent)}
 .stp .si{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--sc,var(--take));color:var(--sc,var(--take));display:grid;place-items:center;margin:0 auto 10px}.stp .si svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6}
 .stp .sn{font-family:'Zen Kaku Gothic Antique',sans-serif;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--sumi-4)}
@@ -176,14 +175,13 @@ const LOGO='<svg class="logo" viewBox="155 205 730 260" role="img" aria-label="f
 const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const GLOBE='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>';
 const CHEV='<svg class="cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
-function topbar(){return `<div class="lt"><span class="logo">${LOGO}</span><span class="nav"><a href="#">Викладачі</a><a href="#" class="signin">Увійти</a><a href="#" class="enter">Почати</a><span class="lang">${GLOBE}UA${CHEV}</span></span></div>`;}
+function topbar(){return `<div class="lt"><span class="logo">${LOGO}</span><span class="nav"><a href="#" class="teachers">Викладачі</a><span class="lang">${GLOBE}EN<span class="lsep">|</span>UA${CHEV}</span><a href="#" class="signin">Увійти</a></span></div>`;}
 // Hero triptych (#4002) — eyebrow removed entirely (owner decision); three-line H1 names all three
 // stances (curiosity / knowledge / space) instead of one generic promise.
 function hero(){return `<div class="hero">`+
   `<h1>Ваша цікавість.<br>Ваші знання.<br>Ваш простір.</h1>`+
   `<div class="promise">Онлайн-запис, розклад занять, абонементи та клієнтська база — для студій, для викладачів без студії й для тих, хто шукає, у кого вчитися.<br><b>Одна платформа. Три ролі. Без реклами й накручених рейтингів.</b></div>`+
   `<div class="cta"><span class="pk">Почати викладати${PLAY}</span></div>`+
-  `<div class="cta-note">Без студії й без комісії платформи. Для входу досить номера телефону.</div>`+
   `<div class="roles-entry"><span class="gk">Шукаю, у кого вчитися</span><span class="gk">Маю зал чи студію</span></div></div>`;}
 
 // barrier / manifesto (#4002 copy, #3976 structure) — distills narrative-foundation-the-why.md
@@ -196,16 +194,16 @@ function blockBarrier(){return `<div class="barrier">`+
     `<div class="t-step final"><div class="tl">Знаходите свого Учителя</div><div class="ts">Учителем людину робить не диплом, а той, хто їй довірився.</div></div>`+
   `</div>`+
   `<div class="instruments">`+
-    `<div class="in"><div class="il">Видимість</div><div class="it">Вас видно за справами</div><div class="ib">Репутація складається з проведених занять і людей, які повернулися, а не з паперів.</div></div>`+
-    `<div class="in"><div class="il">Зворотний зв’язок</div><div class="it">Чесно, бо не напоказ</div><div class="ib">Після заняття можна зміцнити або послабити свою довіру до викладача. Ваша відповідь не публікується й не перетворюється на бал.</div></div>`+
-    `<div class="in"><div class="il">Переносність</div><div class="it">Довіра йде за вами</div><div class="ib">Змініть студію, місто чи навіть справу — і Довіра перейде разом із вами, бо записана на вас, а не на студію.</div></div>`+
+    `<div class="in"><div class="il">Видимість</div><div class="ib">Репутація складається з проведених занять і людей, які повернулися, а не з паперів.</div></div>`+
+    `<div class="in"><div class="il">Зворотний зв’язок</div><div class="ib">Після заняття можна зміцнити або послабити свою довіру до викладача. Ваша відповідь не публікується й не перетворюється на бал.</div></div>`+
+    `<div class="in"><div class="il">Переносність</div><div class="ib">Змініть студію, місто чи навіть справу — і Довіра перейде разом із вами, бо записана на вас, а не на студію.</div></div>`+
   `</div></div>`;}
 
 // scope field (#5096) — the section's claim is breadth; it is illustrated with OPEN content
 // (free-text disciplines, per DisciplineMastery) and never with product structure (tabs/cells),
 // which is what went stale. The five in the h2 are deliberately not repeated below it.
 const SCOPE=['Фортепіано','Вокал','Сучасний танець','Акторська майстерність','Пілатес','Плавання','Скелелазіння','Бокс','Айкідо','Стрільба з лука','Кулінарія','Хлібопечення','Столярство','Ковальство','Ткацтво','Каліграфія','Живопис','Фотографія','Шахи','Математика','Дихальні практики','Верхова їзда','Садівництво'];
-function block2(){return `<div class="feed"><div class="feed-head"><div class="eyebrow">Будь-яка практика</div><h2>Йога. Скрипка. Мови. Гончарство. Крав-мага. Усе, що передається особисто.</h2><p>FlowOS не питає, що саме ви викладаєте: якщо ваше знання передається через живу зустріч, воно тут на місці. Одна стрічка: ваші заняття, ваші люди, ваш розклад.</p></div>`+
+function block2(){return `<div class="feed"><div class="feed-head"><div class="eyebrow">Будь-яка практика</div><h2>Йога. Скрипка. Мови. Гончарство. Карате. Усе, що передається особисто.</h2><p>FlowOS не питає, що саме ви викладаєте: якщо ваше знання передається через живу зустріч, воно тут на місці. Одна стрічка: ваші заняття, ваші люди, ваш розклад.</p></div>`+
   `<ul class="scope-field">`+SCOPE.map(d=>`<li>${d}</li>`).join('')+
   `<li class="scope-open">…і те, чого ми ще не бачили</li></ul></div>`;}
 

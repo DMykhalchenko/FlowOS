@@ -588,9 +588,6 @@
   <data name="Home.BringToCity" xml:space="preserve">
     <value>Нас немає у вашому місті?</value>
   </data>
-  <data name="PublicHeader.GetStarted" xml:space="preserve">
-    <value>Почати</value>
-  </data>
   <data name="Home.HeroTitleLine1" xml:space="preserve">
     <value>Ваша цікавість.</value>
   </data>
@@ -605,9 +602,6 @@
   </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Створити свою практику</value>
-  </data>
-  <data name="Home.HeroNote" xml:space="preserve">
-    <value>Без студії й без комісії платформи. Для входу досить номера телефону.</value>
   </data>
   <data name="Home.HeroPrimary" xml:space="preserve">
     <value>Почати викладати</value>
@@ -690,26 +684,17 @@
   <data name="Home.BarrierInstrument1Label" xml:space="preserve">
     <value>Видимість</value>
   </data>
-  <data name="Home.BarrierInstrument1Title" xml:space="preserve">
-    <value>Вас видно за справами</value>
-  </data>
   <data name="Home.BarrierInstrument1Body" xml:space="preserve">
     <value>Репутація складається з проведених занять і людей, які повернулися, а не з паперів.</value>
   </data>
   <data name="Home.BarrierInstrument2Label" xml:space="preserve">
     <value>Зворотний зв’язок</value>
   </data>
-  <data name="Home.BarrierInstrument2Title" xml:space="preserve">
-    <value>Чесно, бо не напоказ</value>
-  </data>
   <data name="Home.BarrierInstrument2Body" xml:space="preserve">
     <value>Після заняття можна зміцнити або послабити свою довіру до викладача. Ваша відповідь не публікується й не перетворюється на бал.</value>
   </data>
   <data name="Home.BarrierInstrument3Label" xml:space="preserve">
     <value>Переносність</value>
-  </data>
-  <data name="Home.BarrierInstrument3Title" xml:space="preserve">
-    <value>Довіра йде за вами</value>
   </data>
   <data name="Home.BarrierInstrument3Body" xml:space="preserve">
     <value>Змініть студію, місто чи навіть справу — і Довіра перейде разом із вами, бо записана на вас, а не на студію.</value>
@@ -4361,7 +4346,7 @@
     <value>Будь-яка практика</value>
   </data>
   <data name="Home.ScopeTitle" xml:space="preserve">
-    <value>Йога. Скрипка. Мови. Гончарство. Крав-мага. Усе, що передається особисто.</value>
+    <value>Йога. Скрипка. Мови. Гончарство. Карате. Усе, що передається особисто.</value>
   </data>
   <data name="Home.ScopeBody" xml:space="preserve">
     <value>FlowOS не питає, що саме ви викладаєте: якщо ваше знання передається через живу зустріч, воно тут на місці. Одна стрічка: ваші заняття, ваші люди, ваш розклад.</value>

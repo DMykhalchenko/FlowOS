@@ -55,13 +55,44 @@
    fill) and takes its siblings' weight. */
 .lp-nav-actions .lp-btn-primary { font-weight: 500; }
 
+/* #6704 — «Викладачі» is the one coloured key in the bar: take-ink on a --take-lo wash, the same
+   pairing --take-ink is measured against (radzen-theme.css, #3590). A navigation key, not a §3a
+   fill — the landing's one filled primary stays the hero's. 44px hit area. */
+.lp-nav-actions .lp-nav-browse {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 8px;
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
 /* Home's old nav dropped BOTH «Увійти» and «Практики» here, on a rationale that was true only of
    `/`: "the hero carries a full-width entry to /practitioners that the nav would only duplicate".
    No other public page has that hero — on /privacy or /p/{slug} the directory link is the only
-   navigation there is, and hiding it would re-open the exact gap #3612 was filed for. So only
-   «Увійти» drops (it overflows below ~440px and «Почати» lands on the same sign-in screen). */
+   navigation there is, and hiding it would re-open the exact gap #3612 was filed for. */
 @media (max-width: 480px) {
     .lp-nav-inner { padding: 0 12px; }
     .lp-nav-actions { gap: 10px; }
-    .lp-nav-signin { display: none; }
+}
+
+/* #6704 — «Увійти» used to drop below 480px because «Почати» landed on the same sign-in screen and stayed.
+   «Почати» is gone, so dropping it too would leave a returning user on a phone with no sign-in in the
+   bar. It never drops now: below 360px the row sheds padding and gaps instead (measured at 320px). */
+@media (max-width: 359px) {
+    .lp-nav-inner { padding: 0 8px; gap: 6px; }
+    .lp-nav-actions { gap: 4px; }
+    .lp-nav-actions .lp-nav-browse { padding: 0 8px; }
+    .lp-nav-signin { padding: 6px 2px; }
+    .lp-nav-actions ::deep .auth-lang-theme--inline { gap: 4px; }
+}
+
+/* Below 340px even the compact row overflowed by 10px (measured at 320px): the links drop a size. */
+@media (max-width: 339px) {
+    .lp-nav-inner { padding: 0 6px; gap: 4px; }
+    .lp-nav-actions { gap: 2px; }
+    .lp-nav-actions .lp-link { font-size: var(--text-sm); }
+    .lp-nav-actions .lp-nav-browse { padding: 0 6px; }
+    .lp-nav-actions ::deep .auth-lang-theme--inline { gap: 2px; }
 }
