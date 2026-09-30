@@ -251,7 +251,7 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
     backdrop-filter: blur(10px);
 }
 .lp-btn-fill  { background: var(--key-fill);  color: var(--key-fill-ink); }
-.lp-btn-glass { background: var(--key-glass); color: var(--sumi-2); }
+.lp-btn-glass { background: var(--key-glass); color: var(--sumi); }
 @media (hover: hover) {
     .lp-btn-fill:hover  { background: var(--key-fill-hover); }
     .lp-btn-glass:hover { background: var(--key-glass-hover); }

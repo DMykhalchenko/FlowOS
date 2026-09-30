@@ -70,11 +70,11 @@ public sealed class HomeHeroCtaHierarchyTests : FlowOSTestContext
     [Theory]
     [InlineData("PublicResource.resx", "free")]
     [InlineData("PublicResource.uk.resx", "безкоштовно")]
-    public void HeroPrimary_NamesTheConsequenceAndThePrice(string resxFileName, string free)
+    public void HeroPrimary_CarriesNoPriceSuffix(string resxFileName, string free)
     {
         var value = ReadResxValue(resxFileName, "Home.HeroPrimary");
 
-        Assert.Contains(free, value, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(free, value, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string ReadResxValue(string fileName, string key)

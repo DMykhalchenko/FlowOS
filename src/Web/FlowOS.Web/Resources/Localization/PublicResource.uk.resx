@@ -610,7 +610,7 @@
     <value>Без студії й без комісії платформи. Для входу досить номера телефону.</value>
   </data>
   <data name="Home.HeroPrimary" xml:space="preserve">
-    <value>Почати викладати — безкоштовно</value>
+    <value>Почати викладати</value>
   </data>
   <data name="Home.RoleEntryLearn" xml:space="preserve">
     <value>Шукаю, у кого вчитися</value>
