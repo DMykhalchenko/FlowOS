@@ -86,6 +86,19 @@ internal static class ClientEndpoints
             return Results.Ok(client);
         });
 
+        group.MapPost("/{id:guid}/reactivate", async (
+            Guid id,
+            ClaimsPrincipal user,
+            ReactivateClientHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var client = await handler.HandleAsync(new ReactivateClientCommand(tenantId, new ClientId(id)), ct);
+            return Results.Ok(client);
+        });
+
         return app;
     }
 }

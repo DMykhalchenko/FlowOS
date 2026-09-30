@@ -1401,6 +1401,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         public Task<ClientDto> CreateAnonymousVisitorAsync(TenantId t, string? displayLabel, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClientDto> UpdateClientAsync(TenantId t, Guid id, string f, string l, string e, string? p, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClientDto> InactivateClientAsync(TenantId t, Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto> ReactivateClientAsync(TenantId t, Guid id, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClientDto> SetClientNoteAsync(TenantId t, Guid id, string? n, CancellationToken ct) => throw new NotSupportedException();
         public Task<string> InviteClientAsStudentAsync(TenantId t, Guid id, CancellationToken ct) => throw new NotSupportedException();
     }

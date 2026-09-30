@@ -155,6 +155,54 @@ public sealed class ClientTests
         Assert.Equal("crm.client_blocked", ex.Message);
     }
 
+    // --- Reactivate ---
+
+    [Fact]
+    public void Reactivate_InactiveClient_SetsActiveAndRaisesEvent()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Inactivate();
+
+        client.Reactivate();
+
+        Assert.Equal(ClientStatus.Active, client.Status);
+        Assert.Single(client.DomainEvents.OfType<ClientReactivated>());
+    }
+
+    [Fact]
+    public void Reactivate_AlreadyActive_IsIdempotent()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+        client.Reactivate();
+
+        Assert.Empty(client.DomainEvents.OfType<ClientReactivated>());
+    }
+
+    [Fact]
+    public void Reactivate_BlockedClient_Throws()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Block();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => client.Reactivate());
+        Assert.Equal("crm.client_blocked", ex.Message);
+        Assert.Equal(ClientStatus.Blocked, client.Status);
+    }
+
+    [Fact]
+    public void Inactivate_AfterReactivate_RaisesASecondInactivation()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Inactivate();
+        client.Reactivate();
+
+        client.Inactivate();
+
+        Assert.Equal(ClientStatus.Inactive, client.Status);
+        Assert.Equal(2, client.DomainEvents.OfType<ClientInactivated>().Count());
+    }
+
     // --- GDPR ---
 
     [Fact]

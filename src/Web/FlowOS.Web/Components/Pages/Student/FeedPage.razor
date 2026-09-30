@@ -1057,6 +1057,12 @@
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.BookingsEmpty"]</p>
                         </div>
+                        @* #6647 — a Teacher has no create row on this cell (Host-only, above), so an empty one
+                           offers the same create-class cards «Розклад» does. *@
+                        @if (_actualFacet == FeedRole.Teacher && ResolveAssist(FeedAssistContext.Empty) is { } bookingsAssist)
+                        {
+                            <FlowFeedAssist Cards="@bookingsAssist.Cards" IsEndOfFeed="false" />
+                        }
                     }
                     else
                     {

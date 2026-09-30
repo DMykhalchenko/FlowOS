@@ -24,6 +24,19 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.All(set.Cards, c => Assert.False(string.IsNullOrWhiteSpace(c.NavigateTo)));
     }
 
+    // #6647 — «Бронювання» is empty for a teacher with no bookable classes; the cards are «Розклад»'s
+    // create-class pair, not «Нове бронювання» (that form books into the viewer's studio).
+    [Fact]
+    public void Bookings_Empty_OffersTheCreateClassPair_NotABookingForm()
+    {
+        var set = _provider.GetAssist(FeedRole.Bookings, FeedGroupPolicy.BookingsId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        Assert.Equal(["/admin/schedule/new", "/practitioner/events/new"], set!.Cards.Select(c => c.NavigateTo));
+        Assert.Null(set.InlineLink);
+        Assert.DoesNotContain(set.Cards, c => c.NavigateTo == "/admin/bookings/new");
+    }
+
     [Fact]
     public void PractitionerSchedule_Empty_HasThreeCards()
     {

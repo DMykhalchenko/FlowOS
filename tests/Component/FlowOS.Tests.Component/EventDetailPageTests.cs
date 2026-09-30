@@ -971,6 +971,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<ClientDto> InactivateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<ClientDto> ReactivateClientAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
         public Task<ClientDto> SetClientNoteAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<string> InviteClientAsStudentAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, CancellationToken cancellationToken)

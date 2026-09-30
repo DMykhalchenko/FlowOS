@@ -652,6 +652,8 @@ public abstract class FlowOSTestContext : BunitContext
             => throw new NotSupportedException();
         public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
         public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
