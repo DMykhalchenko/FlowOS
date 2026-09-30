@@ -7324,4 +7324,10 @@
   <data name="InviteStudent.ContactRequired" xml:space="preserve">
     <value>Enter a phone number or email.</value>
   </data>
+  <data name="InviteStudent.QrAria" xml:space="preserve">
+    <value>Invitation QR code</value>
+  </data>
+  <data name="InviteStudent.QrCaption" xml:space="preserve">
+    <value>Or let the person point a camera at it — the code opens the same invitation.</value>
+  </data>
 </root>

@@ -7324,4 +7324,10 @@
   <data name="InviteStudent.ContactRequired" xml:space="preserve">
     <value>Вкажіть телефон або email.</value>
   </data>
+  <data name="InviteStudent.QrAria" xml:space="preserve">
+    <value>QR-код запрошення</value>
+  </data>
+  <data name="InviteStudent.QrCaption" xml:space="preserve">
+    <value>Або нехай людина наведе камеру — код відкриває те саме запрошення.</value>
+  </data>
 </root>

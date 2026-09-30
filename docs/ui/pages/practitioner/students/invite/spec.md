@@ -33,7 +33,7 @@ apart).
   Re-inviting the same contact returns the **same** live link.
 - **Nothing is sent.** No email/SMS sender exists (#1967, DEC-123 point 5); the teacher copies the shown link
   and passes it on. A sender, when built, carries the same token.
-- **Invited state:** the form is replaced by a selectable link + the 14-day hint (no copy button); the dock
+- **Invited state:** the form is replaced by a selectable link + the 14-day hint (no copy button) + the same link as a **QR code** (`FlowQrCode`, server-rendered — for the person sitting next to the teacher); the dock
   relabels to «Готово» and returns to `/me/feed`.
 - **Pending list** («Очікують відповіді») under the form: each open invitation with name, contact, days left,
   and a «Відкликати» text key (`RevokeTeacherStudentInvitation`). A revoked link then reads «Викладач

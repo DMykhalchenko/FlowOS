@@ -30,6 +30,8 @@
             <p class="cc-invite-title">@Localizer["InviteStudent.InvitedTitle", _invitedName!]</p>
             <p class="cc-invite-hint">@Localizer["InviteStudent.InvitedHint"]</p>
             <input class="cc-invite-link" type="text" readonly value="@_inviteLink" />
+            @* The same link as a code: the person sitting next to the teacher scans it instead of being sent it. *@
+            <FlowQrCode Code="_inviteQr!" AriaLabel="@Localizer["InviteStudent.QrAria"]" Caption="@Localizer["InviteStudent.QrCaption"]" />
         </section>
     }
     else
@@ -91,6 +93,7 @@
     private string? _message;
     private string? _inviteLink;
     private string? _invitedName;
+    private FlowOS.Web.Presentation.QrCodeSvg? _inviteQr;
     private bool _isLoading;
     private IReadOnlyList<PendingTeacherInvitationDto> _pending = [];
 
@@ -123,6 +126,7 @@
             var token = await Invitations.InviteAsync(actorId.Value, _name, _contact, CancellationToken.None);
             _invitedName = _name!.Trim();
             _inviteLink = LinkFor(token);
+            _inviteQr = FlowOS.Web.Presentation.QrCodeSvg.Encode(_inviteLink);
         }
         catch (InvalidOperationException ex)
         {
