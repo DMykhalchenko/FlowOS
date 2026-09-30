@@ -28,7 +28,10 @@ internal static class FeedDayMarkerRule
     private static readonly HashSet<FeedRole> Timeless =
         [FeedRole.NewStudents, FeedRole.Discover, FeedRole.Practitioners, FeedRole.Products, FeedRole.Favorites,
          // #3731 — same shape as Products: a MembershipPlan carries no timestamp anywhere.
-         FeedRole.MembershipPlans];
+         FeedRole.MembershipPlans,
+         // #6237 — a student's own requests, every status, ordered by when they were SENT: a mix of past and
+         // future windows with no «зараз» to place them against, so no day dividers and no period picker.
+         FeedRole.StudentInterest];
 
     // #6190 — FlowFeedToolbar's period scope («Сьогодні · Тиждень · Усе») used a separate, narrower
     // 3-role allowlist (`HasTimelineAxis`) for the same question this class already answers: does the

@@ -94,12 +94,69 @@ public sealed class SessionInterestFeedSourceTests
         Assert.Empty(items);
     }
 
+    // ---- #6237: the student's own list --------------------------------------------------------------------
+
+    [Fact]
+    public async Task Student_OrdersNewestSentFirst_NotByWindow()
+    {
+        var sentFirst = Row(DateTimeOffset.UtcNow.AddDays(1), requestedAt: DateTimeOffset.UtcNow.AddDays(-3));
+        var sentLast = Row(DateTimeOffset.UtcNow.AddDays(9), requestedAt: DateTimeOffset.UtcNow.AddHours(-1));
+
+        var items = await new StudentSessionInterestFeedSource(new FakeClient([sentFirst, sentLast]), Studio)
+            .GetAsync(Actor, CancellationToken.None);
+
+        Assert.Equal([sentLast.Request.Id, sentFirst.Request.Id], items.Select(i => i.Id));
+    }
+
+    [Fact]
+    [UkCulture]
+    public async Task Student_RowNamesThePractitioner_AndTheEyebrowIsTheStatusInWords()
+    {
+        var row = Assert.Single(await new StudentSessionInterestFeedSource(
+                new FakeClient([Row(DateTimeOffset.UtcNow.AddDays(1), practitionerName: "Купава Галаціон")]), Studio)
+            .GetAsync(Actor, CancellationToken.None));
+
+        var evt = Assert.IsAssignableFrom<IEventFeedItem>(row);
+        Assert.Equal("Купава Галаціон", row.Title);
+        Assert.Equal("Очікує відповіді", evt.StudioName);
+    }
+
+    // All five states carry a word — status is never colour alone (component-canon §1) — and the words differ,
+    // so the reader can tell an answer from a wait.
+    [Theory]
+    [InlineData(RequestStatus.Open, "Очікує відповіді")]
+    [InlineData(RequestStatus.Acknowledged, "Підтверджено")]
+    [InlineData(RequestStatus.Declined, "Відхилено")]
+    [InlineData(RequestStatus.Withdrawn, "Скасовано")]
+    [InlineData(RequestStatus.Expired, "Термін минув")]
+    [UkCulture]
+    public async Task Student_EveryStatusIsAWord(RequestStatus status, string word)
+    {
+        var row = Assert.Single(await new StudentSessionInterestFeedSource(
+                new FakeClient([Row(DateTimeOffset.UtcNow.AddDays(1), status: status)]), Studio)
+            .GetAsync(Actor, CancellationToken.None));
+
+        Assert.Equal(word, ((IEventFeedItem)row).StudioName);
+    }
+
+    [Fact]
+    [UkCulture]
+    public async Task Student_APractitionerWithNoProfile_ReadsAsALabel_NeverAnId()
+    {
+        var row = Assert.Single(await new StudentSessionInterestFeedSource(
+                new FakeClient([Row(DateTimeOffset.UtcNow.AddDays(1), practitionerName: null)]), Studio)
+            .GetAsync(Actor, CancellationToken.None));
+
+        Assert.Equal("Практик", row.Title);
+    }
+
     private static SessionInterestInboxRow Row(
-        DateTimeOffset window, string? studentName = "Анна", string? note = null, string? studioName = null) =>
+        DateTimeOffset window, string? studentName = "Анна", string? note = null, string? studioName = null,
+        DateTimeOffset? requestedAt = null, RequestStatus status = RequestStatus.Open, string? practitionerName = "Практик Один") =>
         new(new SessionInterestRequestDto(
                 Guid.NewGuid(), PlatformActorId.New(), Actor, window, note,
-                StudioHintId: null, RequestStatus.Open, DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null),
-            studentName, studioName);
+                StudioHintId: null, status, requestedAt ?? DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null),
+            studentName, studioName, practitionerName);
 
     private sealed class FakeClient(IReadOnlyList<SessionInterestInboxRow> rows) : ISessionInterestClient
     {
@@ -109,6 +166,12 @@ public sealed class SessionInterestFeedSourceTests
         public Task<SessionInterestRequestId> RequestAsync(
             PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, string? note,
             TenantId? studioHint, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<SessionInterestInboxRow>> GetOwnAsync(PlatformActorId studentId, CancellationToken cancellationToken)
+            => Task.FromResult(rows);
+
+        public Task WithdrawAsync(PlatformActorId studentId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task AcknowledgeAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, CancellationToken cancellationToken)

@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -25,6 +26,12 @@ public interface ISessionInterestClient
     // requester's public name and the hinted studio's name — the Web layer never shows a raw actor id.
     Task<IReadOnlyList<SessionInterestInboxRow>> GetInboxAsync(PlatformActorId practitionerId, CancellationToken cancellationToken);
 
+    // The acting student's OWN requests, every status, newest-sent first (#6237) — a resolved request is still an
+    // answer the student is waiting to read. Each row carries the practitioner's public name.
+    Task<IReadOnlyList<SessionInterestInboxRow>> GetOwnAsync(PlatformActorId studentId, CancellationToken cancellationToken);
+
+    Task WithdrawAsync(PlatformActorId studentId, SessionInterestRequestId requestId, CancellationToken cancellationToken);
+
     Task AcknowledgeAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, CancellationToken cancellationToken);
 
     Task DeclineAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, CancellationToken cancellationToken);
@@ -32,7 +39,16 @@ public interface ISessionInterestClient
 
 // One inbox row: the request plus the two names the sheet needs and the aggregate does not carry. Both are
 // null when unresolvable, and the caller falls back to a localized generic — never to an id.
-public sealed record SessionInterestInboxRow(SessionInterestRequestDto Request, string? StudentName, string? StudioName);
+public sealed record SessionInterestInboxRow(
+    SessionInterestRequestDto Request, string? StudentName, string? StudioName, string? PractitionerName = null);
+
+// Which party is reading one request (canon SessionInterestDetail → API). One aggregate, two viewers: the sheet
+// names the OTHER party and offers only the acts THIS party may make.
+public enum SessionInterestSide
+{
+    Practitioner,
+    Student,
+}
 
 // ADR-0014 (#2454/#3154): resolves the handler from a fresh DI child scope per call, so overlapping
 // calls on the same Blazor circuit never share (and race on) the one circuit-scoped DbContext.
@@ -94,6 +110,52 @@ public sealed class SessionInterestClient : ISessionInterestClient
         }
 
         return rows;
+    }
+
+    public async Task<IReadOnlyList<SessionInterestInboxRow>> GetOwnAsync(
+        PlatformActorId studentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var requests = await sp.GetRequiredService<GetStudentInterestRequestsHandler>()
+            .HandleAsync(new GetStudentInterestRequestsQuery(studentId), cancellationToken).ConfigureAwait(false);
+        if (requests.Count == 0)
+            return [];
+
+        // One read for every practitioner named, not one per row (#2681's shape); an actor with no profile is
+        // simply absent and the row falls back to a generic label.
+        var practitioners = sp.GetRequiredService<IPractitionerProfileRepository>();
+        var profiles = await practitioners
+            .GetByActorIdsAsync([.. requests.Select(r => r.PractitionerId).Distinct()], cancellationToken).ConfigureAwait(false);
+        var names = profiles.ToDictionary(p => p.ActorId, p => p.DisplayName);
+
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        var studioNames = new Dictionary<Guid, string?>();
+        var rows = new List<SessionInterestInboxRow>(requests.Count);
+
+        foreach (var request in requests)
+        {
+            string? studioName = null;
+            if (request.StudioHintId is { } hint && !studioNames.TryGetValue(hint, out studioName))
+            {
+                var tenant = await tenants.FindAsync(new TenantId(hint), cancellationToken).ConfigureAwait(false);
+                studioNames[hint] = studioName = tenant?.Name;
+            }
+
+            rows.Add(new SessionInterestInboxRow(
+                request, StudentName: null, studioName, names.GetValueOrDefault(request.PractitionerId)));
+        }
+
+        return rows;
+    }
+
+    public async Task WithdrawAsync(
+        PlatformActorId studentId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<WithdrawSessionInterestHandler>()
+            .HandleAsync(new WithdrawSessionInterestCommand(studentId, requestId), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task AcknowledgeAsync(

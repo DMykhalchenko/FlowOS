@@ -152,6 +152,88 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         Assert.True(Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).Enabled);
     }
 
+    // ---- #6237: the student's reading of the same sheet -----------------------------------------------------
+
+    [Fact]
+    [UkCulture]
+    public void Student_HeroNamesThePractitioner_AndTheCtxIsTheStatusWord()
+    {
+        var cut = RenderStudent(new FakeClient(), Item(practitionerName: "Купава Галаціон"));
+
+        Assert.Equal("Купава Галаціон", cut.Find(".sid-hero-title").TextContent.Trim());
+        Assert.Equal("Очікує відповіді", cut.Find(".sid-hero-ctx").TextContent.Trim());
+        // The acknowledge note is the practitioner's decision to read, not the student's.
+        Assert.Empty(cut.FindAll(".sid-explain"));
+    }
+
+    // Asked of the aggregate: Withdraw is legal only from Open, and Acknowledge/Decline belong to the other party.
+    // Recorded: Primary, not Danger, no confirm step — retracting one's own unanswered ask forfeits nothing.
+    [Fact]
+    public void Student_OpenRequest_OffersBackAndWithdraw_AsPrimary_NeverAcknowledgeOrDecline()
+    {
+        RenderStudent(new FakeClient(), Item());
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+        Assert.Equal(2, keys.Count);
+        Assert.Contains(keys, k => k.IconName == "back-arrow");
+        var withdraw = Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
+        Assert.Equal("Withdraw", withdraw.Label);
+        Assert.DoesNotContain(keys, k => k.Kind == DockKeyKind.Danger);
+    }
+
+    [Theory]
+    [InlineData(RequestStatus.Acknowledged)]
+    [InlineData(RequestStatus.Declined)]
+    [InlineData(RequestStatus.Withdrawn)]
+    [InlineData(RequestStatus.Expired)]
+    public void Student_ResolvedRequest_OffersOnlyBack(RequestStatus status)
+    {
+        RenderStudent(new FakeClient(), Item(status: status));
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+        Assert.Equal("back-arrow", Assert.Single(keys).IconName);
+    }
+
+    [Fact]
+    public async Task Student_Withdraw_CallsTheClientAsTheStudent_AndRaisesOnResolved()
+    {
+        Guid? resolved = null;
+        var client = new FakeClient();
+        var item = Item();
+        var cut = RenderStudent(client, item, onResolved: id => resolved = id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        Assert.Equal([(Practitioner, item.Request.Id, "withdraw")], client.Calls);
+        Assert.Equal(item.Request.Id, resolved);
+    }
+
+    [Fact]
+    public async Task Student_ARefusedWithdraw_ShowsTheDomainReason_AndReEnablesTheDock()
+    {
+        var cut = RenderStudent(new FakeClient(refusal: "relationships.interest_request_not_open"), Item());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        Assert.Single(cut.FindAll(".flow-inline-message-error"));
+        Assert.True(Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).Enabled);
+    }
+
+    private IRenderedComponent<SessionInterestDetail> RenderStudent(
+        FakeClient client, SessionInterestFeedItem? item = null, Action<Guid>? onResolved = null)
+    {
+        Services.AddScoped<ISessionInterestClient>(_ => client);
+        Services.AddSingleton(Studio);
+
+        return Render<SessionInterestDetail>(p => p
+            .Add(c => c.Request, (item ?? Item()) with { Side = SessionInterestSide.Student })
+            .Add(c => c.Side, SessionInterestSide.Student)
+            .Add(c => c.ActorId, Practitioner)
+            .Add(c => c.OnResolved, (Guid id) => onResolved?.Invoke(id)));
+    }
+
     private IRenderedComponent<SessionInterestDetail> RenderDetail(
         FakeClient client, SessionInterestFeedItem? item = null, Action<Guid>? onResolved = null)
     {
@@ -160,7 +242,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
 
         return Render<SessionInterestDetail>(p => p
             .Add(c => c.Request, item ?? Item())
-            .Add(c => c.PractitionerId, Practitioner)
+            .Add(c => c.ActorId, Practitioner)
             .Add(c => c.OnResolved, (Guid id) => onResolved?.Invoke(id)));
     }
 
@@ -168,13 +250,14 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
 
     // 12:00Z is 15:00 on the studio's clock in September (Kyiv +3) — the frame the sheet must render in.
     private static SessionInterestFeedItem Item(
-        string? studentName = "Анна", string? note = null, string? studioName = null, RequestStatus status = RequestStatus.Open) =>
+        string? studentName = "Анна", string? note = null, string? studioName = null, RequestStatus status = RequestStatus.Open,
+        string? practitionerName = "Практик Один") =>
         new(new SessionInterestInboxRow(
                 new SessionInterestRequestDto(
                     Guid.NewGuid(), PlatformActorId.New(), Practitioner,
                     new DateTimeOffset(DateTimeOffset.UtcNow.Year + 1, 9, 15, 12, 0, 0, TimeSpan.Zero), note,
                     StudioHintId: studioName is null ? null : Guid.NewGuid(), status, DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null),
-                studentName, studioName),
+                studentName, studioName, practitionerName),
             Studio);
 
     private sealed class FakeClient(string? refusal = null) : ISessionInterestClient
@@ -195,6 +278,12 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
             Calls.Add((actor, id.Value, kind));
             return Task.CompletedTask;
         }
+
+        public Task WithdrawAsync(PlatformActorId studentId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
+            => Answer(studentId, requestId, "withdraw");
+
+        public Task<IReadOnlyList<SessionInterestInboxRow>> GetOwnAsync(PlatformActorId studentId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
 
         public Task<IReadOnlyList<SessionInterestInboxRow>> GetInboxAsync(PlatformActorId practitionerId, CancellationToken cancellationToken)
             => throw new NotSupportedException();

@@ -7,6 +7,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Logging;
@@ -37,9 +38,10 @@ namespace FlowOS.Web.Notifications;
 /// outbox message collides with the row the first attempt wrote and is refused there.</para>
 ///
 /// <para><b>What the message carries</b> (§11a): who is asking (the student's public display name), the
-/// requested window and, when given, the note. No <c>TargetRoute</c> — the practitioner inbox is #6227 and
-/// has no route yet, so the card resolves through <see cref="NotificationTarget"/>'s default. A missing
-/// parameter degrades the whole body to the static text, never a half-filled string.</para>
+/// requested window and, when given, the note, plus a <c>TargetRoute</c> to the practitioner inbox — the
+/// «Інтерес» sub-view of «Бронювання» (#6236), where the request is answered. It was absent until then because
+/// the inbox did not exist. A missing parameter degrades the whole body to the static text, never a
+/// half-filled string.</para>
 /// </remarks>
 public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHandler
 {
@@ -114,6 +116,11 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
         var parameters = new Dictionary<string, string>
         {
             ["Window"] = $"{_studioTime.ToDisplay(payload.Window.StartsAt):dd.MM.yyyy HH:mm}",
+
+            // Where the answer is given — the cell, recorded on the notification where it is known (#4139's
+            // mechanism, the same one lease.proposed uses) rather than hardcoded in NotificationTarget's switch.
+            [NotificationParameterKeys.TargetRoute] =
+                $"/me/feed?group={FeedGroupPolicy.BookingsId}&view={FeedGroupPolicy.ViewInterest}",
         };
 
         if (!string.IsNullOrWhiteSpace(studentName))

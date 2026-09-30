@@ -9,8 +9,9 @@
    «Назад»/«Підтвердити»/«Відхилити» live on the always-present contextual nav-dock. Everything shown is
    already on the loaded row — no fetch.
 
-   Practitioner side only. The student's side of the same aggregate (a `Side` parameter, «Відкликати») lands
-   with #6237; nothing here pre-builds it.
+   ONE sheet for both viewers (#6237): `Side` selects who is reading. `Practitioner` names the student and offers
+   «Підтвердити»/«Відхилити»; `Student` names the practitioner and offers «Відкликати» while Open. It selects among
+   the aggregate's existing guards; it does not restate them.
 
    Own `.sid-*` scoped classes rather than borrowing a sibling's: component-canon §6b asks each member for its
    own scoped shell, and Blazor scopes a stylesheet to the component that declares it. *@
@@ -32,8 +33,8 @@
 
 <div class="sid-shell">
     <header class="sid-hero">
-        <div class="sid-hero-ctx">@SessionInterestFormatter.StateLabel()</div>
-        <h1 class="sid-hero-title">@StudentName</h1>
+        <div class="sid-hero-ctx">@(Side == SessionInterestSide.Student ? SessionInterestFormatter.StatusLabel(Request.Request.Status) : SessionInterestFormatter.StateLabel())</div>
+        <h1 class="sid-hero-title">@CounterpartyName</h1>
         <div class="sid-hero-sub">@SessionInterestFormatter.Window(Request.Request.WindowStartsAt, StudioTime)</div>
     </header>
 
@@ -50,8 +51,9 @@
     }
 
     @* Said at the moment of the decision. Confirming arranges nothing; and once «Відхилити» has been tapped the
-       sheet asks the question it is about to act on, in words, rather than leaving the dock to carry it. *@
-    @if (Request.Request.Status == RequestStatus.Open)
+       sheet asks the question it is about to act on, in words, rather than leaving the dock to carry it. This is
+       the practitioner's decision, so the student's sheet says neither. *@
+    @if (Side == SessionInterestSide.Practitioner && Request.Request.Status == RequestStatus.Open)
     {
         <p class="sid-explain">@AdminLocalizer[_askingDecline ? "SessionInterest.DeclineAsk" : "SessionInterest.AcknowledgeNote"]</p>
     }
@@ -67,12 +69,17 @@
 
     [Parameter, EditorRequired] public SessionInterestFeedItem Request { get; set; } = default!;
 
-    // The acting practitioner. The handlers refuse any other actor with the same code a missing request gets,
-    // so this is the identity the answer is made AS, not a gate this sheet re-implements.
-    [Parameter, EditorRequired] public PlatformActorId PractitionerId { get; set; }
+    // Which party is reading (#6237). Defaults to the practitioner, the side that shipped first (#6236).
+    [Parameter] public SessionInterestSide Side { get; set; } = SessionInterestSide.Practitioner;
 
-    // Raised after a successful answer, carrying the resolved request's id. The cell DROPS the row on either
-    // answer — its query returns Open rows alone — so there is no resolved state to read back and show.
+    // The acting actor — the practitioner or the student, per Side. The handlers refuse any other actor with the
+    // same code a missing request gets, so this is the identity the act is made AS, not a gate this sheet
+    // re-implements.
+    [Parameter, EditorRequired] public PlatformActorId ActorId { get; set; }
+
+    // Raised after a successful act, carrying the request's id. The practitioner's cell DROPS the row on either
+    // answer — its query returns Open rows alone. The student's cell KEEPS a withdrawn request (it returns every
+    // status), so its caller reloads to read the state back rather than trusting one inferred here.
     [Parameter] public EventCallback<Guid> OnResolved { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
@@ -82,9 +89,8 @@
     private string? _notice;
     private Guid _loadedId;
 
-    private string StudentName => string.IsNullOrWhiteSpace(Request.Row.StudentName)
-        ? SessionInterestFormatter.StudentFallback()
-        : Request.Row.StudentName!;
+    // The OTHER party, named by the row itself so the list and this sheet — one tap apart — never disagree.
+    private string CounterpartyName => ((IFeedItem)Request).Title;
 
     protected override void OnParametersSet()
     {
@@ -108,7 +114,16 @@
         // Asked of the aggregate, not assumed: Acknowledge/Decline are each legal ONLY from Open (every
         // transition calls the same EnsureOpen). A resolved request offers no acting key — there is nothing
         // left the domain will honour, and offering one anyway is the #2520 shape.
-        if (Request.Request.Status == RequestStatus.Open)
+        if (Request.Request.Status == RequestStatus.Open && Side == SessionInterestSide.Student)
+        {
+            // «Відкликати» is Primary, not Danger, and needs no confirmation (canon → Dock): Withdraw takes no
+            // argument, so one tap is the whole act, and retracting one's OWN unanswered ask forfeits nothing —
+            // a fresh one costs nothing to send. The judgement CollaborationRequestDetail's «Скасувати
+            // пропозицію» already recorded for the identical shape, recorded here rather than defaulted.
+            keys.Add(new DockKey(AdminLocalizer["SessionInterest.Withdraw"].Value, "cancel",
+                EventCallback.Factory.Create(this, WithdrawAsync), DockKeyKind.Primary, Enabled: !_busy));
+        }
+        else if (Request.Request.Status == RequestStatus.Open)
         {
             // «Відхилити» is Danger and two-step, and does not share «Назад»'s glyph (family law #3): the
             // first tap asks, the second (Confirm) acts.
@@ -146,11 +161,14 @@
         return Task.CompletedTask;
     }
 
+    private Task WithdrawAsync() => AnswerAsync(() =>
+        Interest.WithdrawAsync(ActorId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None));
+
     private Task AcknowledgeAsync() => AnswerAsync(() =>
-        Interest.AcknowledgeAsync(PractitionerId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None));
+        Interest.AcknowledgeAsync(ActorId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None));
 
     private Task DeclineAsync() => AnswerAsync(() =>
-        Interest.DeclineAsync(PractitionerId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None));
+        Interest.DeclineAsync(ActorId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None));
 
     private async Task AnswerAsync(Func<Task> answer)
     {

@@ -8,7 +8,7 @@
 | **Family** | [`CollaborationRequestDetail`](../CollaborationRequestDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) — a directed, unresolved ask between two actors, read from both sides of it |
 | **Vocabulary** | FeedItem (expanded) — **session-interest** kind, `SessionInterestFeedItem` |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | Practitioner side shipped (#6236) · Student side (`Side`, «Відкликати») lands with #6237 |
+| **Status** | Both sides shipped (#6236 practitioner, #6237 student) |
 
 The **expanded view of one `SessionInterestRequest`** — a student's signal to a practitioner, *"I'd like a session at this time"* (TRC-INTEREST-001) — read from **either side** of it. One aggregate, two viewers, the exact shape `HostLeaseDetail` already established for a lease read from landlord and grantee: **one sheet, a `Side` parameter, not two components** — §6b's family law gives a detail per item **kind**, and a session-interest signal is one kind whichever party is reading it.
 
@@ -24,8 +24,8 @@ Different aggregate (`Relationships.SessionInterestRequest`, not `Practitioner.S
 |---|---|---|---|
 | `Request` | `SessionInterestFeedItem` | — | **EditorRequired.** The full feed row (request id, counterparty identity + display name, requested window, note, studio hint, status); no fetch. |
 | `Side` | `SessionInterestSide` | `Practitioner` | Which party is reading. `Practitioner` → hero names the **student**, dock offers Підтвердити/Відхилити. `Student` → hero names the **practitioner**, dock offers Відкликати. It selects among the aggregate's existing guards; it does not restate them. |
-| `PractitionerId` | `PlatformActorId` | — | **EditorRequired** (as built, #6236). The actor the answer is made *as*; the handlers refuse any other with `relationships.interest_request_not_found`. |
-| `OnResolved` | `EventCallback<Guid>` *(as built for the practitioner side, #6236)* | no-op | Raised after a **successful** answer, carrying the resolved request's id. The practitioner's cell (`GetPractitionerOpenInterestRequestsQuery` only ever returns `Open` rows) **drops** the row on either answer, so there is no resolved state to read back and show — the callback originally specced to carry a read-back `SessionInterestRequestDto` had nothing to carry. #6237's student cell keeps a resolved row (`GetStudentInterestRequestsQuery` returns every status) and may need the richer payload; that is its call. |
+| `ActorId` | `PlatformActorId` | — | **EditorRequired** (as built; named `PractitionerId` in #6236 and renamed when the student side made it a per-`Side` identity). The actor the act is made *as* — the practitioner or the student; the handlers refuse any other with `relationships.interest_request_not_found`. |
+| `OnResolved` | `EventCallback<Guid>` *(as built for the practitioner side, #6236)* | no-op | Raised after a **successful** answer, carrying the resolved request's id. The practitioner's cell (`GetPractitionerOpenInterestRequestsQuery` only ever returns `Open` rows) **drops** the row on either answer, so there is no resolved state to read back and show — the callback originally specced to carry a read-back `SessionInterestRequestDto` had nothing to carry. The student's cell (#6237) keeps a withdrawn row (`GetStudentInterestRequestsQuery` returns every status), and its caller **reloads the cell** to show the state the store holds rather than trusting one inferred — so the same id-only payload sufficed on both sides. |
 | `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
 
 Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no per-detail button row.
