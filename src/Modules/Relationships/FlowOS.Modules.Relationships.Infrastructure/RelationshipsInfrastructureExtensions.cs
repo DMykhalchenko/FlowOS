@@ -64,6 +64,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<DeclineSessionInterestHandler>();
         services.AddScoped<WithdrawSessionInterestHandler>();
         services.AddScoped<ExpireSessionInterestRequestsHandler>();
+        services.AddScoped<ScrubLapsedTeacherStudentInvitationsHandler>();
         services.AddScoped<GetPractitionerOpenInterestRequestsHandler>();
         services.AddScoped<GetStudentInterestRequestsHandler>();
         // #6652 — teacher's personal student invitation.
