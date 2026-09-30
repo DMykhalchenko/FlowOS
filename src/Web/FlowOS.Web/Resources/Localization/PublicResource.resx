@@ -2746,6 +2746,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.Edit" xml:space="preserve">
     <value>Edit</value>
   </data>
+  <data name="Detail.Clone" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
   <data name="Detail.AddParticipant" xml:space="preserve">
     <value>Add participant</value>
   </data>

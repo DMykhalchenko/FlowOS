@@ -315,6 +315,83 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         Assert.StartsWith(day.ToString("yyyy-MM-dd"), end);
     }
 
+    // ── #6608 — «Дублювати»: /practitioner/events/new?from=<SlotId> opens this form filled from a class the
+    // practitioner owns. The address AND its pin come along (a one-off class is usually repeated in the same
+    // place); the date does not; and nothing exists until Save.
+    [Fact]
+    public void CloneFrom_FillsTheForm_CarriesAddressAndPin_LeavesTheDateBlank_AndCreatesNothing()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Ранкова йога в парку", start, start.AddMinutes(90), 14, null, "Hatha", 15000,
+            "BookingOpen", "Бережіть килимок", Location: "Шевченка 1, Київ", GeoLocation: GeoCoordinates.Create(50.45, 30.52));
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?from={id}");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова йога в парку", cut.Find("[name=event-title]").GetAttribute("value")));
+        Assert.Equal("Шевченка 1, Київ", cut.Find("[name=event-location]").GetAttribute("value"));
+        Assert.Contains("copy · Ранкова йога в парку", cut.Find(".ctxbadge").TextContent);
+        Assert.True(string.IsNullOrEmpty(cut.Find("[name=event-start]").GetAttribute("value")));
+        Assert.True(string.IsNullOrEmpty(cut.Find("[name=event-end]").GetAttribute("value")));
+        Assert.Equal(id, _scheduleClient.LastEditSourceId);
+        Assert.False(_scheduleClient.CreateVenuelessCalled);
+
+        // With no date chosen the save is refused: nothing is created, however complete the rest of the form is.
+        cut.Find("form").Submit();
+        Assert.False(_scheduleClient.CreateVenuelessCalled);
+
+        // Choosing a start derives the end from the ORIGINAL's length (90 min here), not the form's one-hour default…
+        cut.Find("[name=event-start]").Change("2030-01-07T18:00");
+        Assert.Equal("2030-01-07T19:30", cut.Find("[name=event-end]").GetAttribute("value"));
+
+        // …and saving the clone then creates a NEW slot with the carried pin — the copy exists only now.
+        cut.Find("form").Submit();
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.CreateVenuelessCalled));
+        Assert.Equal(GeoCoordinates.Create(50.45, 30.52), _scheduleClient.LastGeoLocation);
+        Assert.Equal("Шевченка 1, Київ", _scheduleClient.LastLocation);
+        Assert.Equal(14, _scheduleClient.LastCapacity);
+        Assert.Equal(15000, _scheduleClient.LastPriceKopecks);
+    }
+
+    // A source discipline the picker cannot offer (the practitioner no longer declares it) must not be carried
+    // into the model unseen: the field opens unselected and the save is refused until they choose one.
+    [Fact]
+    public void CloneFrom_ADisciplineOutsideTheOptions_IsNotCarried_AndTheSaveIsRefused()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Ранкова йога", start, start.AddHours(1), 14, null, "Retired discipline", null,
+            "BookingOpen", Location: "Шевченка 1, Київ");
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?from={id}");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова йога", cut.Find("[name=event-title]").GetAttribute("value")));
+        cut.Find("[name=event-start]").Change("2030-01-07T18:00");
+        cut.Find("form").Submit();
+
+        Assert.False(_scheduleClient.CreateVenuelessCalled);
+    }
+
+    // The read collapses "doesn't exist" and "isn't yours" into null, so a clone link can never surface
+    // another practitioner's class: the form simply stays the ordinary empty one.
+    [Fact]
+    public void CloneFrom_AnUnknownOrForeignSlot_LeavesTheOrdinaryEmptyForm()
+    {
+        _scheduleClient.SlotForEdit = null;
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?from={Guid.NewGuid()}");
+
+        var cut = RenderPage();
+
+        Assert.NotEmpty(cut.FindAll("[name=event-title]"));
+        Assert.Equal(string.Empty, cut.Find("[name=event-title]").GetAttribute("value") ?? string.Empty);
+        Assert.Empty(cut.FindAll(".ctxbadge"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -413,8 +490,14 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public SlotEditDto? SlotForEdit { get; set; }
+        public Guid? LastEditSourceId { get; private set; }
+
         public Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            LastEditSourceId = slotId;
+            return Task.FromResult(SlotForEdit);
+        }
         public Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null)
             => throw new NotSupportedException();
         public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)

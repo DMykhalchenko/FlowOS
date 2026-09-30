@@ -218,6 +218,7 @@
                                    Label="@Localizer["CreateSlot.Date"]"
                                    Prefilled="_prefilled"
                                    DateOnlyMode="true"
+                                   Placeholder="@Localizer["CreateSlot.DatePlaceholder"]"
                                    Min="@MinStart"
                                    @bind-Value="_model.Start"
                                    @bind-Value:after="OnStartChanged" />
@@ -706,6 +707,14 @@
 
     // Context-prefill (calendar entry): highlight the Початок field + carry a «з календаря» badge.
     private bool _prefilled;
+    private bool _cloneLoaded;
+
+    // #6608 — /admin/schedule/new?from=<SlotId>. Read from the URL the way ApplyCalendarPrefill reads ?date=.
+    private Guid? CloneSourceId =>
+        QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query).TryGetValue("from", out var raw)
+        && Guid.TryParse(raw.ToString(), out var sourceId)
+            ? sourceId
+            : null;
     private string? _calendarBadge;
 
     // #5844 — Тривалість drives Кінець by default (Start + duration); the manual override below
@@ -1154,6 +1163,9 @@
         if (_tenantId is not null && IsEdit && !_editLoaded)
             await LoadForEditAsync(_tenantId.Value);
 
+        if (_tenantId is not null && !IsEdit && !_cloneLoaded && CloneSourceId is { } cloneSourceId)
+            await LoadForCloneAsync(_tenantId.Value, cloneSourceId);
+
         // #5871 — deliberately last: on create this runs with no instructor chosen yet (falls back to
         // the full taxonomy, below), on edit it already sees the loaded slot's _selectedInstructorId.
         if (_tenantId is not null && !_disciplinesLoaded)
@@ -1177,6 +1189,35 @@
             return;
         }
 
+        SeedFormFrom(slot, forClone: false);
+
+        var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
+        _bookedCount = availability?.BookedCount;
+    }
+
+    // #6608 — «Дублювати»: open the CREATE form filled from an existing slot of this tenant. A read only —
+    // nothing exists until the host saves. The tenant-scoped read is the same one edit uses, so another
+    // tenant's id yields the not-found message and an empty form, never a foreign slot's data.
+    private async Task LoadForCloneAsync(TenantId tenantId, Guid sourceId)
+    {
+        _cloneLoaded = true;
+        var slot = await ScheduleClient.GetSlotForEditAsync(tenantId, sourceId, CancellationToken.None);
+        if (slot is null)
+        {
+            _isSuccess = false;
+            _message = Localizer["EditSlot.NotFound"];
+            return;
+        }
+
+        SeedFormFrom(slot, forClone: true);
+        _calendarBadge = Localizer["CreateSlot.CloneBadge", slot.Title];
+    }
+
+    // The fields edit and clone share. They differ in three places only: a clone proposes a NEW date (never
+    // the original's), never carries the cover image, and treats a series member as the single class it is —
+    // the recurrence belongs to the series, not to one occurrence.
+    private void SeedFormFrom(SlotEditDto slot, bool forClone)
+    {
         _model.Title = slot.Title;
         // #3330 — seed the type control from the stored value (SlotEditDto.EventType is "Class" |
         // "Series" | "Masterclass"; `_type` is the form's lowercase token, same vocabulary the ?type=
@@ -1185,7 +1226,8 @@
         // #3230 — the class's REAL start (not the editable form field): «Скасувати подію» is hidden once the
         // class has begun, because ScheduleSlot.Cancel refuses a started class. Gating on the loaded value,
         // not _model.Start, so typing a future time into the form cannot re-offer an action the domain refuses.
-        _loadedStartUtc = slot.StartUtc;
+        if (!forClone)
+            _loadedStartUtc = slot.StartUtc;
         // #3750 — a form field is a DISPLAY site, even though it reads like data loading, and that is
         // exactly why #3058 swept every other render site and missed this one. The field is parsed back
         // as studio wall-clock (TryParseUtc → StudioTime.TryParseWallClock), so writing raw UTC into it
@@ -1219,10 +1261,21 @@
         _description = slot.Description;
         // #2095 — seed the preview from the slot's current image; no pending bytes yet, so an edit save
         // with no new file picked keeps this same URL (see CreateAsync's cover-image resolution).
-        _coverImagePreview = slot.CoverImageUrl;
+        _coverImagePreview = forClone ? null : slot.CoverImageUrl;
 
-        var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
-        _bookedCount = availability?.BookedCount;
+        if (forClone)
+        {
+            if (slot.EventType.Equals("Series", StringComparison.OrdinalIgnoreCase))
+                _type = "class";
+
+            // The date is the one thing a clone exists to change, so it opens BLANK and required rather than
+            // proposing a day (owner ruling 2026-09-30): a proposed "next same weekday" collides with the next
+            // occurrence of any weekly class. Тривалість stays as seeded above, so End follows once a date is chosen.
+            _model.Start = string.Empty;
+            _model.End = string.Empty;
+            // The title is a decision the host already made; ApplyDefaultTitle must not re-derive it.
+            _titleIsOwnedByUser = !string.IsNullOrWhiteSpace(_model.Title);
+        }
 
         // #5844 — resolved AFTER _coverImagePreview/_selectedHallId are both set above, since
         // InheritedHallPhoto reads the latter and this must see the real loaded state, not a default.

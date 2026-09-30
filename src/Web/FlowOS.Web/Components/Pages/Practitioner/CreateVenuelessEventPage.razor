@@ -32,6 +32,7 @@
                  Subtitle="@Localizer["CreateVenuelessEvent.Subtitle"]"
                  ParentLabel="@Shared["Nav.Schedule"]"
                  ParentHref="/calendar"
+                 ContextBadge="@_cloneBadge"
                  OnSave="CreateAsync"
                  SaveLabel="@(_isLoading ? Localizer["CreateVenuelessEvent.Saving"].Value : Localizer["CreateVenuelessEvent.Save"].Value)"
                  CanSave="@(!_isLoading)">
@@ -70,11 +71,13 @@
                refinement). *@
             <FlowFieldRow>
                 <FlowDateTimeField Name="event-start"
+                                    Placeholder="@Localizer["CreateSlot.DatePlaceholder"]"
                                     Label="@Localizer["CreateVenuelessEvent.Start"]"
                                     Min="@MinStart"
                                     @bind-Value="_model.Start"
                                     @bind-Value:after="OnStartChanged" />
                 <FlowDateTimeField Name="event-end"
+                                    Placeholder="@Localizer["CreateSlot.DatePlaceholder"]"
                                     Label="@Localizer["CreateVenuelessEvent.End"]"
                                        Min="@_model.Start"
                                     @bind-Value="_model.End" />
@@ -157,6 +160,9 @@
     // address text is edited by hand (OnLocationField) — same rule as StudioSettingsBody's own street
     // row: a coordinate the text no longer describes is worse than none, silently.
     private GeoCoordinates? _geoLocation;
+
+    // #6608 — «копія · <назва>», shown while the form is filled from a class the practitioner is duplicating.
+    private string? _cloneBadge;
 
     // #6566 — true while the address text came from a suggestion pick or a map pick rather than the
     // person's own typing, so a later map pick may replace it; typed text is never overwritten.
@@ -353,6 +359,48 @@
                 .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d), d.Element))
                 .ToList();
         }
+
+        if (CloneSourceId is { } sourceId && !_cloneLoaded)
+            await LoadForCloneAsync(actorId.Value, sourceId);
+    }
+
+    private bool _cloneLoaded;
+
+    // #6608 — /practitioner/events/new?from=<SlotId>, read from the URL the way ApplyCalendarPrefill reads ?date=.
+    private Guid? CloneSourceId =>
+        Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query).TryGetValue("from", out var raw)
+        && Guid.TryParse(raw.ToString(), out var sourceId)
+            ? sourceId
+            : null;
+
+    // «Дублювати»: fill this CREATE form from a slot the practitioner owns. A read only — nothing exists until
+    // Save. The read collapses "doesn't exist" and "isn't yours" into null (server-side, the same answer the
+    // edit page relies on), and null leaves the ordinary empty form: a clone link can never surface someone
+    // else's data. The original's date is never reused; the address and its pin are, and stay editable here
+    // because #6538's lock applies to a SAVED event, and this one is not yet.
+    private async Task LoadForCloneAsync(PlatformActorId actorId, Guid sourceId)
+    {
+        _cloneLoaded = true;
+        var source = await ScheduleClient.GetVenuelessSlotForEditAsync(actorId, sourceId, CancellationToken.None);
+        if (source is null)
+            return;
+
+        _model.Title = source.Title;
+        // The date opens BLANK and required (owner ruling 2026-09-30) — the one thing a clone exists to change;
+        // the original's length is kept, and OnStartChanged derives End from it once a start is entered.
+        _model.Start = string.Empty;
+        _model.End = string.Empty;
+        _defaultDuration = source.EndUtc - source.StartUtc;
+        _model.Location = source.Location ?? string.Empty;
+        _geoLocation = source.GeoLocation;
+        _capacity = source.Capacity.ToString(CultureInfo.InvariantCulture);
+        _price = source.PriceKopecks is { } kopecks ? Money.FromKopecks(kopecks).Uah.ToString(CultureInfo.InvariantCulture) : null;
+        _description = source.Description;
+        // Only a discipline the picker can actually show: LoadAsync narrows the options to the practitioner's
+        // declared ones, and a value outside them would sit in the model while the picker draws nothing.
+        if (_disciplineOptions.Any(o => o.Value == source.Discipline))
+            _selectedDiscipline = source.Discipline;
+        _cloneBadge = Localizer["CreateVenuelessEvent.CloneBadge", source.Title];
     }
 
     private void SetDefaultTimes()
@@ -383,11 +431,19 @@
 
     // Keeps End one hour ahead of Start until the person edits End themselves — same courtesy
     // /admin/schedule/new's default gives, without that page's duration-select machinery.
+    // TryParseWallClock answers in UTC, and the field holds studio wall-clock — so the sum goes back through
+    // ToDisplay (#3750's rule: both ends of a datetime-local field or neither).
     private void OnStartChanged()
     {
-        if (TryParseWallClock(_model.Start, out var start) && TryParseWallClock(_model.End, out var end) && end <= start)
-            _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        if (!TryParseWallClock(_model.Start, out var start))
+            return;
+
+        if (!TryParseWallClock(_model.End, out var end) || end <= start)
+            _model.End = StudioTime.ToDisplay(start.Add(_defaultDuration)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
+
+    // One hour, or the length of the class being duplicated (#6608).
+    private TimeSpan _defaultDuration = TimeSpan.FromHours(1);
 
     private bool TryParseWallClock(string? text, out DateTimeOffset value) => StudioTime.TryParseWallClock(text, out value);
 

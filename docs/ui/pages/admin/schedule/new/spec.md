@@ -171,6 +171,31 @@ both read whatever `HostLeaseOwnership` resolved, same as before this note exist
   - The draft key carries its own `display:inline-block; padding:12px 0` in this page's scoped sheet, so it measures **324×36** at 390px rather than the shared `.flow-btn-link` idiom's 324×12 (`display:inline; padding:0`). That idiom is right for a link inside a sentence — «додати викладача» above — and too thin for a save. `inline-block` is the load-bearing half: under `display:inline` the padding paints while the layout box, and so the hit target, stays at the line box. Live-verified 2026-08-07 in both themes at 390px and 1440px, topmost at its own centre.
 - On success, navigates back to `/admin/schedule` (no inline confirmation — the list is the confirmation).
 
+## Clone — `/admin/schedule/new?from=<SlotId>` (#6608)
+
+A **create** page that opens prefilled from an existing slot of the same tenant. The entry point is «Дублювати» on
+`EventDetail`'s dock ([spec](../../../../components/EventDetail/spec.md), *Clone*), never a control on this form. It is a mode
+of this page and not a new page: the edit prefill (`LoadForEditAsync`) already reads everything a clone needs, so the clone reuses
+that read and differs from edit in exactly two ways — it saves through the **create** path, and it never keeps the original's date.
+
+- **Nothing exists until Save.** Opening the link performs a read only. Abandoning the form leaves no slot, no booking, no draft.
+- **Carries over:** Дисципліна, Назва, Опис, Місткість (the saved value, as an override), Ціна, Зал, Викладач, the event type
+  (`Class` | `Masterclass`) and the duration (End − Start). The date and the time of day do not — see *Date* below.
+- **Never carries over:** bookings and participants (the Учасники block opens empty), the sign-up list and waitlist, the cover
+  image (the form opens with no image, as any create does), and recurrence — a slot that belongs to a **series** is cloned as a
+  single «Заняття», because its recurrence is the series' own and a clone is one class.
+- **Date: BLANK and required (owner ruling, 2026-09-30).** The date is the one thing a clone exists to change, so the form does not
+  propose one — Дата and Початок open empty, and saving without choosing a date is refused by the field's own required-validation
+  (nothing is created). Тривалість is kept from the original, so End follows as soon as a date and time are chosen. *Rejected
+  alternative:* proposing "the next date on the original's weekday" — measured against the demo stand, that landed on the class's own
+  next weekly occurrence and the hall-already-booked rule refused the save, so for any weekly class the proposal was never right.
+- **Tenant guard:** `from` is resolved through the same tenant-scoped read as edit, so another tenant's slot id yields the
+  existing not-found message and an **empty** create form — never a foreign slot's data.
+- **Page chrome:** the create title, subtitle and dock («Створити») stay; the type switch (`EventCreateModeSwitch`) is shown as on
+  any create. The source class is named in the panel's existing `ContextBadge` («копія · <назва>» — the idiom `?date=` already uses
+  for «з календаря»), so the person knows why the form is filled. The title is treated as the host's own, so the #3304/#5606
+  default-title composition never overwrites it.
+
 ## Required states (page-canon §8)
 
 | State | Handling |

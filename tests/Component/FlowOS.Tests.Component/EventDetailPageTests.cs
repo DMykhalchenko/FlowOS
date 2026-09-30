@@ -299,6 +299,122 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Edit");
     }
 
+    // ── #6608 — «Дублювати»: ownership only, NOT time-gated. The whole point is copying a class that has
+    // already happened, and «Редагувати» is withheld for exactly that case — so this pair (edit gone,
+    // clone still there) is what would fail if the key were ever tied to the edit gate again.
+    [Fact]
+    public void HostOfThisTenant_OnBegunClass_SeesCloneKey_ButNotEdit()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Duplicate"));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Edit");
+    }
+
+    [Fact]
+    public void HostOfThisTenant_OnFutureClass_SeesCloneKey_BesideEdit()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Duplicate"));
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Edit");
+    }
+
+    [Fact]
+    public void NonOwnerSignedIn_NeverSeesCloneKey()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        // The dock is loaded (its own «Назад» is there) before the absence means anything.
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(dock.Current?.Keys ?? []));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Duplicate");
+    }
+
+    [Fact]
+    public async Task CloneKey_OpensTheStudioCreateForm_WithTheSourceId_AndCreatesNothing()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Duplicate"));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Duplicate").OnClick.InvokeAsync());
+
+        Assert.EndsWith($"/admin/schedule/new?from={id}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task OwningPractitioner_OfAPastVenuelessSlot_SeesCloneKey_NotEdit_AndItOpensTheVenuelessForm()
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Особисте заняття", StartUtc: Start, EndUtc: Start.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Duplicate"));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Edit");
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Duplicate").OnClick.InvokeAsync());
+        Assert.EndsWith($"/practitioner/events/new?from={id}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void NonOwner_OfAVenuelessSlot_NeverSeesCloneKey()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Особисте заняття", StartUtc: Start, EndUtc: Start.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: Guid.NewGuid()));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(dock.Current?.Keys ?? []));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Duplicate");
+    }
+
     // #6523 — a venue-less slot (TenantId null) used to dead-end into the generic error state for EVERY
     // viewer, because GetAsync itself threw before this fix. Its own owning practitioner (SlotOwner.
     // Practitioner, carried here as OwnerActorId — InstructorActorId is always null for a venue-less slot,

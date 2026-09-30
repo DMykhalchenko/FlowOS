@@ -36,6 +36,12 @@
 
 `default` · `focus` · `invalid` (`.dtf-invalid`) · `disabled` · `prefilled`. The popup closes on an **outside click** (a transparent full-screen `.dtf-backdrop` under the popup) or **Escape**. #2826 replaced the old `@onfocusout` close: on a mouse click, focus-out fired on the trigger *before* the day/nav `@onclick` landed, so the first click only closed the popup and selected nothing — the desktop picker needed 2-3 clicks. The backdrop leaves every inside interaction (days, month nav, the time input, Done) untouched.
 
+**`empty` (#6608).** A value the caller **clears** (a duplicated class opens with no date) empties the control too: `_date` is reset,
+so the trigger shows its `Placeholder` in the `dtf-value--empty` style instead of the date it last held. Before this the control only
+re-synced from a NON-empty value, so a cleared value left the old date drawn over an empty model value — a form that looked filled in
+and refused to save. `_time` is kept: it is only ever written back together with a date the person picks. A page that can open this
+control empty passes a `Placeholder` (`CreateSlot.DatePlaceholder`, «Оберіть дату»).
+
 ## Discrepancies
 
 - **The desktop time control (`.dtf-time-sel`, the 24h `HH:MM` select-pair) is `min-height: 32px` — below §1's 44px touch-target law.** It sits inside the **desktop-only** popup, where a mouse is the pointer, so in practice it is not a thumb target — but §1 states the rule without a device exception, and the architecture touch-target guard passes only because it does not read this file. Recorded, not silently fixed: either the § grows an explicit "pointer-precision" exception, or the control grows to 44px. **The code and the § disagree today, and this spec says so rather than documenting the code as if it were canon** — which is the entire point of the audit that produced it (#2442). (Was `.dtf-time-input`, a native `<input type="time">`, until #3301 replaced it with the deterministic-24h select-pair.)

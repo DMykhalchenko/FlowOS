@@ -1613,6 +1613,13 @@
                     keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenVenuelessEditAsync), Enabled: !_busy));
                 }
 
+                // #6608 — «Дублювати»: ownership only, deliberately not time-gated — a class that has already
+                // happened is the main thing worth copying, and «Редагувати» above is withheld for it.
+                if (_ownsVenuelessSlot)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenVenuelessCloneAsync), Enabled: !_busy));
+                }
+
                 _dockToken = Dock.Enter(new DockContext(
                     OnSave: EventCallback.Empty, SaveLabel: string.Empty,
                     OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
@@ -1656,6 +1663,14 @@
                     keys.Add(new DockKey(Localizer["Detail.TransferConfirmSelection", _selectedForTransfer.Count].Value, "schedule", EventCallback.Factory.Create(this, OpenTransferTargetStep), DockKeyKind.Primary,
                         Enabled: _selectedForTransfer.Count > 0 && !_busy));
                 }
+            }
+
+            // #6608 — «Дублювати»: same audience as «Редагувати» (_canEdit) but NOT time-gated and not withheld
+            // for a cancelled class — copying a class that already happened is the point. Hidden while a
+            // transfer selection is in progress so the dock offers only the selection's own keys.
+            if (_canEdit && !_transferSelectionMode)
+            {
+                keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenCloneAsync), Enabled: !_busy));
             }
 
             // #2278/#2488 — the host's roster. Host-only, never on a cancelled class, and NEVER BEFORE THE
@@ -1844,6 +1859,23 @@
     {
         if (_busy) return Task.CompletedTask;
         Nav.NavigateTo($"/practitioner/events/{SlotId}/edit");
+        return Task.CompletedTask;
+    }
+
+    // #6608 — «Дублювати» opens the CREATE form prefilled from this class. The link carries only the source
+    // id; the create page re-reads it through the same tenant/ownership-scoped query edit uses, so nothing is
+    // copied server-side until the person saves.
+    private Task OpenCloneAsync()
+    {
+        if (_busy) return Task.CompletedTask;
+        Nav.NavigateTo($"/admin/schedule/new?from={SlotId}");
+        return Task.CompletedTask;
+    }
+
+    private Task OpenVenuelessCloneAsync()
+    {
+        if (_busy) return Task.CompletedTask;
+        Nav.NavigateTo($"/practitioner/events/new?from={SlotId}");
         return Task.CompletedTask;
     }
 
