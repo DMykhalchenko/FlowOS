@@ -50,7 +50,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Contains("not found", cut.Markup, StringComparison.OrdinalIgnoreCase));
-        Assert.Empty(cut.FindAll("[name=event-title]"));
+        Assert.Empty(cut.FindAll("h1.flow-create-title"));
     }
 
     // #6523 Part 3 — the durable, always-reachable place to find this event's booking link.
@@ -71,7 +71,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Equal("Ранкова практика", cut.Find("[name=event-title]").GetAttribute("value")));
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова практика", cut.Find("h1.flow-create-title").TextContent.Trim()));
         Assert.Equal("8", cut.Find("[name=event-capacity]").GetAttribute("value"));
     }
 
@@ -98,8 +98,21 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-title]")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("h1.flow-create-title")));
         Assert.Empty(cut.FindAll("[name=event-location]"));
+    }
+
+    // #6650 — a stored length that is not a standard chip stays visible as its own selected chip instead of
+    // being rounded to the nearest standard one on the next save.
+    [Fact]
+    public void ExistingSlot_WithAnOffGridLength_KeepsItAsItsOwnSelectedChip()
+    {
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", start, start.AddMinutes(50), 8, null, "Hatha", null, "BookingOpen");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("50 min", cut.Find(".etf-duration .opt-chip--sel").TextContent.Trim()));
     }
 
     [Fact]
@@ -107,9 +120,11 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     {
         _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen");
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-title]")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("h1.flow-create-title")));
 
-        cut.Find("[name=event-title]").Change("Оновлена назва");
+        cut.Find("button.flow-create-title-edit").Click();
+        cut.Find("input.flow-create-title-input").Input("Оновлена назва");
+        cut.Find("input.flow-create-title-input").KeyDown("Enter");
         cut.Find("form").Submit();
 
         cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));

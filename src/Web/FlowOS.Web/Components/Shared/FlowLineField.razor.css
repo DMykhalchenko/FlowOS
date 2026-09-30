@@ -153,6 +153,20 @@
     color: var(--ouchre-ink);
 }
 
+/* #6650 — a trailing action for the line (e.g. the address's map picker): the 44px touch target sits at
+   the line's trailing edge, level with the input, and the input reserves the room so text never runs under it. */
+.lf-trailing {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+}
+
+.lf-has-trailing .lf-input {
+    padding-right: 44px;
+}
+
 /* Password eye toggle — quiet, no volume */
 .lf-eye {
     position: absolute;

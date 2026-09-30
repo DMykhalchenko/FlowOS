@@ -19,6 +19,15 @@
     cursor: pointer;
 }
 
+/* #6650 — the same trigger seated on the address line: icon only, a 44px square, no row of its own. */
+.amp-trigger--icon {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-top: 0;
+    padding: 0;
+}
+
 @media (hover: hover) {
     .amp-trigger:hover {
         text-shadow: 0 0 8px var(--take-glow, rgba(94, 122, 63, .30));

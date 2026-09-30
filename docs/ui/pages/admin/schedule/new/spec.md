@@ -218,7 +218,7 @@ shared component's own API surface (items 1, 2, 4) or reopened a previously-sett
    still the form's suggestion, frozen the moment the host types their own) instead of a static
    "Новий слот"/"Нова серія"/"Новий майстер-клас" string. **The archetype label moves to the
    subtitle** (owner ruling) — `PanelSubtitle` now carries what used to be `PanelTitle`'s content, so
-   the header still answers "what kind of thing am I creating", just from the smaller line. In edit
+   the header still answers "what kind of thing am I creating", just from the smaller line. **The single-class label reads «Нова подія» / "New event", no longer «Новий слот» (#6650)** — «слот» is internal vocabulary; the venue-less form's subtitle says the same, so the two forms name the same thing the same way. (The series and masterclass labels are unchanged.) In edit
    mode the header shows the slot's actual (loaded, editable) title; the subtitle keeps its existing
    booked-count/"Editing" content, unchanged. `OnPanelTitleChanged` routes an edit straight through the
    existing `OnTitleInput` ownership rule — nothing about #3304's behaviour changed, only where it is

@@ -29,6 +29,8 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 2p
 .flow-field-two { display:flex; gap:16px; }
 .flow-field-two .flow-field { flex:1; margin-bottom:20px; }
 .flow-field-two .flow-field:first-child { border-right:1px solid var(--line-1); padding-right:16px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; } .chip { border:1px solid var(--line-1); border-radius:var(--r-pill); padding:6px 12px; font-size:12px; color:var(--sumi-2); } .chip.sel { border-color:var(--take); background:var(--take-lo); color:var(--take-ink, var(--take)); }
+.flow-hint a { color:var(--take); } .lf-trailing { position:relative; } .lf-trailing .pin { position:absolute; right:0; bottom:4px; width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:var(--take); }
 .flow-hint { font-size:11px; color:var(--sumi-3); margin:-14px 0 20px; }
 .flow-error { color:#b42318; font-size:12px; margin-top:4px; }
 [data-view] { display:none; } [data-view].is-active { display:block; }
@@ -61,7 +63,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 2p
 <main class="flow-content" data-view="ready">
   <div class="crumb">&larr; Розклад студій</div>
   <h1 class="page-title">Ранкова практика в парку</h1>
-  <p class="page-subtitle">Без студії — ви єдиний власник цієї події</p>
+  <p class="page-subtitle">Редагування</p>
 
   <div class="flow-confirm" data-view="cancel">
     <p class="flow-confirm-text">Скасувати цю подію? Учасники, якщо вони є, більше не зможуть на неї записатися.</p>
@@ -76,9 +78,14 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 2p
     <select><option>Хатха-йога</option></select>
   </div>
 
-  <div class="flow-field">
-    <label>Назва</label>
-    <input value="Ранкова практика в парку">
+  <div class="flow-field"><label>Дата</label><input value="4 жовт. 2026"></div>
+
+  <div class="flow-field-two">
+    <div class="flow-field"><label>Початок</label><input value="08 : 00"></div>
+    <div class="flow-field"><label>Тривалість</label>
+      <div class="chips"><span class="chip">30 хв</span><span class="chip">45 хв</span><span class="chip sel">60 хв</span><span class="chip">75 хв</span><span class="chip">90 хв</span><span class="chip">120 хв</span></div>
+      <p class="flow-hint" style="margin:6px 0 0">до 09:00 · <a>змінити вручну</a></p>
+    </div>
   </div>
 
   <div class="flow-field">
@@ -86,11 +93,6 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 2p
     <input value="Київ, Хрещатий парк" disabled>
   </div>
   <p class="flow-hint">Адресу не можна змінити після збереження події — за нею орієнтуються ті, хто записався.</p>
-
-  <div class="flow-field-two">
-    <div class="flow-field"><label>Початок</label><input value="2026-10-04T08:00"></div>
-    <div class="flow-field"><label>Кінець</label><input value="2026-10-04T09:00"></div>
-  </div>
 
   <div class="flow-field-two">
     <div class="flow-field"><label>Місткість</label><input value="10"></div>

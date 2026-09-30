@@ -62,7 +62,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        Assert.NotEmpty(cut.FindAll("[name=event-title]")); // the page did render real fields —
+        Assert.NotEmpty(cut.FindAll("h1.flow-create-title")); // the page did render real fields —
         Assert.Empty(cut.FindAll("[name=event-hall]"));      // this isn't vacuously true
         Assert.Empty(cut.FindAll("[name=slot-hall]"));
         Assert.Empty(cut.FindAll("[name=slot-instructor]"));
@@ -73,10 +73,10 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        Assert.NotEmpty(cut.FindAll("[name=event-title]"));
+        Assert.NotEmpty(cut.FindAll("h1.flow-create-title"));
         Assert.NotEmpty(cut.FindAll("[name=event-location]"));
-        Assert.NotEmpty(cut.FindAll("[name=event-start]"));
-        Assert.NotEmpty(cut.FindAll("[name=event-end]"));
+        Assert.NotEmpty(cut.FindAll("[name=event-start-h]"));
+        Assert.NotEmpty(cut.FindAll(".etf-duration .opt-chip"));
         // TS-001/#5848 — OptionPicker's own inline-chip mode carries no `name` attribute at all (chips,
         // not a native select), so Дисципліна's presence is asserted on its own markup instead.
         Assert.NotEmpty(cut.FindAll(".op-field"));
@@ -105,7 +105,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
-        cut.Find("[name=event-title]").Change("Ранкова практика в парку");
+        SetTitle(cut, "Ранкова практика в парку");
         cut.Find("[name=event-location]").Change("Парк Шевченка, головний вхід");
         cut.Find("form").Submit();
 
@@ -130,7 +130,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
-        cut.Find("[name=event-title]").Change("Ранкова практика в парку");
+        SetTitle(cut, "Ранкова практика в парку");
         cut.Find("[name=event-location]").Change("Парк Шевченка, головний вхід");
         cut.Find("form").Submit();
 
@@ -144,7 +144,6 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        cut.Find("[name=event-title]").Change("Ранкова практика");
         cut.Find("[name=event-location]").Change("Парк Шевченка");
         cut.Find("form").Submit();
 
@@ -160,7 +159,6 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        cut.Find("[name=event-title]").Change("Ранкова практика");
         cut.Find("[name=event-location]").Change("Парк Шевченка");
         cut.Find("form").Submit();
 
@@ -172,14 +170,71 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         });
     }
 
+    // #6650 — Тривалість drives Кінець (Start + duration), the studio form's block: moving Початок keeps the
+    // same duration, and the «до HH:MM» hint follows it.
     [Fact]
-    public void EndField_CannotBePicked_BeforeTheStartValue()
+    public void DurationChip_DrivesTheEnd_AndStartMovingKeepsTheDuration()
     {
         var cut = RenderPage();
 
-        var start = cut.Find("[name=event-start]").GetAttribute("value");
-        Assert.False(string.IsNullOrEmpty(start));
-        Assert.Equal(start, cut.Find("[name=event-end]").GetAttribute("min"));
+        cut.Find("select[name=event-start-h]").Change("09");
+        cut.Find("select[name=event-start-m]").Change("00");
+        ClickDurationChip(cut, "90");
+        Assert.Contains("until 10:30", cut.Markup);
+
+        cut.Find("select[name=event-start-h]").Change("14");
+        Assert.Contains("until 15:30", cut.Markup);
+    }
+
+    // The raw Кінець picker is not part of the form until asked for («змінити вручну»).
+    [Fact]
+    public void RawEndPicker_IsHiddenUntilTheManualOverrideIsChosen()
+    {
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll("[name=event-end]"));
+        cut.FindAll("button").First(b => b.TextContent.Contains("change manually", StringComparison.OrdinalIgnoreCase)).Click();
+        Assert.NotEmpty(cut.FindAll("[name=event-end]"));
+    }
+
+    // #6650 — the map picker is a trailing icon ON the address line, not a row beneath it.
+    [Fact]
+    public void MapPickerTrigger_SitsOnTheAddressLine()
+    {
+        var cut = RenderPage();
+
+        var line = cut.Find("[name=event-location]").ParentElement!;
+        Assert.NotNull(line.QuerySelector(".lf-trailing .amp-trigger--icon"));
+        Assert.Single(cut.FindAll(".amp-trigger"));
+    }
+
+    // #6650 — the header is the event's name, composed from Дисципліна; the separate «Назва» field is gone.
+    [Fact]
+    public void HeaderIsTheName_ComposedFromTheDiscipline_WithNoSeparateNameField()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Hatha", TitleValue(cut)));
+        Assert.Empty(cut.FindAll("[name=event-title]"));
+        Assert.Equal("New event", cut.Find(".flow-create-sub").TextContent.Trim());
+    }
+
+    // TS-001 §3 N1 — Тривалість is an `.opt-inline`/`.opt-chip` row; "90 хв" reads "90 min" under the English
+    // resx this suite runs against.
+    private static void ClickDurationChip(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string minutes)
+        => cut.FindAll(".etf-duration .opt-chip").First(c => c.TextContent.Contains($"{minutes} min")).Click();
+
+    private static string TitleValue(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => cut.Find("h1.flow-create-title").TextContent.Trim();
+
+    // The name is set through the header's own pencil, the interaction that replaced the «Назва» field (#5606).
+    private static void SetTitle(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string value)
+    {
+        cut.Find("button.flow-create-title-edit").Click();
+        cut.Find("input.flow-create-title-input").Input(value);
+        cut.Find("input.flow-create-title-input").KeyDown("Enter");
     }
 
     // #6506 — the address field grows a suggestion menu (StudioSettingsBody's own street-address
@@ -207,7 +262,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".cve-opt")));
         page.Find(".cve-opt").Click();
 
-        cut.Find("[name=event-title]").Change("Ранкова практика");
+        SetTitle(cut, "Ранкова практика");
         cut.Find("form").Submit();
 
         cut.WaitForAssertion(() =>
@@ -239,7 +294,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".cve-opt")));
         page.Find(".cve-opt").Click();
 
-        cut.Find("[name=event-title]").Change("Ранкова практика");
+        SetTitle(cut, "Ранкова практика");
         // Editing the text by hand afterwards must drop the coordinate the suggestion captured — it no
         // longer describes the place that pin was taken for (same rule as StudioSettingsBody's own row).
         cut.Find("[name=event-location]").Change("Інша адреса вручну");
@@ -268,7 +323,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         var cut = RenderPage();
         var picker = cut.FindComponent<AddressMapPicker>();
 
-        cut.Find("[name=event-title]").Change("Пленер");
+        SetTitle(cut, "Пленер");
         // Типing the address FIRST, then picking on the map — the reverse order would clear the just-typed
         // text's own coordinate-less state right back to null (OnLocationField's own rule, asserted by the
         // sibling TypingAddressByHand test).
@@ -301,7 +356,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     // #6551 — the calendar's «Додати подію» hands a studio-less teacher this form with ?date=; the page keeps
     // its default time of day and moves to the picked day, as /admin/schedule/new does.
     [Fact]
-    public void CalendarDate_MovesStartAndEnd_ToThePickedDay_KeepingTheTimeOfDay()
+    public void CalendarDate_MovesTheDate_KeepingTheTimeOfDay()
     {
         var day = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(9));
         Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
@@ -309,10 +364,11 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        var start = cut.Find("[name=event-start]").GetAttribute("value");
-        var end = cut.Find("[name=event-end]").GetAttribute("value");
-        Assert.StartsWith(day.ToString("yyyy-MM-dd"), start);
-        Assert.StartsWith(day.ToString("yyyy-MM-dd"), end);
+        var shown = cut.Find(".dtf-value").TextContent;
+        Assert.Contains(day.Day.ToString(), shown);
+        Assert.Contains(day.Year.ToString(), shown);
+        // The time of day is kept: End is still Start + the default hour.
+        Assert.Contains("until", cut.Find(".etf-duration-hint").TextContent);
     }
 
     // ── #6608 — «Дублювати»: /practitioner/events/new?from=<SlotId> opens this form filled from a class the
@@ -330,11 +386,10 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Equal("Ранкова йога в парку", cut.Find("[name=event-title]").GetAttribute("value")));
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова йога в парку", TitleValue(cut)));
         Assert.Equal("Шевченка 1, Київ", cut.Find("[name=event-location]").GetAttribute("value"));
         Assert.Contains("copy · Ранкова йога в парку", cut.Find(".ctxbadge").TextContent);
-        Assert.True(string.IsNullOrEmpty(cut.Find("[name=event-start]").GetAttribute("value")));
-        Assert.True(string.IsNullOrEmpty(cut.Find("[name=event-end]").GetAttribute("value")));
+        Assert.Equal("Select a date", cut.Find(".dtf-value").TextContent.Trim());
         Assert.Equal(id, _scheduleClient.LastEditSourceId);
         Assert.False(_scheduleClient.CreateVenuelessCalled);
 
@@ -343,8 +398,10 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         Assert.False(_scheduleClient.CreateVenuelessCalled);
 
         // Choosing a start derives the end from the ORIGINAL's length (90 min here), not the form's one-hour default…
-        cut.Find("[name=event-start]").Change("2030-01-07T18:00");
-        Assert.Equal("2030-01-07T19:30", cut.Find("[name=event-end]").GetAttribute("value"));
+        PickAnyDate(cut);
+        cut.Find("select[name=event-start-h]").Change("18");
+        cut.Find("select[name=event-start-m]").Change("00");
+        Assert.Contains("until 19:30", cut.Markup);
 
         // …and saving the clone then creates a NEW slot with the carried pin — the copy exists only now.
         cut.Find("form").Submit();
@@ -369,8 +426,8 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Equal("Ранкова йога", cut.Find("[name=event-title]").GetAttribute("value")));
-        cut.Find("[name=event-start]").Change("2030-01-07T18:00");
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова йога", TitleValue(cut)));
+        PickAnyDate(cut);
         cut.Find("form").Submit();
 
         Assert.False(_scheduleClient.CreateVenuelessCalled);
@@ -387,9 +444,17 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        Assert.NotEmpty(cut.FindAll("[name=event-title]"));
-        Assert.Equal(string.Empty, cut.Find("[name=event-title]").GetAttribute("value") ?? string.Empty);
+        Assert.NotEmpty(cut.FindAll("h1.flow-create-title"));
+        Assert.Equal(string.Empty, TitleValue(cut));
         Assert.Empty(cut.FindAll(".ctxbadge"));
+    }
+
+    // Дата is a calendar popup with no native input: open it and press the last selectable day of the month
+    // shown. Which day is irrelevant to what these tests assert — that one was chosen at all.
+    private static void PickAnyDate(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.Find("button.dtf-trigger--always").Click();
+        cut.FindAll("button.dtf-day:not([disabled]):not(.dtf-day--other)").Last().Click();
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()

@@ -19,7 +19,7 @@
     var invalid = messages.Count > 0;
 }
 
-<div class="lf @(_showPassword ? "lf-revealed" : "") @(invalid ? "lf-invalid" : "")">
+<div class="lf @(_showPassword ? "lf-revealed" : "") @(invalid ? "lf-invalid" : "") @(Trailing is not null ? "lf-has-trailing" : "")">
     <input id="@_id"
            type="@InputType"
            name="@Name"
@@ -35,6 +35,10 @@
            @attributes="AdditionalAttributes" />
     <label for="@_id" class="lf-label">@Label</label>
     <div class="lf-bar" aria-hidden="true"></div>
+    @if (Trailing is not null)
+    {
+        <div class="lf-trailing">@Trailing</div>
+    }
     @if (Type == "password")
     {
         <button type="button"
@@ -88,6 +92,10 @@
     // drives the floating-label :not(:placeholder-shown) trick and must stay a single space, so any real
     // hint text has to live outside the input.
     [Parameter] public string? Hint { get; set; }
+
+    /// <summary>An action that belongs to this very line — sits at its trailing edge, on the input's baseline
+    /// (a map picker on an address, #6650). One quiet icon control; anything bigger is not a trailing action.</summary>
+    [Parameter] public RenderFragment? Trailing { get; set; }
 
     // #4847 — hard cap matching the persisted column width, so a value that would fail SaveChanges as a
     // database error is instead unreachable from the form. Native maxlength, not client validation.
