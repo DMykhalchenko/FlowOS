@@ -1,6 +1,6 @@
 <!-- Mockup for docs/ui/pages/me/event/[SlotId]/spec.md — /me/event/{SlotId} (page-canon §8a event-detail).
      Layout: StudentMeLayout. Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
-     Illustrates (revision 2, #6668): bookable with the inline pay choice, full (waitlist), booked and awaiting payment,
+     Illustrates (revision 3, #6668): bookable with the inline pay choice, full (waitlist), booked and awaiting payment,
      the cancel-reason step. Dock follows the ratified FlowButton/FlowPlate/FlowDock language.
      Primary-accent (Записатися) = variant C — take-coloured text, normal weight, no glow.
      Sheet, banner, and warning are tone+lines only — frosted-glass sheet (no box-shadow, §9),
@@ -24,36 +24,37 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .state-panel.is-active { display:block; }
 .shell { max-width:460px; margin:0 auto; padding:16px; }
 
-/* Revision 2 (#6668) — mirrors components/EventDetail/mockup.html, which is authoritative. */
-.ppl { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
-.ppl-row { display:flex; align-items:flex-start; gap:12px; }
-.face { width:44px; height:44px; border-radius:50%; flex:none; display:grid; place-items:center; background:var(--paper-2); border:1.5px solid var(--sumi-4); }
+/* Revision 3 (#6668) — mirrors components/EventDetail/mockup.html, which is authoritative. */
+.ppl { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+.ppl-row { display:flex; align-items:center; gap:12px; }
+.face-slot { width:44px; flex:none; display:flex; justify-content:center; }
+.face { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; background:var(--paper-2); border:1.5px solid var(--sumi-4); }
 .face--sq { border-radius:12px; }
-.ppl-tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.ppl-tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
 .ppl-name { font-family:var(--serif); font-size:19px; font-weight:600; line-height:1.15; margin:0; }
-.ppl-cap { font-size:12px; color:var(--sumi-3); display:flex; align-items:center; gap:6px; line-height:16px; }
-.ppl-row + .ppl-row { gap:8px; }
+.ppl-cap { font-size:12px; color:var(--sumi-3); line-height:16px; }
 .ppl-row + .ppl-row .face { width:28px; height:28px; font-size:12px; border-width:1px; }
 .ppl-row + .ppl-row .ppl-name { font:500 14px/1.3 var(--sans); color:var(--sumi-2); }
-.ev-act { display:inline-flex; align-items:center; gap:3px; min-height:24px; min-width:24px; margin-block:-4px; padding:0 2px; color:var(--sumi-2); text-decoration:none; font:600 12px var(--sans); }
+.sdiv { border:0; border-top:1px solid var(--line-1); margin:12px 0; }
 .where { display:flex; gap:12px; align-items:flex-start; margin:0 0 12px; }
 .where-img { width:88px; height:88px; flex:none; border-radius:var(--r-lg); background:linear-gradient(135deg, var(--take-lo), var(--paper-2)); }
 .where-tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-.where-meta { font-size:13px; color:var(--sumi-2); }
-.where-meta b { font-size:16px; color:var(--sumi); }
 .where-title { font-size:16px; font-weight:600; }
-.facts { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 16px; align-items:end; margin-bottom:8px; }
-.fv { font:600 15px var(--num); } .fc { font-size:11px; color:var(--sumi-3); text-transform:uppercase; margin-left:6px; font-weight:400; }
+.where-meta { font-size:13px; color:var(--sumi-2); }
+.where-meta b { font-size:14px; color:var(--sumi); }
+.facts { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:10px; }
+.cap-dots { display:flex; align-items:center; gap:3px; }
+.dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-4); }
+.dot.on { background:var(--take); }
+.cap-ratio { font:600 13px var(--num); margin-left:5px; } .cap-ratio i { font:400 11px var(--sans); color:var(--sumi-3); text-transform:uppercase; margin-left:5px; }
 .price { text-align:right; font:600 16px var(--num); }
-.cap-track { height:4px; background:var(--paper-2); border-radius:2px; overflow:hidden; margin-top:4px; }
-.cap-fill { height:100%; background:var(--take); border-radius:2px; }
-.payg { border:0; margin:0 0 8px; padding:0; }
+.payg { border:0; margin:0; padding:0; }
 .payg legend { padding:0; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--sumi-3); }
-.payg .opts { display:flex; flex-wrap:wrap; gap:0 20px; }
-.payg label { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:15px; color:var(--sumi-2); }
-.payg input { accent-color:var(--take); width:18px; height:18px; margin:0; }
-.payg input:checked + span { color:var(--sumi); font-weight:600; }
-.payhint, .terms { font-size:12px; color:var(--sumi-3); margin:0 0 8px; }
+.payg label { display:flex; align-items:center; justify-content:space-between; min-height:48px; padding:0 2px; font-size:15px; color:var(--sumi-2); border-bottom:1px solid var(--line); }
+.payg label:last-of-type { border-bottom:0; }
+.payg input { order:2; accent-color:var(--take); width:20px; height:20px; margin:0; }
+.payg input:checked ~ span { color:var(--sumi); font-weight:600; }
+.terms { font-size:12px; color:var(--sumi-3); margin:6px 0 0; }
 .status { display:flex; gap:6px; font-size:13px; color:var(--sumi-2); margin:0 0 4px; }
 .status .ok { color:var(--take); } .status .awaiting { color:var(--ouchre); font-weight:600; }
 
@@ -90,12 +91,13 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <div class="state-panel is-active" data-state="free">
   <div class="shell">
     <div class="ppl">
-      <div class="ppl-row"><span class="face">ОК</span><div class="ppl-tx"><h1 class="ppl-name">Олена Ковальчук</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#">＋ Стежити</a></span></div></div>
-      <div class="ppl-row"><span class="face face--sq">В</span><div class="ppl-tx"><span class="ppl-name">Йога-студія Ва</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#">＋ Стежити</a></span></div></div>
-    </div>
-    <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>18:00</b> чт, 5 черв. · 1 год (60 хв)</div><div class="where-title">Вечірня йога</div></div></div>
-    <div class="facts"><div><span class="fv">6 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:50%"></div></div></div><div class="price">250 ₴</div></div>
-    <fieldset class="payg"><legend>Оплата</legend><div class="opts"><label><input type="radio" name="pay" checked><span>Оплатити зараз</span></label><label><input type="radio" name="pay"><span>Оплатити після</span></label></div></fieldset>
+      <div class="ppl-row"><span class="face-slot"><span class="face">ОК</span></span><div class="ppl-tx"><h1 class="ppl-name">Олена Ковальчук</h1><span class="ppl-cap">Викладач</span></div></div>
+      <div class="ppl-row"><span class="face-slot"><span class="face face--sq">В</span></span><div class="ppl-tx"><span class="ppl-name">Йога-студія Ва</span><span class="ppl-cap">Студія</span></div></div>
+    </div><hr class="sdiv">
+    <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Вечірня йога</div><div class="where-meta"><b>18:00</b> чт, 5 черв. · 1 год (60 хв)</div></div></div>
+    <div class="facts"><div class="cap-dots"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap-ratio">6 з 12<i>Записані</i></span></div><div class="price">250 ₴</div></div>
+    <hr class="sdiv">
+    <fieldset class="payg"><legend>Оплата</legend><label><input type="radio" name="pay" checked><span>Оплатити зараз</span></label><label><input type="radio" name="pay"><span>Оплатити після</span></label></fieldset>
     <p class="terms">Безкоштовне скасування до 4 черв., 18:00</p>
   </div>
 </div>
@@ -103,11 +105,12 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <div class="state-panel" data-state="full">
   <div class="shell">
     <div class="ppl">
-      <div class="ppl-row"><span class="face">ОК</span><div class="ppl-tx"><h1 class="ppl-name">Олена Ковальчук</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#">＋ Стежити</a></span></div></div>
-      <div class="ppl-row"><span class="face face--sq">В</span><div class="ppl-tx"><span class="ppl-name">Йога-студія Ва</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#">＋ Стежити</a></span></div></div>
-    </div>
-    <div class="where"><div class="where-tx"><div class="where-meta"><b>18:00</b> чт, 5 черв. · 1 год (60 хв)</div><div class="where-title">Вечірня йога</div></div></div>
-    <div class="facts"><div><span class="fv">12 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:100%"></div></div></div><div class="price">250 ₴</div></div>
+      <div class="ppl-row"><span class="face-slot"><span class="face">ОК</span></span><div class="ppl-tx"><h1 class="ppl-name">Олена Ковальчук</h1><span class="ppl-cap">Викладач</span></div></div>
+      <div class="ppl-row"><span class="face-slot"><span class="face face--sq">В</span></span><div class="ppl-tx"><span class="ppl-name">Йога-студія Ва</span><span class="ppl-cap">Студія</span></div></div>
+    </div><hr class="sdiv">
+    <div class="where"><div class="where-tx"><div class="where-title">Вечірня йога</div><div class="where-meta"><b>18:00</b> чт, 5 черв. · 1 год (60 хв)</div></div></div>
+    <div class="facts"><div class="cap-dots"><span style="font:600 11px var(--sans);color:var(--ouchre)">Заповнено</span><span class="cap-ratio">12 з 12<i>Записані</i></span></div><div class="price">250 ₴</div></div>
+    <hr class="sdiv">
     <p class="terms">Безкоштовне скасування до 4 черв., 18:00</p>
   </div>
 </div>
@@ -115,11 +118,12 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <div class="state-panel" data-state="booked">
   <div class="shell">
     <div class="ppl">
-      <div class="ppl-row"><span class="face">ОК</span><div class="ppl-tx"><h1 class="ppl-name">Олена Ковальчук</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#">＋ Стежити</a></span></div></div>
-      <div class="ppl-row"><span class="face face--sq">В</span><div class="ppl-tx"><span class="ppl-name">Йога-студія Ва</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#">＋ Стежити</a></span></div></div>
-    </div>
-    <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>18:00</b> чт, 5 черв. · 1 год (60 хв)</div><div class="where-title">Вечірня йога</div></div></div>
-    <div class="facts"><div><span class="fv">7 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:58%"></div></div></div><div class="price">250 ₴</div></div>
+      <div class="ppl-row"><span class="face-slot"><span class="face">ОК</span></span><div class="ppl-tx"><h1 class="ppl-name">Олена Ковальчук</h1><span class="ppl-cap">Викладач</span></div></div>
+      <div class="ppl-row"><span class="face-slot"><span class="face face--sq">В</span></span><div class="ppl-tx"><span class="ppl-name">Йога-студія Ва</span><span class="ppl-cap">Студія</span></div></div>
+    </div><hr class="sdiv">
+    <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Вечірня йога</div><div class="where-meta"><b>18:00</b> чт, 5 черв. · 1 год (60 хв)</div></div></div>
+    <div class="facts"><div class="cap-dots"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="cap-ratio">7 з 12<i>Записані</i></span></div><div class="price">250 ₴</div></div>
+    <hr class="sdiv">
     <p class="status"><span class="ok">✓</span> Ви записані <span aria-hidden="true">·</span> <span class="awaiting">Очікує оплату</span></p>
     <p class="terms">Безкоштовне скасування до 4 черв., 18:00</p>
   </div>
