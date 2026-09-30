@@ -6,24 +6,8 @@
 .pd-shell {
     max-width: 640px;
     margin: 0 auto;
-    padding: 32px 20px 80px;
+    padding: 0 20px 80px;
     color: var(--sumi);
-}
-
-.pd-header {
-    margin: 0 0 24px;
-}
-
-.pd-title {
-    font-family: var(--serif);
-    font-size: var(--text-xl);
-    margin: 0;
-}
-
-.pd-sub {
-    color: var(--sumi-2);
-    font-size: var(--text-sm);
-    margin: 4px 0 0;
 }
 
 /* #5488 — the shared row for both filters (docs/ui/pages/practitioners/spec.md → Filter bar). Plain
@@ -79,9 +63,18 @@
        is active (the locality row already spends most of the shared 600px there). Deliberate, not a
        regression of #5475 — see spec.md → Filter bar. */
     min-width: min(280px, 100%);
+
+    /* #6706 — the discipline select is as wide as the name search: one full-width line each, so the
+       bar reads as one column of fields. `flex: 1 1 100%` here gives the row its width; the `.dms` root
+       is then told to fill it (it keeps its own 280px floor, which the panel-width guard pins). */
+    flex: 1 1 100%;
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;
+}
+
+.pd-filter ::deep .dms {
+    flex: 1 1 0;
 }
 
 /* #6675 — field label shared by the name search and the city group; same voice as the discipline
@@ -341,17 +334,17 @@
     font-size: var(--text-sm);
 }
 
-/* Studios section (#3610) — its own heading below Practitioners, own independent load state. */
+/* Studios feed (#3610, a feed of its own since #6706): it replaces the practitioner rows instead of
+   sitting under them, so it carries no separating rule, no top gap and no heading — the ring cell
+   names it. The class survives because the section still owns its own load state. */
 .pd-section {
-    margin-top: 40px;
-    padding-top: 24px;
-    border-top: 1px solid var(--line-1);
+    margin-top: 0;
 }
 
-.pd-section-title {
-    font-family: var(--serif);
-    font-size: var(--text-lg);
-    margin: 0 0 4px;
+/* #6706 — the ring sits in flow under the header; the gap is what separates "which feed" from "how
+   to narrow it" (spec.md → Two feeds, one ring). */
+.pd-ring {
+    margin: 0 0 20px;
 }
 
 .pd-row-loc {

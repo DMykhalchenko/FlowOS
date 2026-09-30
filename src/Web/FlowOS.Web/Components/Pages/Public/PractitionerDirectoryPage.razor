@@ -37,10 +37,21 @@
 </HeadContent>
 
 <div class="pd-shell">
-    <header class="pd-header">
-        <h1 class="pd-title">@Localizer["Directory.Title"]</h1>
-        <p class="pd-sub">@Localizer["Directory.Subtitle"]</p>
-    </header>
+    @* #6706 — the visible title and subtitle are gone (owner ruling 2026-09-30): the ring is the first
+       thing under the site header. The h1 stays for SEO and screen readers, visually hidden. *@
+    <h1 class="sr-only">@Localizer["Directory.Title"]</h1>
+
+    @* #6706 — two feeds, one ring (spec.md → Two feeds, one ring). The ring is the FlowRing the
+       Стрічка uses, unchanged: with two cells it draws the active cell and ONE peek. No Count — no
+       total exists for either feed. Exactly one feed below is rendered. *@
+<div class="pd-ring">
+        <FlowRing Items="_ringItems"
+              ActiveId="@(IsStudiosFeed ? FeedStudios : FeedTeachers)"
+              OnActivate="OnFeedActivated"
+              AriaLabel="@Localizer["Directory.Feed.AriaLabel"]"
+              PrevPeekLabel="@Localizer["Directory.Feed.Switch"]"
+              NextPeekLabel="@Localizer["Directory.Feed.Switch"]" />
+    </div>
 
     @* #5488 — location and discipline share one row from desktop up (docs/ui/pages/practitioners/spec.md
        → Filter bar): they read as two unrelated controls stacked by accident otherwise, even though
@@ -51,12 +62,15 @@
         @* #6675 — name search comes first and narrows the Practitioners section only; its label says so
            (spec.md → Entry by intent). Committed on change (Enter / blur), not per keystroke: every
            commit is a URL navigation, and a navigation per letter is a query per letter. *@
+        @if (!IsStudiosFeed)
+        {
         <label class="pd-search">
             <span class="pd-field-label">@Localizer["Directory.SearchByName"]</span>
             <input class="pd-search-input" type="search" autocomplete="off"
                    placeholder="@Localizer["Directory.SearchByName.Placeholder"]"
                    value="@_name" @onchange="OnNameChanged" />
         </label>
+        }
 
         @if (_localities.Count > 0)
         {
@@ -86,6 +100,8 @@
             </div>
         }
 
+        @if (!IsStudiosFeed)
+        {
         <div class="pd-filter">
             @* #4118 — DisciplineMultiSelect (Dropdown mode), reversing #4110's defer-not-migrate ruling
                now that a collapsible dropdown shape is deliberately wanted for this filter. Its own
@@ -103,8 +119,11 @@
                 <button type="button" class="pd-clear" @onclick="ClearFilter">@Localizer["Directory.Clear"]</button>
             }
         </div>
+        }
     </div>
 
+    @if (!IsStudiosFeed)
+    {
     @if (_loading)
     {
         <div aria-busy="true">
@@ -177,7 +196,7 @@
                         </span>
                     }
                 </span>
-                <span class="pd-row-go">@Localizer["Directory.Row.Profile"] <span aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span></span>
+                <span class="pd-row-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span>
             </a>
         }
 
@@ -186,11 +205,13 @@
             <button type="button" class="pd-more" @onclick="ShowMoreAsync">@Localizer["Directory.ShowMore"]</button>
         }
     }
+    }
 
-    @* #3610 — independent section: its own loading/ready/empty/error, unrelated to the Practitioners
-       state above (a slow studio read must not block rows that already landed, and vice versa). *@
+    @* #3610 — own loading/ready/empty/error. Since #6706 this is the Студії FEED, rendered instead of
+       the practitioner rows rather than below them; the ring cell names it, so no heading of its own. *@
+    @if (IsStudiosFeed)
+    {
     <div class="pd-section">
-        <h2 class="pd-section-title">@Localizer["Directory.Studios.Title"]</h2>
 
         @if (_studiosLoading)
         {
@@ -218,7 +239,7 @@
             @if (_locality is not null)
             {
                 <p class="pd-note">@Localizer["Directory.Studios.EmptyFiltered"]</p>
-                <button type="button" class="pd-key" @onclick="ClearFilter">@Localizer["Directory.ClearFilter"]</button>
+                <button type="button" class="pd-key" @onclick="ClearLocality">@Localizer["Directory.ClearFilter"]</button>
             }
             else
             {
@@ -249,7 +270,7 @@
                             <span class="pd-row-loc">@studio.AddressLocality</span>
                         }
                     </span>
-                    <span class="pd-row-go">@Localizer["Directory.Row.Studio"] <span aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span></span>
+                    <span class="pd-row-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span>
                 </a>
             }
 
@@ -259,6 +280,7 @@
             }
         }
     </div>
+    }
 
     @* Supply-side entry (#4966, spec → Supply-side entry). LAST child, after both sections, at
        secondary weight: this page's primary action is opening a row, and a visitor who came looking
@@ -288,6 +310,10 @@
     // Discipline list is capped). 10 = owner ask; the remainder renders as a plain "+N" affix.
     private const int RowDisciplineCap = 10;
 
+    // #6706 — which feed is on screen. Absent or unknown = Викладачі, the canonical state.
+    [SupplyParameterFromQuery(Name = "feed")]
+    public string? FeedQuery { get; set; }
+
     [SupplyParameterFromQuery(Name = "disciplines")]
     public string? DisciplinesQuery { get; set; }
 
@@ -297,6 +323,15 @@
     // #6675 — the name search. Practitioners only; the Studios section has no name predicate.
     [SupplyParameterFromQuery(Name = "q")]
     public string? NameQuery { get; set; }
+
+    private const string FeedTeachers = "teachers";
+    private const string FeedStudios = "studios";
+
+    // No Count: neither feed has a total (spec.md → Two feeds, one ring).
+    private IReadOnlyList<FlowRingItem> _ringItems = [];
+
+    private bool IsStudiosFeed =>
+        string.Equals(FeedQuery?.Trim(), FeedStudios, StringComparison.OrdinalIgnoreCase);
 
     private IReadOnlyList<PractitionerSearchResultReadModel> _results = [];
     // #5455 — one batch call per load, keyed by actor id (IPersonAvatarClient.GetManyAsync), not one
@@ -375,6 +410,11 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        _ringItems =
+        [
+            new FlowRingItem(FeedTeachers, Localizer["Directory.Feed.Teachers"]),
+            new FlowRingItem(FeedStudios, Localizer["Directory.Studios.Title"]),
+        ];
         _taxonomy = Taxonomy.GetAll();
         _disciplines = ParseDisciplines(DisciplinesQuery);
         _selectedDisciplines = new HashSet<string>(_disciplines, StringComparer.OrdinalIgnoreCase);
@@ -382,19 +422,21 @@
         _name = string.IsNullOrWhiteSpace(NameQuery) ? null : NameQuery.Trim();
 
         // The window is a property of the filter, not of the address: a new filter starts at one page.
+        // Only the ACTIVE feed reads (#6706): a feed nobody opened is never loaded, and returning to one
+        // whose key is unchanged does not reload it.
         var key = string.Join(',', _disciplines) + '|' + _locality + '|' + _name;
-        if (key != _loadedKey)
+        if (!IsStudiosFeed && key != _loadedKey)
         {
             _pageSize = PageStep;
             _loadedKey = key;
             await LoadAsync(showSkeleton: _results.Count == 0);
         }
 
-        // Studios reacts to `locality` alone — it has no discipline filter, so a discipline-only change
-        // must never re-run it. `_studiosInitialLoadDone` (not a key-equality check) forces the very
+        // Studios reads only while its feed is open, and reacts to `locality` alone — it has no discipline
+        // filter, so a discipline-only change must never re-run it. `_studiosInitialLoadDone` (not a key-equality check) forces the very
         // first call to load regardless of `_locality`'s value: a direct load of a `?locality=Kyiv` link
         // must show the FILTERED studio list immediately, never an unfiltered flash first.
-        if (!_studiosInitialLoadDone || _locality != _studiosLoadedKey)
+        if (IsStudiosFeed && (!_studiosInitialLoadDone || _locality != _studiosLoadedKey))
         {
             _studiosInitialLoadDone = true;
             _studiosPageSize = PageStep;
@@ -531,10 +573,22 @@
         Navigate(_disciplines, _locality, string.IsNullOrWhiteSpace(typed) ? null : typed.Trim());
     }
 
+    // #6706 — studios' Clear empties the one filter that feed has; q/disciplines belong to the other feed.
+    private void ClearLocality() => Navigate(_disciplines, null, _name);
+
+    private void OnFeedActivated(string feed) =>
+        Nav.NavigateTo(
+            Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+            {
+                ["feed"] = string.Equals(feed, FeedStudios, StringComparison.Ordinal) ? FeedStudios : null,
+            }),
+            replace: true);
+
     private void Navigate(string[] disciplines, string? locality, string? name)
     {
         var query = new Dictionary<string, object?>
         {
+            ["feed"] = IsStudiosFeed ? FeedStudios : null,
             ["disciplines"] = disciplines.Length > 0 ? string.Join(',', disciplines) : null,
             ["locality"] = locality,
             ["q"] = name,

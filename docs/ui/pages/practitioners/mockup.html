@@ -23,7 +23,13 @@
      name search first in the bar, a labelled city group whose selected chip carries a check mark, a
      labelled trailing action on every row (Profile › / Studio page ›), one vocabulary (instructors),
      the filtered-empty state names the filters to relax, and the epilogue link carries intent=teach.
-     City and next class are NOT on a row — see spec.md → Row shape (#6675). -->
+     City and next class are NOT on a row — see spec.md → Row shape (#6675).
+     Two feeds, one ring added #6706 — the page is ONE feed at a time, «Викладачі» / «Студії», switched by
+     a FlowRing (components/FlowRing/mockup.html is the geometry эталон; with exactly two cells the real
+     component draws the active cell + ONE peek, #2026, which is what .pd-ring draws here). Studios
+     carries city only; name search + discipline are Викладачі-only. The state tabs below cut across
+     feeds: a teacher-state tab shows under Викладачі, a studios-state tab under Студії (the ring
+     follows the tab, and clicking the ring switches the feed while keeping the state). -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -34,16 +40,13 @@
 * { box-sizing: border-box; }
 body { margin:0; font-family: var(--sans); }
 .lp-root { background:var(--paper); color:var(--sumi); min-height:100dvh; }
-.lp-shell { max-width:640px; margin:0 auto; padding:32px 20px 80px; }
-.state-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 24px; }
+.lp-shell { max-width:640px; margin:0 auto; padding:0 20px 80px; } /* #6706 — flush under the site header, like the Стрічка ring */
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 24px; }
 .state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
 .state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take-ink); background:var(--take-lo); }
 .state-panel { display:none; }
 .state-panel.is-active { display:block; }
 
-.pd-header { margin:0 0 24px; }
-.pd-title { font-family:var(--serif); font-size:var(--text-xl); margin:0; }
-.pd-sub { color:var(--sumi-2); font-size:var(--text-sm); margin:4px 0 0; }
 
 /* #5488 — the shared row for both filters (spec.md → Filter bar): plain flex-wrap, no breakpoint, so
    the two share a line whenever their real content fits and fall back to stacked whenever it doesn't
@@ -55,9 +58,9 @@ body { margin:0; font-family: var(--sans); }
    trigger). Reverses #4110's earlier defer-not-migrate ruling. Own bottom margin now lives on
    .pd-filterbar (#5488); min-width repeats DisciplineMultiSelect's own 280px floor (component-canon §2,
    FlowOS#5475) because .pd-filter's width is content-based once it is a flex item of .pd-filterbar. */
-.pd-filter { margin:0; min-width:min(280px, 100%); display:flex; align-items:center; gap:12px; }
+.pd-filter { margin:0; min-width:min(280px, 100%); flex:1 1 100%; display:block; } /* #6706 — as wide as the name search */
 .dms-label { font-size:10.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--sumi-3); display:block; margin-bottom:4px; }
-.dms-trigger { display:flex; align-items:center; gap:8px; background:none; border:none; border-bottom:1px solid var(--line); padding:6px 2px 8px; font-family:inherit; font-size:15px; color:var(--sumi-3); cursor:pointer; }
+.dms-trigger { width:100%; display:flex; align-items:center; gap:8px; background:none; border:none; border-bottom:1px solid var(--line); padding:6px 2px 8px; font-family:inherit; font-size:15px; color:var(--sumi-3); cursor:pointer; }
 .dms-trigger svg { width:16px; height:16px; stroke:var(--sumi-3); stroke-width:2; flex-shrink:0; }
 .dms-trigger.has-val { color:var(--sumi); }
 .pd-chip { min-height:44px; display:inline-flex; align-items:center; border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:13px var(--sans); padding:0 14px; border-radius:999px; cursor:pointer; }
@@ -133,11 +136,31 @@ body { margin:0; font-family: var(--sans); }
 .pd-forprac { margin-top:40px; padding-top:24px; border-top:1px solid var(--line-1); }
 .pd-forprac-text { margin:0 0 4px; font-size:var(--text-sm); color:var(--sumi-2); }
 .pd-forprac .pd-key { display:inline-flex; align-items:center; text-decoration:none; }
+
+/* ---- #6706 feed ring: the FlowRing look (flat, tone-dissolved band, stripe), two cells only ---- */
+.pd-ring { position:relative; height:56px; overflow:hidden; margin:0 0 16px;
+  background:linear-gradient(90deg,var(--paper),var(--paper-1) 7%,var(--paper-1) 93%,var(--paper)); }
+.pd-ring::before { content:''; position:absolute; left:0; right:0; bottom:0; height:1px; pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--sumi-4) 7%,var(--sumi-4) 93%,transparent); }
+.pd-ring-track { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+.pd-ring-cell { flex:0 0 140px; height:100%; display:flex; align-items:center; justify-content:center; padding:0 8px;
+  border:0; background:none; font:600 14px var(--sans); white-space:nowrap; }
+.pd-ring-cell.d0 { color:var(--sumi); font-weight:700; cursor:default; }
+.pd-ring-cell.d0.lit { color:var(--take); }
+.pd-ring-cell.d1 { color:var(--sumi-3); transform:scale(.86); cursor:pointer; }
+.pd-ring-stripe { flex:0 0 1px; width:1px; height:20px; background:rgba(137,126,108,.6); border-radius:1px; }
+
+/* ---- #6706 one feed at a time. data-feed lives on .lp-shell. ---- */
+.pd-section-title { display:none; }
+.pd-section { margin-top:0; padding-top:0; border-top:0; }
+[data-feed="teachers"] .pd-section { display:none; }
+[data-feed="studios"] .state-panel > :not(.pd-filterbar):not(.pd-section):not(.pd-forprac) { display:none; }
+[data-feed="studios"] .pd-search, [data-feed="studios"] .pd-filter { display:none; }
 </style>
 </head>
 <body>
 <div class="lp-root">
-  <div class="lp-shell">
+  <div class="lp-shell" data-feed="teachers">
     <div class="state-tabs">
       <button data-state="ready" aria-pressed="true" onclick="showState('ready')">Ready</button>
       <button data-state="filtered" aria-pressed="false" onclick="showState('filtered')">Filtered (disciplines)</button>
@@ -152,15 +175,17 @@ body { margin:0; font-family: var(--sans); }
       <button data-state="studioserror" aria-pressed="false" onclick="showState('studioserror')">Studios: error</button>
     </div>
 
-    <header class="pd-header">
-      <h1 class="pd-title">Instructors and studios</h1>
-      <p class="pd-sub">Teachers publishing their practice on FlowOS.</p>
-    </header>
+    <!-- #6706 — no visible title/subtitle: the ring is the first thing under the site header. The real page keeps an sr-only h1. -->
+
+    <!-- #6706 — the ring: active cell centred + one peek (two cells), no count. -->
+    <div class="pd-ring" role="tablist" aria-label="Directory feeds">
+      <div class="pd-ring-track" id="pd-ring-track"></div>
+    </div>
 
     <!-- READY — landing state: nothing selected, everything listed. -->
     <div class="state-panel is-active" data-state="ready">
       <div class="pd-filterbar">
-        <label class="pd-search"><span class="dms-label">Search instructors by name</span><input class="pd-search-input" type="search" placeholder="Name"></label>
+        <label class="pd-search"><span class="dms-label">Search</span><input class="pd-search-input" type="search" placeholder="Name"></label>
         <div class="pd-location-wrap"><span class="dms-label">City</span>
         <div class="pd-location" role="group" aria-label="City">
           <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Kyiv</button>
@@ -182,7 +207,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
       <a class="pd-row pd-row--person" href="/p/andriy-bondar">
         <span class="pd-row-av" aria-hidden="true">A</span>
@@ -190,7 +215,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Andriy Bondar</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--fire">Qigong</span><span class="pd-disc pd-disc--water">Meditation</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
       <a class="pd-row pd-row--person" href="/p/maryna-illienko">
         <span class="pd-row-av" aria-hidden="true">M</span>
@@ -198,7 +223,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Maryna Illienko</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--earth">Pilates</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
       <a class="pd-row pd-row--person" href="/p/taras-hrytsenko">
         <span class="pd-row-av" aria-hidden="true">T</span>
@@ -206,7 +231,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Taras Hrytsenko</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--metal">Breathwork</span><span class="pd-disc pd-disc--water">Yin</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
       <!-- #5491 — capped, not unbounded: 12 disciplines on this practitioner, first 10 rendered, then
            one plain-ink +2 affix (no element colour — it names a count, not a discipline). -->
@@ -218,7 +243,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span><span class="pd-disc pd-disc--wood">Hatha</span><span class="pd-disc pd-disc--fire">Qigong</span><span class="pd-disc pd-disc--fire">Aikido</span><span class="pd-disc pd-disc--earth">Pilates</span><span class="pd-disc pd-disc--earth">Barre</span><span class="pd-disc pd-disc--metal">Breathwork</span><span class="pd-disc pd-disc--metal">Sound Bath</span><span class="pd-disc pd-disc--water">Yin</span><span class="pd-disc-more">+2</span>
           </span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
       <button class="pd-more">Show more</button>
 
@@ -230,7 +255,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
@@ -238,7 +263,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -271,7 +296,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
       <a class="pd-row pd-row--person" href="/p/iryna-shevchuk">
         <span class="pd-row-av" aria-hidden="true">I</span>
@@ -279,7 +304,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Iryna Shevchuk</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
 
       <div class="pd-section">
@@ -290,7 +315,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
@@ -298,7 +323,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -318,7 +343,7 @@ body { margin:0; font-family: var(--sans); }
          (URL carries both when both are set), this panel isolates the location half. -->
     <div class="state-panel" data-state="locationfiltered">
       <div class="pd-filterbar">
-        <label class="pd-search"><span class="dms-label">Search instructors by name</span><input class="pd-search-input" type="search" placeholder="Name"></label>
+        <label class="pd-search"><span class="dms-label">Search</span><input class="pd-search-input" type="search" placeholder="Name"></label>
         <div class="pd-location-wrap"><span class="dms-label">City</span>
         <div class="pd-location" role="group" aria-label="City">
           <button class="pd-chip" aria-pressed="true"><span class="pd-chip-check" aria-hidden="true">✓</span>Kyiv</button>
@@ -340,7 +365,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
 
       <div class="pd-section">
@@ -351,7 +376,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -391,7 +416,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
@@ -399,7 +424,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -435,7 +460,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
@@ -443,7 +468,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -481,7 +506,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
@@ -489,7 +514,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -526,7 +551,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
@@ -534,7 +559,7 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
-        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
+        <span class="pd-row-go" aria-hidden="true">›</span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -552,6 +577,13 @@ body { margin:0; font-family: var(--sans); }
     <!-- STUDIOS: INITIAL LOADING (#3610) — practitioners already loaded (ready), studios independently loading. -->
     <div class="state-panel" data-state="studiosloading">
       <div class="pd-filterbar">
+        <div class="pd-location-wrap"><span class="dms-label">City</span>
+        <div class="pd-location" role="group" aria-label="City">
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Kyiv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Lviv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Odesa</button>
+        </div>
+        </div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
           <button class="dms-trigger" type="button">
@@ -566,7 +598,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
 
       <div class="pd-section">
@@ -590,6 +622,13 @@ body { margin:0; font-family: var(--sans); }
     <!-- STUDIOS: EMPTY (#3610) — one empty state, no filter exists on this section. -->
     <div class="state-panel" data-state="studiosempty">
       <div class="pd-filterbar">
+        <div class="pd-location-wrap"><span class="dms-label">City</span>
+        <div class="pd-location" role="group" aria-label="City">
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Kyiv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Lviv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Odesa</button>
+        </div>
+        </div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
           <button class="dms-trigger" type="button">
@@ -604,7 +643,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
 
       <div class="pd-section">
@@ -628,7 +667,7 @@ body { margin:0; font-family: var(--sans); }
          split, rather than silently reusing the unfiltered "no studios at all" message. -->
     <div class="state-panel" data-state="studiosemptyfiltered">
       <div class="pd-filterbar">
-        <label class="pd-search"><span class="dms-label">Search instructors by name</span><input class="pd-search-input" type="search" placeholder="Name"></label>
+        <label class="pd-search"><span class="dms-label">Search</span><input class="pd-search-input" type="search" placeholder="Name"></label>
         <div class="pd-location-wrap"><span class="dms-label">City</span>
         <div class="pd-location" role="group" aria-label="City">
           <button class="pd-chip" aria-pressed="true"><span class="pd-chip-check" aria-hidden="true">✓</span>Odesa</button>
@@ -650,7 +689,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
 
       <div class="pd-section">
@@ -672,6 +711,13 @@ body { margin:0; font-family: var(--sans); }
     <!-- STUDIOS: ERROR (#3610) — independent of the Practitioners error state above. -->
     <div class="state-panel" data-state="studioserror">
       <div class="pd-filterbar">
+        <div class="pd-location-wrap"><span class="dms-label">City</span>
+        <div class="pd-location" role="group" aria-label="City">
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Kyiv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Lviv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Odesa</button>
+        </div>
+        </div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
           <button class="dms-trigger" type="button">
@@ -686,7 +732,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
-      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
+      <span class="pd-row-go" aria-hidden="true">›</span>
       </a>
 
       <div class="pd-section">
@@ -707,7 +753,19 @@ body { margin:0; font-family: var(--sans); }
   </div>
 </div>
 <script>
+
+const FEEDS = { teachers: 'Instructors', studios: 'Studios' };
+function showFeed(f) {
+  document.querySelector('.lp-shell').dataset.feed = f;
+  const other = f === 'teachers' ? 'studios' : 'teachers';
+  document.getElementById('pd-ring-track').innerHTML =
+    '<button class="pd-ring-cell d0 lit" role="tab" aria-selected="true">' + FEEDS[f] + '</button>' +
+    '<span class="pd-ring-stripe"></span>' +
+    '<button class="pd-ring-cell d1" role="tab" aria-selected="false" onclick="showFeed(\'' + other + '\')">' + FEEDS[other] + '</button>';
+}
+showFeed('teachers');
 function showState(s) {
+  showFeed(s.startsWith('studios') ? 'studios' : 'teachers');
   document.querySelectorAll('.state-panel').forEach(p => p.classList.toggle('is-active', p.dataset.state === s));
   document.querySelectorAll('.state-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.state === s)));
 }

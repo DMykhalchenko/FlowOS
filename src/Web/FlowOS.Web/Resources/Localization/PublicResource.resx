@@ -3661,14 +3661,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Directory.Title" xml:space="preserve">
     <value>Instructors and studios</value>
   </data>
-  <data name="Directory.Subtitle" xml:space="preserve">
-    <value>Teachers publishing their practice on FlowOS.</value>
-  </data>
   <data name="Directory.SearchDisciplines" xml:space="preserve">
     <value>Search disciplines</value>
   </data>
   <data name="Directory.FilterByDiscipline" xml:space="preserve">
-    <value>Filter by discipline</value>
+    <value>Discipline</value>
   </data>
   <data name="Directory.FilterByLocation" xml:space="preserve">
     <value>Filter by location</value>
@@ -3689,7 +3686,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Could not load instructors just now.</value>
   </data>
   <data name="Directory.SearchByName" xml:space="preserve">
-    <value>Search instructors by name</value>
+    <value>Search</value>
   </data>
   <data name="Directory.SearchByName.Placeholder" xml:space="preserve">
     <value>Name</value>
@@ -3705,12 +3702,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Directory.Relax.Discipline" xml:space="preserve">
     <value>discipline</value>
-  </data>
-  <data name="Directory.Row.Profile" xml:space="preserve">
-    <value>Profile</value>
-  </data>
-  <data name="Directory.Row.Studio" xml:space="preserve">
-    <value>Studio page</value>
   </data>
   <data name="Directory.EmptyFiltered.Relax" xml:space="preserve">
     <value>Try removing:</value>
@@ -3729,6 +3720,15 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Directory.Studios.Title" xml:space="preserve">
     <value>Studios</value>
+  </data>
+  <data name="Directory.Feed.Teachers" xml:space="preserve">
+    <value>Instructors</value>
+  </data>
+  <data name="Directory.Feed.AriaLabel" xml:space="preserve">
+    <value>Directory feeds</value>
+  </data>
+  <data name="Directory.Feed.Switch" xml:space="preserve">
+    <value>Switch feed</value>
   </data>
   <data name="Directory.Studios.Empty" xml:space="preserve">
     <value>No studios have opened to the public yet.</value>
