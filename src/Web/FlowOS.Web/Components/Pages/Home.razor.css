@@ -111,6 +111,20 @@ p { margin: 0; }
 /* #6688 — the entries are glass plates now, so the gap separates two plates rather than two words. */
 .lp-role-entries { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; margin-top: 16px; }
 .lp-final .lp-role-entries { margin-top: 12px; }
+/* #6718 — on a phone the two entries are ONE row: stacked they pushed the hero down and read as two separate
+   offers rather than a pair. Half the width each, label wraps to two lines; the 48px key height stays. */
+@media (max-width: 599px) {
+    .lp-role-entries { flex-wrap: nowrap; gap: 8px; }
+    .lp-role-entries .lp-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: center;
+        text-align: center;
+        padding: 10px 12px;
+        font-size: var(--text-md);
+        line-height: 1.25;
+    }
+}
 
 /* ── Barrier — manifesto section (#3976) ── */
 .lp-barrier { padding: 40px 0 48px; }

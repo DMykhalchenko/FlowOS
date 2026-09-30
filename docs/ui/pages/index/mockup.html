@@ -46,7 +46,7 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .lt .nav{display:flex;align-items:center;gap:20px}.lt .nav a{font-size:13px;color:var(--sumi-2);text-decoration:none}
 .lt .nav a{font-weight:500}.lt .teachers{color:var(--take-ink);background:var(--take-lo);padding:8px 14px;border-radius:8px}.lt .lsep{color:var(--sumi-3);margin:0 6px}
 .lt .lang{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--sumi-2);cursor:pointer}.lt .lang svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7}.lt .lang .cv{width:11px;height:11px}
-.mobv .lt{padding:13px 14px}.mobv .lt .nav{gap:14px}.mobv .lt .nav a.signin{display:none}
+.mobv .lt{padding:13px 8px}.mobv .lt .nav{gap:6px}.mobv .lt .teachers{padding:8px 8px}
 
 /* hero — static three-line H1, matching the shipped lp-hero (Home.razor). Eyebrow removed
    entirely (#4002, owner decision); H1 is now the curiosity/knowledge/space triptych. A 3D
@@ -77,6 +77,8 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .roles-entry .gk{min-height:48px;display:inline-flex;align-items:center;padding:12px 20px;border-radius:8px;font-weight:500;background:var(--key-glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 @media (hover:hover){.roles-entry .gk:hover{background:var(--key-glass-hover)}}
 .roles-entry .gk:active{background:var(--key-glass-hover);transform:translateY(1px)}
+/* #6718 — phone: the two role entries share ONE row, each half the width, label wraps to two lines. */
+.mobv .roles-entry{flex-wrap:nowrap;gap:8px}.mobv .roles-entry .gk{flex:1 1 0;min-width:0;justify-content:center;text-align:center;padding:10px 12px;line-height:1.25}
 
 /* barrier / manifesto (#3976) — replaces the old zoomed event wheel */
 .barrier{display:flex;gap:22px;align-items:flex-start;padding:22px 24px 26px;position:relative;flex-wrap:wrap}
