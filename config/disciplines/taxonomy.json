@@ -67,7 +67,6 @@
     { "name": "Gardening",           "element": "Wood",  "nameUk": "Садівництво" },
 
     { "name": "Krav Maga",           "element": "Fire",  "nameUk": "Крав-мага" },
-    { "name": "Karate",              "element": "Fire",  "nameUk": "Карате" },
     { "name": "Boxing",              "element": "Fire",  "nameUk": "Бокс" },
     { "name": "Aikido",              "element": "Water", "nameUk": "Айкідо" },
     { "name": "Archery",             "element": "Metal", "nameUk": "Стрільба з лука" },

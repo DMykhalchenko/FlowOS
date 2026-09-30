@@ -1218,7 +1218,7 @@ and in «Почати безкоштовно» in the final block. The space fre
 «FlowOS пропонує» closer: the hero's bottom padding and the `lp-b3` top padding are reduced (measured
 values in the PR).
 
-**Scope** — `Home.ScopeTitle`: «Крав-мага» → «Карате» (en: «Krav Maga» → «Karate»).
+**Scope** — the owner rewrote the section (see *Owner copy rewrite* below): «Крав-мага» and the earlier «Карате» are both out of `Home.ScopeTitle`, which is now «Йога. Скрипка. Мови. Гончарство. Усе, що передається особисто.». No discipline is added to the taxonomy.
 
 **Steps** — the body text sits to the RIGHT of the number, on the number's level, not under it: a
 two-column grid (`auto 1fr`) with the number spanning the title and the body. Same at 390px and 1440px;
@@ -1227,3 +1227,19 @@ at desktop the three steps stay three columns.
 **Instruments** — the three titles («Вас видно за справами», «Чесно, бо не напоказ», «Довіра йде за
 вами») are removed; label and body stay. `Home.BarrierInstrument{1,2,3}Title` are deleted with their
 `<h3>`.
+
+### Owner copy rewrite (#6704, 2026-09-30)
+
+The owner edited the landing's copy in the markdown export of `PublicResource.uk.resx` and asked for it to be applied. Applied to **uk only**; `PublicResource.resx` (en) keeps its previous wording and is now out of step with uk until it is translated (open item).
+
+**Removed from the page** (key, markup and dead CSS go together): `Home.HeroLede` (the paragraph under the H1; `.lp-lede`), `Home.HeroPromise` (`.lp-hero-promise`), `Home.BarrierEyebrow`, and two FAQ items: «Що станеться з моїми учнями, якщо я піду зі студії?» (`Home.FaqQ3/A3`) and «Чи можу я забрати свої дані?» (`Home.FaqQ7/A7`). The FAQ is five items; the data-export promise no longer appears on the landing (it lives in Settings → Приватність).
+
+**FAQ keys keep their meaning:** percent = `FaqQ4`, free = `FaqQ5` (the licence test reads `FaqA5`), «Яка роль Довіри в інструменті?» = `FaqQ6`.
+
+**Reworded:** page title and meta descriptions, copyright, the host entry («Маю простір для навчання»), steps 1–3, final sub-line, the barrier title, three paragraphs, six step labels/subs, three instrument bodies, FAQ 1/2/percent/trust, the B3 role lines (student points 2–4, teacher points 1–3, two leads), the scope eyebrow, title and body.
+
+**Instrument titles** — the owner's file carries reworded titles for the three instrument cards that #6704 had removed. Until the owner says otherwise they stay removed.
+
+**Claim to verify before production:** FAQ «Яка роль Довіри» says a trust record «неможливо видалити чи змінити». `docs/product/trust-mechanism-spec.md` describes the ledger as append-only, but the blueprint marks its go-live as gated. The owner kept the sentence as written.
+
+**Spelling/punctuation fixed on the way in** (15 edits: бачиті, начання, соціальніми, double spaces, «де би» → «де б», the commas around «та», «Чи потрібен свідоцтво/диплом/сертифікат?» → «Чи потрібні свідоцтво, диплом чи сертифікат?», the missing «?» and final full stops, and the sentence in `BarrierBody3` whose cases did not agree). Listed in the PR.
