@@ -1,0 +1,159 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* Дата · Початок | Тривалість — the timing block of the event form (component-canon §4a, #5844), lifted out
+   of CreateSlotPage so the venue-less create/edit forms carry the SAME block instead of a second shape
+   (#6650). Start/End stay the wall-clock strings the pages already hold («yyyy-MM-ddTHH:mm»); the
+   component derives End from Start + the chosen duration, and hands End back to the page. The raw
+   Кінець picker surfaces only behind «змінити вручну» — the one way to state an end that crosses midnight
+   or is not a standard duration. Docs: docs/ui/components/EventTimingFields/spec.md. *@
+<div class="etf">
+    <FlowDateTimeField Name="@($"{NamePrefix}-date")"
+                       Label="@Localizer["CreateSlot.Date"]"
+                       DateOnlyMode="true"
+                       Prefilled="Prefilled"
+                       Placeholder="@Localizer["CreateSlot.DatePlaceholder"]"
+                       Min="@Min"
+                       @bind-Value="Start"
+                       @bind-Value:after="OnStartChangedAsync" />
+
+    <FlowFieldRow>
+        <FlowDateTimeField Name="@($"{NamePrefix}-start")"
+                           Label="@Localizer["CreateSlot.Start"]"
+                           TimeOnlyMode="true"
+                           MinuteStep="5"
+                           @bind-Value="Start"
+                           @bind-Value:after="OnStartChangedAsync" />
+
+        <div class="etf-duration flow-field">
+            <span class="etf-duration-label">@Localizer["CreateSlot.Duration"]</span>
+            <div class="opt-inline" role="radiogroup" aria-label="@Localizer["CreateSlot.Duration"]">
+                @foreach (var minutes in DurationChoices)
+                {
+                    var value = minutes.ToString(CultureInfo.InvariantCulture);
+                    var isSel = _durationMinutes == value;
+                    <button type="button" class="opt-chip @(isSel ? "opt-chip--sel" : "")" role="radio"
+                            aria-checked="@(isSel ? "true" : "false")"
+                            @onclick="() => SetDurationAsync(minutes)">
+                        @Localizer["CreateSlot.DurationMinutes", minutes]
+                    </button>
+                }
+            </div>
+            @if (!_manualEnd)
+            {
+                <p class="etf-duration-hint">
+                    @Localizer["CreateSlot.EndsAt", EndHintTime]
+                    <button type="button" class="flow-btn-link" @onclick="() => _manualEnd = true">
+                        @Localizer["CreateSlot.ChangeEndManually"]
+                    </button>
+                </p>
+            }
+        </div>
+    </FlowFieldRow>
+
+    @if (_manualEnd)
+    {
+        <FlowFieldRow>
+            <FlowDateTimeField Name="@($"{NamePrefix}-end")"
+                               Label="@Localizer["CreateSlot.End"]"
+                               MinuteStep="5"
+                               Min="@Start"
+                               @bind-Value="End"
+                               @bind-Value:after="OnEndChangedAsync" />
+            <div class="etf-duration flow-field">
+                <button type="button" class="flow-btn-link" @onclick="DisableManualEndAsync">
+                    @Localizer["CreateSlot.Duration"]
+                </button>
+            </div>
+        </FlowFieldRow>
+    }
+</div>
+
+@code {
+    private static readonly int[] StandardDurations = [30, 45, 60, 75, 90, 120];
+    private const string WallClockFormat = "yyyy-MM-ddTHH:mm";
+
+    [Parameter] public string? Start { get; set; }
+    [Parameter] public EventCallback<string?> StartChanged { get; set; }
+    [Parameter] public string? End { get; set; }
+    [Parameter] public EventCallback<string?> EndChanged { get; set; }
+
+    /// <summary>Day-granularity lower bound of Дата (the domain refuses a past start; this is the picker's courtesy).</summary>
+    [Parameter] public string? Min { get; set; }
+
+    /// <summary>§4a context-prefill highlight on Дата (calendar entry).</summary>
+    [Parameter] public bool Prefilled { get; set; }
+
+    /// <summary>Prefix of the three input names — «event» gives event-date / event-start / event-end.</summary>
+    [Parameter] public string NamePrefix { get; set; } = "event";
+
+    /// <summary>The length to use while Start is still blank (a clone keeps the source's length, #6608).</summary>
+    [Parameter] public TimeSpan? DefaultDuration { get; set; }
+
+    private string _durationMinutes = "60";
+    private bool _manualEnd;
+
+    // A stored length that is not one of the standard chips is shown as an extra chip rather than
+    // silently rounded to the nearest standard one — the same "never rewrite a value someone chose" rule
+    // the studio form applies by opening its manual override.
+    private IReadOnlyList<int> DurationChoices =>
+        int.TryParse(_durationMinutes, NumberStyles.Integer, CultureInfo.InvariantCulture, out var current)
+        && !StandardDurations.Contains(current)
+            ? [.. StandardDurations.Append(current).Order()]
+            : StandardDurations;
+
+    private int ParsedDuration =>
+        int.TryParse(_durationMinutes, NumberStyles.Integer, CultureInfo.InvariantCulture, out var m) ? m : 60;
+
+    // Both strings are wall-clock, so adding minutes to one yields another — no timezone conversion.
+    private string EndHintTime =>
+        TryParse(Start, out var start) ? start.AddMinutes(ParsedDuration).ToString("HH:mm", CultureInfo.InvariantCulture) : "—";
+
+    // The chip follows the values the page holds, so a late-loaded edit/clone lands on the right one. While
+    // the manual Кінець owns End, no chip is shown and there is nothing to follow.
+    protected override void OnParametersSet()
+    {
+        if (_manualEnd)
+            return;
+
+        if (TryParse(Start, out var start) && TryParse(End, out var end) && end > start)
+            _durationMinutes = ((int)Math.Round((end - start).TotalMinutes)).ToString(CultureInfo.InvariantCulture);
+        else if (!TryParse(Start, out _) && DefaultDuration is { } fallback && fallback > TimeSpan.Zero)
+            _durationMinutes = ((int)Math.Round(fallback.TotalMinutes)).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private async Task OnStartChangedAsync()
+    {
+        await StartChanged.InvokeAsync(Start);
+        await RecomputeEndAsync();
+    }
+
+    private async Task OnEndChangedAsync() => await EndChanged.InvokeAsync(End);
+
+    private async Task SetDurationAsync(int minutes)
+    {
+        _durationMinutes = minutes.ToString(CultureInfo.InvariantCulture);
+        await RecomputeEndAsync();
+    }
+
+    private async Task DisableManualEndAsync()
+    {
+        _manualEnd = false;
+        await RecomputeEndAsync();
+    }
+
+    // Fires on every Дата/Початок/Тривалість change; a no-op while the manual Кінець field owns End.
+    private async Task RecomputeEndAsync()
+    {
+        if (_manualEnd || !TryParse(Start, out var start))
+            return;
+
+        End = start.AddMinutes(ParsedDuration).ToString(WallClockFormat, CultureInfo.InvariantCulture);
+        await EndChanged.InvokeAsync(End);
+    }
+
+    private static bool TryParse(string? text, out DateTime value) =>
+        DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
+}

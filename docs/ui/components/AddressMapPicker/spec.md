@@ -47,6 +47,7 @@ Two decisions were made explicit before writing code, because both diverge from 
 | parameter | type | notes |
 |---|---|---|
 | `Value` | `GeoCoordinates?` | The coordinate the sheet opens centred on (zoomed in on that point) when present; `null` centres on a Ukraine-wide default (Kyiv) rather than geocoding the caller's address text — that would be a second network round trip for a component whose only job is a pin drag. |
+| `IconOnly` | `bool` | Render the trigger as a bare icon for a caller that seats it on the address line (#6650). Default `false` keeps the text trigger. |
 | `ValueChanged` | `EventCallback<GeoCoordinates>` | Fires once, on confirm only. Cancel/close fires nothing — the caller's own `Value` is left exactly as it was. |
 
 No `OnCancel` — a caller that needs to know the sheet closed without a pick has nothing to react to;
@@ -54,8 +55,11 @@ its own state is simply unchanged.
 
 ## Behaviour
 
-- **Trigger**: a plain take-coloured text trigger (`location-pin` icon + label), placed beside the address
-  field it refines — proximity, same placement rule §4c already states for a viewer trigger.
+- **Trigger**: a take-coloured `location-pin` trigger acting on the address field it refines — proximity, the same placement rule §4c
+  states for a viewer trigger. Two forms: the default text trigger (icon + label) as its own row, and, since #6650, **`IconOnly`** — a
+  bare 44px icon button seated at the trailing edge of the address line itself through `FlowLineField`'s `Trailing` slot (the input reserves
+  the room, so typed text never runs under it). `CreateVenuelessEventPage` uses the latter; the label survives as the button's
+  `title`/`aria-label`.
 - **Opening**: promotes a native `<dialog>` via `window.flowosDialog.show` (same mechanism as every other
   FlowOS dialog, #4529) after first paint (`await Task.Yield()`) so the map container has a real box to
   measure — Leaflet reads the container's size on init and renders a blank grey plate against one that
@@ -74,5 +78,5 @@ its own state is simply unchanged.
 
 ## Placement
 
-Reached from a text trigger immediately after the address field it refines (`CreateVenuelessEventPage`
+Reached from a trigger on the address field it refines — the line's trailing icon since #6650, a text row directly after the field before it (`CreateVenuelessEventPage`
 today — see `docs/ui/pages/practitioner/events/spec.md`). No independent page placement of its own.

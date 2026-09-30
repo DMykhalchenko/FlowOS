@@ -16,7 +16,8 @@
 // row on the way. `prefers-reduced-motion` is therefore satisfied unconditionally.
 
 export function centreNow(drum) {
-    if (!drum) return;
+    // An unrendered @ref reaches here as a plain object, not an element — some feed views have no drum.
+    if (!(drum instanceof Element)) return;
 
     const target = drum.querySelector('[data-fd-now]');
     if (!target) return;

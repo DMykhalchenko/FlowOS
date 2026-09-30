@@ -147,6 +147,7 @@ public abstract class FlowOSTestContext : BunitContext
         // most of the booking-flow suite, same reasoning as flow-ring/opt-overflow above.
         var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
         stepScroll.SetupVoid("bringIntoView", _ => true);
+        stepScroll.SetupVoid("activate", _ => true);
 
         // #6140/#6172 — FeedPage imports js/feed-prefs.js on every first render to read the persisted
         // period scope, so every one of the ~10 FeedPage* test classes would fail on the import under
@@ -267,6 +268,11 @@ public abstract class FlowOSTestContext : BunitContext
         // only calls them once opened, and a test about the step registers its own (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.ILearningPathClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.IEnrollmentClient>());
+
+        // FeedPage injects IPractitionerClient (#6645: the empty «Учні» offers the teacher's own /p/{slug});
+        // an unconfigured substitute returns a null profile, i.e. "no profile → plain empty message". A test
+        // needing a real profile registers its own after base setup (last registration wins).
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>());
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.
@@ -646,6 +652,8 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException();

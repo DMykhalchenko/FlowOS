@@ -6119,6 +6119,14 @@ broken one (#4788).
   separate follow-up issue for "teacher↔student channel-right delivery" (persisted revoked flag + a
   real consumer + whatever notification pipeline it needs), referencing this entry, before the guardrail
   test's exception is ever touched.
+- Addendum (#6652, no owner ruling — a record of the named exception's second door): a teacher's personal
+  invitation (`TeacherStudentInvitation`, `Relationships`, `IPlatformOwned`) is a further path to point 2's
+  named exception. `AcceptTeacherStudentInvitationHandler` calls `TeacherStudentEdge.Open` directly — a
+  third caller beside `EstablishTeacherEdgeHandler` and `AddEventParticipantToClientBaseHandler` — so that
+  spending the token and opening the edge share ONE `SaveChanges`. Same factory, same EDGE-001 guard, same
+  `TeacherEdgeEstablished`; the invitee's acceptance is the consent, and an existing edge (including one
+  whose channel the student revoked) is left as it is. It creates no CRM `Client` (DEC-097). Nothing is
+  delivered (point 5 stands); point 6's guardrail is unaffected because the flow only WRITES an edge.
 
 ## DEC-124
 - Title: #5329 ships the persisted channel-right state DEC-123 point 3 named, and takes that same

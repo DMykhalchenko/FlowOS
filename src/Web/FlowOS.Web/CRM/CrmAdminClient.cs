@@ -37,6 +37,7 @@ public interface ICrmAdminClient
     Task<ClientDto> CreateAnonymousVisitorAsync(TenantId tenantId, string? displayLabel, CancellationToken cancellationToken);
     Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken);
     Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
+    Task<ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
     Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken);
 
     // #2168 — issues (or re-returns) the invitation token for a client with no account. The Web layer turns
@@ -281,6 +282,16 @@ public sealed class CrmAdminClient : ICrmAdminClient
 
         return await inactivate
             .HandleAsync(new InactivateClientCommand(tenantId, new ClientId(clientId)), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var reactivate = scope.ServiceProvider.GetRequiredService<ReactivateClientHandler>();
+
+        return await reactivate
+            .HandleAsync(new ReactivateClientCommand(tenantId, new ClientId(clientId)), cancellationToken)
             .ConfigureAwait(false);
     }
 

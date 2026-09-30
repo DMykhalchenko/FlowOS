@@ -48,6 +48,7 @@
 @inject ActiveFacetState Facets
 @inject ShellDockState Dock
 @inject IJSRuntime JS
+@inject IPractitionerClient PractitionerClient
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Student.IFollowClient FollowClient
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -165,6 +166,21 @@
                                 InlineLinkHref="@assist.LinkHref"
                                 Cards="@assist.Cards"
                                 IsEndOfFeed="false" />
+            }
+            else if (_active?.Role == FeedRole.NewStudents && _ownProfileSlug is not null)
+            {
+                @* #6645 — an empty «Учні» offers the one thing a teacher can hand a prospective student today:
+                   their public profile. A personal per-student invitation has no teacher-side backend yet, and
+                   the CRM «Запросити як учня» flow is Host-only (#6502). Rows sit on the assist-row law, no bare
+                   message (component-canon §6a). *@
+                <AssistRow Icon="@(_inviteLinkCopied ? "check" : "share")"
+                           Title="@Localizer[_inviteLinkCopied ? "Feed.InviteStudents.Copied" : "Feed.InviteStudents.Title"]"
+                           Detail="@Localizer["Feed.InviteStudents.Detail"]"
+                           OnClick="ShareOwnProfileAsync" />
+                <AssistRow Icon="profile"
+                           Title="@Localizer["Feed.OwnProfile.Title"]"
+                           Detail="@Localizer["Feed.OwnProfile.Detail"]"
+                           Href="@OwnProfilePath" />
             }
             else
             {
@@ -1715,11 +1731,40 @@
     // must route by THIS instead, or a creator with no upcoming classes gets the student «find practitioners».
     private FeedRole _actualFacet = FeedRole.Student;
 
+    // #6645 — the teacher's own /p/{slug}, read only for an empty «Учні» (the one cell that offers it).
+    // Null when the actor has no profile: the cell then falls back to the plain empty message.
+    private string? _ownProfileSlug;
+    private string? _ownProfileName;
+    private bool _inviteLinkCopied;
+    private IJSObjectReference? _shareModule;
+
+    private string OwnProfilePath => $"/p/{_ownProfileSlug}";
+
+    private async Task ShareOwnProfileAsync()
+    {
+        if (_ownProfileSlug is null)
+            return;
+
+        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", Nav.ToAbsoluteUri(OwnProfilePath).ToString(), _ownProfileName);
+        _inviteLinkCopied = result == "copied";
+    }
+
     private async Task ResolveEmptyReasonAsync()
     {
         _emptyReason = FeedEmptyReason.Unknown;
+        _ownProfileSlug = null;
+        _ownProfileName = null;
+        _inviteLinkCopied = false;
         if (_actorId is null || _active is null || _items.Count > 0)
             return;
+
+        if (_active.Role == FeedRole.NewStudents)
+        {
+            var profile = await PractitionerClient.GetOwnProfileAsync(_actorId.Value, CancellationToken.None);
+            _ownProfileSlug = profile?.Slug;
+            _ownProfileName = profile?.DisplayName;
+        }
 
         // «Обране» is the one cell today with two empty causes: follows nobody vs follows people who are
         // simply quiet. Everything else stays Unknown → its single default card.
@@ -2172,6 +2217,8 @@
             await JsInteropTeardown.DisposeQuietlyAsync(() => _module.DisposeAsync());
         if (_feedPrefsModule is not null)
             await JsInteropTeardown.DisposeQuietlyAsync(() => _feedPrefsModule.DisposeAsync());
+        if (_shareModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
     }
 
     private async Task ActivateAsync(string id)

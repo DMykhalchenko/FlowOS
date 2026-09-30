@@ -85,19 +85,29 @@
                         @ProfileMetaFormatter.ClassCount(Localizer, conducted)
                     </span>
                 }
+
+                @* #6659 — a small text link on the identity's own meta line, never a row of its own and
+                   never a sibling of the avatar that could wrap under it. #6420 REVERSES #6337's
+                   icon-only ruling: visible words, because the glyph went undiscovered. Canon: spec.md →
+                   "Link to full profile". *@
+                @if (!string.IsNullOrEmpty(Practitioner.Slug))
+                {
+                    <a class="prd-profile-link" href="@($"/p/{Practitioner.Slug}")">
+                        @Localizer["Feed.Practitioner.ViewProfile"]
+                    </a>
+                }
+
+                @* #6659 — «Стежити» as a small inline toggle beside the profile link, moved off the dock. *@
+                @if (!IsStudio && _actor is not null)
+                {
+                    <button type="button" class="prd-follow" aria-pressed="@(_isFollowing ? "true" : "false")"
+                            disabled="@_busy" @onclick="ToggleFollowAsync">
+                        <FlowIcon Name="@(_isFollowing ? "check" : "add")" Size="12" />
+                        @(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])
+                    </button>
+                }
             </div>
         </div>
-
-        @* #6420 REVERSES #6337's icon-only ruling — a green text link, beside the identity it expands,
-           carries the same «there is more about this person» fact but as visible words rather than a
-           glyph alone (owner finding, 2026-09-27: the icon-only affordance went undiscovered). Canon:
-           spec.md → "Link to full profile". *@
-        @if (!string.IsNullOrEmpty(Practitioner.Slug))
-        {
-            <a class="prd-profile-link" href="@($"/p/{Practitioner.Slug}")">
-                @Localizer["Feed.Practitioner.ViewProfile"]
-            </a>
-        }
     </header>
 
     @* #6292 — the entry point to RequestSessionInterestCommand: pressing «Запросити на заняття» on the
@@ -583,9 +593,8 @@
         }
         else if (_actor is not null)
         {
-            var label = _isFollowing ? Localizer["Feed.Practitioner.Unfollow"].Value : Localizer["Feed.Practitioner.Follow"].Value;
-            keys.Add(new DockKey(label, _isFollowing ? "check" : "add", EventCallback.Factory.Create(this, ToggleFollowAsync), DockKeyKind.Primary, Enabled: !_busy));
-
+            // #6659 — «Стежити» left the dock for a small inline button on the hero (see the meta line
+            // above): following is a light, reversible toggle on the person, not a next move worth a dock slot.
             // #4953 — DEC-123 point 2's named exception. A SECONDARY key beside Follow, not a
             // replacement: following and the teacher-space edge are independent levers (DEC-032 does
             // not reach this edge at all — see DEC-123), so a teacher may want either, both, or

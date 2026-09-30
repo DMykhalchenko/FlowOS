@@ -280,6 +280,9 @@
   <data name="Error.BoundaryBody" xml:space="preserve">
     <value>Refresh the page or return to the workspace.</value>
   </data>
+  <data name="Error.BoundaryReload" xml:space="preserve">
+    <value>Reload page</value>
+  </data>
   <data name="Table.Name" xml:space="preserve">
     <value>Name</value>
   </data>

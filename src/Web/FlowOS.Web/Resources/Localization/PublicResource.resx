@@ -1992,6 +1992,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Create" xml:space="preserve">
     <value>Create</value>
   </data>
+  <data name="Feed.InviteStudents.Title" xml:space="preserve">
+    <value>Invite students</value>
+  </data>
+  <data name="Feed.InviteStudents.Detail" xml:space="preserve">
+    <value>Share a link to your profile</value>
+  </data>
+  <data name="Feed.InviteStudents.Copied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="Feed.OwnProfile.Title" xml:space="preserve">
+    <value>My public profile</value>
+  </data>
+  <data name="Feed.OwnProfile.Detail" xml:space="preserve">
+    <value>How students will see you</value>
+  </data>
   <data name="Feed.AddEvent" xml:space="preserve">
     <value>Add event</value>
   </data>
@@ -2218,7 +2233,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Invite again</value>
   </data>
   <data name="Feed.Practitioner.RequestSession" xml:space="preserve">
-    <value>Request a session</value>
+    <value>Invite</value>
   </data>
   <data name="Feed.Practitioner.RequestSent" xml:space="preserve">
     <value>Request sent.</value>
@@ -2254,7 +2269,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Now teaches at {0}</value>
   </data>
   <data name="Feed.Practitioner.ViewProfile" xml:space="preserve">
-    <value>View full profile</value>
+    <value>View</value>
   </data>
   <data name="Feed.Practitioner.ShowMoreClasses" xml:space="preserve">
     <value>{0} more</value>
@@ -2687,7 +2702,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Preparing checkout…</value>
   </data>
   <data name="Detail.PayPrompt" xml:space="preserve">
-    <value>Pay {0} to complete this booking.</value>
+    <value>Spot reserved. Pay {0}</value>
   </data>
   <data name="Detail.PayNowButton" xml:space="preserve">
     <value>Pay {0}</value>
@@ -3159,6 +3174,15 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Auth.Invite.Revoked" xml:space="preserve">
     <value>This invitation was withdrawn by the studio.</value>
+  </data>
+  <data name="Auth.Invite.TeacherExpired" xml:space="preserve">
+    <value>This invitation has expired. Ask your teacher for a new link.</value>
+  </data>
+  <data name="Auth.Invite.TeacherRevoked" xml:space="preserve">
+    <value>The teacher withdrew this invitation.</value>
+  </data>
+  <data name="Auth.Invite.OwnLink" xml:space="preserve">
+    <value>This is your own invitation — send it to your student.</value>
   </data>
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>This studio's record is already linked to another account.</value>

@@ -28,8 +28,10 @@
    same §4a shell (FlowCreatePanel, flat line-fields, bottom action dock), a deliberately smaller field
    set — no Зал/Викладач (both tenant-roster concepts a venue-less slot has none of), no series, no
    Учасники/Оформлення. Full rationale + field-default table: docs/ui/pages/practitioner/events/spec.md. *@
-<FlowCreatePanel Title="@Localizer["CreateVenuelessEvent.PageTitle"]"
-                 Subtitle="@Localizer["CreateVenuelessEvent.Subtitle"]"
+<FlowCreatePanel Title="@_model.Title"
+                 Subtitle="@Localizer["CreateVenuelessEvent.PageTitle"]"
+                 TitleEditable="true"
+                 OnTitleChanged="OnPanelTitleChanged"
                  ParentLabel="@Shared["Nav.Schedule"]"
                  ParentHref="/calendar"
                  ContextBadge="@_cloneBadge"
@@ -56,32 +58,21 @@
                       Options="_disciplineOptions"
                       Placeholder="@Localizer["CreateVenuelessEvent.DisciplinePlaceholder"]"
                       Required="true"
-                      @bind-Value="_selectedDiscipline" />
+                      @bind-Value="_selectedDiscipline"
+                      @bind-Value:after="ApplyDefaultTitle" />
 
-        <EditForm EditContext="_editContext" OnValidSubmit="CreateAsync">
+        <EditForm EditContext="_editContext" OnValidSubmit="CreateAsync" OnInvalidSubmit="CreateAsync">
             <DataAnnotationsValidator />
 
-            <FlowLineField Label="@Localizer["CreateVenuelessEvent.Title"]"
-                           Name="event-title"
-                           @bind-Value="_model.Title" />
-
-            @* component-canon §4a's own baseline two-up shape — "Paired numerics use a two-up row...
-               e.g. Початок/Кінець" — not #5844's later Дата+Тривалість split (see spec's Discrepancies
-               for why this page stays on the baseline rather than adopting an unpromoted page-local
-               refinement). *@
-            <FlowFieldRow>
-                <FlowDateTimeField Name="event-start"
-                                    Placeholder="@Localizer["CreateSlot.DatePlaceholder"]"
-                                    Label="@Localizer["CreateVenuelessEvent.Start"]"
-                                    Min="@MinStart"
-                                    @bind-Value="_model.Start"
-                                    @bind-Value:after="OnStartChanged" />
-                <FlowDateTimeField Name="event-end"
-                                    Placeholder="@Localizer["CreateSlot.DatePlaceholder"]"
-                                    Label="@Localizer["CreateVenuelessEvent.End"]"
-                                       Min="@_model.Start"
-                                    @bind-Value="_model.End" />
-            </FlowFieldRow>
+            @* #6650 — the «Назва» line-field is retired: the panel header is the name (TitleEditable), composed
+               from Дисципліна until the practitioner types their own — the studio form's rule (#5606). Дата ·
+               Початок | Тривалість is the studio form's block, shared as EventTimingFields. *@
+            <EventTimingFields NamePrefix="event"
+                               Min="@MinStart"
+                               Prefilled="_prefilled"
+                               DefaultDuration="_defaultDuration"
+                               @bind-Start="_model.Start"
+                               @bind-End="_model.End" />
 
             @* #6506 — same suggestion mechanism as StudioSettingsBody's street-address row
                (geo-suggest.js/places-autocomplete.js + Geo:SuggestionProvider, #3519/#3529/#3537), not
@@ -89,11 +80,16 @@
                field needs the full street + coordinate capture. See docs/ui/pages/practitioner/events/
                spec.md → "Address suggestions + map picker" for the full reasoning. *@
             <div class="cve-ac" @ref="_locationFieldRef">
+                @* #6650 — the map picker is a trailing action ON this line, not a row beneath it. *@
                 <FlowLineField Label="@Localizer["CreateVenuelessEvent.Location"]"
                                Name="event-location"
                                Value="@_model.Location"
                                OnValueChange="OnLocationField"
-                               Hint="@Localizer["CreateVenuelessEvent.LocationHint"].Value" />
+                               Hint="@Localizer["CreateVenuelessEvent.LocationHint"].Value">
+                    <Trailing>
+                        <AddressMapPicker IconOnly="true" Value="_geoLocation" ValueChanged="OnMapPicked" />
+                    </Trailing>
+                </FlowLineField>
                 @* Gated on the provider too, not only on having rows — same rule as StudioSettingsBody's
                    own menu: a disabled provider must be unable to render a menu at all. *@
                 @if (AutocompleteEnabled && _suggestions.Count > 0)
@@ -118,7 +114,6 @@
                     </div>
                 }
             </div>
-            <AddressMapPicker Value="_geoLocation" ValueChanged="OnMapPicked" />
 
             <FlowFieldRow>
                 <FlowLineField Label="@Localizer["CreateVenuelessEvent.Capacity"]"
@@ -163,6 +158,11 @@
 
     // #6608 — «копія · <назва>», shown while the form is filled from a class the practitioner is duplicating.
     private string? _cloneBadge;
+
+    // #6650 — the header name follows Дисципліна until the practitioner types their own (a non-empty edit is
+    // theirs; emptying it hands the suggestion back), and a clone's name is theirs from the start.
+    private bool _titleIsOwnedByUser;
+    private bool _prefilled;
 
     // #6566 — true while the address text came from a suggestion pick or a map pick rather than the
     // person's own typing, so a later map pick may replace it; typed text is never overwritten.
@@ -351,7 +351,10 @@
                 .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d.Name, taxonomy), d.Element))
                 .ToList();
             if (_disciplineOptions.Count == 1)
+            {
                 _selectedDiscipline = _disciplineOptions[0].Value;
+                ApplyDefaultTitle();
+            }
         }
         else
         {
@@ -386,8 +389,9 @@
             return;
 
         _model.Title = source.Title;
+        _titleIsOwnedByUser = true;
         // The date opens BLANK and required (owner ruling 2026-09-30) — the one thing a clone exists to change;
-        // the original's length is kept, and OnStartChanged derives End from it once a start is entered.
+        // the original's length is kept, and EventTimingFields derives End from it once a start is entered.
         _model.Start = string.Empty;
         _model.End = string.Empty;
         _defaultDuration = source.EndUtc - source.StartUtc;
@@ -401,6 +405,21 @@
         if (_disciplineOptions.Any(o => o.Value == source.Discipline))
             _selectedDiscipline = source.Discipline;
         _cloneBadge = Localizer["CreateVenuelessEvent.CloneBadge", source.Title];
+    }
+
+    private void OnPanelTitleChanged(string? value)
+    {
+        _model.Title = value;
+        _titleIsOwnedByUser = !string.IsNullOrWhiteSpace(value);
+        ApplyDefaultTitle();
+    }
+
+    private void ApplyDefaultTitle()
+    {
+        if (_titleIsOwnedByUser || string.IsNullOrWhiteSpace(_selectedDiscipline))
+            return;
+
+        _model.Title = _disciplineOptions.FirstOrDefault(o => o.Value == _selectedDiscipline)?.Label ?? _selectedDiscipline;
     }
 
     private void SetDefaultTimes()
@@ -425,21 +444,9 @@
             || !TryParseWallClock(_model.End, out var end))
             return;
 
+        _prefilled = true;
         _model.Start = date.ToDateTime(TimeOnly.FromDateTime(start.DateTime)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _model.End = date.ToDateTime(TimeOnly.FromDateTime(end.DateTime)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-    }
-
-    // Keeps End one hour ahead of Start until the person edits End themselves — same courtesy
-    // /admin/schedule/new's default gives, without that page's duration-select machinery.
-    // TryParseWallClock answers in UTC, and the field holds studio wall-clock — so the sum goes back through
-    // ToDisplay (#3750's rule: both ends of a datetime-local field or neither).
-    private void OnStartChanged()
-    {
-        if (!TryParseWallClock(_model.Start, out var start))
-            return;
-
-        if (!TryParseWallClock(_model.End, out var end) || end <= start)
-            _model.End = StudioTime.ToDisplay(start.Add(_defaultDuration)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
 
     // One hour, or the length of the class being duplicated (#6608).

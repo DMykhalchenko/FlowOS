@@ -20,6 +20,7 @@ using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Components;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Relationships;
 using FlowOS.Web.Studios;
 using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Authentication;
@@ -487,6 +488,7 @@ public static class AccountEndpoints
         SignInManager<FlowOSUser> signInManager,
         ActivateStudentFacetHandler activateStudent,
         AcceptClientInvitationHandler acceptInvitation,
+        ITeacherStudentInvitationClient teacherInvitations,
         VerifyPhoneVerificationCodeHandler verifyHandler,
         IDataProtectionProvider dataProtection,
         [Microsoft.AspNetCore.Mvc.FromForm] PhoneDoorConfirmRequest request,
@@ -635,8 +637,14 @@ public static class AccountEndpoints
         {
             try
             {
-                await acceptInvitation.HandleAsync(
-                    new AcceptClientInvitationCommand(pending.InviteToken!, actorId, phoneKey.Value), ct);
+                // #6652 — the token is a teacher's personal invitation or a studio's client invitation;
+                // the spaces are disjoint, so a miss on the first is the cue for the second.
+                var landing = await teacherInvitations.PreviewAsync(pending.InviteToken!, ct);
+                if (landing.State != TeacherInvitationPreviewState.NotFound)
+                    await teacherInvitations.AcceptAsync(pending.InviteToken!, actorId, ct);
+                else
+                    await acceptInvitation.HandleAsync(
+                        new AcceptClientInvitationCommand(pending.InviteToken!, actorId, phoneKey.Value), ct);
             }
             catch (InvalidOperationException)
             {

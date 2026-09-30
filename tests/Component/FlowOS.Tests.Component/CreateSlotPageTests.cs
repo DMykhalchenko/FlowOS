@@ -208,7 +208,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderEditPage(id);
 
         var titleMarkup = Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup;
-        Assert.DoesNotContain("New Slot", titleMarkup);
+        Assert.DoesNotContain("New event", titleMarkup);
         Assert.Contains("Edit Class", titleMarkup);
     }
 
@@ -276,7 +276,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         var titleMarkup = Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup;
-        Assert.Contains("New Slot", titleMarkup);
+        Assert.Contains("New event", titleMarkup);
     }
 
     [Fact]
@@ -2532,6 +2532,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException();

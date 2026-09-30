@@ -182,6 +182,8 @@ public sealed class CreateClientPageTests : FlowOSTestContext
 
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException("Inactivate mutation is not used by this test.");
+        public Task<ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Reactivate mutation is not used by this test.");
 
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException("Note mutation is not used by this test.");

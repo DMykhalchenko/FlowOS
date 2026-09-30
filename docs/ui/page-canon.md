@@ -228,6 +228,14 @@ canon §4 caps a state panel at one action, which it already spends on `/practit
 Full rationale: `pages/practitioner/events/spec.md`.
 **Since #6615 there is one «Додати подію» entry per person; a person with a studio tenant AND the Teacher role chooses «У студії / Без студії» inside the form** (a `FlowSegmented` at the top of both create pages), not through a second entry.
 
+#### A seventh practitioner route, new (#6652)
+
+`/practitioner/students/invite` is the teacher-side personal invitation — a §4a form (`FlowCreatePanel`,
+two flat line-fields, bottom action dock) plus a «Очікують відповіді» list with «Відкликати». It is the
+teacher's counterpart of the Host-only `/admin/crm/new` «Запросити як учня» and, unlike it, is actor-scoped
+(no tenant): a studio-less teacher is the reason it exists. Nothing is sent — the teacher passes the link on.
+Spec: `pages/practitioner/students/invite/spec.md`.
+
 ### Content Hub: hosted pages (teacher/studio)
 
 There is no separate "public profile" concept. The **Profile** (§5a) is a role-projection rendered by viewing angle. The anonymous public page — `/p/{slug}` for practitioners, `/s/{slug}` for studios — is the **Content Hub hosted page**: the rendered output of what the role owner published via their Content Hub. It follows the same profile-projection shape (nebula aura hero, FlowPlate actions, gallery) but is served on `LandingLayout`, anonymous, without the authenticated shell. Visual canon: `pages/p/[slug]/mockup.html` — the practitioner route, shipped as `PractitionerPublicProfilePage.razor`. The studio half **shipped in #3629** as `StudioPublicHomePage.razor` (`pages/s/[Slug]/spec.md` + `mockup.html`); the line that stood here until #3720 — *"no bare `/s/{slug}` studio route exists in code … the studio-hosted-page half of this design is unbuilt (#3604)"* — is retired.

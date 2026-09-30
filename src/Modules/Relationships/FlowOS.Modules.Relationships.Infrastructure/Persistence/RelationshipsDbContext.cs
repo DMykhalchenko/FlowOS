@@ -20,6 +20,7 @@ public sealed class RelationshipsDbContext : DbContext
     public DbSet<TeacherClientAct> TeacherClientActs => Set<TeacherClientAct>();
     public DbSet<TeacherClientProfile> TeacherClientProfiles => Set<TeacherClientProfile>();
     public DbSet<SessionInterestRequest> SessionInterestRequests => Set<SessionInterestRequest>();
+    public DbSet<TeacherStudentInvitation> TeacherStudentInvitations => Set<TeacherStudentInvitation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -33,5 +34,6 @@ public sealed class RelationshipsDbContext : DbContext
         builder.ApplyConfiguration(new TeacherClientActConfiguration());
         builder.ApplyConfiguration(new TeacherClientProfileConfiguration());
         builder.ApplyConfiguration(new SessionInterestRequestConfiguration());
+        builder.ApplyConfiguration(new TeacherStudentInvitationConfiguration());
     }
 }
