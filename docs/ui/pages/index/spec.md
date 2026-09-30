@@ -1205,7 +1205,7 @@ a second «Почати» beside «Увійти» pointed at the same sign-in sc
   filled primary stays the hero's.
 - **«Увійти» is never hidden** (#6704). It used to hide below 480px because «Почати» stayed and led to the same
   sign-in screen; with «Почати» gone, hiding it would leave a returning user on a phone with no sign-in in the
-  bar. Below 360px the row sheds padding and gaps instead, and below 340px the links drop to `--text-sm`;
+  bar. Below 375px (was 360px until #6718) the row sheds padding and gaps instead, and below 340px the links drop to `--text-sm`;
   measured at 390/360/340/339/320px: the key's right edge is inside the viewport at every width and there is
   no horizontal overflow. Signed in, the rightmost key is «У застосунок» (#6696) in the same place.
 - **Language divider**: `.flow-lang-sep` was `--sumi-4` at `opacity: .55`. `--sumi-4` is documented as
@@ -1243,3 +1243,22 @@ The owner edited the landing's copy in the markdown export of `PublicResource.uk
 **Claim to verify before production:** FAQ «Яка роль Довіри» says a trust record «неможливо видалити чи змінити». `docs/product/trust-mechanism-spec.md` describes the ledger as append-only, but the blueprint marks its go-live as gated. The owner kept the sentence as written.
 
 **Spelling/punctuation fixed on the way in** (15 edits: бачиті, начання, соціальніми, double spaces, «де би» → «де б», the commas around «та», «Чи потрібен свідоцтво/диплом/сертифікат?» → «Чи потрібні свідоцтво, диплом чи сертифікат?», the missing «?» and final full stops, and the sentence in `BarrierBody3` whose cases did not agree). Listed in the PR.
+
+## Landing mobile fixes (#6718) — the header fits at 360px, the two role entries share one row
+
+Owner review on a phone, 2026-09-30. Two defects, both measured at 390/375/360/340/320px before a line was written.
+
+**Header overflow.** At 360px (the commonest Android width) the bar's content ended at 368px — 8px outside the
+viewport. The document's own `scrollWidth` read 360 because the excess is clipped, not scrolled (#3589's lesson),
+which is why no overflow check on the page caught it; the measurement that does is the last child's `right` edge
+against `innerWidth`. The compact row (8px padding, 4–6px gaps, a slimmer «Викладачі» key) started at 359px and
+therefore skipped 360–374px. It now starts at **374px**: at 375px and wider the normal row already fits (368 ≤ 375).
+Nothing is hidden at any width — «Увійти» stays (#6704). 320px is the supported floor; below it the row is not
+guaranteed.
+
+**Role entries in one row.** The two glass keys («Шукаю, у кого вчитися» / «Маю простір для навчання») are
+230px + 261px wide on one line, so at phone width they stacked. Below **600px** they are one row:
+`flex: 1 1 0` each, `min-width: 0`, centred text that may wrap to two lines, `--text-md`, 10px × 12px padding,
+8px between them. The 48px key height (§3a) and therefore the 44px hit area are kept; a two-line label makes the key
+taller, never shorter. From 600px up they keep their natural width side by side as before. The same class is used in
+the final block, so both rows change together.

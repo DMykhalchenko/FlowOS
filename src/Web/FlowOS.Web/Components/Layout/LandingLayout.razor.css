@@ -79,8 +79,9 @@
 
 /* #6704 — «Увійти» used to drop below 480px because «Почати» landed on the same sign-in screen and stayed.
    «Почати» is gone, so dropping it too would leave a returning user on a phone with no sign-in in the
-   bar. It never drops now: below 360px the row sheds padding and gaps instead (measured at 320px). */
-@media (max-width: 359px) {
+   bar. It never drops now: below 375px the row sheds padding and gaps instead (measured at 320px). #6718 — the threshold was 359px, which left 360–374px on the normal row, whose last
+   key ended at 368px: 8px outside a 360px viewport, clipped rather than scrolled. */
+@media (max-width: 374px) {
     .lp-nav-inner { padding: 0 8px; gap: 6px; }
     .lp-nav-actions { gap: 4px; }
     .lp-nav-actions .lp-nav-browse { padding: 0 8px; }
