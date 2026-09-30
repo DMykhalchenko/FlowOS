@@ -162,10 +162,17 @@ visitor, and whose primary action is a single button-shaped key:
 | `/p/*`, `/s/*` and the booking/purchase/conversion forms | **not covered.** Their persistent action is §4a's standalone foot-action dock (#5452, #2635). Extending the fill there needs that page's spec to rule it, not this row |
 | header nav («Почати», «Увійти») | **not covered.** A nav row is siblings of equal rank, not a primary |
 
-**One filled key per surface.** Everything else on the surface keeps §3's secondary treatment: a
-ghost text key, `--sumi-2`, with a tone change on press only. A second audience's entry (learn,
-host — #6672) is a labelled secondary, never a second fill. §4's full-width ban still applies: the
-filled key sizes to its label and is never `display:block` or stretched to the column.
+**The material is glass (owner ruling 2026-09-30, #6688).** On staging after #6672, the hero showed three
+keys and only one had a plate, so the two role entries did not read as keys. The keys on a §3a surface are
+therefore frosted glass: a translucent plane with a `blur(10px)` backdrop, the nav dock's own treatment.
+The primary is the same glass tinted green. The two differ in colour only, not in shape or size. The
+glass is lighter than the nav dock's `--dock`: measured on the flat hero, `--dock` separates from `--paper`
+by 1.09:1 in light and 1.11:1 in dark, and the owner chose the lighter frost from a three-way mock.
+
+**One lit key per surface.** Every other key on the surface is a glass key (`--key-glass`), with its
+label in `--sumi-2`. A second audience's entry (learn, host — #6672) is a labelled secondary, never a
+second green key. §4's full-width ban still applies: every key sizes to its label and is never
+`display:block` or stretched to the column.
 
 **One token set, shared with the consent notice.** The consent notice's «Прийняти всі» (§12) was
 the only filled key on these pages before this ruling. The landing primary and the notice primary
@@ -173,40 +180,50 @@ read the same tokens. The exception defines one set rather than adding a second 
 
 | Token | Value | Measured contrast |
 |---|---|---|
-| `--key-fill` | `var(--take-hi)` (the value `.cc-key-primary` already uses through its `--take-dark` alias) | label: light 4.71:1, dark 8.11:1 |
+| `--key-fill` | `color-mix(in srgb, var(--take-hi) 78%, transparent)`, tinted glass (#6688) | label over `--paper`: light 6.09:1, dark 5.40:1 |
 | `--key-fill-ink` | `var(--ink-on-take)` | — |
-| `--key-fill-hover` | `color-mix(in srgb, var(--take-hi) 85%, var(--paper-1))` | label: light 5.69:1, dark 6.28:1 |
+| `--key-fill-hover` | `color-mix(in srgb, var(--take-hi) 88%, transparent)`, denser glass | label: light 5.43:1, dark 6.54:1 |
+| `--key-glass` | light `rgba(255,255,255,.25)` · dark `rgba(238,229,211,.065)` (#6688) | `--sumi-2` label: light 6.47:1, dark 6.25:1 |
+| `--key-glass-hover` | light `rgba(255,255,255,.40)` · dark `rgba(238,229,211,.10)` | `--sumi-2` label: light 6.77:1, dark 5.68:1 |
 
-**The fill is `--take-hi`, not `--take`, because `--take` fails AA.** The label sits on the fill, and
+Contrast is measured with the glass composited over `--paper`, the surface these keys sit on. A glass
+key placed over anything darker (light theme) or lighter (dark theme) than `--paper` must be measured
+again, because the plate takes its tone from what is behind it.
+
+**The tint is `--take-hi`, not `--take`, because `--take` fails AA.** The label sits on the fill, and
 `--ink-on-take` on `--take` is 3.70:1 in light, below the 4.5:1 text floor. On `--take-hi` it is
 4.71:1. The same reason rules out §1's `--key-press` darkening for hover and press, which would move
-the light-theme fill towards `--take`. The hover lightens instead, towards `--paper-1`, and that
-raises contrast in both themes. The consent notice's own hover today resolves to `--take-hi`, its
-resting value, so it has no visible hover at all. It adopts `--key-fill-hover` in the same change
-that introduces the tokens.
+the light-theme fill towards `--take`. Since #6688 the hover makes the glass denser (78% → 88% tint)
+instead of darkening it. That moves the plate towards `--take-hi` itself, which is the 4.71:1 floor above,
+and at 88% it holds 5.43:1 (light) and 6.54:1 (dark).
 
 **States and geometry:**
 
-- **Rest:** `--key-fill` background, `--key-fill-ink` label, font weight **500**. Zen Kaku Gothic
+- **Rest:** `--key-fill` background with `backdrop-filter: blur(10px)` (plus the `-webkit-` prefix),
+  `--key-fill-ink` label, font weight **500**. Zen Kaku Gothic
   Antique has 400/500/700 only, so a declared 600 renders as 700 (measured in #5858). No
   `text-shadow`, no underline, no border.
 - **Hover** (inside `@media (hover: hover)`, §1a): `--key-fill-hover`.
 - **Press:** `--key-fill-hover` plus a 1px sink (`transform: translateY(1px)`). This is §1's sunken
-  key, expressed by the lighter tone rather than a darker overlay, for the contrast reason above.
+  key, expressed by the denser glass rather than a darker overlay, for the contrast reason above.
+- **Glass keys (the secondaries):** the same geometry, blur, weight, focus ring and sink. The plate is
+  `--key-glass` at rest and `--key-glass-hover` on hover and press, and the label is `--sumi-2`.
 - **Focus-visible:** `2px solid var(--take)` outline, 2px offset. That is 3.60:1 (light) and 6.49:1
   (dark) against `--paper`, above the 3:1 non-text floor.
 - **Disabled:** none. A public primary is a link, and a link has no disabled state. A surface that
   cannot offer the action does not render the key.
 - **Geometry:** `min-height: 48px` (§1's primary size), padding `12px 20px`, radius `var(--r-sm)`,
   width set by the label. A trailing glyph (the hero chevron, #4738) inherits `--key-fill-ink`.
-- **The plate edge is not a contrast claim.** In light theme the fill against `--paper` is 2.83:1.
-  The key is identified by its label, which holds 4.71:1, so the plate edge carries no information
-  a reader must find. Nobody should raise this to 3:1 by adding a border; §0.2 forbids the line.
+- **The plate edge is not a contrast claim.** Neither the green plate nor the glass plate reaches 3:1
+  against `--paper`. A key is identified by its label, which holds AA on every plate above, so the plate
+  edge carries no information a reader must find. Nobody should raise this to 3:1 by adding a border; §0.2 forbids the line.
 
 The CSS lives in the implementation task (#6672), which adds the tokens to `radzen-theme.css`, adds
 `.lp-btn-fill` (`app.css`) for the landing's filled key and moves `.cc-key-primary` onto them.
 `.lp-btn-primary` stays §3's take-ink text key: it is the header's «Почати», which this section does
-not cover. This section was written before that code, spec-first.
+not cover. This section was written before that code, spec-first. #6688 moves the tokens to glass,
+adds `--key-glass`/`--key-glass-hover`, and adds `.lp-btn-glass` for the role entries in place of
+`.lp-btn-ghost`.
 
 ## 4. Status, feedback, grouping
 
@@ -532,7 +549,7 @@ Rules that are machine-checked live in `tests/Architecture/FlowOS.Tests.Architec
 | Auth inputs ≥ 44px / ≥ 16px; OAuth brand colours; provider deferral | `AuthMethodChooserGuardTests` |
 | Every `:hover` rule sits inside `@media (hover: hover)` (§1a) | `HoverGuardTests` |
 
-To add when the canon stabilises (flag, don't silently skip): **no solid `--take` fill on buttons** (assert no `background:var(--take)` on `.key-*`/`.adk`; the only permitted fill is `--key-fill` on §3a's public primary), **status has no pill background**, **input font-size ≥ 16px on `.lf input` / `.lf-input`** (the #1533 follow-up). A rule without a guard is a convention; note it as such.
+To add when the canon stabilises (flag, don't silently skip): **no solid `--take` fill on buttons** (assert no `background:var(--take)` on `.key-*`/`.adk`; the only permitted plates are §3a's `--key-fill` and `--key-glass` on a public surface), **status has no pill background**, **input font-size ≥ 16px on `.lf input` / `.lf-input`** (the #1533 follow-up). A rule without a guard is a convention; note it as such.
 
 ## 12. Consent notice (system surface) — `CookieConsent`
 

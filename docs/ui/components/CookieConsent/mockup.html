@@ -47,8 +47,9 @@
   .cc-keys { display:flex; gap:10px; flex-wrap:wrap; }
   .cc-key { font:600 14px var(--sans); border-radius:var(--r-sm); padding:11px 16px; min-height:44px;
             border:1px solid var(--line-1); background:var(--paper-2); color:var(--sumi); cursor:pointer; }
-  .cc-key.primary { background:var(--take); color:var(--ink-on-take); border-color:transparent;
-                    min-height:48px; box-shadow:0 0 0 3px var(--take-glow); }
+  /* #6688 — component-canon §3a tinted glass: --take-hi at 78%, blurred backdrop. */
+  .cc-key.primary { background:color-mix(in srgb,var(--take-hi) 78%,transparent); color:var(--ink-on-take); border-color:transparent;
+                    min-height:48px; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
   .cc-key.ghost { background:transparent; border-color:transparent; color:var(--sumi-2);
                   text-decoration:underline; padding-left:6px; padding-right:6px; }
   .cc-key:focus-visible { outline:2px solid var(--take); outline-offset:2px; }

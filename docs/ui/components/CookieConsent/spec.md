@@ -182,3 +182,9 @@ rest (respects `prefers-reduced-motion`).
   primary. The resting colour is unchanged (`--key-fill` = `--take-hi`). The hover changes: it used
   to resolve to `--take-hi`, its own resting value, so the key had no visible hover. It now lightens
   toward `--paper-1` (label 5.69:1 light / 6.28:1 dark).
+- **Tinted glass (#6688, `component-canon.md` §3a)** — `.cc-key-primary` follows the landing primary onto
+  green-tinted glass: `--key-fill` is now `--take-hi` at 78% over a `blur(10px)` backdrop, hover 88%. It
+  sits on the notice's own `--paper-1` panel, and measured there the label holds 6.22:1 light / 5.50:1
+  dark at rest and 5.50:1 / 6.60:1 on hover. **«Відхилити необов'язкові» is unchanged** (`.cc-key`,
+  `--paper-2` with a line). Equal prominence is kept: both keys are the same size and both are plated,
+  and they differ in colour only, which is what separated them before this change as well.
