@@ -254,6 +254,26 @@ a.ev-hero-studio:focus-visible,
     text-decoration: underline;
 }
 
+/* #6696 — «Переглянути публічно»: a quiet body link, the studio-name tone; the 44px row is the hit area. */
+.ev-public-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font: 500 14px/1.3 var(--sans);
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .ev-public-link:hover {
+        text-decoration: underline;
+    }
+}
+
+.ev-public-link:focus-visible {
+    text-decoration: underline;
+}
+
 /* FOCUS = the person (#1987): the teacher's name is the hero, the class the sub-line. */
 .ev-hero-title {
     font-family: var(--serif);

@@ -4420,8 +4420,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
     <value>That Telegram account is not connected to a FlowOS account.</value>
   </data>
-  <data name="Workspace.ExtraDisciplines" xml:space="preserve">
-    <value>Disciplines</value>
+  <data name="Workspace.ExtraPractitioners" xml:space="preserve">
+    <value>Teachers</value>
   </data>
   <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
     <value>Sign in with a passkey</value>
@@ -4818,5 +4818,14 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.EnrolledOfCapacity" xml:space="preserve">
     <value>{0} of {1}</value>
+  </data>
+  <data name="PublicHeader.OpenApp" xml:space="preserve">
+    <value>Open the app</value>
+  </data>
+  <data name="Detail.ViewPublic" xml:space="preserve">
+    <value>View publicly</value>
+  </data>
+  <data name="ProfileSocial.ViewPublic" xml:space="preserve">
+    <value>View publicly</value>
   </data>
 </root>

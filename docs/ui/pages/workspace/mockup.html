@@ -221,12 +221,13 @@ const ICONS = {
 // #6296 — «Запити»/«Оренда залів» merge into one «Студії» tile; door-open (the leases glyph) wins
 // because the merged cell defaults to «Оренда залів».
 ICONS['studio-relations'] = ICONS.leases;
+ICONS['public-practitioners'] = ICONS.practitioners; // #6696 — the Student's tile to the public directory
 const LABEL = {
   actual:'Актуальне', favorites:'Обране', discover:'Досліджуй', schedule:'Розклад',
   studio:'Розклад', payments:'Оплати', clients:'Клієнти', 'new-students':'Учні', slots:'Записи', bookings:'Бронювання',
   waitlist:'Черга', orders:'Замовлення', products:'Товари', memberships:'Абонементи', plans:'Види абонементів',
   content:'Сторінки', notifications:'Повідомлення', achievements:'Досягнення', practitioners:'Викладачі', 'studio-relations':'Студії',
-  leases:'Оренда', disciplines:'Дисципліни', 'learning-paths':'Навч. плани', enrollments:'Навчання',
+  leases:'Оренда', disciplines:'Дисципліни', 'public-practitioners':'Викладачі', 'learning-paths':'Навч. плани', enrollments:'Навчання',
 };
 // #6264/#6490/#6518 — mirrors FeedGroupPolicy.GridRowsFor (src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs):
 // the owner's sketch clusters concatenate into ONE flat business row (grouping survives as an
@@ -240,7 +241,7 @@ const LABEL = {
 // (#6296) for the same reason. «Pro» (#3183) is gone entirely — moved to FlowAccountMenu, #6490 (kept
 // by #6518).
 const ROWS = {
-  student: [['actual','discover','disciplines','enrollments']], // #6368 — no «Обране» (a ring cell only); one line at every width
+  student: [['actual','discover','public-practitioners','enrollments']], // #6368 — no «Обране» (a ring cell only); #6696 — «Викладачі» (→ /practitioners) replaces «Дисципліни»; one line at every width
   teacher: [['schedule','bookings','learning-paths','new-students','studio-relations','payments'],
             ['actual','favorites','content']],
   host:    [['studio','practitioners','clients','bookings','payments','memberships','leases','products','orders','notifications'],

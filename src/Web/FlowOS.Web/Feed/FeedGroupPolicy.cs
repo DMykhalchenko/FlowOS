@@ -573,9 +573,11 @@ public static class FeedGroupPolicy
     // Досліджуй) that follow it.
     private static readonly string[] StudentRankOrder = [ActualId, EnrollmentsId, FavoritesId, DiscoverId];
 
-    // The workspace grid's own tile id for Student's one non-feed destination (DisciplinesSettingsPage).
-    // Named here only so GridRowsFor can place it; it is never a ring cell.
-    public const string DisciplinesTileId = "disciplines";
+    // The workspace grid's own tile id for Student's one non-feed destination: the public teachers'
+    // directory /practitioners (#6696; it replaced «Дисципліни», which is reachable in settings). Named here
+    // only so GridRowsFor can place it; it is never a ring cell. Deliberately NOT PractitionersId, the
+    // Host's «Викладачі» feed cell — a different destination, and a Student never holds that cell.
+    public const string PublicPractitionersTileId = "public-practitioners";
 
     // GridRowsFor(ids, roles) — the workspace grid's rows, top-down (#6264, owner sketch 2026-09-25:
     // «без груп и линий»). The grid is not the ring: it has no centre, no swipe and no sections, so it
@@ -658,7 +660,7 @@ public static class FeedGroupPolicy
     // already the one-flat-row shape #6490 generalises to Host/Teacher.
     private static readonly GridOrder StudentGridOrder = new(
         Business: [],
-        Last: [ActualId, DiscoverId, DisciplinesTileId, EnrollmentsId]);
+        Last: [ActualId, DiscoverId, PublicPractitionersTileId, EnrollmentsId]);
 
     // Cells a facet's launcher grid leaves out on purpose — they stay ring cells, one swipe from
     // «Актуальне», and GridRowsFor does not append them back as unnamed. #6368 (owner, 2026-09-27): a

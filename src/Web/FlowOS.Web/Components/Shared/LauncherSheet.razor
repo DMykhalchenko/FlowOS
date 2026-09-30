@@ -239,13 +239,11 @@
         if (isStudent)
         {
             tiles.Add(new Tile(
-                FeedGroupPolicy.DisciplinesTileId,
-                Localizer["Workspace.ExtraDisciplines"].Value,
-                // NOT /me/settings/disciplines — that route renders the onboarding DisciplineGate
-                // (full-screen chip picker + Close/Guide/Save dock), reserved for the first-run hard
-                // gate. An already-onboarded student belongs on the settings-ring Disciplines tab
-                // (RoleBasedFeedAssistProvider.Routes.StudentDisciplines uses the same route).
-                "/me/settings?active=disciplines"));
+                FeedGroupPolicy.PublicPractitionersTileId,
+                Localizer["Workspace.ExtraPractitioners"].Value,
+                // #6696 — the public directory, on LandingLayout. Disciplines used to be this tile; they are
+                // reachable in settings (Налаштування → Дисципліни).
+                "/practitioners"));
         }
 
         // §6a-group's own badge law — the same map the Стрічка ring reads (#6138): since #6257, per cell,

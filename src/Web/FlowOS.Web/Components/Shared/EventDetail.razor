@@ -238,6 +238,13 @@
             <p class="ev-desc">@_model.Description</p>
         }
 
+        @* #6696 — «Переглянути публічно»: the OWNER's way to the page a client sees. A body link, not a dock key —
+           navigation, not a step in the class's life. See PublicViewHref for who gets it and where it goes. *@
+        @if (PublicViewHref is { } publicViewHref && _step == Step.None)
+        {
+            <a class="ev-public-link" href="@publicViewHref">@Localizer["Detail.ViewPublic"]</a>
+        }
+
         @* The PRICE-AND-PAYMENT group (revision 4) — everything the viewer pays or acts on, in ONE block under the
            second hairline divider: the price with any discount badge, the status line, the pay choice (or its
            one-line fact) and the cancellation terms. The divider is drawn only when the group has something to
@@ -1100,6 +1107,28 @@
     // (no StudioInstructor row can exist with no tenant, #2719) — this reads EventDetailViewModel's
     // OwnerActorId instead (only ever set when TenantId is null).
     private bool _ownsVenuelessSlot;
+
+    // #6696 — the public page of THIS class, for the viewer who owns it (the same set that may not book it,
+    // #2523/#6523); null for everyone else, who is already looking at the public content. A tenant-scoped class
+    // is the studio's booking page; a venue-less one has no studio and so no slug, but has its own slug-less
+    // door (#6523 Part 3). Null too when the destination would only say why it cannot show the class: no usable
+    // StudioSlug (the #4801 gate), a cancelled class, or one that has already ended (both pages answer «вже
+    // почалася»). Read per render — the identity-derived flags are recomputed on a facet switch.
+    private string? PublicViewHref
+    {
+        get
+        {
+            if (_model is null
+                || !(_ownsThisClass || _ownsVenuelessSlot)
+                || _model.Status == "Cancelled"
+                || _model.EndUtc <= DateTimeOffset.UtcNow)
+                return null;
+
+            return _model.TenantId is null
+                ? $"/events/{_model.SlotId}/book"
+                : _model.StudioSlug is { } studioSlug ? $"/s/{studioSlug}/book/{_model.SlotId}" : null;
+        }
+    }
 
     // #4471 — does the VIEWING PRACTITIONER (the instructor teaching this class) have a personal-calendar
     // busy block overlapping it? Read only when the viewer IS that instructor (Feature #4401's DoD names

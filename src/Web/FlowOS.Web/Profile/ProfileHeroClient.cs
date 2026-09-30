@@ -6,6 +6,7 @@ using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Mastery;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -144,7 +145,8 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             TaughtEvents: taughtEvents,
             Halls: halls,
             DefaultGalleryRef: profile?.DefaultGalleryRef,
-            HasPractitionerProfile: profile is not null);
+            HasPractitionerProfile: profile is not null,
+            IsPublic: profile is not null && profile.Status == nameof(PractitionerStatus.Active));
     }
 
     public async Task<ProfileHeroDto?> GetStudentHeroAsync(PlatformActorId actorId, CancellationToken ct)

@@ -21,23 +21,24 @@ namespace FlowOS.Tests.Component;
 public sealed class LauncherSheetTests : FlowOSTestContext
 {
     [Fact]
-    public void Student_RendersFeedTiles_PlusDisciplinesExtra()
+    public void Student_RendersFeedTiles_PlusPublicPractitionersExtra()
     {
         var cut = Render(Student());
 
         // StudentRankOrder: Актуальне · Навчання · Обране · Досліджуйте (4, #5246 adds «Навчання») +
-        // Дисципліни (1), less «Обране», which #6368 keeps as a ring cell only = 4.
+        // «Викладачі» → /practitioners (1, #6696), less «Обране», which #6368 keeps as a ring cell only = 4.
         var hrefs = TileHrefs(cut);
         Assert.Equal(4, hrefs.Count);
         Assert.Contains("/me/feed", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
-        Assert.Contains("/me/settings?active=disciplines", hrefs);
+        Assert.Contains("/practitioners", hrefs);
+        Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
     }
 
     [Fact]
-    public void Teacher_RendersEveryTeacherRankOrderCell_AndNoDisciplinesExtra()
+    public void Teacher_RendersEveryTeacherRankOrderCell_AndNoPublicPractitionersExtra()
     {
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
@@ -70,11 +71,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.StudioRelationsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", hrefs);
-        Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
+        Assert.DoesNotContain("/practitioners", hrefs);
     }
 
     [Fact]
-    public void Host_RendersEveryHostRankOrderCell_AndNoDisciplinesExtra()
+    public void Host_RendersEveryHostRankOrderCell_AndNoPublicPractitionersExtra()
     {
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
@@ -95,7 +96,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
-        Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
+        Assert.DoesNotContain("/practitioners", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
     }
@@ -203,7 +204,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // phone's second line), so the four tiles are one line at every width.
         var row = Assert.Single(rows);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.DisciplinesTileId,
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.PublicPractitionersTileId,
              FeedGroupPolicy.EnrollmentsId],
             row);
     }
@@ -347,7 +348,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         await cut.InvokeAsync(gated.ReleaseFirst);
 
         Assert.Equal(9, TileHrefs(cut).Count);
-        Assert.DoesNotContain("/me/settings?active=disciplines", TileHrefs(cut));
+        Assert.DoesNotContain("/practitioners", TileHrefs(cut));
     }
 
     // #6368 / #6107 — reopening the sheet marks the tile of the page underneath as current (owner: «Да,
@@ -393,13 +394,13 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         => Assert.Equal(expected, LauncherSheet.IsCurrent(tileHref, page));
 
     // Each row's tile ids, read back from the rendered hrefs («Актуальне» links the bare feed route,
-    // Дисципліни its settings tab, every other cell `?group=<id>`).
+    // «Викладачі» the public directory, every other cell `?group=<id>`).
     private static List<string[]> RowIds(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         [.. cut.FindAll("div.ws-row").Select(row => row.QuerySelectorAll("a.ws-tile")
             .Select(a => a.GetAttribute("href") switch
             {
                 "/me/feed" => FeedGroupPolicy.ActualId,
-                "/me/settings?active=disciplines" => FeedGroupPolicy.DisciplinesTileId,
+                "/practitioners" => FeedGroupPolicy.PublicPractitionersTileId,
                 var href => href!["/me/feed?group=".Length..],
             })
             .ToArray())];
