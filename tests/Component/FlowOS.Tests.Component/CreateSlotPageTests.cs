@@ -212,6 +212,64 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("Edit Class", titleMarkup);
     }
 
+    // ── #6608 — «Дублювати»: /admin/schedule/new?from=<SlotId> opens the CREATE form filled from an existing
+    // class. It is a read only: nothing exists until Save, and the original's date is never reused.
+    [Fact]
+    public void CloneFrom_FillsTheForm_LeavesTheDateBlank_AndCreatesNothing()
+    {
+        var id = Guid.NewGuid();
+        // Monday 2020-01-06, 18:30 Kyiv — long past, so any reuse of its date is unmistakable.
+        var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Hatha", 25000,
+            "Draft", "Old description", "https://cdn.example/cover.jpg");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
+        Assert.Contains("copy · Morning Flow", cut.Find(".ctxbadge").TextContent);
+        // The date opens BLANK (owner ruling 2026-09-30): the original's is never carried, and saving without
+        // choosing one is refused by the field's own required-validation rather than creating anything.
+        Assert.DoesNotContain("2020-01-06", cut.Markup);
+        // …and the Дата control SAYS it is empty instead of drawing a date over the empty value.
+        Assert.Equal("Select a date", cut.Find(".dtf-value").TextContent.Trim());
+        cut.Find("form").Submit();
+        cut.WaitForAssertion(() => Assert.Contains("Start time is required", cut.Markup));
+        Assert.False(_scheduleClient.CreateCalled);
+        // The cover image is never carried, and opening the link created nothing.
+        Assert.DoesNotContain("cover.jpg", cut.Markup);
+        Assert.False(_scheduleClient.CreateCalled);
+    }
+
+    [Fact]
+    public void CloneFrom_AnUnknownOrForeignSlot_LeavesTheOrdinaryEmptyForm()
+    {
+        _scheduleClient.SlotForEdit = null;
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={Guid.NewGuid()}");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ctxbadge")));
+        Assert.DoesNotContain("Morning Flow", cut.Markup);
+        Assert.False(_scheduleClient.CreateCalled);
+    }
+
+    [Fact]
+    public void CloneFrom_ASeriesMember_IsOfferedAsASingleClass()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Hatha", null,
+            "Draft", EventType: "Series");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
+        // A series' recurrence belongs to the series, not to one occurrence: no recurrence block on the clone.
+        Assert.Empty(cut.FindAll("[name=series-count]"));
+    }
+
     [Fact]
     public void PageTitle_AnnouncesCreate_OnCreateRoute()
     {

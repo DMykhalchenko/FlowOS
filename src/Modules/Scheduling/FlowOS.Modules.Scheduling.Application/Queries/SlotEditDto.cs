@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
@@ -25,7 +26,9 @@ public sealed record SlotEditDto(
     // nothing a saved slot can read back (the #3304 create-only limitation this task removes).
     string EventType = "Class",
     // #6538 — the address a venue-less slot was created with, shown read-only on its edit page; null when none was stored.
-    string? Location = null)
+    string? Location = null,
+    // #6608 — the pin a venue-less slot was created with, so a clone can carry the address AND its coordinate.
+    GeoCoordinates? GeoLocation = null)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -41,5 +44,6 @@ public sealed record SlotEditDto(
         slot.CoverImageUrl,
         slot.InstructorId?.Value,
         slot.EventType.ToString(),
-        slot.Location);
+        slot.Location,
+        slot.GeoLocation);
 }

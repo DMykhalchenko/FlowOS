@@ -288,6 +288,13 @@
             _time = dt.ToString("HH:mm", CultureInfo.InvariantCulture);
             _view = _date.Value;
         }
+        else if (string.IsNullOrEmpty(CurrentValue))
+        {
+            // #6608 — a value cleared by the caller (a cloned class opens with no date) must clear what the
+            // control DISPLAYS too, or it keeps drawing the date it last held over a value that is empty. _time
+            // stays: it is only ever written back together with a date the person picks.
+            _date = null;
+        }
     }
 
     private void Toggle()

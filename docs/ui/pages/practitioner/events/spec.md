@@ -127,6 +127,21 @@ only reached the `ScheduleCreated` event's display string and was never stored).
 - On domain refusal (e.g. `schedule.slot_start_in_past`), the message renders inline via
   `DomainErrorLocalizer`, same pattern as every other create surface in this module.
 
+## Clone — `/practitioner/events/new?from=<SlotId>` (#6608)
+
+The venue-less counterpart of the studio page's clone (`../../admin/schedule/new/spec.md`, *Clone*): the entry point is «Дублювати»
+on `EventDetail`'s dock for the owning practitioner ([spec](../../../components/EventDetail/spec.md), *Clone*), and nothing is created
+until Save.
+
+- **Carries over:** Дисципліна, Назва, Опис, Місткість, Ціна, and the duration. **Адреса and its coordinates carry
+  over too, and stay editable on the clone until it is first saved** — #6538's lock applies to a *saved* event, and a clone is not one
+  yet. A one-off class is usually repeated at the same place, so the clone would be worse than useless without it.
+- **Never carries over:** participants and bookings, the cover image (out of scope for this page in any case).
+- **Page chrome:** the source is named in the panel's `ContextBadge` («копія · <назва>»), as on the studio page.
+- **Date: blank and required**, as on the studio page (owner ruling, 2026-09-30). The original's length is kept: once a start is entered, End is derived from it (the form's ordinary one-hour default applies only when there is no source).
+- **Ownership guard:** only a slot the signed-in practitioner owns (`SlotOwner.Practitioner`) can be the source. Any other id — another
+  practitioner's, or a tenant-scoped slot — opens the ordinary empty create form, never someone else's data.
+
 ## Studio / no-studio choice (#6615)
 
 **«У студії | Без студії» (#6615, owner ruling 2026-09-29):** a person who has BOTH a studio tenant and the Teacher role makes the choice **inside the form**, with one «Додати подію» entry everywhere. This page carries the mirror of the toggle on `/admin/schedule/new`: the first row of the form is the same two-segment `FlowSegmented`, «Без студії» selected, and choosing «У студії» navigates (`replace`) to `/admin/schedule/new`, carrying `?date=`. Visibility is the same rule — a person with a tenant claim and the Teacher role; a tenant-less teacher sees no toggle and lands here exactly as before, and a Host-only person cannot open this page at all (policy Practitioner). The choice is made in the form, so the feed no longer offers a second create card to a person who has a studio: one create entry per person — a tenant holder gets the studio card, a tenant-less teacher gets this page's card.

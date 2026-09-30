@@ -16,6 +16,33 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
 {
     private string? _value = "2026-07-10T14:30";
 
+    // #6608 — a caller that CLEARS the value (a cloned class opens with no date) must clear what the control
+    // shows too. Before this it kept drawing the date it had last held over a value that was empty — a form
+    // that looked filled in and refused to save. The positive half (the date is drawn while a value is set)
+    // is what makes the cleared state mean anything.
+    [Fact]
+    public void ClearingTheValue_ShowsThePlaceholder_NotTheLastDate()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, "2026-07-10T14:30")
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.DateOnlyMode, true)
+            .Add(c => c.Placeholder, "Pick a date"));
+
+        Assert.Contains("2026", cut.Find(".dtf-value").TextContent);
+
+        cut.Render(p => p
+            .Add(c => c.Value, string.Empty)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.DateOnlyMode, true)
+            .Add(c => c.Placeholder, "Pick a date"));
+
+        Assert.Equal("Pick a date", cut.Find(".dtf-value").TextContent.Trim());
+        Assert.Contains("dtf-value--empty", cut.Find(".dtf-value").ClassName);
+    }
+
     [Fact]
     public void Trigger_OpensPopup_AndPickingADay_ComposesValue_KeepingTheTime()
     {

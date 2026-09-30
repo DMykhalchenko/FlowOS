@@ -119,6 +119,30 @@ client to actually book a venue-less event is a separate, slug-less door
 component's own booking machinery (membership lookup, pay-timing, CRM) is entirely tenant-scoped and
 does not apply to a venue-less slot.
 
+## Clone «Дублювати» (#6608)
+
+Owner request (team chat, 2026-09-29): make a new class from an existing one, on a different date. Scope,
+entry point and carried-over fields were decided with the owner on 2026-09-30 (recommendations accepted as written).
+
+- **Entry point: a dock key, not a form control.** «Дублювати» sits on the contextual nav-dock beside «Назад»/«Редагувати»
+  (§6b's contextual-key pattern — the same shape as every other host key here). It navigates to the matching create
+  page with `?from=<SlotId>`: `/admin/schedule/new?from=…` for a tenant-scoped slot, `/practitioner/events/new?from=…`
+  for a venue-less one. **Nothing is copied server-side by the tap** — the create form opens prefilled and the copy exists
+  only when the person saves it (see the two create-page specs, *Clone*).
+- **Gate: ownership only — deliberately NOT time-gated.** The audience is exactly the one that may «Редагувати» (`_canEdit`
+  for a tenant-scoped slot; `_ownsVenuelessSlot` for a venue-less one), but where «Редагувати» is withheld once the class
+  has begun (the aggregate refuses editing a started slot), the main use of a clone is a class that **has already
+  happened**, so `StartUtc` does not gate it. A cancelled class may also be cloned. Keys = the guards: the key is offered
+  only to someone who can actually complete the create the link lands on.
+- **Hidden while a participant-transfer selection is in progress** (§ *Transferring participants*), so the dock then offers only that
+  selection's own keys.
+- **Glyph:** the existing `recurring` icon — no new icon is added to the set (§8).
+- **Dock load:** the host dock now carries up to «Назад» · «Редагувати» · «Додати учасника» · «Перенести учасників» ·
+  «Дублювати» · the conduct key. It is a dock key, not a body button, so the count is bounded by the dock's own overflow
+  rule rather than by this section.
+- **Not a step:** clone does not open a step or sheet inside this component — the create page is the surface, and the
+  detail stays an item view (§6b: no sheet inside a sheet).
+
 ## States
 
 `Loading` (people-pair + place-block + four-facts skeletons, `aria-busy`, each reserving its loaded height — the place block's is the fixed 88px thumbnail height (#6611; it was hero-photo + hero + 2 row + capacity skeletons); the capacity placeholder was added in #2477 — `.ev-cap` is the one content block that's unconditional in every loaded state, so its prior absence from the skeleton was the single guaranteed-present source of a height jump/jerk on resolve) · `Error` («Не вдалося завантажити подію» + «Спробувати знову» retry) · `NotFound` («Подію не знайдено») · `Loaded`. The dock always carries «Назад» (never a dead end); when `Loaded` it also carries **«Редагувати»** beside «Назад» for the host of this tenant, before the class begins (#3353 — moved off the hero, same `_canEdit` + not-yet-begun gates as before); the state action appears only when `Loaded` (Записатися / Долучитись when full — **both only on a class that has not begun** (#3067) / **Скасувати while the cancellation window is still open** (#4344) + **Перенести** on a future slot), disabled while a request is in flight.

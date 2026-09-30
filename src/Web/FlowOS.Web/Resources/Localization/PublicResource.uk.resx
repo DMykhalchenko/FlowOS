@@ -2755,6 +2755,9 @@
   <data name="Detail.Edit" xml:space="preserve">
     <value>Редагувати</value>
   </data>
+  <data name="Detail.Clone" xml:space="preserve">
+    <value>Дублювати</value>
+  </data>
   <data name="Detail.AddParticipant" xml:space="preserve">
     <value>Додати учасника</value>
   </data>

@@ -736,6 +736,12 @@
   <data name="CreateSlot.FromCalendar" xml:space="preserve">
     <value>з календаря</value>
   </data>
+  <data name="CreateSlot.CloneBadge" xml:space="preserve">
+    <value>копія · {0}</value>
+  </data>
+  <data name="CreateVenuelessEvent.CloneBadge" xml:space="preserve">
+    <value>копія · {0}</value>
+  </data>
   <data name="CreateSlot.Discipline" xml:space="preserve">
     <value>Дисципліна *</value>
   </data>
@@ -798,6 +804,9 @@
   </data>
   <data name="CreateSlot.Date" xml:space="preserve">
     <value>Дата *</value>
+  </data>
+  <data name="CreateSlot.DatePlaceholder" xml:space="preserve">
+    <value>Оберіть дату</value>
   </data>
   <data name="CreateSlot.Duration" xml:space="preserve">
     <value>Тривалість</value>
