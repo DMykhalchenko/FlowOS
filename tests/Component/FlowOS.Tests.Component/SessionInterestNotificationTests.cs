@@ -10,6 +10,7 @@ using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
@@ -57,6 +58,34 @@ public sealed class SessionInterestNotificationTests
         Assert.Equal("Anna", p["Name"]);
         Assert.Equal($"15.09.{starts.Year} 20:30", p["Window"]);
         Assert.Equal("Mornings suit me", p["Note"]);
+    }
+
+    // #6639 — opening the card lands on the list the request is answered in, not on the default destination.
+    [Fact]
+    public async Task Handler_LinksToTheInboxSubView()
+    {
+        var h = Build();
+
+        await h.Handler.HandleAsync(AMessage(AnOpenRequest()), CancellationToken.None);
+
+        var route = Assert.Single(h.Written).Parameters[NotificationParameterKeys.TargetRoute];
+        Assert.Equal($"/me/feed?group={FeedGroupPolicy.BookingsId}&view={FeedGroupPolicy.ViewInterest}", route);
+        // The stored route WINS over the template key (NotificationTarget.Resolve) — the resolved destination,
+        // not just the stored string, is what the card opens.
+        Assert.Equal(route, NotificationTarget.Resolve(SessionInterestRequestedNotificationHandler.TemplateKey, route));
+    }
+
+    // The Email fallback carries the SAME parameters, so the letter's link goes to the same place.
+    [Fact]
+    public async Task Fallback_Email_CarriesTheSameInboxRoute()
+    {
+        var h = Build();
+        var inApp = await h.InAppAsync(AnOpenRequest());
+
+        await h.Sweeper.SweepAsync(inApp.RequestedAtUtc + SessionInterestEmailFallbackSweeper.Delay, CancellationToken.None);
+
+        var email = Assert.Single(h.Written, r => r.Channel == NotificationChannel.Email);
+        Assert.Equal(inApp.Parameters[NotificationParameterKeys.TargetRoute], email.Parameters[NotificationParameterKeys.TargetRoute]);
     }
 
     [Fact]
