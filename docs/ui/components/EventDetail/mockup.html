@@ -37,43 +37,73 @@
   .cal-cell .ln{height:3px;width:70%;border-radius:2px;background:var(--take);margin-top:auto}
 
   /* EventDetail */
-  .ev{background:var(--paper-1);padding:20px 18px 16px}
+  /* revision 2: EventDetail adds NO side padding of its own — the container's 16px is the visible gutter */
+  .ev{background:var(--paper-1);padding:16px 16px 16px}
   /* #6611 — the old 16:9 hero band (#2095) is gone. The image is an 88px thumbnail INSIDE the «title + place»
      block, omitted when there is none; teacher and studio are two rows of one grammar; the info block is three
      facts (start · duration · fill, the fill figure being the enrolled count). Owner rulings 2026-09-29 (Danylo). */
-  .ppl{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-  .ppl-row{display:flex;align-items:center;gap:12px;min-height:44px}
+  /* EventDetail — revision 2 (owner review 2026-09-30, issue #6668). Replaces revision 1 outright:
+     · teacher primary, studio quieter; «+ Стежити» is a 12px TEXT link on the caption line (no border, no fill,
+       no absolute positioning), so the name column is as wide with it as without it;
+     · the follow link is a 24px inline target (trial rule, component-canon §1) — the 4px row gap keeps its
+       24px circle clear of the name link above it;
+     · the place block's text column starts at the thumbnail's top: meta line, then title — no hall line;
+     · fill and price share one line; the payment mark lives in the status line, not the price column;
+     · the pay choice is a labelled native radio group (or a one-line fact) — and the dock carries ONE Primary. */
+  .ev{container:evc/inline-size}
+  .ppl{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+  .ppl-row{display:flex;align-items:flex-start;gap:12px}
   .face{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--paper-2);border:1.5px solid var(--sumi-4);color:var(--sumi);font-size:16px}
   .face--sq{border-radius:12px}            /* squircle = a place, circle = a person (component-canon §6) */
   .face--host{color:var(--sumi-2)}
-  .ppl-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+  .ppl-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
   .ppl-name{font-family:var(--serif,inherit);font-size:19px;font-weight:600;color:var(--sumi);line-height:1.15;margin:0}
-  .ppl-cap{font-size:12px;color:var(--sumi-3)}
-  .where{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px}
+  .ppl-cap{font-size:12px;color:var(--sumi-3);display:flex;align-items:center;gap:6px;line-height:16px}
+  .ppl-row + .ppl-row{gap:8px}
+  .ppl-row + .ppl-row .face{width:28px;height:28px;font-size:12px;border-width:1px}
+  .ppl-row + .ppl-row .ppl-name{font-family:inherit;font-size:14px;font-weight:500;color:var(--sumi-2);line-height:1.3;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}   /* ≤2 lines, never cut to ~40 chars */
+  .ev-act{display:inline-flex;align-items:center;gap:3px;min-height:24px;min-width:24px;margin-block:-4px;padding:0 2px;
+    color:var(--sumi-2);text-decoration:none;font-size:12px;font-weight:600;background:none;border:0;cursor:pointer}
+  .ev-act .g{font-size:13px}
+  .where{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px}
   .where-img{width:88px;height:88px;flex:none;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,var(--take-lo),var(--paper-2))}
-  .where-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center;min-height:88px}
-  .where:not(:has(.where-img)) .where-tx{min-height:0}
+  .where-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;justify-content:flex-start}
+  .where-meta{font-size:13px;color:var(--sumi-2);font-variant-numeric:tabular-nums}
+  .where-meta b{font-size:16px;font-weight:600;color:var(--sumi)}
   .where-title{font-size:16px;font-weight:600}
-  .where-place{font-size:13px;color:var(--sumi-2)}
-  .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px;margin:0 0 14px}
-  .fact--fill{grid-column:1/-1}
-  /* container query on the sheet, not the window: the 1440px master-detail pane is ~300px wide and stays 2x2 */
-  .ev{container:evc/inline-size}
-  @container evc (min-width:520px){.facts{grid-template-columns:repeat(3,1fr)} .fact--fill{grid-column:auto}}
+  .state{align-self:flex-start;margin-top:2px;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--sumi-3);box-shadow:inset 0 0 0 1px var(--sumi-3)}
+  .facts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end;margin:0 0 8px}
   .fact{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .fact--price{align-items:flex-end;text-align:right}
   .fv{font-size:15px;font-weight:600;color:var(--sumi);font-variant-numeric:tabular-nums}
+  .fact--price .fv{font-size:16px;white-space:nowrap}
+  .fv .fc{margin-left:6px;font-weight:400}
+  .fv.free{color:var(--take)}
+  .fc{font-size:11px;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.05em}
+  .ev-enrolled-names{font-size:12px;color:var(--sumi-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* names, never faces (owner 2026-09-29) */
+  .status{display:flex;align-items:baseline;gap:6px;font-size:13px;color:var(--sumi-2);margin:0 0 4px}  /* one line, one fact — no fill, no pill */
+  .status .ok{color:var(--take)}
+  .status .mk--awaiting{color:var(--ouchre);font-weight:600}
+  .status .mk--paid{color:var(--take);font-weight:600}
+  .terms{font-size:12px;color:var(--sumi-3);margin:0 0 10px}
+  /* the pay choice: a labelled fieldset of NATIVE radios (component-canon §1) — or, with one option, a fact line */
+  .payg{border:0;margin:0 0 8px;padding:0;min-width:0}
+  .payg legend{padding:0;margin:0;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--sumi-3)}
+  .payg .opts{display:flex;flex-wrap:wrap;gap:0 20px}
+  .payg label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--sumi-2);cursor:pointer}
+  .payg input{accent-color:var(--take);width:18px;height:18px;margin:0}
+  .payg input:focus-visible{outline:2px solid var(--take);outline-offset:2px}
+  .payg input:checked + span{color:var(--sumi);font-weight:600}
+  .payhint{font-size:12px;color:var(--sumi-3);margin:-4px 0 8px}
+  .payfact{font-size:13px;color:var(--sumi-2);margin:0 0 8px}
+  .paydemo{font-size:12px;color:var(--sumi-3);margin:0 0 8px}
+  .pay-btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:13px;background:var(--take-lo);color:var(--take);
+    font-size:15px;font-weight:700;text-decoration:none;box-shadow:inset 0 0 0 1px var(--take)}   /* the PROVIDER control of the pay step (the one place a body control is the action) */
+  .pay-hint{font-size:12px;color:var(--sumi-3);margin:0 0 8px}
   .sdiv{border:0;border-top:1px solid var(--line-1);margin:12px 0 8px}
   .splace{font-size:13px;color:var(--sumi-3);margin:0}
   .fv-sub{font-size:12px;font-weight:400;color:var(--sumi-3);margin-left:6px}
-  .fc{font-size:11px;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.05em}
-  .ev-enrolled-names{font-size:12px;color:var(--sumi-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* names, never faces (owner 2026-09-29) */
-  /* #2939 — studio name left, EXACTLY ONE action right (edit for owner, follow for others), icon+label. */
-  .ev-ctx{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3);
-    display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .ev-act{display:inline-flex;align-items:center;gap:6px;color:var(--sumi-2);text-decoration:none;
-    font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;background:none;border:0;cursor:pointer;
-    padding:6px 4px}
-  .ev-act .g{font-size:15px}
   .ev-title{font-size:24px;font-weight:650;margin:6px 0 2px;letter-spacing:-.01em}
   .ev-sub{font-size:15px;color:var(--sumi-2);display:flex;gap:10px;align-items:baseline}
   .ev-sub a{color:var(--take);text-decoration:none;font-size:13px}
@@ -208,28 +238,19 @@
         </div>
       </div>
       <div class="ev">
-<div class="ppl">
-          <div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
-          <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
-        </div>
-        <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div></div></div>
-        <div class="facts">
-          <div class="fact"><span class="fv">08:00<span class="fv-sub">сб, 4 лип</span></span><span class="fc">Початок</span></div>
-          <div class="fact"><span class="fv">1,5 год (90 хв)</span><span class="fc">Тривалість</span></div>
-          <div class="fact fact--fill"><span class="fv">8 з 12</span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div><span class="ev-enrolled-names">Аліна К., Олег П., Ірина С. +5</span><span class="fc">Записані</span></div>
-        </div>
-        <div class="ev-rows">
-          <div class="row price"><span class="ic">₴</span><span>Ціна</span><span class="badge trial">Знижка на перше заняття</span><span class="val rt">150 ₴ <s class="was" aria-label="Звичайна ціна">250 ₴</s></span></div>
-        </div>
+        <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+        <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div>
+        <div class="facts"><div class="fact"><span class="fv">8 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div><span class="ev-enrolled-names">Аліна К., Олег П., Ірина С. +5</span></div><div class="fact fact--price"><span class="fv">150 ₴ <s style="font-weight:400;color:var(--sumi-3)" aria-label="Звичайна ціна">250 ₴</s></span><span class="badge trial">Знижка на перше заняття</span></div></div>
+        <fieldset class="payg"><legend>Оплата</legend><div class="opts"><label><input type="radio" name="pay" checked><span>Оплатити зараз</span></label><label><input type="radio" name="pay" ><span>Оплатити після</span></label></div></fieldset>
+        <p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
         <p class="desc">Плавна практика для початку дня: розігрів, базові асани, дихальні техніки. Підходить для будь-якого рівня.</p>
-        <div class="banner">✓ Ви записані</div>
       </div>
     </div>
     <div class="dock">
       <button class="dk"><span class="g">←</span>Назад</button>
-      <button class="dk primary"><span class="g">✓</span>Записатися</button>
+      <button class="dk primary"><span class="g">✓</span>Записатися й оплатити</button>
     </div>
-    <p class="note">Booking actions morph the nav-dock (§6b) — never an inline button row. The description paragraph (#2247) sits below the info rows and is omitted entirely when the slot has none. A host viewing their own class also gets a «Провести заняття» dock key (#2278) opening the class-conduct roster sheet, shown in the third frame below — reuses the same bottom-sheet chrome as the booking sheet above, with a roster list instead of pay-timing options; see the spec's States section.</p>
+    <p class="note"><b>The pay choice is on screen from the start</b>: «Записатися» books in ONE tap with the selected option (the default is «зараз» whenever the resolver offers it; with one option the group is replaced by a one-line fact). Booking actions morph the nav-dock (§6b) — never an inline button row. The description paragraph (#2247) sits below the info rows and is omitted entirely when the slot has none. A host viewing their own class also gets a «Провести заняття» dock key (#2278) opening the class-conduct roster sheet, shown in the third frame below — reuses the same bottom-sheet chrome as the booking sheet above, with a roster list instead of pay-timing options; see the spec's States section.</p>
     <div class="ev" style="margin-top:16px;border:1px solid var(--line-1);border-radius:14px">
       <p class="note" style="margin:0 0 10px;text-align:left"><b>Host viewing their OWN class (#2939, dock key moved #3353)</b> — no studio action beside the name at all (follow is hidden: you do not follow your own studio; edit moved to the dock). The booking key is silently withheld — no separate «Ви проводите це заняття» banner any more, since the pane (edit/conduct dock keys, sign-up list) is already the host's own run-context.</p>
       <div class="ppl">
@@ -256,36 +277,129 @@
         <div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div></div>
         <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div></div>
       </div>
-      <div class="where"><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div><span class="state live">Заняття триває</span></div></div>
+      <div class="where"><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1 год (60 хв)</div><div class="where-title">Ранкова йога · Хатха</div><span class="state live">Заняття триває</span></div></div>
       <p class="note" style="text-align:left;margin:2px 0 10px"><code>StartUtc ≤ now &lt; EndUtc</code> — booking keys already withheld, «Провести заняття» already offered to the host.</p>
-      <div class="where"><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div><span class="state">Заняття вже відбулося</span></div></div>
+      <div class="where"><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1 год (60 хв)</div><div class="where-title">Ранкова йога · Хатха</div><span class="state">Заняття вже відбулося</span></div></div>
       <p class="note" style="text-align:left;margin:2px 0 0"><code>now ≥ EndUtc</code> — the dock carries «Назад» alone for a student. Before #3081 both cases rendered NOTHING here and the keys simply vanished.</p>
     </div>
   </div>
 
   <div class="frame">
-    <p class="cap">Mobile — bottom-sheet (50/50, price variants)</p>
+    <p class="cap">1 · Not booked · Choice (default «зараз»), with cover — 390×700 fits without scrolling</p>
     <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
-      <h2 class="sec">Безкоштовне заняття</h2>
-      <div class="ppl">
-        <div class="ppl-row"><span class="face">ОП</span><div class="ppl-tx"><h1 class="ppl-name">Ольга Петренко</h1><span class="ppl-cap">Викладач</span></div></div>
-        <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div></div>
-      </div>
-      <div class="where"><div class="where-tx"><div class="where-title">Пробний клас · Контемп</div></div></div>
-      <div class="facts">
-          <div class="fact"><span class="fv">18:00<span class="fv-sub">нд, 5 лип</span></span><span class="fc">Початок</span></div>
-          <div class="fact"><span class="fv">1 год (60 хв)</span><span class="fc">Тривалість</span></div>
-          <div class="fact fact--fill"><span class="fv">0 з 10</span><div class="cap-track"><div class="cap-fill" style="width:2%"></div></div><span class="fc">Записані</span></div>
-        </div>
-      <div class="ev-rows">
-        <div class="row price free"><span class="ic">₴</span><span>Ціна</span><span class="val rt">Безкоштовно</span></div>
-      </div>
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">8 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div></div><div class="fact fact--price"><span class="fv">150 ₴ <s style="font-weight:400;color:var(--sumi-3)" aria-label="Звичайна ціна">250 ₴</s></span><span class="badge trial">Знижка на перше заняття</span></div></div><fieldset class="payg"><legend>Оплата</legend><div class="opts"><label><input type="radio" name="pay" checked><span>Оплатити зараз</span></label><label><input type="radio" name="pay" ><span>Оплатити після</span></label></div></fieldset><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p><p class="desc">Плавна практика для початку дня: розігрів, базові асани, дихальні техніки. Підходить для будь-якого рівня.</p>
     </div>
-    <div class="dock">
-      <button class="dk"><span class="g">←</span>Назад</button>
-      <button class="dk primary"><span class="g">✓</span>Записатися</button>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Записатися й оплатити</button></div>
+    <p class="note"><b>ONE Primary in the dock, text = the choice.</b> Default «зараз» because the resolver only returns <code>Choice</code> when an online provider is Connected. Native radios under a «Оплата» legend; nothing in the body is styled like a dock Primary. The amount is never in the key (#5178). 1 tap to a booking, then the provider button.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">2 · Not booked · Choice, «після» picked</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">8 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div></div><div class="fact fact--price"><span class="fv">150 ₴ <s style="font-weight:400;color:var(--sumi-3)" aria-label="Звичайна ціна">250 ₴</s></span><span class="badge trial">Знижка на перше заняття</span></div></div><fieldset class="payg"><legend>Оплата</legend><div class="opts"><label><input type="radio" name="pay" ><span>Оплатити зараз</span></label><label><input type="radio" name="pay" checked><span>Оплатити після</span></label></div></fieldset><p class="payhint">Бронь не вимагає оплати — присутність робить акт.</p><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
     </div>
-    <p class="note">A slot with <b>no price set</b> omits the price row entirely (not shown = null). Here: no image at all, so no thumbnail is drawn (#6611 — the place block is just the title); an empty class reads «0 з 10» and shows no names. This is the 390px bottom-sheet; the same order holds in the 1440px master-detail pane (the shell caps at 560px at both widths).</p>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Записатися</button></div>
+    <p class="note">The dock text follows the radio. The hint appears only while «після» is selected — never under Required.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">3 · Not booked · Required — one option is a FACT, not a radio</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">8 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div></div><div class="fact fact--price"><span class="fv">350 ₴</span></div></div><p class="payfact">Оплата онлайн</p><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Записатися й оплатити</button></div>
+    <p class="note"><code>OnlineRequired</code>: prepay is the studio’s rule, so nothing is asked — the line states what will happen. Also no hint.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">4 · Not booked · StudioOnly</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">8 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div></div><div class="fact fact--price"><span class="fv">350 ₴</span></div></div><p class="payfact">Оплата на місці</p><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Записатися</button></div>
+    <p class="note">No online route: «зараз» is not offered, but the surface still states the settlement — and keeps the confirm tap (#5569).</p>
+  </div>
+  <div class="frame">
+    <p class="cap">5 · Not booked · membership</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">8 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div></div><div class="fact fact--price"><span class="fv">350 ₴</span></div></div><p class="payfact">Абонемент покриває</p><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Записатися</button></div>
+    <p class="note">A membership covers the class, so it is the only option; drawn as a fact.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">6 · Not booked · free trial</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">8 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div></div><div class="fact fact--price"><span class="fv">350 ₴</span><span class="badge trial">Безкоштовне пробне</span></div></div><p class="payfact">Пробне заняття</p><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Записатися</button></div>
+    <p class="note">A claimed free trial owes nothing (#5569); the outlined badge sits under the price at 11px.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">7 · Not booked · free class, no membership — no pay row at all</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-tx"><div class="where-meta"><b>18:00</b> нд, 5 лип · 1 год (60 хв)</div><div class="where-title">Пробний клас · Контемп</div></div></div><div class="facts"><div class="fact"><span class="fv">0 з 10<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:2%"></div></div></div><div class="fact fact--price"><span class="fv free">Безкоштовно</span></div></div><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Записатися</button></div>
+    <p class="note">Nothing is drawn where the choice would be (#3176). No image → no thumbnail; the text column takes the full width.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">8 · Demo space — «зараз» is not offered</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">8 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div></div><div class="fact fact--price"><span class="fv">350 ₴</span></div></div><p class="payfact">Оплата на місці</p><p class="paydemo">Демо-простір: онлайн-оплата вимкнена</p><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Записатися</button></div>
+    <p class="note">A seeded demo tenant’s LiqPay credential is a placeholder; the resolver treats it as not able to charge (see the spec, <i>A demo space does not offer «зараз»</i>).</p>
+  </div>
+  <div class="frame">
+    <p class="cap">9 · Booked · awaiting payment — one status line for one fact</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">9 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:75%"></div></div></div><div class="fact fact--price"><span class="fv">350 ₴</span></div></div><p class="status"><span class="ok">✓</span> Ви записані <span aria-hidden="true">·</span> <span class="mk--awaiting">Очікує оплату</span></p><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk"><span class="g">⊗</span>Скасувати</button><button class="dk"><span class="g">📅</span>Перенести</button><button class="dk primary"><span class="g">✓</span>Оплатити</button></div>
+    <p class="note">One line replaces the filled banner, the «Готово — ви записані» notice and the mark that used to sit in the price column. Dock: Назад · Скасувати · Перенести · Оплатити (#4344, #4345, #2847 unchanged); Оплатити is the only Primary.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">10 · Booked · paid</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">9 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:75%"></div></div></div><div class="fact fact--price"><span class="fv">350 ₴</span></div></div><p class="status"><span class="ok">✓</span> Ви записані <span aria-hidden="true">·</span> <span class="mk--paid">Оплачено</span></p><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk"><span class="g">⊗</span>Скасувати</button><button class="dk"><span class="g">📅</span>Перенести</button></div>
+    <p class="note">Same line, the paid mark in <code>--take-ink</code>.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">11 · Booked · cancellation window closed</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> завтра · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">9 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:75%"></div></div></div><div class="fact fact--price"><span class="fv">350 ₴</span></div></div><p class="status"><span class="ok">✓</span> Ви записані <span aria-hidden="true">·</span> <span class="mk--paid">Оплачено</span></p><p class="terms">Скасування вже недоступне</p>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk"><span class="g">📅</span>Перенести</button></div>
+    <p class="note">The one terms line flips; «Скасувати» leaves the dock (#4344). There is no second «window closed» banner.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">12 · Pay step (#3402/#6655) — the provider button, the booking said once</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">9 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:75%"></div></div></div><div class="fact fact--price"><span class="fv">350 ₴</span></div></div><p class="pay-hint">Місце заброньовано. Сплатіть 350 ₴</p><a class="pay-btn" href="#">Оплатити 350 ₴</a>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Оплатити</button></div>
+    <p class="note">After «Записатися й оплатити» the pay step opens at once and scrolls itself into view (#6132); the dock «Оплатити» activates the same provider control (LiqPay POST-form / monobank link). Total: the tap on «Записатися й оплатити», then the provider button.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">13 · No cover · long studio name — wraps to ≤2 lines, follow keeps its column</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ppl"><div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div><div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Студія йоги та тілесних практик «Тиха вода» на Подолі</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div></div>
+      <div class="where"><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1,5 год (90 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div><div class="facts"><div class="fact"><span class="fv">8 з 12<span class="fc">Записані</span></span><div class="cap-track"><div class="cap-fill" style="width:67%"></div></div></div><div class="fact fact--price"><span class="fv">350 ₴</span></div></div><fieldset class="payg"><legend>Оплата</legend><div class="opts"><label><input type="radio" name="pay" checked><span>Оплатити зараз</span></label><label><input type="radio" name="pay" ><span>Оплатити після</span></label></div></fieldset><p class="terms">Безкоштовне скасування до 3 лип, 08:00</p>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Записатися й оплатити</button></div>
+    <p class="note">The studio name is 14px and may take two lines («Студія йоги та тілесних практик «Тиха вода» на Подолі»); the follow link is on the caption line, so the name column is the same width with or without it.</p>
   </div>
   <div class="frame">
     <p class="cap">«Хто записався» step (#3111) — host / this class's teacher only</p>
@@ -346,15 +460,15 @@
     <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
       <p class="note" style="margin:0 0 10px;text-align:left"><b>Studio WITHOUT a logo, WITH an image</b> — the studio face falls back to the studio's initial in the same squircle; the thumbnail sits inside the place block beside the title and the hall.</p>
       <div class="ppl">
-        <div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
-        <div class="ppl-row"><span class="face face--sq">Т</span><div class="ppl-tx"><span class="ppl-name">Тиха вода</span><span class="ppl-cap">Студія</span></div><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
+        <div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div>
+        <div class="ppl-row"><span class="face face--sq">Т</span><div class="ppl-tx"><span class="ppl-name">Тиха вода</span><span class="ppl-cap">Студія<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div>
       </div>
-      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1 год (60 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div>
     </div>
 
     <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
       <p class="note" style="margin:0 0 10px;text-align:left"><b>Studio, NO image</b> — the thumbnail is not drawn and the text column takes the full width. This REVERSES #2095's «always rendered»: nothing is reserved beside the text, so no gap and no grey tile.</p>
-      <div class="where"><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div></div></div>
+      <div class="where"><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1 год (60 хв)</div><div class="where-title">Ранкова йога · Хатха</div></div></div>
     </div>
 
     <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
@@ -363,13 +477,13 @@
         <div class="ppl-row"><span class="face">ОП</span><div class="ppl-tx"><h1 class="ppl-name">Ольга Петренко</h1><span class="ppl-cap">Викладач</span></div></div>
         <div class="ppl-row"><span class="face face--sq face--host" aria-hidden="true">⌂</span><div class="ppl-tx"><span class="ppl-name" style="font-size:15px;font-weight:500">Викладач також є організатором</span></div></div>
       </div>
-      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Практика в парку</div><div class="where-place">📍 Парк Шевченка</div></div></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1 год (60 хв)</div><div class="where-title">Практика в парку</div></div></div>
     </div>
 
     <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
       <p class="note" style="margin:0 0 10px;text-align:left"><b>No named teacher</b> — the class title becomes the <code>&lt;h1&gt;</code>, the teacher row is omitted, the studio row stands alone.</p>
       <div class="ppl">
-        <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><h1 class="ppl-name">Ранкова йога</h1><span class="ppl-cap">Studio Ліхтар</span></div><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
+        <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><h1 class="ppl-name">Ранкова йога</h1><span class="ppl-cap">Studio Ліхтар<span aria-hidden="true">·</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></span></div></div>
       </div>
     </div>
 
@@ -397,7 +511,7 @@
         <div class="ppl-row"><span class="face">ХМ</span><div class="ppl-tx"><h1 class="ppl-name">Харитина Мамій</h1><span class="ppl-cap">Викладач</span></div></div>
         <div class="ppl-row"><span class="face face--sq">S</span><div class="ppl-tx"><span class="ppl-name">Sunrise Yoga</span><span class="ppl-cap">Студія</span></div></div>
       </div>
-      <div class="where"><div class="where-tx"><div class="where-title">Вечірня Виньяса</div><div class="where-place">▭ Зал А</div><span class="state">Заняття вже відбулося</span></div></div>
+      <div class="where"><div class="where-tx"><div class="where-meta"><b>08:00</b> сб, 4 лип · 1 год (60 хв)</div><div class="where-title">Вечірня Виньяса</div><span class="state">Заняття вже відбулося</span></div></div>
       <div class="facts">
           <div class="fact"><span class="fv">09:00<span class="fv-sub">сб, 4 лип</span></span><span class="fc">Початок</span></div>
           <div class="fact"><span class="fv">1,5 год (90 хв)</span><span class="fc">Тривалість</span></div>
