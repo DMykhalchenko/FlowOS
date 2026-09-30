@@ -159,6 +159,9 @@ public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks,
     public bool OwesPayment => NeedsPayment && HasOutstandingDebt;
 }
 
+/// <summary>#6709 — the viewer's own name and face (<c>FlowOSUser.AvatarRef</c>), for their own sign-up row.</summary>
+public sealed record MyParticipantView(string DisplayName, string? AvatarRef);
+
 public interface IEventDetailClient
 {
     Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken);
@@ -186,6 +189,12 @@ public interface IEventDetailClient
     Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken);
     // The actor's active booking for this slot (read-only — does not create a CRM client), or null.
     Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
+
+    // #6709 — the viewer's OWN face and name, for the one row a booked student sees in the sign-up area. The
+    // viewer's own profile, never the sign-up list: this discloses nobody else and no contact data. Null
+    // when the profile cannot be read; a default so a test double that does not care stays valid.
+    Task<MyParticipantView?> GetMyParticipantAsync(PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult<MyParticipantView?>(null);
 
     // #3674 — is the booking behind this reference itself a free trial? Distinct from
     // GetTrialEligibilityAsync, which asks whether a NEW trial could still be claimed: eligibility rightly
@@ -723,6 +732,14 @@ public sealed class EventDetailClient : IEventDetailClient
         {
             return RegisterOutcome.Failed;
         }
+    }
+
+    public async Task<MyParticipantView?> GetMyParticipantAsync(PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var hero = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Profile.IProfileHeroClient>()
+            .GetStudentHeroAsync(actor, cancellationToken).ConfigureAwait(false);
+        return hero is null || string.IsNullOrWhiteSpace(hero.DisplayName) ? null : new MyParticipantView(hero.DisplayName, hero.AvatarRef);
     }
 
     public async Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)

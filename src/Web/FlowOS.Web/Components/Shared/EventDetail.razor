@@ -731,6 +731,11 @@
                                            @onchange="@(() => ToggleTransferSelection(bookingId))" />
                                 </span>
                             }
+                            @* #6709 — every row shows the person's face (their own photo, the initial otherwise). *@
+                            <span class="ev-signup-av">
+                                <FlowAvatar FirstLetter="@(ctx.Person.DisplayName.Length > 0 ? ctx.Person.DisplayName[..1] : "?")"
+                                            ImageSrc="@(ctx.Person.AvatarRef is { } signUpFace ? $"/media/{signUpFace}" : null)" Size="36" />
+                            </span>
                             <span class="ev-signup-body">
                                 <span class="ev-signup-name">@ctx.Person.DisplayName</span>
                                 <span class="ev-signup-sub">
@@ -779,6 +784,29 @@
                         </ul>
                     }
                 }
+            </div>
+        }
+
+        @* #6709 — a booked student's OWN row: their face and name, nobody else's (owner ruling 2026-09-30). The
+           list above is for host/teacher only; this region is drawn for a viewer who holds a confirmed booking and
+           is not that audience. It comes from the viewer's own profile, so it discloses no other client and no
+           contact, and it follows `_myBookingId` — it appears on «Записатися» and goes on «Скасувати». *@
+        @if (_myParticipant is { } me && !_canSeeSignUps && _myBookingId is not null && _step == Step.None)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.MyRowAria"]">
+                <p class="ev-signup-label">@Localizer["Detail.MyRowLabel"]</p>
+                <ul class="ev-signup">
+                    <li class="ev-signup-row">
+                        <span class="ev-signup-av">
+                            <FlowAvatar FirstLetter="@(me.DisplayName.Length > 0 ? me.DisplayName[..1] : "?")"
+                                        ImageSrc="@(me.AvatarRef is { } myFace ? $"/media/{myFace}" : null)" Size="36" />
+                        </span>
+                        <span class="ev-signup-body">
+                            <span class="ev-signup-name">@me.DisplayName</span>
+                            <span class="ev-signup-sub">@Localizer["Detail.SignUpConfirmed"]</span>
+                        </span>
+                    </li>
+                </ul>
             </div>
         }
 
@@ -1303,6 +1331,8 @@
     // #6364 — the sealed class's attendance; null until the class has ended AND its occurrence is sealed.
     private FlowOS.Web.Profile.PastClassDto? _past;
     private bool _signUpsLoaded;
+    // #6709 — the viewer's own face and name, loaded only for a booked viewer who is not the list's audience.
+    private FlowOS.Web.Scheduling.MyParticipantView? _myParticipant;
     private bool _canSeeSignUps;
     private ClaimsPrincipal? _signUpViewer;
 
@@ -1570,6 +1600,11 @@
                 _signUps = signUps;
             }
             _signUpsLoaded = true;
+
+            _myParticipant = !_canSeeSignUps && _myBookingId is not null && _actor is not null
+                ? await Client.GetMyParticipantAsync(_actor.Value, CancellationToken.None)
+                : null;
+            if (gen != _gen) return; // a newer load superseded this one
 
             _state = ViewState.Loaded;
         }

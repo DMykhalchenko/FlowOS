@@ -665,6 +665,23 @@
     </div>
   </div>
 
+  <!-- ─────────────── #6709 — a booked student sees their own row ─────────────── -->
+  <div class="frame">
+    <p class="cap">#6709 · a booked student: their OWN row (avatar + name), capacity for everyone else</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
+      <div class="where"><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-when"><b>Субота</b> · <span class="tm">08:00</span><span class="dt">4 лип.</span></div><div class="where-dur">1 год (60 хв)</div><div><div class="cap-dots"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cap-ratio">5 з 12</span></div></div></div></div>
+      <hr class="sdiv"><div class="grp"><div class="prow"><div class="ph"><span class="pm"><span class="fc">Вартість</span><span class="fvNone">350 ₴</span></span></div></div><p class="status"><span class="pill ok">✓ Ви записані</span><span class="pill mk--awaiting">Очікує оплату</span></p></div>
+      <p class="secl">Ви</p>
+      <ul class="signup">
+        <li class="srow">
+          <span class="sav sav--wood">О</span>
+          <span class="sbody"><span class="sname">Олена Коваль</span><span class="ssub">Підтверджено</span></span>
+        </li>
+      </ul>
+    </div>
+    <p class="note"><b>Own row only.</b> A student who holds a confirmed booking sees <em>their own</em> row under the price group: avatar + name, the sub-line «Підтверджено», <b>no contact affordances</b> (it is their own contact), and never the other participants — only the fill «5 з 12» says how many there are. The row appears on «Записатися» and disappears on «Скасувати» (the component already reloads on every booking change). The host and the class's teacher keep the full list above, each row with avatar + name. Everyone else — the public, a student with no booking — sees the capacity alone.</p>
+  </div>
+
   <!-- ─────────────── #6655 — the pay step: «Оплатити» on the dock, ONE line in the body ─────────────── -->
   <div class="frame">
     <p class="cap">Pay step, right after «Записатися» on a paid class (#6655)</p>

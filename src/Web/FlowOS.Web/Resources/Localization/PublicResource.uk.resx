@@ -2866,6 +2866,12 @@
   <data name="Detail.SignUpsCount" xml:space="preserve">
     <value>Записалися · {0}</value>
   </data>
+  <data name="Detail.MyRowLabel" xml:space="preserve">
+    <value>Ви</value>
+  </data>
+  <data name="Detail.MyRowAria" xml:space="preserve">
+    <value>Ваш запис</value>
+  </data>
   <data name="Detail.SignUpConfirmed" xml:space="preserve">
     <value>Запис підтверджено</value>
   </data>

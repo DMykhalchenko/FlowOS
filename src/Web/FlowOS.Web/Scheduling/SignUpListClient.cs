@@ -30,13 +30,19 @@ namespace FlowOS.Web.Scheduling;
 /// transfer: the row already carries <see cref="ClientId"/> for the new booking, but a transfer must also
 /// name which booking to release, and only a confirmed row has one.
 /// </param>
+/// <param name="AvatarRef">
+/// #6709 — the person's own photo (<c>FlowOSUser.AvatarRef</c>, a media key) when the client has a platform
+/// account that has one; null otherwise, and the row draws the initial. A face is shown only to this list's
+/// audience (host / teaching instructor), exactly like the name beside it.
+/// </param>
 public sealed record SignUpEntry(
     Guid ClientId,
     string DisplayName,
     string? Phone,
     string? Email,
     bool HasPlatformAccount,
-    Guid? BookingId = null);
+    Guid? BookingId = null,
+    string? AvatarRef = null);
 
 /// <summary>
 /// A class's sign-up list, in two sections that share one row grammar and one authorization gate (#3121).
@@ -95,6 +101,7 @@ public sealed class SignUpListClient : ISignUpListClient
             .GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
 
         var signedUp = new List<SignUpEntry>();
+        var actorByClient = new Dictionary<Guid, Guid>();
         foreach (var booking in bookings)
         {
             // Confirmed only. `BookingStatus` is Requested | Confirmed | Cancelled — there is NO
@@ -105,7 +112,7 @@ public sealed class SignUpListClient : ISignUpListClient
             if (!string.Equals(booking.Status, nameof(BookingStatus.Confirmed), StringComparison.Ordinal))
                 continue;
 
-            if (await ResolveEntryAsync(crm, tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false) is { } entry)
+            if (await ResolveEntryAsync(crm, tenantId, booking.ClientId, actorByClient, cancellationToken).ConfigureAwait(false) is { } entry)
                 signedUp.Add(entry with { BookingId = booking.Id });
         }
 
@@ -118,9 +125,20 @@ public sealed class SignUpListClient : ISignUpListClient
         var waitlisted = new List<SignUpEntry>();
         foreach (var entry in queued)
         {
-            if (await ResolveEntryAsync(crm, tenantId, entry.ClientId, cancellationToken).ConfigureAwait(false) is { } resolved)
+            if (await ResolveEntryAsync(crm, tenantId, entry.ClientId, actorByClient, cancellationToken).ConfigureAwait(false) is { } resolved)
                 waitlisted.Add(resolved);
         }
+
+        // #6709 — one batched read for every face in both sections, never one query per row (#2681).
+        var faces = actorByClient.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await sp.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
+                .GetManyAsync([.. actorByClient.Values.Distinct().Select(a => new PlatformActorId(a))], cancellationToken)
+                .ConfigureAwait(false);
+        SignUpEntry WithFace(SignUpEntry e) =>
+            actorByClient.TryGetValue(e.ClientId, out var actor) && faces.TryGetValue(actor, out var face) ? e with { AvatarRef = face } : e;
+        signedUp = [.. signedUp.Select(WithFace)];
+        waitlisted = [.. waitlisted.Select(WithFace)];
 
         // #3128/#6142 — the disclosure-audit control, discharged: written by the read that returns the
         // data (Deferred Controls rule #2), once per view of THIS class's contact list that actually
@@ -146,10 +164,11 @@ public sealed class SignUpListClient : ISignUpListClient
     // shape, same HasPlatformAccount rule that drives «без акаунта», same erasure exclusion. An erased
     // or missing client is skipped in both — a person who cannot be named and cannot be phoned is not a row.
     private static async Task<SignUpEntry?> ResolveEntryAsync(
-        ICrmAdminClient crm, TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+        ICrmAdminClient crm, TenantId tenantId, Guid clientId, Dictionary<Guid, Guid> actorByClient, CancellationToken cancellationToken)
     {
         var client = await crm.GetClientAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false);
         if (client is null || client.IsErased) return null;
+        if (client.LinkedActorId is { } linkedActor) actorByClient[client.Id] = linkedActor;
 
         return new SignUpEntry(
             client.Id,
