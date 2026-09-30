@@ -118,6 +118,81 @@ public sealed class FeedNotificationCellsTests
         Assert.Equal(1, FeedNotificationCells.Counts([FeedGroupPolicy.StudioRelationsId], unread, tenantId: null)[FeedGroupPolicy.StudioRelationsId]);
     }
 
+    // #6641 — «Інтерес» is a sub-view of «Бронювання», and the request is platform-owned, so its notification is
+    // filed under TenantId.Platform: it counts on the PARENT cell whatever tenant the reader stands in,
+    // including none (the practitioner with no studio it exists for).
+    private static readonly string InterestRoute =
+        $"/me/feed?group={FeedGroupPolicy.BookingsId}&view={FeedGroupPolicy.ViewInterest}";
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SessionInterest_CountsOnBookings_UnderThePlatformTenant_WhateverTheReadersTenant(bool readerHasAStudio)
+    {
+        IReadOnlyList<UnreadNotificationRef> unread =
+        [
+            N("interest.requested", Guid.NewGuid().ToString(), Guid.Empty, InterestRoute),
+        ];
+
+        var counts = FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, readerHasAStudio ? Studio : null);
+
+        Assert.Equal(1, counts[FeedGroupPolicy.BookingsId]);
+    }
+
+    // The control that makes the exception narrow: it is the TEMPLATE that is actor-scoped, not the cell. Another
+    // studio's booking notification must still not count on this reader's «Бронювання».
+    [Fact]
+    public void SessionInterestBeingActorScoped_DoesNotLetAnotherStudiosBookingsIn()
+    {
+        IReadOnlyList<UnreadNotificationRef> unread =
+        [
+            N("interest.requested", Guid.NewGuid().ToString(), Guid.Empty, InterestRoute),
+            N("booking.host_notified", Guid.NewGuid().ToString(), OtherStudio, BookingsRoute),
+        ];
+
+        Assert.Equal(1, FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, Studio)[FeedGroupPolicy.BookingsId]);
+    }
+
+    // One studio booking + one request: the badge is the sum of what is unread in the cell, sub-views included.
+    [Fact]
+    public void SessionInterest_AddsToTheStudiosOwnBookingCount()
+    {
+        IReadOnlyList<UnreadNotificationRef> unread =
+        [
+            N("interest.requested", Guid.NewGuid().ToString(), Guid.Empty, InterestRoute),
+            N("booking.host_notified", Guid.NewGuid().ToString(), Studio, BookingsRoute),
+        ];
+
+        Assert.Equal(2, FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, Studio)[FeedGroupPolicy.BookingsId]);
+    }
+
+    // The InApp and Email copies of one request are one thing to read; opening the row clears both.
+    [Fact]
+    public void SessionInterest_OneRequest_CountsOnce_AndOpeningItsRowClearsIt()
+    {
+        var request = Guid.NewGuid();
+        IReadOnlyList<UnreadNotificationRef> unread =
+        [
+            N("interest.requested", request.ToString(), Guid.Empty, InterestRoute),
+            N("interest.requested", request.ToString(), Guid.Empty, InterestRoute),
+        ];
+
+        Assert.Equal(1, FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, null)[FeedGroupPolicy.BookingsId]);
+        Assert.Equal(2, FeedNotificationCells.ForRow(request, unread).Count);
+    }
+
+    // «Прочитати все» on the plate clears the cell's counted notifications — including this one.
+    [Fact]
+    public void SessionInterest_IsClearedByMarkingTheBookingsCellRead()
+    {
+        IReadOnlyList<UnreadNotificationRef> unread =
+        [
+            N("interest.requested", Guid.NewGuid().ToString(), Guid.Empty, InterestRoute),
+        ];
+
+        Assert.Single(FeedNotificationCells.On(FeedGroupPolicy.BookingsId, unread, tenantId: null));
+    }
+
     [Fact]
     public void OpeningARow_ClearsEveryNotificationAboutIt_AndNoOther()
     {

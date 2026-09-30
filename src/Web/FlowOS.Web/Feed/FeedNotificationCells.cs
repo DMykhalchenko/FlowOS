@@ -20,6 +20,16 @@ public static class FeedNotificationCells
     // through ResolveAlias to the parent before this check runs.
     private static readonly HashSet<string> ActorScoped = [FeedGroupPolicy.StudioRelationsId];
 
+    // Counted templates that are actor-scoped by TEMPLATE, on a cell that is otherwise tenant-scoped. «Інтерес» is
+    // a sub-view of «Бронювання» (#6236), whose count is per studio — but a session-interest request is
+    // platform-owned (DEC-011) and its notification is filed under TenantId.Platform, never the reader's
+    // studio, so the tenant check would drop it for everyone, including the practitioner with no studio it
+    // exists for. The unread read is already keyed on the reader's own recipient refs, so an actor-scoped
+    // count cannot reach anyone else's. Scoping the whole «Бронювання» cell instead (ActorScoped) would let
+    // another studio's booking notification count here, which is exactly what that tenant check prevents.
+    private static readonly HashSet<string> ActorScopedTemplates =
+        [SessionInterestRequestedNotificationHandler.TemplateKey];
+
     // The booking trio is placed by its SUBJECT rather than by its card. Its card deep-links by who received
     // it (#4139): the tenant's Host to «Бронювання», the class's linked instructor to /practitioner/schedule.
     // But a host who teaches their own classes IS the linked instructor, so their card goes to the schedule
@@ -47,6 +57,10 @@ public static class FeedNotificationCells
         PaymentRefundOwedHostAlertHandler.TemplateKey,
         OverSettledOrderHostAlertHandler.TemplateKey,
         HostLeaseProposedNotificationHandler.TemplateKey,
+        // #6641 — a student's request to this practitioner: «Інтерес», a sub-view of «Бронювання». Its card
+        // opens `?group=bookings&view=interest` (#6639), so CellOf places it there with no special case, and its
+        // CorrelationKey is the request id, so opening the row reads it.
+        SessionInterestRequestedNotificationHandler.TemplateKey,
     };
 
     // #6268 — the resolved id is run through ResolveAlias before it is trusted: a route (stored or the
@@ -70,7 +84,9 @@ public static class FeedNotificationCells
     public static IReadOnlyList<UnreadNotificationRef> On(
         string cellId, IEnumerable<UnreadNotificationRef> unread, Guid? tenantId) =>
         [.. unread.Where(n => CellOf(n) == cellId
-                              && (ActorScoped.Contains(cellId) || (tenantId is { } t && n.TenantId == t)))];
+                              && (ActorScoped.Contains(cellId)
+                                  || ActorScopedTemplates.Contains(n.TemplateKey)
+                                  || (tenantId is { } t && n.TenantId == t)))];
 
     // One item, one count: a notification is written once per channel, and one item can collect several
     // (booked, then cancelled). So a cell counts distinct subjects, not rows.
