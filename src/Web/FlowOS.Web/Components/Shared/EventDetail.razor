@@ -35,7 +35,6 @@
 @inject IBookingAdminClient BookingAdmin
 @inject FlowOS.Web.CRM.ICrmAdminClient CrmAdmin
 @inject IRescheduleClient Reschedule
-@inject FlowOS.Web.Student.IFollowClient Follow
 @inject FlowOS.Web.Attendance.IAttendanceAdminClient AttendanceClient
 @inject FlowOS.Web.Attendance.IConductorPhoneAddClient PhoneAdd
 @inject FlowOS.Web.Attendance.IWalkInPaymentClient WalkInPayment
@@ -85,11 +84,17 @@
            line — never beside the name — so the name column is exactly as wide with a follow link as without
            one. A venue-less slot (#6523, TenantId null) has no studio, so its second row is a HOST row: the
            role-host icon plus one line, no follow. *@
+        @* Revision 3 (owner review 2026-09-30, #6668) — two identity rows in ONE shape: [face slot] [name line] /
+           [caption line]. Every row has a 44px face slot, so the studio's 28px squircle is CENTRED on the teacher
+           circle's vertical axis and both text columns start at the same x. The TEACHER is the primary row
+           (44px face, the <h1>); the STUDIO the quieter one (14px name, at most two lines). No follow control
+           here — it lives on /p/{slug} and /s/{slug}. A venue-less slot (#6523, TenantId null) has no studio,
+           so its second row is a HOST row: the role-host icon plus one line. *@
         <header class="ev-hero">
             @if (_what is not null)
             {
                 <div class="ev-person">
-                    <span class="ev-face"><FlowAvatar FirstLetter="@Initial(_who)" Size="44" /></span>
+                    <span class="ev-face-slot"><span class="ev-face"><FlowAvatar FirstLetter="@Initial(_who)" Size="44" /></span></span>
                     <div class="ev-person-tx">
                         @* #4801 — the name links to the teacher's public practitioner profile when one resolves
                            (a named teacher with an Active PractitionerProfile); otherwise plain text — no dead
@@ -102,36 +107,25 @@
                         {
                             <h1 class="ev-hero-title">@_who</h1>
                         }
-                        <span class="ev-person-cap">
-                            @Localizer["Detail.RoleTeacher"]
-                            @* «Стежити» adds the follow edge that feeds the «Мої вчителі» lens (#2061b); hidden on
-                               your own classes. *@
-                            @if (_model.InstructorActorId is { } teacherId && _actor is not null && _actor.Value.Value != teacherId)
-                            {
-                                <span aria-hidden="true">·</span>
-                                <button type="button" class="ev-hero-act" @onclick="ToggleFollowAsync" aria-pressed="@(_isFollowing ? "true" : "false")">
-                                    <FlowIcon Name="@(_isFollowing ? "check" : "add")" Size="13" />
-                                    <span>@(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)</span>
-                                </button>
-                            }
-                        </span>
+                        <span class="ev-person-cap">@Localizer["Detail.RoleTeacher"]</span>
                     </div>
                 </div>
             }
             @if (_model.TenantId is not null)
             {
                 <div class="@(_what is not null ? "ev-person ev-person--sub" : "ev-person")">
-                    <span class="ev-face ev-face--sq">
+                    <span class="ev-face-slot"><span class="ev-face ev-face--sq">
                         <FlowAvatar FirstLetter="@Initial(_model.StudioName)" Size="@(_what is not null ? 28 : 44)"
                                     CorePortion="0.85"
                                     ImageSrc="@(string.IsNullOrEmpty(_model.StudioLogoRef) ? null : $"/media/{_model.StudioLogoRef}")" />
-                    </span>
+                    </span></span>
                     <div class="ev-person-tx">
                         @* A class with no named teacher: the class title is the focus (<h1>) and the studio is its
                            context line, so there is still exactly one heading. *@
                         @if (_what is null)
                         {
                             <h1 class="ev-hero-title">@_who</h1>
+                            <span class="ev-person-cap">@_model.StudioName</span>
                         }
                         else
                         {
@@ -145,21 +139,8 @@
                             {
                                 <span class="ev-hero-studio">@_model.StudioName</span>
                             }
+                            <span class="ev-person-cap">@Localizer["Detail.RoleStudio"]</span>
                         }
-                        <span class="ev-person-cap">
-                            @(_what is null ? _model.StudioName : Localizer["Detail.RoleStudio"].Value)
-                            @* #3353 — «Редагувати» lives on the nav-dock; the owner-vs-everyone split stays here for the
-                               studio follow alone — following your OWN studio is nonsense (#2523), so it is hidden for
-                               the host. Follow the studio → feeds «Мої студії» (#2061b2). Silent toggle. *@
-                            @if (!_canEdit && _actor is not null)
-                            {
-                                <span aria-hidden="true">·</span>
-                                <button type="button" class="ev-hero-act" @onclick="ToggleStudioFollowAsync" aria-pressed="@(_isFollowingStudio ? "true" : "false")">
-                                    <FlowIcon Name="@(_isFollowingStudio ? "check" : "add")" Size="13" />
-                                    <span>@(_isFollowingStudio ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)</span>
-                                </button>
-                            }
-                        </span>
                     </div>
                 </div>
             }
@@ -171,7 +152,7 @@
                     <h1 class="ev-hero-title">@_who</h1>
                 }
                 <div class="ev-person ev-person--sub">
-                    <span class="ev-face ev-face--sq ev-face--host" aria-hidden="true"><FlowIcon Name="role-host" Size="16" /></span>
+                    <span class="ev-face-slot"><span class="ev-face ev-face--sq ev-face--host" aria-hidden="true"><FlowIcon Name="role-host" Size="16" /></span></span>
                     <div class="ev-person-tx"><span class="ev-hero-studio ev-hero-studio--note">@Localizer["Detail.HostToo"]</span></div>
                 </div>
             }
@@ -192,16 +173,18 @@
                 <div class="ev-where-img"><img src="@_model.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" /></div>
             }
             <div class="ev-where-tx">
+                @* Revision 3 — the class TITLE first, the date · time · duration line beneath it (the date is never
+                   above the title). *@
+                @if (_what is not null)
+                {
+                    <div class="ev-where-title">@_what</div>
+                }
                 <div class="ev-where-meta">
                     <span class="ev-where-time">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")</span>
                     <span class="ev-where-date">@StudioTime.ToDisplay(_model.StartUtc).ToString("ddd, d MMM")</span>
                     <span class="ev-where-sep" aria-hidden="true">·</span>
                     <span class="ev-where-dur">@DurationText</span>
                 </div>
-                @if (_what is not null)
-                {
-                    <div class="ev-where-title">@_what</div>
-                }
                 @* Owner ruling 2026-09-30: the time-state (#3081) is a badge in the place block — it is a fact
                    about this class, so it sits with the class's title. *@
                 @if (_model.StartUtc <= DateTimeOffset.UtcNow)
@@ -217,12 +200,25 @@
            The bucketed CSS class keeps the meter CSP-safe (§602). *@
         <div class="ev-facts">
             <div class="ev-fact ev-cap">
-                <div class="ev-cap-head">
-                    <span class="ev-fv ev-cap-label">@Localizer["Detail.EnrolledOfCapacity", _past?.PresentCount ?? _model.Booked, _model.Capacity]</span>
-                    <span class="ev-fc">@(_past is not null ? Localizer["Detail.FactPresent"].Value : Localizer["Detail.FactEnrolled"].Value)</span>
-                </div>
-                <div class="ev-cap-track" role="progressbar" aria-valuenow="@(_past?.PresentCount ?? _model.Booked)" aria-valuemax="@_model.Capacity">
-                    <div class="ev-cap-fill ev-cap-fill--@FillBucket"></div>
+                @* Revision 3 — the feed card's idiom: six dots + the exact ratio, or the «Заповнено» tag once full.
+                   The dots are the glanceable channel, the number the exact one (#3342), so both are always there.
+                   #6364 — once the class is sealed it states ATTENDANCE. *@
+                <div class="ev-cap-row" role="img" aria-label="@Localizer["Detail.EnrolledOfCapacity", _past?.PresentCount ?? _model.Booked, _model.Capacity]">
+                    @if (IsFull)
+                    {
+                        <span class="ev-cap-full">@Localizer["Feed.Full"]</span>
+                    }
+                    else
+                    {
+                        @for (var d = 0; d < 6; d++)
+                        {
+                            <span class="ev-dot @(d < FilledDots ? "ev-dot--on" : "")"></span>
+                        }
+                    }
+                    <span class="ev-cap-ratio">
+                        <span class="ev-cap-label">@Localizer["Detail.EnrolledOfCapacity", _past?.PresentCount ?? _model.Booked, _model.Capacity]</span>
+                        <span class="ev-fc">@(_past is not null ? Localizer["Detail.FactPresent"].Value : Localizer["Detail.FactEnrolled"].Value)</span>
+                    </span>
                 </div>
                 @* Names, never faces (owner ruling 2026-09-29), and only for the audience that already sees the
                    sign-up list — this fact does not widen that gate. Everyone else sees the figure alone. *@
@@ -266,13 +262,32 @@
             }
         </div>
 
+        @* Revision 3 — the class DESCRIPTION ends the event-information block (header → divider → event →
+           divider → booking section). *@
+        @* Description (#2247) — a longer class blurb from ScheduleSlot.Description; omitted when null. *@
+        @if (!string.IsNullOrEmpty(_model.Description))
+        {
+            <p class="ev-desc">@_model.Description</p>
+        }
+
+        @* The booking section — what the viewer ACTS on: the status line, the pay choice (or its one-line fact)
+           and the cancellation terms — sits under a second hairline divider, drawn only when there is something
+           to show (a host on their own class sees none). *@
+        var payOptions = _step == Step.None && CanBookNow ? PayTimings : [];
+        var selectedTiming = SelectedPayTiming;
+        var showStatus = _myBookingId is not null && _step != Step.Pay;
+        @if (showStatus || payOptions.Length > 0 || ShowCancelTerms)
+        {
+            <hr class="ev-sdiv" />
+        }
+
         @* Revision 2 — ONE status line for ONE fact. A viewer who holds a confirmed booking gets «✓ Ви записані ·
            Очікує оплату»: the fact, then the viewer's BookingPaymentMark in the same terms (labels,
            BookingPaymentMark → ev-payment-label--*) as the feed card's fc-payment-label (#5622, #5745). It
            replaces the filled «Ви записані» banner, the «Готово — ви записані» notice and the mark that used
            to sit in the price column — three surfaces saying one thing. On the pay step (#6655) the step's own
            line says it. *@
-        @if (_myBookingId is not null && _step != Step.Pay)
+        @if (showStatus)
         {
             <p class="ev-status" role="status">
                 <FlowIcon Name="check" Size="14" />
@@ -290,8 +305,6 @@
            is drawn for a free class with no membership (#3176). The options are resolved at load
            (ResolvePayChoiceAsync); the default is meaningful (SelectedPayTiming); the dock carries the ONE
            Primary and its text repeats the choice. *@
-        var payOptions = _step == Step.None && CanBookNow ? PayTimings : [];
-        var selectedTiming = SelectedPayTiming;
         @if (payOptions.Length > 1)
         {
             <fieldset class="ev-pay">
@@ -331,12 +344,6 @@
         @if (ShowCancelTerms)
         {
             <p class="ev-terms">@CancelTermsText</p>
-        }
-
-        @* Description (#2247) — a longer class blurb from ScheduleSlot.Description; omitted when null. *@
-        @if (!string.IsNullOrEmpty(_model.Description))
-        {
-            <p class="ev-desc">@_model.Description</p>
         }
 
         @* #2523/#2939/#3353 — the booking key is withheld because you RUN this class (see RefreshDock),
@@ -1056,8 +1063,6 @@
         : _myBookingIsTrial && _myBookingId is not null ? _paymentState?.OrderAmountDueKopecks
         : _trialEligible ? _trialDiscountedPriceKopecks
         : null;
-    private bool _isFollowing;
-    private bool _isFollowingStudio;
     private string _email = string.Empty;
 
     // Host/owner edit gate (#2173): the current user is a Host and the resolved tenant matches the slot's
@@ -1309,10 +1314,21 @@
     }
 
     // CSP forbids inline style= (#602) — the meter width is a bucketed class (0..100 by 10) the CSS
-    // hooks onto (ev-cap-fill--N).
-    private int FillBucket => _model is null || _model.Capacity == 0
-        ? 0
-        : Math.Clamp((int)Math.Round((_past?.PresentCount ?? _model.Booked) * 10.0 / _model.Capacity) * 10, 0, 100);
+    // hooks onto it.
+    // The feed card's own rule (FlowCard.FilledDots, #3342): ceil, not round, so the first booking lights the first
+    // dot and a class with someone in it never reads as one nobody has booked; the sixth dot stays dark until the
+    // class is full, because that state is the «Заповнено» tag, never a row of six.
+    private int FilledDots
+    {
+        get
+        {
+            if (_model is null || _model.Capacity <= 0) return 0;
+            var filled = _past?.PresentCount ?? _model.Booked;
+            return filled <= 0 ? 0 : Math.Clamp((int)Math.Ceiling(6.0 * filled / _model.Capacity), 1, 5);
+        }
+    }
+
+    private bool IsFull => _model is { Capacity: > 0 } m && (_past?.PresentCount ?? m.Booked) >= m.Capacity;
 
     private Guid _loadedSlot;
     private int _gen;
@@ -1394,22 +1410,6 @@
         _signUpViewer = user;
     }
 
-    private async Task ToggleFollowAsync()
-    {
-        if (_model?.InstructorActorId is not { } tid || _actor is null) return;
-        _isFollowing = !_isFollowing;
-        await Follow.SetFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), _isFollowing, CancellationToken.None);
-    }
-
-    private async Task ToggleStudioFollowAsync()
-    {
-        // #6523 — a venue-less slot has no studio to follow; the hero never renders this toggle for one
-        // (TenantId is null), so this guard mirrors that rather than introducing a second rule.
-        if (_model?.TenantId is not { } tenantId || _actor is null) return;
-        _isFollowingStudio = !_isFollowingStudio;
-        await Follow.SetFollowingStudioAsync(_actor.Value, new TenantId(tenantId), _isFollowingStudio, CancellationToken.None);
-    }
-
     private async Task LoadAsync()
     {
         // Generation token: FeedPage reuses one EventDetail across selections, so a fast A→B switch can
@@ -1442,11 +1442,6 @@
             var myBookingTrial = bookingId is { } bidForTrial && _actor is not null
                 ? await Client.IsMyBookingTrialAsync(SlotId, bidForTrial, _actor.Value, CancellationToken.None)
                 : (IsTrial: false, IsDiscounted: false);
-            var following = model?.InstructorActorId is { } tid && _actor is not null
-                && await Follow.IsFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), CancellationToken.None);
-            // #6523 — a venue-less slot has no studio to follow (TenantId is null).
-            var followingStudio = model?.TenantId is { } studioTenantId && _actor is not null
-                && await Follow.IsFollowingStudioAsync(_actor.Value, new TenantId(studioTenantId), CancellationToken.None);
             // #4471 — only the instructor teaching this class ever asks; a student or host is not "the
             // viewing practitioner" the DoD names, and must not trigger a query onto their own busy blocks.
             var calendarConflict = model is not null && model.InstructorActorId is { } teachingActor
@@ -1483,8 +1478,6 @@
             _myBookingIsTrial = myBookingTrial.IsTrial;
             _trialIsDiscounted = trial.IsDiscounted || myBookingTrial.IsDiscounted;
             _trialDiscountedPriceKopecks = trial.DiscountedPriceKopecks;
-            _isFollowing = following;
-            _isFollowingStudio = followingStudio;
             _calendarConflict = calendarConflict;
             _past = past;
             _mayConduct = mayConduct;
@@ -1834,10 +1827,10 @@
                 keys.Add(new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", EventCallback.Factory.Create(this, OnWaitlist), DockKeyKind.Primary, Enabled: !_busy));
             else
             {
-                // Revision 2 — ONE Primary, and its text repeats the choice: «Записатися й оплатити» while «зараз» is
-                // selected, «Записатися» otherwise. The amount is never in the key (#5178).
-                var bookLabel = SelectedPayTiming == BookingPayTiming.PayNow ? Localizer["Detail.BookAndPay"].Value : Localizer["Detail.Book"].Value;
-                keys.Add(new DockKey(bookLabel, "check", EventCallback.Factory.Create(this, BookFromDockAsync), DockKeyKind.Primary, Enabled: !_busy));
+                // ONE Primary, and it is short: «Записатися» whichever pay option is selected — the selected radio row
+                // above already says what will happen (owner review 2026-09-30: «Записатися й оплатити» was too long).
+                // The amount is never in the key (#5178).
+                keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", EventCallback.Factory.Create(this, BookFromDockAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
         }
 

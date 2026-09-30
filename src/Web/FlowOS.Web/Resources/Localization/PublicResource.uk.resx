@@ -2692,9 +2692,6 @@
   <data name="Detail.PayDemoLine" xml:space="preserve">
     <value>Демо-простір: онлайн-оплата вимкнена</value>
   </data>
-  <data name="Detail.BookAndPay" xml:space="preserve">
-    <value>Записатися й оплатити</value>
-  </data>
   <data name="Detail.CancelFreeUntil" xml:space="preserve">
     <value>Безкоштовне скасування до {0}</value>
   </data>

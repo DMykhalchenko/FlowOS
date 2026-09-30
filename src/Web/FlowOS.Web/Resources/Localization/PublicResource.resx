@@ -2689,9 +2689,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.PayDemoLine" xml:space="preserve">
     <value>Demo space: online payment is turned off</value>
   </data>
-  <data name="Detail.BookAndPay" xml:space="preserve">
-    <value>Book and pay</value>
-  </data>
   <data name="Detail.CancelFreeUntil" xml:space="preserve">
     <value>Free cancellation until {0}</value>
   </data>

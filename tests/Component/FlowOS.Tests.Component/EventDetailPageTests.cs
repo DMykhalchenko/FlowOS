@@ -92,7 +92,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal("Олена", cut.Find(".ev-hero-title").TextContent.Trim());
         Assert.Contains("Ранкова Hatha", cut.Markup);
         Assert.Contains("My Studio", cut.Markup);
-        Assert.Contains("ev-cap-fill--50", cut.Markup);   // 4/8 = 50%
+        Assert.Equal(3, cut.FindAll(".ev-dot--on").Count);   // 4/8 → ceil(6 × 4/8) = 3 of six dots lit (the feed card's rule)
         // «Записатися» is a contextual-dock key, not page markup.
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -277,7 +277,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void NonOwnerSignedIn_SeesStudioFollow_AndNoEditKeyOnDock()
+    public void NonOwnerSignedIn_SeesNoFollowControl_AndNoEditKeyOnDock()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
@@ -289,13 +289,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        // May follow the studio — the toggle is a <button> on the STUDIO row of the people pair (#6611; the
-        // teacher row has its own, so the row is picked by the studio's name, not the first button found)…
-        cut.WaitForAssertion(() => Assert.NotEmpty(
-            cut.FindAll(".ev-person").Single(r => r.TextContent.Contains("My Studio")).QuerySelectorAll("button.ev-hero-act")));
-        // …and never sees the host edit key.
+        // Revision 3 — «Стежити» moved to /p/{slug} and /s/{slug}: the header is identity only, for everyone.
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Empty(cut.FindAll(".ev-hero button"));
+        Assert.DoesNotContain("Follow", cut.Find(".ev-hero").TextContent);
+        // …and never sees the host edit key.
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Edit");
     }
 
@@ -1041,7 +1040,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
-        Assert.Contains("ev-cap-fill--100", cut.Markup);
+        Assert.Single(cut.FindAll(".ev-cap-full"));   // a full class draws the «Full» tag, not six dots
+        Assert.Empty(cut.FindAll(".ev-dot"));
     }
 
     // Owner review 2026-09-30 — the pay-timing choice is ON SCREEN from the start, not behind the first tap of
@@ -1073,7 +1073,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // ONE Primary in the dock, and its text repeats the choice. The amount is never in the key (#5178).
         var keys = dock.Current!.Keys!;
         Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
-        Assert.Contains(keys, k => k.Label == "Book and pay" && k.Enabled);
+        Assert.Contains(keys, k => k.Label == "Book" && k.Enabled);
         Assert.DoesNotContain("ev-step", cut.Markup);
 
         // Picking «після» moves the selection, the dock text, and shows the one hint.
@@ -1160,7 +1160,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-pay input"));
         Assert.DoesNotContain("Pay after", cut.Markup);
         Assert.DoesNotContain("Booking requires no payment", cut.Markup);
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book and pay" && k.Kind == DockKeyKind.Primary);
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book" && k.Kind == DockKeyKind.Primary);
     }
 
     // The other end of the same rule: a studio with no online route has nothing to charge with, so
@@ -1267,7 +1267,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // Owner review 2026-09-30 — «Оплатити зараз» is on screen and already selected, so ONE tap on the dock
         // key books with it (it used to be: open a step, pick, tap the dock again).
         Assert.True(cut.FindAll(".ev-pay-opt").First(b => b.TextContent.Contains("Pay now")).QuerySelector("input")!.HasAttribute("checked"));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book and pay" && k.Enabled).OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
         Assert.Equal(BookingPayTiming.PayNow, client.RegisteredTiming);
@@ -1309,11 +1309,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book and pay" && k.Enabled).OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("encoded-data", cut.Markup));
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == PayKeyLabel && k.Enabled));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Book" or "Book and pay");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Book" or "Book");
         Assert.Equal(DockKeyKind.Primary, dock.Current!.Keys!.Single(k => k.Label == PayKeyLabel).Kind);
 
         Assert.Single(cut.FindAll(".ev-step-hint"));
@@ -2346,12 +2346,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.Contains("ev-skel--facts", cut.Markup);
         Assert.Contains("ev-skel--where", cut.Markup);
-        Assert.DoesNotContain("ev-cap-track", cut.Markup); // real content not yet rendered
+        Assert.DoesNotContain("ev-dot", cut.Markup); // real content not yet rendered
 
         await cut.InvokeAsync(() => tcs.SetResult(
             new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null)));
 
-        cut.WaitForAssertion(() => Assert.Contains("ev-cap-track", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("ev-cap-row", cut.Markup));
         Assert.DoesNotContain("ev-skel--facts", cut.Markup);
     }
 
@@ -4142,9 +4142,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Matches(@"^\d{2}:\d{2}$", text.QuerySelector(".ev-where-time")!.TextContent.Trim());
         Assert.NotEmpty(text.QuerySelectorAll(".ev-where-date"));
         Assert.Contains("1.5 h (90 min)", text.QuerySelector(".ev-where-dur")!.TextContent);
-        // Meta line first, title second — the column starts with the time, not the name.
-        Assert.Equal("ev-where-meta", text.Children[0].ClassName);
-        Assert.Equal("ev-where-title", text.Children[1].ClassName);
+        // Revision 3 — the TITLE first, the meta line beneath it: the date is never above the class name.
+        Assert.Equal("ev-where-title", text.Children[0].ClassName);
+        Assert.Equal("ev-where-meta", text.Children[1].ClassName);
         Assert.DoesNotContain("Sakura Hall", cut.Find(".ev-shell").TextContent);
         Assert.Empty(cut.FindAll(".ev-where-place"));
     }
@@ -4313,11 +4313,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("Demo space", cut.Markup);
     }
 
-    // Revision 2 — «Follow» is a text link on the CAPTION line, not a control beside the name, so the name column
-    // is the same width with or without it: the name is the first child of the text column and the follow control
-    // sits inside the caption, on both the teacher row and the studio row.
+    // Revision 3 — the two identity rows share ONE avatar axis: every row has a 44px face slot (the studio's 28px
+    // squircle is centred inside it), and neither row carries a control.
     [Fact]
-    public void FollowLinks_SitOnTheCaptionLine_NotBesideTheName()
+    public void IdentityRows_ShareOneFaceSlot_AndCarryNoControls()
     {
         var id = Guid.NewGuid();
         var user = StudentUser(Guid.NewGuid());
@@ -4332,12 +4331,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(2, rows.Count);
         foreach (var row in rows)
         {
-            var text = row.QuerySelector(".ev-person-tx")!;
-            Assert.Single(text.QuerySelectorAll("button.ev-hero-act"));
-            Assert.NotNull(text.QuerySelector(".ev-person-cap button.ev-hero-act"));           // on the caption line…
-            Assert.DoesNotContain(text.Children.First().TagName, new[] { "BUTTON" });          // …never leading the name
-            Assert.Equal("false", text.QuerySelector("button.ev-hero-act")!.GetAttribute("aria-pressed"));
+            Assert.Single(row.QuerySelectorAll(".ev-face-slot"));      // one slot per row → one shared axis
+            Assert.Empty(row.QuerySelectorAll("button, input"));        // identity only
         }
+        Assert.NotNull(rows[1].QuerySelector(".ev-face-slot .ev-face--sq")); // the studio squircle sits INSIDE the slot
     }
 
     // Same shape as PageTitleSuffixTests' own: a docs file is addressed from the repo root, not from the

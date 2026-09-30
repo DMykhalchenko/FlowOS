@@ -70,7 +70,7 @@
 }
 
 /* the TIME is the value; the date and duration are its quieter companions */
-.ev-where-time { font-size: 16px; font-weight: 600; color: var(--sumi); }
+.ev-where-time { font-size: 14px; font-weight: 600; color: var(--sumi); }
 .ev-where-date { color: var(--sumi-3); }
 .ev-where-sep { color: var(--sumi-3); }
 
@@ -111,17 +111,38 @@
     background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
 }
 
-/* Revision 2 (#6668) — two people rows in ONE shape: [face] [name line] / [caption line]. The teacher is the
-   primary row (44px face, the <h1>); the studio the quieter one (28px squircle, 14px name, at most two lines).
-   «Стежити» is a text link on the CAPTION line, so the name column is as wide with it as without it. */
+/* Revision 3 (#6668) — two identity rows in ONE shape: [face slot] [name line] / [caption line]. Every row has a
+   44px face slot, so the studio's 28px squircle is CENTRED on the teacher circle's vertical axis and both text
+   columns start at the same x. The teacher is the primary row (44px face, the <h1>); the studio the quieter one
+   (14px name, at most two lines). No follow control here — it lives on /p/{slug} and /s/{slug}. */
 .ev-person {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-3);
 }
 
-.ev-person--sub { gap: var(--space-2); }
+.ev-face-slot {
+    width: 44px;
+    flex: none;
+    display: flex;
+    justify-content: center;
+}
+
 .ev-person--sub .ev-face { width: 28px; height: 28px; }
+.ev-person--sub .ev-hero-studio {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--sumi-2);
+    line-height: 1.3;
+    /* at most two lines, never cut to ~40 characters with an ellipsis */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.ev-face { width: 28px; height: 28px; }
 .ev-person--sub .ev-hero-studio {
     font-family: var(--sans);
     font-size: 14px;
@@ -154,19 +175,15 @@
     color: var(--sumi-2);
 }
 
-/* the 4px row gap keeps the follow link's 24px target clear of the name link above it */
 .ev-person-tx {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
 }
 
 .ev-person-cap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
     font-size: 12px;
     line-height: 16px;
     color: var(--sumi-3);
@@ -219,39 +236,6 @@ a.ev-hero-studio:focus-visible,
     margin: 0;
     line-height: 1.15;
 }
-
-/* Revision 2 — «Стежити» is a 12px TEXT link on the caption line: no border, no fill, no position:absolute.
-   Its target is 24×24 CSS px (WCAG 2.2 SC 2.5.8 — the TRIAL exception for an inline text link,
-   component-canon §1); the -4px block margin lets the 24px box overshoot its 16px line without growing the row,
-   and the 4px row gap above keeps that box clear of the name link. */
-.ev-hero-act {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    min-width: 24px;
-    min-height: 24px;
-    margin-block: -4px;
-    padding: 0 2px;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    font: 600 12px/16px var(--sans);
-    color: var(--sumi-2);
-    text-decoration: none;
-    transition: color .12s ease;
-}
-
-@media (hover: hover) {
-    .ev-hero-act:hover { color: var(--sumi); }
-}
-
-.ev-hero-act:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 1px;
-    border-radius: 4px;
-}
-
-.ev-hero-act[aria-pressed="true"] { color: var(--take-ink); }
 
 /* Price (#2245) — Owner review 2026-09-30: no longer a full-width line-row; it is the right half of the
    fill-and-price line (.ev-facts). The amount reads as a value (medium weight); a free class is take-tinted. */
@@ -320,8 +304,6 @@ a.ev-hero-studio:focus-visible,
     font-variant-numeric: tabular-nums;
 }
 
-.ev-cap-head { display: flex; align-items: baseline; gap: 6px; }
-
 .ev-fc {
     font-size: 11px;
     letter-spacing: .05em;
@@ -351,34 +333,34 @@ a.ev-hero-studio:focus-visible,
 
 .ev-cap { display: flex; flex-direction: column; gap: 4px; }
 
-.ev-cap-label { font-size: 15px; color: var(--sumi); }
+/* Revision 3 — the fill is the feed card's idiom (FlowCard's .fc-dot / .fc-cap-full, #3342): six dots plus the
+   exact ratio, or the «Заповнено» tag once full. FlowCard's CSS is scoped to it (a borrowed class name gets the
+   name and none of the rules, #5176), so the same shape is carried here under EventDetail's own prefix. */
+.ev-cap-row { display: flex; align-items: center; gap: 3px; }
 
-.ev-cap-track {
-    height: 4px;
-    border-radius: 2px;
-    background: var(--line-1);
-    overflow: hidden;
+.ev-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sumi-4);
 }
 
-.ev-cap-fill {
-    height: 100%;
-    background: var(--take);
-    box-shadow: 0 0 8px var(--take-glow);
-    transition: width .25s ease;
+.ev-dot--on { background: var(--take); }
+
+.ev-cap-full {
+    font: 600 var(--text-xs, 11px)/1 var(--sans);
+    color: var(--ouchre-ink);
+    background: var(--ouchre-lo);
+    padding: 2px 6px;
+    border-radius: 4px;
 }
 
-/* bucketed widths — CSP-safe (no inline style; #602) */
-.ev-cap-fill--0 { width: 0; }
-.ev-cap-fill--10 { width: 10%; }
-.ev-cap-fill--20 { width: 20%; }
-.ev-cap-fill--30 { width: 30%; }
-.ev-cap-fill--40 { width: 40%; }
-.ev-cap-fill--50 { width: 50%; }
-.ev-cap-fill--60 { width: 60%; }
-.ev-cap-fill--70 { width: 70%; }
-.ev-cap-fill--80 { width: 80%; }
-.ev-cap-fill--90 { width: 90%; }
-.ev-cap-fill--100 { width: 100%; }
+.ev-cap-ratio { display: inline-flex; align-items: baseline; gap: 5px; margin-left: 5px; white-space: nowrap; }
+.ev-cap-label { font-size: 13px; font-weight: 600; color: var(--sumi); font-variant-numeric: tabular-nums; }
+
+/* the hairline that separates header / event information / booking section */
+.ev-sdiv { border: 0; border-top: 1px solid var(--line-1); margin: 0; }
 
 /* booked banner — a positive confirmation the viewer actually booked, so it keeps the --take pill */
 .ev-banner {
@@ -428,7 +410,7 @@ a.ev-hero-studio:focus-visible,
    placeholder at all — the single guaranteed-present block most responsible for the height jump
    the skeleton→content swap caused on resolve (#2477: canon's "skeletons reserve the exact final
    dimensions" only holds if every unconditional real block has a matching placeholder). ~32px
-   approximates .ev-cap-head's line height + 8px gap + .ev-cap-track's 4px. */
+   approximates the dots row's height + the enrolled-names line. */
 @keyframes ev-pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
 
 .ev-notice { text-align: center; font-size: 13px; color: var(--take-ink); padding-top: var(--space-2); }
@@ -452,35 +434,42 @@ a.ev-hero-studio:focus-visible,
    kept "in case": FlowMasterDetail's detail pane is position:fixed; z-index:1, a new stacking context, so
    those surfaces rendered UNDER the nav-dock no matter what z-index they declared. The third layer is
    removed by construction, not by fighting the numbers. */
-/* Revision 2 — the pay-timing choice, on screen from the start: a labelled <fieldset> of NATIVE radios
-   (component-canon §1: native, accent-color --take, no custom box chrome), horizontal. State is carried by the
-   filled dot AND the label weight, never by colour alone. Each label is ≥44px tall. A single option is a
-   one-line fact instead (.ev-pay-fact). */
+/* Revision 3 — the pay-timing choice, on screen from the start: a labelled <fieldset> of full-width ROWS — the
+   label on the left, the NATIVE radio on the right (component-canon §1: native, accent-color --take, no custom
+   box chrome), hairlines between, no boxes and no fills (§0). The whole row is the <label>, so the hit area is the
+   row (≥48px), not the 20px dot. State is carried by the filled dot AND the label weight, never by colour alone.
+   A single option is a one-line fact instead (.ev-pay-fact). */
 .ev-pay { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 .ev-pay legend {
     padding: 0;
+    margin-bottom: 2px;
     font-size: 11px;
     letter-spacing: .05em;
     text-transform: uppercase;
     color: var(--sumi-3);
 }
 
-.ev-pay-opts { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
-
 .ev-pay-opt {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: var(--space-2);
-    min-height: 44px;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 48px;
+    padding: 0 2px;
     font-size: 15px;
     color: var(--sumi-2);
+    border-bottom: 1px solid var(--line);
     cursor: pointer;
 }
 
+.ev-pay-opt:last-of-type { border-bottom: 0; }
+
 .ev-pay-opt input {
-    width: 18px;
-    height: 18px;
+    order: 2;
+    flex: none;
+    width: 20px;
+    height: 20px;
     margin: 0;
     accent-color: var(--take);
 }
@@ -798,7 +787,6 @@ a.ev-hero-studio:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ev-cap-fill { transition: none; }
     .ev-skel { animation: none; }
 }
 
