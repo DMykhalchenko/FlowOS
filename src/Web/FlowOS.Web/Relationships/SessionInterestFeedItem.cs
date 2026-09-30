@@ -13,15 +13,20 @@ namespace FlowOS.Web.Relationships;
 // says what the practitioner owes), which is why the eyebrow must not drive the accent letter.
 // StudioTime is carried rather than read per call so the rows of one screen never disagree about which day
 // an instant falls on.
-public sealed record SessionInterestFeedItem(SessionInterestInboxRow Row, StudioTime StudioTime) : IEventFeedItem
+public sealed record SessionInterestFeedItem(
+    SessionInterestInboxRow Row, StudioTime StudioTime, SessionInterestSide Side = SessionInterestSide.Practitioner) : IEventFeedItem
 {
     public FlowOS.Modules.Relationships.Application.Queries.SessionInterestRequestDto Request => Row.Request;
 
+    // The student's list orders on when the request was SENT, newest first; the practitioner's on the window.
+    public DateTimeOffset SentAtUtc => Request.RequestedAtUtc;
+
     Guid IFeedItem.Id => Request.Id;
 
-    string IFeedItem.Title => string.IsNullOrWhiteSpace(Row.StudentName)
-        ? SessionInterestFormatter.StudentFallback()
-        : Row.StudentName!;
+    // The OTHER party: the student for the practitioner's inbox, the practitioner for the student's own list.
+    string IFeedItem.Title => Side == SessionInterestSide.Student
+        ? (string.IsNullOrWhiteSpace(Row.PractitionerName) ? SessionInterestFormatter.PractitionerFallback() : Row.PractitionerName!)
+        : (string.IsNullOrWhiteSpace(Row.StudentName) ? SessionInterestFormatter.StudentFallback() : Row.StudentName!);
 
     string? IFeedItem.AccentElement => null;
 
@@ -39,7 +44,11 @@ public sealed record SessionInterestFeedItem(SessionInterestInboxRow Row, Studio
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
 
-    string IEventFeedItem.StudioName => SessionInterestFormatter.StateLabel();
+    // Practitioner: every row is unanswered, so one word says what is owed. Student: every status is possible, so
+    // the word is the status itself.
+    string IEventFeedItem.StudioName => Side == SessionInterestSide.Student
+        ? SessionInterestFormatter.StatusLabel(Request.Status)
+        : SessionInterestFormatter.StateLabel();
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
     // The detail line is the student's own words when they left any — the only thing on the row the

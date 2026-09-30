@@ -5287,6 +5287,27 @@
   <data name="RelativeDay.WeeksAgo" xml:space="preserve">
     <value>{0} тиж тому</value>
   </data>
+  <data name="SessionInterest.PractitionerFallback" xml:space="preserve">
+    <value>Практик</value>
+  </data>
+  <data name="SessionInterest.Status.Open" xml:space="preserve">
+    <value>Очікує відповіді</value>
+  </data>
+  <data name="SessionInterest.Status.Acknowledged" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="SessionInterest.Status.Declined" xml:space="preserve">
+    <value>Відхилено</value>
+  </data>
+  <data name="SessionInterest.Status.Withdrawn" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="SessionInterest.Status.Expired" xml:space="preserve">
+    <value>Термін минув</value>
+  </data>
+  <data name="SessionInterest.Withdraw" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
   <data name="SessionInterest.StateLabel" xml:space="preserve">
     <value>Очікує вашої відповіді</value>
   </data>

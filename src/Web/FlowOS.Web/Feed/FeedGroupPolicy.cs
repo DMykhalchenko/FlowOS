@@ -74,6 +74,7 @@ public static class FeedGroupPolicy
     public const string ViewLeases = "leases";
     public const string ViewSent = "sent";
     public const string ViewInterest = "interest";
+    public const string ViewFollows = "follows";
 
     // A retired cell id → the parent cell(s) and sub-view that absorbed it. PERMANENT: old links, bookmarks
     // and redirect pages outlive the fold, so an entry is never removed (component-canon §6a-subview).
@@ -241,7 +242,18 @@ public static class FeedGroupPolicy
             // «Мої вчителі»/«Мої студії» lenses into a single Favorites feed).
             // Unaffected by #6136: this is a relationship lens, not learning-as-such, and the tester's
             // objection did not name it.
-            groups.Add(new FeedGroupDescriptor(FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites));
+            //
+            // #6237 (owner ruling 2026-09-30) — the student's own session-interest requests fold in as the second
+            // sub-view, «Інтерес», so the ring gains no cell. «Підписки» is the cell's existing content under a
+            // name that is not «Обране» twice; it stays the DEFAULT (first) view, so an existing `?group=favorites`
+            // link lands where it always did. Neither segment carries a create trigger: a request is sent from a
+            // practitioner's card (#6292), not from here.
+            groups.Add(new FeedGroupDescriptor(FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites,
+                SubViews:
+                [
+                    new(FavoritesId, "Feed.ViewFavoritesFollows", AllowsCreate: false, FeedRole.Favorites, ViewId: ViewFollows),
+                    new(FavoritesId, "Feed.ViewFavoritesInterest", AllowsCreate: false, FeedRole.StudentInterest, ViewId: ViewInterest),
+                ]));
 
             if (isPureStudentFacet)
             {

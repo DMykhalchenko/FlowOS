@@ -577,6 +577,30 @@ public sealed class FeedGroupPolicyTests
         Assert.DoesNotContain(cell.SubViews!, v => v.Role == FeedRole.SessionInterest);
     }
 
+    // #6237 (owner ruling 2026-09-30) — «Інтерес» folds into «Обране» as its SECOND sub-view, so the student's ring
+    // gains no cell. «Підписки» is the cell's existing content and stays the default (first) view, which is what
+    // keeps an existing ?group=favorites link landing where it always did.
+    [Fact]
+    public void Resolve_Favorites_CarriesTheInterestSubView_AfterTheDefaultFollowsView()
+    {
+        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student]), g => g.Id == FeedGroupPolicy.FavoritesId);
+
+        Assert.Equal([FeedGroupPolicy.ViewFollows, FeedGroupPolicy.ViewInterest], cell.SubViews!.Select(v => v.ViewId));
+        Assert.Equal([FeedRole.Favorites, FeedRole.StudentInterest], cell.SubViews!.Select(v => v.Role));
+        Assert.Equal("Feed.ViewFavoritesInterest", cell.SubViews![1].LabelKey);
+        Assert.All(cell.SubViews!, v => Assert.False(v.AllowsCreate));
+    }
+
+    // The ring is unchanged: folding a sub-view in must not add a cell, which is the whole of the ruling.
+    [Fact]
+    public void Resolve_Student_HasNoCellOfItsOwnForInterest()
+    {
+        var ids = FeedGroupPolicy.Resolve([FlowOSRoles.Student]).Select(g => g.Id).ToList();
+
+        Assert.DoesNotContain(ids, id => id.Contains("interest", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+    }
+
     // The retired id resolves to the Host's «Розклад» first and the Teacher's second; FeedPage takes the first
     // one the actor reaches, and the preferred one is what ResolveAlias names.
     [Fact]

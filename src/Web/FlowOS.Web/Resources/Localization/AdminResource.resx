@@ -5287,6 +5287,27 @@
   <data name="RelativeDay.WeeksAgo" xml:space="preserve">
     <value>{0}w ago</value>
   </data>
+  <data name="SessionInterest.PractitionerFallback" xml:space="preserve">
+    <value>A practitioner</value>
+  </data>
+  <data name="SessionInterest.Status.Open" xml:space="preserve">
+    <value>Awaiting a reply</value>
+  </data>
+  <data name="SessionInterest.Status.Acknowledged" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="SessionInterest.Status.Declined" xml:space="preserve">
+    <value>Declined</value>
+  </data>
+  <data name="SessionInterest.Status.Withdrawn" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="SessionInterest.Status.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="SessionInterest.Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
   <data name="SessionInterest.StateLabel" xml:space="preserve">
     <value>Awaiting your answer</value>
   </data>
