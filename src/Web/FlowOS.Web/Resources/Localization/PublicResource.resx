@@ -1993,7 +1993,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Create</value>
   </data>
   <data name="Feed.InviteStudents.Title" xml:space="preserve">
-    <value>Invite students</value>
+    <value>Share your profile</value>
+  </data>
+  <data name="Feed.InvitePersonal.Title" xml:space="preserve">
+    <value>Invite a student</value>
+  </data>
+  <data name="Feed.InvitePersonal.Detail" xml:space="preserve">
+    <value>A personal link for one person</value>
   </data>
   <data name="Feed.InviteStudents.Detail" xml:space="preserve">
     <value>Share a link to your profile</value>

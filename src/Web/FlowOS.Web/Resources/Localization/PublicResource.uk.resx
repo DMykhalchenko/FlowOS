@@ -1996,7 +1996,13 @@
     <value>Створити</value>
   </data>
   <data name="Feed.InviteStudents.Title" xml:space="preserve">
-    <value>Запросити учнів</value>
+    <value>Поділитися профілем</value>
+  </data>
+  <data name="Feed.InvitePersonal.Title" xml:space="preserve">
+    <value>Запросити учня</value>
+  </data>
+  <data name="Feed.InvitePersonal.Detail" xml:space="preserve">
+    <value>Особисте посилання для однієї людини</value>
   </data>
   <data name="Feed.InviteStudents.Detail" xml:space="preserve">
     <value>Поділіться посиланням на свій профіль</value>
