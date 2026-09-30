@@ -11,7 +11,7 @@ Trace ID: TRC-004
 | **Archetype** | Form (component-canon §4a — flat line-fields + bottom action dock) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | component-canon §4a |
-| **Status** | live (#6479); address suggestions + map picker added (#6506) |
+| **Status** | live (#6479); address suggestions + map picker added (#6506); header-as-name, Дата · Початок · Тривалість and the map trigger on the address line aligned with the studio form (#6650) |
 
 ## Purpose
 
@@ -41,23 +41,24 @@ to fork.
 
 ## Component inventory
 
-`FlowCreatePanel` (title «Нова подія», parent link → `/calendar`) · `EditForm` +
-`DataAnnotationsValidator` · `OptionPicker<string>` (Дисципліна) · `FlowLineField` (Назва, Адреса,
-Місткість, Ціна — all flat line-fields, no boxed inputs) · the address-suggestion mechanism
-(`geo-suggest.js`/`places-autocomplete.js` + `Geo:SuggestionProvider`, same mechanism as
-`StudioSettingsBody`'s own street-address row, #3519/#3529/#3537 — see #6506) beside the Адреса field ·
-[`AddressMapPicker`](../../../components/AddressMapPicker/spec.md) (#6506) beside the same field ·
-`FlowFieldRow` (Початок/Кінець two-up; Місткість/Ціна two-up) · `FlowDateTimeField` (Початок, Кінець —
-full datetime each; see Discrepancies for why this page does NOT adopt #5844's Дата+Тривалість split) ·
-`FlowTextarea` (Опис, optional).
+`FlowCreatePanel` (**title = the event's own name, `TitleEditable`; subtitle «Нова подія»**, parent link → `/calendar`) ·
+`EditForm` + `DataAnnotationsValidator` · `OptionPicker<string>` (Дисципліна) ·
+[`EventTimingFields`](../../../components/EventTimingFields/spec.md) (Дата · Початок | Тривалість — the studio form's block, shared, #6650) ·
+`FlowLineField` (Адреса, Місткість, Ціна — all flat line-fields, no boxed inputs) with
+[`AddressMapPicker`](../../../components/AddressMapPicker/spec.md) as the address line's **trailing icon** (#6650) · the address-suggestion
+mechanism (`geo-suggest.js`/`places-autocomplete.js` + `Geo:SuggestionProvider`, same mechanism as `StudioSettingsBody`'s own
+street-address row, #3519/#3529/#3537 — see #6506) on the same field · `FlowFieldRow` (Місткість/Ціна two-up) · `FlowTextarea` (Опис, optional).
+
+**Field order (#6650), one shape with `/admin/schedule/new`:** «У студії | Без студії» · Дисципліна · Дата · Початок | Тривалість ·
+[Кінець, behind «змінити вручну»] · Адреса (the studio form's Простір slot) · Місткість | Ціна · Опис.
 
 ## Field set — deliberately smaller than the Event/class field set (component-canon §4a)
 
 | Field | Required | Source of default |
 |---|---|---|
 | Дисципліна | yes | the practitioner's own profile disciplines (`IPractitionerClient.GetOwnProfileAsync`), pre-selected when they have **exactly one**; falls back to the full taxonomy picker otherwise — same fallback shape #5871 already established for the admin form's own Дисципліна-follows-Викладач rule, applied here to "follows the creator" since there is no Викладач field to follow |
-| Назва | yes | none — a plain required line-field. This page does NOT adopt #5606's panel-header composed-title mechanism (`TitleEditable`, «‹дисципліна› з ‹викладач›»): that composition's second half is the tenant roster's Викладач selection, which has no equivalent here, and composing from discipline alone («Хатха») for a one-off street class understates what the practitioner is naming. Open question, not a ruling: a future pass MAY compose from Дисципліна + the practitioner's own display name if that reads better in practice — deferred rather than guessed at now |
-| Початок / Кінець | yes | next full hour / +1h, via the same `StudioTime` service `/admin/schedule/new` uses — despite its name it is a single global-config wall clock (`Scheduling:TimeZoneId`, default Europe/Kyiv), not a per-tenant read (`StudioTime(IConfiguration, …)` takes no `TenantId`), so it applies unchanged to a venue-less create |
+| Назва | yes | **The panel header itself (`TitleEditable`, #6650) — there is no separate «Назва» line-field**, exactly the studio form's rule (#5606). Until the practitioner types their own, the header follows Дисципліна («Хатха»): a non-empty edit is theirs and stops the following; emptying it hands it back. A clone's name is theirs from the start. The pencil only exists once there is a name, so a practitioner with several disciplines names the event after choosing one. An empty name is refused on save with the inline message, never silently (`OnInvalidSubmit` routes to the same checks) |
+| Дата · Початок · Тривалість | yes | next full hour, one hour long, via the same `StudioTime` service `/admin/schedule/new` uses — despite its name it is a single global-config wall clock (`Scheduling:TimeZoneId`, default Europe/Kyiv), not a per-tenant read (`StudioTime(IConfiguration, …)` takes no `TenantId`), so it applies unchanged to a venue-less create. Дата is date-only, Початок time-only (5-minute steps), Тривалість a chip row that drives Кінець; the raw Кінець picker appears only behind «змінити вручну» — see [`EventTimingFields`](../../../components/EventTimingFields/spec.md) (#6650, replacing the earlier Початок/Кінець two-up) |
 | Адреса | yes | none — free text, with suggestions (accelerator, never a gate — same rule as `StudioSettingsBody`'s street row) and an optional map-picker refinement; see *Address suggestions + map picker* below |
 | Місткість | no | `10` (a plain in-form default — there is no Hall to derive it from, the way `/admin/schedule/new` does since #5606, and no profile-level capacity default exists to read instead) |
 | Ціна | no | empty (free class) — same convention as `/admin/schedule/new`'s own Ціна |
@@ -87,7 +88,7 @@ Owner request (team chat, 2026-09-28, verbatim): «заведи так же за
   for its own street row. Same rule as that precedent: typing the address by hand clears any coordinate
   the last suggestion/map pick had captured (`OnAddressField`'s own reasoning — a coordinate the text no
   longer describes is worse than none, silently).
-- **Map picker.** A `location-pin`-icon text trigger beside the field opens
+- **Map picker.** A bare `location-pin` icon, seated at the **trailing edge of the Адреса line itself** (`FlowLineField`'s `Trailing` slot, `AddressMapPicker IconOnly`, #6650 — it was a separate text row beneath the field), opens
   [`AddressMapPicker`](../../../components/AddressMapPicker/spec.md) (#6506, new component — no map-picker
   existed anywhere in this codebase before it; see its own spec for the Leaflet/OSM-tile-proxy reasoning
   behind ADR-0011's CSP `img-src` constraint and DEC-074's prior refusal to buy a billed Google Maps
@@ -177,7 +178,7 @@ represents a studio, so the "no active collaboration" case this card exists for 
 | State | Handling |
 |---|---|
 | initial (discipline load) | the OptionPicker's own loading affordance; the required cluster does not render until it resolves (see Behaviour) |
-| validation failure | `DataAnnotationsValidator` + per-field `ValidationMessage` (Назва, Адреса, Початок/Кінець) plus the same-shape custom checks `/admin/schedule/new` uses for its own non-DataAnnotations fields (Дисципліна, end-before-start, non-positive capacity), surfaced via the shared inline-message slot |
+| validation failure | `DataAnnotationsValidator` + per-field `ValidationMessage` (Адреса, Початок/Кінець) plus the same-shape custom checks `/admin/schedule/new` uses for its own non-DataAnnotations fields (Дисципліна, end-before-start, non-positive capacity), surfaced via the shared inline-message slot |
 | mutation pending | dock's confirm key swaps label to "Створення…" and disables |
 | mutation failure | `DomainErrorLocalizer`-localized domain errors; unexpected errors fall back to the generic message |
 | unauthenticated actor | silent `NavigateTo("/")`, no forbidden/error message shown (matches `/practitioner/schedule`) |
@@ -186,11 +187,14 @@ represents a studio, so the "no active collaboration" case this card exists for 
 
 - **Switching forms carries `?date=` only (#6615, first slice).** Дисципліна, times and Опис are not carried across, so switching after typing costs a re-entry. A consume-once circuit-scoped holder (not the query string — Опис would land in the URL) is the way to carry them if the owner finds the cost real.
 
-- No Дата+Тривалість split (#5844's own shape for `/admin/schedule/new`): this page uses the simpler,
-  canon-baseline Початок/Кінець two-up (component-canon §4a's own worked example — "Paired numerics
-  use a two-up row... e.g. Початок/Кінець"). #5844's duration-select shape is a refinement layered on
-  top of that baseline for one specific page; adopting it here before it is generalised into a shared
-  primitive would be inventing a second copy of an unpromoted, page-local pattern.
+- **Дата + Тривалість split — adopted (#6650, owner ruling 2026-09-30).** This page used to keep the canon-baseline Початок/Кінець two-up
+  and argued against adopting #5844's split "before it is generalised into a shared primitive". It now is one:
+  [`EventTimingFields`](../../../components/EventTimingFields/spec.md). `/admin/schedule/new` still carries its own inline copy of the same
+  block (not refactored in #6650 — folding it onto the shared component is a follow-up, not a reason to keep two shapes).
+- **Header-as-name — adopted (#6650).** The earlier reason for keeping «Назва» a body field (the composition's second half is a tenant roster's
+  Викладач, which has no equivalent here) is answered by composing from Дисципліна alone, as the studio form already does when no instructor
+  is known. The «Без студії — ви єдиний власник цієї події» subtitle is retired with it: the «У студії | Без студії» switch on the first row already
+  states which form this is.
 - Обкладинка (cover image) is out of scope — see the field table above.
 - «Locked after save» is enforced on the edit page (#6538) — see that section above.
 

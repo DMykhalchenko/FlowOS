@@ -208,7 +208,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderEditPage(id);
 
         var titleMarkup = Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup;
-        Assert.DoesNotContain("New Slot", titleMarkup);
+        Assert.DoesNotContain("New event", titleMarkup);
         Assert.Contains("Edit Class", titleMarkup);
     }
 
@@ -276,7 +276,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         var titleMarkup = Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup;
-        Assert.Contains("New Slot", titleMarkup);
+        Assert.Contains("New event", titleMarkup);
     }
 
     [Fact]

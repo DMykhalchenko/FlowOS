@@ -36,10 +36,10 @@ smaller, more legible change, exactly as ratified for `/practitioner/events/new`
 
 ## Component inventory
 
-`FlowCreatePanel` (title = the slot's own `Title` once loaded, parent link → `/practitioner/events/new`'s
+`FlowCreatePanel` (title = the slot's own `Title`, **editable in the header — `TitleEditable`, #6650**; subtitle «Редагування»; parent link → `/practitioner/events/new`'s
 own return destination, `/calendar`) · `EditForm` + `DataAnnotationsValidator` ·
-`OptionPicker<string>` (Дисципліна) · `FlowLineField` (Назва, Місткість, Ціна) · `FlowFieldRow`
-(Початок/Кінець two-up; Місткість/Ціна two-up) · `FlowDateTimeField` (Початок, Кінець) · `FlowTextarea`
+`OptionPicker<string>` (Дисципліна) · [`EventTimingFields`](../../../../components/EventTimingFields/spec.md) (Дата · Початок | Тривалість, #6650) ·
+`FlowLineField` (Адреса — read-only —, Місткість, Ціна) · `FlowFieldRow` (Місткість/Ціна two-up) · `FlowTextarea`
 (Опис, optional) · the same `.flow-confirm` cancel-with-reason step `CreateSlotPage.razor`'s own
 «Скасувати подію» dock key already opens (component-canon's detail-sheet family reuses one grammar for
 a destructive confirm — this page reuses the identical markup/localizer keys rather than a second
@@ -51,15 +51,15 @@ copy: `EditSlot.CancelEvent`/`EditSlot.CancelConfirm`/`EditSlot.CancelEventConfi
 | Field | Editable | Source |
 |---|---|---|
 | Дисципліна | yes | `SlotEditDto.Discipline`, same `OptionPicker` + own-profile-first fallback the create page uses |
-| Назва | yes | `SlotEditDto.Title` |
-| Початок / Кінець | yes | `SlotEditDto.StartUtc`/`EndUtc`; refused by the domain once the class has begun (`schedule.slot_already_started`, unchanged range excepted — `ScheduleSlot.UpdateTimeRange`'s own no-op rule) |
+| Назва | yes | `SlotEditDto.Title`, edited **in the panel header** (no separate «Назва» line-field, #6650); does not follow Дисципліна — a saved name is a decision already made |
+| Дата · Початок · Тривалість | yes | `SlotEditDto.StartUtc`/`EndUtc` (Тривалість is read off their distance; a length that is not a standard chip stays as its own selected chip); refused by the domain once the class has begun (`schedule.slot_already_started`, unchanged range excepted — `ScheduleSlot.UpdateTimeRange`'s own no-op rule) |
 | Місткість | yes | `SlotEditDto.Capacity` |
 | Ціна | yes | `SlotEditDto.PriceKopecks` |
 | Опис | yes | `SlotEditDto.Description` |
 
 **Адреса is on this page READ-ONLY (#6538).** `ScheduleSlot.Location` now persists the address typed on
 `/practitioner/events/new` (nullable, ≤200 — the create form's own cap; migration `AddScheduleSlotLocation`),
-and `SlotEditDto.Location` carries it to a disabled `FlowLineField` after Назва with the hint «Адресу не
+and `SlotEditDto.Location` carries it to a disabled `FlowLineField` after the timing block (the create form's Адреса position, #6650) with the hint «Адресу не
 можна змінити після збереження події…». It is locked because booked participants travel to it; a wrong
 address is fixed by cancelling and re-creating the event. The row renders **only when a Location is
 stored** — a slot that predates the column has none, and an empty disabled field would read as a bug.
@@ -119,7 +119,7 @@ reaching this page always means arriving via a specific event's own detail first
 |---|---|
 | initial loading | the OptionPicker's own loading affordance, same as the create page — the required cluster does not render until the slot AND the discipline options both resolve |
 | not-found / not-yours | a `flow-state-panel` — «Подію не знайдено» — no edit affordance, no dock action beyond a link back to `/calendar` |
-| validation failure | `DataAnnotationsValidator` + per-field `ValidationMessage` (Назва, Початок/Кінець) plus the create page's own custom checks (Дисципліна, end-before-start, non-positive capacity) |
+| validation failure | `DataAnnotationsValidator` + per-field `ValidationMessage` (Початок/Кінець) plus the create page's own custom checks (Дисципліна, end-before-start, non-positive capacity) |
 | mutation pending | dock's confirm key swaps label to "Збереження…" and disables, matching the create page's "Створення…" convention |
 | mutation failure | `DomainErrorLocalizer`-localized domain errors; unexpected errors fall back to the generic message |
 | cancel confirmation | the shared `.flow-confirm` two-step (reason required before the danger confirm enables — same gate `EventDetail/spec.md`'s own cancel step states for the tenant-scoped case) |

@@ -34,8 +34,10 @@
 }
 else if (_model is not null)
 {
-    <FlowCreatePanel Title="@(string.IsNullOrWhiteSpace(_model.Title) ? Localizer["EditVenuelessEvent.PageTitle"].Value : _model.Title)"
-                     Subtitle="@Localizer["EditVenuelessEvent.Subtitle"]"
+    <FlowCreatePanel Title="@_formModel.Title"
+                     Subtitle="@Localizer["EditSlot.Subtitle"]"
+                     TitleEditable="true"
+                     OnTitleChanged="OnPanelTitleChanged"
                      ParentLabel="@Shared["Nav.Schedule"]"
                      ParentHref="/calendar"
                      OnSave="SaveAsync"
@@ -82,12 +84,14 @@ else if (_model is not null)
                           Required="true"
                           @bind-Value="_selectedDiscipline" />
 
-            <EditForm EditContext="_editContext" OnValidSubmit="SaveAsync">
+            <EditForm EditContext="_editContext" OnValidSubmit="SaveAsync" OnInvalidSubmit="SaveAsync">
                 <DataAnnotationsValidator />
 
-                <FlowLineField Label="@Localizer["CreateVenuelessEvent.Title"]"
-                               Name="event-title"
-                               @bind-Value="_formModel.Title" />
+                @* #6650 — same header-as-name and Дата · Початок | Тривалість block as the create page. *@
+                <EventTimingFields NamePrefix="event"
+                                   Min="@MinStart"
+                                   @bind-Start="_formModel.Start"
+                                   @bind-End="_formModel.End" />
 
                 @if (!string.IsNullOrWhiteSpace(_model.Location))
                 {
@@ -97,18 +101,6 @@ else if (_model is not null)
                                    Value="@_model.Location"
                                    Hint="@Localizer["EditVenuelessEvent.LocationLockedHint"].Value" />
                 }
-
-                <FlowFieldRow>
-                    <FlowDateTimeField Name="event-start"
-                                        Label="@Localizer["CreateVenuelessEvent.Start"]"
-                                        Min="@MinStart"
-                                        @bind-Value="_formModel.Start"
-                                        @bind-Value:after="OnStartChanged" />
-                    <FlowDateTimeField Name="event-end"
-                                        Label="@Localizer["CreateVenuelessEvent.End"]"
-                                        Min="@_formModel.Start"
-                                        @bind-Value="_formModel.End" />
-                </FlowFieldRow>
 
                 <FlowFieldRow>
                     <FlowLineField Label="@Localizer["CreateVenuelessEvent.Capacity"]"
@@ -217,11 +209,7 @@ else if (_model is not null)
         _selectedDiscipline = dto.Discipline;
     }
 
-    private void OnStartChanged()
-    {
-        if (TryParseWallClock(_formModel.Start, out var start) && TryParseWallClock(_formModel.End, out var end) && end <= start)
-            _formModel.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-    }
+    private void OnPanelTitleChanged(string? value) => _formModel.Title = value;
 
     private bool TryParseWallClock(string? text, out DateTimeOffset value) => StudioTime.TryParseWallClock(text, out value);
 

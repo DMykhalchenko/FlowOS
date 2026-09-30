@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* Тривалість's half of the Початок|Тривалість row: a chip row (`.opt-inline`/`.opt-chip`, app.css) plus its
+   «до HH:MM» hint, or — with the manual Кінець on — the «Тривалість» link that replaces it in the same slot.
+   Carries ".flow-field" so FlowFieldRow's two-up divider rule recognises it. Lifted verbatim from
+   CreateSlotPage's .cs-duration* (#5844) so the two forms render the same block. */
+.etf-duration-label {
+    display: block;
+    padding-top: 18px;
+    margin-bottom: 8px;
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+.etf-duration-hint {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--sumi-3);
+}
+
+/* Below 640px FlowFieldRow stacks the row; the second child still carries its 16px left padding, which
+   reads as an unexplained indent once the divider is gone. */
+@media (max-width: 639px) {
+    .etf ::deep .flow-field-two:has(.dtf) .etf-duration {
+        padding-left: 0;
+    }
+}

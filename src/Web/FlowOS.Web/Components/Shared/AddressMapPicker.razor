@@ -12,10 +12,19 @@
    Same native-<dialog> shell as FlowUpload's crop step (#4146): a bottom sheet on the phone, centred from
    tablet up, promoted with showModal() because the trigger can sit inside an ancestor whose z-index would
    otherwise bury it. *@
-<button type="button" class="amp-trigger" @onclick="OpenAsync">
-    <FlowIcon Name="location-pin" Size="18" Decorative="true" />
-    <span>@Shared["AddressMapPicker.Trigger"]</span>
-</button>
+@if (IconOnly)
+{
+    <button type="button" class="amp-trigger amp-trigger--icon" title="@Shared["AddressMapPicker.Trigger"]" aria-label="@Shared["AddressMapPicker.Trigger"]" @onclick="OpenAsync">
+        <FlowIcon Name="location-pin" Size="20" Decorative="true" />
+    </button>
+}
+else
+{
+    <button type="button" class="amp-trigger" @onclick="OpenAsync">
+        <FlowIcon Name="location-pin" Size="18" Decorative="true" />
+        <span>@Shared["AddressMapPicker.Trigger"]</span>
+    </button>
+}
 
 @if (_open)
 {
@@ -44,6 +53,10 @@
     // component whose only job is letting the person drag a pin, not a second address lookup.
     [Parameter] public GeoCoordinates? Value { get; set; }
     [Parameter] public EventCallback<GeoCoordinates> ValueChanged { get; set; }
+
+    /// <summary>Renders the trigger as a bare icon, for a caller that seats it on the address line itself
+    /// (FlowLineField.Trailing, #6650) rather than as its own row beneath it.</summary>
+    [Parameter] public bool IconOnly { get; set; }
 
     private readonly string _dialogId = $"amp-dlg-{Guid.NewGuid():N}";
     private readonly string _mapId = $"amp-map-{Guid.NewGuid():N}";

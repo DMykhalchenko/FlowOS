@@ -647,10 +647,10 @@
     <value>Removed from waitlist.</value>
   </data>
   <data name="CreateSlot.PageTitle" xml:space="preserve">
-    <value>New Slot</value>
+    <value>New event</value>
   </data>
   <data name="CreateSlot.Title" xml:space="preserve">
-    <value>New slot</value>
+    <value>New event</value>
   </data>
   <data name="CreateSlot.BackToSchedule" xml:space="preserve">
     <value>Back to schedule</value>
@@ -7180,9 +7180,6 @@
   <data name="CreateVenuelessEvent.PageTitle" xml:space="preserve">
     <value>New event</value>
   </data>
-  <data name="CreateVenuelessEvent.Subtitle" xml:space="preserve">
-    <value>No studio — you're the sole owner of this event</value>
-  </data>
   <data name="CreateVenuelessEvent.Discipline" xml:space="preserve">
     <value>Discipline *</value>
   </data>
@@ -7248,9 +7245,6 @@
   </data>
   <data name="EditVenuelessEvent.PageTitle" xml:space="preserve">
     <value>Edit event</value>
-  </data>
-  <data name="EditVenuelessEvent.Subtitle" xml:space="preserve">
-    <value>No studio — you're the sole owner of this event</value>
   </data>
   <data name="EditVenuelessEvent.Save" xml:space="preserve">
     <value>Save</value>
