@@ -169,8 +169,15 @@ The primary is the same glass tinted green. The two differ in colour only, not i
 glass is lighter than the nav dock's `--dock`: measured on the flat hero, `--dock` separates from `--paper`
 by 1.09:1 in light and 1.11:1 in dark, and the owner chose the lighter frost from a three-way mock.
 
+**Glass must be visible in dark (#6693, owner review 2026-09-30).** The dark `--key-glass` is
+`rgba(238,229,211,.16)` (hover `.24`). At .065 it separated from `--paper` by ~1.05:1 and the secondary keys
+looked like links. Any future change to these tokens is measured against the real page background in both themes.
+
+**Public header controls (#6693).** A `LandingLayout` bar carries a language switcher (`Separated`, `EN | UA`)
+and a theme toggle at its end. This is chrome, not a §3a key: no fill, no glass.
+
 **One lit key per surface.** Every other key on the surface is a glass key (`--key-glass`), with its
-label in `--sumi-2`. A second audience's entry (learn, host — #6672) is a labelled secondary, never a
+label in `--sumi` (#6693: `--sumi-2` fell to 3.6:1 on the denser dark glass). A second audience's entry (learn, host — #6672) is a labelled secondary, never a
 second green key. §4's full-width ban still applies: every key sizes to its label and is never
 `display:block` or stretched to the column.
 

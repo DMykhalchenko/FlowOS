@@ -75,3 +75,17 @@ html[data-theme="dark"] .account-shell:not([data-theme]) .att-to-dark {
 html[data-theme="dark"] .account-shell:not([data-theme]) .att-to-light {
     display: inline-flex;
 }
+
+/* #6693 — public bar variant: one row (language | theme), theme carried by <html> only. */
+.auth-lang-theme--inline {
+    flex-direction: row;
+    gap: 10px;
+}
+
+html[data-theme="dark"] .auth-lang-theme--inline .att-to-dark {
+    display: none;
+}
+
+html[data-theme="dark"] .auth-lang-theme--inline .att-to-light {
+    display: inline-flex;
+}
