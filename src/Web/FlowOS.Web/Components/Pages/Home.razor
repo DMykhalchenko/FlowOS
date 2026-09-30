@@ -42,20 +42,14 @@
             <h1 id="lp-hero-title" class="lp-reveal lp-d1">@Localizer["Home.HeroTitleLine1"]<br />@Localizer["Home.HeroTitleLine2"]<br />@Localizer["Home.HeroTitleLine3"]</h1>
             <p class="lp-lede lp-reveal lp-d2">@Localizer["Home.HeroLede"]</p>
             <p class="lp-hero-promise lp-reveal lp-d3">@Localizer["Home.HeroPromise"]</p>
+            @* #6672 — an intent router: ONE filled key for the teacher (component-canon §3a, DEC-094),
+               the line that says what it costs, then the learn and host doors at equal weight to each
+               other. «Увійти» is the header's. Every door carries `intent`, which #6673 reads. *@
             <div class="lp-hero-cta lp-reveal lp-d3">
-                <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/sign-in?mode=register">@Localizer["Home.CreateYourPractice"]<FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
-                <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
+                <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.HeroPrimary"]<FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
             </div>
-            <p class="lp-hero-note lp-reveal lp-d4">@Localizer["Home.HeroNote"]</p>
-            @* #3599 — the hero's two keys speak to someone who will HOST a practice; a visitor
-               looking for a teacher is a different person and had no way in at all before this line.
-               Deliberately quiet (a text link, not a third key) so it does not compete with the
-               primary CTA, and present at every width. The banner's own directory link now stays at
-               every width too (#3612): it is the only navigation the other public pages have. *@
-            <p class="lp-hero-find lp-reveal lp-d4">
-                @Localizer["Home.LookingForTeacher"]
-                <a class="lp-link" href="/practitioners">@Localizer["Home.BrowsePractitioners"]</a>
-            </p>
+            <p class="lp-hero-note lp-reveal lp-d3">@Localizer["Home.HeroNote"]</p>
+            <div class="lp-role-entries lp-reveal lp-d4">@RoleEntries</div>
         </div>
     </section>
 
@@ -262,9 +256,9 @@
             <h2 id="lp-final-title">@Localizer["Home.FinalTitle"]</h2>
             <p class="lp-final-sub">@Localizer["Home.FinalSub"]</p>
             <div class="lp-hero-cta">
-                <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/sign-in?mode=register">@Localizer["Home.CreateYourPractice"]<FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
-                <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
+                <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.HeroPrimary"]<FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
             </div>
+            <div class="lp-role-entries">@RoleEntries</div>
         </div>
     </section>
 
@@ -353,7 +347,16 @@
 
     private bool _redirecting;
 
+    private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
+    private const string LearnHref = "/practitioners?intent=learn";
+    private const string HostHref = "/account/sign-in?mode=register&intent=host";
+
     private static int CurrentYear => DateTime.UtcNow.Year;
+
+    private RenderFragment RoleEntries => @<text>
+        <a class="lp-btn lp-btn-ghost lp-btn-lg" href="@LearnHref">@Localizer["Home.RoleEntryLearn"]</a>
+        <a class="lp-btn lp-btn-ghost lp-btn-lg" href="@HostHref">@Localizer["Home.RoleEntryHost"]</a>
+    </text>;
 
     // #5096 — one resx key holds the whole list, '|'-separated, rather than one key per item. The
     // block this replaced carried 36 `Home.Feed*` keys because every fake row owned five of them,

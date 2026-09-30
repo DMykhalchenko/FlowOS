@@ -607,7 +607,16 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Create your practice</value>
   </data>
   <data name="Home.HeroNote" xml:space="preserve">
-    <value>Your practice is personal and free forever — no studio required. Already have an account? Choose Sign in.</value>
+    <value>No studio, no platform commission. A phone number is enough to sign in.</value>
+  </data>
+  <data name="Home.HeroPrimary" xml:space="preserve">
+    <value>Start teaching — free</value>
+  </data>
+  <data name="Home.RoleEntryLearn" xml:space="preserve">
+    <value>I'm looking for a teacher</value>
+  </data>
+  <data name="Home.RoleEntryHost" xml:space="preserve">
+    <value>I have a hall or a studio</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
     <value>Start in a day</value>
@@ -3693,12 +3702,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.Practitioners" xml:space="preserve">
     <value>Instructors</value>
-  </data>
-  <data name="Home.LookingForTeacher" xml:space="preserve">
-    <value>Looking for a teacher?</value>
-  </data>
-  <data name="Home.BrowsePractitioners" xml:space="preserve">
-    <value>Browse practitioners</value>
   </data>
   <data name="PublicHeader.HomeAriaLabel" xml:space="preserve">
     <value>FlowOS home</value>

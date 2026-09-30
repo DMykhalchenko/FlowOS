@@ -607,7 +607,16 @@
     <value>Створити свою практику</value>
   </data>
   <data name="Home.HeroNote" xml:space="preserve">
-    <value>Ваша практика — особиста й безкоштовна назавжди, без студії. Уже маєте акаунт? Оберіть «Увійти».</value>
+    <value>Без студії й без комісії платформи. Для входу досить номера телефону.</value>
+  </data>
+  <data name="Home.HeroPrimary" xml:space="preserve">
+    <value>Почати викладати — безкоштовно</value>
+  </data>
+  <data name="Home.RoleEntryLearn" xml:space="preserve">
+    <value>Шукаю, у кого вчитися</value>
+  </data>
+  <data name="Home.RoleEntryHost" xml:space="preserve">
+    <value>Маю зал чи студію</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
     <value>Почніть за один день</value>
@@ -3696,12 +3705,6 @@
   </data>
   <data name="Home.Practitioners" xml:space="preserve">
     <value>Викладачі</value>
-  </data>
-  <data name="Home.LookingForTeacher" xml:space="preserve">
-    <value>Шукаєте викладача?</value>
-  </data>
-  <data name="Home.BrowsePractitioners" xml:space="preserve">
-    <value>Переглянути викладачів</value>
   </data>
   <data name="PublicHeader.HomeAriaLabel" xml:space="preserve">
     <value>Головна FlowOS</value>

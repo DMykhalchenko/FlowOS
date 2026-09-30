@@ -177,3 +177,8 @@ rest (respects `prefers-reduced-motion`).
   plain `--take`, 3.7:1, below the 4.5:1 floor this spec's own "AA contrast both themes" line
   requires. Background moved to `--take-dark` (`= --take-hi`, already used for its hover state) —
   4.71:1 light / 8.11:1 dark. No new colour, no visual-language change.
+- **Shared fill tokens (#6672, `component-canon.md` §3a)** — `.cc-key-primary` now reads
+  `--key-fill` / `--key-fill-ink` / `--key-fill-hover`, the set it shares with the landing's filled
+  primary. The resting colour is unchanged (`--key-fill` = `--take-hi`). The hover changes: it used
+  to resolve to `--take-hi`, its own resting value, so the key had no visible hover. It now lightens
+  toward `--paper-1` (label 5.69:1 light / 6.28:1 dark).

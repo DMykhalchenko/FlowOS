@@ -1,67 +1,80 @@
 using System.Xml.Linq;
+using FlowOS.Web.Components.Pages;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #4738 — a community report on the shipped landing hero read the primary ("Створити свою
-// практику") and ghost ("Увійти") CTAs as two unexplained, equal-weight options. Two fixes, both
-// asserted here: (1) the primary CTA carries a trailing chevron icon the ghost CTA does not, the
-// one legible-hierarchy lever component-canon §3 leaves available once colour, weight, fill and
-// glow are all ruled out; (2) Home.HeroNote — the line directly under the CTA pair — explains what
-// the CTA gives and why a second button exists, in both shipped locales.
-public sealed class HomeHeroCtaHierarchyTests
+// #6672 — the hero is an intent router (owner ruling 2026-09-30, #6670): ONE filled key for the
+// teacher (component-canon §3a), two role entries of equal weight to each other for learn and host,
+// and no «Увійти» in the hero or the closing block — it lives in the header. Every door carries the
+// `intent` query that #6673 reads. #4738's chevron survives on the primary only.
+public sealed class HomeHeroCtaHierarchyTests : FlowOSTestContext
 {
-    [Fact]
-    public void PrimaryCta_CarriesATrailingIcon_GhostCtaDoesNot()
+    private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
+    private const string LearnHref = "/practitioners?intent=learn";
+    private const string HostHref = "/account/sign-in?mode=register&intent=host";
+
+    [Theory]
+    [InlineData(".lp-hero")]
+    [InlineData(".lp-final")]
+    public void Section_HasExactlyOneFilledKey_LeadingToTeacherRegistration(string section)
     {
-        var source = ReadRepoFile("src", "Web", "FlowOS.Web", "Components", "Pages", "Home.razor");
+        var cut = Render<Home>();
 
-        var primaryCtaLines = source
-            .Split('\n')
-            .Where(line => line.Contains("lp-btn-primary") && line.Contains("Home.CreateYourPractice"))
-            .ToList();
+        var fills = cut.FindAll($"{section} .lp-btn-fill");
 
-        Assert.NotEmpty(primaryCtaLines);
-        Assert.All(primaryCtaLines, line => Assert.Contains("FlowIcon", line));
+        var fill = Assert.Single(fills);
+        Assert.Equal(TeachHref, fill.GetAttribute("href"));
+        Assert.NotNull(fill.QuerySelector("svg"));
+    }
 
-        var ghostCtaLines = source
-            .Split('\n')
-            .Where(line => line.Contains("lp-btn-ghost") && line.Contains("Home.SignIn"))
-            .ToList();
+    [Theory]
+    [InlineData(".lp-hero")]
+    [InlineData(".lp-final")]
+    public void Section_OffersLearnAndHostEntries_AsIconlessGhostKeys(string section)
+    {
+        var cut = Render<Home>();
 
-        Assert.NotEmpty(ghostCtaLines);
-        Assert.All(ghostCtaLines, line => Assert.DoesNotContain("FlowIcon", line));
+        var entries = cut.FindAll($"{section} .lp-role-entries a");
+
+        Assert.Equal([LearnHref, HostHref], entries.Select(a => a.GetAttribute("href")));
+        Assert.All(entries, a =>
+        {
+            Assert.Contains("lp-btn-ghost", a.ClassList);
+            Assert.DoesNotContain("lp-btn-fill", a.ClassList);
+            Assert.Null(a.QuerySelector("svg"));
+        });
+    }
+
+    [Theory]
+    [InlineData(".lp-hero")]
+    [InlineData(".lp-final")]
+    public void Section_DoesNotOfferSignIn(string section)
+    {
+        var cut = Render<Home>();
+
+        Assert.Empty(cut.FindAll($"{section} a[href='/account/sign-in']"));
     }
 
     [Theory]
     [InlineData("PublicResource.resx")]
     [InlineData("PublicResource.uk.resx")]
-    public void HeroNote_ExplainsThePracticeAndTheSecondButton_NotDataExport(string resxFileName)
+    public void HeroNote_NoLongerPointsAtTheRemovedSignInKey(string resxFileName)
     {
         var value = ReadResxValue(resxFileName, "Home.HeroNote");
 
-        Assert.DoesNotContain("30 days", value, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("30 днів", value, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("export", value, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("експорт", value, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Sign in", value, StringComparison.Ordinal);
+        Assert.DoesNotContain("Увійти", value, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void HeroNote_English_MentionsFreeAndSignIn()
+    [Theory]
+    [InlineData("PublicResource.resx", "free")]
+    [InlineData("PublicResource.uk.resx", "безкоштовно")]
+    public void HeroPrimary_NamesTheConsequenceAndThePrice(string resxFileName, string free)
     {
-        var value = ReadResxValue("PublicResource.resx", "Home.HeroNote");
+        var value = ReadResxValue(resxFileName, "Home.HeroPrimary");
 
-        Assert.Contains("free", value, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Sign in", value, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void HeroNote_Ukrainian_MentionsFreeAndSignIn()
-    {
-        var value = ReadResxValue("PublicResource.uk.resx", "Home.HeroNote");
-
-        Assert.Contains("безкоштовн", value, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Увійти", value, StringComparison.Ordinal);
+        Assert.Contains(free, value, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string ReadResxValue(string fileName, string key)
@@ -73,9 +86,6 @@ public sealed class HomeHeroCtaHierarchyTests
         Assert.NotNull(data);
         return data!.Element("value")!.Value;
     }
-
-    private static string ReadRepoFile(params string[] segments) =>
-        File.ReadAllText(FindRepoFile(segments));
 
     private static string FindRepoFile(params string[] segments)
     {
