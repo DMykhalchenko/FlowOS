@@ -2704,8 +2704,32 @@
   <data name="Detail.SpotsAvailable" xml:space="preserve">
     <value>Вільно {0} з {1}</value>
   </data>
-  <data name="Detail.BookingStepAria" xml:space="preserve">
-    <value>Запис на заняття</value>
+  <data name="Detail.PayLegend" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Detail.PriceLabel" xml:space="preserve">
+    <value>Вартість</value>
+  </data>
+  <data name="Detail.PayFactAtStudio" xml:space="preserve">
+    <value>Оплата на місці</value>
+  </data>
+  <data name="Detail.PayFactMembership" xml:space="preserve">
+    <value>Абонемент покриває</value>
+  </data>
+  <data name="Detail.PayFactTrial" xml:space="preserve">
+    <value>Пробне заняття</value>
+  </data>
+  <data name="Detail.PayFactOnline" xml:space="preserve">
+    <value>Оплата онлайн</value>
+  </data>
+  <data name="Detail.PayDemoLine" xml:space="preserve">
+    <value>Демо-простір: онлайн-оплата вимкнена</value>
+  </data>
+  <data name="Detail.CancelFreeUntil" xml:space="preserve">
+    <value>Безкоштовне скасування до {0}</value>
+  </data>
+  <data name="Detail.CancelUnavailable" xml:space="preserve">
+    <value>Скасування вже недоступне</value>
   </data>
   <data name="Detail.CancelStepAria" xml:space="preserve">
     <value>Скасувати запис</value>
@@ -2746,9 +2770,6 @@
   <data name="Detail.LoginRequired" xml:space="preserve">
     <value>Спочатку увійдіть.</value>
   </data>
-  <data name="Detail.BookingSuccess" xml:space="preserve">
-    <value>Готово — ви записані.</value>
-  </data>
   <data name="Detail.BookingFailed" xml:space="preserve">
     <value>Не вдалося записатися.</value>
   </data>
@@ -2787,9 +2808,6 @@
   </data>
   <data name="Detail.Cancelled" xml:space="preserve">
     <value>Запис скасовано.</value>
-  </data>
-  <data name="Detail.CancelWindowNotice" xml:space="preserve">
-    <value>Скасувати можна не пізніше ніж за {0} год до початку заняття.</value>
   </data>
   <data name="Detail.CancelWindowClosed" xml:space="preserve">
     <value>Скасувати вже не можна — час минув.</value>
@@ -4824,12 +4842,6 @@
   </data>
   <data name="Detail.HostToo" xml:space="preserve">
     <value>Викладач також є організатором</value>
-  </data>
-  <data name="Detail.FactStart" xml:space="preserve">
-    <value>Початок</value>
-  </data>
-  <data name="Detail.FactDuration" xml:space="preserve">
-    <value>Тривалість</value>
   </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Записані</value>

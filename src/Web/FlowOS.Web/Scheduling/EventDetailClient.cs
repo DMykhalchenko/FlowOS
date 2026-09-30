@@ -168,6 +168,13 @@ public interface IEventDetailClient
     // GetBookingPaymentStateAsync's Flow half and BookingPage.razor's own PayFlow — they must not drift.
     Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken cancellationToken);
 
+    // #6668 — whether this slot's payee is a seeded DEMO space: it has a Connected LiqPay connection whose
+    // credential is the declared placeholder (#3881), which BookingPaymentFlowResolver therefore counts as
+    // unable to charge. Asked beside GetBookingPayFlowAsync so the surface can SAY why «pay now» is absent
+    // («Демо-простір: онлайн-оплата вимкнена») instead of silently showing fewer options. A default member so
+    // every other implementer and fake stays unchanged; only the real client answers true.
+    Task<bool> IsDemoSpaceAsync(Guid slotId, CancellationToken cancellationToken) => Task.FromResult(false);
+
     // #3172 — whether this viewer holds a usable membership for the slot's tenant, so the booking step
     // offers «Оплатити з абонемента» ONLY to someone who actually has one (the option used to be shown to
     // everyone). Read-only: it looks the client up by linked actor (never creates one) and returns false
@@ -816,6 +823,21 @@ public sealed class EventDetailClient : IEventDetailClient
         // did at #5569 (LiqPay-only, left behind when Monobank was wired in at #5014).
         var onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
         return BookingPaymentFlowResolver.Resolve(policy, detail.PriceKopecks is > 0, onlineProviderConnected);
+    }
+
+    public async Task<bool> IsDemoSpaceAsync(Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (detail is null)
+            return false;
+
+        var connections = await sp.GetRequiredService<IPaymentProviderConnectionsClient>()
+            .GetConnectionsAsync(detail.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
+        return connections.Any(c => c.Status == "Connected" && c.IsDemoPlaceholder);
     }
 
     public async Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken cancellationToken)

@@ -92,7 +92,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal("Олена", cut.Find(".ev-hero-title").TextContent.Trim());
         Assert.Contains("Ранкова Hatha", cut.Markup);
         Assert.Contains("My Studio", cut.Markup);
-        Assert.Contains("ev-cap-fill--50", cut.Markup);   // 4/8 = 50%
+        Assert.Equal(3, cut.FindAll(".ev-dot--on").Count);   // 4/8 → ceil(6 × 4/8) = 3 of six dots lit (the feed card's rule)
         // «Записатися» is a contextual-dock key, not page markup.
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -277,7 +277,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void NonOwnerSignedIn_SeesStudioFollow_AndNoEditKeyOnDock()
+    public void NonOwnerSignedIn_SeesNoFollowControl_AndNoEditKeyOnDock()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
@@ -289,13 +289,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        // May follow the studio — the toggle is a <button> on the STUDIO row of the people pair (#6611; the
-        // teacher row has its own, so the row is picked by the studio's name, not the first button found)…
-        cut.WaitForAssertion(() => Assert.NotEmpty(
-            cut.FindAll(".ev-person").Single(r => r.TextContent.Contains("My Studio")).QuerySelectorAll("button.ev-hero-act")));
-        // …and never sees the host edit key.
+        // Revision 3 — «Стежити» moved to /p/{slug} and /s/{slug}: the header is identity only, for everyone.
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Empty(cut.FindAll(".ev-hero button"));
+        Assert.DoesNotContain("Follow", cut.Find(".ev-hero").TextContent);
+        // …and never sees the host edit key.
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Edit");
     }
 
@@ -1041,47 +1040,57 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
-        Assert.Contains("ev-cap-fill--100", cut.Markup);
+        Assert.Single(cut.FindAll(".ev-cap-full"));   // a full class draws the «Full» tag, not six dots
+        Assert.Empty(cut.FindAll(".ev-dot"));
     }
 
+    // Owner review 2026-09-30 — the pay-timing choice is ON SCREEN from the start, not behind the first tap of
+    // «Записатися»: the dock key books in one tap with the selected option.
     [Fact]
-    public async Task BookDockKey_OpensAStepInTheBody_NotANestedSheet()
+    public void PayChoice_IsAFieldsetOfNativeRadios_OnScreenFromTheStart_WithPayNowSelected_AndOnePrimaryDockKey()
     {
         var id = Guid.NewGuid();
-        // #3176 — a PRICED class (25000 kopecks), so the pay-timing step has options and opens.
+        // #3176 — a PRICED class (25000 kopecks), so the pay-timing choice has options.
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        var book = dock.Current!.Keys!.First(k => k.Label == "Book");
-        await cut.InvokeAsync(() => book.OnClick.InvokeAsync());
-
-        // #2494 — the pay-timing choice is an INPUT, so it lives in the detail's own body as a step.
-        Assert.Contains("ev-step", cut.Markup);
-        // #3172 — this viewer holds no membership (the default fake), so «Visit from membership» is NOT
-        // offered; #3176 — the class is priced, so the pay options are.
+        // No tap has happened, and the choice is already there — a labelled fieldset of NATIVE radios (component-canon §1),
+        // never pills, never a nested sheet.
+        // Revision 4 — no visible «Payment» label; the fieldset is named for assistive technology only, and the price
+        // block above it («Price») is what frames it.
+        Assert.Equal("Payment", cut.Find("fieldset.ev-pay").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll("fieldset.ev-pay legend"));
+        Assert.Contains("Price", cut.Find(".ev-price-label").TextContent);
+        var radios = cut.FindAll(".ev-pay-opt input[type=radio]");
+        Assert.Equal(2, radios.Count);
+        Assert.Empty(cut.FindAll(".ev-pay button"));
+        // #3172 — this viewer holds no membership (the default fake), so «Visit from membership» is NOT offered.
         Assert.DoesNotContain("Visit from membership", cut.Markup);
-        Assert.Contains("Pay now", cut.Markup);
+        // The default is «зараз» — Choice is only returned when an online provider is Connected — not «the first».
+        Assert.True(radios[0].HasAttribute("checked"));
+        Assert.False(radios[1].HasAttribute("checked"));
+        Assert.Contains("Pay now", cut.FindAll(".ev-pay-opt")[0].TextContent);
 
-        // …and the dock morphs to the step: «Назад» leaves without acting, «Записатися» confirms and is
-        // disabled until a timing is picked.
+        // ONE Primary in the dock, and its text repeats the choice. The amount is never in the key (#5178).
         var keys = dock.Current!.Keys!;
-        Assert.Contains(keys, k => k.Label == "Back");
-        Assert.Contains(keys, k => k.Label == "Book" && !k.Enabled);
+        Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
+        Assert.Contains(keys, k => k.Label == "Book" && k.Enabled);
+        Assert.DoesNotContain("ev-step", cut.Markup);
 
-        cut.Find(".ev-opt").Click();
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book" && k.Enabled);
+        // Picking «після» moves the selection, the dock text, and shows the one hint.
+        cut.FindAll(".ev-pay-opt input")[1].Change(true);
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book" && k.Kind == DockKeyKind.Primary);
+        Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary);
+        Assert.Contains("Booking requires no payment", cut.Find(".ev-pay-note").TextContent);
     }
 
     [Fact]
-    public async Task BookingStep_OffersVisitFromMembership_OnlyWhenTheViewerHoldsOne()
+    public void PayChoice_WithAMembership_IsAOneLineFact_NotARadio()
     {
-        // #3172 — «Visit from membership» appears ONLY for a viewer who holds a usable membership. Here they
-        // do, on a FREE class (null price), so #3176 — «Pay now»/«Pay after» are NOT offered (nothing to
-        // pay): the membership option is the only one. The no-membership case is guarded in
-        // BookDockKey_OpensAStepInTheBody_NotANestedSheet above (DoesNotContain).
+        // #3172 — a membership covers the class, so it is the only option: drawn as a FACT, not a control.
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null),
             hasMembership: true);
@@ -1092,10 +1101,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
-
-        Assert.Contains("Visit from membership", cut.Markup);
+        Assert.Equal("Covered by your membership", cut.Find(".ev-pay-fact").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".ev-pay input"));
         Assert.DoesNotContain("Pay now", cut.Markup);
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
     }
 
     [Fact]
@@ -1132,7 +1141,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // #5569 — the step must not ask a question this studio cannot answer. Under a `Required` policy prepay
     // is the studio's rule, not the student's choice, so «Оплатити пізніше» is not on offer.
     [Fact]
-    public async Task UnderRequiredPolicy_TheBookingStepOffersPayNowOnly()
+    public void UnderRequiredPolicy_PrepayIsAFact_AndTheDockSaysBookAndPay()
     {
         var id = Guid.NewGuid();
         var client = new FakeEventDetailClient(
@@ -1149,15 +1158,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
-        Assert.Contains("Pay now", cut.Markup);
+        // One option is a fact, not a radio; «після» is not offered, and the «no payment needed» hint is never shown.
+        Assert.Equal("Pay online", cut.Find(".ev-pay-fact").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".ev-pay input"));
         Assert.DoesNotContain("Pay after", cut.Markup);
-        // #5569 — and «Бронь не вимагає оплати» is withheld here, because under this policy it is the
-        // opposite of true. Found on a live run with the policy flipped: the sentence sat directly
-        // above a lone pay-now option. The `Contains` above is its positive half — the step IS open,
-        // so this absence is the hint being withheld rather than the step never rendering.
         Assert.DoesNotContain("Booking requires no payment", cut.Markup);
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book" && k.Kind == DockKeyKind.Primary);
     }
 
     // The other end of the same rule: a studio with no online route has nothing to charge with, so
@@ -1169,7 +1176,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // that has simply never configured payment timing: a 250 UAH class booked on one tap, debt and all,
     // with nothing to confirm. #3176's shortcut was scoped to a FREE class, where nothing is at stake.
     [Fact]
-    public async Task WithNoOnlineRoute_ThePricedClassOffersPayAfterOnly_AndStillAsksToConfirm()
+    public void WithNoOnlineRoute_ThePricedClassStatesPayAtTheStudio_AndStillAsksToConfirm()
     {
         var id = Guid.NewGuid();
         var client = new FakeEventDetailClient(
@@ -1188,12 +1195,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
-        cut.WaitForAssertion(() => Assert.Contains("ev-step", cut.Markup));
-        Assert.Contains("Pay after", cut.Markup);
+        Assert.Equal("Pay at the studio", cut.Find(".ev-pay-fact").TextContent.Trim());
         Assert.DoesNotContain("Pay now", cut.Markup);
-        // Nothing was booked by the tap that OPENED the step — the dock still has to confirm.
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
+        // Showing the fact books nothing — the tap on the dock key is what does, and it stays a tap.
         Assert.False(client.Registered);
     }
 
@@ -1202,7 +1208,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // it decides whether a checkout is owed; the step has to make the same exemption, or it asks for a
     // payment that is never taken.
     [Fact]
-    public async Task AFreeTrialUnderRequiredPolicy_IsNotAskedToPayNow()
+    public void AFreeTrialUnderRequiredPolicy_IsNotAskedToPayNow()
     {
         var id = Guid.NewGuid();
         var client = new FakeEventDetailClient(
@@ -1222,11 +1228,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
-        cut.WaitForAssertion(() => Assert.Contains("ev-step", cut.Markup));
-        Assert.Contains("Pay after", cut.Markup);
+        Assert.Equal("Trial class", cut.Find(".ev-pay-fact").TextContent.Trim());
         Assert.DoesNotContain("Pay now", cut.Markup);
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
     }
 
     // #5569 — and the choice, once made, is acted on. «Оплатити зараз» under an Optional policy books the
@@ -1262,10 +1267,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
 
-        // Pick «Оплатити зараз» in the body, then confirm from the dock — the step's own grammar (#2494).
-        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Pay now")).Click());
+        // Owner review 2026-09-30 — «Оплатити зараз» is on screen and already selected, so ONE tap on the dock
+        // key books with it (it used to be: open a step, pick, tap the dock again).
+        Assert.True(cut.FindAll(".ev-pay-opt").First(b => b.TextContent.Contains("Pay now")).QuerySelector("input")!.HasAttribute("checked"));
         await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
@@ -1308,13 +1313,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
-        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Pay now")).Click());
         await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("encoded-data", cut.Markup));
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == PayKeyLabel && k.Enabled));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Book" or "Book");
         Assert.Equal(DockKeyKind.Primary, dock.Current!.Keys!.Single(k => k.Label == PayKeyLabel).Kind);
 
         Assert.Single(cut.FindAll(".ev-step-hint"));
@@ -1726,7 +1729,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // #6611 — the figure is «N of M», captioned «Present» once the class is sealed.
         cut.WaitForAssertion(() => Assert.Equal("2 of 8", cut.Find(".ev-cap-label").TextContent.Trim()));
-        Assert.Contains("Present", cut.Find(".ev-cap .ev-fc").TextContent);
+        Assert.Contains("Present", cut.Find(".ev-cap-row").GetAttribute("aria-label"));   // no visible caption; assistive tech still hears it
+        Assert.Empty(cut.FindAll(".ev-cap .ev-fc"));
         Assert.DoesNotContain("of 8 available", cut.Markup);
         var names = cut.FindAll(".ev-signup-name").Select(n => n.TextContent).ToList();
         Assert.Equal(["Ігор Мельник", "Олена Коваль"], names);
@@ -1761,7 +1765,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal("4 of 8", cut.Find(".ev-cap-label").TextContent.Trim()));
         Assert.Equal(0, _pastClient!.Calls);
-        Assert.DoesNotContain("Present", cut.Find(".ev-cap .ev-fc").TextContent); // booked, not attendance
+        Assert.DoesNotContain("Present", cut.Find(".ev-cap-row").GetAttribute("aria-label")); // booked, not attendance
     }
 
     // ── «Хто записався» (#3111) ──────────────────────────────────────────────
@@ -2347,12 +2351,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.Contains("ev-skel--facts", cut.Markup);
         Assert.Contains("ev-skel--where", cut.Markup);
-        Assert.DoesNotContain("ev-cap-track", cut.Markup); // real content not yet rendered
+        Assert.DoesNotContain("ev-dot", cut.Markup); // real content not yet rendered
 
         await cut.InvokeAsync(() => tcs.SetResult(
             new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null)));
 
-        cut.WaitForAssertion(() => Assert.Contains("ev-cap-track", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("ev-cap-row", cut.Markup));
         Assert.DoesNotContain("ev-skel--facts", cut.Markup);
     }
 
@@ -2476,6 +2480,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
         public Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken ct)
             => Task.FromResult(PayFlow);
+        // #6668 — the payee is a seeded DEMO space: the resolver has already dropped «зараз», this is what lets the
+        // surface say why.
+        public bool DemoSpace { get; set; }
+        public Task<bool> IsDemoSpaceAsync(Guid slotId, CancellationToken ct) => Task.FromResult(DemoSpace);
         public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken ct)
             => Task.FromResult(RegisterOutcome.Waitlisted);
         // #6523 — mirrors the real EventDetailClient's own RequireTenantId guard: both methods genuinely
@@ -3773,14 +3781,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // whose dock does carry the key when the rule allows it.
     [Theory]
     // control — comfortably outside the 24h window: the key MUST be there
-    [InlineData(72, true, false)]
+    [InlineData(72, true, "Free cancellation until")]
     // inside the window but not yet started — the case with no banner of its own before this fix, and the
     // one a student actually meets (trying to drop tomorrow's class 20 hours out)
-    [InlineData(20, false, true)]
+    [InlineData(20, false, "Cancellation is no longer available")]
     // already happened — the shape reported from staging
-    [InlineData(-48, false, false)]
-    public void CancelKey_FollowsTheCancellationWindow_AndTheAbsenceIsExplained(
-        int hoursFromNow, bool expectKey, bool expectWindowNotice)
+    [InlineData(-48, false, null)]
+    public void CancelKey_FollowsTheCancellationWindow_AndTheTermsLineStatesIt(
+        int hoursFromNow, bool expectKey, string? expectedTerms)
     {
         var id = Guid.NewGuid();
         var start = DateTimeOffset.UtcNow.AddHours(hoursFromNow);
@@ -3804,10 +3812,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // «Назад» survives every one of the three — the dock is never a dead end (#2004).
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back");
 
-        // The absence is a stated rule, not a missing control. Matched on the window's own sentence rather
-        // than on the banner class, so a copy change that stops explaining anything fails this.
-        Assert.Equal(expectWindowNotice,
-            cut.Markup.Contains("Cancellation closes 24 hours before the class starts", StringComparison.Ordinal));
+        // The window is stated ONCE, by the terms line — «free until …» while open, «no longer available» once it has
+        // closed — from the same value that gates the key. A class that has begun states neither (the time-state
+        // badge already says why). The older «window closed» banner is gone.
+        var terms = cut.FindAll(".ev-terms");
+        if (expectedTerms is null)
+            Assert.Empty(terms);
+        else
+            Assert.Contains(expectedTerms, Assert.Single(terms).TextContent);
+        Assert.DoesNotContain("Cancellation closes 24 hours before the class starts", cut.Markup, StringComparison.Ordinal);
     }
 
     // #4344 — a class that has BEGUN gets no window notice: «The class has finished» / «in progress» already
@@ -3906,11 +3919,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.False(client.PaymentInitiated);
     }
 
-    // #5745 — the price row states how the viewer's OWN booking is covered, in the same terms the feed
+    // #5745 — the status line (revision 2; it was the price row) states how the viewer's OWN booking is covered, in the same terms the feed
     // card already uses (#5622): found on staging showing the bare amount with no status at all for a
     // membership-covered booking, while the card for that same booking said «Абонемент».
     [Fact]
-    public void MembershipDrawnBooking_PriceRowShowsTheMembershipMark()
+    public void MembershipDrawnBooking_StatusLineShowsTheMembershipMark()
     {
         var id = Guid.NewGuid();
         var client = new FakeEventDetailClient(
@@ -4117,26 +4130,51 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-facts img"));
     }
 
-    // #6611 — start, duration and fill, as three facts (owner review: the separate «enrolled» counter repeated the
-    // fill meter's number, so the meter's own figure is the enrolled count). The TIME is the start's value, the
-    // date a small companion; duration reads «1.5 h (90 min)» — hours as a decimal, minutes in brackets.
+    // Revision 4 (owner review 2026-09-30) — beside the picture, four rows fill its height: the TITLE, the DAY and
+    // time (the date a muted companion), the duration, and the FILL. The date is never above the title, and the
+    // hall's name is not printed. The TIME is the value of its row; duration reads «1.5 h (90 min)» — hours as a
+    // decimal, minutes in brackets.
     [Fact]
-    public void Facts_ShowStartDurationAndFill_TheFillFigureBeingTheEnrolledCount()
+    public void PlaceBlock_IsFourRows_TitleDayAndTimeDurationFill_AndPrintsNoHallName()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(90), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", "Sakura Hall", null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
-        var facts = cut.FindAll(".ev-facts .ev-fact");
-        Assert.Equal(3, facts.Count);
-        Assert.NotEmpty(facts[0].QuerySelectorAll(".ev-fv-sub"));   // the date is secondary, next to the time
-        Assert.Matches(@"^\d{2}:\d{2}", facts[0].QuerySelector(".ev-fv")!.FirstChild!.TextContent);
-        Assert.Contains("1.5 h (90 min)", facts[1].TextContent);
-        Assert.Equal("4 of 8", facts[2].QuerySelector(".ev-cap-label")!.TextContent.Trim());
-        Assert.Empty(cut.FindAll(".ev-facts img"));                 // never faces
-        Assert.Empty(cut.FindAll(".ev-enrolled-names"));            // a stranger sees the figure alone
+        var text = cut.Find(".ev-where-tx");
+        Assert.Equal(new[] { "ev-where-title", "ev-where-when", "ev-where-dur", "ev-cap" },
+            text.Children.Select(e => e.ClassName!.Split(' ')[0]).ToArray());
+        Assert.Matches(@"^\d{2}:\d{2}$", text.QuerySelector(".ev-where-time")!.TextContent.Trim());
+        Assert.False(string.IsNullOrWhiteSpace(text.QuerySelector(".ev-where-day")!.TextContent));
+        Assert.NotEmpty(text.QuerySelectorAll(".ev-where-date"));
+        Assert.Contains("1.5 h (90 min)", text.QuerySelector(".ev-where-dur")!.TextContent);
+        Assert.Equal("4 of 8", text.QuerySelector(".ev-cap-label")!.TextContent.Trim());   // the fill is IN this column
+        Assert.DoesNotContain("Sakura Hall", cut.Find(".ev-shell").TextContent);
+        Assert.Empty(cut.FindAll(".ev-where-place"));
+        Assert.Empty(cut.FindAll(".ev-facts"));                                            // the fill-and-price line is gone
+    }
+
+    // Revision 4 — price, discount and the pay controls are ONE group under the second divider; the fill is no
+    // longer beside the price.
+    [Fact]
+    public void Price_OpensThePriceAndPaymentGroup_UnderTheSecondDivider_WithThePayChoiceInIt()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(90), "My Studio",
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        var group = cut.Find(".ev-group");
+        Assert.NotNull(group.PreviousElementSibling);
+        Assert.Equal("ev-sdiv", group.PreviousElementSibling!.ClassName);              // the divider sits directly above the group
+        Assert.Equal("ev-row ev-row--price", group.Children[0].ClassName);             // the price is its first row
+        Assert.Contains("250", group.Children[0].TextContent);
+        Assert.NotEmpty(group.QuerySelectorAll("fieldset.ev-pay"));                    // …and the pay choice is in the same group
+        Assert.Empty(cut.FindAll(".ev-where-tx .ev-row--price"));                      // never beside the picture
+        Assert.Empty(cut.FindAll(".ev-enrolled-names"));                               // a stranger sees the figure alone
     }
 
     // #6611 — under an hour the duration is just minutes; on the hour, «1 h (60 min)».
@@ -4152,7 +4190,162 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
-        Assert.Equal(expected, cut.FindAll(".ev-facts .ev-fact")[1].QuerySelector(".ev-fv")!.TextContent.Trim());
+        Assert.Equal(expected, cut.Find(".ev-where-dur").TextContent.Trim());
+    }
+
+    // Owner review 2026-09-30 — the studio is the quieter row under the teacher; both follow keys are labels.
+    [Fact]
+    public void PeoplePair_StudioRowIsSecondary_WhenATeacherRowLeadsIt()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        var rows = cut.FindAll(".ev-hero .ev-person");
+        Assert.Equal(2, rows.Count);
+        Assert.DoesNotContain("ev-person--sub", rows[0].ClassName);
+        Assert.Contains("ev-person--sub", rows[1].ClassName);
+    }
+
+    // Revision 2 (#6668) — ONE status line for ONE fact: «✓ You're booked · <mark>». It replaces the filled
+    // banner, the success notice and the mark that used to sit in the price column.
+    [Fact]
+    public void BookedViewer_SeesOneStatusLine_WithTheMark_AndNoBannerNoticeOrPriceColumnMark()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid())
+        {
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(
+                FlowOS.Web.Payments.BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true,
+                Mark: FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var status = cut.WaitForElement(".ev-status");
+        Assert.Contains("ev-payment-label--awaiting", status.InnerHtml);
+        Assert.Contains("·", status.TextContent);
+        // The mark is NOT in the price column any more, and the filled banner / notice are gone.
+        Assert.Empty(cut.FindAll(".ev-row--price .ev-payment-label"));
+        Assert.Empty(cut.FindAll(".ev-banner"));
+        Assert.Empty(cut.FindAll(".ev-notice"));
+        // A booked viewer is not offered the pay choice.
+        Assert.Empty(cut.FindAll(".ev-pay"));
+        Assert.Empty(cut.FindAll(".ev-pay-fact"));
+    }
+
+    // A successful booking adds nothing the status line does not say, so it raises no «You're booked» notice.
+    [Fact]
+    public async Task SuccessfulBooking_RaisesNoNotice()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Пробний клас", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null),
+            hasMembership: false);
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(client.Registered));
+        Assert.Empty(cut.FindAll(".ev-notice"));
+    }
+
+    // #6668 — a seeded demo space: the resolver already dropped «зараз», the surface says why.
+    [Fact]
+    public void ADemoSpace_OffersNoPayNow_AndSaysWhy()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 35000))
+        {
+            PayFlow = BookingPayFlow.StudioOnly,
+            DemoSpace = true,
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        Assert.Contains("Demo space: online payment is turned off", cut.Find(".ev-pay-note").TextContent);
+        Assert.DoesNotContain("Pay now", cut.Markup);
+        Assert.Empty(cut.FindAll(".ev-pay input"));
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
+    }
+
+    // The control for the test above: the same priced class in a space that is NOT a demo says nothing of the kind.
+    [Fact]
+    public void ANonDemoSpace_SaysNothingAboutDemo()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 35000))
+        {
+            PayFlow = BookingPayFlow.StudioOnly,
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-pay-fact")));
+
+        Assert.DoesNotContain("Demo space", cut.Markup);
+    }
+
+    // Revision 3 — the two identity rows share ONE avatar axis: every row has a 44px face slot (the studio's 28px
+    // squircle is centred inside it), and neither row carries a control.
+    [Fact]
+    public void IdentityRows_ShareOneFaceSlot_AndCarryNoControls()
+    {
+        var id = Guid.NewGuid();
+        var user = StudentUser(Guid.NewGuid());
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(),
+            "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var rows = cut.WaitForElements(".ev-hero .ev-person");
+        Assert.Equal(2, rows.Count);
+        foreach (var row in rows)
+        {
+            Assert.Single(row.QuerySelectorAll(".ev-face-slot"));      // one slot per row → one shared axis
+            Assert.Empty(row.QuerySelectorAll("button, input"));        // identity only
+        }
+        Assert.NotNull(rows[1].QuerySelector(".ev-face-slot .ev-face--sq")); // the studio squircle sits INSIDE the slot
     }
 
     // Same shape as PageTitleSuffixTests' own: a docs file is addressed from the repo root, not from the
