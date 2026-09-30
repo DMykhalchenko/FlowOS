@@ -39,4 +39,8 @@ public sealed record ProfileHeroDto(
     // page reads this to withhold the «Редагувати» affordance, because /practitioner/profile/edit both
     // edits a practitioner profile that does not exist and is itself Teacher-policy'd — offering it would
     // be the same /error/403 this flag exists to remove.
-    bool HasPractitionerProfile = false);
+    bool HasPractitionerProfile = false,
+    // #6696 — whether /p/{Slug} resolves for this person: a PractitionerProfile exists AND is Active
+    // (GetPublicProfileBySlugQuery refuses anything else, so a slug alone is not a public page). The own-profile
+    // page reads this to offer «Переглянути публічно» only when the destination would show the profile.
+    bool IsPublic = false);

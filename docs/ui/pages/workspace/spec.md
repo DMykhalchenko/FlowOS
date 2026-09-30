@@ -99,8 +99,9 @@ is **current**: `aria-current="page"`, a `1.5px --take` ring, and the icon and l
 (label weight 600). This is how the dock lights its own current key. It is deliberately **not** the
 `--paper-1` press fill: "where I am" and "what my finger is on" must stay two different signals. Matching
 is exact on path **and** query: `/me/feed` is «Актуальне» only with no `group`; `/me/feed?group=<id>`
-is that cell's tile (a `view=` sub-view still counts as its parent cell); Дисципліни matches
-`/me/settings?active=disciplines`. A page that no tile opens (the calendar, a profile) marks nothing.
+is that cell's tile (a `view=` sub-view still counts as its parent cell). The Student's «Викладачі»
+tile (#6696) leaves the app for `/practitioners`, which lives on `LandingLayout` and never sits under
+this sheet, so it is never current. A page that no tile opens (the calendar, a profile) marks nothing.
 The #6107 ruling below said no tile could ever be current, because the page unmounted before its
 destination rendered. That reasoning belonged to the page and ends with it.
 
@@ -239,7 +240,7 @@ finalised the Teacher rows once #6293–#6296 had landed. The set below is the r
 | Row | Teacher | Student |
 |---|---|---|
 | 1 | Розклад · Бронювання · Учні · Студії (+ «Досягнення», unnamed — see below) | — |
-| last | Актуальне · Сторінки · Навч. плани · Оплати (no «Обране», «Оплати» closes it, 2026-09-30) | Актуальне · Досліджуйте · Дисципліни · Навчання (no «Обране», #6368) |
+| last | Актуальне · Сторінки · Навч. плани · Оплати (no «Обране», «Оплати» closes it, 2026-09-30) | Актуальне · Досліджуйте · Викладачі · Навчання (no «Обране», #6368; «Викладачі» replaces «Дисципліни», #6696) |
 
 **#6298 — the Teacher rows, measured** (`FeedGroupPolicy.GridRowsFor` over the ids `Resolve` emits for
 `[Student, Teacher]`; pinned by `FeedGroupPolicyTests`). `Resolve` depends on roles alone — the tenant only
@@ -267,10 +268,25 @@ cell, one swipe from «Актуальне», and `GridRowsFor` does not append i
 left five business tiles and three lenses — 4+1 then 3, three lines — so «Оплати» moves to the end of the
 last row: eight tiles, two full lines of four, «Актуальне» still bottom-left. Host is unchanged otherwise.
 
+**#6696 — «Викладачі» replaces «Дисципліни» for the Student** (owner, 2026-09-30: «можно сделать вместо
+дисциплин, они итак есть в настройках»). A student who knows a teacher, or has just registered through a
+teacher's link, had no stable way from the app to the public teachers' directory `/practitioners` — the
+only edge was the teacher's name inside an open class. A fifth tile would wrap to 4 + 1 on a phone, the lone
+tile #6368 removed for «Обране», so the tile takes «Дисципліни»' place instead and the row stays four,
+one line at every width. «Дисципліни» loses nothing: it is the settings-ring tab
+`/me/settings?active=disciplines` (Налаштування → Дисципліни), which is where a student changes it. The
+tile is an **external** destination: `/practitioners` is a public page on `LandingLayout`, so the tile
+navigates out of the shell like any other tile navigates, and is never marked current. The label is the
+public directory's own name, «Викладачі», the same word the public header uses (`PublicHeader.Practitioners`),
+so the two entrances to one page read alike; it is NOT the Host's «Викладачі» feed cell (`practitioners`,
+the studio's own roster) — a different id (`public-practitioners`) and a different destination, and a
+student never holds the Host's cell.
+
 **#6368 — no «Обране» tile for the Student** (owner, 2026-09-27: «одинокая кнопка "избранное" никуда
 не годится, можно ее просто убрать, у студента не так много фидов»). On a phone the #6351 sequence
 below wrapped to 4 + 1, leaving «Обране» alone on a second line. The Student's sheet now carries four
-tiles, **Актуальне · Досліджуйте · Дисципліни · Навчання**, one line at every width, so «Актуальне»
+tiles, **Актуальне · Досліджуйте · Дисципліни · Навчання** («Дисципліни» became «Викладачі» in #6696,
+below), one line at every width, so «Актуальне»
 sits in the thumb row next to the dock again. «Обране» stays a **ring cell** on «Актуальне»
 (`StudentRankOrder` is unchanged), one swipe from where every Student lands. This is the one
 place a feed cell is deliberately left out of the grid: `FeedGroupPolicy.GridOmitsFor` names it, so
@@ -610,7 +626,7 @@ so the grid is a second projection of the same destination set, not a competing 
 
 | Role | Feed tiles (`FeedGroupPolicy`) | + role-specific extra | Total | Lines (packed, #6490/#6518) |
 |---|---|---|---|---|
-| Student | Актуальне · Досліджуй · Навчання (`StudentRankOrder` less «Обране», which stays a ring cell only, #6368) | **Дисципліни** (`/me/settings?active=disciplines`) | 4 | 1 line at every width (unaffected by #6490 — already one flat row, #6368) |
+| Student | Актуальне · Досліджуй · Навчання (`StudentRankOrder` less «Обране», which stays a ring cell only, #6368) | **Викладачі** (`/practitioners`, the public directory, #6696; was «Дисципліни» → `/me/settings?active=disciplines`) | 4 | 1 line at every width (unaffected by #6490 — already one flat row, #6368) |
 | Teacher | `TeacherRankOrder` (9 as of #6490's Pro removal — includes «Учні»/`NewStudentsId`, restored by #4953; «Простори» left the tile set entirely by #6295; «Запити»/`CollaborationRequestsId` and «Оренда залів»/`LeasedHallsId` merged into one «Студії»/`StudioRelationsId` entry by #6296; «Досягнення» is Pro-gated, so a non-Pro studio owner sees 8 — no `ProUpgradeId` on Teacher, so its count is unaffected by #6490's removal beyond the shared drift note below) | — | 9 | `ceil(business/cols) + 1` — 2 + 1 = 3 lines at 4 cols, fewer at 6/8 (business = 6/7 ids depending on Pro; verify live rather than trusting this arithmetic, #6490/#6518) |
 
 | Host | `HostRankOrder` (15 as of #6490 — `ProUpgradeId` removed; the table's prior "19"/"16" both predate this change and each other, see #6136's own note above — verify live via `FeedGroupOrderTests`/`LauncherSheetTests` rather than trusting any historical count here) | — | 15 | `ceil(business/cols) + 1` — verify live rather than trusting this arithmetic (business = 9/12 depending on Pro; #6490/#6518) |
@@ -833,7 +849,7 @@ closes on the dock key, the scrim, Escape, a downward swipe from the top of its 
 navigation (*The launcher sheet* above).
 
 The grid: `ready` only. `loading`/`empty`/`error` are open for it — an "empty" grid barely exists
-(Student's 4-tile floor, three feed tiles + the Дисципліни extra, is the minimum any facet resolves) but is not
+(Student's 4-tile floor, three feed tiles + the Викладачі extra, is the minimum any facet resolves) but is not
 yet designed. There is no upcoming widget in the sheet (#6368).
 
 ## Discrepancies / backlog

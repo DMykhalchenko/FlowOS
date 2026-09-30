@@ -32,6 +32,15 @@ Shared `Profile` component (hero: avatar + role label + disciplines + location +
   - **Row target.** Every row is a link to `/me/event/{SlotId}`. That page's past state shows the attendee count, and **to the person who taught the class it also shows the names** («Присутні»; `components/EventDetail/spec.md` → *A class that has happened*). The owner chose (2026-09-26) the existing event page over an inline expansion or a separate journal page: there is one event surface, not two.
 - The existing gallery (`ShowGallery`/`GalleryRefs`), which **opens centred on the practitioner's designated default photo** (`DefaultGalleryRef`, #3310) — the middle tile when none is designated. The designation itself is made in the §4a drum's Галерея category (`./edit/spec.md`), not here.
 
+- **«Переглянути публічно» (#6696)** — a second own-mode link beside «Редагувати», to `/p/{slug}`: the page
+  a visitor from Instagram or search sees. It is drawn only when the profile is **public** — a
+  `PractitionerProfile` exists AND is `Active` (`ProfileHeroDto.IsPublic`): a slug alone is not enough,
+  because `/p/{slug}` does not resolve for a profile whose Намір has not been declared (`p/[slug]/spec.md`),
+  and a link to a not-found page is worse than none. Same tab. A Host with no practitioner profile has no
+  public page and so no link (the same posture as withholding «Редагувати», #4735). Canon:
+  `page-canon.md` → *App ↔ public edges (#6696)*; the component parameter is documented in
+  `components/Profile/spec.md`.
+
 The retired role-scoped `Actions` anchor row (`.pf-ak`) is gone from the live page — `pf-ak` has no occurrence anywhere under `src/`.
 
 ## Required states (page-canon §8)

@@ -130,6 +130,7 @@
   /* #5893 — discounted trial: the trial price is the figure, the list price a struck-through secondary. */
   .row.price .was{font-weight:400;color:var(--sumi-3);text-decoration:line-through;margin-left:6px}
   .desc{font-size:14px;line-height:1.55;color:var(--sumi-2);margin:0 0 14px}
+  .pubview{display:flex;align-items:center;min-height:44px;margin:-8px 0 6px;font-size:14px;font-weight:500;color:var(--sumi-2);text-decoration:none}
   .cap-box{background:var(--paper-2);border-radius:12px;padding:12px 14px}
   .cap-head{display:flex;justify-content:space-between;font-size:13px;color:var(--sumi-2);margin-bottom:8px}
   .cap-track{height:6px;border-radius:3px;background:var(--paper-deep);overflow:hidden}
@@ -269,6 +270,7 @@
         <div class="ppl-row"><span class="face-slot"><span class="face">МК</span></span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div></div>
         <div class="ppl-row"><span class="face-slot"><span class="face face--sq">Л</span></span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div></div>
       </div>
+      <a class="pubview" href="#" style="margin:6px 0 0">Переглянути публічно</a><!-- #6696 — owner-only body link (sits under the description; this frame elides the body), absent for every other viewer -->
       <div class="dock" style="position:static;margin-top:10px">
         <button class="dk"><span class="g">←</span>Назад</button>
         <button class="dk"><span class="g">✎</span>Редагувати</button>

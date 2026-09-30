@@ -90,6 +90,11 @@
         {
             <a class="pf-edit" href="@EditHref">@EffectiveEditLabel</a>
         }
+        @* #6696 — the public counterpart of «Редагувати»: how this profile looks to a visitor. *@
+        @if (OwnEditable && ViewPublicHref is not null)
+        {
+            <a class="pf-view-public" href="@ViewPublicHref">@EffectiveViewPublicLabel</a>
+        }
     </div>
 
     @* «Про себе» — the practitioner's self-declared bio (#2773). Per this component's spec it is the FIRST
@@ -173,6 +178,9 @@
     /// retired by #5602; city now edits only in settings' «Особисті дані», for every role.</summary>
     [Parameter] public string? EditHref { get; set; }
     [Parameter] public string? EditLabel { get; set; }
+    /// <summary>Own-mode only (#6696): «Переглянути публічно», a link to the person's public page. Null = not drawn.</summary>
+    [Parameter] public string? ViewPublicHref { get; set; }
+    [Parameter] public string? ViewPublicLabel { get; set; }
 
     // The practitioner's «Про себе» bio (#2773) — rendered read-only under the identity cluster. Editing
     // lives on the dedicated /practitioner/profile/edit «Про себе» category, not inline on the hero.
@@ -194,6 +202,7 @@
     [Parameter] public string? AvatarEditLabel { get; set; }
 
     private string EffectiveEditLabel => EditLabel ?? Localizer["ProfileSocial.EditProfile"];
+    private string EffectiveViewPublicLabel => ViewPublicLabel ?? Localizer["ProfileSocial.ViewPublic"];
     private string EffectiveGalleryEditLabel => GalleryEditLabel ?? Localizer["ProfileSocial.EditGallery"];
     private string EffectiveAvatarEditLabel => AvatarEditLabel ?? Localizer["ProfileSocial.EditAvatar"];
 

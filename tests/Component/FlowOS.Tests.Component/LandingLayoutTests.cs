@@ -157,6 +157,28 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Single(cut.FindAll("header.lp-nav button[data-theme-toggle]"));
     }
 
+    // #6696 — the wordmark goes to `/`, the marketing landing, so a signed-in visitor on /p/{slug} had no way
+    // back into the app. The key takes the slot «Почати» holds for an anonymous visitor: one key, chosen by who
+    // is looking.
+    [Fact]
+    public void AuthenticatedVisitor_IsOfferedTheWayBackIntoTheApp()
+    {
+        var cut = RenderLayout(authenticated: true);
+
+        var key = Assert.Single(cut.FindAll("header.lp-nav a.lp-nav-app"));
+        Assert.Equal("/me/feed", key.GetAttribute("href"));
+        Assert.False(string.IsNullOrWhiteSpace(key.TextContent));
+    }
+
+    [Fact]
+    public void AnonymousVisitor_IsNotOfferedTheAppKey()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.Empty(cut.FindAll("header.lp-nav a.lp-nav-app"));
+        Assert.Empty(cut.FindAll("header.lp-nav a[href='/me/feed']"));
+    }
+
     // #3825 — the noindex meta USED to be emitted here (#3783), via a LandingLayout-level
     // <HeadContent>. It never actually reached a live page: Blazor's HeadOutlet keeps only the LAST
     // <HeadContent> registered per render, and every page under this layout registers its OWN
