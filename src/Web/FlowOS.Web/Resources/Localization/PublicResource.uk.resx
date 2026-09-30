@@ -4858,7 +4858,4 @@
   <data name="Detail.EnrolledOfCapacity" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>
-  <data name="Detail.SignUpsNobody" xml:space="preserve">
-    <value>Поки нікого</value>
-  </data>
 </root>
