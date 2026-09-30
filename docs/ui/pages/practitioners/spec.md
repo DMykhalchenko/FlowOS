@@ -420,6 +420,39 @@ two-filters-on-one-row layout above** (#5488): with the discipline control full-
 select no longer share a line at any width. The component's own 280px `min-width` floor (component-canon §2,
 #5475) is unchanged and still pinned by `DisciplineMultiSelectPanelWidthGuardTests`.
 
+## Canon audit of the remaining details (#6716)
+
+Follow-up to #6706. Each detail of the page that #6706 did not touch, checked against canon, with the
+decision. **Change only what canon calls for** — most rows below are *keep*, and that is the finding.
+
+| Detail | Canon | Finding | Decision |
+|---|---|---|---|
+| **City chips** (`.pd-chip`) | component-canon §0a, `OptionPicker` spec | A bespoke filled, bordered pill. §0a ratifies a filled chip for **`OptionPicker`'s `.opt-chip` alone** and says a filled control found anywhere else "is still the §0 violation it always was". The page re-implemented what the component already does (single select, check mark on the selected chip, `aria-pressed` → `role="radio"`). | **Change** — `OptionPicker<string>`, Inline, Clearable. See *City filter is an `OptionPicker`* below. |
+| **Feed rows** (`.pd-row`) | §0.3 lines-not-boxes, §6d row law | Flat hairline line-rows, no card, no fill at rest; hover fill is pointer-only (§1a). Already the row law. | **Keep** |
+| **Class prefix** (`pd-*`, not `pub-fd-*`) | §6d.5 | §6d.5 asks public list surfaces to share `pub-fd-*`, but §6d's scope paragraph **excludes this page from the first pass** ("needs its own mockup before a ruling"). A rename is churn on a page whose row shape is not yet ruled on. | **Keep**, open question for the owner — not decided here |
+| **Discipline tags, avatars** | §7 (avatar, element ink) | Element ink twins, avatar with initial fallback (squircle for a place). Unchanged canon. | **Keep** |
+| **Trailing chevron** | §6d.2 (the row's trailing affordance is the whole action surface) | Matches. The CSS comment still described a *labelled* action (removed in #6706). | **Keep**, comment corrected |
+| **Empty / error / loading states** | §6d.2 (message + one link), page-canon §8 | `.pd-note` + a text `.pd-key` (§3, no fill); skeletons reserve the row height. Conforms. | **Keep** |
+| **Supply-side epilogue** | §3 / §3a | A secondary text key under a hairline — deliberately *not* the filled public primary (*Supply-side entry*: a visitor looking for a teacher must not be pushed toward registering). | **Keep** |
+| **Bar → list gap** | page-canon rhythm | `.pd-filterbar` kept its 24px bottom margin from the stacked-filters era; with the bar now one column of full-width fields the gap to the first row read as a second section break. | **Change** — 24 → 8px |
+| **`sr-only` h1 / head tags** | SEO section | Unchanged by #6706 except the visible title; og/twitter/canonical still carry `Directory.Title`. | **Keep** |
+
+### City filter is an `OptionPicker` (#6716)
+
+The city chips are `OptionPicker<string>` in **Inline** mode, forced when there are ≤ 12 localities
+(`InlineLimit`) so that a single-city catalogue still renders as a filter rather than `Static`'s
+«label: value · Змінити» line; past 12 it falls to `Auto` (Sheet with search), which is what a long city
+list wants anyway. **Clearable** — the component's leading chip is the explicit «Усі» / *All* (`Directory.City.All`),
+selected when no city is chosen, which **replaces** the old "click the selected chip again to clear". Options
+are the same listable-tenant localities, in the same order; the selected value is matched to an option
+**case-insensitively** (a hand-typed `?locality=kyiv` still selects «Kyiv»). A `?locality=` that is **not** one of the options is **not a filter** (treated as «Усі» and ignored), so the
+picker and the lists can never disagree; the matched option's casing is the canonical one. Selecting writes `?locality=`
+exactly as before. Selection is conveyed by fill **and** the check icon (never colour alone) — the same
+mark #6675 added by hand, now supplied by the component, along with `role="radiogroup"`/`radio` and arrow-key
+navigation. The bespoke `.pd-chip`, `.pd-chip-check` and `.pd-location*` rules are deleted. **One local override:** the picker's label is
+sentence-case with 18px top padding (its form-field voice), so `.pd-city ::deep .op-label` gives it `.pd-field-label`'s
+treatment (10.5px uppercase, 4px below) — the three labels in the bar read as one family; the chips themselves stay untouched.
+
 ## Location filter (#3888)
 
 Sits **above** `.pd-filter` on narrow widths, **beside** it from desktop up (*Filter bar* above) — the
@@ -427,7 +460,7 @@ discipline filter narrows Practitioners only (see above) and is rendered only in
 a practitioner has no location of its own and is found through the studio it collaborates with (see
 *Domain grounding — location filter* below).
 
-**Shape: a single-select chip row, no search field.** Reuses `.pd-chip` verbatim (no element colour
+**Shape: a single-select chip row, no search field** — since #6716 an `OptionPicker` (*Canon audit* above); it was a bespoke `.pd-chip` before (no element colour
 applies to a locality — it carries no Wu Xing signal). Rejected alternatives, and why:
 
 - **Free-text / autocomplete** (the Photon/GeoSuggestion infra `src/Web/FlowOS.Web/Geo/*` already built
@@ -447,12 +480,13 @@ city" structurally impossible rather than something the empty state has to expla
 `AddressLocality` is owner-typed free text (Studio Settings), so values are grouped trimmed +
 ordinal-ignore-case and the first-seen casing is what's shown.
 
-No locality selected = **everything**, same landing-state rule as the discipline chips. Selecting an
-already-selected chip clears it (toggle, not a separate "All" chip) — single-select needs no dedicated
-clear affordance beyond that.
+No locality selected = **everything**, same landing-state rule as the discipline filter. **Since #6716 this is
+an explicit leading «Усі» chip** (selected by default) rather than "click the selected chip again to clear";
+picking a city and then «Усі» is how the filter is cleared from the control itself.
 
-**Selected chip = the same treatment as a selected discipline chip** (`--take` border + `--take-lo`
-wash) — one selection language for the whole filter bar, not a second one invented for location.
+**Selected chip = `OptionPicker`'s own `.opt-chip--sel`** (fill + `--take` border + a check icon, §0a) — the
+one selection language the component already defines for every choice field in the product, not a bespoke one
+for this page.
 
 ## Domain grounding — location filter (#3888)
 

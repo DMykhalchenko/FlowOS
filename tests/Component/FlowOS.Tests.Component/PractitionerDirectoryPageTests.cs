@@ -697,9 +697,10 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         var cut = Render<PractitionerDirectoryPage>();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-location .pd-chip").Count));
-        Assert.Equal("Kyiv", cut.FindAll(".pd-location .pd-chip")[0].TextContent.Trim());
-        Assert.Equal("Lviv", cut.FindAll(".pd-location .pd-chip")[1].TextContent.Trim());
+        // #6716 — an OptionPicker: a leading «All» chip, then one per locality.
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-chip").Count));
+        Assert.Equal("Kyiv", cut.FindAll(".pd-city .opt-chip")[1].TextContent.Trim());
+        Assert.Equal("Lviv", cut.FindAll(".pd-city .opt-chip")[2].TextContent.Trim());
     }
 
     [Fact]
@@ -710,7 +711,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         var cut = Render<PractitionerDirectoryPage>();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-filter")));
-        Assert.Empty(cut.FindAll(".pd-location"));
+        Assert.Empty(cut.FindAll(".pd-city"));
     }
 
     [Fact]
@@ -719,9 +720,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _studios.Localities = ["Kyiv", "Lviv"];
 
         var cut = Render<PractitionerDirectoryPage>();
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-location .pd-chip").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-chip").Count));
 
-        cut.FindAll(".pd-location .pd-chip")[0].Click(); // Kyiv
+        cut.FindAll(".pd-city .opt-chip")[1].Click(); // Kyiv
 
         cut.WaitForAssertion(() => Assert.Contains("locality=Kyiv", Navigation.Uri));
         Assert.Equal("Kyiv", _discover.LastLocality);
@@ -736,9 +737,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         Navigation.NavigateTo("/practitioners?feed=studios");
         var cut = Render<PractitionerDirectoryPage>();
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-location .pd-chip").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-chip").Count));
 
-        cut.FindAll(".pd-location .pd-chip")[0].Click(); // Kyiv
+        cut.FindAll(".pd-city .opt-chip")[1].Click(); // Kyiv
 
         cut.WaitForAssertion(() => Assert.Equal("Kyiv", _studios.LastAddressLocality));
         Assert.Contains("feed=studios", Navigation.Uri);
@@ -787,18 +788,19 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     // #6675 — selection must read without the colour wash: the selected chip carries a check mark the
     // unselected one does not (page-canon: never colour alone).
     [Fact]
-    public void SelectedLocationChip_CarriesACheckMark_UnselectedChipDoesNot()
+    public void SelectedCityChip_CarriesACheckMark_UnselectedChipsDoNot()
     {
         _studios.Localities = ["Kyiv", "Lviv"];
         Navigation.NavigateTo("/practitioners?locality=Kyiv");
 
         var cut = Render<PractitionerDirectoryPage>();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-location .pd-chip").Count));
-        var chips = cut.FindAll(".pd-location .pd-chip");
-        Assert.Equal("true", chips[0].GetAttribute("aria-pressed"));
-        Assert.NotNull(chips[0].QuerySelector(".pd-chip-check"));
-        Assert.Null(chips[1].QuerySelector(".pd-chip-check"));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-chip").Count));
+        var chips = cut.FindAll(".pd-city .opt-chip");
+        Assert.Equal("false", chips[0].GetAttribute("aria-checked")); // «All»
+        Assert.Equal("true", chips[1].GetAttribute("aria-checked"));
+        Assert.NotNull(chips[1].QuerySelector("svg"));
+        Assert.Null(chips[2].QuerySelector("svg"));
     }
 
     // #6675 — every row states what a click does, and the row itself stays the one link.
@@ -839,6 +841,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     public void NoResults_WithFilters_NamesTheFiltersToRelax_AndOnlyThoseActive()
     {
         _discover.Results = [];
+        _studios.Localities = ["Kyiv"];
         Navigation.NavigateTo("/practitioners?q=Zzz&locality=Kyiv");
 
         var cut = Render<PractitionerDirectoryPage>();
@@ -864,15 +867,52 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SelectedLocationChip_ClickedAgain_Clears()
+    public void CityFromTheUrl_IsMatchedToItsOption_CaseInsensitively()
+    {
+        _studios.Localities = ["Kyiv", "Lviv"];
+        Navigation.NavigateTo("/practitioners?locality=kyiv");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-chip").Count));
+        Assert.Equal("true", cut.FindAll(".pd-city .opt-chip")[1].GetAttribute("aria-checked"));
+    }
+
+    [Fact]
+    public void CityNotInTheOptionList_IsNotAFilter_AndThePickerSaysSo()
+    {
+        _studios.Localities = ["Kyiv", "Lviv"];
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+        Navigation.NavigateTo("/practitioners?locality=Nowhere");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
+        Assert.Null(_discover.LastLocality);
+        Assert.Equal("true", cut.FindAll(".pd-city .opt-chip")[0].GetAttribute("aria-checked")); // «All»
+    }
+
+    [Fact]
+    public void SingleLocality_StillRendersAsAFilter_NotAStaticLine()
+    {
+        _studios.Localities = ["Kyiv"];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-city .opt-chip").Count));
+        Assert.Empty(cut.FindAll(".pd-city .op-static"));
+    }
+
+    [Fact]
+    public void AllChip_ClearsTheCity()
     {
         _studios.Localities = ["Kyiv"];
 
         Navigation.NavigateTo("/practitioners?locality=Kyiv");
         var cut = Render<PractitionerDirectoryPage>();
-        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find(".pd-location .pd-chip").GetAttribute("aria-pressed")));
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.FindAll(".pd-city .opt-chip")[1].GetAttribute("aria-checked")));
 
-        cut.Find(".pd-location .pd-chip").Click();
+        cut.FindAll(".pd-city .opt-chip")[0].Click(); // «All»
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("locality=", Navigation.Uri));
         Assert.Null(_discover.LastLocality);
@@ -939,7 +979,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Empty(PractitionerRows(cut));
         Assert.Empty(cut.FindAll(".pd-search"));
         Assert.Empty(cut.FindAll(".pd-filter"));
-        Assert.Single(cut.FindAll(".pd-location .pd-chip"));
+        Assert.Equal(2, cut.FindAll(".pd-city .opt-chip").Count); // «All» + Kyiv
         Assert.Contains("Studios", cut.Find(".fr-active").TextContent);
     }
 
