@@ -58,6 +58,13 @@
         </p>
     }
 
+    @* #6673 — the promise of the CTA the visitor pressed, kept visible on the door. An invite or a booking
+       line is more specific than an intent, so either one replaces this line rather than stacking with it. *@
+    @if (!_codePhase && string.IsNullOrWhiteSpace(Invite) && _bookingContext is null && _intent is { } intent)
+    {
+        <p class="auth-context" role="status">@Localizer[$"Auth.Intent.{intent}"]</p>
+    }
+
     @* #5236 / DEC-121 — the code step. The number rides a sealed HttpOnly cookie, so this form carries
        NO hidden copy of it: nothing for a page-source read or a script to find, and step two reads the
        cookie rather than anything on this page. The number is SHOWN because a person needs to see which
@@ -302,6 +309,11 @@
     [SupplyParameterFromQuery(Name = "phase")]
     public string? Phase { get; set; }
 
+    [SupplyParameterFromQuery(Name = RegistrationIntentCookie.QueryKey)]
+    public string? Intent { get; set; }
+
+    private RegistrationIntent? _intent;
+
     // #5236 — the code step. Not a separate route: the door lives on this surface, and
     // CompletePhoneSignupPage already established a query-driven phase on one route as the shape.
     private bool _codePhase => string.Equals(Phase, "code", StringComparison.OrdinalIgnoreCase);
@@ -417,6 +429,20 @@
 
         if (Error == "locked_operator" && Http is not null)
             _lockReason = FlowOS.Web.Account.OperatorLockNoticeCookie.TakeReason(Http);
+
+        // #6673 — remembered here, on the door, because every channel leaves from it; read back from the cookie
+        // when the door is re-entered without the query (an error bounce, «змінити номер»), so the line and the
+        // routing do not depend on every redirect remembering to forward it.
+        if (RegistrationIntentCookie.TryParse(Intent, out var intent))
+        {
+            _intent = intent;
+            if (Http is { Response.HasStarted: false })
+                RegistrationIntentCookie.Remember(Http, intent);
+        }
+        else if (Http is not null)
+        {
+            _intent = RegistrationIntentCookie.Read(Http);
+        }
 
         // #5523 — the way OUT of this refusal is "sign in with email and password, then adopt the
         // number from Settings", and the person is standing on this exact door when they hit it. The

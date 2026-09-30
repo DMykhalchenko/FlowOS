@@ -3187,6 +3187,15 @@
   <data name="TrustReflection.Later" xml:space="preserve">
     <value>Пізніше</value>
   </data>
+  <data name="Auth.Intent.Teach" xml:space="preserve">
+    <value>Створимо вашу практику</value>
+  </data>
+  <data name="Auth.Intent.Host" xml:space="preserve">
+    <value>Відкриємо ваш простір</value>
+  </data>
+  <data name="Auth.Intent.Learn" xml:space="preserve">
+    <value>Знайдемо, у кого вчитися</value>
+  </data>
   <data name="Auth.BookingContext" xml:space="preserve">
     <value>Увійдіть, щоб забронювати {0} — {1} · {2}</value>
   </data>

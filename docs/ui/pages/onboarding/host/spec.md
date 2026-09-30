@@ -13,7 +13,7 @@
 
 ## Purpose
 
-Note this page name is slightly misleading relative to page-canon §5: it is **not** the first-run hard-gate wizard (that lives on the settings surface, discipline-first). This is the multi-step flow that provisions a **new tenant** (studio/place) for a user activating the Host facet — reached from the settings ring's «Роль і студії» Studio card. It is a genuine step-wizard, distinct from the drum/category-based onboarding gate the rest of page-canon §5 describes; treat it as an intentional exception, not evidence the gate pattern was abandoned.
+Note this page name is slightly misleading relative to page-canon §5: it is **not** the first-run hard-gate wizard (that lives on the settings surface, discipline-first). This is the multi-step flow that provisions a **new tenant** (studio/place) for a user activating the Host facet — reached from the settings ring's «Роль і студії» Studio card, and (since #6673) as the first screen of an account registered through a `?intent=host` door (see [`../../account/sign-in/spec.md`](../../account/sign-in/spec.md) → *Registration intent*). The intent only brings the person here. The tenant still exists only after this wizard's final POST. It is a genuine step-wizard, distinct from the drum/category-based onboarding gate the rest of page-canon §5 describes; treat it as an intentional exception, not evidence the gate pattern was abandoned.
 
 ## The Teacher precondition is retired (#2562, owner ruling 2026-07-12)
 
