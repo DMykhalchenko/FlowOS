@@ -6,11 +6,16 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;600;700&family=Zen+Old+Mincho:wght@500;600&family=Zen+Kaku+Gothic+Antique:wght@500;700&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+.t-light,.t-dark{
+  --key-fill:var(--take-hi); --key-fill-ink:var(--ink-on-take);
+  --key-fill-hover:color-mix(in srgb,var(--take-hi) 85%,var(--paper-1));
+}
 .t-light{
   --paper:#e8ddc8; --zone-bar:#efe7d6; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
   --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#6a6153; --sumi-4:#b3a68d;
   --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
   --take:#5e7a3f; --take-lo:rgba(94,122,63,.14); --take-glow:rgba(94,122,63,.30);
+  --take-hi:#6e8c4a; --ink-on-take:#181712;
   --el:#b6852f; --ouchre:#b06a3a; --ai:#3a5466; --sel:#e3d8bf; --paper-rgb:232,221,200;
   --wood:111,138,78; --fire:178,90,66; --water:74,96,117;
 }
@@ -19,6 +24,7 @@
   --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#9a917f; --sumi-4:#504a3e;
   --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.14);
   --take:#88a55f; --take-lo:rgba(136,165,95,.16); --take-glow:rgba(136,165,95,.30);
+  --take-hi:#9bb872; --ink-on-take:#181712;
   --el:#ca9a4e; --ouchre:#c98456; --ai:#6a8aa0; --sel:#2c2820; --paper-rgb:24,23,18;
   --wood:139,165,102; --fire:202,110,84; --water:106,134,160;
 }
@@ -50,9 +56,15 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .mobv .hero h1{font-size:22px}
 .promise{position:relative;z-index:1;font-size:13.5px;color:var(--sumi-2);line-height:1.6;max-width:440px;margin-top:8px}.promise b{color:var(--sumi)}
 .cta{position:relative;z-index:1;display:flex;gap:10px;align-items:center;margin-top:20px}
-/* component-canon.md §3 Buttons (NO fill) — primary is take-coloured text at normal weight,
-   distinguished from secondary purely by colour; no fill, no glow, no bold (#3513). */
-.cta .pk{display:inline-flex;align-items:center;gap:7px;padding:12px 14px;color:var(--take-ink);font-size:14px;font-weight:400;cursor:pointer}.cta .pk svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2}
+/* component-canon.md §3a — the public primary is FILLED (owner ruling 2026-09-30, #6670/#6671),
+   superseding #3513's text-only key on this surface. One filled key per surface; the ghost key keeps
+   §3. Tokens are the set shared with the consent notice's «Прийняти всі»: --key-fill (= --take-hi,
+   label 4.71:1 light / 8.11:1 dark), hover LIGHTENS toward --paper-1 (5.69:1 / 6.28:1), because the
+   darker --take would drop the light label to 3.70:1. Weight 500, no glow, width = label. */
+.cta .pk{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:12px 20px;border-radius:8px;background:var(--key-fill);color:var(--key-fill-ink);font-size:14px;font-weight:500;cursor:pointer}.cta .pk svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2}
+@media (hover:hover){.cta .pk:hover{background:var(--key-fill-hover)}}
+.cta .pk:active{background:var(--key-fill-hover);transform:translateY(1px)}
+.cta .pk:focus-visible{outline:2px solid var(--take);outline-offset:2px}
 .cta .gk{font-size:13.5px;font-weight:400;color:var(--sumi-2);padding:12px 14px;cursor:pointer}
 
 /* barrier / manifesto (#3976) — replaces the old zoomed event wheel */
