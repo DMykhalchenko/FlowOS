@@ -1059,7 +1059,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // No tap has happened, and the choice is already there — a labelled fieldset of NATIVE radios (component-canon §1),
         // never pills, never a nested sheet.
-        Assert.Equal("Payment", cut.Find("fieldset.ev-pay legend").TextContent.Trim());
+        // Revision 4 — no visible «Payment» label; the fieldset is named for assistive technology only, and the price
+        // block above it («Price») is what frames it.
+        Assert.Equal("Payment", cut.Find("fieldset.ev-pay").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll("fieldset.ev-pay legend"));
+        Assert.Contains("Price", cut.Find(".ev-price-label").TextContent);
         var radios = cut.FindAll(".ev-pay-opt input[type=radio]");
         Assert.Equal(2, radios.Count);
         Assert.Empty(cut.FindAll(".ev-pay button"));
@@ -1725,7 +1729,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // #6611 — the figure is «N of M», captioned «Present» once the class is sealed.
         cut.WaitForAssertion(() => Assert.Equal("2 of 8", cut.Find(".ev-cap-label").TextContent.Trim()));
-        Assert.Contains("Present", cut.Find(".ev-cap .ev-fc").TextContent);
+        Assert.Contains("Present", cut.Find(".ev-cap-row").GetAttribute("aria-label"));   // no visible caption; assistive tech still hears it
+        Assert.Empty(cut.FindAll(".ev-cap .ev-fc"));
         Assert.DoesNotContain("of 8 available", cut.Markup);
         var names = cut.FindAll(".ev-signup-name").Select(n => n.TextContent).ToList();
         Assert.Equal(["Ігор Мельник", "Олена Коваль"], names);
@@ -1760,7 +1765,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal("4 of 8", cut.Find(".ev-cap-label").TextContent.Trim()));
         Assert.Equal(0, _pastClient!.Calls);
-        Assert.DoesNotContain("Present", cut.Find(".ev-cap .ev-fc").TextContent); // booked, not attendance
+        Assert.DoesNotContain("Present", cut.Find(".ev-cap-row").GetAttribute("aria-label")); // booked, not attendance
     }
 
     // ── «Хто записався» (#3111) ──────────────────────────────────────────────
@@ -4125,12 +4130,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-facts img"));
     }
 
-    // Owner review 2026-09-30 — start and duration are the META line above the class title (the text column
-    // starts at the thumbnail's top), and the fact block is the fill and the price on one line. The TIME is the
-    // value, the date a small companion; duration reads «1.5 h (90 min)» — hours as a decimal, minutes in
-    // brackets. The hall's name is no longer printed.
+    // Revision 4 (owner review 2026-09-30) — beside the picture, four rows fill its height: the TITLE, the DAY and
+    // time (the date a muted companion), the duration, and the FILL. The date is never above the title, and the
+    // hall's name is not printed. The TIME is the value of its row; duration reads «1.5 h (90 min)» — hours as a
+    // decimal, minutes in brackets.
     [Fact]
-    public void PlaceBlock_LeadsWithTimeDateAndDuration_AboveTheTitle_AndPrintsNoHallName()
+    public void PlaceBlock_IsFourRows_TitleDayAndTimeDurationFill_AndPrintsNoHallName()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(90), "My Studio",
@@ -4139,18 +4144,22 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
         var text = cut.Find(".ev-where-tx");
+        Assert.Equal(new[] { "ev-where-title", "ev-where-when", "ev-where-dur", "ev-cap" },
+            text.Children.Select(e => e.ClassName!.Split(' ')[0]).ToArray());
         Assert.Matches(@"^\d{2}:\d{2}$", text.QuerySelector(".ev-where-time")!.TextContent.Trim());
+        Assert.False(string.IsNullOrWhiteSpace(text.QuerySelector(".ev-where-day")!.TextContent));
         Assert.NotEmpty(text.QuerySelectorAll(".ev-where-date"));
         Assert.Contains("1.5 h (90 min)", text.QuerySelector(".ev-where-dur")!.TextContent);
-        // Revision 3 — the TITLE first, the meta line beneath it: the date is never above the class name.
-        Assert.Equal("ev-where-title", text.Children[0].ClassName);
-        Assert.Equal("ev-where-meta", text.Children[1].ClassName);
+        Assert.Equal("4 of 8", text.QuerySelector(".ev-cap-label")!.TextContent.Trim());   // the fill is IN this column
         Assert.DoesNotContain("Sakura Hall", cut.Find(".ev-shell").TextContent);
         Assert.Empty(cut.FindAll(".ev-where-place"));
+        Assert.Empty(cut.FindAll(".ev-facts"));                                            // the fill-and-price line is gone
     }
 
+    // Revision 4 — price, discount and the pay controls are ONE group under the second divider; the fill is no
+    // longer beside the price.
     [Fact]
-    public void Facts_ShowFillAndPriceOnOneLine_TheFillFigureBeingTheEnrolledCount()
+    public void Price_OpensThePriceAndPaymentGroup_UnderTheSecondDivider_WithThePayChoiceInIt()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(90), "My Studio",
@@ -4158,12 +4167,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
-        var facts = cut.FindAll(".ev-facts .ev-fact");
-        Assert.Equal(2, facts.Count);                                // fill · price
-        Assert.Equal("4 of 8", facts[0].QuerySelector(".ev-cap-label")!.TextContent.Trim());
-        Assert.Contains("250", facts[1].TextContent);
-        Assert.Empty(cut.FindAll(".ev-facts img"));                  // never faces
-        Assert.Empty(cut.FindAll(".ev-enrolled-names"));             // a stranger sees the figure alone
+        var group = cut.Find(".ev-group");
+        Assert.NotNull(group.PreviousElementSibling);
+        Assert.Equal("ev-sdiv", group.PreviousElementSibling!.ClassName);              // the divider sits directly above the group
+        Assert.Equal("ev-row ev-row--price", group.Children[0].ClassName);             // the price is its first row
+        Assert.Contains("250", group.Children[0].TextContent);
+        Assert.NotEmpty(group.QuerySelectorAll("fieldset.ev-pay"));                    // …and the pay choice is in the same group
+        Assert.Empty(cut.FindAll(".ev-where-tx .ev-row--price"));                      // never beside the picture
+        Assert.Empty(cut.FindAll(".ev-enrolled-names"));                               // a stranger sees the figure alone
     }
 
     // #6611 — under an hour the duration is just minutes; on the hour, «1 h (60 min)».

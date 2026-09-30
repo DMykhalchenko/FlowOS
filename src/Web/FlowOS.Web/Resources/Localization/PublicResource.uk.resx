@@ -2677,6 +2677,9 @@
   <data name="Detail.PayLegend" xml:space="preserve">
     <value>Оплата</value>
   </data>
+  <data name="Detail.PriceLabel" xml:space="preserve">
+    <value>Вартість</value>
+  </data>
   <data name="Detail.PayFactAtStudio" xml:space="preserve">
     <value>Оплата на місці</value>
   </data>

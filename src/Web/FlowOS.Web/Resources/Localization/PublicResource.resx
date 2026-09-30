@@ -2674,6 +2674,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.PayLegend" xml:space="preserve">
     <value>Payment</value>
   </data>
+  <data name="Detail.PriceLabel" xml:space="preserve">
+    <value>Price</value>
+  </data>
   <data name="Detail.PayFactAtStudio" xml:space="preserve">
     <value>Pay at the studio</value>
   </data>
