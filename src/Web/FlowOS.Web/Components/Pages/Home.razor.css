@@ -89,19 +89,6 @@ p { margin: 0; }
     line-height: 1.08;
     letter-spacing: -0.01em;
 }
-.lp-lede {
-    margin-top: 18px;
-    max-width: 36rem;
-    font-size: var(--text-lg);
-    line-height: 1.6;
-    color: var(--sumi-2);
-}
-.lp-hero-promise {
-    margin-top: 14px;
-    font-size: var(--text-md);
-    font-weight: 500;
-    color: var(--sumi-2);
-}
 /* #5859 — the key action and its alternative are distinguished only by colour and by the primary's
    trailing chevron (canon §3 forbids fill, bold and glow, and #4738 already spent the one remaining
    legal lever on that chevron). At 12px apart the two then read as a single pair rather than as a

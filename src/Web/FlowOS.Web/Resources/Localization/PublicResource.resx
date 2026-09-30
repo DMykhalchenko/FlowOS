@@ -597,9 +597,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.HeroTitleLine3" xml:space="preserve">
     <value>Your space.</value>
   </data>
-  <data name="Home.HeroLede" xml:space="preserve">
-    <value>Online booking, class schedules, memberships and a client base — for studios, for teachers without one, and for people looking for someone to learn from.</value>
-  </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Create your practice</value>
   </data>
@@ -644,12 +641,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.PaymentPartnerLiqPayAlt" xml:space="preserve">
     <value>LiqPay</value>
-  </data>
-  <data name="Home.HeroPromise" xml:space="preserve">
-    <value>One platform. Three roles. No ads, no inflated ratings.</value>
-  </data>
-  <data name="Home.BarrierEyebrow" xml:space="preserve">
-    <value>Why this exists</value>
   </data>
   <data name="Home.BarrierTitle" xml:space="preserve">
     <value>Knowledge only travels through trust</value>
@@ -717,12 +708,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.FaqA2" xml:space="preserve">
     <value>No. Music, languages, crafts, martial arts, therapy, tutoring — any knowledge passed on in person. We started with movement, but we aren't limited to it.</value>
   </data>
-  <data name="Home.FaqQ3" xml:space="preserve">
-    <value>What happens to my students if I leave a studio?</value>
-  </data>
-  <data name="Home.FaqA3" xml:space="preserve">
-    <value>They stay yours: your profile, session history and Trust travel with you, and a studio hosts your practice rather than owning it.</value>
-  </data>
   <data name="Home.FaqQ4" xml:space="preserve">
     <value>Does FlowOS take a cut?</value>
   </data>
@@ -740,12 +725,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.FaqA6" xml:space="preserve">
     <value>Not a star rating, but a record of real acts: sessions that happened, relationships that lasted. It can't be bought, only earned, and it belongs to you.</value>
-  </data>
-  <data name="Home.FaqQ7" xml:space="preserve">
-    <value>Can I take my data with me?</value>
-  </data>
-  <data name="Home.FaqA7" xml:space="preserve">
-    <value>Yes. Your Privacy settings have an export request: within 30 days we send your account data and a summary of your Trust, by type of act and by discipline. It’s a right built into the product, not something you have to argue for in a support ticket.</value>
   </data>
   <data name="Home.Pricing" xml:space="preserve">
     <value>Pricing</value>
@@ -4343,7 +4322,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Any kind of practice</value>
   </data>
   <data name="Home.ScopeTitle" xml:space="preserve">
-    <value>Yoga. Violin. Language. Pottery. Karate. Anything passed on in person.</value>
+    <value>Yoga. Violin. Language. Pottery. Anything passed on in person.</value>
   </data>
   <data name="Home.ScopeBody" xml:space="preserve">
     <value>FlowOS doesn't ask what you teach: if your knowledge passes through a live encounter, it belongs here. One feed: your sessions, your people, your schedule.</value>

@@ -23,7 +23,7 @@ const THEMES = ['light', 'dark'];
     const effective = await setTheme(send, base, theme);
     for (const [w, h] of VIEWPORTS) {
       await setDeviceMetrics(send, w, h);
-      await nav(send, base + '/', 2500);
+      await nav(send, base + '/', 4500);
       const at = `${w}px/${theme}`;
       const themeState = JSON.parse(await effective());
       const f = JSON.parse(await evaluate(send, `(() => {
@@ -53,7 +53,7 @@ const THEMES = ['light', 'dark'];
           sepOpacity: sepColor && sepColor.opacity, sepColor: sepColor && sepColor.color,
           sepContrast: sepColor ? +(ratio(rgb(sepColor.color), navBg) * 1).toFixed(2) : null,
           heroTitle: !!document.querySelector('#lp-hero-title'),
-          heroNote: q('.lp-hero-note').length,
+          heroNote: q('.lp-hero-note').length, faqItems: q('.lp-faq-item').length, lede: q('.lp-lede').length, promise: q('.lp-hero-promise').length, barrierEyebrow: q('.lp-barrier .lp-label--section').length,
           heroTextHasOldNote: document.querySelector('.lp-hero').textContent.includes('Без студії й без комісії'),
           gapHeroToB3: b3 && cta ? Math.round(b3.top - cta.bottom) : null,
           instruments: q('.lp-instrument').length, instrumentH3: q('.lp-instrument h3').length,
@@ -67,7 +67,7 @@ const THEMES = ['light', 'dark'];
       })()`));
       const t = f.allText;
       delete f.allText;
-      f.hasKarate = t.includes('Карате'); f.hasKrav = t.includes('Крав-мага');
+      f.hasKarate = t.includes('Карате'); f.hasKrav = t.includes('Крав-мага'); f.hasScope = t.includes('Йога. Скрипка. Мови. Гончарство. Усе, що передається особисто.');
       f.oldTitles = ['Вас видно за справами', 'Чесно, бо не напоказ', 'Довіра йде за вами'].filter(x => t.includes(x));
       f.hasStart = t.includes('Почати') ;
       console.log(`\n── ${at} theme=${themeState.documentElement}`);
@@ -84,7 +84,8 @@ const THEMES = ['light', 'dark'];
       if (f.heroNote || f.heroTextHasOldNote) fail.push(`${at}: hero note survives`);
       if (f.instrumentH3 !== 0 || f.instruments !== 3 || f.instrumentLabels !== 3) fail.push(`${at}: instruments h3=${f.instrumentH3} cards=${f.instruments} labels=${f.instrumentLabels}`);
       if (f.oldTitles.length) fail.push(`${at}: old instrument titles survive ${f.oldTitles}`);
-      if (!f.hasKarate || f.hasKrav) fail.push(`${at}: karate=${f.hasKarate} krav=${f.hasKrav}`);
+      if (!f.hasScope || f.hasKarate || f.hasKrav) fail.push(`${at}: scope=${f.hasScope} karate=${f.hasKarate} krav=${f.hasKrav}`);
+      if (f.faqItems !== 5 || f.lede || f.promise || f.barrierEyebrow) fail.push(`${at}: faq=${f.faqItems} lede=${f.lede} promise=${f.promise} eyebrow=${f.barrierEyebrow}`);
       if (!(f.stepH3Left > f.stepNumRight && f.stepPLeft > f.stepNumRight)) fail.push(`${at}: step text is not right of the number`);
       if (Math.abs(f.stepH3Top - f.stepNumTop) > 6) fail.push(`${at}: step title not level with the number (${f.stepH3Top} vs ${f.stepNumTop})`);
       if (f.scrollWidth > f.innerWidth) fail.push(`${at}: horizontal overflow ${f.scrollWidth}>${f.innerWidth}`);
