@@ -336,12 +336,17 @@ same weight. The owner ruled that the teacher is the primary audience (`docs/pro
 DEC-094) and that the student and the host get visible secondary entries, not three equal CTAs. This
 section is the hero that ruling produces. `component-canon.md` §3a governs the fill.
 
+> **#6688 (owner ruling 2026-09-30, on staging):** the three keys are frosted glass. The primary is
+> green-tinted glass, and the two role entries are clear glass (`.lp-btn-glass`, §3a's `--key-glass`)
+> rather than ghost text keys, so all three read as keys and differ in colour only. The owner chose the
+> material from a three-way mock (nav-dock `--dock`, a denser frost, and this lighter frost).
+
 | Element | Class | Label (uk / neutral) | Destination |
 |---|---|---|---|
 | Primary, filled (§3a) | `.lp-btn .lp-btn-fill .lp-btn-lg` + trailing chevron | «Почати викладати — безкоштовно» / "Start teaching — free" (`Home.HeroPrimary`) | `/account/sign-in?mode=register&intent=teach` |
 | Note under the primary | `.lp-hero-note` | «Без студії й без комісії платформи. Для входу досить номера телефону.» (`Home.HeroNote`) | — |
-| Role entry, learn | `.lp-btn .lp-btn-ghost .lp-btn-lg` | «Шукаю, у кого вчитися» / "I'm looking for a teacher" (`Home.RoleEntryLearn`) | `/practitioners?intent=learn` |
-| Role entry, host | `.lp-btn .lp-btn-ghost .lp-btn-lg` | «Маю зал чи студію» / "I have a hall or a studio" (`Home.RoleEntryHost`) | `/account/sign-in?mode=register&intent=host` |
+| Role entry, learn | `.lp-btn .lp-btn-glass .lp-btn-lg` | «Шукаю, у кого вчитися» / "I'm looking for a teacher" (`Home.RoleEntryLearn`) | `/practitioners?intent=learn` |
+| Role entry, host | `.lp-btn .lp-btn-glass .lp-btn-lg` | «Маю зал чи студію» / "I have a hall or a studio" (`Home.RoleEntryHost`) | `/account/sign-in?mode=register&intent=host` |
 
 - **The label names the consequence**, not the product's noun. «Створити свою практику» asked a
   visitor to know what a «практика» is here; «Почати викладати» says what they will do, and
@@ -350,8 +355,9 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
   said «потрібен лише номер телефону». That is narrowed to *sign-in*: registration also asks for a
   name and an SMS code (`account/complete-phone-signup-form/spec.md`, #5205), so "only a phone
   number" would be a claim the next screen contradicts.
-- **The two role entries have equal weight to each other and are below the primary.** They are §3
-  ghost keys in a row of their own under the note, 32px apart side by side and stacked on a phone.
+- **The two role entries have equal weight to each other and are below the primary.** They are §3a
+  glass keys (#6688) in a row of their own under the note, 16px apart side by side and 10px apart
+  when stacked on a phone.
   They are keys rather than a sentence with a link in it (the #3599 `Home.LookingForTeacher` line
   they replace), because a visitor who is not a teacher must see their own door at a glance. They
   carry no chevron, so the primary stays the only key that looks as if it leads on.
@@ -369,8 +375,7 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
   Its weight goes 400 → 500 to match its siblings «Викладачі» and «Увійти» (`.lp-link`, 500).
   Before this it was the lightest item in a row where it is the call to action. Its destination is
   unchanged here; #6673 decides the header's intent.
-- **Hit areas.** The filled key is at least 48px tall (§3a geometry) and the role entries are
-  `.lp-btn-lg`, 49px tall. All three keep the shared `.lp-root` focus ring: `2px solid --take`,
+- **Hit areas.** All three keys are at least 48px tall (§3a geometry). All three keep the shared `.lp-root` focus ring: `2px solid --take`,
   offset 2px.
 - **Not changed here:** the H1 triptych (owner-approved, #4002), the lede and the promise line, and
   the footer. The content diet is #6674.
