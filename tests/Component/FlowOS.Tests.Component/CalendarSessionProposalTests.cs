@@ -194,6 +194,19 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         Assert.Equal("/discover", cut.Find("a.flow-btn-link").GetAttribute("href"));
     }
 
+    [Fact]
+    public async Task Step_WhenTheFollowedListFailsToLoad_ShowsTheError_NotTheNoFollowedNote()
+    {
+        _followed.GetAsync(_student, Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<FollowedPractitionerRow>>(_ => throw new InvalidOperationException("boom"));
+
+        var cut = await RenderStepAsync(Today);
+
+        Assert.Single(cut.FindAll(".flow-inline-message-error"));
+        Assert.Empty(cut.FindAll(".csp-note"));
+        Assert.Empty(cut.FindAll(".csp-actions"));
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────────
 
     private async Task<IRenderedComponent<CalendarSessionProposal>> RenderStepAsync(DateOnly day, Action<bool>? done = null)

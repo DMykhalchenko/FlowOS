@@ -23,12 +23,12 @@
     {
         <p class="csp-note">@Shared["Common.Loading"]</p>
     }
-    else if (_practitioners.Count == 0)
+    else if (_practitioners.Count == 0 && !_loadFailed)
     {
         <p class="csp-note">@Localizer["Calendar.ProposeNoFollowed"]</p>
         <a class="flow-btn-link" href="/discover">@Localizer["Calendar.FindClass"]</a>
     }
-    else
+    else if (_practitioners.Count > 0)
     {
         <OptionPicker TValue="Guid"
                       Name="propose-practitioner"
@@ -80,6 +80,7 @@
 
     private bool _loading = true;
     private bool _busy;
+    private bool _loadFailed;
     private string? _error;
     private string? _window;
     private string? _note;
@@ -102,6 +103,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Loading followed practitioners for the calendar proposal failed");
+            _loadFailed = true;
             _error = Shared["Common.UnexpectedError"];
         }
 
