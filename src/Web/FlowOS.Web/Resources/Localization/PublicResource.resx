@@ -2218,7 +2218,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Invite again</value>
   </data>
   <data name="Feed.Practitioner.RequestSession" xml:space="preserve">
-    <value>Request a session</value>
+    <value>Invite</value>
   </data>
   <data name="Feed.Practitioner.RequestSent" xml:space="preserve">
     <value>Request sent.</value>
@@ -2254,7 +2254,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Now teaches at {0}</value>
   </data>
   <data name="Feed.Practitioner.ViewProfile" xml:space="preserve">
-    <value>View full profile</value>
+    <value>View</value>
   </data>
   <data name="Feed.Practitioner.ShowMoreClasses" xml:space="preserve">
     <value>{0} more</value>
