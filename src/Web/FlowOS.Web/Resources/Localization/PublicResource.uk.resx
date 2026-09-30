@@ -3655,14 +3655,11 @@
   <data name="Directory.Title" xml:space="preserve">
     <value>Викладачі й студії</value>
   </data>
-  <data name="Directory.Subtitle" xml:space="preserve">
-    <value>Викладачі, які ведуть свою практику на FlowOS.</value>
-  </data>
   <data name="Directory.SearchDisciplines" xml:space="preserve">
     <value>Пошук дисциплін</value>
   </data>
   <data name="Directory.FilterByDiscipline" xml:space="preserve">
-    <value>Фільтр за дисципліною</value>
+    <value>Дисципліна</value>
   </data>
   <data name="Directory.FilterByLocation" xml:space="preserve">
     <value>Фільтр за місцем</value>
@@ -3683,7 +3680,7 @@
     <value>Не вдалося завантажити викладачів.</value>
   </data>
   <data name="Directory.SearchByName" xml:space="preserve">
-    <value>Пошук викладача за іменем</value>
+    <value>Пошук</value>
   </data>
   <data name="Directory.SearchByName.Placeholder" xml:space="preserve">
     <value>Ім’я</value>
@@ -3699,12 +3696,6 @@
   </data>
   <data name="Directory.Relax.Discipline" xml:space="preserve">
     <value>дисципліну</value>
-  </data>
-  <data name="Directory.Row.Profile" xml:space="preserve">
-    <value>Профіль</value>
-  </data>
-  <data name="Directory.Row.Studio" xml:space="preserve">
-    <value>Про студію</value>
   </data>
   <data name="Directory.EmptyFiltered.Relax" xml:space="preserve">
     <value>Спробуйте прибрати:</value>
@@ -3723,6 +3714,15 @@
   </data>
   <data name="Directory.Studios.Title" xml:space="preserve">
     <value>Студії</value>
+  </data>
+  <data name="Directory.Feed.Teachers" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="Directory.Feed.AriaLabel" xml:space="preserve">
+    <value>Стрічки каталогу</value>
+  </data>
+  <data name="Directory.Feed.Switch" xml:space="preserve">
+    <value>Перемкнути стрічку</value>
   </data>
   <data name="Directory.Studios.Empty" xml:space="preserve">
     <value>Жодна студія ще не відкрилась для публічного перегляду.</value>

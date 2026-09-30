@@ -10,7 +10,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Canon** | page-canon §8 (required states) · §8a *Content Hub hosted page* (the discovery graph this page is the entry to) · component-canon §2 (discipline/element colour) |
-| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977); entry by intent for #6675 (epic #6670) |
+| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977); entry by intent for #6675 (epic #6670); **two feeds switched by a `FlowRing` for #6706** — reverses #6675's rejection of a Studios tab |
 
 ## Purpose
 
@@ -25,7 +25,7 @@ feed ring (#1986, [`../discover/spec.md`](../discover/spec.md)) — the ring is 
 world and presupposes a session. This page is the anonymous half, and the two do not merge: a visitor
 has no feed to project into. The distinguishing fact is auth, not vocabulary.
 
-**Scope — practitioners AND studios, two independent sections of one page (#3610).** #3599 shipped
+**Scope — practitioners AND studios, two independent feeds of one page (#3610; split into two feeds by #6706 — *Two feeds, one ring* below).** #3599 shipped
 practitioners only, because listing a studio required an owner ruling first: `Tenant` carries no
 "listed in the public directory" flag, so a naive listing of Active tenants would publish every studio
 that exists, including one that never intended a public presence. **Owner ruling (2026-08-05):
@@ -127,9 +127,10 @@ studios; and the copy mixed «викладачі» and «практиків». D
 does not re-litigate them:
 
 **One name for the page: «Викладачі й студії» / *Instructors and studios*** (`Directory.Title`,
-`Directory.PageTitle`). It lists both, so the title says both — a separate Studios tab was rejected: the
-Studios section already owns an independent state and the locality filter narrows both, so splitting
-them would duplicate the filter bar. **One vocabulary: «викладач»** everywhere on the page
+`Directory.PageTitle`). It lists both, so the title says both. (#6675 also rejected a separate Studios
+tab, on the ground that splitting would duplicate the filter bar — **reversed by #6706**, owner ruling
+2026-09-30: *Two feeds, one ring* below, where the two feeds keep ONE city filter and differ only in
+what else they carry.) **One vocabulary: «викладач»** everywhere on the page
 (`Directory.EmptyFiltered`, `Directory.Error` said «практиків»). The neutral resx follows: *instructors*.
 
 **Name search (`?q=`), first in the filter bar, narrows the Practitioners section only.** Its visible
@@ -147,7 +148,7 @@ visible label («Місто») and the selected chip a leading **check mark** in
 `--take` border + wash, so the state reads without the wash (page-canon self-review: never colour alone).
 `aria-pressed` is unchanged. Options still come only from listable-tenant localities.
 
-**Row shape: face, name, disciplines, and a labelled trailing action — NOT city, NOT next class.**
+**Row shape: face, name, disciplines, and a trailing chevron — NOT city, NOT next class.**
 The issue proposed city and next class and left the decision to this task. Both are dropped, for reasons
 the domain gives, not for effort:
 
@@ -160,10 +161,11 @@ the domain gives, not for effort:
   occurrences, for up to 24 rows — an N+1 across module boundaries on the public hot path, for a value
   that changes hourly. The profile (`/p/{slug}`) is one tap away and shows it correctly.
 
-Instead the row states its own action: a trailing **«Профіль ›»** (practitioner) or **«Сторінка студії ›»**
-(studio) — text plus a decorative chevron (`aria-hidden`), `--take-ink`, the row itself remaining the one
-link (no second tap target). The visible label is what the issue's «explicit label for the action» asks
-for; it also makes the link's accessible name include its destination.
+Instead the row ends in a trailing **decorative chevron** (`aria-hidden`, `--take-ink`), the row itself
+remaining the one link (no second tap target). #6675 first shipped it as a text label — **«Профіль ›»** /
+**«Сторінка студії ›»** — to answer «explicit label for the action»; **owner ruling 2026-09-30 (#6706): the
+text labels are removed, the chevron stays.** The row's accessible name is its name text, as for any
+linked row; `Directory.Row.Profile` / `Directory.Row.Studio` are deleted.
 
 **Count: stays visually hidden.** The issue proposed a visible count above the list. Owner ruling
 2026-09-09 (#5489, *Result count* above) retired exactly that, and nothing in the measurement contradicts
@@ -180,6 +182,61 @@ discipline), so the visitor is told which lever to pull rather than that "the fi
 defines for every public CTA, and this page only *emits* it. #6673 made the door read it (see
 [`../account/sign-in/spec.md`](../account/sign-in/spec.md) → *Registration intent*). `source=practitioner-directory`
 was dropped in the same change: nothing ever read it, and `signup_complete` now carries `intent` in its place.
+
+## Two feeds, one ring (#6706)
+
+Owner ruling 2026-09-30: the page stops being one scroll of two lists and becomes **two feeds — «Викладачі»
+and «Студії» — switched by a `FlowRing`** ([`../../components/FlowRing/spec.md`](../../components/FlowRing/spec.md),
+the same primitive the Стрічка ring uses). This **reverses** #6675's "a separate Studios tab was rejected"
+— that rejection rested on "the locality filter narrows both, so splitting duplicates the filter bar",
+and the answer here is that it does not: the city filter is **one** control that both feeds carry, and
+what each feed adds is exactly what only it can use.
+
+**Structure (mobile-first, one column, `max-width: 640px`).** **No visible title or subtitle** (owner ruling 2026-09-30 — the ring is the first thing under the site
+header; the `h1` `Directory.Title` stays as `.sr-only` for SEO and screen readers, `Directory.Subtitle` is
+deleted) → the ring → the **active feed's own filter bar** → the active feed's rows / states → the supply-side epilogue
+(`.pd-forprac`, unchanged, rendered under either feed). Exactly one feed is on screen.
+
+**The ring.** `FlowRing` (Variant `Feed`), two cells, `ActiveId` = the active feed, `OnActivate` navigates.
+With exactly two cells the component already renders the active cell plus one peek (`FlowRing.razor`, #2026),
+so this page adds no ring geometry and no adapter: `Items` are two `FlowRingItem`s with **no `Count`**
+(a total does not exist — *Paging*; a window-honest number on a navigation cell would promise one),
+labels `Directory.Feed.Teachers` / `Directory.Studios.Title` (reused — it already reads «Студії»), peek `aria-label` `Directory.Feed.Switch`, `AriaLabel` `Directory.Feed.AriaLabel`. It sits
+**flush under the site header — no top padding on `.pd-shell`** (owner ruling 2026-10-01), the way the Стрічка ring sits under its top bar — in flow (not sticky — the list under it is short and the page has no shell
+chrome to share a sticky stack with).
+
+**Which filters each feed carries** — each feed shows only the controls that can act on it, which is what
+the one-page version could not say without a label (*Entry by intent* above, *Location filter* below):
+
+| Feed | Filter bar | Empty-filtered relax list |
+|---|---|---|
+| **Викладачі** (default) | name search · city · discipline — unchanged | name, city, discipline |
+| **Студії** | **city only** | city |
+
+The discipline filter and the name search are **not rendered** on the Studios feed (they never narrowed
+it), so the labelling that used to explain their scope («…викладача за іменем») is now simply true of where
+they appear and is kept as is.
+
+**URL.** `?feed=studios` selects the Studios feed; **absent = Викладачі** (the canonical, indexable state —
+`rel=canonical` stays the bare `/practitioners`, so neither `feed` nor any filter creates a page of its own,
+*SEO*). Every other parameter (`locality`, `q`, `disciplines`) **is kept when the feed changes**: city
+carries across because it is the same filter in both feeds, and `q`/`disciplines` are simply inert under
+Студії and **restored** when the visitor returns, instead of being silently dropped. Switching writes with
+`replace: true`, like every filter change here. An unknown `feed` value behaves as absent.
+
+**Loading.** Only the **active** feed reads. A feed's load is keyed by the parameters that feed reacts to
+(teachers: disciplines + locality + name; studios: locality), and a feed that has not been opened is never
+loaded — opening the page on Викладачі issues no studio read, and the localities list (shared by both) is
+the only read both paths make. Returning to a feed whose key is unchanged does not reload it. Skeletons
+and the window/«Показати ще» paging are per feed and unchanged (*Paging*).
+
+**Clear.** On Студії the filtered-empty **Clear filter** clears **city only** (it is the only filter that
+feed has; clearing `q`/`disciplines` there would change a feed the visitor is not looking at). On
+Викладачі it still clears all three.
+
+**Not added:** counts on the ring cells, a third cell, sticky ring, swipe-between-feeds beyond what
+`FlowRing` already does, and any new read or richer row (city / next class — still rejected, *Entry by
+intent → Row shape*).
 
 ## Row avatar (#5455)
 
@@ -282,7 +339,7 @@ colour) is unaffected — it was never a `DisciplineMultiSelect` candidate.
 
 ### Filter state lives in the URL
 
-`?disciplines=Vinyasa,Flow&locality=Kyiv`. A filtered directory is a shareable and indexable thing; a
+`?disciplines=Vinyasa,Flow&locality=Kyiv` (plus `q`, and `feed=studios` for the Studios feed — *Two feeds, one ring*). A filtered directory is a shareable and indexable thing; a
 filter held only in component state produces one URL for every view of the page, which is the
 difference between a directory and a toy. Parsed on `OnParametersSetAsync`, written with
 `NavigationManager.NavigateTo(..., replace: true)` so filtering does not stack history entries a
@@ -349,10 +406,24 @@ does not by itself claim the two filters are interchangeable or that either full
 other — that distinction still lives in copy and behaviour (*Location filter* below), unchanged by
 this layout task.
 
+### Short labels, full-width select (#6706)
+
+Owner ruling 2026-10-01. The three field labels are one word each — **«Пошук»** / *Search*
+(`Directory.SearchByName`), **«Місто»** / *City* (`Directory.City`), **«Дисципліна»** / *Discipline*
+(`Directory.FilterByDiscipline`). The Practitioners-only scope that the long search label used to state
+(«…викладача за іменем») is now carried by the feed itself: the name search and the discipline select exist
+only under «Викладачі» (*Two feeds, one ring*), so there is nothing left for the label to disambiguate.
+
+The discipline select is **as wide as the name search** — `.pd-filter` is `flex: 1 1 100%` and its `.dms` root
+fills it — so the bar reads as a single column: search, city chips, discipline. This **supersedes the
+two-filters-on-one-row layout above** (#5488): with the discipline control full-width, the city chips and the
+select no longer share a line at any width. The component's own 280px `min-width` floor (component-canon §2,
+#5475) is unchanged and still pinned by `DisciplineMultiSelectPanelWidthGuardTests`.
+
 ## Location filter (#3888)
 
 Sits **above** `.pd-filter` on narrow widths, **beside** it from desktop up (*Filter bar* above) — the
-discipline filter narrows Practitioners only (see above); location narrows **both** sections, because
+discipline filter narrows Practitioners only (see above) and is rendered only in the Викладачі feed (#6706); location narrows **both** feeds and is rendered in both, because
 a practitioner has no location of its own and is found through the studio it collaborates with (see
 *Domain grounding — location filter* below).
 
@@ -482,10 +553,11 @@ note already names, not a copy-only change; until then the Studios section state
 
 ## Studios section (#3610)
 
-Rendered **below** the Practitioners section on the same page — one scroll, two independent lists, no
-new route and no new nav-dock decision (this page's own archetype: an anonymous public discovery list,
-`page-canon.md` §8). Each section owns its own loading/ready/empty/error state independently: a slow
-studio read must not block or flash the practitioner rows that already landed, and vice versa.
+Since #6706 this is the **«Студії» feed** of the ring (*Two feeds, one ring*), not a section below the
+practitioner rows: no heading of its own (the ring cell, which reuses `Directory.Studios.Title`, names it), no new route and no
+new nav-dock decision (this page's own archetype: an anonymous public discovery list, `page-canon.md` §8).
+Each feed owns its own loading/ready/empty/error state independently. The row shapes and states below are
+unchanged.
 
 | State | Behaviour |
 |---|---|
@@ -631,7 +703,7 @@ rather than a catalog affordance, and the task's own scope is one route-level en
 
 ## Paging
 
-`pageSize` 24 for **both** sections independently, each with its own **Show more** key that grows that
+`pageSize` 24 for **both** feeds independently, each with its own **Show more** key that grows that
 section's window to the next 24. Same "grow the window, no offset page" shape for Practitioners
 (above). The Studios section's `GetListableStudiosAsync` pages the **candidate** tenant window, not the
 listable result — see *Discrepancies / backlog* for why this can under-fill a page.
