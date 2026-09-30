@@ -313,6 +313,12 @@ at all. It is not the hero's primary/ghost pair repeated; it is two of four sibl
 documented overflow pressure. Widening one gap inside it is a separate design question about nav
 grouping, not this one.
 
+> **Superseded 2026-09-30 (owner ruling, #6670/#6671).** The refusal below is kept as history and no
+> longer holds. `component-canon.md` §3a now allows the landing's ONE primary to be filled, and
+> `mockup.html` draws it filled. The ruling reopened §3 on an external designer's review, not on the
+> click-through count this paragraph asked for, and §3a says so, so that nobody cites this paragraph
+> against it. The spacing above (32px column gap) still applies.
+
 **What was refused, so it is not re-litigated.** A broader version of this — filled background, bold
 weight, 48px min-height on the primary — was checked against canon and rejected on four grounds, all
 recorded on #5859: §3 is an explicit owner ruling that supersedes an earlier filled-key rule; the
@@ -651,7 +657,9 @@ product. Naming practices is naming user content; naming tabs was naming product
    configured acquirer has no brand asset wired.
 
 **CTA treatment** — already the canon-compliant take-ink text key (component-canon §3), not a
-filled button; this predates #3976 (#3513 fixed it) and #3976 makes no change here.
+filled button; this predates #3976 (#3513 fixed it) and #3976 makes no change here. *Superseded
+2026-09-30:* the primary is now §3a's filled key (#6671 canon + mockup, #6672 code); the ghost key
+is unchanged.
 
 **Hierarchy legibility fix (#4738).** A community report on the shipped hero read the primary/ghost
 pair as two unexplained, equal-weight options ("не зрозуміла різниця"). Two causes, both real:
@@ -701,6 +709,9 @@ keys. The removed wheel section's keys (`Home.B2Eyebrow`/`Home.B2Title`/`Home.B2
 > shift (§1). The rest of the product had already moved to text-only keys; the landing page's filled
 > CTA was the one pattern that read as an older, different product. Both files now use `--take-ink`
 > (primary) / `--sumi-2` (ghost) text with a shared `--key-press` tonal hover/press, no background fill.
+> *Superseded for the primary 2026-09-30 (#6670/#6671):* `component-canon.md` §3a restores a fill on
+> the landing's one primary, on `--key-fill` (= `--take-hi`, which holds AA for its label where
+> `--take` does not), with a lightening hover and no glow. The ghost key keeps this note's treatment.
 >
 > **WCAG AA contrast fix (#3393)** — `.lp-eyebrow`, `.lp-btn-ghost`'s label, and `.lp-hero-note` used
 > plain `--take`/`--sumi-3` at 3.6:1/2.96:1 on `--paper`, below the 4.5:1 floor this spec's own
