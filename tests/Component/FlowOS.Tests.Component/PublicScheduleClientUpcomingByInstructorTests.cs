@@ -74,6 +74,40 @@ public sealed class PublicScheduleClientUpcomingByInstructorTests
         Assert.Equal($"/s/syntez/book/{studioClass.Id.Value}", sessions[1].BookingHref);
     }
 
+    // #6678 — a hoteling class (held at a studio, owned by a practitioner) whose owner has no roster entry
+    // there has no instructor, so it was found under nobody. It is the owner's class (DEC-094 rule 1/6): it
+    // shows on the owner's profile, through the studio door, and never twice for one person who is both
+    // its roster instructor and its owner.
+    [Fact]
+    public async Task UpcomingClasses_IncludeAHotelingClassByItsOwner_OnceEvenWhenOwnerIsAlsoTheInstructor()
+    {
+        var tenant = Tenant.Create(TenantId.New(), "Синтез", "syntez");
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+        instructor.LinkActor(actor);
+
+        var hoteling = HotelingSlot(tenant.Id, instructorId: null, actor, "Оренда зали", DateTimeOffset.UtcNow.AddDays(1));
+        var ownedAndTaught = HotelingSlot(tenant.Id, instructor.Id, actor, "Своє і веду", DateTimeOffset.UtcNow.AddDays(2));
+
+        using var harness = new Harness(tenant, [hoteling, ownedAndTaught], instructor);
+
+        var sessions = await harness.Client.GetUpcomingClassesByInstructorAsync(actor.Value, CancellationToken.None);
+
+        Assert.Equal(["Оренда зали", "Своє і веду"], sessions.Select(s => s.Title));
+        Assert.Equal($"/s/syntez/book/{hoteling.Id.Value}", sessions[0].BookingHref);
+        Assert.Equal("Синтез", sessions[0].StudioName);
+    }
+
+    private static ScheduleSlot HotelingSlot(TenantId tenantId, StudioInstructorId? instructorId, PlatformActorId owner, string title, DateTimeOffset start)
+    {
+        var slot = ScheduleSlot.Create(
+            tenantId, title, new TimeRange(start, start.AddHours(1)),
+            capacity: 10, "yoga", hallId: null, instructorId: instructorId,
+            ownedBy: SlotOwner.Practitioner(owner));
+        slot.OpenBooking(silent: true);
+        return slot;
+    }
+
     private static ScheduleSlot VenuelessSlot(PlatformActorId owner, string title, DateTimeOffset start)
     {
         var slot = ScheduleSlot.Create(
