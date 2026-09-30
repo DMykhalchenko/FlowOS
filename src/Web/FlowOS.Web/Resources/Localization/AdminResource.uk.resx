@@ -229,6 +229,12 @@
   <data name="ClientDetail.InactivateErrorBody" xml:space="preserve">
     <value>Не вдалося деактивувати клієнта. Спробуйте ще раз.</value>
   </data>
+  <data name="ClientDetail.Reactivate" xml:space="preserve">
+    <value>Активувати</value>
+  </data>
+  <data name="ClientDetail.ReactivateErrorBody" xml:space="preserve">
+    <value>Не вдалося активувати клієнта. Спробуйте ще раз.</value>
+  </data>
   <data name="ClientDetail.NoteErrorBody" xml:space="preserve">
     <value>Не вдалося зберегти нотатку. Спробуйте ще раз.</value>
   </data>

@@ -131,6 +131,30 @@ public sealed class CrmHandlerTests
     }
 
     [Fact]
+    public async Task ReactivateClient_InactiveClient_ReturnsActiveDto()
+    {
+        var repo = new FakeClientRepository();
+        var created = await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+        await new InactivateClientHandler(repo).HandleAsync(
+            new InactivateClientCommand(Tenant, new ClientId(created.Id)), CancellationToken.None);
+
+        var dto = await new ReactivateClientHandler(repo).HandleAsync(
+            new ReactivateClientCommand(Tenant, new ClientId(created.Id)), CancellationToken.None);
+
+        Assert.Equal("Active", dto.Status);
+    }
+
+    [Fact]
+    public async Task ReactivateClient_NotFound_Throws()
+    {
+        var repo = new FakeClientRepository();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ReactivateClientHandler(repo).HandleAsync(
+                new ReactivateClientCommand(Tenant, ClientId.New()), CancellationToken.None));
+    }
+
+    [Fact]
     public async Task GetClient_ExistingClient_ReturnsDto()
     {
         var repo = new FakeClientRepository();
