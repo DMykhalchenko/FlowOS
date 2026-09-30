@@ -29,6 +29,15 @@ internal sealed class FakeTeacherStudentInvitationRepository : ITeacherStudentIn
         => Task.FromResult<IReadOnlyList<TeacherStudentInvitation>>(
             [.. _invitations.Where(i => i.TeacherId == teacherId && i.CanBeAccepted(now))]);
 
+    public Task<IReadOnlyList<TeacherStudentInvitation>> GetLapsedHoldingPersonalDataAsync(
+        DateTimeOffset cutoff, int batchSize, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<TeacherStudentInvitation>>(
+            [.. _invitations
+                .Where(i => i.Status == TeacherStudentInvitationStatus.Pending
+                            && i.ExpiresAt <= cutoff
+                            && (i.InviteeName is not null || i.Contact is not null))
+                .Take(batchSize)]);
+
     public Task AddAsync(TeacherStudentInvitation invitation, CancellationToken cancellationToken)
     {
         _invitations.Add(invitation);

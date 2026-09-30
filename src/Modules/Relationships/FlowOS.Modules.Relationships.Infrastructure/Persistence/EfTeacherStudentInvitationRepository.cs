@@ -36,6 +36,17 @@ public sealed class EfTeacherStudentInvitationRepository : ITeacherStudentInvita
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<TeacherStudentInvitation>> GetLapsedHoldingPersonalDataAsync(
+        DateTimeOffset cutoff, int batchSize, CancellationToken cancellationToken)
+        => await _db.TeacherStudentInvitations
+            .Where(i => i.Status == TeacherStudentInvitationStatus.Pending
+                        && i.ExpiresAt <= cutoff
+                        && (i.InviteeName != null || i.Contact != null))
+            .OrderBy(i => i.ExpiresAt)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(TeacherStudentInvitation invitation, CancellationToken cancellationToken)
     {
         _db.TeacherStudentInvitations.Add(invitation);

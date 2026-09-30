@@ -21,6 +21,9 @@ public sealed class TeacherStudentInvitation : IPlatformOwned, IHasDomainEvents
 
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(14);
 
+    // How long past expiry the teacher can still recognise a lapsed invitation by name before the sweep scrubs it (#6664).
+    public static readonly TimeSpan ExpiredRetention = TimeSpan.FromDays(7);
+
     private readonly List<object> _events = [];
 
     public TeacherStudentInvitationId Id { get; private set; }
@@ -121,6 +124,20 @@ public sealed class TeacherStudentInvitation : IPlatformOwned, IHasDomainEvents
         Scrub();
 
         _events.Add(new TeacherStudentInvitationRevoked(Id, TeacherId, now));
+    }
+
+    // #6664 — a Pending invitation that lapsed is never Accepted or Revoked, so nothing else would ever scrub it.
+    // Status stays Pending (it never resolved); it is already unreachable — CanBeAccepted is false past expiry.
+    // Idempotent, and returns whether it changed anything.
+    public bool ScrubIfLapsed(DateTimeOffset now)
+    {
+        if (Status != TeacherStudentInvitationStatus.Pending || now < ExpiresAt + ExpiredRetention)
+            return false;
+        if (InviteeName is null && Contact is null)
+            return false;
+
+        Scrub();
+        return true;
     }
 
     private void Scrub()
