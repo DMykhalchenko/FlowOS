@@ -82,9 +82,11 @@
                     }
                 </ChildContent>
                 <ErrorContent>
-                    <section class="flow-page-empty" role="alert">
-                        <h1>@Localizer["Error.BoundaryTitle"]</h1>
-                        <p>@Localizer["Error.BoundaryBody"]</p>
+                    <section class="flow-page-empty">
+                        <FlowErrorState Title="@Localizer["Error.BoundaryTitle"]"
+                                        Body="@Localizer["Error.BoundaryBody"]"
+                                        RetryText="@Localizer["Error.BoundaryReload"]"
+                                        OnRetry="ReloadPage" />
                     </section>
                 </ErrorContent>
             </ErrorBoundary>
@@ -96,6 +98,9 @@
 </div>
 
 @code {
+    // A standalone PWA has no browser reload control, so the boundary fallback must carry its own.
+    private void ReloadPage() => Nav.NavigateTo(Nav.Uri, forceLoad: true);
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 

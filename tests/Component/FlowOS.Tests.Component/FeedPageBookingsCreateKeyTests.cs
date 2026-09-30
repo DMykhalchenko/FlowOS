@@ -119,11 +119,43 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-item")));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeedAs(
-        AppFacet facet, string role, bool withTenant, Guid? item = null)
+    // #6647 — an EMPTY «Бронювання» on Teacher offers the create-class cards «Розклад» does, since the
+    // Host-only create row above leaves a teacher no next move. A tenant holder makes the studio /
+    // no-studio choice inside the form, so gets the studio card only; a tenant-less teacher the
+    // venue-less one. The Host case is the control: it keeps its own row and gets no cards.
+    [Fact]
+    public void Teacher_WithTenant_EmptyBookings_OffersTheStudioCreateClassCard()
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new BookingsOnlyFeedStore());
-        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        var cut = RenderFeedAs(AppFacet.Teacher, FlowOSRoles.Teacher, withTenant: true, empty: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-empty")));
+        Assert.Equal("/admin/schedule/new", Assert.Single(cut.FindAll(".fd-ct .fa a.asr")).GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Teacher_WithoutTenant_EmptyBookings_OffersTheVenuelessCreateClassCard()
+    {
+        var cut = RenderFeedAs(AppFacet.Teacher, FlowOSRoles.Teacher, withTenant: false, empty: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-empty")));
+        Assert.Equal("/practitioner/events/new", Assert.Single(cut.FindAll(".fd-ct .fa a.asr")).GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Host_EmptyBookings_KeepsItsOwnCreateRow_AndGetsNoAssistCards()
+    {
+        var cut = RenderFeedAs(AppFacet.Host, FlowOSRoles.Host, withTenant: true, empty: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-ct .fd-empty")));
+        Assert.Equal("/admin/bookings/new", Assert.Single(cut.FindAll(".fd-ct a.asr")).GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".fd-ct .fa"));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeedAs(
+        AppFacet facet, string role, bool withTenant, Guid? item = null, bool empty = false)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new BookingsOnlyFeedStore(empty));
+        Services.AddSingleton<IFeedAssistProvider>(empty ? new RoleBasedFeedAssistProvider() : new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddScoped(_ => Substitute.For<IBookingAdminClient>());
         Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
@@ -143,7 +175,7 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
     }
 
-    private sealed class BookingsOnlyFeedStore : IActiveFeedStore
+    private sealed class BookingsOnlyFeedStore(bool empty = false) : IActiveFeedStore
     {
         public static readonly Guid BookingId = Guid.NewGuid();
 
@@ -162,7 +194,7 @@ public sealed class FeedPageBookingsCreateKeyTests : FlowOSTestContext
         public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => Task.FromResult<IReadOnlyList<FeedGroup>>([
                 new(FeedGroupPolicy.BookingsId, "Feed.GroupBookings", AllowsCreate: false, FeedRole.Bookings,
-                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([Row])),
+                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>(empty ? [] : [Row])),
             ]);
     }
 

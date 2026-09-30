@@ -126,6 +126,13 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         (FeedRole.Host, FeedGroupPolicy.StudioId) => new FeedAssistSet(
             [HostInviteTeacher, CreateClass]),
 
+        // #6647 — a Teacher's «Бронювання» is empty when none of their classes has been booked, and the two
+        // create rows on that cell are Host-only (#6294: /admin/bookings/new books into the viewer's
+        // studio). The move from here is the same as «Розклад»'s — make a class people can book — so it is
+        // the same cards. FeedPage renders this set for the Teacher facet only; a Host keeps «Нове бронювання».
+        (FeedRole.Bookings, FeedGroupPolicy.BookingsId) => new FeedAssistSet(
+            [CreateClass, CreateVenuelessClass]),
+
         // Nothing unclaimed right now — the most useful next move is more active collaborations, which
         // directly grows the odds of a claimable slot appearing (reuses the same card as the Розклад
         // empty state; #2322). #6295 folded «Простори» into «Розклад»'s «Вільні» sub-view, whose bound

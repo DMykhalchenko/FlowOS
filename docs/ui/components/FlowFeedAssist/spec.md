@@ -43,7 +43,9 @@ EventCallbacks: none (cards are `<a href>` in empty mode, `<button>` opening a d
 | `schedule` (Teacher · **conduct a class**) | «Створити заняття» **(PRIMARY)** · «Приєднатись до студії» | «в календар» terminus only — no assist | «Профіль» (setup, not an intention-act) |
 | `studio` (Host · **organize an event**) | «Створити подію» **(PRIMARY)** · «Запросити викладача» | «в календар» terminus only — no assist | — |
 | `new-students` (Host · **relationship**) | «Перейти в CRM» | **none** — the item action is «Привітати» (greet); its own greet UI | — |
-| `bookings` · `crm-reminders` | *to be defined when the feed is built* (ratified-unbuilt) | terminus only | — |
+| `bookings` (Teacher facet) | «Створити заняття» + «Створити заняття без студії» — the same pair as `schedule`; a tenant holder sees the studio card only, a tenant-less teacher the venue-less one (#6647). Not «Нове бронювання»: `/admin/bookings/new` books into the viewer's studio | terminus only | — |
+| `bookings` (Host facet) | none — its own «Нове бронювання» `AssistRow` is the create trigger | terminus only | — |
+| `crm-reminders` | *to be defined when the feed is built* (ratified-unbuilt) | terminus only | — |
 | `payments` | **built** (`FeedGroupPolicy`, #2326) — assist set to be documented | terminus only | — |
 
 **Notes**
@@ -74,5 +76,5 @@ EventCallbacks: none (cards are `<a href>` in empty mode, `<button>` opening a d
 - ~~**«Стежити за викладачем» (follow/subscribe)** is planned, not built — pending #1949.~~ **RESOLVED** — follow/subscribe shipped for **teacher and studio** (`Components/Pages/Public/EventDetail.razor:18,48-52,74` → `Student/FollowClient.cs`), and a whole **Favorites** feed is now built on it (`Feed/FeedGroupPolicy.cs:31`, #2412) (canon-rot sweep #2460).
 - **Sparse-fill context is open** — how a barely-populated feed fills the column height so it reads like a full feed. Proposal: **non-focusable filler cards AFTER the real terminus**. Tracked in #1943.
 - **`FlowFeed<TItem>` host removed (#1944)** — the assist barrel is placed by the FeedPage drum; older "composed by FlowFeed" text is corrected here.
-- Two **ratified-but-unbuilt** feeds (`bookings`, `crm-reminders`) will define their own assist buttons when built. (#1886) *(narrowed, canon-rot sweep #2460: `payments` **is built** — `Feed/FeedGroupPolicy.cs:14,53-54`, #2326.)*
+- One **ratified-but-unbuilt** feed (`crm-reminders`) will define its own assist buttons when built. (#1886) *(narrowed, canon-rot sweep #2460: `payments` **is built** — `Feed/FeedGroupPolicy.cs:14,53-54`, #2326; `bookings` is built and carries the Teacher-facet set above, #6647.)*
 - Related: #1886 (feed system) · #1943 (sparse-fill).

@@ -53,14 +53,15 @@ public sealed class FeedGroupPolicyTests
     [Theory]
     [InlineData(FlowOSRoles.Teacher)]
     [InlineData(FlowOSRoles.Host)]
-    public void GridRowsFor_TeacherAndHost_KeepFavorites(string role)
+    public void GridRowsFor_TeacherAndHost_OmitFavorites_WhileTheRingKeepsIt(string role)
     {
         string[] roles = [FlowOSRoles.Student, role];
         var ids = FeedGroupPolicy.Resolve(roles).Select(g => g.Id).ToList();
 
         var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
 
-        Assert.Contains(FeedGroupPolicy.FavoritesId, rows.SelectMany(r => r));
+        Assert.Contains(FeedGroupPolicy.FavoritesId, ids);
+        Assert.DoesNotContain(FeedGroupPolicy.FavoritesId, rows.SelectMany(r => r));
     }
 
     // #6490 / #6518 — owner report: a template row hard-capped at 3-4 ids rendered as its own line
@@ -88,11 +89,11 @@ public sealed class FeedGroupPolicyTests
         // Both owner-sketch clusters concatenate into one row, in the owner's own order — «Оплати» (the
         // second cluster's own member) trails «Розклад»/«Бронювання» (the first cluster), it does
         // not float above them the way #6472's old resequencing would have placed a shorter cluster.
-        Assert.Equal([FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.PaymentsId], rows[0]);
+        Assert.Equal([FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId], rows[0]);
         // The fixed last row (the consumer lenses) never moves and is never part of the business flow;
         // #6616 — «Навч. плани» closes it, after «Сторінки».
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
             rows[^1]);
     }
 
@@ -120,7 +121,7 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal(8, rows[0].Count);
         Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, rows[0]);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
             rows[1]);
     }
 
@@ -145,9 +146,9 @@ public sealed class FeedGroupPolicyTests
         Assert.True(partialRows[0].Count < fullRows[0].Count);
         // Rank order is respected across what remains — the two absent ids simply drop out, nothing else
         // in the flow moves or gets reordered.
-        Assert.Equal([FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.PaymentsId], partialRows[0]);
+        Assert.Equal([FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId], partialRows[0]);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
             partialRows[^1]);
     }
 
@@ -156,7 +157,7 @@ public sealed class FeedGroupPolicyTests
     // the one that needs a tenant is «Досягнення» (a Pro-tenant cell, DefaultActiveFeedStore) — so a
     // teacher with no tenant and a non-Pro studio owner wearing the Teacher hat see the same nine tiles.
     [Fact]
-    public void GridRowsFor_Teacher_NoTenantAndNonProStudioOwner_SameNineTilesInTwoRows()
+    public void GridRowsFor_Teacher_NoTenantAndNonProStudioOwner_SameEightGridTilesInTwoRows()
     {
         string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
         string[] bound =
@@ -171,11 +172,11 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal(
             [
                 FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.NewStudentsId,
-                FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId,
+                FeedGroupPolicy.StudioRelationsId,
             ],
             rows[0]);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
             rows[1]);
     }
 
@@ -189,7 +190,7 @@ public sealed class FeedGroupPolicyTests
 
         Assert.Equal(10, bound.Length);
         Assert.Equal(2, rows.Count);
-        Assert.Equal(6, rows[0].Count);
+        Assert.Equal(5, rows[0].Count);
         Assert.Equal(FeedGroupPolicy.AchievementsId, rows[0][^1]);
         Assert.Equal(4, rows[1].Count);
     }
