@@ -170,7 +170,9 @@
            no cover of its own shows the photo of the HALL it happens in. The fold lives HERE, at the render
            site, and not in the query: the two URLs stay distinct in the DTO so the edit form can still tell
            «no cover chosen» from «showing the room», and never saves the hall's photo onto the slot. *@
-        @if (!string.IsNullOrEmpty(_model.HeroImageUrl) || _what is not null || !string.IsNullOrEmpty(_model.HallName))
+        @* Owner ruling 2026-09-30: the time-state (#3081) is a badge under the hall, in the place block, not a
+           banner lower in the body — it is a fact about this class, so it sits with the class's title and place. *@
+        @if (!string.IsNullOrEmpty(_model.HeroImageUrl) || _what is not null || !string.IsNullOrEmpty(_model.HallName) || _model.StartUtc <= DateTimeOffset.UtcNow)
         {
             <div class="ev-where">
                 @if (!string.IsNullOrEmpty(_model.HeroImageUrl))
@@ -185,6 +187,11 @@
                     @if (!string.IsNullOrEmpty(_model.HallName))
                     {
                         <div class="ev-where-place"><FlowIcon Name="room" Size="16" /><span>@_model.HallName</span></div>
+                    }
+                    @if (_model.StartUtc <= DateTimeOffset.UtcNow)
+                    {
+                        var ended = _model.EndUtc <= DateTimeOffset.UtcNow;
+                        <span class="ev-state ev-state--@(ended ? "ended" : "live")" role="status">@(ended ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
                     }
                 </div>
             </div>
@@ -315,16 +322,6 @@
             <div class="ev-banner ev-banner--own" role="status">
                 <FlowIcon Name="schedule" Size="15" />
                 <span>@Localizer["Detail.CancelWindowNotice", (int)_model.CancellationWindow.TotalHours]</span>
-            </div>
-        }
-
-        @if (_model.StartUtc <= DateTimeOffset.UtcNow)
-        {
-            <div class="ev-banner ev-banner--own" role="status">
-                <FlowIcon Name="schedule" Size="15" />
-                <span>@(_model.EndUtc <= DateTimeOffset.UtcNow
-                          ? Localizer["Detail.ClassHasEnded"]
-                          : Localizer["Detail.ClassInProgress"])</span>
             </div>
         }
 

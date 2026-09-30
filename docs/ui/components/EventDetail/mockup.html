@@ -94,6 +94,8 @@
     background:var(--take-lo);border-radius:10px;padding:8px 12px}
   /* passive-status variant (e.g. the time-state line, #3081): muted, no take fill, no pill/border,
      so it never reads as a tappable button — distinct from the booked action pill above. */
+  .state{align-self:flex-start;margin-top:2px;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--sumi-3);box-shadow:inset 0 0 0 1px var(--sumi-3)}
+  .state.live{color:var(--take);box-shadow:inset 0 0 0 1px var(--take)}
   .banner.own{color:var(--sumi-3);background:none;border-radius:0;padding:8px 2px;font-size:13px}
 
   /* morphed nav-dock */
@@ -254,9 +256,9 @@
         <div class="ppl-row"><span class="face">МК</span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div></div>
         <div class="ppl-row"><span class="face face--sq">Л</span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div></div>
       </div>
-      <div class="banner own"><span class="g">🕘</span> Заняття триває</div>
+      <div class="where"><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div><span class="state live">Заняття триває</span></div></div>
       <p class="note" style="text-align:left;margin:2px 0 10px"><code>StartUtc ≤ now &lt; EndUtc</code> — booking keys already withheld, «Провести заняття» already offered to the host.</p>
-      <div class="banner own"><span class="g">🕘</span> Заняття вже відбулося</div>
+      <div class="where"><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-place">🚪 Зал «Вода»</div><span class="state">Заняття вже відбулося</span></div></div>
       <p class="note" style="text-align:left;margin:2px 0 0"><code>now ≥ EndUtc</code> — the dock carries «Назад» alone for a student. Before #3081 both cases rendered NOTHING here and the keys simply vanished.</p>
     </div>
   </div>
@@ -395,13 +397,12 @@
         <div class="ppl-row"><span class="face">ХМ</span><div class="ppl-tx"><h1 class="ppl-name">Харитина Мамій</h1><span class="ppl-cap">Викладач</span></div></div>
         <div class="ppl-row"><span class="face face--sq">S</span><div class="ppl-tx"><span class="ppl-name">Sunrise Yoga</span><span class="ppl-cap">Студія</span></div></div>
       </div>
-      <div class="where"><div class="where-tx"><div class="where-title">Вечірня Виньяса</div><div class="where-place">▭ Зал А</div></div></div>
+      <div class="where"><div class="where-tx"><div class="where-title">Вечірня Виньяса</div><div class="where-place">▭ Зал А</div><span class="state">Заняття вже відбулося</span></div></div>
       <div class="facts">
           <div class="fact"><span class="fv">09:00<span class="fv-sub">сб, 4 лип</span></span><span class="fc">Початок</span></div>
           <div class="fact"><span class="fv">1,5 год (90 хв)</span><span class="fc">Тривалість</span></div>
           <div class="fact fact--fill"><span class="fv">12 з 12</span><div class="cap-track"><div class="cap-fill" style="width:100%"></div></div><span class="fc">Записані</span></div>
         </div>
-      <div class="banner own"><span class="g">🕘</span> Заняття вже відбулося</div>
       <p class="secl">Присутні · 3</p>
       <ul class="signup">
         <li class="srow"><span class="sav sav--wood">І</span><span class="sbody"><span class="sname">Ігор Мельник</span></span></li>
