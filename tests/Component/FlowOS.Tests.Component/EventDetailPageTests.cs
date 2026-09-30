@@ -1749,7 +1749,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
         Assert.Single(cut.FindAll(".ev-state"));
-        Assert.Single(cut.FindAll(".ev-price-head .ev-badges .ev-state"));
+        Assert.Single(cut.FindAll(".ev-group .ev-badges .ev-state"));
         Assert.Empty(cut.FindAll(".ev-where .ev-state"));
     }
 
@@ -4339,9 +4339,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
         var text = cut.Find(".ev-where-tx");
-        Assert.Equal(new[] { "ev-where-head", "ev-where-when", "ev-where-dur", "ev-cap" },
+        Assert.Equal(new[] { "ev-where-head", "ev-where-row", "ev-where-row", "ev-where-row" },
             text.Children.Select(e => e.ClassName!.Split(' ')[0]).ToArray());
         Assert.Equal("Ранкова Hatha", text.QuerySelector(".ev-where-head .ev-where-title")!.TextContent.Trim());   // the title is on the head row (#6705)
+        Assert.Equal(new[] { "Starts", "Duration", "Enrolled" }, text.QuerySelectorAll(".ev-where-label").Select(l => l.TextContent.Trim()).ToArray());   // #6712 — labelled rows
         Assert.Matches(@"^\d{2}:\d{2}$", text.QuerySelector(".ev-where-time")!.TextContent.Trim());
         Assert.False(string.IsNullOrWhiteSpace(text.QuerySelector(".ev-where-day")!.TextContent));
         Assert.NotEmpty(text.QuerySelectorAll(".ev-where-date"));
