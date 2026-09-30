@@ -63,7 +63,7 @@
   .ppl-cap{font-size:12px;color:var(--sumi-3);line-height:16px}
   /* revision 4: the studio row is the MIRROR of the teacher row — face slot on the right, text right-aligned */
   .ppl-row + .ppl-row{flex-direction:row-reverse;text-align:right}
-  .ppl-row + .ppl-row .face{width:28px;height:28px;font-size:12px;border-width:1px}
+  .ppl-row + .ppl-row .face{width:44px;height:44px;border-radius:26%;font-size:16px;border-width:1px;overflow:hidden}   /* #6700: the studio page's own shape — a 44px squircle (26%), not 28px/12px */
   .ppl-row + .ppl-row .ppl-name{font-family:inherit;font-size:14px;font-weight:500;color:var(--sumi-2);line-height:1.3;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}   /* ≤2 lines, never cut to ~40 chars */
   .where{display:flex;gap:12px;align-items:stretch;margin:0 0 12px}
@@ -83,11 +83,11 @@
   .state{align-self:flex-end;margin-top:2px;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--sumi-3);box-shadow:inset 0 0 0 1px var(--sumi-3)}
   /* the price-and-payment GROUP (revision 4): price + discount, then the pay control, then the terms — one block */
   .grp{display:flex;flex-direction:column;gap:4px}
-  .prow{display:flex;flex-direction:column;gap:2px}
-  .prow .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;min-height:22px}
+  .prow{display:flex;flex-direction:column;gap:0}   /* #6700: amount closer to «Вартість» */
+  .prow .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;min-height:18px}
   .fv{font-size:16px;font-weight:600;color:var(--sumi);font-variant-numeric:tabular-nums;white-space:nowrap}
   .fv.free{color:var(--take)}
-  .fc{font-size:11px;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.05em}
+  .fc{font-size:11px;line-height:18px;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.05em}
   .cap-dots{display:flex;align-items:center;gap:3px}
   .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sumi-4)}
   .dot.on{background:var(--take)}
@@ -191,6 +191,11 @@
      with the dock's «Записатися»; in the «take» tone, matching the «Безкоштовно» price treatment, because
      it says the class is free FOR THEM. Reports an offer, not an action — the price stays visible beside it. */
   .badge.trial{color:var(--take);background:transparent;box-shadow:inset 0 0 0 1px var(--take)}
+  /* #6700 — a class that HAS HAPPENED: every label goes grey; the ONE exception is the label that says so («Заняття вже відбулося»),
+     which takes the full ink so it is the one thing on the line that reads. */
+  .past .status .ok,.past .status .mk--awaiting,.past .status .mk--paid{color:var(--sumi-3)}
+  .past .badge.trial{color:var(--sumi-3);box-shadow:inset 0 0 0 1px var(--sumi-3)}
+  .past .state{color:var(--sumi);box-shadow:inset 0 0 0 1px var(--sumi)}
   /* The reason line. Takes the full row width so the name column never reflows against it. */
   .rsub{font-size:12px;color:var(--sumi-3);flex-basis:100%;margin:0}
   .ractions{display:flex;gap:6px;flex-basis:100%}
@@ -414,10 +419,10 @@
     <p class="cap">12 · Pay step (#3402/#6655) — the provider button, the booking said once</p>
     <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
       <div class="ppl"><div class="ppl-row"><span class="face-slot"><span class="face">МК</span></span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div></div><div class="ppl-row"><span class="face-slot"><span class="face face--sq">Л</span></span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div></div></div><hr class="sdiv">
-      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-when"><b>Субота</b> · <span class="tm">08:00</span><span class="dt">4 лип.</span></div><div class="where-dur">1,5 год (60 хв)</div><div><div class="cap-dots"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="cap-ratio">9 з 12</span></div></div></div></div><hr class="sdiv"><div class="grp"><div class="prow"><div class="ph"><span class="fc">Вартість</span></div><span class="fvNone">350 ₴</span></div><p class="pay-hint">Місце заброньовано. Сплатіть 350 ₴</p><a class="pay-btn" href="#">Оплатити 350 ₴</a></div>
+      <div class="where"><div class="where-img" role="img" aria-label="Обкладинка заняття"></div><div class="where-tx"><div class="where-title">Ранкова йога · Хатха</div><div class="where-when"><b>Субота</b> · <span class="tm">08:00</span><span class="dt">4 лип.</span></div><div class="where-dur">1,5 год (60 хв)</div><div><div class="cap-dots"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="cap-ratio">9 з 12</span></div></div></div></div><hr class="sdiv"><div class="grp"><div class="prow"><div class="ph"><span class="fc">Вартість</span></div><span class="fvNone">350 ₴</span></div><p class="pay-hint">Місце заброньовано. Сплатіть 350 ₴</p></div>
     </div>
     <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">✓</span>Оплатити</button></div>
-    <p class="note">After «Записатися» with «зараз» selected the pay step opens at once (#6132); the dock «Оплатити» activates the same provider control.</p>
+    <p class="note">After «Записатися» with «зараз» selected the pay step opens at once (#6132). The body carries the line only — <b>no pay button</b> (#6700); the dock «Оплатити» is the one pay action and activates the provider control the step keeps out of sight.</p>
   </div>
   <div class="frame">
     <p class="cap">13 · No cover · long studio name — mirrored row, right-aligned, ≤2 lines</p>
@@ -639,19 +644,32 @@
     <p class="note"><b>#6365</b> — a <b>third door</b>, «Додати гостя без даних»: for someone who wants neither. DEC-057's surrogate subject — counted, can pay, earns no trust.</p>
   </div>
 
+  <!-- ─────────────── #6700 — owner review 2026-09-30: logo, past-class greys, price spacing, status alignment ─────────────── -->
+  <div class="frame">
+    <p class="cap">Revision 6 (#6700) · bigger square studio logo · a class that has happened · status line in the content column</p>
+    <div class="ev past" style="border:1px solid var(--line-1);border-radius:14px;margin-bottom:16px">
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Studio logo.</b> 44px squircle (<code>border-radius: 26%</code>, <code>object-fit: cover</code>) — the shape the studio page draws (<code>.disc.studio</code>), no longer a 28px round-ish mark. It fills its 44px slot, so the two avatars still sit the same distance from opposite edges.</p>
+      <div class="ppl">
+        <div class="ppl-row"><span class="face-slot"><span class="face">М</span></span><div class="ppl-tx"><h1 class="ppl-name">Марина Коваль</h1><span class="ppl-cap">Викладач</span></div></div>
+        <div class="ppl-row"><span class="face-slot"><span class="face face--sq">Л</span></span><div class="ppl-tx"><span class="ppl-name">Studio Ліхтар</span><span class="ppl-cap">Студія</span></div></div>
+      </div>
+      <hr class="sdiv"><div class="grp"><div class="prow"><div class="ph"><span class="fc">Вартість</span><span class="badges"><span class="badge trial">Знижка на перше заняття</span><span class="state">Заняття вже відбулося</span></span></div><span class="fvNone">150 ₴ <s style="font-weight:400;color:var(--sumi-3)" aria-label="Звичайна ціна">250 ₴</s></span></div><p class="status"><span class="ok">✓</span><span>Ви записані</span><span aria-hidden="true">·</span><span class="mk--awaiting">Очікує оплату</span></p></div>
+      <p class="note" style="text-align:left;margin:8px 0 0"><b>Past class.</b> The discount badge, the check and the payment mark are all grey; only «Заняття вже відбулося» keeps the full ink. <b>Price.</b> The amount sits 6px closer under «Вартість» (the label's line is 18px, there is no gap). <b>Status line.</b> «✓ Ви записані · …» starts at the content column's left edge — the same x as «Вартість» and the amount — not at the amount column.</p>
+    </div>
+  </div>
+
   <!-- ─────────────── #6655 — the pay step: «Оплатити» on the dock, ONE line in the body ─────────────── -->
   <div class="frame">
     <p class="cap">Pay step, right after «Записатися» on a paid class (#6655)</p>
     <div class="sheet">
       <div class="grip"></div>
       <p class="steph">Місце заброньовано. Сплатіть 350 ₴</p>
-      <button class="phline"><span class="g">✓</span>Сплатити 350 ₴</button>
     </div>
     <div class="dock">
       <button class="dk"><span class="g">←</span>Назад</button>
       <button class="dk primary"><span class="g">✓</span>Оплатити</button>
     </div>
-    <p class="note"><b>One line, one action, two ways to press it.</b> Before #6655 the same fact was said three times — the «Ви записані» banner, the «Готово — ви записані.» notice and «Сплатіть 350 ₴, щоб завершити бронювання.» — and the dock still read «Записатися», a key for something already done. Now the banner and the notice yield to the pay step and its single line carries both halves (<code>Detail.PayPrompt</code>). The dock primary is «Оплатити» (verb only, #5178) and starts <b>the same checkout</b> as the body button — for LiqPay by submitting the body form, for monobank by following the body link; the body button stays, because it names the sum right where the person leaves for the provider. The key is disabled while the checkout is still being generated. Free classes, «оплатити після» and membership bookings never reach this step, so they never get the key.</p>
+    <p class="note"><b>One line, one action (#6700).</b> Before #6655 the same fact was said three times — the «Ви записані» banner, the «Готово — ви записані.» notice and «Сплатіть 350 ₴, щоб завершити бронювання.» — and the dock still read «Записатися». #6655 made the dock «Оплатити» and left a body button beside it; #6700 removes that button: the dock is the ONE pay action (component-canon §3, one primary per surface). The provider control (LiqPay form / monobank link) stays in the step, out of sight, because the dock key activates <em>it</em> — a real gesture on a real form, so the third-party hand-off is unchanged and no second checkout exists. The key is disabled while the checkout is still being generated. Free classes, «оплатити після» and membership bookings never reach this step, so they never get the key.</p>
   </div>
 
   <!-- ─────────────── #6365 — the anonymous-visitor door: one optional field, then phase 3 unchanged ─────────────── -->

@@ -97,7 +97,7 @@
     border-radius: 999px;
     white-space: nowrap;
 }
-.ev-state--ended { color: var(--sumi-3); box-shadow: inset 0 0 0 1px var(--sumi-3); }
+.ev-state--ended { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }
 .ev-state--live { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take); }
 
 /* hero — tonal, lines not a box */
@@ -136,7 +136,6 @@
 
 /* Revision 4 — the studio row is the MIRROR of the teacher row: face slot on the right edge, text right-aligned. */
 .ev-person--sub { flex-direction: row-reverse; text-align: right; }
-.ev-person--sub .ev-face { width: 28px; height: 28px; }
 .ev-person--sub .ev-hero-studio {
     font-family: var(--sans);
     font-size: 14px;
@@ -173,7 +172,24 @@
     overflow: hidden;
 }
 
-.ev-face--sq { border-radius: 12px; }
+/* #6700 — the studio's mark is the studio page's own shape: a 44px squircle (26%, like /s/{Slug}'s .sh-mark) that the
+   logo FILLS, or the initial on paper when there is no logo. */
+.ev-face--sq {
+    border-radius: 26%;
+    background: var(--paper-2);
+    align-items: center;
+    justify-content: center;
+}
+
+.ev-face-img { width: 100%; height: 100%; object-fit: cover; }
+
+.ev-face-initial {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--sumi);
+    user-select: none;
+}
 
 .ev-face--host {
     align-items: center;
@@ -181,6 +197,9 @@
     background: var(--paper-2);
     border: 1.5px solid var(--sumi-4);
     color: var(--sumi-2);
+    width: 28px;
+    height: 28px;
+    border-radius: 12px;
 }
 
 .ev-person-tx {
@@ -252,7 +271,7 @@ a.ev-hero-studio:focus-visible,
 .ev-row--price {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 0;
 }
 
 /* the label «Вартість» at the left and the discount badge aligned right — ONE level; the amount sits under the label */
@@ -261,11 +280,11 @@ a.ev-hero-studio:focus-visible,
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-3);
-    min-height: 22px;
+    min-height: 18px;
 }
 
 .ev-price-label {
-    line-height: 22px;
+    line-height: 18px;
     font-size: 11px;
     letter-spacing: .05em;
     text-transform: uppercase;
@@ -311,6 +330,12 @@ a.ev-hero-studio:focus-visible,
 .ev-payment-label--awaiting { color: var(--ouchre-ink); }
 .ev-payment-label--membership { color: var(--sumi); }
 .ev-payment-label--refunded { color: var(--sumi); }
+
+/* #6700 — a class that HAS HAPPENED: every label goes grey; the one exception is the time-state pill that says so
+   (.ev-state--ended, full ink). Two class names deep so it beats the per-mark tones above. */
+.ev-group--past .ev-trial-badge { color: var(--sumi-3); box-shadow: inset 0 0 0 1px var(--sumi-3); }
+.ev-group--past .ev-status svg,
+.ev-group--past .ev-payment-label { color: var(--sumi-3); }
 
 /* description (#2247) — a longer class blurb, plain body copy below the info rows. */
 .ev-desc {
@@ -494,8 +519,11 @@ a.ev-hero-studio:focus-visible,
 .ev-status {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 6px;
     margin: 0;
+    padding: 0;
+    text-align: left;
     font-size: 13px;
     color: var(--sumi-2);
 }
@@ -775,25 +803,20 @@ a.ev-hero-studio:focus-visible,
 .ev-walkin-cancel:active { color: var(--sumi); background: var(--paper-2); border-radius: 8px; }
 .ev-walkin-cancel:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
 
-/* #3402 — the payment step's own submit button. Not a dock key: it POSTs a real HTML form to LiqPay's
-   hosted checkout (an external host), so it needs its own affordance rather than a DockKey delegate.
-   Mirrors BookingPage.razor's .bk-confirm-btn (same outlined take-colored shape, same public flow). */
+/* #3402, #6700 — the provider control of the pay step (LiqPay's form submit / monobank's link). It is NOT a body
+   button any more: the dock «Оплатити» is the one pay action and activates THIS element (ActivatePayControlAsync), a real
+   gesture on a real form, so the third-party hand-off is unchanged. Visually hidden, not display:none, so the click
+   still lands on a rendered element. */
 .ev-pay-btn {
-    align-self: flex-start;
-    min-width: 200px;
-    padding: 13px 32px;
-    border-radius: 100px;
-    border: 1.5px solid var(--take);
-    background: transparent;
-    color: var(--take-ink);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 150ms, box-shadow 150ms;
-}
-@media (hover: hover) {
-    .ev-pay-btn:hover { background: var(--take-lo); box-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.22)); }
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
