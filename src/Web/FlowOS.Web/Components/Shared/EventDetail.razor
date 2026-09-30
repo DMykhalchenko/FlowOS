@@ -273,7 +273,7 @@
             <p class="ev-desc">@_model.Description</p>
         }
 
-        @if (_myBookingId is not null)
+        @if (_myBookingId is not null && _step != Step.Pay)
         {
             <div class="ev-banner" role="status">
                 <FlowIcon Name="check" Size="15" />
@@ -346,7 +346,9 @@
             </div>
         }
 
-        @if (_notice is not null)
+        @* #6655 — the pay step says «місце заброньовано» itself (Detail.PayPrompt); the success notice that
+           rides into it would be the same sentence twice. *@
+        @if (_notice is not null && _step != Step.Pay)
         {
             <p class="ev-notice" role="status">@_notice</p>
         }
@@ -410,14 +412,14 @@
                        PayRedirect state for the same branch and its rationale. *@
                     @if (_checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
                     {
-                        <a class="ev-pay-btn" href="@_checkout.MonobankRedirectUrl">@Localizer["Detail.PayNowButton", priceDisplay]</a>
+                        <a class="ev-pay-btn" href="@_checkout.MonobankRedirectUrl" @ref="_payControlRef">@Localizer["Detail.PayNowButton", priceDisplay]</a>
                     }
                     else
                     {
                         <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
                             <input type="hidden" name="data" value="@_checkout.LiqPayData" />
                             <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
-                            <button type="submit" class="ev-pay-btn">@Localizer["Detail.PayNowButton", priceDisplay]</button>
+                            <button type="submit" class="ev-pay-btn" @ref="_payControlRef">@Localizer["Detail.PayNowButton", priceDisplay]</button>
                         </form>
                     }
                 }
@@ -1102,6 +1104,7 @@
     // against re-scrolling on every unrelated re-render (a pay-step retry poll, a dock refresh) —
     // only an actual step CHANGE should move the viewport.
     private ElementReference _stepRef;
+    private ElementReference _payControlRef;
     private Step _lastScrolledStep = Step.None;
     private IJSObjectReference? _stepScrollModule;
 
@@ -1315,13 +1318,31 @@
         _lastScrolledStep = _step;
         try
         {
-            _stepScrollModule ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
-            await _stepScrollModule.InvokeVoidAsync("bringIntoView", _stepRef);
+            var module = await StepModuleAsync();
+            await module.InvokeVoidAsync("bringIntoView", _stepRef);
         }
         catch (JSDisconnectedException)
         {
             // Navigated away / circuit tearing down while the step was opening — nothing left to scroll.
+        }
+    }
+
+    private async Task<IJSObjectReference> StepModuleAsync() =>
+        _stepScrollModule ??= await JS.InvokeAsync<IJSObjectReference>(
+            "import", $"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+
+    // #6655 — the pay step's dock key. The body control is the real affordance (a LiqPay form POST cannot be
+    // a C# delegate), so the key clicks it from the browser: a genuine click on the genuine element.
+    private async Task ActivatePayControlAsync()
+    {
+        try
+        {
+            var module = await StepModuleAsync();
+            await module.InvokeVoidAsync("activate", _payControlRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Circuit tearing down — nothing left to pay from.
         }
     }
 
@@ -1518,9 +1539,16 @@
             }
             else if (_step == Step.Pay)
             {
-                // #3402 — no dock confirm key: the LiqPay checkout is a real HTML form POSTing to a
-                // third-party host, so ITS OWN submit button is the confirm action, not a C# delegate
-                // the dock could call. «Назад» is enough here.
+                // #3402 — the LiqPay checkout is a real HTML form POSTing to a third-party host, so ITS OWN
+                // submit button is the confirm action, not a C# delegate. #6655 — the dock still carries
+                // «Оплатити» (Primary, the verb only, #5178), which clicks that body control rather than
+                // starting a second checkout; it waits for the checkout to exist, since until then the
+                // body has nothing to click.
+                if (_checkout is not null)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, "check", EventCallback.Factory.Create(this, ActivatePayControlAsync), DockKeyKind.Primary,
+                        Enabled: !_busy && !_payLoading));
+                }
             }
             else if (_step == Step.AddByPhone)
             {

@@ -489,6 +489,21 @@
     <p class="note"><b>#6365</b> — a <b>third door</b>, «Додати гостя без даних»: for someone who wants neither. DEC-057's surrogate subject — counted, can pay, earns no trust.</p>
   </div>
 
+  <!-- ─────────────── #6655 — the pay step: «Оплатити» on the dock, ONE line in the body ─────────────── -->
+  <div class="frame">
+    <p class="cap">Pay step, right after «Записатися» on a paid class (#6655)</p>
+    <div class="sheet">
+      <div class="grip"></div>
+      <p class="steph">Місце заброньовано. Сплатіть 350 ₴</p>
+      <button class="phline"><span class="g">✓</span>Сплатити 350 ₴</button>
+    </div>
+    <div class="dock">
+      <button class="dk"><span class="g">←</span>Назад</button>
+      <button class="dk primary"><span class="g">✓</span>Оплатити</button>
+    </div>
+    <p class="note"><b>One line, one action, two ways to press it.</b> Before #6655 the same fact was said three times — the «Ви записані» banner, the «Готово — ви записані.» notice and «Сплатіть 350 ₴, щоб завершити бронювання.» — and the dock still read «Записатися», a key for something already done. Now the banner and the notice yield to the pay step and its single line carries both halves (<code>Detail.PayPrompt</code>). The dock primary is «Оплатити» (verb only, #5178) and starts <b>the same checkout</b> as the body button — for LiqPay by submitting the body form, for monobank by following the body link; the body button stays, because it names the sum right where the person leaves for the provider. The key is disabled while the checkout is still being generated. Free classes, «оплатити після» and membership bookings never reach this step, so they never get the key.</p>
+  </div>
+
   <!-- ─────────────── #6365 — the anonymous-visitor door: one optional field, then phase 3 unchanged ─────────────── -->
   <div class="frame">
     <p class="cap">Add a visitor with no data (#6365) — the only phase, before phase 3</p>

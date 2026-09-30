@@ -42,3 +42,9 @@ function findScroller(el) {
     }
     return null;
 }
+
+// #6655 — the pay step's dock key presses the body's own pay control (LiqPay submit button / monobank
+// link), so the checkout the dock starts is the checkout the body shows, not a second one.
+export function activate(el) {
+    if (el) el.click();
+}

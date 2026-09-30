@@ -2687,7 +2687,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Preparing checkout…</value>
   </data>
   <data name="Detail.PayPrompt" xml:space="preserve">
-    <value>Pay {0} to complete this booking.</value>
+    <value>Spot reserved. Pay {0}</value>
   </data>
   <data name="Detail.PayNowButton" xml:space="preserve">
     <value>Pay {0}</value>

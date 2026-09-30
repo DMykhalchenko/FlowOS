@@ -147,6 +147,7 @@ public abstract class FlowOSTestContext : BunitContext
         // most of the booking-flow suite, same reasoning as flow-ring/opt-overflow above.
         var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
         stepScroll.SetupVoid("bringIntoView", _ => true);
+        stepScroll.SetupVoid("activate", _ => true);
 
         // #6140/#6172 — FeedPage imports js/feed-prefs.js on every first render to read the persisted
         // period scope, so every one of the ~10 FeedPage* test classes would fail on the import under
