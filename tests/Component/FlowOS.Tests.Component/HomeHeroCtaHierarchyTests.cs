@@ -57,17 +57,6 @@ public sealed class HomeHeroCtaHierarchyTests : FlowOSTestContext
     }
 
     [Theory]
-    [InlineData("PublicResource.resx")]
-    [InlineData("PublicResource.uk.resx")]
-    public void HeroNote_NoLongerPointsAtTheRemovedSignInKey(string resxFileName)
-    {
-        var value = ReadResxValue(resxFileName, "Home.HeroNote");
-
-        Assert.DoesNotContain("Sign in", value, StringComparison.Ordinal);
-        Assert.DoesNotContain("Увійти", value, StringComparison.Ordinal);
-    }
-
-    [Theory]
     [InlineData("PublicResource.resx", "free")]
     [InlineData("PublicResource.uk.resx", "безкоштовно")]
     public void HeroPrimary_CarriesNoPriceSuffix(string resxFileName, string free)

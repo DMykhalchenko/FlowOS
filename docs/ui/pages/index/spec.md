@@ -348,7 +348,6 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
 | Element | Class | Label (uk / neutral) | Destination |
 |---|---|---|---|
 | Primary, filled (§3a) | `.lp-btn .lp-btn-fill .lp-btn-lg` + trailing chevron | «Почати викладати» / "Start teaching" (`Home.HeroPrimary`) | `/account/sign-in?mode=register&intent=teach` |
-| Note under the primary | `.lp-hero-note` | «Без студії й без комісії платформи. Для входу досить номера телефону.» (`Home.HeroNote`) | — |
 | Role entry, learn | `.lp-btn .lp-btn-glass .lp-btn-lg` | «Шукаю, у кого вчитися» / "I'm looking for a teacher" (`Home.RoleEntryLearn`) | `/practitioners?intent=learn` |
 | Role entry, host | `.lp-btn .lp-btn-glass .lp-btn-lg` | «Маю зал чи студію» / "I have a hall or a studio" (`Home.RoleEntryHost`) | `/account/sign-in?mode=register&intent=host` |
 
@@ -376,7 +375,7 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
   gone because the button it pointed at is gone.
 - **The closing block (`lp-final`) repeats the primary and the two role entries**, without the note.
   It is the same action repeated at the end of the page, not a second primary (§3a's table).
-- **Header «Почати»** keeps §3's text key: take ink, no fill. The header nav row is outside §3a.
+- **Header «Почати»** (REMOVED by #6704 — see *Landing and header pass*): it keeps §3's text key: take ink, no fill. The header nav row is outside §3a.
   Its weight goes 400 → 500 to match its siblings «Викладачі» and «Увійти» (`.lp-link`, 500).
   Before this it was the lightest item in a row where it is the call to action. Its destination is
   unchanged here; #6673 decides the header's intent.
@@ -923,7 +922,7 @@ Primary persona on the landing page: **Studio owner / operator**.
 ### 3.1 Navigation (sticky) — **not this page's, and not in this page's markup**
 
 `LandingLayout` renders the sticky banner for every public page, `/` included: wordmark → `/`,
-**Викладачі**, and — anonymous visitors only — **Увійти** · **Почати**, then the language switcher
+the coloured **Викладачі** key, the language switcher and theme toggle, and — anonymous visitors only — **Увійти** as the rightmost key (#6704; «Почати» is gone)
 (#3612, owner ruling 2026-08-05; page-canon.md → *Layout-selection matrix*).
 
 **Header controls (#6693, owner review 2026-09-30).** The end of the bar carries the language switcher
@@ -1192,3 +1191,39 @@ The following tasks can be opened once this blueprint is approved:
 | T-8 | SEO metadata and structured data | Meta tags, OG tags, schema.org, sitemap, robots.txt |
 | T-9 | Analytics instrumentation | Event tracking integration, UTM passthrough |
 | T-10 | Responsive QA and accessibility audit | Cross-breakpoint testing, WCAG 2.1 AA audit |
+
+## Landing and header pass after owner review (#6704)
+
+Owner review of the landing on staging, 2026-09-30. Nine changes, mockup first; the header is
+`LandingLayout`'s, not this page's.
+
+**Header** — order left to right: wordmark · **Викладачі** · language switcher · theme toggle ·
+**Увійти** (rightmost). «Почати» is removed: the hero's «Почати викладати» is the one sign-up door, and
+a second «Почати» beside «Увійти» pointed at the same sign-in screen.
+- **Викладачі is the highlighted key**: take-ink text on a `--take-lo` wash, 8px radius, 44px hit area,
+  so it is the one coloured thing in the bar. It is a navigation key, not a §3a fill: the landing's one
+  filled primary stays the hero's.
+- **«Увійти» is never hidden** (#6704). It used to hide below 480px because «Почати» stayed and led to the same
+  sign-in screen; with «Почати» gone, hiding it would leave a returning user on a phone with no sign-in in the
+  bar. Below 360px the row sheds padding and gaps instead, and below 340px the links drop to `--text-sm`;
+  measured at 390/360/340/339/320px: the key's right edge is inside the viewport at every width and there is
+  no horizontal overflow. Signed in, the rightmost key is «У застосунок» (#6696) in the same place.
+- **Language divider**: `.flow-lang-sep` was `--sumi-4` at `opacity: .55`. `--sumi-4` is documented as
+  not a text colour at any size and in dark it is #504a3e on a near-black paper, so the `|` vanished in
+  both themes. It is now `--sumi-3` with no opacity (the AA ink of the secondary scale).
+
+**Hero** — the note «Без студії й без комісії платформи. Для входу досить номера телефону.»
+(`Home.HeroNote`) is removed. The free / no-commission claim stays in the FAQ (`Home.FaqA4`/`FaqA5`)
+and in «Почати безкоштовно» in the final block. The space freed under the CTA pair also brings
+«FlowOS пропонує» closer: the hero's bottom padding and the `lp-b3` top padding are reduced (measured
+values in the PR).
+
+**Scope** — `Home.ScopeTitle`: «Крав-мага» → «Карате» (en: «Krav Maga» → «Karate»).
+
+**Steps** — the body text sits to the RIGHT of the number, on the number's level, not under it: a
+two-column grid (`auto 1fr`) with the number spanning the title and the body. Same at 390px and 1440px;
+at desktop the three steps stay three columns.
+
+**Instruments** — the three titles («Вас видно за справами», «Чесно, бо не напоказ», «Довіра йде за
+вами») are removed; label and body stay. `Home.BarrierInstrument{1,2,3}Title` are deleted with their
+`<h3>`.

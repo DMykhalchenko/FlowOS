@@ -134,19 +134,33 @@ public sealed class LandingLayoutTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AnonymousVisitor_IsOfferedSignInAndRegister()
+    public void AnonymousVisitor_IsOfferedSignInOnly()
     {
         var cut = RenderLayout(authenticated: false);
 
         Assert.Single(cut.FindAll("header.lp-nav a[href='/account/sign-in']"));
-        Assert.Single(cut.FindAll("header.lp-nav a[href='/account/sign-in?mode=register']"));
+        Assert.Empty(cut.FindAll("header.lp-nav a[href='/account/sign-in?mode=register']"));
+    }
+
+    // #6704 — Викладачі · language | theme · Увійти, with «Увійти» rightmost. Order is the claim, so it
+    // is read from the DOM rather than inferred from which elements exist.
+    [Fact]
+    public void AnonymousVisitor_SeesTeachersThenSwitchersThenSignInLast()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        var order = cut.FindAll("header.lp-nav nav > *")
+            .Select(e => e.GetAttribute("href") ?? (e.ClassList.Contains("auth-lang-theme") ? "switchers" : "?"))
+            .ToArray();
+
+        Assert.Equal(["/practitioners", "switchers", "/account/sign-in"], order);
     }
 
     [Fact]
     public void AuthenticatedVisitor_IsOfferedNeitherSignInNorRegister()
     {
         // A signed-in visitor reaches this layout mid-booking (/s/{slug}/book is [Authorize]);
-        // «Увійти»/«Почати» are nonsense to them. The rest of the bar must survive the trim —
+        // «Увійти» is nonsense to them. The rest of the bar must survive the trim —
         // asserting only the absence would pass just as well on a banner that failed to render.
         var cut = RenderLayout(authenticated: true);
 
@@ -158,7 +172,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
     }
 
     // #6696 — the wordmark goes to `/`, the marketing landing, so a signed-in visitor on /p/{slug} had no way
-    // back into the app. The key takes the slot «Почати» holds for an anonymous visitor: one key, chosen by who
+    // back into the app. The key takes the slot «Увійти» holds for an anonymous visitor: one key, chosen by who
     // is looking.
     [Fact]
     public void AuthenticatedVisitor_IsOfferedTheWayBackIntoTheApp()

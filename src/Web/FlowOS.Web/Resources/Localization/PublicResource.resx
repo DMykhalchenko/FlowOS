@@ -588,9 +588,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.BringToCity" xml:space="preserve">
     <value>Not in your city yet?</value>
   </data>
-  <data name="PublicHeader.GetStarted" xml:space="preserve">
-    <value>Get started</value>
-  </data>
   <data name="Home.HeroTitleLine1" xml:space="preserve">
     <value>Your curiosity.</value>
   </data>
@@ -605,9 +602,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Create your practice</value>
-  </data>
-  <data name="Home.HeroNote" xml:space="preserve">
-    <value>No studio, no platform commission. A phone number is enough to sign in.</value>
   </data>
   <data name="Home.HeroPrimary" xml:space="preserve">
     <value>Start teaching</value>
@@ -690,26 +684,17 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.BarrierInstrument1Label" xml:space="preserve">
     <value>Visibility</value>
   </data>
-  <data name="Home.BarrierInstrument1Title" xml:space="preserve">
-    <value>You're seen by what you've done</value>
-  </data>
   <data name="Home.BarrierInstrument1Body" xml:space="preserve">
     <value>Reputation is built from sessions held and people who came back, not from paperwork.</value>
   </data>
   <data name="Home.BarrierInstrument2Label" xml:space="preserve">
     <value>Feedback</value>
   </data>
-  <data name="Home.BarrierInstrument2Title" xml:space="preserve">
-    <value>Honest, because it isn't on show</value>
-  </data>
   <data name="Home.BarrierInstrument2Body" xml:space="preserve">
     <value>After a class you can strengthen or weaken your trust. That answer is never published and never turns into a score.</value>
   </data>
   <data name="Home.BarrierInstrument3Label" xml:space="preserve">
     <value>Circulation</value>
-  </data>
-  <data name="Home.BarrierInstrument3Title" xml:space="preserve">
-    <value>Trust travels with you</value>
   </data>
   <data name="Home.BarrierInstrument3Body" xml:space="preserve">
     <value>Change studios, cities or even your craft, and your Trust moves with you, because it's recorded to you, not to the studio.</value>
@@ -4352,7 +4337,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Any kind of practice</value>
   </data>
   <data name="Home.ScopeTitle" xml:space="preserve">
-    <value>Yoga. Violin. Language. Pottery. Krav Maga. Anything passed on in person.</value>
+    <value>Yoga. Violin. Language. Pottery. Karate. Anything passed on in person.</value>
   </data>
   <data name="Home.ScopeBody" xml:space="preserve">
     <value>FlowOS doesn't ask what you teach: if your knowledge passes through a live encounter, it belongs here. One feed: your sessions, your people, your schedule.</value>

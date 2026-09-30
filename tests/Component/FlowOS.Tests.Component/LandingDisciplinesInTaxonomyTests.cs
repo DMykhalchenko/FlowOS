@@ -40,7 +40,7 @@ public sealed class LandingDisciplinesInTaxonomyTests
         Assert.Contains("Йога", known);
     }
 
-    // Home.ScopeTitle is sentences — «Йога. Скрипка. Мови. Гончарство. Крав-мага. Усе, що
+    // Home.ScopeTitle is sentences — «Йога. Скрипка. Мови. Гончарство. Карате. Усе, що
     // передається особисто.» — whose last one is the open end, not a discipline.
     private static IReadOnlyList<string> LandingNames(string resxFileName)
     {
