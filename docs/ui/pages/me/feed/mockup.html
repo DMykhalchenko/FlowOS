@@ -250,18 +250,21 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 </div>
 
 <div class="state-panel" data-state="ns-empty">
-  <!-- #6645: an empty «Учні» never dead-ends on «Ваша стрічка ще порожня». Both rows point at the teacher's
-       own public profile (/p/{slug}) — the one thing a studio-less teacher can hand a prospective student
-       today. «Поділитися профілем» is the primary move (native share sheet on a phone, copy-link fallback
-       on desktop; the row's icon flips to a check for the copy case). A personal per-student invitation
-       has no teacher-side backend yet and is deliberately not offered. -->
+  <!-- #6645 + #6665: an empty «Учні» never dead-ends on «Ваша стрічка ще порожня». Three rows, in the order of
+       how personal the move is. «Запросити учня» (#6665) is the FIRST row and opens /practitioner/students/invite —
+       a one-time link for one named person, the only invitation that forms the teacher→student edge. It needs
+       no public profile, so it is the one row a profile-less teacher still sees. The next two point at the
+       teacher's own public profile (/p/{slug}) and appear only when one exists: «Поділитися профілем» (native
+       share sheet on a phone, copy-link fallback on desktop; the icon flips to a check for the copy case) and
+       «Мій публічний профіль». -->
   <div class="ring" role="tablist">
     <div class="tab" aria-selected="false">Актуальне</div>
     <div class="tab" aria-selected="true">Учні</div>
     <div class="tab" aria-selected="false">Студії</div>
   </div>
   <div style="padding-top:8px;">
-    <button class="asr" type="button"><i class="ic">↗</i><span class="b"><span class="t">Запросити учнів</span><span class="d">Поділіться посиланням на свій профіль</span></span><span class="go">›</span></button>
+    <a class="asr" href="#"><i class="ic">+</i><span class="b"><span class="t">Запросити учня</span><span class="d">Особисте посилання для однієї людини</span></span><span class="go">›</span></a>
+    <button class="asr" type="button"><i class="ic">↗</i><span class="b"><span class="t">Поділитися профілем</span><span class="d">Поділіться посиланням на свій профіль</span></span><span class="go">›</span></button>
     <a class="asr" href="#"><i class="ic">◔</i><span class="b"><span class="t">Мій публічний профіль</span><span class="d">Так вас бачитимуть учні</span></span><span class="go">›</span></a>
   </div>
 </div>

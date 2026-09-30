@@ -167,20 +167,27 @@
                                 Cards="@assist.Cards"
                                 IsEndOfFeed="false" />
             }
-            else if (_active?.Role == FeedRole.NewStudents && _ownProfileSlug is not null)
+            else if (_active?.Role == FeedRole.NewStudents)
             {
-                @* #6645 — an empty «Учні» offers the one thing a teacher can hand a prospective student today:
-                   their public profile. A personal per-student invitation has no teacher-side backend yet, and
-                   the CRM «Запросити як учня» flow is Host-only (#6502). Rows sit on the assist-row law, no bare
-                   message (component-canon §6a). *@
-                <AssistRow Icon="@(_inviteLinkCopied ? "check" : "share")"
-                           Title="@Localizer[_inviteLinkCopied ? "Feed.InviteStudents.Copied" : "Feed.InviteStudents.Title"]"
-                           Detail="@Localizer["Feed.InviteStudents.Detail"]"
-                           OnClick="ShareOwnProfileAsync" />
-                <AssistRow Icon="profile"
-                           Title="@Localizer["Feed.OwnProfile.Title"]"
-                           Detail="@Localizer["Feed.OwnProfile.Detail"]"
-                           Href="@OwnProfilePath" />
+                @* #6645/#6665 — an empty «Учні» never dead-ends on a bare message. The personal invitation
+                   (#6652) leads and needs no profile; the two rows that hand out the teacher's public profile
+                   follow only when one exists. The CRM «Запросити як учня» flow is Host-only (#6502). Rows sit
+                   on the assist-row law (component-canon §6a). *@
+                <AssistRow Icon="plus"
+                           Title="@Localizer["Feed.InvitePersonal.Title"]"
+                           Detail="@Localizer["Feed.InvitePersonal.Detail"]"
+                           Href="/practitioner/students/invite" />
+                @if (_ownProfileSlug is not null)
+                {
+                    <AssistRow Icon="@(_inviteLinkCopied ? "check" : "share")"
+                               Title="@Localizer[_inviteLinkCopied ? "Feed.InviteStudents.Copied" : "Feed.InviteStudents.Title"]"
+                               Detail="@Localizer["Feed.InviteStudents.Detail"]"
+                               OnClick="ShareOwnProfileAsync" />
+                    <AssistRow Icon="profile"
+                               Title="@Localizer["Feed.OwnProfile.Title"]"
+                               Detail="@Localizer["Feed.OwnProfile.Detail"]"
+                               Href="@OwnProfilePath" />
+                }
             }
             else
             {

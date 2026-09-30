@@ -368,6 +368,42 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
         Assert.DoesNotContain("secure-your-account", finished.Headers.Location!.OriginalString, StringComparison.Ordinal);
     }
 
+    /// #6673 — a number nobody holds yet registers through Telegram and lands on the «secure your account»
+    /// nudge. With no intent that nudge is where it always was; with one, the door's intent — written by the
+    /// door's own GET before the browser ever left for Telegram — is handed to it, and spent.
+    [Theory]
+    [InlineData(null, "/account/secure-your-account")]
+    [InlineData("host", "/account/secure-your-account?intent=host")]
+    public async Task ANewAccount_LandsOnSecureYourAccount_CarryingTheDoorsIntent(string? intent, string expected)
+    {
+        var telegramUserId = TelegramUserId + (intent is null ? 60 : 61);
+        var phone = intent is null ? "+380671230060" : "+380671230061";
+
+        using var client = NewClient();
+        if (intent is not null)
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/account/sign-in?intent={intent}")).StatusCode);
+
+        var started = await client.PostAsync(Start, Empty());
+        var waiting = started.Headers.Location!.OriginalString;
+        var page = await (await client.GetAsync(waiting)).Content.ReadAsStringAsync();
+        var complete = SoleCompleteLink(page);
+        var number = ConfirmationNumberOn(page);
+
+        await PressStartInTelegramAsync(client, CodeOf(waiting), telegramUserId);
+        await SendConfirmationNumberAsync(client, number, telegramUserId);
+        await ShareContactAsync(client, phone, telegramUserId);
+
+        var finished = await client.GetAsync(complete);
+
+        Assert.Equal(HttpStatusCode.Redirect, finished.StatusCode);
+        Assert.Equal(expected, finished.Headers.Location!.OriginalString);
+        using var scope = _factory.Services.CreateScope();
+        var created = await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>()
+            .FindByNameAsync(AccountPhoneKey.Create(phone).Value);
+        Assert.NotNull(created);
+        Assert.Null(created!.TenantId);
+    }
+
     /// #5397 — the deliberately narrow half. An account that already verifies with a DIFFERENT Telegram
     /// account is a number that has moved between Telegram accounts; adopting it silently would also be
     /// a takeover path for anyone who acquires a recycled number, so the door refuses until that is

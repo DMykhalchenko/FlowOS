@@ -1778,21 +1778,27 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(2, cut.FindAll(".asr").Count);
-            Assert.Contains("Invite students", cut.Find("button.asr").TextContent);
-            Assert.Equal("/p/maria-yoga", cut.Find("a.asr").GetAttribute("href"));
+            Assert.Equal(3, cut.FindAll(".asr").Count);
+            Assert.Contains("Share your profile", cut.Find("button.asr").TextContent);
+            Assert.Equal(["/practitioner/students/invite", "/p/maria-yoga"],
+                cut.FindAll("a.asr").Select(a => a.GetAttribute("href")!).ToArray());
             Assert.Empty(cut.FindAll(".fd-empty"));
             Assert.DoesNotContain("/admin/crm", cut.Markup);
         });
     }
 
     [Fact]
-    public void NewStudents_Empty_WithoutProfile_KeepsThePlainEmptyMessage()
+    public void NewStudents_Empty_WithoutProfile_StillOffersThePersonalInvite()
     {
         var cut = RenderEmptyNewStudents(ownProfileSlug: null);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty")));
-        Assert.Empty(cut.FindAll(".asr"));
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".asr");
+            Assert.Single(rows);
+            Assert.Equal("/practitioner/students/invite", rows[0].GetAttribute("href"));
+            Assert.Empty(cut.FindAll(".fd-empty"));
+        });
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEmptyNewStudents(string? ownProfileSlug)

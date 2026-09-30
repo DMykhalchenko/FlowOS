@@ -176,9 +176,10 @@ discipline), so the visitor is told which lever to pull rather than that "the fi
 **Clear filter** key stays (it now also clears `q`).
 
 **Supply-side epilogue carries the intent.** The link becomes
-`/account/sign-in?mode=register&source=practitioner-directory&intent=teach`. `source` stays (funnel
-measurement, #4966); `intent` is the registration-door contract the epic's #6672 defines for every public
-CTA — this page only *emits* it. Like `source`, it is not read by the page itself.
+`/account/sign-in?mode=register&intent=teach`. `intent` is the registration-door contract the epic's #6672
+defines for every public CTA, and this page only *emits* it. #6673 made the door read it (see
+[`../account/sign-in/spec.md`](../account/sign-in/spec.md) → *Registration intent*). `source=practitioner-directory`
+was dropped in the same change: nothing ever read it, and `signup_complete` now carries `intent` in its place.
 
 ## Row avatar (#5455)
 
@@ -561,7 +562,7 @@ banner, not a sticky CTA, not a card, and not a new route.
 | Property | Value |
 |---|---|
 | Position | last child of `.pd-shell`, after the Studios section |
-| Destination | `/account/sign-in?mode=register&source=practitioner-directory&intent=teach` (`intent` added #6675) |
+| Destination | `/account/sign-in?mode=register&intent=teach` (`intent` added #6675; `source` dropped #6673) |
 | Weight | secondary key (`.pd-key`), never a filled primary |
 | Copy keys | `Directory.ForPractitioners.Prompt`, `Directory.ForPractitioners.Action` |
 
@@ -581,7 +582,12 @@ practitioners have published a profile yet" and offers the visitor nothing, by d
 cannot fix it. A practitioner can, and that is exactly the state in which this affordance is most
 relevant. The strip sits outside both sections so it does not need a branch per state.
 
-**The source marker is `source=practitioner-directory`, and it is recorded here rather than only in
+> **Superseded by #6673.** The marker below is gone from the link. Nothing ever read it: the door did not bind
+> it, and no analytics tag was ever configured on it. The funnel is now measured by `intent=teach`, which
+> `signup_complete` carries as an event parameter. The passage is kept as the record of why the link targets
+> `/account/sign-in` directly, a reason that still holds for `intent`.
+
+**The source marker was `source=practitioner-directory`, and it is recorded here rather than only in
 the markup** so the funnel stays measurable if the markup moves. Two facts about it, both measured
 2026-09-02:
 

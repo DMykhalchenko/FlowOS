@@ -2005,7 +2005,13 @@
     <value>Створити</value>
   </data>
   <data name="Feed.InviteStudents.Title" xml:space="preserve">
-    <value>Запросити учнів</value>
+    <value>Поділитися профілем</value>
+  </data>
+  <data name="Feed.InvitePersonal.Title" xml:space="preserve">
+    <value>Запросити учня</value>
+  </data>
+  <data name="Feed.InvitePersonal.Detail" xml:space="preserve">
+    <value>Особисте посилання для однієї людини</value>
   </data>
   <data name="Feed.InviteStudents.Detail" xml:space="preserve">
     <value>Поділіться посиланням на свій профіль</value>
@@ -3198,6 +3204,15 @@
   </data>
   <data name="TrustReflection.Later" xml:space="preserve">
     <value>Пізніше</value>
+  </data>
+  <data name="Auth.Intent.Teach" xml:space="preserve">
+    <value>Створимо вашу практику</value>
+  </data>
+  <data name="Auth.Intent.Host" xml:space="preserve">
+    <value>Відкриємо ваш простір</value>
+  </data>
+  <data name="Auth.Intent.Learn" xml:space="preserve">
+    <value>Знайдемо, у кого вчитися</value>
   </data>
   <data name="Auth.BookingContext" xml:space="preserve">
     <value>Увійдіть, щоб забронювати {0} — {1} · {2}</value>
