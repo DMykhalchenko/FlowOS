@@ -4855,7 +4855,4 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.EnrolledOfCapacity" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
-  <data name="Detail.SignUpsNobody" xml:space="preserve">
-    <value>Nobody yet</value>
-  </data>
 </root>

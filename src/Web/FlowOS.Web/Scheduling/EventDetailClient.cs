@@ -83,7 +83,10 @@ public sealed record EventDetailViewModel(
     // venue-less slot, which has no studio. The same field StudioPublicHomeClient/PublicScheduleClient read.
     string? StudioLogoRef = null,
     // #6613 — a venue-less event's typed address (EventDetailDto.Location); null on a tenant-scoped slot.
-    string? Location = null)
+    string? Location = null,
+    // #6692 — the teacher's face (FlowOSUser.AvatarRef via IPersonAvatarClient): the slot's instructor, or for
+    // a venue-less slot the owning practitioner. Null = no photo, the row falls back to the initial.
+    string? TeacherAvatarRef = null)
 {
     public int Remaining => Math.Max(0, Capacity - Booked);
     public bool IsFull => Capacity > 0 && Booked >= Capacity;
@@ -301,6 +304,9 @@ public sealed class EventDetailClient : IEventDetailClient
                 venuelessTeacherName = ownerProfile?.DisplayName ?? string.Empty;
             }
 
+            var venuelessTeacherActorId = detail.InstructorActorId
+                ?? (detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : (Guid?)null);
+
             return new EventDetailViewModel(
                 SlotId: detail.SlotId,
                 Title: detail.Title,
@@ -328,7 +334,8 @@ public sealed class EventDetailClient : IEventDetailClient
                 // recognise "the viewer owns this" with no InstructorActorId to key on (a venue-less
                 // slot has no StudioInstructor row to assign one from, #2719).
                 OwnerActorId: detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : null,
-                Location: detail.Location);
+                Location: detail.Location,
+                TeacherAvatarRef: await TeacherAvatarAsync(sp, venuelessTeacherActorId, cancellationToken).ConfigureAwait(false));
         }
 
         var tenantId = RequireTenantId(detail);
@@ -373,8 +380,16 @@ public sealed class EventDetailClient : IEventDetailClient
             // #5621 — the studio's own setting; a missing tenant (should not happen, see above) falls back
             // to the same default a newly-created Tenant starts at.
             TimeSpan.FromHours(tenant?.CancellationWindowHours ?? Tenant.DefaultCancellationWindowHours),
-            StudioLogoRef: tenant?.LogoRef);
+            StudioLogoRef: tenant?.LogoRef,
+            TeacherAvatarRef: await TeacherAvatarAsync(sp, detail.InstructorActorId, cancellationToken).ConfigureAwait(false));
     }
+
+    private static async Task<string?> TeacherAvatarAsync(IServiceProvider sp, Guid? actorId, CancellationToken cancellationToken)
+        => actorId is { } id
+            ? await sp.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
+                .GetAsync(new PlatformActorId(id), cancellationToken)
+                .ConfigureAwait(false)
+            : null;
 
     public async Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
     {

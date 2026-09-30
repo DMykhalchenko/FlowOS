@@ -94,7 +94,8 @@
             @if (_what is not null)
             {
                 <div class="ev-person">
-                    <span class="ev-face-slot"><span class="ev-face"><FlowAvatar FirstLetter="@Initial(_who)" Size="44" /></span></span>
+                    <span class="ev-face-slot"><span class="ev-face"><FlowAvatar FirstLetter="@Initial(_who)" Size="44"
+                                                                                ImageSrc="@(string.IsNullOrEmpty(_model.TeacherAvatarRef) ? null : $"/media/{_model.TeacherAvatarRef}")" /></span></span>
                     <div class="ev-person-tx">
                         @* #4801 — the name links to the teacher's public practitioner profile when one resolves
                            (a named teacher with an Active PractitionerProfile); otherwise plain text — no dead
@@ -214,12 +215,11 @@
                         <span class="ev-enrolled-names">@names</span>
                     }
                 </div>
-                @* Owner ruling 2026-09-30: the time-state (#3081) is a badge in the place block — it is a fact
-                   about this class, so it sits with the class's title. *@
-                @if (_model.StartUtc <= DateTimeOffset.UtcNow)
+                @* #6692 — the time-state badge (#3081) lives in the price-head badge column under the discount badge;
+                   only a class with NO price row keeps it here, right-aligned. *@
+                @if (TimeStateShown && _model.PriceKopecks is null)
                 {
-                    var ended = _model.EndUtc <= DateTimeOffset.UtcNow;
-                    <span class="ev-state ev-state--@(ended ? "ended" : "live")" role="status">@(ended ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
+                    <span class="ev-state ev-state--@(TimeStateEnded ? "ended" : "live")" role="status">@(TimeStateEnded ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
                 }
             </div>
         </div>
@@ -259,9 +259,19 @@
                         @* #3259 — free-trial offer for an eligible newcomer on a priced class. Outlined badge (§ spec),
                            never competes with the dock's «Записатися». #5000 — a Discounted-mode trial says so
                            (matches BookingPage.razor), instead of always reading as the Free wording. *@
-                        @if ((_trialEligible || _myBookingIsTrial) && _model.PriceKopecks is > 0)
+                        @{ var trialBadge = (_trialEligible || _myBookingIsTrial) && _model.PriceKopecks is > 0; }
+                        @if (trialBadge || TimeStateShown)
                         {
-                            <span class="ev-trial-badge">@(_trialIsDiscounted ? Localizer["Detail.DiscountedTrialBadge"] : Localizer["Detail.TrialBadge"])</span>
+                            <span class="ev-badges">
+                                @if (trialBadge)
+                                {
+                                    <span class="ev-trial-badge">@(_trialIsDiscounted ? Localizer["Detail.DiscountedTrialBadge"] : Localizer["Detail.TrialBadge"])</span>
+                                }
+                                @if (TimeStateShown)
+                                {
+                                    <span class="ev-state ev-state--@(TimeStateEnded ? "ended" : "live")" role="status">@(TimeStateEnded ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
+                                }
+                            </span>
                         }
                     </div>
                     @if (_model.PriceKopecks is { } shown)
@@ -682,10 +692,8 @@
                 else if (_signUps.SignedUp.Count == 0 && _signUps.Waitlisted.Count == 0)
                 {
                     @* An empty view is a real answer, not a failure: nobody has booked and nobody is queued. It is a
-                       divider and one short placeholder, not a heading plus a sentence (#6611, owner review
-                       2026-09-29) — the fill figure above already says «0 з N». *@
+                       divider and nothing else (#6611, #6692) — the fill figure above already says «0 з N». *@
                     <hr class="ev-signup-divider" />
-                    <p class="ev-signup-empty">@Localizer["Detail.SignUpsNobody"]</p>
                 }
                 else
                 {
@@ -1262,6 +1270,11 @@
 
     // FOCUS = the person: the teacher's name leads, the class is the sub-line (#1987). No named
     // teacher → the class title becomes the focus and the sub-line is dropped.
+    // #3081/#6692 — a begun class says so, to every viewer; the boundary is EndUtc, not StartUtc.
+    private bool TimeStateShown => _model is not null && _model.StartUtc <= DateTimeOffset.UtcNow;
+
+    private bool TimeStateEnded => _model is not null && _model.EndUtc <= DateTimeOffset.UtcNow;
+
     private string _who = string.Empty;
     private string? _what;
 

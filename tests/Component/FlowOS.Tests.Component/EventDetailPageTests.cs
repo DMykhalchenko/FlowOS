@@ -1588,6 +1588,78 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("Class has finished", cut.Markup);
     }
 
+    // #6692 — the teacher's face is the photo when one exists, the initial otherwise.
+    [Fact]
+    public void TeacherRow_ShowsThePhoto_WhenTheTeacherHasOne()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
+            Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null,
+            TeacherAvatarRef: "avatars/olena.png"));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        var teacherRow = cut.FindAll(".ev-hero .ev-person")[0];
+        Assert.Contains("/media/avatars/olena.png", teacherRow.InnerHtml);
+    }
+
+    [Fact]
+    public void TeacherRow_FallsBackToTheInitial_WhenThereIsNoPhoto()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
+            Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        var teacherRow = cut.FindAll(".ev-hero .ev-person")[0];
+        Assert.Empty(teacherRow.QuerySelectorAll("img"));
+        Assert.Contains("О", teacherRow.TextContent);
+    }
+
+    // #6692 — the time-state badge sits in the price-head badge column, under the discount badge.
+    [Fact]
+    public void TimeStateBadge_SitsInThePriceHeadBadgeSlot_WhenTheClassHasAPrice()
+    {
+        var started = DateTimeOffset.UtcNow.AddMinutes(-30);
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", started, started.AddHours(1), "My Studio",
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 35000));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Single(cut.FindAll(".ev-state"));
+        Assert.Single(cut.FindAll(".ev-price-head .ev-badges .ev-state"));
+        Assert.Empty(cut.FindAll(".ev-where .ev-state"));
+    }
+
+    [Fact]
+    public void TimeStateBadge_StaysInThePlaceBlock_WhenThereIsNoPriceRow()
+    {
+        var started = DateTimeOffset.UtcNow.AddMinutes(-30);
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", started, started.AddHours(1), "My Studio",
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Single(cut.FindAll(".ev-where .ev-state"));
+        Assert.Empty(cut.FindAll(".ev-price-head"));
+        Assert.Empty(cut.FindAll(".ev-badges"));
+    }
+
+    [Fact]
+    public void TimeStateBadge_IsAbsent_ForAClassThatHasNotBegun()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 35000));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Empty(cut.FindAll(".ev-state"));
+    }
+
     [Fact]
     public void TimeState_ClassInProgress_IsNotReportedAsFinished()
     {
@@ -1964,10 +2036,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         // #3298 — the empty list auto-loads and reads as empty (not a failure), no tap.
-        // #6611 — an empty list is a divider and one short placeholder, not the «Хто записався» heading plus a
-        // sentence; the fill figure above already says «4 of 8».
-        cut.WaitForAssertion(() => Assert.Equal("Nobody yet", cut.Find(".ev-signup-empty").TextContent.Trim()));
-        Assert.NotEmpty(cut.FindAll(".ev-signup-divider"));
+        // #6611/#6692 — an empty list is a divider and nothing else; the fill figure above already says «4 of 8».
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-signup-divider")));
+        Assert.Empty(cut.FindAll(".ev-signup-empty"));
+        Assert.DoesNotContain("Nobody yet", cut.Markup);
         Assert.Empty(cut.FindAll(".ev-signup-heading"));
         Assert.Empty(cut.FindAll(".ev-signup-row"));
         Assert.True(_signUpClient!.Calls >= 1);

@@ -638,6 +638,38 @@ public sealed class EventDetailClientTests
 
     // #4801 — the teacher link (`/p/{Slug}`) mirrors GetPublicProfileBySlugQuery's own gate: only a
     // named teacher with an Active PractitionerProfile resolves to a link.
+    private static FlowOS.Web.Profile.IPersonAvatarClient NoAvatar()
+    {
+        var avatar = Substitute.For<FlowOS.Web.Profile.IPersonAvatarClient>();
+        avatar.GetAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns((string?)null);
+        return avatar;
+    }
+
+    // #6692 — the teacher's face rides the view model, resolved by the instructor's actor id.
+    [Fact]
+    public async Task GetAsync_NamedTeacher_CarriesTheTeachersAvatarRef()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var instructorActorId = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenantId, "Оксана Мельник");
+        instructor.LinkActor(instructorActorId);
+        var slot = SeedSlot(tenantId, slotId);
+        slot.AssignInstructor(instructor.Id);
+        var avatar = Substitute.For<FlowOS.Web.Profile.IPersonAvatarClient>();
+        avatar.GetAsync(instructorActorId, Arg.Any<CancellationToken>()).Returns("avatars/oksana.png");
+
+        var client = BuildClient(new FakeScheduleSlotRepository(slot), new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(Tenant.Create(tenantId, "Syntez", "syntez")),
+            instructorRepository: new FakeStudioInstructorRepository(instructor),
+            practitionerProfileRepository: new FakePractitionerProfileRepository(null),
+            personAvatar: avatar);
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.Equal("avatars/oksana.png", detail!.TeacherAvatarRef);
+    }
+
     [Fact]
     public async Task GetAsync_NamedTeacherWithActiveProfile_CarriesInstructorProfileSlug()
     {
@@ -866,9 +898,11 @@ public sealed class EventDetailClientTests
         bool onlineProviderConnected = false,
         ITenantRepository? tenantRepository = null,
         IStudioInstructorRepository? instructorRepository = null,
-        IPractitionerProfileRepository? practitionerProfileRepository = null)
+        IPractitionerProfileRepository? practitionerProfileRepository = null,
+        FlowOS.Web.Profile.IPersonAvatarClient? personAvatar = null)
     {
         var services = new ServiceCollection();
+        services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient>(_ => personAvatar ?? NoAvatar());
         services.AddScoped<GetEventDetailHandler>(_ =>
             new GetEventDetailHandler(slots, instructorRepository ?? new ThrowingStudioInstructorRepository(), new ThrowingHallRepository()));
         services.AddScoped<IBookingRepository>(_ => bookings);
