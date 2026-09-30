@@ -1788,6 +1788,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.ViewBookingsAll" xml:space="preserve">
     <value>Bookings</value>
   </data>
+  <data name="Feed.ViewBookingsInterest" xml:space="preserve">
+    <value>Interest</value>
+  </data>
+  <data name="Feed.EmptyInterest" xml:space="preserve">
+    <value>No one has asked you for a session yet.</value>
+  </data>
   <data name="Feed.ViewBookingsQueue" xml:space="preserve">
     <value>Queue</value>
   </data>

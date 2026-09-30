@@ -1791,6 +1791,12 @@
   <data name="Feed.ViewBookingsAll" xml:space="preserve">
     <value>Записи</value>
   </data>
+  <data name="Feed.ViewBookingsInterest" xml:space="preserve">
+    <value>Інтерес</value>
+  </data>
+  <data name="Feed.EmptyInterest" xml:space="preserve">
+    <value>Поки що ніхто не просив вас про заняття.</value>
+  </data>
   <data name="Feed.ViewBookingsQueue" xml:space="preserve">
     <value>Черга</value>
   </data>

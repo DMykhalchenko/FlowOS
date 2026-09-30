@@ -52,6 +52,12 @@ public enum FeedRole
     // their own is exactly who most needs to be told a venue offered them space.
     LeasedHalls,
 
+    // «Інтерес» (#6236) — the session-interest signals students have sent THIS practitioner and not yet
+    // answered, the third sub-view of «Бронювання» (owner ruling 2026-09-30). TEACHER only, ACTOR-scoped
+    // with no tenant guard: `SessionInterestRequest` is platform-owned (DEC-011), so a practitioner with no
+    // studio is exactly who most needs to see that a student asked for their time.
+    SessionInterest,
+
     // #3183's «Розблокувати Pro» show-but-gate ring cell was retired by #6490 (moved to FlowAccountMenu),
     // so this FeedRole member is gone too — nothing resolves it any more.
 

@@ -5287,6 +5287,27 @@
   <data name="RelativeDay.WeeksAgo" xml:space="preserve">
     <value>{0} тиж тому</value>
   </data>
+  <data name="SessionInterest.StateLabel" xml:space="preserve">
+    <value>Очікує вашої відповіді</value>
+  </data>
+  <data name="SessionInterest.StudentFallback" xml:space="preserve">
+    <value>Студент</value>
+  </data>
+  <data name="SessionInterest.StudioHint" xml:space="preserve">
+    <value>Бажана студія: {0}</value>
+  </data>
+  <data name="SessionInterest.Acknowledge" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="SessionInterest.Decline" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="SessionInterest.DeclineAsk" xml:space="preserve">
+    <value>Відхилити цей запит? Це не можна скасувати.</value>
+  </data>
+  <data name="SessionInterest.AcknowledgeNote" xml:space="preserve">
+    <value>Підтвердження повідомляє студенту, що ви відкриті до зустрічі. Заняття чи бронювання воно не створює.</value>
+  </data>
   <data name="CollaborationRequest.StateLabel" xml:space="preserve">
     <value>очікує відповіді</value>
   </data>

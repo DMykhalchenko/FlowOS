@@ -42,6 +42,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly ClientsFeedSource _clients;
     private readonly HostLeasesFeedSource _hostLeases;
     private readonly CollaborationRequestsFeedSource _collaborationRequests;
+    private readonly SessionInterestFeedSource _sessionInterest;
     private readonly LeasedHallsFeedSource _leasedHalls;
     private readonly DiscoveryFeedSource _discovery;
     private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
@@ -91,6 +92,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         ClientsFeedSource clients,
         HostLeasesFeedSource hostLeases,
         CollaborationRequestsFeedSource collaborationRequests,
+        SessionInterestFeedSource sessionInterest,
         LeasedHallsFeedSource leasedHalls,
         DiscoveryFeedSource discovery,
         PractitionerDiscoveryFeedSource practitionerDiscovery,
@@ -131,6 +133,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _clients = clients;
         _hostLeases = hostLeases;
         _collaborationRequests = collaborationRequests;
+        _sessionInterest = sessionInterest;
         _leasedHalls = leasedHalls;
         _discovery = discovery;
         _practitionerDiscovery = practitionerDiscovery;
@@ -435,6 +438,13 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // «Запити» directly above and unlike the studio's own «Оренда» — the practitioner who must
                 // answer an offer is acting as a person, and a dependent teacher with no tenant is exactly
                 // who most needs to be told the offer exists.
+                // «Інтерес» (#6236): the students' session-interest signals addressed to this practitioner.
+                // Window params unused — the query returns the practitioner's whole (small) Open set. ACTOR-
+                // scoped with NO tenant guard, like the two cells above: the request is platform-owned
+                // (DEC-011), so a teacher with no studio is exactly who must be able to read it.
+                case FeedRole.SessionInterest:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("bookings-interest", () => _sessionInterest.GetAsync(actorId, CancellationToken.None))));
+                    break;
                 case FeedRole.LeasedHalls:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("studio-relations-leases", () => _leasedHalls.GetAsync(actorId, CancellationToken.None))));
                     break;

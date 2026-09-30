@@ -73,6 +73,7 @@ public static class FeedGroupPolicy
     public const string ViewSpaces = "spaces";
     public const string ViewLeases = "leases";
     public const string ViewSent = "sent";
+    public const string ViewInterest = "interest";
 
     // A retired cell id → the parent cell(s) and sub-view that absorbed it. PERMANENT: old links, bookmarks
     // and redirect pages outlive the fold, so an entry is never removed (component-canon §6a-subview).
@@ -399,12 +400,22 @@ public static class FeedGroupPolicy
         // not a job of its own. Both sub-views share Bookings' own guard — a waitlist entry always names a
         // slot this same guard already covers.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+        {
+            List<FeedGroupDescriptor> bookingSubViews =
+            [
+                new(BookingsId, "Feed.ViewBookingsAll", AllowsCreate: false, FeedRole.Bookings, ViewId: ViewAll),
+                new(BookingsId, "Feed.ViewBookingsQueue", AllowsCreate: false, FeedRole.Waitlist, ViewId: ViewQueue),
+            ];
+
+            // «Інтерес» (#6236, owner ruling 2026-09-30) — the third sub-view, TEACHER only: a student asks a
+            // PERSON for a session that has no slot yet, so a studio owner is answered through their own
+            // Teacher hat and Host keeps two segments. It carries no tenant guard (see FeedRole.SessionInterest).
+            if (roles.Contains(FlowOSRoles.Teacher))
+                bookingSubViews.Add(new(BookingsId, "Feed.ViewBookingsInterest", AllowsCreate: false, FeedRole.SessionInterest, ViewId: ViewInterest));
+
             groups.Add(new FeedGroupDescriptor(BookingsId, "Feed.GroupBookings", AllowsCreate: false, FeedRole.Bookings,
-                SubViews:
-                [
-                    new(BookingsId, "Feed.ViewBookingsAll", AllowsCreate: false, FeedRole.Bookings, ViewId: ViewAll),
-                    new(BookingsId, "Feed.ViewBookingsQueue", AllowsCreate: false, FeedRole.Waitlist, ViewId: ViewQueue),
-                ]));
+                SubViews: [.. bookingSubViews]));
+        }
 
         // «Клієнти» — the studio's roster (#2540), replacing the retired /admin/crm screen. AllowsCreate is
         // FALSE (#3223): the feed's only create affordance is FeedPage's CreateMenu «Додати подію», whose

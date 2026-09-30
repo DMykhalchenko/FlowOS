@@ -970,6 +970,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.MembershipsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.MembershipPlansFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.HostLeasesFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.CollaborationRequestsFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.SessionInterestFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.LeasedHallsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SlotsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.BookingsFeedSource>();
