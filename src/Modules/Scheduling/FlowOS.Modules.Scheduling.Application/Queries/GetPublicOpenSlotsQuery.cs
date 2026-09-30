@@ -80,7 +80,8 @@ public sealed class GetPublicOpenSlotsHandler
                     actorId,
                     s.Discipline,
                     s.HallId?.Value,
-                    s.PriceKopecks);
+                    s.PriceKopecks,
+                    s.Owner.Kind == Domain.ValueObjects.SlotOwnerKind.Practitioner ? s.Owner.Id : null);
             })
             .ToList();
     }
@@ -101,4 +102,8 @@ public sealed record PublicSlotDto(
     Guid? HallId = null,
     // #5030 — null = no price row, 0 = free, >0 = kopecks (same convention as AvailableSlotDto and
     // PublicSlotDetail). Trailing and optional so every existing construction site keeps compiling.
-    long? PriceKopecks = null);
+    long? PriceKopecks = null,
+    // #6676 — the owning practitioner's PlatformActorId, set only for a Practitioner-kind owner. A
+    // venue-less slot has no StudioInstructor (the roster is tenant-local, DEC-031), so InstructorActorId
+    // is null for it and the owner is the only way to say whose class it is. Trailing and optional.
+    Guid? OwnerActorId = null);

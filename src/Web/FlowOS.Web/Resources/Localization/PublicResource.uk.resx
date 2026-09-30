@@ -2265,6 +2265,9 @@
   <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
     <value>Найближчих занять: {0}</value>
   </data>
+  <data name="Practitioner.NoStudio" xml:space="preserve">
+    <value>Без студії</value>
+  </data>
   <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
     <value>Поки без занять</value>
   </data>

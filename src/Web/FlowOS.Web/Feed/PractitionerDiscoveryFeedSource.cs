@@ -100,8 +100,9 @@ internal sealed class PractitionerDiscoveryFeedSource
         // one of them belongs in Discover even when their profile has not declared that discipline (a
         // cover class, a new offering) — fetch the ones the declared-discipline pass above missed.
         var undeclaredInstructorIds = slots
-            .Where(s => s.InstructorActorId.HasValue && !byActor.ContainsKey(s.InstructorActorId.Value))
-            .Select(s => new PlatformActorId(s.InstructorActorId!.Value))
+            .Select(TeacherActorId)
+            .Where(id => id.HasValue && !byActor.ContainsKey(id.Value))
+            .Select(id => new PlatformActorId(id!.Value))
             .Distinct()
             .ToList();
 
@@ -149,10 +150,11 @@ internal sealed class PractitionerDiscoveryFeedSource
             .GetManyAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
             .ConfigureAwait(false);
 
-        // #4952 — a venue-less slot has no tenant to resolve a studio name or count bookings against
-        // (both below are tenant-scoped); it drops out of this feed rather than fail those lookups.
+        // #6676 — a venue-less slot has no tenant to resolve a studio name or count tenant-scoped
+        // bookings against, but it is still its owner's bookable class: it stays in this feed, identified
+        // by ownership (it has no roster instructor), named «Без студії», and counted tenant-free below.
         var eligible = slots
-            .Where(s => s.InstructorActorId.HasValue && byActor.ContainsKey(s.InstructorActorId.Value) && s.TenantId.HasValue)
+            .Where(s => TeacherActorId(s) is { } teacher && byActor.ContainsKey(teacher))
             .ToList();
 
         // #6316 — "where they teach", the same roster linkage the feed ROW's own sub-line already
@@ -178,7 +180,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         var studioNames = new Dictionary<Guid, string>();
         var studioSlugs = new Dictionary<Guid, string>();
         var studioLogos = new Dictionary<Guid, string?>();
-        foreach (var tenantId in eligible.Select(s => s.TenantId!.Value)
+        foreach (var tenantId in eligible.Where(s => s.TenantId.HasValue).Select(s => s.TenantId!.Value)
             .Concat(linkedTenantsByActor.Values.SelectMany(t => t))
             .Distinct())
         {
@@ -195,23 +197,36 @@ internal sealed class PractitionerDiscoveryFeedSource
         // lower on the sheet (PractitionerDetail/spec.md → "Relationship"). Built in the same loop
         // rather than a second pass, so the booked-count read (below) is not doubled.
         var studioUpcoming = new Dictionary<Guid, List<PractitionerClassDto>>();
+        // #6676 — one tenant-free batch for every venue-less slot; the per-slot tenant-scoped count
+        // below cannot be asked without a TenantId.
+        var venuelessBooked = await bookings
+            .CountConfirmedForSlotsAsync(
+                [.. eligible.Where(s => s.TenantId is null).Select(s => new Modules.Booking.Domain.ValueObjects.SlotId(s.SlotId))],
+                cancellationToken)
+            .ConfigureAwait(false);
         foreach (var s in eligible.OrderBy(s => s.StartUtc))
         {
-            var booked = await bookings
-                .CountConfirmedForSlotAsync(new TenantId(s.TenantId!.Value), new Modules.Booking.Domain.ValueObjects.SlotId(s.SlotId), cancellationToken)
-                .ConfigureAwait(false);
+            var booked = s.TenantId is { } slotTenant
+                ? await bookings
+                    .CountConfirmedForSlotAsync(new TenantId(slotTenant), new Modules.Booking.Domain.ValueObjects.SlotId(s.SlotId), cancellationToken)
+                    .ConfigureAwait(false)
+                : venuelessBooked.GetValueOrDefault(new Modules.Booking.Domain.ValueObjects.SlotId(s.SlotId));
+            var studioName = s.TenantId is { } nameTenant
+                ? studioNames.GetValueOrDefault(nameTenant, "")
+                : _localizer["Practitioner.NoStudio"].Value;
             var dto = new PractitionerClassDto(
                 s.SlotId, s.Title, s.StartUtc, s.EndUtc,
-                studioNames.GetValueOrDefault(s.TenantId.Value, ""), s.Capacity, booked);
+                studioName, s.Capacity, booked);
 
-            var list = upcoming.TryGetValue(s.InstructorActorId!.Value, out var existing) ? existing : upcoming[s.InstructorActorId!.Value] = [];
+            var teacher = TeacherActorId(s)!.Value;
+            var list = upcoming.TryGetValue(teacher, out var existing) ? existing : upcoming[teacher] = [];
             list.Add(dto);
 
-            if (studioTenantId is { } ownTenant && s.TenantId.Value == ownTenant.Value)
+            if (studioTenantId is { } ownTenant && s.TenantId == ownTenant.Value)
             {
-                var studioList = studioUpcoming.TryGetValue(s.InstructorActorId!.Value, out var studioExisting)
+                var studioList = studioUpcoming.TryGetValue(teacher, out var studioExisting)
                     ? studioExisting
-                    : studioUpcoming[s.InstructorActorId!.Value] = [];
+                    : studioUpcoming[teacher] = [];
                 studioList.Add(dto);
             }
         }
@@ -284,6 +299,10 @@ internal sealed class PractitionerDiscoveryFeedSource
             })
             .ToList();
     }
+
+    // #6676 — whose class a slot is: the roster instructor for a studio slot, the owning practitioner for
+    // a venue-less one (it has no roster, DEC-031).
+    private static Guid? TeacherActorId(PublicSlotDto s) => s.TenantId.HasValue ? s.InstructorActorId : s.OwnerActorId;
 
     // #6420 — one round trip's worth of the studio's own standing with a practitioner, extracted from
     // the aggregate into a plain record so nothing downstream holds a reference into the disposed scope's

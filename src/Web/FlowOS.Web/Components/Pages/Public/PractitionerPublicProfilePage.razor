@@ -202,10 +202,10 @@ else
                     @foreach (var session in VisibleSessions)
                     {
                         <li>
-                            <a class="pub-session-row" href="@($"/s/{session.TenantSlug}/book/{session.SlotId}")">
+                            <a class="pub-session-row" href="@session.BookingHref">
                                 <span class="pub-session-info">
                                     <span class="pub-session-title">@session.Title</span>
-                                    <span class="pub-session-meta">@StudioTime.ToDisplay(session.StartUtc).ToString("d MMM, HH:mm") · @session.StudioName</span>
+                                    <span class="pub-session-meta">@StudioTime.ToDisplay(session.StartUtc).ToString("d MMM, HH:mm") · @(session.StudioName ?? Localizer["Practitioner.NoStudio"])</span>
                                     @* #5030 — price, same convention as the studio pages: PublicPriceDisplay.Format when
                                        priced, «Безкоштовно» when null or zero, never blank. *@
                                     @if (session.PriceKopecks is { } kopecks && kopecks > 0)
@@ -305,7 +305,7 @@ else
     {
         <div class="pub-cta-wrap">
             <div class="pub-cta">
-                <a class="pub-cta-key" href="@($"/s/{next.TenantSlug}/book/{next.SlotId}")">@Localizer["PractitionerPublic.PrimaryCta", StudioTime.ToDisplay(next.StartUtc).ToString("d MMM, HH:mm")]</a>
+                <a class="pub-cta-key" href="@next.BookingHref">@Localizer["PractitionerPublic.PrimaryCta", StudioTime.ToDisplay(next.StartUtc).ToString("d MMM, HH:mm")]</a>
             </div>
         </div>
     }
