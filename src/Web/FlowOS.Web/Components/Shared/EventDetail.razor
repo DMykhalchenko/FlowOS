@@ -196,16 +196,24 @@
                         }
                     </div>
                 }
-                <div class="ev-where-when">
-                    <span class="ev-where-day">@DayName</span>
-                    <span class="ev-where-sep" aria-hidden="true">·</span>
-                    <span class="ev-where-time">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")</span>
-                    <span class="ev-where-date">@StudioTime.ToDisplay(_model.StartUtc).ToString("d MMM")</span>
+                @* #6712 — rows 2–4 are labelled: the label at the left, the value right-aligned (owner review 2026-10-01). *@
+                <div class="ev-where-row">
+                    <span class="ev-where-label">@Localizer["Detail.FactStart"]</span>
+                    <div class="ev-where-when">
+                        <span class="ev-where-day">@DayName</span>
+                        <span class="ev-where-sep" aria-hidden="true">·</span>
+                        <span class="ev-where-time">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")</span>
+                        <span class="ev-where-date">@StudioTime.ToDisplay(_model.StartUtc).ToString("d MMM")</span>
+                    </div>
                 </div>
-                <div class="ev-where-dur">@DurationText</div>
+                <div class="ev-where-row">
+                    <span class="ev-where-label">@Localizer["Detail.FactDuration"]</span>
+                    <div class="ev-where-dur">@DurationText</div>
+                </div>
+                <div class="ev-where-row ev-where-row--fill">
+                    <span class="ev-where-label">@(_past is not null ? Localizer["Detail.FactPresent"] : Localizer["Detail.FactEnrolled"])</span>
                 <div class="ev-cap">
-                    @* Revision 4 — no visible «Записані»/«Присутні» caption: the dots and the ratio are enough (owner review
-                       2026-09-30). The meaning lives in the aria-label, so a sealed class still says «Присутні» to assistive tech. *@
+                    @* #6712 — the label «Записані»/«Присутні» is visible now (the row carries it); the aria-label still says the whole fact. *@
                     <div class="ev-cap-row" role="img" aria-label="@((_past is not null ? Localizer["Detail.FactPresent"].Value : Localizer["Detail.FactEnrolled"].Value) + ": " + Localizer["Detail.EnrolledOfCapacity", _past?.PresentCount ?? _model.Booked, _model.Capacity])">
                         @if (IsFull)
                         {
@@ -228,6 +236,7 @@
                     {
                         <span class="ev-enrolled-names">@names</span>
                     }
+                </div>
                 </div>
                 @* #6692 — the time-state badge (#3081) lives in the price-head badge column under the discount badge;
                    only a class with NO price row keeps it here, right-aligned. *@
@@ -269,9 +278,8 @@
                        (label at the left, badge aligned right); the AMOUNT sits under the label. There is no «Оплата»
                        label any more: the pay rows below are named for assistive tech only. *@
                     <div class="ev-price-head">
-                        <span class="ev-price-main">
                         <span class="ev-price-label">@Localizer["Detail.PriceLabel"]</span>
-                        @* #6705 — the amount shares the label's line, larger. *@
+                        @* #6712 — the amount is RIGHT-aligned on the label's line. *@
                         @if (_model.PriceKopecks is { } shown)
                         {
                             @* #5893 — a Discounted trial's price is the figure; the list price is a struck-through secondary. *@
@@ -284,44 +292,41 @@
                                 <span class="ev-row-tx">@(shown == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(shown))</span>
                             }
                         }
-                        </span>
-                        @* #3259 — free-trial offer for an eligible newcomer on a priced class. Outlined badge (§ spec),
-                           never competes with the dock's «Записатися». #5000 — a Discounted-mode trial says so
-                           (matches BookingPage.razor), instead of always reading as the Free wording. *@
-                        @{ var trialBadge = (_trialEligible || _myBookingIsTrial) && _model.PriceKopecks is > 0; }
-                        @if (trialBadge || TimeStateShown)
-                        {
-                            <span class="ev-badges">
-                                @if (trialBadge)
-                                {
-                                    <span class="ev-trial-badge">@(_trialIsDiscounted ? Localizer["Detail.DiscountedTrialBadge"] : Localizer["Detail.TrialBadge"])</span>
-                                }
-                                @if (TimeStateShown)
-                                {
-                                    <span class="ev-state ev-state--@(TimeStateEnded ? "ended" : "live")" role="status">@(TimeStateEnded ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
-                                }
-                            </span>
-                        }
                     </div>
                 </div>
             }
 
-        @* Revision 2 — ONE status line for ONE fact. A viewer who holds a confirmed booking gets «✓ Ви записані ·
-           Очікує оплату»: the fact, then the viewer's BookingPaymentMark in the same terms (labels,
-           BookingPaymentMark → ev-payment-label--*) as the feed card's fc-payment-label (#5622, #5745). It
-           replaces the filled «Ви записані» banner, the «Готово — ви записані» notice and the mark that used
-           to sit in the price column — three surfaces saying one thing. On the pay step (#6655) the step's own
-           line says it. *@
-        @if (showStatus)
+        @* #6712 — ONE right-aligned badge row under the amount: the trial/discount badge (#3259, #5000 — outlined,
+           never competes with the dock's «Записатися»), the time-state badge (#3081), then the viewer's standing —
+           «✓ Ви записані» and the payment type as its own badge (#5745). It replaces the badge column beside the
+           label and the separate status line. Symmetric spacing so a lone «Заняття вже відбулося» has equal space
+           above and below. On the pay step (#6655) the step's own line says the standing. *@
+        @{
+            var trialBadge = (_trialEligible || _myBookingIsTrial) && _model.PriceKopecks is > 0;
+            var stateInRow = TimeStateShown && _model.PriceKopecks is not null;
+        }
+        @if (trialBadge || stateInRow || showStatus)
         {
-            @* #6705 — the standing is two outlined badges, right-aligned like the discount badge, directly under the price. *@
-            <p class="ev-status" role="status">
-                <span class="ev-status-pill ev-status-pill--ok"><FlowIcon Name="check" Size="12" /> @Localizer["Detail.YouAreBooked"]</span>
-                @if (_paymentState is { Mark: not BookingPaymentMark.None } paid)
+            <div class="ev-badges">
+                @if (trialBadge)
                 {
-                    <span class="ev-status-pill ev-payment-label ev-payment-label--@PaymentMarkModifier(paid.Mark)">@PaymentMarkLabel(paid.Mark)</span>
+                    <span class="ev-trial-badge">@(_trialIsDiscounted ? Localizer["Detail.DiscountedTrialBadge"] : Localizer["Detail.TrialBadge"])</span>
                 }
-            </p>
+                @if (stateInRow)
+                {
+                    <span class="ev-state ev-state--@(TimeStateEnded ? "ended" : "live")" role="status">@(TimeStateEnded ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
+                }
+                @if (showStatus)
+                {
+                    <span class="ev-status" role="status">
+                        <span class="ev-status-pill ev-status-pill--ok"><FlowIcon Name="check" Size="12" /> @Localizer["Detail.YouAreBooked"]</span>
+                        @if (_paymentState is { Mark: not BookingPaymentMark.None } paid)
+                        {
+                            <span class="ev-status-pill ev-payment-label ev-payment-label--@PaymentMarkModifier(paid.Mark)">@PaymentMarkLabel(paid.Mark)</span>
+                        }
+                    </span>
+                }
+            </div>
         }
 
         @* Revision 2 — the pay-timing choice is ON SCREEN from the start, as a labelled group of NATIVE radios

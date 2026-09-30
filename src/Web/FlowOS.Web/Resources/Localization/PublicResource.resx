@@ -4798,6 +4798,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.HostToo" xml:space="preserve">
     <value>The teacher is also the host</value>
   </data>
+  <data name="Detail.FactStart" xml:space="preserve">
+    <value>Starts</value>
+  </data>
+  <data name="Detail.FactDuration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Enrolled</value>
   </data>

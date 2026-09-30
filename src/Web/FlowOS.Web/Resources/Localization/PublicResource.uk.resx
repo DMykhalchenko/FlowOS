@@ -4801,6 +4801,12 @@
   <data name="Detail.HostToo" xml:space="preserve">
     <value>Викладач також є організатором</value>
   </data>
+  <data name="Detail.FactStart" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="Detail.FactDuration" xml:space="preserve">
+    <value>Тривалість</value>
+  </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Записані</value>
   </data>
