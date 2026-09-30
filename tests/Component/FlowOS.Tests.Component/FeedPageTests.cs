@@ -1769,6 +1769,60 @@ public sealed class FeedPageTests : FlowOSTestContext
         });
     }
 
+    // #6645 — a genuinely empty «Учні» used to dead-end on the bare «Ваша стрічка ще порожня». It now offers
+    // the teacher's own public profile (share + open) — never the Host-only /admin/crm (#6502).
+    [Fact]
+    public void NewStudents_Empty_WithProfile_OffersShareAndProfileRows()
+    {
+        var cut = RenderEmptyNewStudents(ownProfileSlug: "maria-yoga");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, cut.FindAll(".asr").Count);
+            Assert.Contains("Invite students", cut.Find("button.asr").TextContent);
+            Assert.Equal("/p/maria-yoga", cut.Find("a.asr").GetAttribute("href"));
+            Assert.Empty(cut.FindAll(".fd-empty"));
+            Assert.DoesNotContain("/admin/crm", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void NewStudents_Empty_WithoutProfile_KeepsThePlainEmptyMessage()
+    {
+        var cut = RenderEmptyNewStudents(ownProfileSlug: null);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty")));
+        Assert.Empty(cut.FindAll(".asr"));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEmptyNewStudents(string? ownProfileSlug)
+    {
+        // The empty cell's late assist render lets FlowRing's attach surface (same as FeedPageItemDeepLinkTests).
+        JSInterop.SetupModule($"./js/flow-ring.js?v={AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        var practitioners = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>();
+        var profile = ownProfileSlug is null
+            ? null
+            : new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Марія", ownProfileSlug, "Active", [], [], null, null, DateTimeOffset.UtcNow);
+        NSubstitute.SubstituteExtensions.Returns(
+            practitioners.GetOwnProfileAsync(NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult(profile));
+        Services.AddSingleton(practitioners);
+        Services.AddScoped<IActiveFeedStore>(_ => new EmptyNewStudentsFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.NewStudentsId));
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+    }
+
     [Fact]
     public void Favorites_Search_FiltersRowsByName()
     {
@@ -1826,6 +1880,23 @@ public sealed class FeedPageTests : FlowOSTestContext
             new NewStudentFeedItem(Guid.NewGuid(), "Марта Дорошенко", "Hatha", null, null, DateTimeOffset.UtcNow.AddDays(-1), true),
             new NewStudentFeedItem(Guid.NewGuid(), "Іван Коваль", "Vinyasa", null, null, DateTimeOffset.UtcNow.AddDays(-2), true),
         ];
+    }
+
+    private sealed class EmptyNewStudentsFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.NewStudentsId, "Feed.GroupNewStudents", AllowsCreate: false, FeedRole.NewStudents,
+                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
+            ]);
     }
 
     private sealed class SingleNewStudentFeedStore(Guid studentId) : IActiveFeedStore
