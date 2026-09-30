@@ -2473,6 +2473,18 @@
   <data name="Calendar.FindClassHint" xml:space="preserve">
     <value>Переглянути заняття цього дня та забронювати</value>
   </data>
+  <data name="Calendar.Propose" xml:space="preserve">
+    <value>Запропонувати заняття</value>
+  </data>
+  <data name="Calendar.ProposeHint" xml:space="preserve">
+    <value>Обери викладача й час — це запит, а не бронювання</value>
+  </data>
+  <data name="Calendar.ProposePractitioner" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
+    <value>Спершу почни стежити за викладачем — тоді зможеш запропонувати йому час.</value>
+  </data>
   <data name="Calendar.AddEventHint" xml:space="preserve">
     <value>Запланувати заняття на цей день</value>
   </data>

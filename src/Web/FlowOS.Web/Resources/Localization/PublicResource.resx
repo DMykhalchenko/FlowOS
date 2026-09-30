@@ -2470,6 +2470,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Calendar.FindClassHint" xml:space="preserve">
     <value>See what's on this day and book one</value>
   </data>
+  <data name="Calendar.Propose" xml:space="preserve">
+    <value>Propose a session</value>
+  </data>
+  <data name="Calendar.ProposeHint" xml:space="preserve">
+    <value>Pick a practitioner and a time — it's a request, not a booking</value>
+  </data>
+  <data name="Calendar.ProposePractitioner" xml:space="preserve">
+    <value>Practitioner</value>
+  </data>
+  <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
+    <value>Follow a practitioner first, then you can propose a time to them.</value>
+  </data>
   <data name="Calendar.AddEventHint" xml:space="preserve">
     <value>Schedule a class on this day</value>
   </data>

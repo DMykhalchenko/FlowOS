@@ -1,0 +1,145 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Domain.Aggregates
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Relationships
+@inject ISessionInterestClient SessionInterest
+@inject IFollowedPractitionersClient Followed
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<CalendarSessionProposal> Logger
+@inject TimeProvider Clock
+
+@* #6667 — the calendar's entry into RequestSessionInterestCommand (the day-panel step of FlowCalendar's
+   ProposeStep). A SIGNAL, not a booking: no slot is created. The day is the selected calendar cell and is
+   not editable here; the student picks a time, one of the practitioners they follow, and an optional note.
+   Canon: docs/ui/components/FlowCalendar/spec.md → «Student proposes a session from the day-panel». *@
+<section class="csp" aria-label="@Localizer["Calendar.Propose"]">
+    @if (_loading)
+    {
+        <p class="csp-note">@Shared["Common.Loading"]</p>
+    }
+    else if (_practitioners.Count == 0)
+    {
+        <p class="csp-note">@Localizer["Calendar.ProposeNoFollowed"]</p>
+        <a class="flow-btn-link" href="/discover">@Localizer["Calendar.FindClass"]</a>
+    }
+    else
+    {
+        <OptionPicker TValue="Guid"
+                      Name="propose-practitioner"
+                      Label="@Localizer["Calendar.ProposePractitioner"]"
+                      Options="_options"
+                      Clearable="false"
+                      @bind-Value="_practitionerId" />
+        <FlowDateTimeField Name="propose-time"
+                           Label="@AdminLocalizer["CreateSlot.Start"]"
+                           TimeOnlyMode="true"
+                           @bind-Value="_window"
+                           @bind-Value:after="StateHasChanged" />
+        <FlowLineField Name="propose-note"
+                       Label="@Localizer["Feed.Practitioner.RequestNoteLabel"]"
+                       Placeholder="@Localizer["Feed.Practitioner.RequestNotePlaceholder"]"
+                       MaxLength="SessionInterestRequest.MaxNoteLength"
+                       @bind-Value="_note" />
+        <div class="csp-actions">
+            <button type="button" class="flow-btn-publish" disabled="@(_busy || !CanSend)" @onclick="SendAsync">
+                @Localizer["Feed.Practitioner.SendRequest"]
+            </button>
+            <button type="button" class="flow-btn-link" disabled="@_busy" @onclick="CancelAsync">
+                @Shared["Common.Cancel"]
+            </button>
+        </div>
+    }
+
+    @if (_error is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+    }
+</section>
+
+@code {
+    // The default start when the step opens. If the selected day is today and 18:00 has gone, the field still
+    // shows it and «Надіслати» stays disabled until the student picks a future time — never a silent shift.
+    private const string DefaultTime = "18:00";
+
+    [Parameter, EditorRequired]
+    public DateOnly Day { get; set; }
+
+    [Parameter, EditorRequired]
+    public PlatformActorId Actor { get; set; }
+
+    // Fired after a successful send (Sent = true) or a cancel (Sent = false); the host returns to the
+    // assist rows and shows the confirmation for Sent.
+    [Parameter]
+    public EventCallback<bool> OnDone { get; set; }
+
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+    private string? _window;
+    private string? _note;
+    private Guid _practitionerId;
+    private IReadOnlyList<FollowedPractitionerRow> _practitioners = [];
+    private IReadOnlyList<PickerOption<Guid>> _options = [];
+
+    private bool CanSend =>
+        _practitionerId != Guid.Empty
+        && StudioTime.TryParseWallClock(_window, out var utc)
+        && utc > Clock.GetUtcNow();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _window = string.Create(CultureInfo.InvariantCulture, $"{Day:yyyy-MM-dd}T{DefaultTime}");
+        try
+        {
+            _practitioners = await Followed.GetAsync(Actor, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading followed practitioners for the calendar proposal failed");
+            _error = Shared["Common.UnexpectedError"];
+        }
+
+        _options = [.. _practitioners.Select(p => new PickerOption<Guid>(p.ActorId.Value, p.DisplayName))];
+        _practitionerId = _practitioners.Count == 1 ? _practitioners[0].ActorId.Value : Guid.Empty;
+        _loading = false;
+    }
+
+    private async Task SendAsync()
+    {
+        if (_busy || !CanSend)
+            return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            StudioTime.TryParseWallClock(_window, out var windowUtc);
+            await SessionInterest.RequestAsync(
+                Actor, new PlatformActorId(_practitionerId), windowUtc, _note, null, CancellationToken.None);
+            await OnDone.InvokeAsync(true);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // interest_request_unavailable reads the same whichever of its two causes fired (owner decision,
+            // #6232) — DomainErrorLocalizer already collapses them.
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Proposing a session to practitioner {ActorId} from the calendar failed", _practitionerId);
+            _error = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task CancelAsync() => OnDone.InvokeAsync(false);
+}
