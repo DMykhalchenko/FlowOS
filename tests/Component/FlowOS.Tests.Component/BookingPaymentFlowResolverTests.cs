@@ -131,6 +131,23 @@ public sealed class BookingPaymentFlowResolverTests
         Assert.True(BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections));
     }
 
+    // #6668 — a seeded DEMO tenant's LiqPay credential is a declared placeholder (#3881): the connection is
+    // Connected but can never charge, so counting it offered «pay now» and let the checkout refuse it. The
+    // control is the sibling case below — a real LiqPay connection, same status, must still count — so this
+    // is the flag deciding, not a provider or status that happens to differ.
+    [Fact]
+    public void AnyConnectedRailCanCharge_IsFalse_ForADemoPlaceholderCredential_ButTrueForARealOne()
+    {
+        var demo = Connection(PaymentProvider.LiqPay, "Connected") with { IsDemoPlaceholder = true };
+        var real = Connection(PaymentProvider.LiqPay, "Connected");
+
+        Assert.False(BookingPaymentFlowResolver.AnyConnectedRailCanCharge([demo]));
+        Assert.True(BookingPaymentFlowResolver.AnyConnectedRailCanCharge([real]));
+        Assert.Equal(BookingPayFlow.StudioOnly, BookingPaymentFlowResolver.Resolve(
+            PaymentTimingPolicy.Optional, priced: true,
+            providerConnected: BookingPaymentFlowResolver.AnyConnectedRailCanCharge([demo])));
+    }
+
     [Fact]
     public void AnyConnectedRailCanCharge_IsFalse_WhenNoConnectionIsConnected()
     {

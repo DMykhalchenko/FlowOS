@@ -2671,8 +2671,32 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.SpotsAvailable" xml:space="preserve">
     <value>{0} of {1} available</value>
   </data>
-  <data name="Detail.BookingStepAria" xml:space="preserve">
-    <value>Book a class</value>
+  <data name="Detail.PayLegend" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Detail.PayFactAtStudio" xml:space="preserve">
+    <value>Pay at the studio</value>
+  </data>
+  <data name="Detail.PayFactMembership" xml:space="preserve">
+    <value>Covered by your membership</value>
+  </data>
+  <data name="Detail.PayFactTrial" xml:space="preserve">
+    <value>Trial class</value>
+  </data>
+  <data name="Detail.PayFactOnline" xml:space="preserve">
+    <value>Pay online</value>
+  </data>
+  <data name="Detail.PayDemoLine" xml:space="preserve">
+    <value>Demo space: online payment is turned off</value>
+  </data>
+  <data name="Detail.BookAndPay" xml:space="preserve">
+    <value>Book and pay</value>
+  </data>
+  <data name="Detail.CancelFreeUntil" xml:space="preserve">
+    <value>Free cancellation until {0}</value>
+  </data>
+  <data name="Detail.CancelUnavailable" xml:space="preserve">
+    <value>Cancellation is no longer available</value>
   </data>
   <data name="Detail.CancelStepAria" xml:space="preserve">
     <value>Cancel booking</value>
@@ -2713,9 +2737,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.LoginRequired" xml:space="preserve">
     <value>Sign-in required.</value>
   </data>
-  <data name="Detail.BookingSuccess" xml:space="preserve">
-    <value>Done — you're booked.</value>
-  </data>
   <data name="Detail.BookingFailed" xml:space="preserve">
     <value>Couldn't book.</value>
   </data>
@@ -2754,9 +2775,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.Cancelled" xml:space="preserve">
     <value>Booking cancelled.</value>
-  </data>
-  <data name="Detail.CancelWindowNotice" xml:space="preserve">
-    <value>Cancellation closes {0} hours before the class starts.</value>
   </data>
   <data name="Detail.CancelWindowClosed" xml:space="preserve">
     <value>The cancellation window is closed.</value>
@@ -4761,12 +4779,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.HostToo" xml:space="preserve">
     <value>The teacher is also the host</value>
-  </data>
-  <data name="Detail.FactStart" xml:space="preserve">
-    <value>Start</value>
-  </data>
-  <data name="Detail.FactDuration" xml:space="preserve">
-    <value>Duration</value>
   </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Enrolled</value>
