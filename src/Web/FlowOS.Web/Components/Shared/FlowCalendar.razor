@@ -204,6 +204,27 @@
                                    Title="@Localizer["Calendar.FindClass"]"
                                    Detail="@Localizer["Calendar.FindClassHint"]"
                                    OnClick="OpenFind" />
+                        @* #6667 — the student's second assist: the same session-interest signal a practitioner card
+                           sends, pre-dated to this day. Offered only when the host supplies the step and the day is
+                           not past (the aggregate refuses a past window, so the row would only lead to a refusal). *@
+                        @if (ProposeStep is not null && !PanelDayIsPast)
+                        {
+                            @if (_proposeDay == _panelDay.Date)
+                            {
+                                @ProposeStep((_panelDay.Date, EventCallback.Factory.Create<bool>(this, OnProposeDone)))
+                            }
+                            else
+                            {
+                                <AssistRow Icon="schedule"
+                                           Title="@Localizer["Calendar.Propose"]"
+                                           Detail="@Localizer["Calendar.ProposeHint"]"
+                                           OnClick="OpenPropose" />
+                            }
+                            @if (_proposeSentDay == _panelDay.Date)
+                            {
+                                <p class="flow-inline-message flow-inline-message-success" role="status">@Localizer["Feed.Practitioner.RequestSent"]</p>
+                            }
+                        }
                     }
                 </div>
             </div>
@@ -272,6 +293,12 @@
     [Parameter]
     public string CreateHref { get; set; } = "/admin/schedule/new";
 
+    // #6667 — the consumer's «Запропонувати заняття» step, rendered IN the day-panel in place of its row. The
+    // host owns the identity and the command; the calendar owns only when it is offered and where it shows.
+    // Done(true) = sent, Done(false) = cancelled. Null → the row is not offered.
+    [Parameter]
+    public RenderFragment<(DateOnly Day, EventCallback<bool> Done)>? ProposeStep { get; set; }
+
     [Parameter]
     public EventCallback<DateOnly> OnDateClick { get; set; }
 
@@ -302,6 +329,11 @@
     private int _month;
     private List<DayCell> _cells = [];
     private DayCell? _panelDay;
+
+    // #6667 — the day whose proposal step is open / whose proposal was just sent. Keyed by DATE, not a flag,
+    // so selecting another cell never carries a half-filled step or a stale confirmation onto that day.
+    private DateOnly? _proposeDay;
+    private DateOnly? _proposeSentDay;
     // Distinguishes the default today-focus (open on wide, hidden sheet on mobile via CSS) from a
     // panel the user opened by tapping a day (sheet shows on mobile too). #1779
     private bool _panelUserOpened;
@@ -590,6 +622,8 @@
 
     private void ClosePanel()
     {
+        _proposeDay = null;
+        _proposeSentDay = null;
         _panelDay = null;
         _panelUserOpened = false;
         _focusPanelOnRender = false;
@@ -611,6 +645,18 @@
         var date = _panelDay.Date;
         ClosePanel();
         Nav.NavigateTo($"{CreateHref}?date={date:yyyy-MM-dd}");
+    }
+
+    private void OpenPropose()
+    {
+        _proposeSentDay = null;
+        _proposeDay = _panelDay?.Date;
+    }
+
+    private void OnProposeDone(bool sent)
+    {
+        _proposeSentDay = sent ? _proposeDay : null;
+        _proposeDay = null;
     }
 
     // A consumer jumps to discovery (/discover) to find a class to join — unchanged by #2732.

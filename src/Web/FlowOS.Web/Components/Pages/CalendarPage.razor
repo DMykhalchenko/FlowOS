@@ -43,6 +43,7 @@
                               LoadItems="_loadItems!"
                               OnItemSelected="SelectSlot"
                               OnDayPanelOpened="ClearSelection"
+                              ProposeStep="@(_menuRole == CalendarRole.Consumer ? ProposeStep : null)"
                               EmptyMessage="@Localizer["Calendar.Empty"]" />
             </Master>
             <Detail>
@@ -56,6 +57,16 @@
 </div>
 
 @code {
+    // #6667 — the student's «Запропонувати заняття» step. Student facet only: a teacher/host keeps the create row.
+    private RenderFragment<(DateOnly Day, EventCallback<bool> Done)> ProposeStep => arg => builder =>
+    {
+        builder.OpenComponent<CalendarSessionProposal>(0);
+        builder.AddAttribute(1, nameof(CalendarSessionProposal.Day), arg.Day);
+        builder.AddAttribute(2, nameof(CalendarSessionProposal.Actor), _actorId!.Value);
+        builder.AddAttribute(3, nameof(CalendarSessionProposal.OnDone), arg.Done);
+        builder.CloseComponent();
+    };
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
