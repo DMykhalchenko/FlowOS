@@ -389,6 +389,8 @@ builder.Services.AddScoped<FlowOS.Web.Relationships.IFollowedPractitionersClient
 // #6234 — an unanswered request whose window has passed stops counting against the spam cap.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.SessionInterestExpiryWorker>(
     "relationships-session-interest-expiry", FlowOS.Web.Relationships.SessionInterestExpiryWorker.SweepInterval);
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherInvitationRetentionWorker>(
+    "relationships-teacher-invitation-retention", FlowOS.Web.Relationships.TeacherInvitationRetentionWorker.SweepInterval);
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();

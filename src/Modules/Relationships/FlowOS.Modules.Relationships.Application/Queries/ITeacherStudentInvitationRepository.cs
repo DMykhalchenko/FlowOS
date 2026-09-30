@@ -20,6 +20,10 @@ public interface ITeacherStudentInvitationRepository
     Task<IReadOnlyList<TeacherStudentInvitation>> GetPendingForTeacherAsync(
         PlatformActorId teacherId, DateTimeOffset now, CancellationToken cancellationToken);
 
+    // #6664 — Pending invitations expired before `cutoff` that still hold a name or contact.
+    Task<IReadOnlyList<TeacherStudentInvitation>> GetLapsedHoldingPersonalDataAsync(
+        DateTimeOffset cutoff, int batchSize, CancellationToken cancellationToken);
+
     Task AddAsync(TeacherStudentInvitation invitation, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

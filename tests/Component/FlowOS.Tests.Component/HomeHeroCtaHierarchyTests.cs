@@ -31,7 +31,7 @@ public sealed class HomeHeroCtaHierarchyTests : FlowOSTestContext
     [Theory]
     [InlineData(".lp-hero")]
     [InlineData(".lp-final")]
-    public void Section_OffersLearnAndHostEntries_AsIconlessGhostKeys(string section)
+    public void Section_OffersLearnAndHostEntries_AsIconlessGlassKeys(string section)
     {
         var cut = Render<Home>();
 
@@ -40,7 +40,7 @@ public sealed class HomeHeroCtaHierarchyTests : FlowOSTestContext
         Assert.Equal([LearnHref, HostHref], entries.Select(a => a.GetAttribute("href")));
         Assert.All(entries, a =>
         {
-            Assert.Contains("lp-btn-ghost", a.ClassList);
+            Assert.Contains("lp-btn-glass", a.ClassList);
             Assert.DoesNotContain("lp-btn-fill", a.ClassList);
             Assert.Null(a.QuerySelector("svg"));
         });

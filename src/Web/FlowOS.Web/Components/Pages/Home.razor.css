@@ -122,7 +122,8 @@ p { margin: 0; }
 /* #6672 — the learn and host doors: equal weight to each other, below the primary and its note, and
    the same 32px/stacked rhythm the #5859 pair had. The row gap is small because on a phone the two
    stack and each key's own 49px already separates them. */
-.lp-role-entries { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px var(--space-8); margin-top: 16px; }
+/* #6688 — the entries are glass plates now, so the gap separates two plates rather than two words. */
+.lp-role-entries { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; margin-top: 16px; }
 .lp-final .lp-role-entries { margin-top: 12px; }
 
 /* ── Barrier — manifesto section (#3976) ── */

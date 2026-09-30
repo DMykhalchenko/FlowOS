@@ -354,8 +354,8 @@
     private static int CurrentYear => DateTime.UtcNow.Year;
 
     private RenderFragment RoleEntries => @<text>
-        <a class="lp-btn lp-btn-ghost lp-btn-lg" href="@LearnHref">@Localizer["Home.RoleEntryLearn"]</a>
-        <a class="lp-btn lp-btn-ghost lp-btn-lg" href="@HostHref">@Localizer["Home.RoleEntryHost"]</a>
+        <a class="lp-btn lp-btn-glass lp-btn-lg" href="@LearnHref">@Localizer["Home.RoleEntryLearn"]</a>
+        <a class="lp-btn lp-btn-glass lp-btn-lg" href="@HostHref">@Localizer["Home.RoleEntryHost"]</a>
     </text>;
 
     // #5096 — one resx key holds the whole list, '|'-separated, rather than one key per item. The

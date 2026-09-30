@@ -238,19 +238,26 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
    carry; everything above stays §3. It sits after .lp-btn/.lp-btn-lg so its padding, hover and press
    win on order. The fill is --take-hi, not --take (3.70:1 under the label in light), and hover and
    press LIGHTEN toward --paper-1, because §1's darkening --key-press would move it back toward --take. */
-.lp-btn-fill {
+/* #6688 — both kinds are frosted glass with the nav dock's blur: the primary tinted green, the role entries
+   clear (--key-glass). Same geometry, so they differ in colour only. Hover and press make the glass denser. */
+.lp-btn-fill,
+.lp-btn-glass {
     min-height: 48px;
     padding: 12px 20px;
     gap: 6px;
     border-radius: var(--r-sm);
-    background: var(--key-fill);
-    color: var(--key-fill-ink);
     font-weight: 500;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
+.lp-btn-fill  { background: var(--key-fill);  color: var(--key-fill-ink); }
+.lp-btn-glass { background: var(--key-glass); color: var(--sumi-2); }
 @media (hover: hover) {
-    .lp-btn-fill:hover { background: var(--key-fill-hover); }
+    .lp-btn-fill:hover  { background: var(--key-fill-hover); }
+    .lp-btn-glass:hover { background: var(--key-glass-hover); }
 }
-.lp-btn-fill:active { background: var(--key-fill-hover); }
+.lp-btn-fill:active  { background: var(--key-fill-hover); }
+.lp-btn-glass:active { background: var(--key-glass-hover); }
 
 .lp-root :where(a, .lp-btn):focus-visible {
     outline: 2px solid var(--take);
