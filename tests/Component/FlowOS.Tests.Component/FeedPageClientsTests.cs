@@ -320,6 +320,8 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
 
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
 
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException();

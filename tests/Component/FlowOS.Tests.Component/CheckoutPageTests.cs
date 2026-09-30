@@ -957,6 +957,8 @@ public sealed class CheckoutPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)

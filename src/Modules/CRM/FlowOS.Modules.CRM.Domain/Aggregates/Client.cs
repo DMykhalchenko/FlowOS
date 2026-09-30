@@ -155,6 +155,20 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         _events.Add(new ClientInactivated(TenantId, Id, DateTimeOffset.UtcNow));
     }
 
+    // «Inactive» is not terminal: a host reactivates a client they deactivated (#6621). Blocked stays a
+    // hard stop, mirroring Inactivate — a block is lifted by its own act, not smuggled in through this one.
+    public void Reactivate()
+    {
+        if (Status == ClientStatus.Active)
+            return;
+
+        if (Status == ClientStatus.Blocked)
+            throw new InvalidOperationException("crm.client_blocked");
+
+        Status = ClientStatus.Active;
+        _events.Add(new ClientReactivated(TenantId, Id, DateTimeOffset.UtcNow));
+    }
+
     public void UpdateProfile(string firstName, string lastName, string? email, string? phone)
     {
         if (IsErased)

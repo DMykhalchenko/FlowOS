@@ -61,6 +61,48 @@ public sealed class ClientDetailTests : FlowOSTestContext
         Assert.False(saveKey.Enabled);
     }
 
+    [Theory]
+    [InlineData("Inactive", true, false)]
+    [InlineData("Active", false, true)]
+    [InlineData("Blocked", false, false)]
+    public void DockOffersReactivateOnlyForAnInactiveClient(string status, bool reactivate, bool inactivate)
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null, status: status);
+
+        Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid()));
+
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        Assert.Equal(reactivate, keys.Any(k => k.IconName == "refresh"));
+        Assert.Equal(inactivate, keys.Any(k => k.IconName == "cancel"));
+    }
+
+    [Fact]
+    public void ReactivateKey_RestoresTheClient_AndSwapsBackToDeactivate()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null, status: "Inactive");
+
+        var cut = Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid()));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var reactivateKey = dock.Current!.Keys!.Single(k => k.IconName == "refresh");
+        Assert.NotEqual(FlowOS.Web.Components.DockKeyKind.Danger, reactivateKey.Kind);
+        cut.InvokeAsync(() => reactivateKey.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, _crmClient.ReactivateCalls);
+            var keys = dock.Current!.Keys!;
+            Assert.DoesNotContain(keys, k => k.IconName == "refresh");
+            Assert.Contains(keys, k => k.IconName == "cancel");
+        });
+    }
+
     private static void EnterEditMode(Bunit.IRenderedComponent<ClientDetail> cut)
     {
         cut.WaitForAssertion(() => Assert.NotNull(cut.Instance));
@@ -69,13 +111,13 @@ public sealed class ClientDetailTests : FlowOSTestContext
         cut.InvokeAsync(() => editKey.OnClick.InvokeAsync());
     }
 
-    private static ClientCardModel MakeCard(Guid id, string? email, string? phone) => new(
+    private static ClientCardModel MakeCard(Guid id, string? email, string? phone, string status = "Active") => new(
         Id: id,
         FirstName: "Олена",
         LastName: "К.",
         Email: email,
         Phone: phone,
-        Status: "Active",
+        Status: status,
         IsErased: false,
         IsLinked: false,
         IsEmailConfirmed: false,
@@ -115,6 +157,14 @@ public sealed class ClientDetailTests : FlowOSTestContext
 
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException("Not exercised by this test.");
+        public int ReactivateCalls { get; private set; }
+
+        public Task<ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+        {
+            ReactivateCalls++;
+            Card = Card! with { Status = "Active" };
+            return Task.FromResult(new ClientDto(clientId, Card.FirstName, Card.LastName, Card.Email, Card.Phone, "Active", true, false));
+        }
 
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException("Not exercised by this test.");

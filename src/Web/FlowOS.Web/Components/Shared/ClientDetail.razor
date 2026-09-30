@@ -186,6 +186,14 @@
                     ? new DockKey(Shared["Common.Confirm"].Value, "check", EventCallback.Factory.Create(this, InactivateAsync), DockKeyKind.Danger, Enabled: !_busy)
                     : new DockKey(Admin["ClientDetail.Inactivate"].Value, "cancel", EventCallback.Factory.Create(this, AskInactivate), DockKeyKind.Danger, Enabled: !_busy));
             }
+
+            // #6621 — «inactive» is not terminal. `Reactivate` throws on a BLOCKED client and is a no-op on an
+            // Active one, so the key is the mirror of «Деактивувати»: present only while Inactive, in the same slot.
+            // Restoring is not destructive → no Danger kind, no confirmation step.
+            if (_card.Status == "Inactive")
+            {
+                keys.Add(new DockKey(Admin["ClientDetail.Reactivate"].Value, "refresh", EventCallback.Factory.Create(this, ReactivateAsync), Enabled: !_busy));
+            }
         }
 
         _dockToken = Dock.Enter(new DockContext(
@@ -289,6 +297,32 @@
         catch
         {
             _notice = Admin["ClientDetail.InactivateErrorBody"];
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    private async Task ReactivateAsync()
+    {
+        if (_busy || _card is null)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        try
+        {
+            await Crm.ReactivateClientAsync(new TenantId(TenantId), ClientId, CancellationToken.None);
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        catch
+        {
+            _notice = Admin["ClientDetail.ReactivateErrorBody"];
         }
         finally
         {

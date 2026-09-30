@@ -157,11 +157,12 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - inactive/blocked status rules are enforced
 - Behaviors:
   - create/update client
-  - set activity status
+  - set activity status (inactivate / reactivate; Blocked refuses both)
 - Events:
   - ClientCreated
   - ClientUpdated
   - ClientInactivated
+  - ClientReactivated
 
 ---
 
