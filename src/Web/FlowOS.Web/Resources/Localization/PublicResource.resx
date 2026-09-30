@@ -3175,6 +3175,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Auth.Invite.Revoked" xml:space="preserve">
     <value>This invitation was withdrawn by the studio.</value>
   </data>
+  <data name="Auth.Invite.TeacherExpired" xml:space="preserve">
+    <value>This invitation has expired. Ask your teacher for a new link.</value>
+  </data>
+  <data name="Auth.Invite.TeacherRevoked" xml:space="preserve">
+    <value>The teacher withdrew this invitation.</value>
+  </data>
+  <data name="Auth.Invite.OwnLink" xml:space="preserve">
+    <value>This is your own invitation — send it to your student.</value>
+  </data>
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>This studio's record is already linked to another account.</value>
   </data>

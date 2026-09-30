@@ -377,6 +377,17 @@ public static class DomainErrorCodes
         public const string InterestRequestUnavailable = "relationships.interest_request_unavailable";
         // Missing, or not addressed to the acting actor. One code for both, so an id guess reveals nothing.
         public const string InterestRequestNotFound = "relationships.interest_request_not_found";
+
+        // #6652 — a teacher's personal student invitation.
+        public const string InviteeNameRequired = "relationships.invitee_name_required";
+        public const string InviteeNameTooLong = "relationships.invitee_name_too_long";
+        public const string InviteeContactRequired = "relationships.invitee_contact_required";
+        public const string InviteeContactInvalid = "relationships.invitee_contact_invalid";
+        public const string InvitationNotFound = "relationships.invitation_not_found";
+        public const string InvitationExpired = "relationships.invitation_expired";
+        public const string InvitationRevoked = "relationships.invitation_revoked";
+        public const string InvitationAlreadyAccepted = "relationships.invitation_already_accepted";
+        public const string SelfEdgeForbidden = "relationships.self_edge_forbidden";
     }
 
     public static class Media

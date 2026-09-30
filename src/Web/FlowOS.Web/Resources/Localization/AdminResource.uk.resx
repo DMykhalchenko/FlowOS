@@ -7273,4 +7273,55 @@
   <data name="EditVenuelessEvent.LinkCopied" xml:space="preserve">
     <value>Посилання скопійовано.</value>
   </data>
+  <data name="InviteStudent.PageTitle" xml:space="preserve">
+    <value>Запросити учня</value>
+  </data>
+  <data name="InviteStudent.Subtitle" xml:space="preserve">
+    <value>особисте посилання-запрошення для однієї людини</value>
+  </data>
+  <data name="InviteStudent.Name" xml:space="preserve">
+    <value>Ім’я</value>
+  </data>
+  <data name="InviteStudent.Contact" xml:space="preserve">
+    <value>Телефон або email</value>
+  </data>
+  <data name="InviteStudent.ContactHint" xml:space="preserve">
+    <value>Контакт бачите лише ви — він потрібен, щоб упізнати запрошення у списку. Ми нічого не надсилаємо: посилання ви передаєте самі.</value>
+  </data>
+  <data name="InviteStudent.Save" xml:space="preserve">
+    <value>Створити запрошення</value>
+  </data>
+  <data name="InviteStudent.Saving" xml:space="preserve">
+    <value>Створюю…</value>
+  </data>
+  <data name="InviteStudent.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="InviteStudent.InvitedTitle" xml:space="preserve">
+    <value>Запрошення для {0} готове — надішліть це посилання:</value>
+  </data>
+  <data name="InviteStudent.InvitedHint" xml:space="preserve">
+    <value>Посилання дійсне 14 днів. Коли людина його відкриє, вона з’явиться у ваших учнях.</value>
+  </data>
+  <data name="InviteStudent.PendingTitle" xml:space="preserve">
+    <value>Очікують відповіді</value>
+  </data>
+  <data name="InviteStudent.Revoke" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="InviteStudent.DaysLeft" xml:space="preserve">
+    <value>ще {0} дн.</value>
+  </data>
+  <data name="InviteStudent.NameRequired" xml:space="preserve">
+    <value>Вкажіть ім’я.</value>
+  </data>
+  <data name="InviteStudent.ContactRequired" xml:space="preserve">
+    <value>Вкажіть телефон або email.</value>
+  </data>
+  <data name="InviteStudent.QrAria" xml:space="preserve">
+    <value>QR-код запрошення</value>
+  </data>
+  <data name="InviteStudent.QrCaption" xml:space="preserve">
+    <value>Або нехай людина наведе камеру — код відкриває те саме запрошення.</value>
+  </data>
 </root>

@@ -28,6 +28,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IEdgeRepository, EfEdgeRepository>();
         services.AddScoped<ITeacherClientRepository, EfTeacherClientRepository>();
         services.AddScoped<ISessionInterestRequestRepository, EfSessionInterestRequestRepository>();
+        services.AddScoped<ITeacherStudentInvitationRepository, EfTeacherStudentInvitationRepository>();
 
         services.AddScoped<ProvisionStudentProfileHandler>();
         services.AddScoped<ActivateStudentFacetHandler>();
@@ -65,6 +66,12 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<ExpireSessionInterestRequestsHandler>();
         services.AddScoped<GetPractitionerOpenInterestRequestsHandler>();
         services.AddScoped<GetStudentInterestRequestsHandler>();
+        // #6652 — teacher's personal student invitation.
+        services.AddScoped<InviteStudentAsTeacherHandler>();
+        services.AddScoped<AcceptTeacherStudentInvitationHandler>();
+        services.AddScoped<RevokeTeacherStudentInvitationHandler>();
+        services.AddScoped<GetPendingStudentInvitationsForTeacherHandler>();
+        services.AddScoped<PreviewTeacherStudentInvitationHandler>();
 
         services.AddScoped<IEmptinessProbe, StudentProfileEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, FollowEdgeEmptinessProbe>();
@@ -73,6 +80,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, TeacherClientActEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherClientProfileEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, SessionInterestRequestEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, TeacherStudentInvitationEmptinessProbe>();
 
         return services;
     }

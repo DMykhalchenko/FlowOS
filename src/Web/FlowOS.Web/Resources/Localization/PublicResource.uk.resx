@@ -3178,6 +3178,15 @@
   <data name="Auth.Invite.Revoked" xml:space="preserve">
     <value>Студія відкликала це запрошення.</value>
   </data>
+  <data name="Auth.Invite.TeacherExpired" xml:space="preserve">
+    <value>Термін дії запрошення минув. Попросіть у викладача нове посилання.</value>
+  </data>
+  <data name="Auth.Invite.TeacherRevoked" xml:space="preserve">
+    <value>Викладач відкликав це запрошення.</value>
+  </data>
+  <data name="Auth.Invite.OwnLink" xml:space="preserve">
+    <value>Це ваше власне запрошення — надішліть його учню.</value>
+  </data>
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>Запис цієї студії вже пов’язаний з іншим акаунтом.</value>
   </data>
