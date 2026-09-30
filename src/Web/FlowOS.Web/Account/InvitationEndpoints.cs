@@ -4,6 +4,7 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Relationships;
 using Microsoft.AspNetCore.Identity;
@@ -32,6 +33,8 @@ internal static class InvitationEndpoints
         string token,
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        ActivateStudentFacetHandler activateStudent,
         ITeacherStudentInvitationClient teacherInvitations,
         GetInvitationByTokenQuery invitations,
         AcceptClientInvitationHandler accept,
@@ -42,7 +45,7 @@ internal static class InvitationEndpoints
         // through to the studio's client invitation when the token is not one of theirs.
         var landing = await teacherInvitations.PreviewAsync(token, ct);
         if (landing.State != TeacherInvitationPreviewState.NotFound)
-            return await HandleTeacherInvite(token, landing, ctx, userManager, teacherInvitations, ct);
+            return await HandleTeacherInvite(token, landing, ctx, userManager, roleManager, activateStudent, teacherInvitations, ct);
 
         var preview = await invitations.HandleAsync(token, ct);
 
@@ -84,6 +87,8 @@ internal static class InvitationEndpoints
         TeacherInvitationLanding landing,
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        ActivateStudentFacetHandler activateStudent,
         ITeacherStudentInvitationClient teacherInvitations,
         CancellationToken ct)
     {
@@ -108,6 +113,13 @@ internal static class InvitationEndpoints
                    + $"&studio={Uri.EscapeDataString(landing.TeacherName)}";
             return Results.Redirect($"/account/sign-in?{qs}");
         }
+
+        // #6666 — the register path activates the Student facet before accepting (#6652); an account that
+        // reaches this line signed in may hold none (a teacher-only or legacy account), and the edge would
+        // otherwise open for a person with no StudentProfile. Idempotent, so a full student is untouched.
+        var email = user.Email ?? user.UserName ?? string.Empty;
+        var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        await AccountEndpoints.ProvisionStudentForNewUserAsync(user, displayName, userManager, roleManager, activateStudent, ct);
 
         try
         {
