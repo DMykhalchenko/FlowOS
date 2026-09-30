@@ -50,6 +50,11 @@
     min-width: 0;
 }
 
+/* #6672 — «Почати» is the row's call to action but rendered at .lp-btn's 400 beside its .lp-link
+   siblings at 500, the lightest item in the row. It keeps §3's text key (the nav row is outside §3a's
+   fill) and takes its siblings' weight. */
+.lp-nav-actions .lp-btn-primary { font-weight: 500; }
+
 /* Home's old nav dropped BOTH «Увійти» and «Практики» here, on a rationale that was true only of
    `/`: "the hero carries a full-width entry to /practitioners that the nav would only duplicate".
    No other public page has that hero — on /privacy or /p/{slug} the directory link is the only

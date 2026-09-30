@@ -119,7 +119,11 @@ p { margin: 0; }
    rather than failing loudly. */
 .lp-hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px var(--space-8); margin-top: 26px; }
 .lp-hero-note { margin-top: 12px; font-size: var(--text-sm); color: var(--sumi-2); }
-.lp-hero-find { margin-top: 8px; font-size: var(--text-sm); color: var(--sumi-2); }
+/* #6672 — the learn and host doors: equal weight to each other, below the primary and its note, and
+   the same 32px/stacked rhythm the #5859 pair had. The row gap is small because on a phone the two
+   stack and each key's own 49px already separates them. */
+.lp-role-entries { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px var(--space-8); margin-top: 16px; }
+.lp-final .lp-role-entries { margin-top: 12px; }
 
 /* ── Barrier — manifesto section (#3976) ── */
 .lp-barrier { padding: 40px 0 48px; }

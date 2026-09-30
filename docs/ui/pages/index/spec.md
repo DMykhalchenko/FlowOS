@@ -327,6 +327,58 @@ the resulting legibility problem; and the remaining grounds did not survive meas
 area is 51px, above the 44px floor, and hover and focus states are both present. If §3 is ever
 reopened, the deciding evidence should be a click-through count on the hero primary, not a judgement
 about affordance.
+
+## Hero as an intent router (#6672) — one filled key, two role entries, «Увійти» header-only
+
+An external designer's review, forwarded by the owner on 2026-09-30 (#6670), found that the page
+names three roles and then offers one sign-up that fits only a teacher, next to «Увійти» at the
+same weight. The owner ruled that the teacher is the primary audience (`docs/product/target-audience.md`,
+DEC-094) and that the student and the host get visible secondary entries, not three equal CTAs. This
+section is the hero that ruling produces. `component-canon.md` §3a governs the fill.
+
+| Element | Class | Label (uk / neutral) | Destination |
+|---|---|---|---|
+| Primary, filled (§3a) | `.lp-btn .lp-btn-fill .lp-btn-lg` + trailing chevron | «Почати викладати — безкоштовно» / "Start teaching — free" (`Home.HeroPrimary`) | `/account/sign-in?mode=register&intent=teach` |
+| Note under the primary | `.lp-hero-note` | «Без студії й без комісії платформи. Для входу досить номера телефону.» (`Home.HeroNote`) | — |
+| Role entry, learn | `.lp-btn .lp-btn-ghost .lp-btn-lg` | «Шукаю, у кого вчитися» / "I'm looking for a teacher" (`Home.RoleEntryLearn`) | `/practitioners?intent=learn` |
+| Role entry, host | `.lp-btn .lp-btn-ghost .lp-btn-lg` | «Маю зал чи студію» / "I have a hall or a studio" (`Home.RoleEntryHost`) | `/account/sign-in?mode=register&intent=host` |
+
+- **The label names the consequence**, not the product's noun. «Створити свою практику» asked a
+  visitor to know what a «практика» is here; «Почати викладати» says what they will do, and
+  «безкоштовно» answers the first objection before the click. The note answers the next two
+  objections: no studio is needed, and the platform takes no commission. The issue's working copy
+  said «потрібен лише номер телефону». That is narrowed to *sign-in*: registration also asks for a
+  name and an SMS code (`account/complete-phone-signup-form/spec.md`, #5205), so "only a phone
+  number" would be a claim the next screen contradicts.
+- **The two role entries have equal weight to each other and are below the primary.** They are §3
+  ghost keys in a row of their own under the note, 32px apart side by side and stacked on a phone.
+  They are keys rather than a sentence with a link in it (the #3599 `Home.LookingForTeacher` line
+  they replace), because a visitor who is not a teacher must see their own door at a glance. They
+  carry no chevron, so the primary stays the only key that looks as if it leads on.
+- **Every entry carries `intent`** (`teach | host | learn`). The parameter is read by #6673, which
+  owns its meaning: the copy on the door, the round trip through each sign-in channel and the
+  first screen after registration. Until that ships, an unknown query parameter changes nothing:
+  the door and `/practitioners` ignore it. Intent is a UX hint and grants no role.
+- **«Увійти» leaves the hero and the closing block.** A returning user looks for sign-in in the
+  header, where it stays (`LandingLayout`, hidden below 480px as before), and in the footer's
+  Продукт cluster. The old note sent them there by name («Оберіть „Увійти“»). That sentence is
+  gone because the button it pointed at is gone.
+- **The closing block (`lp-final`) repeats the primary and the two role entries**, without the note.
+  It is the same action repeated at the end of the page, not a second primary (§3a's table).
+- **Header «Почати»** keeps §3's text key: take ink, no fill. The header nav row is outside §3a.
+  Its weight goes 400 → 500 to match its siblings «Викладачі» and «Увійти» (`.lp-link`, 500).
+  Before this it was the lightest item in a row where it is the call to action. Its destination is
+  unchanged here; #6673 decides the header's intent.
+- **Hit areas.** The filled key is at least 48px tall (§3a geometry) and the role entries are
+  `.lp-btn-lg`, 49px tall. All three keep the shared `.lp-root` focus ring: `2px solid --take`,
+  offset 2px.
+- **Not changed here:** the H1 triptych (owner-approved, #4002), the lede and the promise line, and
+  the footer. The content diet is #6674.
+
+Keys removed with this change: `Home.LookingForTeacher`, `Home.BrowsePractitioners` (their only
+caller was the #3599 line). `Home.CreateYourPractice` and `Home.SignIn` stay, because the footer
+still uses them.
+
 ## Uppercase labels (#5858) — one base class, three modifiers, and a canon line corrected
 
 The landing had three uppercase labels giving three different answers to one question:
@@ -523,7 +575,9 @@ stated precedence, that document governs; vision.md now carries a note pointing 
 
 1. **Hero** (`lp-hero`, unchanged by #3976) — eyebrow, three-line H1, lede, primary CTA
    (`.lp-btn-primary`, "Create your practice") + ghost CTA ("Sign in"), a quiet text link for a
-   visitor looking for a teacher rather than hosting one (`/practitioners`, #3599).
+   visitor looking for a teacher rather than hosting one (`/practitioners`, #3599). *Superseded by
+   #6672:* one filled teacher key, a note, and two role entries (learn, host); see *Hero as an
+   intent router (#6672)* above.
 2. **Barrier / manifesto** (`lp-barrier`, **new #3976**) — distills
    `narrative-foundation-the-why.md`'s actual mechanism instead of leaving it implicit: prose on
    the left naming the barrier of distrust and the recurring "who is this for?" question; a
@@ -602,7 +656,8 @@ product. Naming practices is naming user content; naming tabs was naming product
    will be Apache-2.0 licensed (the root LICENSE, per DEC-083) once the open-core release (#1080)
    ships — the repo is private today, so the answer states the licence in future tense rather than
    claiming self-hosting is available now.
-7. **Final CTA** (`lp-final`, unchanged) — repeats the hero's CTA pair.
+7. **Final CTA** (`lp-final`, unchanged) — repeats the hero's CTA pair. *Since #6672:* the filled
+   primary and the two role entries; no «Увійти».
 8. **Footer** (`lp-footer`, links extended #3976) — existing links (Create your practice, Sign in,
    Practitioners, Bring to city, Privacy, Terms, cookie manager) plus four added #3976: Pricing, FAQ
    (`#faq` in-page anchor — real, not a placeholder), "Our thesis" and Open source. **Pricing is a

@@ -64,7 +64,7 @@ public sealed class InkContrastGuardTests
     /// </summary>
     private static readonly string[] NonTextInkTokens =
     [
-        "--sumi-4", "--take", "--take-hi", "--take-dark", "--ouchre", "--rose",
+        "--sumi-4", "--take", "--take-hi", "--take-dark", "--key-fill", "--key-fill-hover", "--ouchre", "--rose",
         "--wood", "--fire", "--earth", "--metal", "--water", "--wave", "--ai",
     ];
 
@@ -73,9 +73,11 @@ public sealed class InkContrastGuardTests
     /// reader can answer — <c>--ink-on-take</c> sits on <c>--take-dark</c>, <c>--paper</c> sits on a take or
     /// sumi plane. Measuring them against the paper family would report 1.00:1 and be confidently wrong.
     /// The pair is checked live instead, by <c>claims.js muted-ink-clears-aa-when-composited</c>, which
-    /// reads the ACTUAL backdrop off the rendered page.
+    /// reads the ACTUAL backdrop off the rendered page. <c>--key-fill-ink</c> is component-canon §3a's
+    /// label on <c>--key-fill</c> (#6672), an alias of <c>--ink-on-take</c> declared in the theme file,
+    /// which the local-alias reader does not follow.
     /// </summary>
-    private static readonly string[] InkOnFillTokens = ["--ink-on-take", "--paper"];
+    private static readonly string[] InkOnFillTokens = ["--ink-on-take", "--key-fill-ink", "--paper"];
 
     /// <summary>
     /// Declared by something other than our palette, so their values are not ours to check: the

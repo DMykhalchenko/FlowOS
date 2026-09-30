@@ -98,12 +98,13 @@
 /* Primary = accept-all / save. The one lit key. */
 .cc-key-primary {
     min-height: 48px;
-    color: var(--ink-on-take);
-    background: var(--take-dark);
+    color: var(--key-fill-ink);
+    background: var(--key-fill);
     border-color: transparent;
 }
+/* §3a — the hover used to resolve to --take-hi, its own resting value, so it showed no hover at all. */
 @media (hover: hover) {
-    .cc-key-primary:hover { background: var(--take-hi); }
+    .cc-key-primary:hover { background: var(--key-fill-hover); }
 }
 
 /* Ghost = «Керувати». Equal-prominence reject stays a plain key (no dark pattern). */
