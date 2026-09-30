@@ -111,7 +111,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.LearningPaths or FeedRole.Enrollments))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.LearningPaths or FeedRole.Enrollments))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -1278,6 +1278,43 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.StudentInterest)
+            {
+                @* «Інтерес» on the student's «Обране» (#6237, canon pages/me/feed/spec.md → «Інтерес» STUDENT) —
+                   this student's own session-interest requests, every status, newest SENT first.
+                   Not on the «зараз» axis: the list mixes past and future windows, so no day dividers, no
+                   «зараз» marker and no period picker (FeedRole.StudentInterest is in the timeless set). The
+                   practitioner is the row's focus and the status is its eyebrow, in words.
+                   Tap a row → SessionInterestDetail (Side=Student): «Відкликати» while Open, «Назад» only once
+                   resolved. An empty sub-view is plain text and links nowhere — no act in this cell makes a
+                   request appear (it is sent from a practitioner's card, #6292). *@
+                <div class="fd-ct">
+                    @{ var rows = Visible.OfType<SessionInterestFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.EmptyStudentInterest"]</p>
+                        </div>
+                    }
+                    else if (rows.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.NoSearchResults"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.ViewFavoritesInterest"]" @ref="_drum">
+                            @foreach (var item in rows.Cast<SessionInterestFeedItem>())
+                            {
+                                <div class="fd-item" role="listitem">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenSessionInterest(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (_active?.Role == FeedRole.CollaborationRequests)
             {
                 @* «Запити» (#5655, split out of #5609) — the collaboration requests this practitioner SENT
@@ -1481,7 +1518,8 @@
                 @* #6236 — a student's signal to this practitioner is neither money nor a permission already
                    granted: its next-moves are to answer it, so it is its own sheet (§6b's family law). *@
                 <SessionInterestDetail Request="sessionInterest"
-                                       PractitionerId="@(_actorId ?? default)"
+                                       Side="sessionInterest.Side"
+                                       ActorId="@(_actorId ?? default)"
                                        OnResolved="SessionInterestAnswered"
                                        OnClose="ClearSelection" />
             }
@@ -2273,6 +2311,10 @@
                     // open ask about a moment still ahead, so the far future must not lead.
                     : _active.Role == FeedRole.SessionInterest
                         ? [.. items.OrderBy(i => i.FeedTime)]
+                    // The student's own requests (#6237): every status, NEWEST SENT first — the question is «what
+                    // did I ask, and has anyone answered», not «what is coming up». Not the window's order.
+                    : _active.Role == FeedRole.StudentInterest
+                        ? [.. items.OrderByDescending(i => i is SessionInterestFeedItem r ? r.SentAtUtc : DateTimeOffset.MinValue)]
                     // Collaboration requests (#5655): no time (a request has no start and no end), and no
                     // attention half either — every row in this cell is unanswered by construction, so
                     // the one honest axis is when it went out: newest sent first.
@@ -2365,6 +2407,10 @@
                 // No boundary row (#5655): the cell holds ONLY unanswered requests, so the settled half it
                 // would mark the top of does not exist. Same answer as «Учні», for the same reason.
                 FeedRole.CollaborationRequests => null,
+                // No boundary row (#6237): the student's own requests are ordered by when they were SENT, not on a
+                // «зараз» axis, so there is nothing to centre on — and the initial-scroll call that a non-null id
+                // schedules needs a drum element this cell does not always render (its empty state has none).
+                FeedRole.StudentInterest => null,
                 // The boundary row: the first notification already dealt with (sent or failed).
                 FeedRole.Notifications => _items.FirstOrDefault(i => i is not NotificationFeedItem { IsRequested: true })?.Id,
                 // The boundary row: the first entry no longer waiting (promoted or removed).
@@ -2735,8 +2781,19 @@
 
     // Either answer makes the request non-Open, and this cell holds only Open ones — so the row is DROPPED
     // rather than replaced in place, exactly as a withdrawn collaboration request is.
-    private void SessionInterestAnswered(Guid requestId)
+    //
+    // The STUDENT's cell is the opposite (#6237): it returns every status and a withdrawn request is still an
+    // answer they read, so the row STAYS and the cell reloads to show the state the store holds — never one
+    // inferred here from "the call did not throw".
+    private async Task SessionInterestAnswered(Guid requestId)
     {
+        if (_selectedSessionInterest?.Side == SessionInterestSide.Student)
+        {
+            ClearSelection();
+            await ReloadActiveAsync();
+            return;
+        }
+
         _items = [.. _items.Where(i => i.Id != requestId)];
         ClearSelection();
     }

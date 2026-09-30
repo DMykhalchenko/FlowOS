@@ -58,6 +58,11 @@ public enum FeedRole
     // studio is exactly who most needs to see that a student asked for their time.
     SessionInterest,
 
+    // «Інтерес» (#6237) — the STUDENT's own session-interest requests, every status, the second sub-view of
+    // «Обране» (owner ruling 2026-09-30). The same aggregate SessionInterest reads from the practitioner's end,
+    // and a different role because the rows, order, empty state and dock all differ.
+    StudentInterest,
+
     // #3183's «Розблокувати Pro» show-but-gate ring cell was retired by #6490 (moved to FlowAccountMenu),
     // so this FeedRole member is gone too — nothing resolves it any more.
 

@@ -1797,6 +1797,15 @@
   <data name="Feed.EmptyInterest" xml:space="preserve">
     <value>Поки що ніхто не просив вас про заняття.</value>
   </data>
+  <data name="Feed.ViewFavoritesFollows" xml:space="preserve">
+    <value>Підписки</value>
+  </data>
+  <data name="Feed.ViewFavoritesInterest" xml:space="preserve">
+    <value>Інтерес</value>
+  </data>
+  <data name="Feed.EmptyStudentInterest" xml:space="preserve">
+    <value>Тут з’являться ваші запити на заняття. Надіслати запит можна на картці практика.</value>
+  </data>
   <data name="Feed.ViewBookingsQueue" xml:space="preserve">
     <value>Черга</value>
   </data>

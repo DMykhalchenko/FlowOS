@@ -17,6 +17,14 @@ internal static class SessionInterestFormatter
     // fallback the sibling sheets use for an unresolvable counterparty.
     public static string StudentFallback() => AdminText.Get("SessionInterest.StudentFallback");
 
+    // The practitioner as the STUDENT sees them — the same rule as StudentFallback, one side over.
+    public static string PractitionerFallback() => AdminText.Get("SessionInterest.PractitionerFallback");
+
+    // The student's reading of a request's status: text, never colour alone (component-canon §1). All five
+    // states, because the student's list keeps a resolved request — the answer is what they are waiting to read.
+    public static string StatusLabel(FlowOS.Modules.Relationships.Domain.ValueObjects.RequestStatus status) =>
+        AdminText.Get($"SessionInterest.Status.{status}");
+
     // A single INSTANT (RequestedWindow carries no end), on the STUDIO's clock — never ToLocalTime(), which
     // answers in the server's zone (UTC in the container, #3058). Day and time together, as EventDetail
     // renders a class's start, because the time is the whole content of the ask.

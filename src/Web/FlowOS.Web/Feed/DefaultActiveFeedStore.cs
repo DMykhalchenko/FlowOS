@@ -43,6 +43,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly HostLeasesFeedSource _hostLeases;
     private readonly CollaborationRequestsFeedSource _collaborationRequests;
     private readonly SessionInterestFeedSource _sessionInterest;
+    private readonly StudentSessionInterestFeedSource _studentSessionInterest;
     private readonly LeasedHallsFeedSource _leasedHalls;
     private readonly DiscoveryFeedSource _discovery;
     private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
@@ -93,6 +94,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         HostLeasesFeedSource hostLeases,
         CollaborationRequestsFeedSource collaborationRequests,
         SessionInterestFeedSource sessionInterest,
+        StudentSessionInterestFeedSource studentSessionInterest,
         LeasedHallsFeedSource leasedHalls,
         DiscoveryFeedSource discovery,
         PractitionerDiscoveryFeedSource practitionerDiscovery,
@@ -134,6 +136,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _hostLeases = hostLeases;
         _collaborationRequests = collaborationRequests;
         _sessionInterest = sessionInterest;
+        _studentSessionInterest = studentSessionInterest;
         _leasedHalls = leasedHalls;
         _discovery = discovery;
         _practitionerDiscovery = practitionerDiscovery;
@@ -444,6 +447,12 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // (DEC-011), so a teacher with no studio is exactly who must be able to read it.
                 case FeedRole.SessionInterest:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("bookings-interest", () => _sessionInterest.GetAsync(actorId, CancellationToken.None))));
+                    break;
+                // «Інтерес» on the student's «Обране» (#6237): this student's own requests, every status. Window
+                // params unused. ACTOR-scoped with NO tenant guard — a student has no tenant, and the request is
+                // platform-owned (DEC-011).
+                case FeedRole.StudentInterest:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("favorites-interest", () => _studentSessionInterest.GetAsync(actorId, CancellationToken.None))));
                     break;
                 case FeedRole.LeasedHalls:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("studio-relations-leases", () => _leasedHalls.GetAsync(actorId, CancellationToken.None))));

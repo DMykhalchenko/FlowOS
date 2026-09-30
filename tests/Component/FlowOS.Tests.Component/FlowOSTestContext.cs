@@ -872,6 +872,14 @@ public abstract class FlowOSTestContext : BunitContext
             PlatformActorId practitionerId, FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId requestId, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
+        public Task<IReadOnlyList<FlowOS.Web.Relationships.SessionInterestInboxRow>> GetOwnAsync(
+            PlatformActorId studentId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Relationships.SessionInterestInboxRow>>([]);
+
+        public Task WithdrawAsync(
+            PlatformActorId studentId, FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId requestId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
         public Task DeclineAsync(
             PlatformActorId practitionerId, FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId requestId, CancellationToken cancellationToken)
             => Task.CompletedTask;
