@@ -116,6 +116,9 @@ public static class BookingPaymentFlowResolver
     public static bool AnyConnectedRailCanCharge(IEnumerable<PaymentProviderConnectionDto> connections) =>
         connections.Any(c =>
             c.Status == "Connected"
+            // #6668 — a seeded demo tenant's placeholder credential is Connected but can never charge; counting it
+            // offered «pay now» and let the checkout refuse it (#3881). Decided here, once, for every caller.
+            && !c.IsDemoPlaceholder
             && Enum.TryParse<PaymentProvider>(c.Provider, out var provider)
             && provider.IsOnline());
 

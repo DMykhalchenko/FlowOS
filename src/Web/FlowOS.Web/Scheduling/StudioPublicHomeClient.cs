@@ -76,7 +76,11 @@ public sealed record StudioPublicHome(
     // #5499 — the studio's own accounts elsewhere (Hero region, spec → Соцмережі). Empty for every
     // tenant until it sets one; appended with a default at the tail, per this record's own convention,
     // so existing construction sites keep compiling.
-    IReadOnlyList<StudioPublicSocialLink>? SocialLinks = null)
+    IReadOnlyList<StudioPublicSocialLink>? SocialLinks = null,
+    // #6668 — the tenant's id, so the page can offer «Стежити» (the studio-follow moved here from EventDetail's
+    // header). Appended with a default at the tail, per this record's own convention; it is the same id every
+    // other public read of the studio already resolves, and exposes nothing the slug did not.
+    Guid? TenantId = null)
 {
     public IReadOnlyList<string> GalleryImagesOrEmpty => GalleryImages ?? [];
     public IReadOnlyList<StudioPublicSocialLink> SocialLinksOrEmpty => SocialLinks ?? [];
@@ -227,6 +231,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             trial,
             tenant.About?.Text,
             galleryImages,
-            tenant.SocialLinks.Select(l => new StudioPublicSocialLink(l.Network.ToString(), l.Url)).ToList());
+            tenant.SocialLinks.Select(l => new StudioPublicSocialLink(l.Network.ToString(), l.Url)).ToList(),
+            tenant.Id.Value);
     }
 }

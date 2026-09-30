@@ -104,6 +104,30 @@
     opacity: 0.65;
 }
 
+/* #6668 — the studio-follow: a quiet text action under the name, ≥44px tall (component-canon §1). */
+.sh-follow-row { margin: 0; }
+
+.sh-follow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 8px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font: 600 0.8125rem/1 var(--sans);
+    color: var(--sumi-2);
+}
+
+@media (hover: hover) {
+    .sh-follow:hover:not(:disabled) { color: var(--sumi); }
+}
+
+.sh-follow:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 6px; }
+.sh-follow:disabled { opacity: .4; cursor: default; }
+.sh-follow[aria-pressed="true"] { color: var(--take-ink); }
+
 .sh-name {
     margin: 0;
     font-size: clamp(1.75rem, 5vw, 2.5rem);

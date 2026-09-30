@@ -238,7 +238,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     // a link that works but arrives unattributed leaves the funnel unmeasurable, which is the thing
     // this task was filed to fix. Structural, not copy-based — the test assembly carries no resx.
     [Fact]
-    public void SupplyEntry_LinksToRegisterModeCarryingItsSourceMarker()
+    public void SupplyEntry_LinksToRegisterModeCarryingTheTeachIntent()
     {
         _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
 
@@ -246,7 +246,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
         Assert.Equal(
-            "/account/sign-in?mode=register&source=practitioner-directory&intent=teach",
+            "/account/sign-in?mode=register&intent=teach",
             cut.Find(".pd-forprac a").GetAttribute("href"));
     }
 

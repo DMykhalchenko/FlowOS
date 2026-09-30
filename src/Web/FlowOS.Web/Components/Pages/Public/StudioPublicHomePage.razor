@@ -11,8 +11,15 @@
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Student
+@using FlowOS.Web.Admin
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.Web.SEO
 @inject IStudioPublicHomeClient StudioHome
+@inject IFollowClient FollowClient
 @inject IPublicContentClient PublicContent
 @inject StudioTime StudioTime
 @inject NavigationManager Nav
@@ -97,6 +104,23 @@ else
             </div>
             <p class="sh-kind">@Localizer["StudioHome.StudioLabel"]</p>
             <h1 class="sh-name">@_home.Name</h1>
+            @* #6668 — «Стежити»: the studio-follow moved here from EventDetail's header (owner review 2026-09-30).
+               A quiet text action for a signed-in viewer who is not this studio's host; absent for an anonymous
+               visitor rather than a control that fails. Feeds «Мої студії» through the same write path. *@
+            @if (_canFollow)
+            {
+                <p class="sh-follow-row">
+                    <button type="button" class="sh-follow" disabled="@_followBusy" @onclick="ToggleFollowAsync"
+                            aria-pressed="@(_isFollowing ? "true" : "false")">
+                        <FlowIcon Name="@(_isFollowing ? "check" : "add")" Size="16" />
+                        <span>@(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)</span>
+                    </button>
+                </p>
+                @if (_followError is not null)
+                {
+                    <p class="flow-inline-message flow-inline-message-error" role="alert">@_followError</p>
+                }
+            }
             @if (!string.IsNullOrWhiteSpace(_home.AddressLocality) || !string.IsNullOrWhiteSpace(_home.StreetAddress))
             {
                 <p class="sh-where">
@@ -382,6 +406,15 @@ else
     // HTML at all.
     private bool _interactive;
 
+    // #6668 — the studio-follow. Same shape as PractitionerPublicProfilePage's: a viewer with a PlatformActorId
+    // claim who does not host this tenant; the domain's refusal is caught here and the control snaps back.
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    private PlatformActorId? _viewerId;
+    private bool _canFollow;
+    private bool _isFollowing;
+    private bool _followBusy;
+    private string? _followError;
+
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/s/" + Slug;
 
     // #3884 — UpcomingSlots is already StartUtc-ordered (StudioPublicHomeClient), so First() is the
@@ -422,7 +455,51 @@ else
             ? []
             : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
 
+        await ResolveFollowStateAsync();
+
         _loading = false;
+    }
+
+    private async Task ResolveFollowStateAsync()
+    {
+        _canFollow = false;
+        _viewerId = null;
+        _isFollowing = false;
+        if (_home?.TenantId is not { } tenantId || AuthState is null) return;
+
+        var user = (await AuthState).User;
+        var claim = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (claim is null || !Guid.TryParse(claim, out var actor)) return;
+
+        // Following your OWN studio is nonsense (#2523): the host of this tenant gets no control.
+        if (TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var hostTenant) && hostTenant.Value == tenantId) return;
+
+        _viewerId = new PlatformActorId(actor);
+        _canFollow = true;
+        _isFollowing = await FollowClient.IsFollowingStudioAsync(_viewerId.Value, new TenantId(tenantId), CancellationToken.None);
+    }
+
+    private async Task ToggleFollowAsync()
+    {
+        if (_followBusy || _viewerId is null || _home?.TenantId is not { } tenantId) return;
+
+        _followBusy = true;
+        _followError = null;
+        var target = !_isFollowing;
+        try
+        {
+            var rejection = await DomainAction.TryAsync(() =>
+                FollowClient.SetFollowingStudioAsync(_viewerId.Value, new TenantId(tenantId), target, CancellationToken.None));
+
+            if (rejection is null)
+                _isFollowing = target;
+            else
+                _followError = rejection.IsKnown ? rejection.Message : Localizer["PractitionerPublic.FollowFailed"].Value;
+        }
+        finally
+        {
+            _followBusy = false;
+        }
     }
 
     protected override void OnAfterRender(bool firstRender)

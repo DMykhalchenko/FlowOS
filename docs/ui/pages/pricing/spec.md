@@ -276,7 +276,9 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 
 ## Behaviour
 
-- **Primary action:** «Почати безкоштовно» → `/account/sign-in?mode=register`. Exactly one primary
+- **Primary action:** «Почати безкоштовно» → `/account/sign-in?mode=register&intent=teach` (#6673: the
+  free card is where an independent practitioner starts, so the door promises a practice and routes the new
+  account to the teacher facet; a studio has its own `intent=host` entry on the landing hero; see [`../account/sign-in/spec.md`](../account/sign-in/spec.md) → *Registration intent*). Exactly one primary
   key on the page — the free card's. Both paid cards carry the same secondary contact key
   («Написати нам» → `/bring-flowos`), unchanged by #4402 for a reason that is no longer the original
   one: a checkout now exists (#4477), but it is **in-app and entitlement-aware**, and this page is

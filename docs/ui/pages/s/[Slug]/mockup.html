@@ -185,7 +185,7 @@ function about(){return `<div class="eb">Про студію</div><div class="ab
 
 Ми відкрились у 2019-му і досі ведемо групи не більші за дванадцять людей — щоб кожного було видно.</div>`;}
 function studioHero(logo){return `<div class="hero"><div class="nebula" style="background:${nebula()}"></div>${studioMark(logo)}`+
-  `<div class="name">«My Studio»</div><div class="who">Студія<span class="d">·</span>йога-простір</div>`+
+  `<div class="name">«My Studio»</div><div class="who">Студія<span class="d">·</span>йога-простір<span class="d">·</span><span class="mlink">＋ Стежити</span></div>`+
   `<div class="meta"><span>${I.pin}Поділ, Київ</span><span class="mlink">на карті ↗</span></div></div>`+
   bookCta('Записатись на заняття')+about()+gallery();}
 function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${eyebrow()}<div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${plans()}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
