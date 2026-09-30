@@ -279,12 +279,12 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             .HandleAsync(new GetPublicOpenSlotsQuery(now, now.AddDays(90)), cancellationToken)
             .ConfigureAwait(false);
 
-        // #6676 — a venue-less session has no studio/trial policy to resolve, but it is still the
-        // practitioner's bookable class: it carries no roster instructor, so ownership identifies it.
+        // #6676/#6678 — whose class it is: the roster instructor, or the practitioner who OWNS it (DEC-094
+        // rule 1/6 — the owner's is the public offer). A venue-less slot has no roster instructor, and a
+        // hoteling slot whose owner has no roster entry at the studio has none either; both are found by
+        // ownership. One slot is one row however many of the two match.
         var mine = slots
-            .Where(s => s.TenantId.HasValue
-                ? s.InstructorActorId == instructorActorId
-                : s.OwnerActorId == instructorActorId)
+            .Where(s => s.InstructorActorId == instructorActorId || s.OwnerActorId == instructorActorId)
             .OrderBy(s => s.StartUtc)
             .Take(20)
             .ToList();

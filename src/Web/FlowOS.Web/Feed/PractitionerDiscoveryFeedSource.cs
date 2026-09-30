@@ -100,9 +100,9 @@ internal sealed class PractitionerDiscoveryFeedSource
         // one of them belongs in Discover even when their profile has not declared that discipline (a
         // cover class, a new offering) — fetch the ones the declared-discipline pass above missed.
         var undeclaredInstructorIds = slots
-            .Select(TeacherActorId)
-            .Where(id => id.HasValue && !byActor.ContainsKey(id.Value))
-            .Select(id => new PlatformActorId(id!.Value))
+            .SelectMany(TeacherActorIds)
+            .Where(id => !byActor.ContainsKey(id))
+            .Select(id => new PlatformActorId(id))
             .Distinct()
             .ToList();
 
@@ -150,11 +150,13 @@ internal sealed class PractitionerDiscoveryFeedSource
             .GetManyAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
             .ConfigureAwait(false);
 
-        // #6676 — a venue-less slot has no tenant to resolve a studio name or count tenant-scoped
-        // bookings against, but it is still its owner's bookable class: it stays in this feed, identified
-        // by ownership (it has no roster instructor), named «Без студії», and counted tenant-free below.
+        // #6676/#6678 — a class is its roster instructor's and its practitioner owner's (DEC-094 rule 1/6).
+        // A venue-less slot has no tenant to resolve a studio name or count tenant-scoped bookings against
+        // and no roster instructor; a hoteling slot whose owner has no roster entry has none either. Both
+        // stay in this feed, found by ownership; a venue-less one is named «Без студії» and counted
+        // tenant-free below.
         var eligible = slots
-            .Where(s => TeacherActorId(s) is { } teacher && byActor.ContainsKey(teacher))
+            .Where(s => TeacherActorIds(s).Any(byActor.ContainsKey))
             .ToList();
 
         // #6316 — "where they teach", the same roster linkage the feed ROW's own sub-line already
@@ -218,16 +220,18 @@ internal sealed class PractitionerDiscoveryFeedSource
                 s.SlotId, s.Title, s.StartUtc, s.EndUtc,
                 studioName, s.Capacity, booked);
 
-            var teacher = TeacherActorId(s)!.Value;
-            var list = upcoming.TryGetValue(teacher, out var existing) ? existing : upcoming[teacher] = [];
-            list.Add(dto);
-
-            if (studioTenantId is { } ownTenant && s.TenantId == ownTenant.Value)
+            foreach (var teacher in TeacherActorIds(s).Where(byActor.ContainsKey))
             {
-                var studioList = studioUpcoming.TryGetValue(teacher, out var studioExisting)
-                    ? studioExisting
-                    : studioUpcoming[teacher] = [];
-                studioList.Add(dto);
+                var list = upcoming.TryGetValue(teacher, out var existing) ? existing : upcoming[teacher] = [];
+                list.Add(dto);
+
+                if (studioTenantId is { } ownTenant && s.TenantId == ownTenant.Value)
+                {
+                    var studioList = studioUpcoming.TryGetValue(teacher, out var studioExisting)
+                        ? studioExisting
+                        : studioUpcoming[teacher] = [];
+                    studioList.Add(dto);
+                }
             }
         }
 
@@ -300,9 +304,13 @@ internal sealed class PractitionerDiscoveryFeedSource
             .ToList();
     }
 
-    // #6676 — whose class a slot is: the roster instructor for a studio slot, the owning practitioner for
-    // a venue-less one (it has no roster, DEC-031).
-    private static Guid? TeacherActorId(PublicSlotDto s) => s.TenantId.HasValue ? s.InstructorActorId : s.OwnerActorId;
+    // #6676/#6678 — whose class a slot is: its roster instructor and/or its practitioner owner. Distinct, so
+    // one person who is both never gets the class twice.
+    private static IEnumerable<Guid> TeacherActorIds(PublicSlotDto s)
+    {
+        if (s.InstructorActorId is { } instructor) yield return instructor;
+        if (s.OwnerActorId is { } owner && owner != s.InstructorActorId) yield return owner;
+    }
 
     // #6420 — one round trip's worth of the studio's own standing with a practitioner, extracted from
     // the aggregate into a plain record so nothing downstream holds a reference into the disposed scope's
