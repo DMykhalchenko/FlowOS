@@ -56,7 +56,8 @@ internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRe
         int skip,
         int take,
         CancellationToken cancellationToken,
-        IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null)
+        IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null,
+        string? nameContains = null)
     {
         if (profileIdAllowList is { Count: 0 })
             return Task.FromResult<IReadOnlyList<PractitionerProfile>>([]);
@@ -66,6 +67,8 @@ internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRe
             query = query.Where(p => profileIdAllowList.Contains(p.Id));
         if (disciplineNames is { Count: > 0 })
             query = query.Where(p => p.Disciplines.Any(d => disciplineNames.Contains(d.Name)));
+        if (!string.IsNullOrWhiteSpace(nameContains))
+            query = query.Where(p => p.DisplayName.Contains(nameContains.Trim(), StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(elementCluster)
             && Enum.TryParse<DisciplineElement>(elementCluster, ignoreCase: true, out var element))
         {

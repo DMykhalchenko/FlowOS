@@ -13,7 +13,10 @@ public sealed record SearchPractitionersQuery(
     // resolved by the Web layer to "profiles with an active collaboration in the chosen locality" before
     // this query runs). An empty (non-null, zero-length) list is a real "no matches", not "no filter" —
     // the caller is expected to short-circuit before calling when it already knows the list is empty.
-    IReadOnlyList<PractitionerProfileId>? ProfileIdAllowList = null);
+    IReadOnlyList<PractitionerProfileId>? ProfileIdAllowList = null,
+    // #6675 — the directory's name search: case-insensitive substring of the display name, applied in
+    // memory by the repository next to the discipline filter. null/blank = no name filter.
+    string? NameContains = null);
 
 public sealed record PractitionerSearchResultReadModel(
     Guid ProfileId,
@@ -40,7 +43,7 @@ public sealed class SearchPractitionersHandler
     {
         var profiles = await _repository
             .SearchAsync(query.DisciplineNames, query.ElementCluster,
-                         query.PageOffset, query.PageSize, cancellationToken, query.ProfileIdAllowList)
+                         query.PageOffset, query.PageSize, cancellationToken, query.ProfileIdAllowList, query.NameContains)
             .ConfigureAwait(false);
 
         // #5806 — this is the /practitioners directory row, an anonymous-visitor read: a row written

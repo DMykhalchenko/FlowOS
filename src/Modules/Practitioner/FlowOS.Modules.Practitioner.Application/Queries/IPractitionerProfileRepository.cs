@@ -19,7 +19,8 @@ public interface IPractitionerProfileRepository
     Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken cancellationToken);
     Task<IReadOnlyList<PractitionerProfile>> SearchAsync(
         IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take,
-        CancellationToken cancellationToken, IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null);
+        CancellationToken cancellationToken, IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null,
+        string? nameContains = null);
     // #3966 — batch lookup by actor id, for a caller that already knows WHO (from a class roster) rather
     // than WHAT (a declared discipline). Discover's fallback path needs this: a slot's own discipline tag
     // is authoritative, so the teacher of a matching slot belongs in the cell even when their profile has

@@ -114,7 +114,8 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
         int skip,
         int take,
         CancellationToken cancellationToken,
-        IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null)
+        IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null,
+        string? nameContains = null)
     {
         // #3888 — the caller is expected to short-circuit before calling when it already knows the
         // allow-list is empty (see SearchPractitionersQuery), but an empty list here still means "match
@@ -145,6 +146,14 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             && Enum.TryParse<DisciplineElement>(elementCluster, ignoreCase: true, out var element))
         {
             filtered = filtered.Where(p => p.Disciplines.Any(d => d.Element == element));
+        }
+
+        // #6675 — name search, in memory beside the discipline filter (profiles are already materialised
+        // above); ordinal-ignore-case, so a Cyrillic name matches without a culture-dependent collation.
+        if (!string.IsNullOrWhiteSpace(nameContains))
+        {
+            var needle = nameContains.Trim();
+            filtered = filtered.Where(p => p.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase));
         }
 
         return filtered
