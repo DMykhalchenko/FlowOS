@@ -607,7 +607,16 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Create your practice</value>
   </data>
   <data name="Home.HeroNote" xml:space="preserve">
-    <value>Your practice is personal and free forever — no studio required. Already have an account? Choose Sign in.</value>
+    <value>No studio, no platform commission. A phone number is enough to sign in.</value>
+  </data>
+  <data name="Home.HeroPrimary" xml:space="preserve">
+    <value>Start teaching — free</value>
+  </data>
+  <data name="Home.RoleEntryLearn" xml:space="preserve">
+    <value>I'm looking for a teacher</value>
+  </data>
+  <data name="Home.RoleEntryHost" xml:space="preserve">
+    <value>I have a hall or a studio</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
     <value>Start in a day</value>
@@ -2262,6 +2271,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
     <value>Upcoming classes: {0}</value>
   </data>
+  <data name="Practitioner.NoStudio" xml:space="preserve">
+    <value>No studio</value>
+  </data>
   <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
     <value>No classes yet</value>
   </data>
@@ -2469,6 +2481,18 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Calendar.FindClassHint" xml:space="preserve">
     <value>See what's on this day and book one</value>
+  </data>
+  <data name="Calendar.Propose" xml:space="preserve">
+    <value>Propose a session</value>
+  </data>
+  <data name="Calendar.ProposeHint" xml:space="preserve">
+    <value>Pick a practitioner and a time — it's a request, not a booking</value>
+  </data>
+  <data name="Calendar.ProposePractitioner" xml:space="preserve">
+    <value>Practitioner</value>
+  </data>
+  <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
+    <value>Follow a practitioner first, then you can propose a time to them.</value>
   </data>
   <data name="Calendar.AddEventHint" xml:space="preserve">
     <value>Schedule a class on this day</value>
@@ -3611,13 +3635,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Privacy Policy</value>
   </data>
   <data name="Directory.PageTitle" xml:space="preserve">
-    <value>Instructors — FlowOS</value>
+    <value>Instructors and studios — FlowOS</value>
   </data>
   <data name="Directory.MetaDescription" xml:space="preserve">
     <value>Browse instructors on FlowOS and find a teacher by discipline.</value>
   </data>
   <data name="Directory.Title" xml:space="preserve">
-    <value>Instructors</value>
+    <value>Instructors and studios</value>
   </data>
   <data name="Directory.Subtitle" xml:space="preserve">
     <value>Teachers publishing their practice on FlowOS.</value>
@@ -3638,13 +3662,40 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Clear filter</value>
   </data>
   <data name="Directory.Empty" xml:space="preserve">
-    <value>No practitioners have published a profile yet.</value>
+    <value>No instructors have published a profile yet.</value>
   </data>
   <data name="Directory.EmptyFiltered" xml:space="preserve">
-    <value>No practitioners match this filter.</value>
+    <value>No instructors match these conditions.</value>
   </data>
   <data name="Directory.Error" xml:space="preserve">
-    <value>Could not load practitioners just now.</value>
+    <value>Could not load instructors just now.</value>
+  </data>
+  <data name="Directory.SearchByName" xml:space="preserve">
+    <value>Search instructors by name</value>
+  </data>
+  <data name="Directory.SearchByName.Placeholder" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Directory.City" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Directory.Relax.Name" xml:space="preserve">
+    <value>name search</value>
+  </data>
+  <data name="Directory.Relax.City" xml:space="preserve">
+    <value>city</value>
+  </data>
+  <data name="Directory.Relax.Discipline" xml:space="preserve">
+    <value>discipline</value>
+  </data>
+  <data name="Directory.Row.Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Directory.Row.Studio" xml:space="preserve">
+    <value>Studio page</value>
+  </data>
+  <data name="Directory.EmptyFiltered.Relax" xml:space="preserve">
+    <value>Try removing:</value>
   </data>
   <data name="Directory.TryAgain" xml:space="preserve">
     <value>Try again</value>
@@ -3690,12 +3741,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.Practitioners" xml:space="preserve">
     <value>Instructors</value>
-  </data>
-  <data name="Home.LookingForTeacher" xml:space="preserve">
-    <value>Looking for a teacher?</value>
-  </data>
-  <data name="Home.BrowsePractitioners" xml:space="preserve">
-    <value>Browse practitioners</value>
   </data>
   <data name="PublicHeader.HomeAriaLabel" xml:space="preserve">
     <value>FlowOS home</value>

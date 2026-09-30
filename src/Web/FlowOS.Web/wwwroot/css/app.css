@@ -234,6 +234,24 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
 }
 .lp-btn:active { background: var(--key-press); transform: translateY(1px); }
 
+/* component-canon.md §3a (owner ruling 2026-09-30, #6670) — the ONE filled key a public surface may
+   carry; everything above stays §3. It sits after .lp-btn/.lp-btn-lg so its padding, hover and press
+   win on order. The fill is --take-hi, not --take (3.70:1 under the label in light), and hover and
+   press LIGHTEN toward --paper-1, because §1's darkening --key-press would move it back toward --take. */
+.lp-btn-fill {
+    min-height: 48px;
+    padding: 12px 20px;
+    gap: 6px;
+    border-radius: var(--r-sm);
+    background: var(--key-fill);
+    color: var(--key-fill-ink);
+    font-weight: 500;
+}
+@media (hover: hover) {
+    .lp-btn-fill:hover { background: var(--key-fill-hover); }
+}
+.lp-btn-fill:active { background: var(--key-fill-hover); }
+
 .lp-root :where(a, .lp-btn):focus-visible {
     outline: 2px solid var(--take);
     outline-offset: 2px;

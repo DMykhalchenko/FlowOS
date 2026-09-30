@@ -18,7 +18,12 @@
      Filter bar added #5488 — .pd-location and .pd-filter now share one .pd-filterbar row (plain
      flex-wrap, no breakpoint) instead of stacking unconditionally: they share a line wherever the two
      controls' real content fits (desktop) and fall back to stacked wherever it doesn't (390px). See
-     spec.md → Filter bar. -->
+     spec.md → Filter bar.
+     Entry by intent added #6675 (epic #6670) — page named for what it lists (Instructors and studios),
+     name search first in the bar, a labelled city group whose selected chip carries a check mark, a
+     labelled trailing action on every row (Profile › / Studio page ›), one vocabulary (instructors),
+     the filtered-empty state names the filters to relax, and the epilogue link carries intent=teach.
+     City and next class are NOT on a row — see spec.md → Row shape (#6675). -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -67,6 +72,19 @@ body { margin:0; font-family: var(--sans); }
    colour applies to a locality. Own bottom margin now lives on .pd-filterbar. */
 .pd-location { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
 
+
+/* #6675 — name search, first in the bar; narrows the Practitioners section only (its label says so). */
+.pd-search { display:block; flex:1 1 100%; }
+.pd-search .dms-label { margin-bottom:4px; }
+.pd-search-input { width:100%; min-height:44px; border:0; border-bottom:1px solid var(--line); background:none; font:15px var(--sans); color:var(--sumi); padding:6px 2px 8px; }
+/* #6675 — the city group carries a visible label, and the selected chip a check mark: the state is
+   readable without the take-lo wash (colour is never the only channel). */
+.pd-location-wrap { display:block; }
+.pd-chip-check { display:none; margin-right:6px; }
+.pd-chip[aria-pressed="true"] .pd-chip-check { display:inline; }
+/* #6675 — the row says what a click does: a trailing labelled action, the row itself stays the link. */
+.pd-row-go { flex-shrink:0; color:var(--take-ink); font-size:var(--text-sm); white-space:nowrap; }
+
 /* Result row — the WHOLE row is the link (no hover-only affordance, 44px+ target). */
 .pd-row { display:block; text-decoration:none; color:inherit; padding:14px 0; border-bottom:1px solid var(--line); }
 /* Practitioner AND studio rows (#5455, studio avatar added #5490) both carry a 36px FlowAvatar,
@@ -109,7 +127,9 @@ body { margin:0; font-family: var(--sans); }
 
 /* Supply-side entry (#4966) — the page epilogue. Same hairline rule as a section so it reads as
    part of the page rhythm, but no heading: it is not a third section, it is a closing line.
-   `.pd-key` weight, never a filled primary — the page primary is opening a row. */
+   `.pd-key` weight, never a filled primary — the page primary is opening a row. component-canon.md
+   §3a (2026-09-30, #6671) allows ONE filled key on a public surface and names this page as having
+   none: a fill here would push a visitor looking for a teacher toward registering as one. */
 .pd-forprac { margin-top:40px; padding-top:24px; border-top:1px solid var(--line-1); }
 .pd-forprac-text { margin:0 0 4px; font-size:var(--text-sm); color:var(--sumi-2); }
 .pd-forprac .pd-key { display:inline-flex; align-items:center; text-decoration:none; }
@@ -133,17 +153,20 @@ body { margin:0; font-family: var(--sans); }
     </div>
 
     <header class="pd-header">
-      <h1 class="pd-title">Practitioners</h1>
+      <h1 class="pd-title">Instructors and studios</h1>
       <p class="pd-sub">Teachers publishing their practice on FlowOS.</p>
     </header>
 
     <!-- READY — landing state: nothing selected, everything listed. -->
     <div class="state-panel is-active" data-state="ready">
       <div class="pd-filterbar">
-        <div class="pd-location" role="group" aria-label="Filter by location">
-          <button class="pd-chip" aria-pressed="false">Kyiv</button>
-          <button class="pd-chip" aria-pressed="false">Lviv</button>
-          <button class="pd-chip" aria-pressed="false">Odesa</button>
+        <label class="pd-search"><span class="dms-label">Search instructors by name</span><input class="pd-search-input" type="search" placeholder="Name"></label>
+        <div class="pd-location-wrap"><span class="dms-label">City</span>
+        <div class="pd-location" role="group" aria-label="City">
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Kyiv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Lviv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Odesa</button>
+        </div>
         </div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
@@ -159,6 +182,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
       <a class="pd-row pd-row--person" href="/p/andriy-bondar">
         <span class="pd-row-av" aria-hidden="true">A</span>
@@ -166,6 +190,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Andriy Bondar</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--fire">Qigong</span><span class="pd-disc pd-disc--water">Meditation</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
       <a class="pd-row pd-row--person" href="/p/maryna-illienko">
         <span class="pd-row-av" aria-hidden="true">M</span>
@@ -173,6 +198,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Maryna Illienko</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--earth">Pilates</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
       <a class="pd-row pd-row--person" href="/p/taras-hrytsenko">
         <span class="pd-row-av" aria-hidden="true">T</span>
@@ -180,6 +206,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Taras Hrytsenko</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--metal">Breathwork</span><span class="pd-disc pd-disc--water">Yin</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
       <!-- #5491 — capped, not unbounded: 12 disciplines on this practitioner, first 10 rendered, then
            one plain-ink +2 affix (no element colour — it names a count, not a discipline). -->
@@ -191,24 +218,27 @@ body { margin:0; font-family: var(--sans); }
             <span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span><span class="pd-disc pd-disc--wood">Hatha</span><span class="pd-disc pd-disc--fire">Qigong</span><span class="pd-disc pd-disc--fire">Aikido</span><span class="pd-disc pd-disc--earth">Pilates</span><span class="pd-disc pd-disc--earth">Barre</span><span class="pd-disc pd-disc--metal">Breathwork</span><span class="pd-disc pd-disc--metal">Sound Bath</span><span class="pd-disc pd-disc--water">Yin</span><span class="pd-disc-more">+2</span>
           </span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
       <button class="pd-more">Show more</button>
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
-        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -219,7 +249,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -241,6 +271,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
       <a class="pd-row pd-row--person" href="/p/iryna-shevchuk">
         <span class="pd-row-av" aria-hidden="true">I</span>
@@ -248,23 +279,26 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Iryna Shevchuk</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
-        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -275,7 +309,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -284,10 +318,13 @@ body { margin:0; font-family: var(--sans); }
          (URL carries both when both are set), this panel isolates the location half. -->
     <div class="state-panel" data-state="locationfiltered">
       <div class="pd-filterbar">
-        <div class="pd-location" role="group" aria-label="Filter by location">
-          <button class="pd-chip" aria-pressed="true">Kyiv</button>
-          <button class="pd-chip" aria-pressed="false">Lviv</button>
-          <button class="pd-chip" aria-pressed="false">Odesa</button>
+        <label class="pd-search"><span class="dms-label">Search instructors by name</span><input class="pd-search-input" type="search" placeholder="Name"></label>
+        <div class="pd-location-wrap"><span class="dms-label">City</span>
+        <div class="pd-location" role="group" aria-label="City">
+          <button class="pd-chip" aria-pressed="true"><span class="pd-chip-check" aria-hidden="true">✓</span>Kyiv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Lviv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Odesa</button>
+        </div>
         </div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
@@ -303,16 +340,18 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -323,7 +362,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -346,19 +385,21 @@ body { margin:0; font-family: var(--sans); }
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
-        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -369,7 +410,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -384,23 +425,25 @@ body { margin:0; font-family: var(--sans); }
           </button>
         </div>
       </div>
-      <p class="pd-note">No practitioners have published a profile yet.</p>
+      <p class="pd-note">No instructors have published a profile yet.</p>
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
-        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -411,7 +454,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -427,24 +470,26 @@ body { margin:0; font-family: var(--sans); }
           <button class="pd-clear">Clear</button>
         </div>
       </div>
-      <p class="pd-note">No practitioners match this filter.</p>
+      <p class="pd-note">No instructors match these conditions. Try removing: name search, city, discipline.</p>
       <button class="pd-key">Clear filter</button>
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
-        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -455,7 +500,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -470,24 +515,26 @@ body { margin:0; font-family: var(--sans); }
           </button>
         </div>
       </div>
-      <p class="pd-note" role="alert">Could not load practitioners just now.</p>
+      <p class="pd-note" role="alert">Could not load instructors just now.</p>
       <button class="pd-key">Try again</button>
 
       <div class="pd-section">
         <h2 class="pd-section-title">Studios</h2>
-        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga/classes">
+        <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Sunrise Yoga Studio</span>
             <span class="pd-row-loc">Kyiv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
-        <a class="pd-row pd-row--studio" href="/s/riverside-pilates/classes">
+        <a class="pd-row pd-row--studio" href="/s/riverside-pilates">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">R</span>
           <span class="pd-row-body">
             <span class="pd-row-name">Riverside Pilates</span>
             <span class="pd-row-loc">Lviv</span>
           </span>
+        <span class="pd-row-go">Studio page <span aria-hidden="true">›</span></span>
         </a>
         <button class="pd-more">Show more</button>
       </div>
@@ -498,7 +545,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -519,6 +566,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
 
       <div class="pd-section">
@@ -535,7 +583,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -556,6 +604,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
 
       <div class="pd-section">
@@ -569,7 +618,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -579,10 +628,13 @@ body { margin:0; font-family: var(--sans); }
          split, rather than silently reusing the unfiltered "no studios at all" message. -->
     <div class="state-panel" data-state="studiosemptyfiltered">
       <div class="pd-filterbar">
-        <div class="pd-location" role="group" aria-label="Filter by location">
-          <button class="pd-chip" aria-pressed="true">Odesa</button>
-          <button class="pd-chip" aria-pressed="false">Kyiv</button>
-          <button class="pd-chip" aria-pressed="false">Lviv</button>
+        <label class="pd-search"><span class="dms-label">Search instructors by name</span><input class="pd-search-input" type="search" placeholder="Name"></label>
+        <div class="pd-location-wrap"><span class="dms-label">City</span>
+        <div class="pd-location" role="group" aria-label="City">
+          <button class="pd-chip" aria-pressed="true"><span class="pd-chip-check" aria-hidden="true">✓</span>Odesa</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Kyiv</button>
+          <button class="pd-chip" aria-pressed="false"><span class="pd-chip-check" aria-hidden="true">✓</span>Lviv</button>
+        </div>
         </div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
@@ -598,6 +650,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
 
       <div class="pd-section">
@@ -612,7 +665,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -633,6 +686,7 @@ body { margin:0; font-family: var(--sans); }
           <span class="pd-row-name">Olena Kravets</span>
           <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
         </span>
+      <span class="pd-row-go">Profile <span aria-hidden="true">›</span></span>
       </a>
 
       <div class="pd-section">
@@ -647,7 +701,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
       </div>
     </div>
   </div>

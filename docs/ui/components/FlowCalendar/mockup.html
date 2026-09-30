@@ -109,10 +109,24 @@ h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.subx{color:var(--sumi-3);fon
     <div class="flab">Mobile · Week (flat day-grouped list)</div>
   </div>
 
+  <div class="frame phone">
+    <div class="compact">
+      <div class="cgrid"><div class="dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div><div class="grid" id="gPrp"></div></div>
+      <div class="sheet"><div class="sh">16 лип · ср</div>
+        <div class="drow"><span class="dot cls"></span>Ashtanga · 19:30</div>
+        <div class="drow"><b>Запропонувати заняття</b> · обери викладача й час</div>
+        <div class="drow">Викладач · <b>Марія К.</b> ▾</div>
+        <div class="drow">Час · <b>18:00</b></div>
+        <div class="drow">Побажання · <i>необов'язково, до 500 знаків</i></div>
+        <div class="drow"><b>Надіслати</b> · Скасувати</div></div>
+    </div>
+    <div class="flab">Mobile compact · student day-panel → «Запропонувати заняття» in-panel step (#6667; a signal, not a booking)</div>
+  </div>
+
 </div>
 <script>
 const ev={2:['cls'],5:['pay','cls'],7:['cls','stu'],10:['cls','cls','cls','pay','stu','cls'],12:['stu'],15:['cls','pay'],16:['cls'],18:['cls','cls'],22:['pay'],24:['cls','stu'],29:['cls']};
 function build(id){const g=document.getElementById(id);let h='';for(let o=29;o<=30;o++)h+=`<div class="cell out"><div class="dnum">${o}</div></div>`;
 for(let d=1;d<=31;d++){const e=ev[d]||[];const s=e.slice(0,5);const x=e.length-s.length;let l=s.map(t=>`<div class="ev ${t}"></div>`).join('');if(x>0)l+=`<div class="more">+${x}</div>`;h+=`<div class="cell${d===7?' today':''}${d===15?' active':''}"><div class="dnum">${d}</div>${l}</div>`;}g.innerHTML=h;}
-['gWeb','gMob','gCmp'].forEach(build);
+['gWeb','gMob','gCmp','gPrp'].forEach(build);
 </script></body></html>

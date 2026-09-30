@@ -246,7 +246,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
         Assert.Equal(
-            "/account/sign-in?mode=register&source=practitioner-directory",
+            "/account/sign-in?mode=register&source=practitioner-directory&intent=teach",
             cut.Find(".pd-forprac a").GetAttribute("href"));
     }
 
@@ -709,6 +709,108 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Equal("Kyiv", _studios.LastAddressLocality);
     }
 
+    // #6675 — the name search is selection state: it belongs in the URL, reaches the practitioner query
+    // only (the Studios section has no name predicate), and clearing it removes the parameter.
+    [Fact]
+    public void NameSearch_IsCarriedInTheUrl_AndReachesThePractitionerQuery()
+    {
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-search-input")));
+
+        cut.Find(".pd-search-input").Change("  Olena ");
+
+        cut.WaitForAssertion(() => Assert.Contains("q=Olena", Navigation.Uri));
+        Assert.Equal("Olena", _discover.LastNameContains);
+    }
+
+    [Fact]
+    public void NameSearch_DirectLoad_PrefillsTheField_AndFiltersFromTheFirstRead()
+    {
+        Navigation.NavigateTo("/practitioners?q=Olena");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal("Olena", _discover.LastNameContains));
+        Assert.Equal("Olena", cut.Find(".pd-search-input").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void NameSearch_Emptied_DropsTheParameter()
+    {
+        Navigation.NavigateTo("/practitioners?q=Olena");
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Equal("Olena", _discover.LastNameContains));
+
+        cut.Find(".pd-search-input").Change("");
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("q=", Navigation.Uri));
+        Assert.Null(_discover.LastNameContains);
+    }
+
+    // #6675 — selection must read without the colour wash: the selected chip carries a check mark the
+    // unselected one does not (page-canon: never colour alone).
+    [Fact]
+    public void SelectedLocationChip_CarriesACheckMark_UnselectedChipDoesNot()
+    {
+        _studios.Localities = ["Kyiv", "Lviv"];
+        Navigation.NavigateTo("/practitioners?locality=Kyiv");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-location .pd-chip").Count));
+        var chips = cut.FindAll(".pd-location .pd-chip");
+        Assert.Equal("true", chips[0].GetAttribute("aria-pressed"));
+        Assert.NotNull(chips[0].QuerySelector(".pd-chip-check"));
+        Assert.Null(chips[1].QuerySelector(".pd-chip-check"));
+    }
+
+    // #6675 — every row states what a click does, and the row itself stays the one link.
+    [Fact]
+    public void Rows_CarryALabelledTrailingAction_InsideTheSingleLink()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
+        var person = PractitionerRows(cut).Single();
+        Assert.Equal("a", person.TagName.ToLowerInvariant());
+        Assert.Contains("Profile", person.QuerySelector(".pd-row-go")!.TextContent);
+
+        var studio = cut.Find(".pd-section .pd-row");
+        Assert.Contains("Studio page", studio.QuerySelector(".pd-row-go")!.TextContent);
+        Assert.Empty(person.QuerySelectorAll("a, button"));
+    }
+
+    // #6675 — the filtered-empty state names the filters that are actually active, and only those.
+    [Fact]
+    public void NoResults_WithFilters_NamesTheFiltersToRelax_AndOnlyThoseActive()
+    {
+        _discover.Results = [];
+        Navigation.NavigateTo("/practitioners?q=Zzz&locality=Kyiv");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-relax")));
+        var relax = cut.Find(".pd-relax").TextContent;
+        Assert.Contains("name search", relax);
+        Assert.Contains("city", relax);
+        Assert.DoesNotContain("discipline", relax);
+    }
+
+    [Fact]
+    public void ClearFilter_FromEmptyState_AlsoClearsTheNameSearch()
+    {
+        _discover.Results = [];
+        Navigation.NavigateTo("/practitioners?q=Zzz");
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(ResultKeys(cut)));
+
+        ResultKeys(cut).Single().Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("q=", Navigation.Uri));
+    }
+
     [Fact]
     public void SelectedLocationChip_ClickedAgain_Clears()
     {
@@ -806,10 +908,12 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         public IReadOnlyList<string>? LastElements { get; private set; }
         public IReadOnlyList<string>? LastDisciplines { get; private set; }
         public string? LastLocality { get; private set; }
+        public string? LastNameContains { get; private set; }
 
         public Task<IReadOnlyList<PractitionerSearchResultReadModel>> SearchPractitionersAsync(
-            IReadOnlyList<string>? elements, IReadOnlyList<string>? disciplines, string? locality, int pageSize, CancellationToken ct)
+            IReadOnlyList<string>? elements, IReadOnlyList<string>? disciplines, string? locality, string? nameContains, int pageSize, CancellationToken ct)
         {
+            LastNameContains = nameContains;
             LastElements = elements;
             LastDisciplines = disciplines;
             LastLocality = locality;

@@ -14,6 +14,7 @@ public interface IDiscoverClient
         IReadOnlyList<string>? elements,
         IReadOnlyList<string>? disciplines,
         string? locality,
+        string? nameContains,
         int pageSize,
         CancellationToken ct);
 
@@ -42,6 +43,7 @@ public sealed class DiscoverClient : IDiscoverClient
         IReadOnlyList<string>? elements,
         IReadOnlyList<string>? disciplines,
         string? locality,
+        string? nameContains,
         int pageSize,
         CancellationToken ct)
     {
@@ -82,7 +84,8 @@ public sealed class DiscoverClient : IDiscoverClient
             allDisciplines.Count > 0 ? allDisciplines : null,
             null,
             pageSize,
-            ProfileIdAllowList: profileIdAllowList);
+            ProfileIdAllowList: profileIdAllowList,
+            NameContains: nameContains);
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SearchPractitionersHandler>();

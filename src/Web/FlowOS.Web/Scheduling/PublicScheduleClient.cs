@@ -80,8 +80,9 @@ public sealed record StudioNapProfile(
 // the studio's slug to route into `/s/{slug}/book/{slotId}`.
 public sealed record PublicPractitionerSessionDto(
     Guid SlotId,
-    string TenantSlug,
-    string StudioName,
+    // #6676 — null for a studio-less (venue-less) session: no studio to name or route through.
+    string? TenantSlug,
+    string? StudioName,
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
@@ -91,7 +92,11 @@ public sealed record PublicPractitionerSessionDto(
     TrialClassPolicyResult? Trial = null,
     // #5030 — null = no price row, 0 = free, >0 = kopecks, read straight off PublicSlotDto.PriceKopecks.
     // Trailing and defaulted so existing construction sites keep compiling.
-    long? PriceKopecks = null);
+    long? PriceKopecks = null)
+{
+    // #6676 — a studio-less session books through the slug-less door, a studio one through its storefront.
+    public string BookingHref => TenantSlug is null ? $"/events/{SlotId}/book" : $"/s/{TenantSlug}/book/{SlotId}";
+}
 
 public interface IPublicScheduleClient
 {
@@ -274,10 +279,12 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             .HandleAsync(new GetPublicOpenSlotsQuery(now, now.AddDays(90)), cancellationToken)
             .ConfigureAwait(false);
 
-        // #4952 — a venue-less session has no studio/trial policy to resolve; excluded from this
-        // studio-branded profile view rather than failing the lookups below.
+        // #6676/#6678 — whose class it is: the roster instructor, or the practitioner who OWNS it (DEC-094
+        // rule 1/6 — the owner's is the public offer). A venue-less slot has no roster instructor, and a
+        // hoteling slot whose owner has no roster entry at the studio has none either; both are found by
+        // ownership. One slot is one row however many of the two match.
         var mine = slots
-            .Where(s => s.InstructorActorId == instructorActorId && s.TenantId.HasValue)
+            .Where(s => s.InstructorActorId == instructorActorId || s.OwnerActorId == instructorActorId)
             .OrderBy(s => s.StartUtc)
             .Take(20)
             .ToList();
@@ -285,7 +292,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
         var tenants = sp.GetRequiredService<ITenantRepository>();
         var tenantInfo = new Dictionary<Guid, (string Name, string Slug)>();
-        foreach (var tenantId in mine.Select(s => s.TenantId!.Value).Distinct())
+        foreach (var tenantId in mine.Where(s => s.TenantId.HasValue).Select(s => s.TenantId!.Value).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (tenant is not null) tenantInfo[tenantId] = (tenant.Name, tenant.Slug);
@@ -302,11 +309,13 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         }
 
         return mine
-            .Where(s => tenantInfo.ContainsKey(s.TenantId!.Value))
+            .Where(s => s.TenantId is not { } tid || tenantInfo.ContainsKey(tid))
             .Select(s =>
             {
-                var (name, slug) = tenantInfo[s.TenantId!.Value];
-                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc, trialByTenant[s.TenantId!.Value], s.PriceKopecks);
+                if (s.TenantId is not { } tid)
+                    return new PublicPractitionerSessionDto(s.SlotId, null, null, s.Title, s.StartUtc, s.EndUtc, null, s.PriceKopecks);
+                var (name, slug) = tenantInfo[tid];
+                return new PublicPractitionerSessionDto(s.SlotId, slug, name, s.Title, s.StartUtc, s.EndUtc, trialByTenant[tid], s.PriceKopecks);
             })
             .ToList();
     }

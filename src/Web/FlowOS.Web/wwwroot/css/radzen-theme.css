@@ -634,6 +634,10 @@
     --space-7: 28px;
     --take-line: color-mix(in srgb, var(--take) 35%, transparent);
     --take-dark: var(--take-hi);
+    /* component-canon §3a — the public-surface filled primary, shared with the consent notice. */
+    --key-fill: var(--take-hi);
+    --key-fill-ink: var(--ink-on-take);
+    --key-fill-hover: color-mix(in srgb, var(--take-hi) 85%, var(--paper-1));
     --ouchre-line: color-mix(in srgb, var(--ouchre) 30%, transparent);
     --rose: #a8472f;
     --rose-lo: color-mix(in srgb, var(--rose) 13%, transparent);

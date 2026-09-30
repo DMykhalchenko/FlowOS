@@ -10,7 +10,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Canon** | page-canon §8 (required states) · §8a *Content Hub hosted page* (the discovery graph this page is the entry to) · component-canon §2 (discipline/element colour) |
-| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977) |
+| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977); entry by intent for #6675 (epic #6670) |
 
 ## Purpose
 
@@ -117,6 +117,68 @@ three modules, so there is no one module's handler to call:
   Active tenants beyond this window", not "are there more listable studios", because the latter has no
   count to read. A window can therefore return zero rows and still report `HasMore: true`; see
   *Discrepancies / backlog*.
+
+## Entry by intent (#6675)
+
+Measured on staging 2026-09-30 (epic #6670, an external designer's review of the public entry): a row
+was name + discipline tags — nothing said what a click does; the city chip did not show whether it was
+selected; there was no way to find someone by name; the page was titled «Викладачі» but also listed
+studios; and the copy mixed «викладачі» and «практиків». Decisions, each recorded so a later reader
+does not re-litigate them:
+
+**One name for the page: «Викладачі й студії» / *Instructors and studios*** (`Directory.Title`,
+`Directory.PageTitle`). It lists both, so the title says both — a separate Studios tab was rejected: the
+Studios section already owns an independent state and the locality filter narrows both, so splitting
+them would duplicate the filter bar. **One vocabulary: «викладач»** everywhere on the page
+(`Directory.EmptyFiltered`, `Directory.Error` said «практиків»). The neutral resx follows: *instructors*.
+
+**Name search (`?q=`), first in the filter bar, narrows the Practitioners section only.** Its visible
+label says so («Пошук викладача за іменем») — the same honesty the discipline filter already needs
+(*Location filter* above). Studios are deliberately not name-searched here: `ITenantRepository.ListActiveAsync`
+has no name predicate and adding one is a Platform-module change for a list of ~a dozen rows; named as a
+gap below. The predicate is `SearchPractitionersQuery.NameContains` — a case-insensitive, trimmed
+`Contains` applied **in memory next to the discipline filter** (`SearchAsync` already materialises every
+active profile — *Discrepancies / backlog*), so it adds no new read and no index. Written to the URL
+(`?q=`, `replace: true`), unlike the discipline picker's own internal search, because it is selection
+state that changes the result set.
+
+**City picker: a labelled group, and selection that does not rely on colour.** The chip row gains a
+visible label («Місто») and the selected chip a leading **check mark** in addition to the existing
+`--take` border + wash, so the state reads without the wash (page-canon self-review: never colour alone).
+`aria-pressed` is unchanged. Options still come only from listable-tenant localities.
+
+**Row shape: face, name, disciplines, and a labelled trailing action — NOT city, NOT next class.**
+The issue proposed city and next class and left the decision to this task. Both are dropped, for reasons
+the domain gives, not for effort:
+
+- *City.* `PractitionerSearchResultReadModel` has no location, and a practitioner has none of its own —
+  the only tie is `StudioCollaboration.TenantId`, and one practitioner can collaborate with studios in
+  several cities. A row would have to pick one arbitrarily or list several; the locality **filter**
+  already answers "who teaches in Київ" without the row asserting a single city it cannot honestly hold
+  (the same reason *No trial-offer mark* below gives).
+- *Next class.* Needs a Scheduling read per row, across a practitioner's collaborations and own
+  occurrences, for up to 24 rows — an N+1 across module boundaries on the public hot path, for a value
+  that changes hourly. The profile (`/p/{slug}`) is one tap away and shows it correctly.
+
+Instead the row states its own action: a trailing **«Профіль ›»** (practitioner) or **«Сторінка студії ›»**
+(studio) — text plus a decorative chevron (`aria-hidden`), `--take-ink`, the row itself remaining the one
+link (no second tap target). The visible label is what the issue's «explicit label for the action» asks
+for; it also makes the link's accessible name include its destination.
+
+**Count: stays visually hidden.** The issue proposed a visible count above the list. Owner ruling
+2026-09-09 (#5489, *Result count* above) retired exactly that, and nothing in the measurement contradicts
+the ruling — a sighted visitor sees the rows change. Not reversed here; `Directory.Count.*` remain in
+use by the `.sr-only` announcement. Revisit only with the owner.
+
+**Filtered-empty names what to relax.** `Directory.EmptyFiltered` + `Directory.EmptyFiltered.Relax` — «Немає викладачів за цими умовами.
+Спробуйте прибрати: пошук за іменем, місто.» — the tail (`.pd-relax`) lists only the filters actually active (name search, city,
+discipline), so the visitor is told which lever to pull rather than that "the filter" failed. The
+**Clear filter** key stays (it now also clears `q`).
+
+**Supply-side epilogue carries the intent.** The link becomes
+`/account/sign-in?mode=register&source=practitioner-directory&intent=teach`. `source` stays (funnel
+measurement, #4966); `intent` is the registration-door contract the epic's #6672 defines for every public
+CTA — this page only *emits* it. Like `source`, it is not read by the page itself.
 
 ## Row avatar (#5455)
 
@@ -499,7 +561,7 @@ banner, not a sticky CTA, not a card, and not a new route.
 | Property | Value |
 |---|---|
 | Position | last child of `.pd-shell`, after the Studios section |
-| Destination | `/account/sign-in?mode=register&source=practitioner-directory` |
+| Destination | `/account/sign-in?mode=register&source=practitioner-directory&intent=teach` (`intent` added #6675) |
 | Weight | secondary key (`.pd-key`), never a filled primary |
 | Copy keys | `Directory.ForPractitioners.Prompt`, `Directory.ForPractitioners.Action` |
 
@@ -619,10 +681,10 @@ the surface.
   window reads concrete `ScheduleSlot` rows only; a studio whose only classes are a recurring series not
   yet materialised into that window will not count as listable from that alone. Matches how the
   studio's own calendar reads behave elsewhere; not a new gap introduced here.
-- **No free-text search over practitioners themselves.** The search field added by #4007 only narrows
-  the discipline-chip list (a static, client-side, 37-entry taxonomy); it does not search practitioner
-  names. That would require a name predicate on `SearchPractitionersQuery`; today the repository filters
-  in memory, so a `LIKE` would want a real index first.
+- **Name search exists since #6675 — for practitioners only, in memory.** `NameContains` filters after
+  `SearchAsync` has materialised the active profiles (like the discipline filter), so it costs no
+  index today and inherits the materialise-everything limit below. The Studios section has no name
+  predicate (`ITenantRepository.ListActiveAsync`); a studio the visitor knows by name is found by city.
 - **`SearchAsync` materialises every active profile** before filtering and paging — JSONB discipline
   columns are not translatable to SQL. Fine at present scale, and the first thing to fix when the
   directory is genuinely large. Not introduced by this page; recorded because this page is what makes

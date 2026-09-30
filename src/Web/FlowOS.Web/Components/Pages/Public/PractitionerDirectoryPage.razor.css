@@ -84,6 +84,62 @@
     gap: 12px;
 }
 
+/* #6675 — field label shared by the name search and the city group; same voice as the discipline
+   select's own label so the three controls read as one bar. */
+.pd-field-label {
+    display: block;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--sumi-3);
+    margin-bottom: 4px;
+}
+
+/* Name search: first in the bar, on its own line — the other two controls wrap beneath it. */
+.pd-search {
+    display: block;
+    flex: 1 1 100%;
+}
+
+.pd-search-input {
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    appearance: none;
+    -webkit-appearance: none;
+    background: none;
+    font: 16px var(--sans);
+    color: var(--sumi);
+    padding: 6px 2px 8px;
+}
+
+.pd-search-input:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.pd-location-wrap {
+    display: block;
+}
+
+/* The selected chip's check mark — the state must not depend on the --take wash alone. */
+.pd-chip-check {
+    display: inline-flex;
+    margin-right: 6px;
+}
+
+/* The row's own labelled action (spec.md → Entry by intent): text + chevron, the row stays the one link. */
+.pd-row-go {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 2px;
+    color: var(--take-ink);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+}
+
 .pd-chip {
     min-height: 44px;
     display: inline-flex;

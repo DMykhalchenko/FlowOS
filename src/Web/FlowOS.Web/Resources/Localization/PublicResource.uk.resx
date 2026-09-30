@@ -607,7 +607,16 @@
     <value>Створити свою практику</value>
   </data>
   <data name="Home.HeroNote" xml:space="preserve">
-    <value>Ваша практика — особиста й безкоштовна назавжди, без студії. Уже маєте акаунт? Оберіть «Увійти».</value>
+    <value>Без студії й без комісії платформи. Для входу досить номера телефону.</value>
+  </data>
+  <data name="Home.HeroPrimary" xml:space="preserve">
+    <value>Почати викладати — безкоштовно</value>
+  </data>
+  <data name="Home.RoleEntryLearn" xml:space="preserve">
+    <value>Шукаю, у кого вчитися</value>
+  </data>
+  <data name="Home.RoleEntryHost" xml:space="preserve">
+    <value>Маю зал чи студію</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
     <value>Почніть за один день</value>
@@ -2265,6 +2274,9 @@
   <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
     <value>Найближчих занять: {0}</value>
   </data>
+  <data name="Practitioner.NoStudio" xml:space="preserve">
+    <value>Без студії</value>
+  </data>
   <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
     <value>Поки без занять</value>
   </data>
@@ -2472,6 +2484,18 @@
   </data>
   <data name="Calendar.FindClassHint" xml:space="preserve">
     <value>Переглянути заняття цього дня та забронювати</value>
+  </data>
+  <data name="Calendar.Propose" xml:space="preserve">
+    <value>Запропонувати заняття</value>
+  </data>
+  <data name="Calendar.ProposeHint" xml:space="preserve">
+    <value>Обери викладача й час — це запит, а не бронювання</value>
+  </data>
+  <data name="Calendar.ProposePractitioner" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
+    <value>Спершу почни стежити за викладачем — тоді зможеш запропонувати йому час.</value>
   </data>
   <data name="Calendar.AddEventHint" xml:space="preserve">
     <value>Запланувати заняття на цей день</value>
@@ -3614,13 +3638,13 @@
     <value>Політику приватності</value>
   </data>
   <data name="Directory.PageTitle" xml:space="preserve">
-    <value>Викладачі — FlowOS</value>
+    <value>Викладачі й студії — FlowOS</value>
   </data>
   <data name="Directory.MetaDescription" xml:space="preserve">
     <value>Перегляньте викладачів на FlowOS і знайдіть учителя за дисципліною.</value>
   </data>
   <data name="Directory.Title" xml:space="preserve">
-    <value>Викладачі</value>
+    <value>Викладачі й студії</value>
   </data>
   <data name="Directory.Subtitle" xml:space="preserve">
     <value>Викладачі, які ведуть свою практику на FlowOS.</value>
@@ -3644,10 +3668,37 @@
     <value>Ще ніхто не опублікував свій профіль.</value>
   </data>
   <data name="Directory.EmptyFiltered" xml:space="preserve">
-    <value>Немає практиків за цим фільтром.</value>
+    <value>Немає викладачів за цими умовами.</value>
   </data>
   <data name="Directory.Error" xml:space="preserve">
-    <value>Не вдалося завантажити практиків.</value>
+    <value>Не вдалося завантажити викладачів.</value>
+  </data>
+  <data name="Directory.SearchByName" xml:space="preserve">
+    <value>Пошук викладача за іменем</value>
+  </data>
+  <data name="Directory.SearchByName.Placeholder" xml:space="preserve">
+    <value>Ім’я</value>
+  </data>
+  <data name="Directory.City" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="Directory.Relax.Name" xml:space="preserve">
+    <value>пошук за іменем</value>
+  </data>
+  <data name="Directory.Relax.City" xml:space="preserve">
+    <value>місто</value>
+  </data>
+  <data name="Directory.Relax.Discipline" xml:space="preserve">
+    <value>дисципліну</value>
+  </data>
+  <data name="Directory.Row.Profile" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="Directory.Row.Studio" xml:space="preserve">
+    <value>Про студію</value>
+  </data>
+  <data name="Directory.EmptyFiltered.Relax" xml:space="preserve">
+    <value>Спробуйте прибрати:</value>
   </data>
   <data name="Directory.TryAgain" xml:space="preserve">
     <value>Спробувати ще раз</value>
@@ -3693,12 +3744,6 @@
   </data>
   <data name="Home.Practitioners" xml:space="preserve">
     <value>Викладачі</value>
-  </data>
-  <data name="Home.LookingForTeacher" xml:space="preserve">
-    <value>Шукаєте викладача?</value>
-  </data>
-  <data name="Home.BrowsePractitioners" xml:space="preserve">
-    <value>Переглянути викладачів</value>
   </data>
   <data name="PublicHeader.HomeAriaLabel" xml:space="preserve">
     <value>Головна FlowOS</value>

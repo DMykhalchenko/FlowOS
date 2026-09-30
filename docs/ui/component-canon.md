@@ -17,7 +17,7 @@ The single authoritative reference for **how a FlowOS control/component looks an
 
 2. **Boundaries by tone, like VS Code (TRC-UI-LIGHTNESS-001).** Zones/planes are separated by a **quiet step of tone**, never by a divider line, frame, or drop-shadow. Ladder: `--paper-deep → --paper → --paper-1 → --paper-2 → --sel / --take-lo`. **No `box-shadow` for depth, no inner borders.** The only permitted decorative line is the focus underline. Translucent/raised surfaces use **frosted glass** (translucency + `backdrop-filter: blur`), not shadow. Curved edges/auras = tonal gradients, never strokes. **Contrast floor:** decoration may dissolve; structure is a soft step; **content & actions always hold full contrast** (deepen tone on weak screens, never add a line).
 
-> Consequence: **no fills.** A solid `--take` fill подложка is not used on controls. Primary/confirm = lit text + take-line + glow (see Buttons). Status/selection = tonal plane or coloured text, not a filled pill.
+> Consequence: **no fills.** A solid `--take` fill подложка is not used on controls. Primary/confirm = lit text + take-line + glow (see Buttons). Status/selection = tonal plane or coloured text, not a filled pill. Two named exceptions exist, and each is narrow: the choice chip (§0a) and the public-surface primary (§3a).
 
 3. **Lines and tone, not cards (the default for everything).** Any **list, suggestion, empty-state, or grouped content** is a **feed list** — plain tonal line-rows separated by hairlines, carrying an alive **bottom-border line that lights at the «зараз» focus** (§6, §6a) — **never stacked rounded boxes/cards**. *(The vertical стрічка renders these line-rows as a **scroll-driven flat list** — flat again smith 2026-07-11, #2382, see §6a's reversal history: it never adds frames; rows stay lines, not boxes, and recede by opacity + line-width alone, no 3D. The **horizontal gallery** still uses its own scale-based barrel — a separate mechanism, untouched by #2382; do not assume the two are in sync until someone verifies the gallery too. Other lists — settings, pickers — are the flat line-row form of the same law.)* A rounded `--paper-1` plane is reserved for the **dock / FlowPlate button-group** and the **Guide strip** only; it is never a content card. **Empty/sparse feeds carry no special blank layout** — **assist rows continue the same list** (§6a) to fill the column, so an empty feed and a full feed look identical. New surface, unsure how to render it? **Lines + tone. If you reach for a box, stop.** Canonical render: `docs/ui/pages/me/feed/mockup.html` (flat scroll list, §6a). **[`docs/ui/pages/workspace/spec.md`](pages/workspace/spec.md)** is the one other surface with a rounded `--paper-1` fill (squircle tiles) — it is a **button group** (an app-launcher grid), the same category as the dock/`FlowPlate` this law already names, not a second exception invented for it.
 
@@ -133,6 +133,80 @@ not evidence about a hover rule.**
 - **Dock-plate keys** (`FlowDock` / `FlowPlate`): keys on a grouping plate, **no fill**; the accent (confirm) key stands out by **take colour only** (same weight as its neighbours — no bold/glow). Vertical hairline slits between keys (static, fading to the ends). The plate is a tonal plane (`--paper-1`), not a shadowed island. Press = sunken; slits don't move.
 - **Ghost / secondary** = transparent, `--sumi-2`; tone-on-press only.
 - One primary action per surface; everything else is secondary/ghost.
+
+### 3a. Named exception — the filled public primary (owner ruling 2026-09-30, #6670)
+
+**On a public marketing surface the ONE primary action may be a filled key.** Inside the
+authenticated app §3 above is unchanged and stays the law. This is a named, dated exception of the
+same kind as §0a, not a retraction of §3.
+
+**Why this reopens §3, and on what evidence.** #5859 refused a filled landing primary and recorded
+that §3 should be reopened only on a click-through count (`pages/index/spec.md` → *What was
+refused*). This exception reopens it on different evidence: an external web designer's review of the
+landing, forwarded by the owner on 2026-09-30. The review said the buttons do not look like buttons,
+and that it is unclear what a click does or which action comes first. The owner ruled on that
+review directly. **Do not cite #3513 or #5859 against this section.** They record the state before
+the ruling, and the index spec marks the refusal as superseded. The reason for the split is the
+audience. An authenticated user knows the take-coloured text key from a few seconds of using the
+app. An anonymous visitor has not learned that language, and on a page they are deciding whether to
+trust, a key that does not read as a key costs the click.
+
+**Which surfaces.** The exception covers a surface under `LandingLayout` whose job is to convert a
+visitor, and whose primary action is a single button-shaped key:
+
+| Surface | Filled key |
+|---|---|
+| `/` (`Home`) | the hero primary, and the same action repeated in the closing block. It is one action shown twice, not a second primary |
+| `/pricing`, `/bring-flowos` | the page's one sign-up primary, when its spec names one |
+| `/practitioners` | **none.** The page primary is opening a row (#4966). A filled «Create a profile» would push a visitor who is looking for a teacher towards registering as one. The exception allows at most one filled key; it does not require one |
+| `/p/*`, `/s/*` and the booking/purchase/conversion forms | **not covered.** Their persistent action is §4a's standalone foot-action dock (#5452, #2635). Extending the fill there needs that page's spec to rule it, not this row |
+| header nav («Почати», «Увійти») | **not covered.** A nav row is siblings of equal rank, not a primary |
+
+**One filled key per surface.** Everything else on the surface keeps §3's secondary treatment: a
+ghost text key, `--sumi-2`, with a tone change on press only. A second audience's entry (learn,
+host — #6672) is a labelled secondary, never a second fill. §4's full-width ban still applies: the
+filled key sizes to its label and is never `display:block` or stretched to the column.
+
+**One token set, shared with the consent notice.** The consent notice's «Прийняти всі» (§12) was
+the only filled key on these pages before this ruling. The landing primary and the notice primary
+read the same tokens. The exception defines one set rather than adding a second one:
+
+| Token | Value | Measured contrast |
+|---|---|---|
+| `--key-fill` | `var(--take-hi)` (the value `.cc-key-primary` already uses through its `--take-dark` alias) | label: light 4.71:1, dark 8.11:1 |
+| `--key-fill-ink` | `var(--ink-on-take)` | — |
+| `--key-fill-hover` | `color-mix(in srgb, var(--take-hi) 85%, var(--paper-1))` | label: light 5.69:1, dark 6.28:1 |
+
+**The fill is `--take-hi`, not `--take`, because `--take` fails AA.** The label sits on the fill, and
+`--ink-on-take` on `--take` is 3.70:1 in light, below the 4.5:1 text floor. On `--take-hi` it is
+4.71:1. The same reason rules out §1's `--key-press` darkening for hover and press, which would move
+the light-theme fill towards `--take`. The hover lightens instead, towards `--paper-1`, and that
+raises contrast in both themes. The consent notice's own hover today resolves to `--take-hi`, its
+resting value, so it has no visible hover at all. It adopts `--key-fill-hover` in the same change
+that introduces the tokens.
+
+**States and geometry:**
+
+- **Rest:** `--key-fill` background, `--key-fill-ink` label, font weight **500**. Zen Kaku Gothic
+  Antique has 400/500/700 only, so a declared 600 renders as 700 (measured in #5858). No
+  `text-shadow`, no underline, no border.
+- **Hover** (inside `@media (hover: hover)`, §1a): `--key-fill-hover`.
+- **Press:** `--key-fill-hover` plus a 1px sink (`transform: translateY(1px)`). This is §1's sunken
+  key, expressed by the lighter tone rather than a darker overlay, for the contrast reason above.
+- **Focus-visible:** `2px solid var(--take)` outline, 2px offset. That is 3.60:1 (light) and 6.49:1
+  (dark) against `--paper`, above the 3:1 non-text floor.
+- **Disabled:** none. A public primary is a link, and a link has no disabled state. A surface that
+  cannot offer the action does not render the key.
+- **Geometry:** `min-height: 48px` (§1's primary size), padding `12px 20px`, radius `var(--r-sm)`,
+  width set by the label. A trailing glyph (the hero chevron, #4738) inherits `--key-fill-ink`.
+- **The plate edge is not a contrast claim.** In light theme the fill against `--paper` is 2.83:1.
+  The key is identified by its label, which holds 4.71:1, so the plate edge carries no information
+  a reader must find. Nobody should raise this to 3:1 by adding a border; §0.2 forbids the line.
+
+The CSS lives in the implementation task (#6672), which adds the tokens to `radzen-theme.css`, adds
+`.lp-btn-fill` (`app.css`) for the landing's filled key and moves `.cc-key-primary` onto them.
+`.lp-btn-primary` stays §3's take-ink text key: it is the header's «Почати», which this section does
+not cover. This section was written before that code, spec-first.
 
 ## 4. Status, feedback, grouping
 
@@ -458,7 +532,7 @@ Rules that are machine-checked live in `tests/Architecture/FlowOS.Tests.Architec
 | Auth inputs ≥ 44px / ≥ 16px; OAuth brand colours; provider deferral | `AuthMethodChooserGuardTests` |
 | Every `:hover` rule sits inside `@media (hover: hover)` (§1a) | `HoverGuardTests` |
 
-To add when the canon stabilises (flag, don't silently skip): **no solid `--take` fill on buttons** (assert no `background:var(--take)` on `.key-*`/`.adk`), **status has no pill background**, **input font-size ≥ 16px on `.lf input` / `.lf-input`** (the #1533 follow-up). A rule without a guard is a convention; note it as such.
+To add when the canon stabilises (flag, don't silently skip): **no solid `--take` fill on buttons** (assert no `background:var(--take)` on `.key-*`/`.adk`; the only permitted fill is `--key-fill` on §3a's public primary), **status has no pill background**, **input font-size ≥ 16px on `.lf input` / `.lf-input`** (the #1533 follow-up). A rule without a guard is a convention; note it as such.
 
 ## 12. Consent notice (system surface) — `CookieConsent`
 
