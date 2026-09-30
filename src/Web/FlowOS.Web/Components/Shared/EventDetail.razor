@@ -116,9 +116,15 @@
             {
                 <div class="@(_what is not null ? "ev-person ev-person--sub" : "ev-person")">
                     <span class="ev-face-slot"><span class="ev-face ev-face--sq">
-                        <FlowAvatar FirstLetter="@Initial(_model.StudioName)" Size="@(_what is not null ? 28 : 44)"
-                                    CorePortion="0.85"
-                                    ImageSrc="@(string.IsNullOrEmpty(_model.StudioLogoRef) ? null : $"/media/{_model.StudioLogoRef}")" />
+                        @* #6700 — the studio page's own mark: a 44px squircle filled by the logo, or the initial on paper. *@
+                        @if (string.IsNullOrEmpty(_model.StudioLogoRef))
+                        {
+                            <span class="ev-face-initial" aria-hidden="true">@Initial(_model.StudioName)</span>
+                        }
+                        else
+                        {
+                            <img class="ev-face-img" src="@($"/media/{_model.StudioLogoRef}")" alt="" loading="lazy" decoding="async" />
+                        }
                     </span></span>
                     <div class="ev-person-tx">
                         @* A class with no named teacher: the class title is the focus (<h1>) and the studio is its
@@ -249,7 +255,7 @@
         @if (_model.PriceKopecks is { } || showStatus || payOptions.Length > 0 || ShowCancelTerms)
         {
             <hr class="ev-sdiv" />
-        <div class="ev-group">
+        <div class="@(TimeStateEnded ? "ev-group ev-group--past" : "ev-group")">
             @* Price (#2245) — surfaced from ScheduleSlot.PriceKopecks: null = no amount shown, 0 = free
                class, >0 = the UAH amount (#5803 — PublicPriceDisplay, the visitor-facing shape this
                price also carries on the public class card and booking page, never Money.ToDisplay's
@@ -446,14 +452,14 @@
                        PayRedirect state for the same branch and its rationale. *@
                     @if (_checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
                     {
-                        <a class="ev-pay-btn" href="@_checkout.MonobankRedirectUrl" @ref="_payControlRef">@Localizer["Detail.PayNowButton", priceDisplay]</a>
+                        <a class="ev-pay-btn" href="@_checkout.MonobankRedirectUrl" @ref="_payControlRef" tabindex="-1" aria-hidden="true">@Localizer["Detail.PayNowButton", priceDisplay]</a>
                     }
                     else
                     {
                         <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
                             <input type="hidden" name="data" value="@_checkout.LiqPayData" />
                             <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
-                            <button type="submit" class="ev-pay-btn" @ref="_payControlRef">@Localizer["Detail.PayNowButton", priceDisplay]</button>
+                            <button type="submit" class="ev-pay-btn" @ref="_payControlRef" tabindex="-1" aria-hidden="true">@Localizer["Detail.PayNowButton", priceDisplay]</button>
                         </form>
                     }
                 }
