@@ -268,6 +268,11 @@ public abstract class FlowOSTestContext : BunitContext
         // only calls them once opened, and a test about the step registers its own (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.ILearningPathClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.IEnrollmentClient>());
+
+        // FeedPage injects IPractitionerClient (#6645: the empty «Учні» offers the teacher's own /p/{slug});
+        // an unconfigured substitute returns a null profile, i.e. "no profile → plain empty message". A test
+        // needing a real profile registers its own after base setup (last registration wins).
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>());
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.

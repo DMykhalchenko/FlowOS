@@ -1992,6 +1992,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Create" xml:space="preserve">
     <value>Create</value>
   </data>
+  <data name="Feed.InviteStudents.Title" xml:space="preserve">
+    <value>Invite students</value>
+  </data>
+  <data name="Feed.InviteStudents.Detail" xml:space="preserve">
+    <value>Share a link to your profile</value>
+  </data>
+  <data name="Feed.InviteStudents.Copied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="Feed.OwnProfile.Title" xml:space="preserve">
+    <value>My public profile</value>
+  </data>
+  <data name="Feed.OwnProfile.Detail" xml:space="preserve">
+    <value>How students will see you</value>
+  </data>
   <data name="Feed.AddEvent" xml:space="preserve">
     <value>Add event</value>
   </data>
