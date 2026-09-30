@@ -637,7 +637,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Teach your classes</value>
   </data>
   <data name="Home.Step3Body" xml:space="preserve">
-    <value>Reminders, payments and attendance tracking carry on without you while your Trust grows.</value>
+    <value>Reminders, membership deductions and attendance tracking keep working on their own while Trust grows.</value>
   </data>
   <data name="Home.FinalTitle" xml:space="preserve">
     <value>Your knowledge. Your people. Your Trust.</value>
@@ -778,16 +778,16 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Curiosity</value>
   </data>
   <data name="Home.B3Role1Point1" xml:space="preserve">
-    <value>Classes in the disciplines you actually practise</value>
+    <value>Teachers and studios in your city, in one timetable</value>
   </data>
   <data name="Home.B3Role1Point2" xml:space="preserve">
-    <value>Teachers and studios in your city, gathered in one timetable</value>
+    <value>Online booking in two taps: price and detail are visible before you sign in</value>
   </data>
   <data name="Home.B3Role1Point3" xml:space="preserve">
-    <value>Booking in two taps: price and detail are visible before you sign in</value>
+    <value>A class is full — you join the waitlist and get the place as soon as one frees up</value>
   </data>
   <data name="Home.B3Role1Point4" xml:space="preserve">
-    <value>You buy a pass online, and visits are counted for you</value>
+    <value>You propose a class to a teacher on a day that suits you; they confirm or decline</value>
   </data>
   <data name="Home.B3Role2" xml:space="preserve">
     <value>Practitioner</value>
@@ -796,16 +796,16 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Knowledge</value>
   </data>
   <data name="Home.B3Role2Point1" xml:space="preserve">
-    <value>A class, a series or a masterclass takes a few steps to create</value>
+    <value>A timetable with recurring classes — in a hall, a studio or at an address on the map</value>
   </data>
   <data name="Home.B3Role2Point2" xml:space="preserve">
-    <value>You find a studio and agree the rent inside the platform</value>
+    <value>You invite students with a link or a QR code, and your student base goes with you</value>
   </data>
   <data name="Home.B3Role2Point3" xml:space="preserve">
-    <value>Teach in your own room or in a park — booking works the same</value>
+    <value>Learning plans with steps, so a student sees their own progress</value>
   </data>
   <data name="Home.B3Role2Point4" xml:space="preserve">
-    <value>A timetable with recurring classes; the one you already have can be imported</value>
+    <value>You get paid in person — cash, a PrivatBank terminal or monobank Tap-to-Phone, with no platform commission</value>
   </data>
   <data name="Home.B3Role3" xml:space="preserve">
     <value>Host</value>
@@ -814,13 +814,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Space</value>
   </data>
   <data name="Home.B3Role3Point1" xml:space="preserve">
-    <value>Classes run by your own instructors and the teachers you invite</value>
+    <value>One timetable across every hall, discipline and teacher — your own and the ones you invite</value>
   </data>
   <data name="Home.B3Role3Point2" xml:space="preserve">
-    <value>Rent your hall by the hour: terms, price and rent tracking live in the system</value>
+    <value>Memberships that deduct visits by themselves once a class is closed</value>
   </data>
   <data name="Home.B3Role3Point3" xml:space="preserve">
-    <value>One timetable across every discipline, hall and teacher</value>
+    <value>A client base with invitations and notes</value>
   </data>
   <data name="StudioClasses.NotFoundPageTitle" xml:space="preserve">
     <value>Not found — FlowOS</value>
@@ -4453,49 +4453,13 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.B3Role1Lead" xml:space="preserve">
     <value>You find someone worth learning from, and you don't lose it in a chat thread.</value>
   </data>
-  <data name="Home.B3Role1Point5" xml:space="preserve">
-    <value>Class is full — you join the queue and hear first when a seat frees up</value>
-  </data>
-  <data name="Home.B3Role1Point6" xml:space="preserve">
-    <value>Changes and cancellations reach you in Telegram, by email or in the app, and stay silent during your quiet hours</value>
-  </data>
-  <data name="Home.B3Role1Point7" xml:space="preserve">
-    <value>Sign in with Telegram, Google or Facebook</value>
-  </data>
-  <data name="Home.B3Role1Point8" xml:space="preserve">
-    <value>What you say after a class stays private: no stars, no reviews</value>
-  </data>
   <data name="Home.B3Role2Lead" xml:space="preserve">
     <value>You run your classes, find a room, and build your own name.</value>
-  </data>
-  <data name="Home.B3Role2Point5" xml:space="preserve">
-    <value>Two-way Google Calendar, and one calendar link for your students</value>
-  </data>
-  <data name="Home.B3Role2Point6" xml:space="preserve">
-    <value>A Telegram group sends out announcements, changes, cancellations and freed seats by itself</value>
-  </data>
-  <data name="Home.B3Role2Point7" xml:space="preserve">
-    <value>Your own page, blog and student base, which goes with you</value>
-  </data>
-  <data name="Home.B3Role2Point8" xml:space="preserve">
-    <value>You're paid at the class: cash or a PrivatBank terminal, with no platform commission</value>
   </data>
   <data name="Home.B3Role3Lead" xml:space="preserve">
     <value>You fill the timetable without paying for it in honesty.</value>
   </data>
   <data name="Home.B3Role3Point4" xml:space="preserve">
-    <value>Memberships whose visits deduct themselves when the class closes</value>
-  </data>
-  <data name="Home.B3Role3Point5" xml:space="preserve">
-    <value>A client base with invitations, notes and replies from Facebook and Instagram</value>
-  </data>
-  <data name="Home.B3Role3Point6" xml:space="preserve">
-    <value>Offline payments are free, online cards come with the paid tariff</value>
-  </data>
-  <data name="Home.B3Role3Point7" xml:space="preserve">
-    <value>A studio page with a blog, visible in search</value>
-  </data>
-  <data name="Home.B3Role3Point8" xml:space="preserve">
     <value>No paid placement and no inflated ratings</value>
   </data>
   <data name="Notify.Lock.Subject" xml:space="preserve">

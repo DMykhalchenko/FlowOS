@@ -128,6 +128,10 @@ integration (a profile link field); ratings or reviews in any positive sense; or
 (trust is direction-only and the multiplier is forced neutral pre-community, INV-TRUST-008 — say
 recorded, never scored).
 
+> **Re-derived by #6674 (2026-09-30).** The list above is the #5616 snapshot. Two entries are no
+> longer true (learning plans have Razor UI; studio follow is shipped), and several were added. The
+> current list is under *Content diet (#6674) → Hazard list*. Read that one.
+
 **One hazard was found in the inventory itself and is recorded here because it is the shape that
 recurs.** The inventory reported anonymous self-booking from `[AllowAnonymous]` on
 `Public/BookingPage.razor`. The attribute is real and the conclusion is false: the app's default
@@ -383,6 +387,108 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
 Keys removed with this change: `Home.LookingForTeacher`, `Home.BrowsePractitioners` (their only
 caller was the #3599 line). `Home.CreateYourPractice` and `Home.SignIn` stay, because the footer
 still uses them.
+
+## Content diet (#6674) — four lines per role, manifesto below the steps
+
+The external designer's verdict (#6670) was «забагато всього». Measured before anything was cut: the
+capability block was 24 bullets, eight per role, and about three phone screens stood between the hero
+and the first «навіщо». The inventory was re-run against `main` first, as #5616 did, and posted on
+#6674 before a word was written. It found **two false claims live on the page**. Both leave with this
+change:
+
+- «Зал здається **погодинно**»: the host lease rate is a flat price per class, copied into each rent
+  charge (`HostLease`). Nothing is hourly.
+- «…**відповідями** з Facebook і Instagram»: Messenger and Instagram are connected for *outbound
+  notifications* only (`MessengerSettingsBody`). There is no inbox and no reply UI.
+
+### Section order
+
+hero → **what it does** (`lp-b3`) → breadth (`lp-scope`) → steps → **why it exists** (`lp-barrier`)
+→ FAQ → final CTA.
+
+Copy pass 4 (#5709) left the manifesto's position open as an owner question. #6674's task text asks
+for the move, following the #6670 review. It moves below the steps. A visitor meets what the product does, what it is for and how to start before its
+philosophy. The steps are the last thing that asks for a decision, and the manifesto becomes the
+answer for someone who has already decided to read on. **Zones:** the barrier keeps `lp-zone-raised`,
+and the FAQ gives it up. Two raised sections in a row would read as one band, and this way the zones
+still alternate (plain → raised → plain → deep at the bottom of the page).
+
+### Line budget — per role: one lead, four lines
+
+The #5616 rule stands, and every line is a claim about shipped code. What changes is the budget: the
+lead plus **four** lines. The first line in each column carries the category words by which a
+visitor recognises the product (**онлайн-запис, розклад, абонементи, клієнтська база**, Copy v3
+item 1). Leads, essences, glyphs and the heading are unchanged.
+
+| Role | Line (uk) | Shipped as |
+|---|---|---|
+| Учень | Викладачі й студії вашого міста — в одному розкладі | public directory + studio/teacher schedules |
+| | Онлайн-запис у два дотики: ціну й деталі видно ще до входу | `Public/BookingPage.razor` (see the anonymous-booking hazard above) |
+| | Заняття заповнене — стаєте в чергу й отримуєте місце, щойно воно звільниться | waitlist, `WaitlistPromotionOnCancellationHandler` (promotion is automatic) |
+| | Пропонуєте викладачеві заняття у зручний день, а він підтверджує чи відхиляє | session interest #6233–#6237 (`CalendarSessionProposal`, `SessionInterestDetail`) |
+| Викладач | Розклад із повторюваними заняттями — у залі, у студії чи за адресою на мапі | recurring series (`CreateSlotPage`); studio-less event with the address picker (`CreateVenuelessEventPage`, #6479/#6506) |
+| | Запрошуєте учнів посиланням або QR-кодом, і ваша база учнів іде з вами | `InviteStudentPage` (#6652) |
+| | Навчальні плани з кроками, за якими учень бачить свій поступ | `LearningPathEditor`, `EnrollmentDetail` (#6305/#6306) |
+| | Оплата на місці — готівкою, терміналом ПриватБанку чи monobank Tap-to-Phone, без комісії платформи | `RecordPaymentSheet`; monobank Tap-to-Phone #6406 is an in-person rail, not Pro |
+| Хост | Один розклад по всіх залах, дисциплінах і викладачах — своїх і запрошених | studio timetable, instructors + collaborations |
+| | Абонементи, за якими відвідування списуються самі, щойно заняття закрито | `SealedVisitConsumptionAdapter` |
+| | Клієнтська база із запрошеннями й нотатками | `ClientDetail`, `CrmClientDetail` |
+| | Жодного платного просування й накручених рейтингів | ratified verbatim (#5709) |
+
+Sign-in left the student column rather than being corrected. The hero note already says a phone
+number is enough (`Home.HeroNote`), so a sign-in line only repeated it. Step 3 dropped «оплати» from
+«працюють самі» for «списання абонементів». Payments that run by themselves are online card
+payments, a paid-tariff feature, and the hazard rule forbids implying that without naming the tariff.
+
+### Lines that left, kept here so they are not re-derived
+
+They were cut for budget, not because they are false (except where marked). If a per-role page or a
+fuller `/pricing` wants them, start from this list. **The corrected wording is the one to use.**
+
+- Учень: disciplines of your interest (the scope section says it); online membership purchase (**Pro**: it is an online card payment, so name the tariff); notifications in Telegram / email / in-app with quiet hours; post-class private trust reflection (instrument card 2 says it); ~~sign-in through Telegram, Google or Facebook~~ (**stale**: the phone number is primary since #6510, and the rest are reserve channels).
+- Викладач: a class, series or masterclass in a few steps; finding a hall and agreeing the rent inside the platform; schedule import (paste/CSV); two-way Google Calendar and a public schedule link to share; Telegram group announcements; own page and blog.
+- Хост: hall rental with terms, **a price per class** and rent tracking (~~погодинно~~ was false); online card payments on the paid tariff, in-person free; studio page with a blog, indexed; ~~Facebook/Instagram replies~~ (**false**: outbound notifications only).
+
+**Open, not decided here:** where these lines live now. `/pricing` is a tariff comparison with its own
+spec, not a feature list, and no per-role pages exist. One `/pricing` drift was found on the way and is
+left for its own change: `Pricing.Free.Cap6` lists cash and the PrivatBank terminal but not monobank
+Tap-to-Phone.
+
+### Hazard list — re-derived against `main` @ d4b791658
+
+This list supersedes the #5616 list above. The copy may **not** say:
+
+- a shop, merch or checkout (a public `/s/{slug}/shop` catalogue exists, with no buy button)
+- a student-facing map, "near me" or a radius (the only map is the teacher's address picker, and students see its coordinates nowhere)
+- one-tap subscription to a studio calendar, or a personal calendar feed per student (the ICS feed is a public-schedule link the owner shares)
+- that following a studio or teacher subscribes you to anything. Follow **is** shipped (#6668), but it feeds «Мої студії» and nothing else
+- online card payments, or an online membership purchase, without naming the paid tariff
+- **hourly** hall rental (a price per class)
+- Facebook or Instagram **replies** or an inbox (outbound notifications only)
+- that a confirmed session proposal becomes a class or a booking (the UI says it does not)
+- that a student enrols in a learning plan by themselves (the teacher or studio enrols them)
+- a Viber integration (a profile link field)
+- an "admin panel" or a "dashboard" (`/admin` is a redirect)
+- ratings or reviews in any positive sense, or a trust *score* (INV-TRUST-008)
+- that SMS is the sign-in channel everywhere. It is the primary key only where SMS is configured and otherwise falls back to Telegram, so the page says "a phone number", never "SMS"
+
+**No longer hazards:** learning plans (they have Razor UI now) and studio follow (the button is shipped).
+
+### Measured
+
+Words are counted over every string the page body renders, from the hero through the final CTA, footer
+excluded. Collapsed FAQ answers are included, so this is not the count the issue quoted (778,
+rendered-visible).
+
+| | before | after |
+|---|---|---|
+| capability lines | 24 | 12 |
+| body strings rendered | 95 | 83 |
+| words (uk) | 860 | 759 |
+| sections | 7 | 7 |
+
+The section count is unchanged on purpose. #6674 asked for a shorter block and a lower manifesto, not
+for fewer sections. Whether scope or FAQ should go is a separate question.
 
 ## Uppercase labels (#5858) — one base class, three modifiers, and a canon line corrected
 
