@@ -347,15 +347,16 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
 
 | Element | Class | Label (uk / neutral) | Destination |
 |---|---|---|---|
-| Primary, filled (§3a) | `.lp-btn .lp-btn-fill .lp-btn-lg` + trailing chevron | «Почати викладати — безкоштовно» / "Start teaching — free" (`Home.HeroPrimary`) | `/account/sign-in?mode=register&intent=teach` |
+| Primary, filled (§3a) | `.lp-btn .lp-btn-fill .lp-btn-lg` + trailing chevron | «Почати викладати» / "Start teaching" (`Home.HeroPrimary`) | `/account/sign-in?mode=register&intent=teach` |
 | Note under the primary | `.lp-hero-note` | «Без студії й без комісії платформи. Для входу досить номера телефону.» (`Home.HeroNote`) | — |
 | Role entry, learn | `.lp-btn .lp-btn-glass .lp-btn-lg` | «Шукаю, у кого вчитися» / "I'm looking for a teacher" (`Home.RoleEntryLearn`) | `/practitioners?intent=learn` |
 | Role entry, host | `.lp-btn .lp-btn-glass .lp-btn-lg` | «Маю зал чи студію» / "I have a hall or a studio" (`Home.RoleEntryHost`) | `/account/sign-in?mode=register&intent=host` |
 
 - **The label names the consequence**, not the product's noun. «Створити свою практику» asked a
   visitor to know what a «практика» is here; «Почати викладати» says what they will do, and
-  «безкоштовно» answers the first objection before the click. The note answers the next two
-  objections: no studio is needed, and the platform takes no commission. The issue's working copy
+  the note answers the objections before the click. The «— безкоштовно» suffix was removed
+  (#6693, owner review on staging 2026-09-30): the free / no-commission claim already sits in the
+  note under the key, and the label reads cleaner as a verb. The note answers the objections: no studio is needed, and the platform takes no commission. The issue's working copy
   said «потрібен лише номер телефону». That is narrowed to *sign-in*: registration also asks for a
   name and an SMS code (`account/complete-phone-signup-form/spec.md`, #5205), so "only a phone
   number" would be a claim the next screen contradicts.
@@ -923,7 +924,17 @@ Primary persona on the landing page: **Studio owner / operator**.
 
 `LandingLayout` renders the sticky banner for every public page, `/` included: wordmark → `/`,
 **Викладачі**, and — anonymous visitors only — **Увійти** · **Почати**, then the language switcher
-(#3612, owner ruling 2026-08-05; page-canon.md → *Layout-selection matrix*). `Home.razor` renders no
+(#3612, owner ruling 2026-08-05; page-canon.md → *Layout-selection matrix*).
+
+**Header controls (#6693, owner review 2026-09-30).** The end of the bar carries the language switcher
+in its `Separated` form (`EN | UA`, both languages visible, the active one emphasised) and, beside it,
+the theme toggle (`data-theme-toggle`, moon in light / sun in dark). Both are the auth funnel's static-SSR
+controls (`AuthLangTheme`, no circuit), so they work signed out and persist (cookie + localStorage). The
+one-badge cycle «UA» read as a label, not a control, which is why the public bar does not use it. At 390px
+the row keeps every item and shrinks gaps first; nothing wraps or scrolls sideways.
+
+**Dark glass (#6693).** `--key-glass` in dark is `rgba(238,229,211,.16)`, hover `.24` (was .065 / .10,
+which is invisible over `--paper` #181712, so the role entries read as text links). `Home.razor` renders no
 header of its own; it starts at the hero. Change the bar in the layout, never here.
 
 The row this section used to specify (Features · Pricing · For Studios · Login + a "Request access"

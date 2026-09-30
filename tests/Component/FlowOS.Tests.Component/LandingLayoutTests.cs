@@ -34,8 +34,11 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         // each page's: a page-level render (`Render<Home>()`) no longer includes it.
         var cut = RenderLayout(authenticated: false);
 
-        Assert.Single(cut.FindAll("form.flow-lang-switch"));
-        Assert.Single(cut.FindAll("button.flow-lang-cycle"));
+        // #6693 — both languages are visible (EN | UA), not one cycle badge that reads as a label,
+        // and the theme toggle sits beside it in the same bar.
+        Assert.Single(cut.FindAll("header.lp-nav form.flow-lang-switch"));
+        Assert.Equal(2, cut.FindAll("header.lp-nav button.flow-lang-opt").Count);
+        Assert.Single(cut.FindAll("header.lp-nav button[data-theme-toggle]"));
     }
 
     // #3612 — the banner is the layout's, so every public page inherits identity and a way home.
@@ -150,7 +153,8 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("header.lp-nav a[href^='/account/sign-in']"));
         Assert.Single(cut.FindAll("header.lp-nav a.lp-brand"));
         Assert.Single(cut.FindAll("header.lp-nav a[href='/practitioners']"));
-        Assert.Single(cut.FindAll("header.lp-nav button.flow-lang-cycle"));
+        Assert.Single(cut.FindAll("header.lp-nav form.flow-lang-switch"));
+        Assert.Single(cut.FindAll("header.lp-nav button[data-theme-toggle]"));
     }
 
     // #6696 — the wordmark goes to `/`, the marketing landing, so a signed-in visitor on /p/{slug} had no way

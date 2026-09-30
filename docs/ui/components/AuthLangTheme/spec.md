@@ -19,7 +19,7 @@ Owner ruling (#3850): the **stack is the norm**, not sign-in's exception. `Accou
 
 ## API
 
-No parameters — self-contained. Composed inside a page's existing `.auth-util` row as its **only child**, which is what keeps app.css's `.auth-util:has(> :only-child) { justify-content: center }` centring rule in effect.
+One optional parameter, `Inline` (#6693): a single row (language | theme) instead of the stack, used by the public bar (`LandingLayout`), where the theme carrier is `<html>` alone. Otherwise self-contained. Composed inside a page's existing `.auth-util` row as its **only child**, which is what keeps app.css's `.auth-util:has(> :only-child) { justify-content: center }` centring rule in effect.
 
 ```razor
 <div class="auth-util">
@@ -37,6 +37,7 @@ No parameters — self-contained. Composed inside a page's existing `.auth-util`
 ## Composition
 
 - **Composes:** `FlowLanguageSwitcher` (`Separated="true"`), `FlowIcon` (`moon`, `theme-toggle`).
+- **Composed inline by** `LandingLayout` — the public bar's language + theme controls (#6693, owner review 2026-09-30; `pages/index/spec.md` §3.1). The one-badge cycle switcher it used before read as a label, not a control.
 - **Composed by:** every `AccountLayout` page that offers locale/theme control — [`sign-in`](../../pages/account/sign-in/spec.md), [`forgot-password`](../../pages/account/forgot-password/spec.md), [`reset-password`](../../pages/account/reset-password/spec.md), [`verify-email`](../../pages/account/verify-email/spec.md), [`sign-out`](../../pages/account/sign-out/spec.md), [`tenant-unavailable`](../../pages/account/tenant-unavailable/spec.md), [`complete-facebook-signup-form`](../../pages/account/complete-facebook-signup-form/spec.md).
 - **Deliberately NOT composed by** the three surfaces that want no theme control at all (#2683, extended to `/activate` by #3850): [`/onboarding/*`](../../pages/onboarding/host/spec.md) and [`/activate`](../../pages/activate/spec.md) — authenticated, focused, mid-flow — and [`/error/*`](../../pages/error/404/spec.md), dead-end failure surfaces. They render neither the switcher nor the toggle. Before #3850 those pages were *carve-outs from* a layout-owned toggle; now they are simply pages that don't compose this component, which is the same result with no suppress-list to keep in sync.
 

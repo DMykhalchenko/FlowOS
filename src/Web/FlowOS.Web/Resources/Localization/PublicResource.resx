@@ -610,7 +610,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>No studio, no platform commission. A phone number is enough to sign in.</value>
   </data>
   <data name="Home.HeroPrimary" xml:space="preserve">
-    <value>Start teaching — free</value>
+    <value>Start teaching</value>
   </data>
   <data name="Home.RoleEntryLearn" xml:space="preserve">
     <value>I'm looking for a teacher</value>

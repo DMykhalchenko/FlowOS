@@ -825,8 +825,8 @@ body:has(.flow-bottom-bar) {
     --dock:       rgba(44,40,32,.55);
     --plate:      rgba(44,40,32,.55);
     /* component-canon §3a (#6688) — a public surface's clear-glass secondary key. */
-    --key-glass:       rgba(238,229,211,.065);
-    --key-glass-hover: rgba(238,229,211,.10);
+    --key-glass:       rgba(238,229,211,.16);
+    --key-glass-hover: rgba(238,229,211,.24);
     --take-rgb:   136,165,95;
     --paper-rgb:  24,23,18;
 
