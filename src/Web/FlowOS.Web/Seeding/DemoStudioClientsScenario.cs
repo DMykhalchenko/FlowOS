@@ -24,6 +24,14 @@ internal sealed class DemoStudioClientsScenario : ISeedScenario
     public const string InactiveClientEmail = "crm.inactive@demo.flowos.ua";
     public const string ReturnedClientEmail = "crm.returned@demo.flowos.ua";
 
+    private static readonly IReadOnlyList<DemoPeople.ClassSpec> Classes =
+    [
+        new(1, 11, "Mat Pilates", "Pilates", 12, "cover-5.jpg"),
+        new(4, 18, "Хатха-йога", "Hatha", 14, "cover-6.jpg"),
+        new(8, 11, "Mat Pilates", "Pilates", 12, "cover-5.jpg"),
+        new(10, 18, "Хатха-йога", "Hatha", 14, "cover-6.jpg"),
+    ];
+
     public string Name => "demo-studio-clients";
 
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
@@ -31,7 +39,10 @@ internal sealed class DemoStudioClientsScenario : ISeedScenario
         var tenants = services.GetRequiredService<ITenantRepository>();
         if (await tenants.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is { } existing)
         {
-            await DemoPeople.EnsureHostOnRosterAsync(services, new TenantId(existing.Id.Value), HostEmail, SeedImages.TeacherAvatars[0], cancellationToken)
+            var existingId = new TenantId(existing.Id.Value);
+            var existingInstructor = await DemoPeople.EnsureHostOnRosterAsync(services, existingId, HostEmail, SeedImages.TeacherAvatars[0], cancellationToken)
+                .ConfigureAwait(false);
+            await DemoPeople.TopUpStudioClassesAsync(services, existingId, existingInstructor, Classes, cancellationToken)
                 .ConfigureAwait(false);
             return;
         }
@@ -46,8 +57,9 @@ internal sealed class DemoStudioClientsScenario : ISeedScenario
             services, HostEmail, faker.Name.FullName(), ["Hatha"], tenantId, avatarFile: null, galleryFiles: [], cancellationToken)
             .ConfigureAwait(false);
 
-        await DemoPeople.EnsureHostOnRosterAsync(services, tenantId, HostEmail, SeedImages.TeacherAvatars[0], cancellationToken)
+        var instructor = await DemoPeople.EnsureHostOnRosterAsync(services, tenantId, HostEmail, SeedImages.TeacherAvatars[0], cancellationToken)
             .ConfigureAwait(false);
+        await DemoPeople.TopUpStudioClassesAsync(services, tenantId, instructor, Classes, cancellationToken).ConfigureAwait(false);
 
         var now = DateTimeOffset.UtcNow;
         var createMembership = services.GetRequiredService<CreateMembershipHandler>();

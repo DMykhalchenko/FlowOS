@@ -136,30 +136,66 @@ internal static class DemoPeople
     // or rent from it (found walking the first staging deploy of #6764). Idempotent and safe to call on every
     // boot, which is how an already-seeded database gets the row: the scenarios' create-once guard would
     // otherwise never revisit it. The face is given only if the host has none, so a hand-set avatar stays.
-    internal static async Task EnsureHostOnRosterAsync(
+    internal static async Task<StudioInstructorId?> EnsureHostOnRosterAsync(
         IServiceProvider services, TenantId tenantId, string hostEmail, string? avatarFile, CancellationToken cancellationToken)
     {
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
         if (await userManager.FindByEmailAsync(hostEmail).ConfigureAwait(false) is not { } host)
-            return;
+            return null;
         var actorId = new PlatformActorId(host.Id);
 
         var linked = await services.GetRequiredService<IStudioInstructorRepository>()
             .GetByLinkedActorIdsAsync([actorId], cancellationToken).ConfigureAwait(false);
-        if (!linked.Any(i => i.TenantId == tenantId))
+        var existing = linked.FirstOrDefault(i => i.TenantId == tenantId);
+        StudioInstructorId? instructorId = existing?.Id;
+        if (existing is null)
         {
             var profile = await services.GetRequiredService<IPractitionerProfileRepository>()
                 .FindByActorAsync(actorId, cancellationToken).ConfigureAwait(false);
             var instructor = await services.GetRequiredService<CreateStudioInstructorHandler>()
                 .HandleAsync(new CreateStudioInstructorCommand(tenantId, profile?.DisplayName ?? hostEmail), cancellationToken)
                 .ConfigureAwait(false);
+            instructorId = new StudioInstructorId(instructor.Id);
             await services.GetRequiredService<LinkInstructorActorHandler>()
-                .HandleAsync(new LinkInstructorActorCommand(tenantId, new StudioInstructorId(instructor.Id), actorId), cancellationToken)
+                .HandleAsync(new LinkInstructorActorCommand(tenantId, instructorId.Value, actorId), cancellationToken)
                 .ConfigureAwait(false);
         }
 
         if (host.AvatarRef is null)
             await SetAvatarAsync(services, host, actorId, avatarFile, cancellationToken).ConfigureAwait(false);
+        return instructorId;
+    }
+
+    internal readonly record struct ClassSpec(int DayOffset, int HourLocal, string Title, string Discipline, int Capacity, string CoverFile);
+
+    // A studio's own upcoming classes, topped up on EVERY boot: a class absent at its start instant is
+    // created, so an already-seeded database gets them and they never age out — the bookable stand's own
+    // rule (#3667), which exists because a stand that "cannot age" is the only kind a walk-through weeks
+    // later can use. Free classes on purpose: a paid one needs a connected payment provider the studio
+    // does not have. Taught by the studio's host, whose roster row EnsureHostOnRosterAsync returns.
+    internal static async Task TopUpStudioClassesAsync(
+        IServiceProvider services, TenantId tenantId, StudioInstructorId? instructor, IReadOnlyList<ClassSpec> specs,
+        CancellationToken cancellationToken)
+    {
+        var studioTime = services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>();
+        var slots = services.GetRequiredService<IScheduleSlotRepository>();
+        var create = services.GetRequiredService<CreateScheduleSlotHandler>();
+        var today = studioTime.Today;
+
+        foreach (var spec in specs)
+        {
+            var startUtc = studioTime.StartOfDay(today.AddDays(spec.DayOffset)).AddHours(spec.HourLocal);
+            var existing = await slots.GetInWindowAsync(tenantId, startUtc, startUtc.AddMinutes(1), cancellationToken)
+                .ConfigureAwait(false);
+            if (existing.Count > 0)
+                continue;
+
+            await create.HandleAsync(new CreateScheduleSlotCommand(
+                    tenantId, spec.Title, startUtc, startUtc.AddHours(1), spec.Capacity, spec.Discipline,
+                    InstructorId: instructor,
+                    CoverImageUrl: await UploadCoverAsync(services, tenantId, spec.CoverFile, cancellationToken).ConfigureAwait(false)),
+                cancellationToken).ConfigureAwait(false);
+        }
     }
 
     // The outbox's newest sequence number NOW, taken before a scenario creates anything. Handed back to
