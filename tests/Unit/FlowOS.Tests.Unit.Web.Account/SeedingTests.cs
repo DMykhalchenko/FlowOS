@@ -59,6 +59,19 @@ public class SeedingTests
     public void SeedProfile_DemoProfiles_IncludePractitionerPlatformScenarios(string profile, string scenario)
         => Assert.Contains(scenario, SeedProfile.ScenariosFor(profile));
 
+    // #6801 — it confirms the phone of every account the scenarios before it created, so it must be LAST in
+    // every profile that creates accounts, or an account made after it stays held by the phone gate.
+    [Theory]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    [InlineData("reference")]
+    public void SeedProfile_SyntheticPhoneConfirmationRunsLast(string profile)
+        => Assert.Equal("demo-synthetic-phones", SeedProfile.ScenariosFor(profile)[^1]);
+
+    [Fact]
+    public void SeedPhones_SyntheticPrefix_IsTheOneEveryGeneratedNumberCarries()
+        => Assert.StartsWith(SeedPhones.SyntheticPrefix, SeedPhones.For("someone@demo.flowos.ua").Value);
+
     // Staging runs `reference` (#3667), so a scenario only `demo` named is one no staging walk-through can
     // reach. «Синтез» itself stays as #3356 ruled — that is reference-syntez, untouched; these are separate
     // tenants and accounts beside it.
