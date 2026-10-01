@@ -2,6 +2,7 @@ using Bunit;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using Microsoft.Extensions.DependencyInjection;
@@ -232,5 +233,22 @@ public sealed class DebtDetailTests : FlowOSTestContext
         public Task<HostSettleRefundResult> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+    }
+
+    // #6726 — the sheet grammar: the debt's state is ONE outlined badge under the last fact, never hero text.
+    [Fact]
+    public void WhollyUnsettled_ShowsTheUnpaidBadge()
+    {
+        var cut = RenderDetail(new FakeHostPaymentClient());
+
+        Assert.Equal(AdminText.Get("State.Debt.Unpaid"), Assert.Single(cut.FindAll(".dd-badge")).TextContent.Trim());
+    }
+
+    [Fact]
+    public void PartiallySettled_ShowsThePartiallyPaidBadge()
+    {
+        var cut = RenderDetail(new FakeHostPaymentClient(), item: PartialDebtItem());
+
+        Assert.Equal(AdminText.Get("State.Debt.PartiallyPaid"), Assert.Single(cut.FindAll(".dd-badge")).TextContent.Trim());
     }
 }

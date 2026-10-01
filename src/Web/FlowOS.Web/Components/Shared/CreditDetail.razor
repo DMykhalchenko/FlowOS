@@ -30,10 +30,18 @@
 
     <div class="cd-rows">
         <div class="cd-row">
-            <span class="cd-row-tx">@AdminLocalizer["Payments.CreditAccruedVsSettled",
-                AdminMoneyDisplay.Format(Credit.Credit.AmountDueKopecks),
-                AdminMoneyDisplay.Format(Credit.Credit.SettledKopecks)]</span>
+            <span class="cd-row-tx">@AdminLocalizer["Payments.CreditAccrued"]</span>
+            <span class="cd-row-rt">@AdminMoneyDisplay.Format(Credit.Credit.AmountDueKopecks)</span>
         </div>
+        <div class="cd-row">
+            <span class="cd-row-tx">@AdminLocalizer["Payments.CreditReceived"]</span>
+            <span class="cd-row-rt">@AdminMoneyDisplay.Format(Credit.Credit.SettledKopecks)</span>
+        </div>
+    </div>
+
+    @* #6726 — the sheet grammar: the state («Переплата») is ONE outlined badge under the last fact, not hero text. *@
+    <div class="cd-badges">
+        <span class="cd-badge cd-badge--wait" role="status">@AdminLocalizer["State.Credit.Overpayment"]</span>
     </div>
 
     <p class="cd-note">@AdminLocalizer["Payments.CreditManualNote"]</p>

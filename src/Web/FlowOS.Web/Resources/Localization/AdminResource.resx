@@ -3460,8 +3460,17 @@
   <data name="Payments.SettledOfTotal" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
-  <data name="Payments.CreditAccruedVsSettled" xml:space="preserve">
-    <value>{0} due / {1} received</value>
+  <data name="Payments.CreditAccrued" xml:space="preserve">
+    <value>Accrued</value>
+  </data>
+  <data name="Payments.CreditReceived" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="Order.Fact.Placed" xml:space="preserve">
+    <value>Placed</value>
+  </data>
+  <data name="RentCharge.ReasonFact" xml:space="preserve">
+    <value>Reason</value>
   </data>
   <data name="Payments.CreditManualNote" xml:space="preserve">
     <value>The studio received more than this order required. If the difference has already been returned to the client (cash at the studio or a transfer), record it — the overpayment then disappears from the ledger. Applying it as a prepayment for a later order, or keeping it with a reason, is not available here yet.</value>

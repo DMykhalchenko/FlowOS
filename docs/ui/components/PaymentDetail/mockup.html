@@ -11,12 +11,14 @@
     --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
     --take:#5e7a3f; --take-glow:rgba(94,122,63,.22); --fire:#a5482f;
     --serif:"Iowan Old Style",Georgia,serif; --num:"Iowan Old Style",Georgia,serif;
+    --take-ink:#4b6132; --ouchre-ink:#8a521f;
   }
   .dark{
     --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
     --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#9a917f; --sumi-4:#504a3e;
     --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);
     --take:#8fae63; --take-glow:rgba(143,174,99,.25); --fire:#cf6a4b;
+    --take-ink:#a0bf72; --ouchre-ink:#d9a05f;
   }
   *{box-sizing:border-box}
   body{margin:0;background:#cfc4ad;color:#2a2620;
@@ -77,12 +79,18 @@
   .rrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:11px 4px;position:relative}
   .rrow::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:1px;background:var(--line)}
   .rrow:last-child::after{display:none}
-  .rrow-tx{flex:1;font-size:14px;color:var(--sumi)}
-  .rrow-sub{display:block;font-size:12px;color:var(--sumi-3)}
-  .rrow-rt{font-size:13px;color:var(--sumi-3);white-space:nowrap}
+  /* #6726 — the sheet grammar (DetailSheet/spec.md): label left in the caption tone, value right at body size. */
+  .rrow-tx{flex:none;font-size:11px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;color:var(--sumi-3)}
+  .rrow-sub{display:block;font-size:12px;letter-spacing:0;text-transform:none;color:var(--sumi-3)}
+  .rrow-rt{flex:1;min-width:0;font-size:14px;color:var(--sumi);text-align:right}
+  .badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;margin:4px 0 8px}
+  .b{font-size:11px;font-weight:600;line-height:1;padding:3px 9px;border-radius:999px;white-space:nowrap;background:transparent}
+  .b.ok{color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take-ink)}
+  .b.wait{color:var(--ouchre-ink);box-shadow:inset 0 0 0 1px var(--ouchre-ink)}
+  .b.term{color:var(--sumi);box-shadow:inset 0 0 0 1px var(--sumi)}
   /* #6322 — «За що»: the one row that navigates. Same line-row, whole row one link, a chevron instead of a date. */
   .rrow.link{min-height:44px;align-items:center;text-decoration:none;cursor:pointer}
-  .rrow.link .rrow-rt{color:var(--sumi);font-weight:600}
+  .rrow.link .rrow-rt{color:var(--sumi);font-weight:600;text-align:right}
   .rrow.link .rrow-rt::after{content:' ›';color:var(--sumi-3);font-weight:400}
   /* #6436 — a pending ONLINE payment: a checkout in flight. A waiting line instead of the method chooser,
      and for monobank the invoice's QR again (the FlowQrCode plate: dark on light in both themes). */
@@ -122,6 +130,10 @@
         <div class="hero-sub">Майстер-клас Yin</div>
         <div class="reach"><span class="reach-btn">☎</span><span class="reach-btn">✉</span><span class="reach-btn">👤</span></div>
       </div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">28 лип., 10:02</span></div>
+      </div>
+      <div class="badges"><span class="b wait" role="status">Очікує</span></div>
       <div class="opts">
         <div class="opt"><span class="opt-b"><span class="opt-l">Готівка</span><span class="opt-s">отримано в студії</span></span><span class="rd"></span></div>
         <div class="opt"><span class="opt-b"><span class="opt-l">Термінал</span><span class="opt-s">POS / безконтактно</span></span><span class="rd"></span></div>
@@ -151,6 +163,10 @@
         <div class="hero-sub">Майстер-клас Yin</div>
         <div class="reach"><span class="reach-btn">☎</span><span class="reach-btn">✉</span><span class="reach-btn">👤</span></div>
       </div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">28 лип., 10:02</span></div>
+      </div>
+      <div class="badges"><span class="b wait" role="status">Очікує</span></div>
       <div class="opts">
         <div class="opt on"><span class="opt-b"><span class="opt-l">Готівка</span><span class="opt-s">отримано в студії</span></span><span class="rd"></span></div>
         <div class="opt"><span class="opt-b"><span class="opt-l">Термінал</span><span class="opt-s">POS / безконтактно</span></span><span class="rd"></span></div>
@@ -179,9 +195,12 @@
         <div class="hero-sub">Хатха-йога, вт 19:00</div>
         <div class="reach"><span class="reach-btn">☎</span><span class="reach-btn">✉</span><span class="reach-btn">👤</span></div>
       </div>
-      <div class="opts" style="margin-top:0">
-        <div class="opt" style="pointer-events:none"><span class="opt-b"><span class="opt-l">Потрібно повернути</span><span class="opt-s">30 лип, 18:40 — бронювання скасовано</span></span></div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">28 лип., 10:02</span></div>
+        <div class="rrow"><span class="rrow-tx">Оплачено</span><span class="rrow-rt">28 лип., 10:03</span></div>
+        <div class="rrow"><span class="rrow-tx">Потрібно повернути<span class="rrow-sub">бронювання скасовано</span></span><span class="rrow-rt">30 лип., 18:40</span></div>
       </div>
+      <div class="badges"><span class="b wait" role="status">Потрібно повернути</span></div>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
@@ -204,9 +223,12 @@
         <div class="hero-sub">Хатха-йога, вт 19:00</div>
         <div class="reach"><span class="reach-btn">☎</span><span class="reach-btn">✉</span><span class="reach-btn">👤</span></div>
       </div>
-      <div class="opts" style="margin-top:0">
-        <div class="opt" style="pointer-events:none"><span class="opt-b"><span class="opt-l">Потрібно повернути</span><span class="opt-s">30 лип, 18:40 — бронювання скасовано</span></span></div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">28 лип., 10:02</span></div>
+        <div class="rrow"><span class="rrow-tx">Оплачено</span><span class="rrow-rt">28 лип., 10:03</span></div>
+        <div class="rrow"><span class="rrow-tx">Потрібно повернути<span class="rrow-sub">бронювання скасовано</span></span><span class="rrow-rt">30 лип., 18:40</span></div>
       </div>
+      <div class="badges"><span class="b wait" role="status">Потрібно повернути</span></div>
       <p class="note" style="margin:12px 0 0">Очікуємо підтвердження від платіжного провайдера — спробуйте ще раз пізніше.</p>
     </div>
     <div class="dock">
@@ -236,6 +258,7 @@
         <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">25 вер., 13:13</span></div>
         <div class="rrow"><span class="rrow-tx">Оплачено</span><span class="rrow-rt">25 вер., 13:14</span></div>
       </div>
+      <div class="badges"><span class="b ok" role="status">Оплачено</span></div>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
@@ -263,6 +286,7 @@
         <div class="rrow"><span class="rrow-tx">Оплачено</span><span class="rrow-rt">28 лип., 10:03</span></div>
         <div class="rrow"><span class="rrow-tx">Повернено<span class="rrow-sub">студія повернула кошти</span></span><span class="rrow-rt">30 лип., 18:52</span></div>
       </div>
+      <div class="badges"><span class="b term" role="status">Повернено</span></div>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
@@ -285,6 +309,7 @@
         <div class="rrow"><span class="rrow-tx">Спосіб</span><span class="rrow-rt">онлайн · monobank</span></div>
         <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">27 вер., 19:58</span></div>
       </div>
+      <div class="badges"><span class="b wait" role="status">Очікує</span></div>
       <div class="wait" role="status"><span class="wait-dot"></span><span>Чекаємо на оплату клієнта<span class="wait-sub">Платіж зарахується сам, щойно його підтвердить банк.</span></span></div>
       <div class="qr"><div class="qr-code"></div><div class="qr-cap">Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</div></div>
       <button class="disc" aria-expanded="false">Прийняти вручну <span style="font-size:10px">▾</span></button>
@@ -310,6 +335,7 @@
         <div class="rrow"><span class="rrow-tx">Спосіб</span><span class="rrow-rt">онлайн · monobank</span></div>
         <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">27 вер., 19:58</span></div>
       </div>
+      <div class="badges"><span class="b wait" role="status">Очікує</span></div>
       <div class="wait" role="status"><span class="wait-dot"></span><span>Чекаємо на оплату клієнта<span class="wait-sub">Платіж зарахується сам, щойно його підтвердить банк.</span></span></div>
       <div class="qr"><div class="qr-code"></div><div class="qr-cap">Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</div></div>
       <button class="disc" aria-expanded="true">Прийняти вручну <span style="font-size:10px">▴</span></button>
@@ -343,6 +369,7 @@
         <div class="rrow"><span class="rrow-tx">Спосіб</span><span class="rrow-rt">онлайн · monobank</span></div>
         <div class="rrow"><span class="rrow-tx">Створено</span><span class="rrow-rt">27 вер., 19:58</span></div>
       </div>
+      <div class="badges"><span class="b wait" role="status">Очікує</span></div>
       <div class="wait" role="status"><span class="wait-dot"></span><span>Чекаємо на оплату клієнта<span class="wait-sub">Платіж зарахується сам, щойно його підтвердить банк.</span></span></div>
       <div class="qr"><div class="qr-code"></div><div class="qr-cap">Дайте клієнту відсканувати камерою телефону — відкриється сторінка оплати monobank.</div></div>
       <button class="disc" aria-expanded="true">Прийняти вручну <span style="font-size:10px">▴</span></button>

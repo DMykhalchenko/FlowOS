@@ -41,6 +41,11 @@
         </div>
     }
 
+    @* #6726 — the sheet grammar: what state the debt is in is ONE outlined badge under the last fact, not hero text. *@
+    <div class="dd-badges">
+        <span class="dd-badge dd-badge--wait" role="status">@(Debt.IsPartiallySettled ? AdminLocalizer["State.Debt.PartiallyPaid"] : AdminLocalizer["State.Debt.Unpaid"])</span>
+    </div>
+
     <div class="dd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
         @foreach (var (id, label, sub) in PaymentMethods)
         {

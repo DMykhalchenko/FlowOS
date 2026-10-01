@@ -5,7 +5,8 @@
 | **Type** | `OrderDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/OrderDetail.razor` |
 | **Canon** | **[The detail-sheet family](../DetailSheet/spec.md)** — the law it obeys, and the table naming its dock keys and the aggregate guards behind them · component-canon §6b |
-| **Status** | spec-done (#2621) |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Status** | spec-done (#2621); sheet grammar applied (#6726) |
 
 ## What it is
 
@@ -21,3 +22,12 @@ The hero total and each line item's amount render through `AdminMoneyDisplay.For
 «1 500,50 ₴») — an order has no public twin, the operator-surface shape `AdminMoneyDisplay` exists
 for, same as `DebtDetail`/`PaymentDetail`/`RentChargeDetail`/`CreditDetail` on this same feed cell.
 **Not** `Money.ToDisplay()` (#5803).
+
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) as read for [Money sheets](../DetailSheet/spec.md#money-sheets--the-amount-stays-the-hero-6726): the order total stays the hero.
+
+- **The state is ONE badge**, under the placed-at fact: the label the feed row already carries (`OrderStatus.*`, passed in as `StatusLabel`). Tone follows the raw order status — **wait** Pending · **ok** Confirmed · **term** Cancelled. The hero no longer has a sub-line: the state was all it said.
+- **«Оформлено» is a labelled fact** — caption-tone label, «d MMMM, HH:mm» right-aligned. It replaces the clock-icon row that split the date and the time across two columns.
+- **Line items are not facts.** «Назва ×N» left, the line total right, no icon and no caption label — the name is its own label (grammar rule 2 would uppercase a product name). They sit under the badge row.
+- The dock («Скасувати», Danger, only while cancellable) is unchanged.

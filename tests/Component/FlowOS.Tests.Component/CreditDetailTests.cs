@@ -1,6 +1,7 @@
 using Bunit;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,5 +73,17 @@ public sealed class CreditDetailTests : FlowOSTestContext
         Assert.DoesNotContain("payment.order_not_over_settled", cut.Markup);
         Assert.False(refunded);
         Assert.True(RefundKey().Enabled);
+    }
+
+    // #6726 — the sheet grammar: two labelled facts (accrued, received) and the state as ONE outlined badge.
+    [Fact]
+    public void ShowsAccruedAndReceivedAsLabelledFacts_AndTheOverpaymentBadge()
+    {
+        var cut = RenderDetail();
+
+        Assert.Equal(2, cut.FindAll(".cd-row").Count);
+        Assert.Equal(AdminText.Get("Payments.CreditAccrued"), cut.FindAll(".cd-row-tx")[0].TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.CreditReceived"), cut.FindAll(".cd-row-tx")[1].TextContent.Trim());
+        Assert.Equal(AdminText.Get("State.Credit.Overpayment"), Assert.Single(cut.FindAll(".cd-badge")).TextContent.Trim());
     }
 }

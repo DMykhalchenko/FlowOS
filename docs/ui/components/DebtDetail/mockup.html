@@ -23,6 +23,7 @@
     --take:#5e7a3f; --take-glow:rgba(94,122,63,.22); --fire:#a5482f;
     --ouchre:#a8873e;
     --serif:"Iowan Old Style",Georgia,serif; --num:"Iowan Old Style",Georgia,serif;
+    --take-ink:#4b6132; --ouchre-ink:#8a521f;
   }
   .dark{
     --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
@@ -30,6 +31,7 @@
     --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);
     --take:#8fae63; --take-glow:rgba(143,174,99,.25); --fire:#cf6a4b;
     --ouchre:#c9a552;
+    --take-ink:#a0bf72; --ouchre-ink:#d9a05f;
   }
   *{box-sizing:border-box}
   body{margin:0;background:#cfc4ad;color:#2a2620;
@@ -67,10 +69,6 @@
   .hero-title{font-family:var(--num);font-size:32px;font-weight:700;line-height:1.1;margin:0;color:var(--sumi)}
   .hero-sub{font-size:13px;color:var(--sumi-2)}
 
-  .partial{display:flex;justify-content:space-between;align-items:baseline;padding:11px 4px;
-    font-size:12.5px;color:var(--sumi-2);position:relative}
-  .partial::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:1px;background:var(--line)}
-  .partial b{font-family:var(--num);font-weight:700;color:var(--sumi)}
 
   .opts{margin-top:14px}
   .opt{display:flex;align-items:center;gap:12px;padding:13px 4px;position:relative}
@@ -93,6 +91,20 @@
   .key.off{color:var(--sumi-4);text-shadow:none}
   .key i{font-style:normal;font-size:15px}
   .note{font-size:12px;color:#5a5346;margin:10px 2px 0}
+
+  /* #6726 — the sheet grammar (DetailSheet/spec.md): a fact is label left in the caption tone, value right at body
+     size; the state is ONE outlined badge under the last fact, never hero text. */
+  .rows{display:flex;flex-direction:column}
+  .rrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:13px 2px;position:relative}
+  .rrow::after{content:'';position:absolute;left:2px;right:2px;bottom:0;height:1px;background:var(--line)}
+  .rrow:last-child::after{display:none}
+  .rrow-tx{flex:none;font-size:11px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;color:var(--sumi-3)}
+  .rrow-rt{flex:1;min-width:0;font-size:14px;color:var(--sumi);text-align:right}
+  .badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;margin:4px 0 8px}
+  .b{font-size:11px;font-weight:600;line-height:1;padding:3px 9px;border-radius:999px;white-space:nowrap;background:transparent}
+  .b.ok{color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take-ink)}
+  .b.wait{color:var(--ouchre-ink);box-shadow:inset 0 0 0 1px var(--ouchre-ink)}
+  .b.term{color:var(--sumi);box-shadow:inset 0 0 0 1px var(--sumi)}
 </style>
 </head>
 <body>
@@ -125,6 +137,7 @@
         <h1 class="hero-title">250,00 ₴</h1>
         <div class="hero-sub">Хатха-йога, чт 19:00</div>
       </div>
+      <div class="badges"><span class="b wait" role="status">Не оплачено</span></div>
       <div class="opts">
         <div class="opt"><span class="opt-b"><span class="opt-l">Готівка</span><span class="opt-s">отримано в студії</span></span><span class="rd"></span></div>
         <div class="opt"><span class="opt-b"><span class="opt-l">Термінал</span><span class="opt-s">POS / безконтактно</span></span><span class="rd"></span></div>
@@ -151,7 +164,10 @@
         <h1 class="hero-title">500,00 ₴</h1>
         <div class="hero-sub">Абонемент 8 занять</div>
       </div>
-      <div class="partial"><span>Уже сплачено</span><b>400,00 ₴ з 900,00 ₴</b></div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Уже сплачено</span><span class="rrow-rt">400,00 ₴ з 900,00 ₴</span></div>
+      </div>
+      <div class="badges"><span class="b wait" role="status">Оплачено частково</span></div>
       <div class="opts">
         <div class="opt"><span class="opt-b"><span class="opt-l">Готівка</span><span class="opt-s">отримано в студії</span></span><span class="rd"></span></div>
         <div class="opt on"><span class="opt-b"><span class="opt-l">Термінал</span><span class="opt-s">POS / безконтактно</span></span><span class="rd"></span></div>

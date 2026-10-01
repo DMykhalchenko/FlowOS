@@ -585,6 +585,28 @@ public sealed class PaymentDetailTests : FlowOSTestContext
     private static PaymentFeedItem With(PaymentFeedItem item, Func<PaymentDto, PaymentDto> change) =>
         new(change(item.Payment));
 
+    // #6726 — the sheet grammar: the payment's state is ONE outlined badge, never hero text.
+    [Fact]
+    public void Pending_ShowsOneWaitBadge_AndTheHeroSubStaysTheDescription()
+    {
+        var cut = RenderDetail(new FakePaymentClient());
+
+        var badge = Assert.Single(cut.FindAll(".pd-badge"));
+        Assert.Contains("pd-badge--wait", badge.ClassList);
+        Assert.Equal(AdminText.Get("State.Payment.Pending"), badge.TextContent.Trim());
+        Assert.Equal("Vinyasa drop-in", cut.Find(".pd-hero-sub").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Completed_ShowsOneOkBadge()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: CompletedOnlineItem());
+
+        var badge = Assert.Single(cut.FindAll(".pd-badge"));
+        Assert.Contains("pd-badge--ok", badge.ClassList);
+        Assert.Equal(AdminText.Get("State.Payment.Completed"), badge.TextContent.Trim());
+    }
+
     private static PaymentFeedItem Item() => new(
         new PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
