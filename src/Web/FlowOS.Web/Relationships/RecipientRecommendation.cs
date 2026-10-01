@@ -13,4 +13,5 @@ public sealed record RecipientRecommendation(
     string? StudioName,
     string? RecommenderName,
     string? Note,
-    DateTimeOffset RecommendedAtUtc);
+    DateTimeOffset RecommendedAtUtc,
+    Guid PractitionerActorId);

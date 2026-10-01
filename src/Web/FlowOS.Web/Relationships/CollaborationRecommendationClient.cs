@@ -97,7 +97,8 @@ public sealed class CollaborationRecommendationClient : ICollaborationRecommenda
             studio?.Name,
             string.IsNullOrWhiteSpace(recommender?.DisplayName) ? null : recommender.DisplayName,
             found.Note,
-            found.RecommendedAtUtc);
+            found.RecommendedAtUtc,
+            found.PractitionerId.Value);
     }
 
     public async Task DismissAsync(

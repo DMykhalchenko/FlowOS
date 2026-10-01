@@ -232,8 +232,9 @@
         {
             found = await Recommendations.GetForRecipientAsync(new CollaborationRecommendationId(id), actorId, CancellationToken.None);
         }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            // The recommendation is an addition to the page; failing to read it must not take the search down.
             return;
         }
 
@@ -336,8 +337,17 @@
         }
         catch (InvalidOperationException ex)
         {
+            // A refusal means there is nothing left to answer (a repeat, or it closed meanwhile): the line goes too.
             _recommendation = null;
+            if (_recommendedStudioIsPinnedOnly)
+                _results = [.. _results.Where(r => r.TenantId != rec.StudioId)];
+            if (!_results.Any(r => r.TenantId == _selectedTenantId))
+                _selectedTenantId = null;
             _actionError = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception)
+        {
+            _actionError = Localizer["FindSpace.SearchFailed"];
         }
         finally
         {

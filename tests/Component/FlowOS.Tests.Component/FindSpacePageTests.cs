@@ -379,7 +379,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
 
     private static RecipientRecommendation ARecommendedStudio(Guid studioId, string name = "Тиша") => new(
         CollaborationRecommendationId.New(), RecommendationDirection.StudioToPractitioner, studioId, name, "Анна",
-        "Вам би тут сподобалось", new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero));
+        "Вам би тут сподобалось", new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero), Guid.NewGuid());
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderRecommended(
         RecordingRecommendationClient recommendations, IReadOnlyList<SpaceSearchResultDto> search)

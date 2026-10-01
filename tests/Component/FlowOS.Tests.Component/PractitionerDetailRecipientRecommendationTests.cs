@@ -32,9 +32,9 @@ public sealed class PractitionerDetailRecipientRecommendationTests : FlowOSTestC
 
     private static RecipientRecommendation Recommendation(
         RecommendationDirection direction = RecommendationDirection.PractitionerToStudio,
-        Guid? studioId = null, string? recommender = "Анна", string? note = "Чудова робота з групою") => new(
+        Guid? studioId = null, string? recommender = "Анна", string? note = "Чудова робота з групою", Guid? practitioner = null) => new(
         CollaborationRecommendationId.New(), direction, studioId ?? Studio.Value, "Тиша", recommender, note,
-        new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero));
+        new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero), practitioner ?? PractitionerActorId);
 
     private sealed class Client(RecipientRecommendation? found, Exception? refuseDismiss = null) : ICollaborationRecommendationClient
     {
@@ -142,6 +142,16 @@ public sealed class PractitionerDetailRecipientRecommendationTests : FlowOSTestC
     public void ARecommendationOfTheOtherDirection_IsIgnoredByThisSheet(RecommendationDirection direction)
     {
         var cut = RenderDetail(new Client(Recommendation(direction)), Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.NotNull(Keys()));
+        Assert.Empty(cut.FindAll(".prd-recipient-rec"));
+        Assert.DoesNotContain(Keys(), k => k.Label == "Dismiss");
+    }
+
+    [Fact]
+    public void ARecommendationAboutAnotherPractitioner_IsIgnored_OnThisSheet()
+    {
+        var cut = RenderDetail(new Client(Recommendation(practitioner: Guid.NewGuid())), Guid.NewGuid());
 
         cut.WaitForAssertion(() => Assert.NotNull(Keys()));
         Assert.Empty(cut.FindAll(".prd-recipient-rec"));

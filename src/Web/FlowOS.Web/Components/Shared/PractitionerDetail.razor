@@ -550,6 +550,7 @@
     private bool _recommendNoticeIsSuccess;
     private IReadOnlyList<RecommendableStudio> _recommendStudios = [];
     private IReadOnlyList<OwnRecommendationRow> _ownRecommendations = [];
+    private Guid? _loadedRecommendationId;
     private RecipientRecommendation? _recipientRecommendation;
     private string? _recipientNotice;
     private bool _recipientNoticeIsSuccess;
@@ -585,10 +586,11 @@
     {
         // Same "only refresh on a real selection change" guard the rest of the family uses — FeedPage
         // re-renders (search, scroll) must not re-enter the dock or re-fetch the classes.
-        if (Practitioner.ActorId == _loadedActorId)
+        if (Practitioner.ActorId == _loadedActorId && RecommendationId == _loadedRecommendationId)
             return;
 
         _loadedActorId = Practitioner.ActorId;
+        _loadedRecommendationId = RecommendationId;
         _notice = null;
         _busy = false;
         _selectedInstructorId = null;
@@ -640,7 +642,8 @@
             var found = await Recommendations.GetForRecipientAsync(
                 new CollaborationRecommendationId(id), _actor.Value, CancellationToken.None);
             if (found is not null && found.Direction == RecommendationDirection.PractitionerToStudio
-                && found.StudioId == StudioTenantId!.Value.Value)
+                && found.StudioId == StudioTenantId!.Value.Value
+                && found.PractitionerActorId == Practitioner.ActorId)
             {
                 _recipientRecommendation = found;
             }
