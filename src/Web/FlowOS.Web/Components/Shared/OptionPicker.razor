@@ -60,8 +60,8 @@
             break;
 
         case PickerMode.Inline:
-            @* 2–3 short options collapse to a segmented control via :has() (CSS-only, TS-001 §5.2);
-               4–InlineLimit wrap as chips, clamped to two rows until "Усі" expands them. *@
+            @* Chips at every count — 2–3 options are the same wrapped row as 4+ (#6723 retired the
+               segmented plate); clamped to two rows until "Усі" expands them. *@
             <div class="opt-inline"
                  @ref="_inlineRef"
                  role="radiogroup"
