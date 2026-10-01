@@ -78,14 +78,6 @@
         background: var(--take-lo, rgba(94,122,63,.06));
     }
 
-    .bk-slot-time {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: .04em;
-        color: var(--sumi-3, #897e6c);
-    }
-
     .bk-slot-title {
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
         font-size: 20px;
@@ -94,38 +86,91 @@
         line-height: 1.2;
     }
 
-    /* #5450 — who teaches, between the title and the studio name: who, then where. One step darker than
-       the studio line (--sumi-2, not --sumi-3) because a person is more identifying than a venue name,
-       and the same 13px the schedule row's own teacher line uses. No line ships when the slot names no
-       instructor — the rule is in the fragment, not here. */
-    .bk-slot-teacher {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 13px;
-        line-height: 1.3;
-        color: var(--sumi-2, #574f43);
-    }
-
-    /* The ROW carries the 44px touch target, and only when the name is actually a link — the same shape
-       the front door's own teacher row uses (`.sh-teacher`, #5444), and deliberately NOT
-       .bk-slot-directions's min-height-plus-negative-margin trick below. That link is the card's last
-       flex item, so its overflowing hit box has nothing above it; this one sits BETWEEN the title and
-       the studio name, and a 44px box on a 17px line would push ~13px into the title above it. The title
-       is earlier in tree order, so it would lose hit-testing: tapping the bottom of the class name would
-       navigate to the teacher's profile. The margin here is exactly the card's 6px gap, so the row grows
-       into its own space and overlaps neither neighbour. */
-    .bk-slot-teacher--link {
+    /* #6746 — the card's header is EventDetail's PEOPLE PAIR (#6611/#6668): [44px face slot] [name] / [caption].
+       The teacher row is the primary one; the studio row is its MIRROR (face slot on the right, text
+       right-aligned, name 14px, at most two lines) so the two read as a pair and not a stack of text lines.
+       EventDetail's CSS is scoped, so its `ev-*` rules do not reach here (#5176) — the same shape is carried
+       under this page's own prefix. Quieter than EventDetail's: here the class title leads, not the teacher. */
+    .bk-person {
         display: flex;
         align-items: center;
-        min-height: 44px;
-        margin: -6px 0;
+        gap: 12px;
     }
 
-    /* --take-ink, not --take: the same text-safe green .bk-slot-directions uses, for the same reason
-       (#3393 — --take measures 3.6:1 at 13px on the public paper, under AA). */
-    .bk-slot-teacher-link {
-        display: inline-flex;
+    .bk-person--sub {
+        flex-direction: row-reverse;
+        text-align: right;
+    }
+
+    .bk-face-slot {
+        width: 44px;
+        height: 44px;
+        flex: none;
+        display: flex;
+        justify-content: center;
         align-items: center;
-        min-height: 44px;
+    }
+
+    .bk-person-tx {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .bk-person-cap {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    /* #6700 — the studio's mark is the studio page's own shape: a 44px squircle (26%) that the logo FILLS, or
+       the initial on paper when there is no logo. */
+    .bk-face-sq {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 26%;
+        overflow: hidden;
+        background: var(--paper-1, #efe7d6);
+    }
+
+    .bk-face-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .bk-face-initial {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        user-select: none;
+    }
+
+    /* #5450 — the teacher's NAME (a link only for an Active public profile); no row ships when the slot
+       names no instructor. */
+    .bk-slot-teacher {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.25;
+        color: var(--sumi, #2a2620);
+    }
+
+    /* --take-ink, not --take: the text-safe green .bk-slot-directions uses, for the same reason (#3393 —
+       --take measures 3.6:1 at 13px on the public paper, under AA). The 44px hit area is carried by padding
+       and a cancelling negative margin on the link itself, so the name line keeps its height; the caption
+       below is later in tree order and so wins any overlap at the bottom edge. */
+    .bk-slot-teacher-link {
+        display: inline-block;
+        padding: 14px 0;
+        margin: -14px 0;
         color: var(--take-ink, #4b6132);
     }
 
@@ -143,9 +188,119 @@
 
     .bk-slot-studio {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 13px;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.3;
+        color: var(--sumi-2, #574f43);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    /* #6746 — «Початок» / «Тривалість»: label at the left (the caption tone), value right-aligned — EventDetail's
+       .ev-where-row (#6712). The TIME is the value; the calendar date is a muted companion. */
+    .bk-fact-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+    }
+
+    .bk-fact-label {
+        flex: none;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        line-height: 18px;
+        letter-spacing: .05em;
+        text-transform: uppercase;
         color: var(--sumi-3, #897e6c);
     }
+
+    .bk-when {
+        display: flex;
+        align-items: baseline;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        column-gap: 6px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi, #2a2620);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .bk-when-time { font-weight: 600; }
+    .bk-when-date { font-size: 12px; color: var(--sumi-3, #897e6c); }
+
+    .bk-dur {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-2, #574f43);
+        text-align: right;
+    }
+
+    /* #6746 — fill and price on ONE line; the amount carries the weight (EventDetail's .ev-row-tx), the fill is
+       the feed card's idiom (FlowCard's .fc-dot / .fc-cap-full, #3342): six dots plus the exact ratio, or the
+       «Заповнено» tag once full. */
+    .bk-facts {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 4px;
+    }
+
+    .bk-cap {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .bk-cap-row {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .bk-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--sumi-4, #b3a68d);
+    }
+
+    .bk-dot--on { background: var(--take, #5e7a3f); }
+
+    .bk-cap-full {
+        font: 600 11px/1 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        color: var(--ouchre-ink, #b8923c);
+        background: var(--ouchre-lo, rgba(184,146,60,.12));
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+
+    .bk-cap-label {
+        margin-left: 5px;
+        white-space: nowrap;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .bk-fact-price {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 20px;
+        line-height: 1.1;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+
+    .bk-fact-price--free { color: var(--take-ink, #4b6132); }
 
     /* #5446 — the class's own description, full text and unclamped: this page shows one slot the visitor
        already chose, so there is no discovery-density reason to truncate it (contrast the 2-line clamp on
@@ -186,13 +341,6 @@
         border-radius: 4px;
     }
 
-    .bk-spots {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 12px;
-        color: var(--sumi-3, #897e6c);
-        margin-top: 4px;
-    }
-
     /* #3269 — free-trial offer badge. Outlined (never filled) in the --take tone, mirroring EventDetail's
        .ev-trial-badge (#3259): the class is free for this viewer, but the badge must not compete with Confirm. */
     .bk-trial-badge {
@@ -204,14 +352,6 @@
         border-radius: 999px;
         color: var(--take-ink, #4b6132);
         box-shadow: inset 0 0 0 1px var(--take, #5e7a3f);
-    }
-
-    .bk-spots-urgent {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--ouchre-ink, #b8923c);
-        margin-top: 4px;
     }
 
     /* Lit primary key — content-sized + centered (not full-width), tone + line, no solid fill
@@ -292,13 +432,6 @@
 
     /* #2950 — booking payment-timing step */
     .bk-pay-step { margin: 18px 0 4px; }
-
-    .bk-pay-price {
-        margin: 0 0 10px;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 15px;
-        color: var(--sumi, #2a2620);
-    }
 
     .bk-pay-options { display: flex; gap: 10px; }
 
