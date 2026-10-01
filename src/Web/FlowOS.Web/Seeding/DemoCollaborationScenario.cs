@@ -24,6 +24,14 @@ internal sealed class DemoCollaborationScenario : ISeedScenario
     public const string RequestingTeacherEmail = "collab.requested@demo.flowos.ua";
     public const string EndedTeacherEmail = "collab.ended@demo.flowos.ua";
 
+    private static readonly IReadOnlyList<DemoPeople.ClassSpec> Classes =
+    [
+        new(1, 9, "Хатха для всіх", "Hatha", 14, "cover-1.jpg"),
+        new(3, 18, "Вечірня Виньяса", "Vinyasa", 16, "cover-2.jpg"),
+        new(6, 9, "Хатха для всіх", "Hatha", 14, "cover-1.jpg"),
+        new(9, 18, "Вечірня Виньяса", "Vinyasa", 16, "cover-2.jpg"),
+    ];
+
     public string Name => "demo-collaboration";
 
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
@@ -31,7 +39,10 @@ internal sealed class DemoCollaborationScenario : ISeedScenario
         var tenants = services.GetRequiredService<ITenantRepository>();
         if (await tenants.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is { } existing)
         {
-            await DemoPeople.EnsureHostOnRosterAsync(services, new TenantId(existing.Id.Value), HostEmail, SeedImages.TeacherAvatars[0], cancellationToken)
+            var existingId = new TenantId(existing.Id.Value);
+            var existingInstructor = await DemoPeople.EnsureHostOnRosterAsync(services, existingId, HostEmail, SeedImages.TeacherAvatars[0], cancellationToken)
+                .ConfigureAwait(false);
+            await DemoPeople.TopUpStudioClassesAsync(services, existingId, existingInstructor, Classes, cancellationToken)
                 .ConfigureAwait(false);
             return;
         }
@@ -47,8 +58,9 @@ internal sealed class DemoCollaborationScenario : ISeedScenario
             services, HostEmail, faker.Name.FullName(), ["Hatha"], tenantId, avatarFile: null, galleryFiles: [], cancellationToken)
             .ConfigureAwait(false);
 
-        await DemoPeople.EnsureHostOnRosterAsync(services, tenantId, HostEmail, SeedImages.TeacherAvatars[0], cancellationToken)
+        var instructor = await DemoPeople.EnsureHostOnRosterAsync(services, tenantId, HostEmail, SeedImages.TeacherAvatars[0], cancellationToken)
             .ConfigureAwait(false);
+        await DemoPeople.TopUpStudioClassesAsync(services, tenantId, instructor, Classes, cancellationToken).ConfigureAwait(false);
 
         var studio = CollaborationParty.Studio(tenantId);
 

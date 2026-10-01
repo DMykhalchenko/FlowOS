@@ -57,6 +57,8 @@ between the steps that depend on each other instead of racing the five-second ba
 
 **Each studio's host is on its roster, and re-checked on every boot.** The public studio page lists the studio's `StudioInstructor` rows, so a studio whose host has none reads «Викладачів ще не опубліковано» however many teachers collaborate with it (found on the first staging deploy of #6764). `DemoPeople.EnsureHostOnRosterAsync` creates and links the row and gives the host a face if it has none, which is also how an already-seeded database gets it. Collaborators appear on the roster a few seconds after boot, when the outbox worker handles `CollaborationActivated`; renting teachers are guests of the hall, not staff, and are deliberately not on it.
 
+**`demo-collab`, `demo-learning-plans` and `demo-studio-clients` each carry four free upcoming classes taught by their host, created per start instant on every boot** (`DemoPeople.TopUpStudioClassesAsync`; a class absent at its instant is created, so staging gets them and they do not age out). Free, because a paid class needs a connected payment provider these studios do not have.
+
 **Two of them are topped up on every boot.** `demo-hoteling` (the live renter) and `demo-solo-teacher` get new upcoming classes when fewer than the usual number fall in the next 30 days, because every seeded date is relative to the seed instant and a staging walk-through weeks later would otherwise find an empty schedule (the bookable stand's own rule, #3667). A top-up class raises a new rent charge by the same path. Everything else is create-once and ages: the open session-interest request will expire, and the live lease lapses after 120 days.
 
 **A scenario's marker is written FIRST, so a scenario that throws part-way leaves a half-seeded
