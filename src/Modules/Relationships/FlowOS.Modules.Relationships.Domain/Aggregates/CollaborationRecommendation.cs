@@ -17,7 +17,7 @@ namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 //
 // The rules that span several recommendations — one open per pair (dedup), the per-recipient cap, the permanent
 // per-recommender block after a Dismiss, "the recommender follows both sides", "not already collaborating" — cannot
-// be held by one instance. They are enforced by the application layer and, in #6776, a database index.
+// be held by one instance. They are enforced by the application layer and, race-proof, by a partial unique index (#6776).
 public sealed class CollaborationRecommendation : IPlatformOwned, IHasDomainEvents
 {
     // Free text sent to someone who has no relationship with it, copied into the outbox payload — bounded, as
@@ -123,6 +123,16 @@ public sealed class CollaborationRecommendation : IPlatformOwned, IHasDomainEven
         Resolve(RecommendationStatus.Superseded, now);
         _domainEvents.Add(new CollaborationRecommendationSuperseded(
             Id, RecommenderId, Direction, PractitionerId, StudioId, now));
+    }
+
+    // The recommender's account was erased (#6776). The row stays — the recipient's own history and an Open row's
+    // place in the dedup index are not the recommender's to take away — but it must stop pointing at a person. A
+    // FRESH id, not Guid.Empty: the dedup index is keyed on the recommender, and several anonymised rows for one
+    // pair would otherwise collide on a shared placeholder. The note is free text and goes with the identity.
+    public void AnonymiseRecommender()
+    {
+        RecommenderId = new PlatformActorId(Guid.NewGuid());
+        Note = null;
     }
 
     private void Resolve(RecommendationStatus target, DateTimeOffset now)
