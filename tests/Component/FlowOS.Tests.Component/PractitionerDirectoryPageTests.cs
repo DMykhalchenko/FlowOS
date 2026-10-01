@@ -960,7 +960,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Empty(_studios.AddressLocalityCallHistory);
         Assert.Empty(cut.FindAll(".pd-section"));
         Assert.Contains("Instructors", cut.Find(".fr-active").TextContent);
-        Assert.Contains("Studios", cut.Find(".fr-peek").TextContent);
+        Assert.Contains("Learning spaces", cut.Find(".fr-peek").TextContent);
         Assert.NotEmpty(cut.FindAll(".pd-search"));
         Assert.NotEmpty(cut.FindAll(".pd-filter"));
     }
@@ -980,7 +980,107 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pd-search"));
         Assert.Empty(cut.FindAll(".pd-filter"));
         Assert.Equal(2, cut.FindAll(".pd-city .opt-chip").Count); // «All» + Kyiv
-        Assert.Contains("Studios", cut.Find(".fr-active").TextContent);
+        Assert.Contains("Learning spaces", cut.Find(".fr-active").TextContent);
+    }
+
+    // ---- #6720 — phone-only filter toggle, per-feed epilogue -------------------------------------
+
+    // Collapsed is the default on EVERY load (spec → Filters collapse on a phone); whether that hides
+    // anything is CSS's call (max-width: 640px), so what is asserted here is the state the CSS reads.
+    [Fact]
+    public void FilterBar_StartsCollapsed_AndTheToggleOpensAndClosesIt()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
+
+        var toggle = cut.Find(".pd-filters-toggle");
+        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
+        Assert.Equal(cut.Find(".pd-filterbar").Id, toggle.GetAttribute("aria-controls"));
+        Assert.DoesNotContain("pd-filterbar--open", cut.Find(".pd-filterbar").ClassName);
+
+        toggle.Click();
+        Assert.Equal("true", cut.Find(".pd-filters-toggle").GetAttribute("aria-expanded"));
+        Assert.Contains("pd-filterbar--open", cut.Find(".pd-filterbar").ClassName);
+
+        cut.Find(".pd-filters-toggle").Click();
+        Assert.DoesNotContain("pd-filterbar--open", cut.Find(".pd-filterbar").ClassName);
+    }
+
+    // A collapsed bar must not hide that a filter is on: the toggle names each active one, in the
+    // bar's order. Open, the controls say it themselves and the summary is empty.
+    [Fact]
+    public void CollapsedToggle_NamesTheActiveFilters_AndGoesQuietWhenOpen()
+    {
+        _studios.Localities = ["Kyiv"];
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        Navigation.NavigateTo("/practitioners?q=olena&locality=Kyiv&disciplines=Vinyasa,Flow");
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
+
+        var summary = cut.Find(".pd-filters-sum").TextContent;
+        Assert.Contains("olena", summary);
+        Assert.Contains("Kyiv", summary);
+        Assert.Contains("2", summary);
+        Assert.True(summary.IndexOf("olena", StringComparison.Ordinal) < summary.IndexOf("Kyiv", StringComparison.Ordinal));
+
+        cut.Find(".pd-filters-toggle").Click();
+        Assert.Equal("", cut.Find(".pd-filters-sum").TextContent);
+    }
+
+    [Fact]
+    public void CollapsedToggle_WithNoFilter_SaysNothing()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
+
+        Assert.Equal("", cut.Find(".pd-filters-sum").TextContent);
+    }
+
+    // q/disciplines stay in the URL under the Studios feed but do not narrow it, so the summary there
+    // names the city alone — naming them would claim a filter that feed does not have.
+    [Fact]
+    public void CollapsedToggle_UnderTheStudiosFeed_NamesTheCityOnly()
+    {
+        _studios.Localities = ["Kyiv"];
+        _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
+
+        Navigation.NavigateTo("/practitioners?feed=studios&q=olena&locality=Kyiv&disciplines=Vinyasa");
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-row")));
+
+        Assert.Equal("Kyiv", cut.Find(".pd-filters-sum").TextContent);
+    }
+
+    [Fact]
+    public void StudiosFeed_WithNoLocalities_HasNoBarToToggle()
+    {
+        _studios.Localities = [];
+
+        Navigation.NavigateTo("/practitioners?feed=studios");
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-row")));
+
+        Assert.Empty(cut.FindAll(".pd-filters-toggle"));
+    }
+
+    // The epilogue speaks to the supply side of the feed on screen: the Studios feed invites a host,
+    // through the same door and with the door's own `host` intent (sign-in spec → Registration intent).
+    [Fact]
+    public void SupplyEntry_UnderTheStudiosFeed_CarriesTheHostIntent()
+    {
+        Navigation.NavigateTo("/practitioners?feed=studios");
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-row")));
+        Assert.Equal(
+            "/account/sign-in?mode=register&intent=host",
+            cut.Find(".pd-forprac a").GetAttribute("href"));
+        Assert.Single(cut.FindAll(".pd-forprac a"));
     }
 
     [Fact]

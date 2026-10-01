@@ -29,7 +29,12 @@
      component draws the active cell + ONE peek, #2026, which is what .pd-ring draws here). Studios
      carries city only; name search + discipline are Викладачі-only. The state tabs below cut across
      feeds: a teacher-state tab shows under Викладачі, a studios-state tab under Студії (the ring
-     follows the tab, and clicking the ring switches the feed while keeping the state). -->
+     follows the tab, and clicking the ring switches the feed while keeping the state).
+     #6720 — (1) on a phone (max-width 640px) the filter bar sits behind ONE toggle, collapsed by default;
+     the collapsed toggle lists the active filters as text. View this file at 390px to see it — above
+     640px the toggle is not rendered and the bar is always open. (2) The epilogue is centred and follows
+     the feed: teach intent under Instructors, host intent under Learning spaces. (3) The page copy says
+     "learning spaces" (uk «Навчальні простори», ring cell «Навч. простори»), never "studios". -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -133,6 +138,20 @@ body { margin:0; font-family: var(--sans); }
 .pd-forprac { margin-top:40px; padding-top:24px; border-top:1px solid var(--line-1); }
 .pd-forprac-text { margin:0 0 4px; font-size:var(--text-sm); color:var(--sumi-2); }
 .pd-forprac .pd-key { display:inline-flex; align-items:center; text-decoration:none; }
+/* #6720 — centred: a closing line under a centred ring, not a left-aligned row of the list. */
+.pd-forprac { text-align:center; }
+
+/* #6720 — the filter toggle. Phone only: above 640px it is not rendered and the bar is always open.
+   A text key (§3 — no fill, no border), 44px; the summary lists the ACTIVE filters while collapsed. */
+.pd-filters-toggle { display:none; width:100%; min-height:44px; align-items:center; gap:8px; padding:0; margin:0 0 4px;
+  background:none; border:0; color:var(--take-ink); font:14px var(--sans); cursor:pointer; text-align:left; }
+.pd-filters-toggle svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; flex-shrink:0; }
+.pd-filters-sum { flex:1 1 auto; min-width:0; color:var(--sumi-2); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pd-filters-toggle[aria-expanded="true"] .pd-filters-sum { visibility:hidden; }
+@media (max-width:640px) {
+  .pd-filters-toggle { display:flex; }
+  .pd-filterbar:not(.pd-filterbar--open) { display:none; }
+}
 
 /* ---- #6706 feed ring: the FlowRing look (flat, tone-dissolved band, stripe), two cells only ---- */
 .pd-ring { position:relative; height:56px; overflow:hidden; margin:0 0 16px;
@@ -151,7 +170,7 @@ body { margin:0; font-family: var(--sans); }
 .pd-section-title { display:none; }
 .pd-section { margin-top:0; padding-top:0; border-top:0; }
 [data-feed="teachers"] .pd-section { display:none; }
-[data-feed="studios"] .state-panel > :not(.pd-filterbar):not(.pd-section):not(.pd-forprac) { display:none; }
+[data-feed="studios"] .state-panel > :not(.pd-filterbar):not(.pd-filters-toggle):not(.pd-section):not(.pd-forprac) { display:none; }
 [data-feed="studios"] .pd-search, [data-feed="studios"] .pd-filter { display:none; }
 </style>
 </head>
@@ -240,7 +259,7 @@ body { margin:0; font-family: var(--sans); }
       <button class="pd-more">Show more</button>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
+        <h2 class="pd-section-title">Learning spaces</h2>
         <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
@@ -266,7 +285,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -300,7 +319,7 @@ body { margin:0; font-family: var(--sans); }
       </a>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
+        <h2 class="pd-section-title">Learning spaces</h2>
         <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
@@ -326,7 +345,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -356,7 +375,7 @@ body { margin:0; font-family: var(--sans); }
       </a>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
+        <h2 class="pd-section-title">Learning spaces</h2>
         <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
@@ -374,7 +393,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -396,7 +415,7 @@ body { margin:0; font-family: var(--sans); }
       </div>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
+        <h2 class="pd-section-title">Learning spaces</h2>
         <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
@@ -422,7 +441,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -440,7 +459,7 @@ body { margin:0; font-family: var(--sans); }
       <p class="pd-note">No instructors have published a profile yet.</p>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
+        <h2 class="pd-section-title">Learning spaces</h2>
         <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
@@ -466,7 +485,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -486,7 +505,7 @@ body { margin:0; font-family: var(--sans); }
       <button class="pd-key">Clear filter</button>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
+        <h2 class="pd-section-title">Learning spaces</h2>
         <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
@@ -512,7 +531,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -531,7 +550,7 @@ body { margin:0; font-family: var(--sans); }
       <button class="pd-key">Try again</button>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
+        <h2 class="pd-section-title">Learning spaces</h2>
         <a class="pd-row pd-row--studio" href="/s/sunrise-yoga">
           <span class="pd-row-av pd-row-av--sq" aria-hidden="true">S</span>
           <span class="pd-row-body">
@@ -557,7 +576,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -584,7 +603,7 @@ body { margin:0; font-family: var(--sans); }
       </a>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
+        <h2 class="pd-section-title">Learning spaces</h2>
         <div aria-busy="true">
           <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
           <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
@@ -597,7 +616,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -624,8 +643,8 @@ body { margin:0; font-family: var(--sans); }
       </a>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
-        <p class="pd-note">No studios have opened to the public yet.</p>
+        <h2 class="pd-section-title">Learning spaces</h2>
+        <p class="pd-note">No learning spaces have opened to the public yet.</p>
       </div>
 
       <!-- SUPPLY-SIDE ENTRY (#4966) — last child, after both sections. Secondary weight on purpose:
@@ -634,7 +653,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -665,8 +684,8 @@ body { margin:0; font-family: var(--sans); }
       </a>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
-        <p class="pd-note">No studios match this filter.</p>
+        <h2 class="pd-section-title">Learning spaces</h2>
+        <p class="pd-note">No learning spaces match this filter.</p>
         <button class="pd-key">Clear filter</button>
       </div>
 
@@ -676,7 +695,7 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
 
@@ -703,8 +722,8 @@ body { margin:0; font-family: var(--sans); }
       </a>
 
       <div class="pd-section">
-        <h2 class="pd-section-title">Studios</h2>
-        <p class="pd-note" role="alert">Could not load studios just now.</p>
+        <h2 class="pd-section-title">Learning spaces</h2>
+        <p class="pd-note" role="alert">Could not load learning spaces just now.</p>
         <button class="pd-key">Try again</button>
       </div>
 
@@ -714,14 +733,35 @@ body { margin:0; font-family: var(--sans); }
            unfiltered-empty state is the one a practitioner, and only a practitioner, can fix. -->
       <div class="pd-forprac">
         <p class="pd-forprac-text">Teach? The catalog is open to new practitioners.</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&amp;source=practitioner-directory&amp;intent=teach">Create a profile</a>
+        <a class="pd-key" href="/account/sign-in?mode=register&amp;intent=teach">Create a profile</a>
       </div>
     </div>
   </div>
 </div>
 <script>
 
-const FEEDS = { teachers: 'Instructors', studios: 'Studios' };
+const FEEDS = { teachers: 'Instructors', studios: 'Learning spaces' };
+// #6720 — the epilogue follows the feed (spec.md → Per-feed epilogue, centred).
+const EPILOGUE = {
+  teachers: ['Teach? The catalog is open to new practitioners.', 'Create a profile', 'teach'],
+  studios:  ['Run a learning space? The catalog is open to new spaces.', 'Open a space', 'host'],
+};
+// #6720 — one toggle above every filter bar; the summary names the filters that panel has active.
+const SUMMARY = { filtered: 'disciplines: 2', locationfiltered: 'Kyiv', emptyfiltered: 'Qigong', studiosemptyfiltered: 'Kyiv' };
+document.querySelectorAll('.state-panel').forEach(panel => {
+  const bar = panel.querySelector('.pd-filterbar');
+  const t = document.createElement('button');
+  t.type = 'button'; t.className = 'pd-filters-toggle'; t.setAttribute('aria-expanded', 'false');
+  t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><span>Filters</span>' +
+    '<span class="pd-filters-sum">' + (SUMMARY[panel.dataset.state] ? '· ' + SUMMARY[panel.dataset.state] : '') + '</span>' +
+    '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  t.onclick = () => {
+    const open = bar.classList.toggle('pd-filterbar--open');
+    t.setAttribute('aria-expanded', String(open));
+    t.querySelector('.chev path').setAttribute('d', open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6');
+  };
+  panel.insertBefore(t, bar);
+});
 function showFeed(f) {
   document.querySelector('.lp-shell').dataset.feed = f;
   const other = f === 'teachers' ? 'studios' : 'teachers';
@@ -729,6 +769,11 @@ function showFeed(f) {
     '<button class="pd-ring-cell d0 lit" role="tab" aria-selected="true">' + FEEDS[f] + '</button>' +
     '<span class="pd-ring-stripe"></span>' +
     '<button class="pd-ring-cell d1" role="tab" aria-selected="false" onclick="showFeed(\'' + other + '\')">' + FEEDS[other] + '</button>';
+  const [text, action, intent] = EPILOGUE[f];
+  document.querySelectorAll('.pd-forprac').forEach(e => {
+    e.querySelector('.pd-forprac-text').textContent = text;
+    const a = e.querySelector('a'); a.textContent = action; a.href = '/account/sign-in?mode=register&intent=' + intent;
+  });
 }
 showFeed('teachers');
 function showState(s) {

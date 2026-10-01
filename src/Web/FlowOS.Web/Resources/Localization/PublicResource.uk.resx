@@ -3626,13 +3626,13 @@
     <value>Політику приватності</value>
   </data>
   <data name="Directory.PageTitle" xml:space="preserve">
-    <value>Викладачі й студії — FlowOS</value>
+    <value>Викладачі й навчальні простори — FlowOS</value>
   </data>
   <data name="Directory.MetaDescription" xml:space="preserve">
-    <value>Перегляньте викладачів на FlowOS і знайдіть учителя за дисципліною.</value>
+    <value>Викладачі й навчальні простори на FlowOS: знайдіть учителя за дисципліною або простір у своєму місті.</value>
   </data>
   <data name="Directory.Title" xml:space="preserve">
-    <value>Викладачі й студії</value>
+    <value>Викладачі й навчальні простори</value>
   </data>
   <data name="Directory.SearchDisciplines" xml:space="preserve">
     <value>Пошук дисциплін</value>
@@ -3691,8 +3691,20 @@
   <data name="Directory.ForPractitioners.Action" xml:space="preserve">
     <value>Створити профіль</value>
   </data>
-  <data name="Directory.Studios.Title" xml:space="preserve">
-    <value>Студії</value>
+  <data name="Directory.Feed.Spaces" xml:space="preserve">
+    <value>Навч. простори</value>
+  </data>
+  <data name="Directory.Filters" xml:space="preserve">
+    <value>Фільтри</value>
+  </data>
+  <data name="Directory.Filters.Disciplines" xml:space="preserve">
+    <value>дисциплін: {0}</value>
+  </data>
+  <data name="Directory.ForSpaces.Prompt" xml:space="preserve">
+    <value>Маєте навчальний простір? Каталог відкритий для нових просторів.</value>
+  </data>
+  <data name="Directory.ForSpaces.Action" xml:space="preserve">
+    <value>Відкрити простір</value>
   </data>
   <data name="Directory.Feed.Teachers" xml:space="preserve">
     <value>Викладачі</value>
@@ -3704,13 +3716,13 @@
     <value>Перемкнути стрічку</value>
   </data>
   <data name="Directory.Studios.Empty" xml:space="preserve">
-    <value>Жодна студія ще не відкрилась для публічного перегляду.</value>
+    <value>Жоден навчальний простір ще не відкрився для публічного перегляду.</value>
   </data>
   <data name="Directory.Studios.EmptyFiltered" xml:space="preserve">
-    <value>Немає студій за цим фільтром.</value>
+    <value>Немає навчальних просторів за цим фільтром.</value>
   </data>
   <data name="Directory.Studios.Error" xml:space="preserve">
-    <value>Не вдалося завантажити студії.</value>
+    <value>Не вдалося завантажити навчальні простори.</value>
   </data>
   <data name="Directory.Count.One" xml:space="preserve">
     <value>{0} викладач</value>
