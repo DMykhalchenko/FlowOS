@@ -6,6 +6,8 @@ using FlowOS.Media;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Geo;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Commands;
@@ -136,6 +138,35 @@ internal static class DemoPeople
         var reference = await services.GetRequiredService<MediaUploadService>()
             .UploadAsync(image, MediaScope.ForPublicTenant(tenantId), cancellationToken).ConfigureAwait(false);
         return $"/media/{reference.Key}";
+    }
+
+    internal readonly record struct Place(string City, string Street, double Latitude, double Longitude);
+
+    // City centres, with an arbitrary house number: the coordinates are public geography, the number names no
+    // real business.
+    internal static readonly Place Kyiv = new("Київ", "вул. Хрещатик, 22", 50.4501, 30.5234);
+    internal static readonly Place KyivPodil = new("Київ", "вул. Сагайдачного, 12", 50.4659, 30.5155);
+    internal static readonly Place Lviv = new("Львів", "пл. Ринок, 10", 49.8397, 24.0297);
+    internal static readonly Place Odesa = new("Одеса", "вул. Дерибасівська, 14", 46.4825, 30.7233);
+
+    // A studio's address. The public directory offers a city in its filter only for a listable studio that HAS
+    // one (GetListableLocalitiesAsync), so a studio provisioned without it adds no option, no city on its card
+    // and no place on a map — found on staging, where the filter listed only Київ (#6805). Only when the
+    // studio has none: UpdateStudioSettings replaces the whole settings record, and an address someone typed
+    // by hand is theirs. Safe on every boot, which is how an already-seeded database gets it.
+    internal static async Task EnsureStudioAddressAsync(
+        IServiceProvider services, string slug, Place place, CancellationToken cancellationToken)
+    {
+        var tenant = await services.GetRequiredService<ITenantRepository>().FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false);
+        if (tenant is null || !string.IsNullOrWhiteSpace(tenant.AddressLocality))
+            return;
+
+        await services.GetRequiredService<UpdateStudioSettingsHandler>()
+            .HandleAsync(new UpdateStudioSettingsCommand(
+                new TenantId(tenant.Id.Value), Actor: "seed", StreetAddress: place.Street, AddressLocality: place.City,
+                Telephone: null, GoogleBusinessProfileUrl: null, TimeZoneId: tenant.TimeZoneId,
+                Coordinates: GeoCoordinates.Create(place.Latitude, place.Longitude)), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     // A studio's own host belongs on its roster. The public studio page lists the StudioInstructor rows, and a

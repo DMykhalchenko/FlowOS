@@ -187,7 +187,6 @@ public sealed class OrphanedHandlerGuardTests
         // TRC-COLLAB-RECOMMEND-001 (#6775) — the collaboration-recommendation command layer, landed ahead of the
         // surfaces that call it. Each entry names the issue that builds its caller; remove it when that lands.
         ["LinkSessionInterestToSessionHandler"] = "#6769 — the hand-off that saves the prefilled create form (SessionInterestClient) is its only caller; remove this entry when #6769 wires it",
-        ["DismissCollaborationRecommendationHandler"] = "#6780 — the recipient's Dismiss key on the destination surface is its only caller",
         ["RecordPlatformContactDisclosureHandler"] = "#6562 — StudentDetail's gated, audited contact read is its only caller (DEC-153 piece 3), blocked by #6560; remove this entry when #6562 wires it",
 
         // #4577 shipped the teacher-facing READ/toggle surface (ClientRelationshipsSettingsBody, via

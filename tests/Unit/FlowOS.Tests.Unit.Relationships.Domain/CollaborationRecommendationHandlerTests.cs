@@ -407,6 +407,84 @@ public sealed class CollaborationRecommendationHandlerTests
         Assert.Equal(1, _collaborations.Calls);
     }
 
+    [Fact]
+    public async Task GetForRecipient_ToThePractitioner_ForAnOpenStudioToPractitionerRecommendation_ReturnsIt()
+    {
+        await FollowBothAsync();
+        var id = await RecommendAsync(RecommendationDirection.StudioToPractitioner);
+
+        var found = await RecipientHandler().HandleAsync(new GetRecommendationForRecipientQuery(id, _practitioner), default);
+
+        Assert.NotNull(found);
+        Assert.Equal(_recommender, found.RecommenderId);
+        Assert.Equal(_studio.Value, found.StudioId);
+    }
+
+    [Fact]
+    public async Task GetForRecipient_ByAnyHostOfTheStudio_ForAPractitionerToStudioRecommendation_ReturnsIt()
+    {
+        await FollowBothAsync();
+        var id = await RecommendAsync(RecommendationDirection.PractitionerToStudio);
+        var host = PlatformActorId.New();
+        _hosts.Hosts.Add((host, _studio));
+
+        Assert.NotNull(await RecipientHandler().HandleAsync(new GetRecommendationForRecipientQuery(id, host), default));
+    }
+
+    [Fact]
+    public async Task GetForRecipient_ByTheRecommenderAStrangerOrTheWrongSide_ReturnsNothing()
+    {
+        await FollowBothAsync();
+        var toPractitioner = await RecommendAsync(RecommendationDirection.StudioToPractitioner);
+        var toStudio = await RecommendAsync(RecommendationDirection.PractitionerToStudio);
+        var hostOfAnotherStudio = PlatformActorId.New();
+        _hosts.Hosts.Add((hostOfAnotherStudio, TenantId.New()));
+
+        Assert.Null(await RecipientHandler().HandleAsync(new GetRecommendationForRecipientQuery(toPractitioner, _recommender), default));
+        Assert.Null(await RecipientHandler().HandleAsync(new GetRecommendationForRecipientQuery(toPractitioner, PlatformActorId.New()), default));
+        Assert.Null(await RecipientHandler().HandleAsync(new GetRecommendationForRecipientQuery(toStudio, _practitioner), default));
+        Assert.Null(await RecipientHandler().HandleAsync(new GetRecommendationForRecipientQuery(toStudio, hostOfAnotherStudio), default));
+    }
+
+    [Fact]
+    public async Task GetForRecipient_ForAnUnknownId_ReturnsNothing()
+        => Assert.Null(await RecipientHandler().HandleAsync(
+            new GetRecommendationForRecipientQuery(CollaborationRecommendationId.New(), _practitioner), default));
+
+    [Fact]
+    public async Task GetForRecipient_ForARecommendationNoLongerOpen_ReturnsNothing()
+    {
+        await FollowBothAsync();
+        var id = await RecommendAsync(RecommendationDirection.StudioToPractitioner);
+        _recommendations.Rows.Single(r => r.Id == id).Dismiss(Now.AddHours(1));
+
+        Assert.Null(await RecipientHandler().HandleAsync(new GetRecommendationForRecipientQuery(id, _practitioner), default));
+    }
+
+    [Fact]
+    public async Task GetForRecipient_PastItsLifetime_ReturnsNothing_EvenBeforeTheSweepClosesIt()
+    {
+        await FollowBothAsync();
+        var id = await RecommendAsync(RecommendationDirection.StudioToPractitioner);
+        var late = new GetRecommendationForRecipientHandler(
+            _recommendations, _hosts, new FixedClock(Now + CollaborationRecommendation.OpenLifetime));
+
+        Assert.Null(await late.HandleAsync(new GetRecommendationForRecipientQuery(id, _practitioner), default));
+    }
+
+    [Fact]
+    public async Task Dismiss_Twice_IsRefusedTheSecondTime()
+    {
+        await FollowBothAsync();
+        var id = await RecommendAsync(RecommendationDirection.StudioToPractitioner);
+        await DismissHandler().HandleAsync(new DismissCollaborationRecommendationCommand(id, _practitioner), default);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => DismissHandler().HandleAsync(new DismissCollaborationRecommendationCommand(id, _practitioner), default));
+    }
+
+    private GetRecommendationForRecipientHandler RecipientHandler() => new(_recommendations, _hosts, new FixedClock(Now.AddHours(1)));
+
     private DismissCollaborationRecommendationHandler DismissHandler() => new(_recommendations, _hosts, new FixedClock(Now.AddHours(1)));
 
     private sealed class FakeCollaborationProbe : IStudioCollaborationProbe

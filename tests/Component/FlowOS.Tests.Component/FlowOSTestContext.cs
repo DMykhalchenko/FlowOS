@@ -878,6 +878,14 @@ public abstract class FlowOSTestContext : BunitContext
             PlatformActorId recommender, FlowOS.Modules.Relationships.Domain.ValueObjects.RecommendationDirection direction,
             PlatformActorId practitioner, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studio, string? note, CancellationToken cancellationToken)
             => Task.CompletedTask;
+
+        public Task<FlowOS.Web.Relationships.RecipientRecommendation?> GetForRecipientAsync(
+            FlowOS.Modules.Relationships.Domain.ValueObjects.CollaborationRecommendationId recommendationId, PlatformActorId viewer, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Web.Relationships.RecipientRecommendation?>(null);
+
+        public Task DismissAsync(
+            FlowOS.Modules.Relationships.Domain.ValueObjects.CollaborationRecommendationId recommendationId, PlatformActorId viewer, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 
     private sealed class NullSessionInterestClient : FlowOS.Web.Relationships.ISessionInterestClient

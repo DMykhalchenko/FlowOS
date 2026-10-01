@@ -83,6 +83,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<SupersedeCollaborationRecommendationsHandler>();
         services.AddScoped<AnonymiseCollaborationRecommendationsHandler>();
         services.AddScoped<GetMyCollaborationRecommendationsHandler>();
+        services.AddScoped<GetRecommendationForRecipientHandler>();
 
         services.AddScoped<IEmptinessProbe, StudentProfileEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, FollowEdgeEmptinessProbe>();

@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Feed;
+
 namespace FlowOS.Web.Notifications;
 
-// Where a collaboration-recommendation notification lands. These are the EXISTING surfaces on which either side can
-// already start a collaboration (#4785, #5544) — the notification opens the door, it does not carry a form. #6780
-// owns the pre-fill and the Dismiss key on the destination and checks these routes again; changing one is a change
-// here and nowhere else.
+// Where a collaboration-recommendation notification lands (#6780). Both are EXISTING surfaces on which either side
+// can already start a collaboration (#4785, #5544) — the link opens the door and names the recommendation, it
+// carries no form. The `recommendation` query value is read by the destination, which resolves it for the viewer and
+// shows nothing at all when it is not theirs or no longer Open (canon: PractitionerDetail → «Порадити»).
 internal static class CollaborationRecommendationRoutes
 {
-    // A practitioner is told a studio was recommended to them: the page where their collaborations live.
-    public const string ForPractitionerRecipient = "/practitioner/collaborations";
+    public const string RecommendationQueryName = "recommendation";
 
-    // A studio's host is told a practitioner was recommended: the practitioner's public page, where a studio viewer
-    // already has the invite key. A practitioner whose slug no longer resolves leaves the directory as the nearest
-    // honest landing.
-    public static string ForStudioRecipient(string? practitionerSlug)
-        => string.IsNullOrWhiteSpace(practitionerSlug) ? "/practitioners" : $"/p/{practitionerSlug}";
+    // A practitioner is told a studio was recommended to them: the page where they ask a studio for a place.
+    public static string ForPractitionerRecipient(Guid recommendationId)
+        => $"/practitioner/find-space?{RecommendationQueryName}={recommendationId}";
+
+    // A studio's host is told a practitioner was recommended: «Практики», with that person's sheet open — the sheet
+    // where the studio viewer's invite key already is. `?group=` also switches a Host to the studio facet.
+    public static string ForStudioRecipient(Guid practitionerActorId, Guid recommendationId)
+        => $"/me/feed?group={FeedGroupPolicy.PractitionersId}&item={practitionerActorId}&{RecommendationQueryName}={recommendationId}";
 }

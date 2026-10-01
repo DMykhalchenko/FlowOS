@@ -5137,6 +5137,21 @@
   <data name="FindSpace.RequestedOn" xml:space="preserve">
     <value>Запит надіслано {0}</value>
   </data>
+  <data name="FindSpace.Recommendation.From" xml:space="preserve">
+    <value>{0} рекомендує цю студію</value>
+  </data>
+  <data name="FindSpace.Recommendation.FromUnnamed" xml:space="preserve">
+    <value>Хтось рекомендує цю студію</value>
+  </data>
+  <data name="FindSpace.Recommendation.SentOn" xml:space="preserve">
+    <value>Надіслано {0}</value>
+  </data>
+  <data name="FindSpace.Recommendation.Dismiss" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="FindSpace.Recommendation.Dismissed" xml:space="preserve">
+    <value>Рекомендацію відхилено.</value>
+  </data>
   <data name="FindSpace.SearchFailed" xml:space="preserve">
     <value>Під час пошуку студій щось пішло не так. Спробуйте ще раз.</value>
   </data>

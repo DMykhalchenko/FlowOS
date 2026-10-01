@@ -53,7 +53,7 @@ A student who follows both this practitioner and a studio may recommend that stu
 - **Acting on it needs no new code path.** «Запросити співпрацю» is the existing `InviteCollaborationCommand`; the recommendation closes by itself once the collaboration exists (`Superseded`, #6776).
 - **Degrades to the plain page** — no pinned tile, no line, no «Відхилити» — when the recommendation is not Open or not addressed to the viewer (a stale or foreign link). The page does not say why.
 
-**Open:** the exact URL parameter that carries the recommendation id is chosen in #6780; this spec only fixes the behaviour.
+**The link (#6780):** `/practitioner/find-space?recommendation=<id>` — one query value, read by the page and resolved for the viewer through `GetRecommendationForRecipientQuery` (Open, not past its lifetime, addressed to this practitioner; anything else is the plain page). The pin works with no disciplines configured yet. A studio that is **not** also a search result is pinned from the recommendation's own facts, so its tile carries the name only — no public-page link and no welcomed-discipline chips, because the search read that supplies them did not return it.
 
 ## Discrepancies / backlog
 
