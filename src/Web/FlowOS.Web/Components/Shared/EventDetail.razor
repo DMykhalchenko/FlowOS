@@ -674,11 +674,11 @@
                         {
                             <li class="ev-signup-row">
                                 <span class="ev-signup-av">
-                                    <FlowAvatar FirstLetter="@(person.DisplayName.Length > 0 ? person.DisplayName[..1] : "?")"
+                                    <FlowAvatar FirstLetter="@(NameInitial(person.DisplayName))"
                                                 ImageSrc="@(person.AvatarRef is { } face ? $"/media/{face}" : null)" Size="36" />
                                 </span>
                                 <span class="ev-signup-body">
-                                    <span class="ev-signup-name">@person.DisplayName</span>
+                                    <span class="ev-signup-name">@Named(person.DisplayName)</span>
                                 </span>
                             </li>
                         }
@@ -731,18 +731,18 @@
                             @if (_transferSelectionMode && ctx.Person.BookingId is { } bookingId)
                             {
                                 <span class="ev-signup-select">
-                                    <input type="checkbox" aria-label="@Localizer["Detail.TransferSelectParticipant", ctx.Person.DisplayName]"
+                                    <input type="checkbox" aria-label="@Localizer["Detail.TransferSelectParticipant", Named(ctx.Person.DisplayName)]"
                                            checked="@_selectedForTransfer.Contains(bookingId)"
                                            @onchange="@(() => ToggleTransferSelection(bookingId))" />
                                 </span>
                             }
                             @* #6709 — every row shows the person's face (their own photo, the initial otherwise). *@
                             <span class="ev-signup-av">
-                                <FlowAvatar FirstLetter="@(ctx.Person.DisplayName.Length > 0 ? ctx.Person.DisplayName[..1] : "?")"
+                                <FlowAvatar FirstLetter="@(NameInitial(ctx.Person.DisplayName))"
                                             ImageSrc="@(ctx.Person.AvatarRef is { } signUpFace ? $"/media/{signUpFace}" : null)" Size="36" />
                             </span>
                             <span class="ev-signup-body">
-                                <span class="ev-signup-name">@ctx.Person.DisplayName</span>
+                                <span class="ev-signup-name">@Named(ctx.Person.DisplayName)</span>
                                 <span class="ev-signup-sub">
                                     @ctx.Status@(ctx.Person.HasPlatformAccount ? "" : $" · {Localizer["Detail.SignUpNoAccount"].Value}")
                                 </span>
@@ -751,13 +751,13 @@
                                 @* Absent, never disabled: a glyph you cannot use is worse than no glyph. *@
                                 @if (ctx.Person.Phone is { } phone)
                                 {
-                                    <a class="ev-reach" href="@($"tel:{phone}")" aria-label="@Localizer["Detail.SignUpCall", ctx.Person.DisplayName]">
+                                    <a class="ev-reach" href="@($"tel:{phone}")" aria-label="@Localizer["Detail.SignUpCall", Named(ctx.Person.DisplayName)]">
                                         <FlowIcon Name="phone" Size="18" />
                                     </a>
                                 }
                                 @if (ctx.Person.Email is { } email)
                                 {
-                                    <a class="ev-reach" href="@($"mailto:{email}")" aria-label="@Localizer["Detail.SignUpMail", ctx.Person.DisplayName]">
+                                    <a class="ev-reach" href="@($"mailto:{email}")" aria-label="@Localizer["Detail.SignUpMail", Named(ctx.Person.DisplayName)]">
                                         <FlowIcon Name="mail" Size="18" />
                                     </a>
                                 }
@@ -803,11 +803,11 @@
                 <ul class="ev-signup">
                     <li class="ev-signup-row">
                         <span class="ev-signup-av">
-                            <FlowAvatar FirstLetter="@(me.DisplayName.Length > 0 ? me.DisplayName[..1] : "?")"
+                            <FlowAvatar FirstLetter="@(NameInitial(me.DisplayName))"
                                         ImageSrc="@(me.AvatarRef is { } myFace ? $"/media/{myFace}" : null)" Size="36" />
                         </span>
                         <span class="ev-signup-body">
-                            <span class="ev-signup-name">@me.DisplayName</span>
+                            <span class="ev-signup-name">@Named(me.DisplayName)</span>
                             <span class="ev-signup-sub">@Localizer["Detail.SignUpConfirmed"]</span>
                         </span>
                     </li>
@@ -998,7 +998,7 @@
                         @foreach (var unlinked in _roster.UnlinkedStudents)
                         {
                             <li class="ev-roster-row ev-roster-row--unlinked">
-                                <span class="ev-roster-name">@(unlinked.ClientRecordMissing ? Localizer["Detail.RosterUnknownParticipant"].Value : unlinked.DisplayName)</span>
+                                <span class="ev-roster-name">@(unlinked.ClientRecordMissing ? Localizer["Detail.RosterUnknownParticipant"].Value : Named(unlinked.DisplayName))</span>
                                 <span class="ev-roster-badge ev-roster-badge--unlinked">@Localizer["Detail.RosterNoAccount"]</span>
                                 <p class="ev-roster-sub">
                                     @(unlinked.ClientRecordMissing
@@ -1048,7 +1048,7 @@
                                         @foreach (var candidate in _walkInCandidates)
                                         {
                                             <li>
-                                                <button type="button" class="ev-walkin-row" disabled="@_conductBusy" @onclick="@(() => AddWalkInAsync(candidate))">@candidate.DisplayName</button>
+                                                <button type="button" class="ev-walkin-row" disabled="@_conductBusy" @onclick="@(() => AddWalkInAsync(candidate))">@Named(candidate.DisplayName)</button>
                                             </li>
                                         }
                                     </ul>
@@ -1404,7 +1404,7 @@
             if (!_canSeeSignUps || _signUps is not { SignedUp.Count: > 0 } list || _past is not null)
                 return null;
 
-            var shown = string.Join(", ", list.SignedUp.Take(EnrolledNamesShown).Select(e => e.DisplayName));
+            var shown = string.Join(", ", list.SignedUp.Take(EnrolledNamesShown).Select(e => Named(e.DisplayName)));
             return list.SignedUp.Count > EnrolledNamesShown ? $"{shown} +{list.SignedUp.Count - EnrolledNamesShown}" : shown;
         }
     }
@@ -2931,6 +2931,12 @@
     // DEC-147 (#6362) — the host and the teacher are named relative to the viewer: «Ви» for whichever of them
     // is looking, their name for the other. The host row was a constant «Ви (організатор)» while only the
     // host could open this step; a teacher conducting would have been told they are the host.
+    // #6726 — a participant whose name is blank renders the localized fallback, never an empty line (the avatar already
+    // fell back to «?»; the name beside it did not).
+    private string Named(string? name) => string.IsNullOrWhiteSpace(name) ? Localizer["Detail.UnnamedParticipant"].Value : name;
+
+    private static string NameInitial(string? name) => string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1];
+
     private string RosterRowName(FlowOS.Web.Attendance.RosterRowDto row)
     {
         var isViewer = row.ActorId is { } rowActor && _actor is { } viewer && rowActor == viewer.Value;

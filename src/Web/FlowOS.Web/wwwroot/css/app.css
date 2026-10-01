@@ -1035,11 +1035,6 @@ a {
 
 .opt-chip svg { color: var(--take-ink); }
 
-.opt-chip--add {
-    color: var(--take-ink);
-    border-style: dashed;
-}
-
 /* "Усі ▾" — hidden by default; the sibling `.opt-inline[data-overflow]` attribute (set by
    opt-overflow.js, never by C#) reveals it when the clamp above is actually cutting rows. Absent
    entirely — not disabled — when a set is short enough to need no expansion. */

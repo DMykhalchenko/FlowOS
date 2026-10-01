@@ -84,8 +84,7 @@
                 <FlowLineField Label="@Localizer["CreateVenuelessEvent.Location"]"
                                Name="event-location"
                                Value="@_model.Location"
-                               OnValueChange="OnLocationField"
-                               Hint="@Localizer["CreateVenuelessEvent.LocationHint"].Value">
+                               OnValueChange="OnLocationField">
                     <Trailing>
                         <AddressMapPicker IconOnly="true" Value="_geoLocation" ValueChanged="OnMapPicked" />
                     </Trailing>

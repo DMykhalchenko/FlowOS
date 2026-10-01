@@ -17,8 +17,18 @@
 
 /* §4a context-prefill highlight (calendar entry → Дата set): tonal lift, no border (§0) — mirrors the
    old .flow-field.is-prefilled treatment now that the field self-labels. */
+/* #6727 — the wash is a plane, so it needs air: 12px above and below it, 8px of bleed past the text
+   column on both sides (the label and value keep the form's left edge), 8px under the value line, 8px
+   radius. It used to start flush under the row above and end flush on the row below. */
 .dtf-prefilled {
+    margin: 12px -8px;
+    padding: 0 8px 8px;
+    border-radius: 8px;
     background: var(--take-lo);
+}
+
+.dtf-prefilled .dtf-label {
+    padding-top: 10px;
 }
 
 /* Invalid state inside an <EditForm> (#2196) — the field's underline + label tone to --rose and a

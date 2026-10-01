@@ -7216,9 +7216,6 @@
   <data name="CreateVenuelessEvent.LocationPlaceholder" xml:space="preserve">
     <value>напр., Парк Шевченка, головний вхід</value>
   </data>
-  <data name="CreateVenuelessEvent.LocationHint" xml:space="preserve">
-    <value>Почніть вводити — з'являться підказки, або оберіть точку на карті.</value>
-  </data>
   <data name="CreateVenuelessEvent.Capacity" xml:space="preserve">
     <value>Місткість</value>
   </data>

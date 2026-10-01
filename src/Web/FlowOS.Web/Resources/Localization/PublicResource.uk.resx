@@ -4840,6 +4840,9 @@
   <data name="ProfileSocial.ViewPublic" xml:space="preserve">
     <value>Переглянути публічно</value>
   </data>
+  <data name="Detail.UnnamedParticipant" xml:space="preserve">
+    <value>Учасник без імені</value>
+  </data>
   <data name="Membership.Fact.VisitsLeft" xml:space="preserve">
     <value>Залишилось візитів</value>
   </data>

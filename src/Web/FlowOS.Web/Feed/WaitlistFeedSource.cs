@@ -62,7 +62,7 @@ internal sealed class WaitlistFeedSource
     // (they are no longer in it), so the row says what happened instead.
     private string ContextLine(WaitlistRowView entry)
     {
-        var who = entry.ClientName ?? _localizer["Achievement.UnknownClient"].Value;
+        var who = string.IsNullOrWhiteSpace(entry.ClientName) ? _localizer["Achievement.UnknownClient"].Value : entry.ClientName;
 
         return entry.Status == nameof(Modules.Booking.Domain.Entities.WaitlistStatus.Queued)
             ? $"{who} · {_localizer["Waitlist.Position", entry.Position]}"

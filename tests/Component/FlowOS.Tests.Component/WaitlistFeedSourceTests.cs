@@ -102,6 +102,19 @@ public sealed class WaitlistFeedSourceTests
         Assert.Null(item.InstructorPhotoUrl);
     }
 
+    // #6726 — a person whose name is blank (not just null) reads «Невідомий клієнт», never an empty slot before the position.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task GetAsync_ABlankClientName_FallsBackToTheUnknownClientLabel(string? name)
+    {
+        var item = Assert.Single(await Source(Row(name, "Vinyasa Flow", position: 1, status: "Queued"))
+            .GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.StartsWith(Localizer()["Achievement.UnknownClient"].Value, item.StudioName);
+    }
+
     private static WaitlistRowView Row(
         string? clientName, string? classTitle, int position, string status, DateTimeOffset? classStart = null, Guid? clientActorId = null) =>
         new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), clientName, classTitle,
