@@ -193,6 +193,9 @@ public sealed class PublicScheduleClientInstructorTests
             services.AddScoped(_ => practitionerProfiles);
             services.AddScoped(_ => bookings);
             services.AddScoped(_ => halls);
+            // #6772 — since #6746 a LINKED teacher's face is read from the person, so the detail read resolves
+            // this client. No face on file: the instructor name/slug assertions do not depend on one.
+            services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient>(_ => new FakePersonAvatarClient());
 
             _provider = services.BuildServiceProvider();
             Client = new PublicScheduleClient(
