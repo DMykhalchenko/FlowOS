@@ -16,6 +16,8 @@ It is ten lines long and has exactly one parameter, and that is the spec's point
 
 **Responsive (the one exception, CSS-only — #2887).** A two-up row that pairs **datetime** fields (`.dtf`) collapses to a single column below the `sm` breakpoint (dropping the vertical divider): two full datetime values (`16 Jul 2026, 13:00`) do not fit side by side on a phone, and side-by-side they clipped. This is **not a prop** — it is keyed off the row's own content (`.flow-field-two:has(::deep .dtf)`), so it stays true to "not a layout primitive": the caller configures nothing, and numeric pairs (short values) keep the two-up at every width (§4a).
 
+**Outer spacing (#6723).** The row carries `margin-top: 12px`: its vertical divider otherwise grows straight out of the previous field's underline, and a filled line-field's floating label sits 11px under that line (measured on the event edit form, under «Викладач / Простір»). The datetime row that stacks below `sm` drops that margin — stacked, its fields carry their own 18px above the label. The second line-field's floating label is offset by the same 16px as its input (`left: 16px`), so a resting label no longer sits against the divider — the fix #5792 made for one row on `CreateSlotPage`, lifted to the component.
+
 ## API
 
 | parameter | type | notes |

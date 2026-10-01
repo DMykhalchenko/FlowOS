@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // #6704 — landing + header pass. Asserts on the LIVE page at 390px and 1440px in both themes:
-// header order (Викладачі · switchers · Увійти rightmost, no «Почати»), the divider's contrast, the
+// header order (switchers · Викладачі · Увійти rightmost since #6730, no «Почати»), the divider's contrast, the
 // hero note gone, the three instrument titles gone, step body beside its number, «Карате».
 // Every absence carries its positive half in the same run (SKILL.md gate 3).
 const fs = require('fs');
@@ -10,7 +10,7 @@ const { connect, setup, setTheme, nav, evaluate, setDeviceMetrics } = require('.
 const port = Number(process.argv[2] || 9222);
 const base = process.argv[3] || 'http://host.containers.internal:5000';
 const outDir = process.argv[4] || '.tmp/6704';
-const VIEWPORTS = [[390, 844], [1440, 900]];
+const VIEWPORTS = [[360, 800], [390, 844], [1440, 900]];
 const THEMES = ['light', 'dark'];
 
 (async () => {
@@ -49,7 +49,7 @@ const THEMES = ['light', 'dark'];
           toggleX: R(toggle) && Math.round(R(toggle).left),
           signinVisible: vis(signin), signinRight: signin && vis(signin) ? Math.round(R(signin).right) : null,
           toggleRight: R(toggle) && Math.round(R(toggle).right),
-          browseBg, browseH: R(browse) && Math.round(R(browse).height),
+          browseBg, browseH: (() => { if (!browse) return 0; const r = R(browse), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let n = 0; for (let d = -30; d <= 30; d++) if (document.elementFromPoint(cx, cy + d) === browse) n++; return n; })(), browsePad: browse ? ['Top','Right','Bottom','Left'].map(k => getComputedStyle(browse)['padding' + k]).join(' ') : null, browseBox: browse ? Math.round(R(browse).width) + 'x' + Math.round(R(browse).height) : null, signinGap: browse && signin && vis(signin) ? Math.round(R(signin).left - R(browse).right) : null,
           sepOpacity: sepColor && sepColor.opacity, sepColor: sepColor && sepColor.color,
           sepContrast: sepColor ? +(ratio(rgb(sepColor.color), navBg) * 1).toFixed(2) : null,
           heroTitle: !!document.querySelector('#lp-hero-title'),
@@ -76,7 +76,9 @@ const THEMES = ['light', 'dark'];
       if (!f.headerPresent || !f.heroTitle) fail.push(`${at}: positive control failed (header=${f.headerPresent}, hero=${f.heroTitle})`);
       if (theme !== themeState.documentElement) fail.push(`${at}: theme not applied (${themeState.documentElement})`);
       if (f.headerTexts.some(x => x === 'Почати')) fail.push(`${at}: header still has «Почати»`);
-      if (!(f.browseX < f.langX && f.langX < f.toggleX)) fail.push(`${at}: order wrong browse=${f.browseX} lang=${f.langX} toggle=${f.toggleX}`);
+      // #6730 — «Викладачі» moved beside the entry key: language · theme · Викладачі · Увійти.
+      if (!(f.langX < f.toggleX && f.toggleX < f.browseX)) fail.push(`${at}: order wrong browse=${f.browseX} lang=${f.langX} toggle=${f.toggleX}`);
+      console.log(`${at}: browse box=${f.browseBox} padding=${f.browsePad} hit=${f.browseH}px gapToSignin=${f.signinGap} signinRight=${f.signinRight}`);
       if (!(f.signinVisible && f.signinRight > f.toggleRight)) fail.push(`${at}: «Увійти» is not rightmost`);
       if (f.browseBg === 'rgba(0, 0, 0, 0)') fail.push(`${at}: «Викладачі» has no colour wash`);
       if (f.browseH < 44) fail.push(`${at}: «Викладачі» hit area ${f.browseH}px`);

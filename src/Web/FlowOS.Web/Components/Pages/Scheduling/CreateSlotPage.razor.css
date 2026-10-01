@@ -141,9 +141,17 @@
     align-items: baseline;
     flex-wrap: wrap;
     gap: 6px;
-    margin: 6px 0 0;
+    /* #6723 — 12px below, same reason as FlowLineField's .lf-hint: the row's bottom line and the next
+       field's label otherwise sit flush under this caption. */
+    margin: 6px 0 12px;
     font-size: 12.5px;
     color: var(--sumi-3);
+}
+
+/* #6723 — a link that acts ON the control («змінити вручну») sits at the row's right edge, apart from
+   the value it follows — the same edge the Sheet trigger's chevron and the date field's icon hold. */
+.cs-duration-hint .flow-btn-link {
+    margin-left: auto;
 }
 
 /* #5844 — the Початок|Тривалість row stacks below 640px via FlowFieldRow's own `:has(.dtf)` rule
@@ -230,9 +238,8 @@
    that `.flow-field-two ::deep .lf:last-child` (FlowFieldRow.razor.css) applies to Ціна as the row's
    last field. `.lf-input`, a normal-flow child, does respect that padding, so the label sits 16px left
    of the input's underline and flush against the divider on Місткість's side — live-measured at 390px,
-   x=192 vs x=208. Hardcoded to match FlowFieldRow's own hardcoded 16px (same non-variable pattern as
-   that file); a future change to one must update the other. */
+   x=192 vs x=208. The `left: 16px` that fixed it now lives in FlowFieldRow.razor.css (#6723), for every
+   two-up of line-fields rather than this one row. */
 ::deep .flow-field-two:has(.cs-stepper) .lf-label {
     font-size: var(--text-xs, 11px);
-    left: 16px;
 }

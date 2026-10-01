@@ -999,23 +999,12 @@ a {
     overflow: visible;
 }
 
-/* 2–3 options collapse to a segmented control (equal columns, no wrap) — CSS-only, no server
-   branch: `:has()` counts the DOM children the same way a human reading the markup would. */
+/* #6723 — the two-row clamp is for a long list. With 2–3 options it hides one of three behind
+   «Показати всі» whenever the labels are long enough to take a row each (measured: payments settings
+   «Час оплати» at 390px), so a short set is never clamped. */
 .opt-inline:not(:has(> :nth-child(4))) {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 2px;
-    padding: 2px;
     max-height: none;
-    background: var(--paper-2);
-    border-radius: 12px;
-}
-
-.opt-inline:not(:has(> :nth-child(4))) > .opt-chip {
-    border-radius: 10px;
-    border: none;
-    min-width: 0;
+    overflow: visible;
 }
 
 .opt-chip {

@@ -13,13 +13,17 @@ namespace FlowOS.Tests.Architecture.Web;
 /// the divider on Місткість's side. Leftover after #5741, which scoped this same selector to shrink
 /// only the resting font-size and never touched `left`.
 ///
+/// #6723 lifted the inset out of CreateSlotPage's one-row rule into FlowFieldRow.razor.css, where it
+/// covers every two-up of line-fields (the practitioner event form had the same defect). The guard
+/// follows the rule: it now reads FlowFieldRow's `.flow-field-two ::deep .lf:last-child .lf-label`.
+///
 /// Asserts a VALUE, not that a property is merely named — `left: 0` (the defect, spelled out) would
 /// still satisfy a presence-only check.
 /// </summary>
 public sealed class CreateSlotPriceLabelInsetGuardTests
 {
-    private static readonly string PageCss = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Scheduling", "CreateSlotPage.razor.css");
+    private static readonly string RowCss = Path.Combine(
+        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowFieldRow.razor.css");
 
     private static readonly Regex CssRulePattern =
         new(@"([^{}]+)\{([^}]*)\}", RegexOptions.Singleline | RegexOptions.Compiled);
@@ -32,14 +36,14 @@ public sealed class CreateSlotPriceLabelInsetGuardTests
     [Fact]
     public void PriceLabel_IsInsetSixteenPixels_SoItTracksTheRowsOwnPaddingLeft()
     {
-        var body = RuleBody(PageCss, "::deep .flow-field-two:has(.cs-stepper) .lf-label");
+        var body = RuleBody(RowCss, ".flow-field-two ::deep .lf:last-child .lf-label");
 
         // `left: 0` — the state FlowLineField.razor.css's shared `.lf-label` rule already sets, and
         // exactly what FlowOS#5792 reported — must NOT pass. Only a non-zero inset matching
         // FlowFieldRow.razor.css's own hardcoded `padding-left: 16px` closes the gap.
         Assert.True(
             Regex.IsMatch(body, @"left\s*:\s*16px\b"),
-            "CreateSlotPage's page-local `::deep .flow-field-two:has(.cs-stepper) .lf-label` rule must " +
+            "FlowFieldRow's `.flow-field-two ::deep .lf:last-child .lf-label` rule must " +
             "declare `left: 16px` to match the `padding-left: 16px` FlowFieldRow.razor.css's " +
             "`.lf:last-child` rule applies to Ціна's `.lf` — an absolutely-positioned label's `left` is " +
             "measured against the containing block's padding edge, not its content edge, so it does not " +

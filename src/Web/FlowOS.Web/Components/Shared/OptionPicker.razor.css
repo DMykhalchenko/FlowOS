@@ -32,7 +32,10 @@
     color: var(--sumi);
 }
 
+/* #6723 — «Змінити» holds the row's right edge, where the Sheet trigger's chevron sits: the action on
+   a control is found in one place whichever mode the picker resolved to. */
 .op-static-link {
+    margin-left: auto;
     font-size: 12px;
 }
 

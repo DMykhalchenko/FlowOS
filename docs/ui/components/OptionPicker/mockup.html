@@ -30,9 +30,7 @@
   .op-static-value{font-size:15px}
   .op-static-link{color:var(--take-ink);font-size:12px;background:none;border:none;cursor:pointer}
   .opt-inline{display:flex;flex-wrap:wrap;gap:8px}
-  .opt-inline.segmented{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:2px;background:var(--paper-2);border-radius:12px}
   .opt-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-1);background:transparent;color:var(--sumi-2);font-size:13px;cursor:pointer}
-  .segmented .opt-chip{border-radius:10px;border:none}
   .opt-chip.sel{border-color:var(--take);background:var(--take-lo);color:var(--take-ink)}
   .op-sheet-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;border:none;border-bottom:1px solid var(--line-1);background:none;color:var(--sumi);font-size:15px;padding:0}
 </style>
@@ -49,7 +47,7 @@
 
   <div class="op-field">
     <span class="op-label">Тип події</span>
-    <div class="opt-inline segmented">
+    <div class="opt-inline">
       <button class="opt-chip sel">Заняття</button>
       <button class="opt-chip">Серія занять</button>
       <button class="opt-chip">Майстер-клас</button>

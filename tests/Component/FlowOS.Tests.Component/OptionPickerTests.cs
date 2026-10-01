@@ -23,7 +23,7 @@ public sealed class OptionPickerTests : FlowOSTestContext
             .Add(x => x.Clearable, true)
             .Add(x => x.Value, (Guid?)null));
 
-        var clearChip = cut.Find(".op-inline .opt-chip");
+        var clearChip = cut.Find(".opt-inline .opt-chip");
 
         Assert.Contains("opt-chip--sel", clearChip.ClassList);
         Assert.Equal("true", clearChip.GetAttribute("aria-checked"));
@@ -40,10 +40,34 @@ public sealed class OptionPickerTests : FlowOSTestContext
             .Add(x => x.Clearable, true)
             .Add(x => x.Value, selected.Value));
 
-        var clearChip = cut.Find(".op-inline .opt-chip");
+        var clearChip = cut.Find(".opt-inline .opt-chip");
 
         Assert.DoesNotContain("opt-chip--sel", clearChip.ClassList);
         Assert.Equal("false", clearChip.GetAttribute("aria-checked"));
         Assert.Null(clearChip.QuerySelector("svg"));
+    }
+
+    // #6723 — the Inline container rendered `op-inline` while every rule in app.css was written for
+    // `.opt-inline`, so it computed display:block with no gap and chips sat 0px apart at every call
+    // site. Both sides were self-consistent, which is why nothing failed: this ties the class the
+    // component renders to a rule that actually exists.
+    [Fact]
+    public void OptionPicker_InlineContainerClass_HasARuleInAppCss()
+    {
+        var cut = Render<OptionPicker<Guid?>>(p => p
+            .Add(x => x.Options, ThreeOptions)
+            .Add(x => x.Value, (Guid?)null));
+
+        var containerClass = cut.Find("[role=radiogroup]").ClassList.Single();
+
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
+        {
+            dir = Path.GetDirectoryName(dir);
+        }
+
+        var css = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+
+        Assert.Contains($"\n.{containerClass} {{", css);
     }
 }

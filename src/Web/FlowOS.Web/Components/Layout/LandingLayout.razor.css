@@ -57,15 +57,28 @@
 
 /* #6704 — «Викладачі» is the one coloured key in the bar: take-ink on a --take-lo wash, the same
    pairing --take-ink is measured against (radzen-theme.css, #3590). A navigation key, not a §3a
-   fill — the landing's one filled primary stays the hero's. 44px hit area. */
+   fill — the landing's one filled primary stays the hero's.
+   #6730 — an even 8px on all four sides. It was `0 14px` under a 44px min-height, so the wash stood
+   far taller than its text. The 44px hit area (§1) now rides an invisible ::after instead of the wash. */
 .lp-nav-actions .lp-nav-browse {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
-    padding: 0 14px;
+    padding: 8px;
     border-radius: 8px;
     background: var(--take-lo);
     color: var(--take-ink);
+    line-height: 1.2;
+}
+
+.lp-nav-actions .lp-nav-browse::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
 }
 
 /* Home's old nav dropped BOTH «Увійти» and «Практики» here, on a rationale that was true only of
@@ -84,9 +97,29 @@
 @media (max-width: 374px) {
     .lp-nav-inner { padding: 0 8px; gap: 6px; }
     .lp-nav-actions { gap: 4px; }
-    .lp-nav-actions .lp-nav-browse { padding: 0 8px; }
     .lp-nav-signin { padding: 6px 2px; }
     .lp-nav-actions ::deep .auth-lang-theme--inline { gap: 4px; }
+}
+
+/* #6730 — signed in, the rightmost key is «У застосунок», a third longer than «Увійти». On a phone it
+   wrapped to two lines and its right edge left the viewport (measured before: 412px at 390px, 384px at
+   360px — clipped, not scrolled). The row that carries it goes compact from 480px down, not from 374px,
+   and the key never wraps. */
+@media (max-width: 480px) {
+    .lp-nav-inner:has(.lp-nav-app) { padding: 0 8px; gap: 6px; }
+    .lp-nav-actions:has(.lp-nav-app) { gap: 4px; }
+    .lp-nav-actions:has(.lp-nav-app) .lp-link,
+    .lp-nav-actions .lp-nav-app { font-size: var(--text-sm); }
+    .lp-nav-actions .lp-nav-app { min-height: 44px; padding: 0 2px; white-space: nowrap; }
+    .lp-nav-actions:has(.lp-nav-app) .lp-nav-browse { padding: 6px; }
+    .lp-nav-actions:has(.lp-nav-app) ::deep .auth-lang-theme--inline { gap: 4px; }
+}
+
+/* #6730 — below 360px the signed-in row still ran 8–28px past the viewport (measured at 340/320px).
+   «Викладачі» yields there: a signed-in visitor has the directory in the launcher behind «У застосунок»,
+   and the entry key is the one that must not clip. The anonymous row is unaffected. */
+@media (max-width: 359px) {
+    .lp-nav-actions:has(.lp-nav-app) .lp-nav-browse { display: none; }
 }
 
 /* Below 340px even the compact row overflowed by 10px (measured at 320px): the links drop a size. */
@@ -94,6 +127,6 @@
     .lp-nav-inner { padding: 0 6px; gap: 4px; }
     .lp-nav-actions { gap: 2px; }
     .lp-nav-actions .lp-link { font-size: var(--text-sm); }
-    .lp-nav-actions .lp-nav-browse { padding: 0 6px; }
+    .lp-nav-actions .lp-nav-browse { padding: 6px; }
     .lp-nav-actions ::deep .auth-lang-theme--inline { gap: 2px; }
 }

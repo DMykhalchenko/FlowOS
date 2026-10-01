@@ -922,7 +922,7 @@ Primary persona on the landing page: **Studio owner / operator**.
 ### 3.1 Navigation (sticky) — **not this page's, and not in this page's markup**
 
 `LandingLayout` renders the sticky banner for every public page, `/` included: wordmark → `/`,
-the coloured **Викладачі** key, the language switcher and theme toggle, and — anonymous visitors only — **Увійти** as the rightmost key (#6704; «Почати» is gone)
+the language switcher and theme toggle, the coloured **Викладачі** key, and — anonymous visitors only — **Увійти** as the rightmost key (#6704; «Почати» is gone; #6730 — Викладачі stands next to the entry key)
 (#3612, owner ruling 2026-08-05; page-canon.md → *Layout-selection matrix*).
 
 **Header controls (#6693, owner review 2026-09-30).** The end of the bar carries the language switcher
@@ -1197,10 +1197,14 @@ The following tasks can be opened once this blueprint is approved:
 Owner review of the landing on staging, 2026-09-30. Nine changes, mockup first; the header is
 `LandingLayout`'s, not this page's.
 
-**Header** — order left to right: wordmark · **Викладачі** · language switcher · theme toggle ·
-**Увійти** (rightmost). «Почати» is removed: the hero's «Почати викладати» is the one sign-up door, and
+**Header** — order left to right: wordmark · language switcher · theme toggle · **Викладачі** ·
+**Увійти** (rightmost). #6730 (owner, 2026-10-01): the two navigation keys stand together at the right
+edge — until then «Викладачі» sat beside the wordmark with the locale and theme controls between it and
+the entry key. «Почати» is removed: the hero's «Почати викладати» is the one sign-up door, and
 a second «Почати» beside «Увійти» pointed at the same sign-in screen.
-- **Викладачі is the highlighted key**: take-ink text on a `--take-lo` wash, 8px radius, 44px hit area,
+- **Викладачі is the highlighted key**: take-ink text on a `--take-lo` wash, 8px radius, **an even 8px of
+  inner padding on all four sides** (#6730 — it was `0 14px` under a 44px min-height, a wash far taller
+  than its text needed), and a 44px hit area carried by an invisible `::after`, not by the wash,
   so it is the one coloured thing in the bar. It is a navigation key, not a §3a fill: the landing's one
   filled primary stays the hero's.
 - **«Увійти» is never hidden** (#6704). It used to hide below 480px because «Почати» stayed and led to the same
@@ -1208,6 +1212,10 @@ a second «Почати» beside «Увійти» pointed at the same sign-in sc
   bar. Below 375px (was 360px until #6718) the row sheds padding and gaps instead, and below 340px the links drop to `--text-sm`;
   measured at 390/360/340/339/320px: the key's right edge is inside the viewport at every width and there is
   no horizontal overflow. Signed in, the rightmost key is «У застосунок» (#6696) in the same place.
+  **Signed in on a phone (#6730):** «У застосунок» is a third longer than «Увійти» and used to wrap to two
+  lines with its right edge outside the viewport (412px at 390px, 384px at 360px). The row that carries it
+  goes compact from 480px down (`--text-sm`, 4px gaps, 6px on the «Викладачі» key) and the key never
+  wraps; below 360px «Викладачі» yields, since a signed-in visitor has the directory in the launcher.
 - **Language divider**: `.flow-lang-sep` was `--sumi-4` at `opacity: .55`. `--sumi-4` is documented as
   not a text colour at any size and in dark it is #504a3e on a near-black paper, so the `|` vanished in
   both themes. It is now `--sumi-3` with no opacity (the AA ink of the secondary scale).
