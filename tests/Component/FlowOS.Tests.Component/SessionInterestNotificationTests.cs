@@ -206,14 +206,14 @@ public sealed class SessionInterestNotificationTests
 
     private static SessionInterestRequest AnOpenRequest(DateTimeOffset? starts = null, string? note = null) =>
         SessionInterestRequest.Request(
-            Student, Practitioner, new RequestedWindow(starts ?? DateTimeOffset.UtcNow.AddDays(2)), note, null, DateTimeOffset.UtcNow);
+            Student, Practitioner, new RequestedWindow(starts ?? DateTimeOffset.UtcNow.AddDays(2)), SessionInterestRequest.DefaultFormat, note, null, DateTimeOffset.UtcNow);
 
     private static OutboxMessage AMessage(SessionInterestRequest request) =>
         OutboxMessage.For(
             TenantId.Platform,
             typeof(SessionInterestRequested).FullName!,
             JsonSerializer.Serialize(new SessionInterestRequested(
-                request.Id, request.StudentId, request.PractitionerId, request.Window, request.Note, null, DateTimeOffset.UtcNow)),
+                request.Id, request.StudentId, request.PractitionerId, request.Window, SessionInterestRequest.DefaultFormat, request.Note, null, DateTimeOffset.UtcNow)),
             DateTimeOffset.UtcNow);
 
     private sealed class Harness

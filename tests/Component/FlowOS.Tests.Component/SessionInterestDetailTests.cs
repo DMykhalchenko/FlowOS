@@ -50,7 +50,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
     [UkCulture]
     public void TheStudioHint_IsALabelledFact_WhenItResolved()
     {
-        var row = RenderDetail(new FakeClient(), Item(studioName: "Синтез")).FindAll(".sid-row")[1];
+        var row = RenderDetail(new FakeClient(), Item(studioName: "Синтез")).FindAll(".sid-row")[2];
 
         Assert.Equal("Студія", row.QuerySelector(".sid-row-tx")!.TextContent.Trim());
         Assert.Equal("Синтез", row.QuerySelector(".sid-row-rt")!.TextContent.Trim());
@@ -59,7 +59,24 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
     // The control: a hint that did not resolve leaves no line at all, rather than a label with a hole in it.
     [Fact]
     public void TheStudioHint_IsAbsent_WhenItDidNotResolve() =>
-        Assert.Single(RenderDetail(new FakeClient(), Item(studioName: null)).FindAll(".sid-row"));
+        Assert.Equal(2, RenderDetail(new FakeClient(), Item(studioName: null)).FindAll(".sid-row").Count);
+
+    // #6768 — the format the student chose is a labelled fact under the time, in the same words on both sides.
+    [Theory]
+    [UkCulture]
+    [InlineData(SessionFormat.Individual, "Індивідуальне", false)]
+    [InlineData(SessionFormat.Group, "Групове", false)]
+    [InlineData(SessionFormat.Individual, "Індивідуальне", true)]
+    [InlineData(SessionFormat.Group, "Групове", true)]
+    public void TheFormat_IsALabelledFact_OnBothSides(SessionFormat format, string expected, bool asStudent)
+    {
+        var item = Item(format: format);
+        var cut = asStudent ? RenderStudent(new FakeClient(), item) : RenderDetail(new FakeClient(), item);
+
+        var row = cut.FindAll(".sid-row")[1];
+        Assert.Equal("Формат", row.QuerySelector(".sid-row-tx")!.TextContent.Trim());
+        Assert.Equal(expected, row.QuerySelector(".sid-row-rt")!.TextContent.Trim());
+    }
 
     [Fact]
     [UkCulture]
@@ -260,11 +277,11 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
     // 12:00Z is 15:00 on the studio's clock in September (Kyiv +3) — the frame the sheet must render in.
     private static SessionInterestFeedItem Item(
         string? studentName = "Анна", string? note = null, string? studioName = null, RequestStatus status = RequestStatus.Open,
-        string? practitionerName = "Практик Один") =>
+        string? practitionerName = "Практик Один", SessionFormat format = SessionInterestRequest.DefaultFormat) =>
         new(new SessionInterestInboxRow(
                 new SessionInterestRequestDto(
                     Guid.NewGuid(), PlatformActorId.New(), Practitioner,
-                    new DateTimeOffset(DateTimeOffset.UtcNow.Year + 1, 9, 15, 12, 0, 0, TimeSpan.Zero), note,
+                    new DateTimeOffset(DateTimeOffset.UtcNow.Year + 1, 9, 15, 12, 0, 0, TimeSpan.Zero), format, note,
                     StudioHintId: studioName is null ? null : Guid.NewGuid(), status, DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null),
                 studentName, studioName, practitionerName),
             Studio);
@@ -298,7 +315,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task<SessionInterestRequestId> RequestAsync(
-            PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, string? note,
+            PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, SessionFormat format, string? note,
             TenantId? studioHint, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }

@@ -3,6 +3,7 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Relationships.Domain.Aggregates
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Relationships
 @inject ISessionInterestClient SessionInterest
@@ -16,7 +17,8 @@
 
 @* #6667 — the calendar's entry into RequestSessionInterestCommand (the day-panel step of FlowCalendar's
    ProposeStep). A SIGNAL, not a booking: no slot is created. The day is the selected calendar cell and is
-   not editable here; the student picks a time, one of the practitioners they follow, and an optional note.
+   not editable here; the student picks a time, one of the practitioners they follow, the format
+   (individual / group, #6768) and an optional note.
    Canon: docs/ui/components/FlowCalendar/spec.md → «Student proposes a session from the day-panel». *@
 <section class="csp" aria-label="@Localizer["Calendar.Propose"]">
     @if (_loading)
@@ -41,6 +43,12 @@
                            TimeOnlyMode="true"
                            @bind-Value="_window"
                            @bind-Value:after="StateHasChanged" />
+        <OptionPicker TValue="SessionFormat"
+                      Name="propose-format"
+                      Label="@AdminLocalizer["SessionInterest.Fact.Format"]"
+                      Options="_formatOptions"
+                      Clearable="false"
+                      @bind-Value="_format" />
         <FlowLineField Name="propose-note"
                        Label="@Localizer["Feed.Practitioner.RequestNoteLabel"]"
                        Placeholder="@Localizer["Feed.Practitioner.RequestNotePlaceholder"]"
@@ -85,6 +93,8 @@
     private string? _window;
     private string? _note;
     private Guid _practitionerId;
+    private SessionFormat _format = SessionInterestRequest.DefaultFormat;
+    private readonly IReadOnlyList<PickerOption<SessionFormat>> _formatOptions = SessionInterestFormatter.FormatOptions();
     private IReadOnlyList<FollowedPractitionerRow> _practitioners = [];
     private IReadOnlyList<PickerOption<Guid>> _options = [];
 
@@ -123,7 +133,7 @@
         {
             StudioTime.TryParseWallClock(_window, out var windowUtc);
             await SessionInterest.RequestAsync(
-                Actor, new PlatformActorId(_practitionerId), windowUtc, _note, null, CancellationToken.None);
+                Actor, new PlatformActorId(_practitionerId), windowUtc, _format, _note, null, CancellationToken.None);
             await OnDone.InvokeAsync(true);
         }
         catch (InvalidOperationException ex)

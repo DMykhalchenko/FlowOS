@@ -27,7 +27,7 @@ public sealed class SessionInterestRequestHandlerTests
 
     private Task<SessionInterestRequestId> RequestAsync(DateTimeOffset startsAt, PlatformActorId? student = null)
         => RequestHandler().HandleAsync(
-            new RequestSessionInterestCommand(student ?? _student, _practitioner, startsAt, "Ранок?", StudioHint: null), default);
+            new RequestSessionInterestCommand(student ?? _student, _practitioner, startsAt, SessionInterestRequest.DefaultFormat, "Ранок?", StudioHint: null), default);
 
     [Fact]
     public async Task Request_CreatesAnOpenRequest_AndSaves()
@@ -39,6 +39,15 @@ public sealed class SessionInterestRequestHandlerTests
         Assert.Equal(RequestStatus.Open, request.Status);
         Assert.Equal(Now, request.RequestedAtUtc);
         Assert.Equal(1, _requests.SaveChangesCallCount);
+    }
+
+    [Fact]
+    public async Task Request_StoresTheFormatTheCommandCarries()
+    {
+        await RequestHandler().HandleAsync(
+            new RequestSessionInterestCommand(_student, _practitioner, Now.AddDays(2), SessionFormat.Group, Note: null, StudioHint: null), default);
+
+        Assert.Equal(SessionFormat.Group, Assert.Single(_requests.Requests).Format);
     }
 
     [Fact]
@@ -242,7 +251,7 @@ public sealed class SessionInterestRequestHandlerTests
         var sooner = await RequestAsync(Now.AddDays(1));
         var answered = await RequestAsync(Now.AddDays(2));
         await RunPractitionerAction("decline", _practitioner, answered);
-        _requests.Seed(SessionInterestRequest.Request(_student, PlatformActorId.New(), new RequestedWindow(Now.AddDays(1)), null, null, Now));
+        _requests.Seed(SessionInterestRequest.Request(_student, PlatformActorId.New(), new RequestedWindow(Now.AddDays(1)), SessionInterestRequest.DefaultFormat, null, null, Now));
 
         var rows = await new GetPractitionerOpenInterestRequestsHandler(_requests)
             .HandleAsync(new GetPractitionerOpenInterestRequestsQuery(_practitioner), default);

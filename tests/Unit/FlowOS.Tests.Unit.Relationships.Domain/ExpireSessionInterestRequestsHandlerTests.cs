@@ -24,7 +24,7 @@ public sealed class ExpireSessionInterestRequestsHandlerTests
     {
         var window = Now + windowFromNow;
         var request = SessionInterestRequest.Request(
-            _student, _practitioner, new RequestedWindow(window), null, null, window.AddDays(-3));
+            _student, _practitioner, new RequestedWindow(window), SessionInterestRequest.DefaultFormat, null, null, window.AddDays(-3));
         _requests.Seed(request);
         return request;
     }

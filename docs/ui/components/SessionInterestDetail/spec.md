@@ -22,7 +22,7 @@ Different aggregate (`Relationships.SessionInterestRequest`, not `Practitioner.S
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `Request` | `SessionInterestFeedItem` | — | **EditorRequired.** The full feed row (request id, counterparty identity + display name, requested window, note, studio hint, status); no fetch. |
+| `Request` | `SessionInterestFeedItem` | — | **EditorRequired.** The full feed row (request id, counterparty identity + display name, requested window, format, note, studio hint, status); no fetch. |
 | `Side` | `SessionInterestSide` | `Practitioner` | Which party is reading. `Practitioner` → hero names the **student**, dock offers Підтвердити/Відхилити. `Student` → hero names the **practitioner**, dock offers Відкликати. It selects among the aggregate's existing guards; it does not restate them. |
 | `ActorId` | `PlatformActorId` | — | **EditorRequired** (as built; named `PractitionerId` in #6236 and renamed when the student side made it a per-`Side` identity). The actor the act is made *as* — the practitioner or the student; the handlers refuse any other with `relationships.interest_request_not_found`. |
 | `OnResolved` | `EventCallback<Guid>` *(as built for the practitioner side, #6236)* | no-op | Raised after a **successful** answer, carrying the resolved request's id. The practitioner's cell (`GetPractitionerOpenInterestRequestsQuery` only ever returns `Open` rows) **drops** the row on either answer, so there is no resolved state to read back and show — the callback originally specced to carry a read-back `SessionInterestRequestDto` had nothing to carry. The student's cell (#6237) keeps a withdrawn row (`GetStudentInterestRequestsQuery` returns every status), and its caller **reloads the cell** to show the state the store holds rather than trusting one inferred — so the same id-only payload sufficed on both sides. |
@@ -42,8 +42,12 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The hero is the counterparty alone (the student, or for the student's own sheet the practitioner); it no longer has an eyebrow or a sub-line.
 
 - **The state is ONE badge**: on the practitioner's sheet «Очікує вашої відповіді» (**wait**); on the student's, the request's own status — «Очікує відповіді» (**wait**) · «Підтверджено» (**ok**) · «Відхилено», «Відкликано», «Строк минув» (**term**).
-- **Facts** are labelled rows: **Бажаний час** (the instant, on the studio's clock) and **Студія** (the hint — only when it resolves; it stays context, never a scope). The studio hint used to be a muted sentence («Бажана студія: …»); that string is retired.
+- **Facts** are labelled rows: **Бажаний час** (the instant, on the studio's clock), **Формат** (#6768 — «Індивідуальне» or «Групове», what the student chose when proposing; always present, on **both** sides, directly under the time) and **Студія** (the hint — only when it resolves; it stays context, never a scope). The studio hint used to be a muted sentence («Бажана студія: …»); that string is retired.
 - The student's note (a quote) and the decision sentence (acknowledge / decline-ask) are prose, unchanged.
+
+## Format (#6768)
+
+The request carries the format the student asked for — `SessionFormat` (`Individual` / `Group`), owner decision 3 on #6763. The sheet states it as a **labelled fact**, never a badge (the one badge is the request's state) and never a control: it is the student's choice, read-only for both viewers, exactly like the window. The words come from `SessionInterestFormatter.FormatLabel` — the same strings the two proposing surfaces offer in their picker, so what the student chose and what either side later reads cannot differ. A request sent before the field existed reads as `SessionInterestRequest.DefaultFormat`. The format is a plain value about the session, not about the addressee: it does not change who may answer or which keys the dock offers.
 
 ## Dock
 
@@ -71,7 +75,7 @@ Asked of the aggregate, not assumed (`SessionInterestRequest.cs`). Every transit
 ## What this sheet deliberately does not offer
 
 - **No booking, no scheduling action, no reply message.** The aggregate creates nothing and arranges nothing — `Acknowledge` only records that the practitioner has seen and is open to the ask; what happens next (agreeing a class, exchanging contact details) is between the two people, outside this sheet, the same way `CollaborationRequestDetail` offers no channel back to the studio it asked. Inventing one here would be a second, undocumented way to reach a booking that #6226/#6232 never gave this aggregate the power to create.
-- **No edit of the requested window or note.** `SessionInterestRequest` exposes no mutator for either (only `Request`/`Acknowledge`/`Decline`/`Withdraw`/`Expire`): changing what was asked means withdrawing this one and sending a fresh request, the same "re-ask is a new instance" shape `HostLeaseDetail` and `CollaborationRequestDetail` both already use for their own asks.
+- **No edit of the requested window, format or note.** `SessionInterestRequest` exposes no mutator for any of them (only `Request`/`Acknowledge`/`Decline`/`Withdraw`/`Expire`): changing what was asked means withdrawing this one and sending a fresh request, the same "re-ask is a new instance" shape `HostLeaseDetail` and `CollaborationRequestDetail` both already use for their own asks.
 - **No visibility into a silently-refused request.** #6226's owner-decision comment (2026-09-25) notes a `FollowBlock` refuses a request at *creation* time with a generic, undisclosed outcome — that request never becomes a row either cell projects, so this sheet never renders it and carries no state for it.
 
 ## Open

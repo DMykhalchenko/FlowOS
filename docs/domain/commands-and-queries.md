@@ -688,20 +688,20 @@ session at this time», and no slot needs to exist. Every command and query is s
 `PlatformActorId`, which is the platform-scoped equivalent of tenant isolation.
 
 ### Commands
-- RequestSessionInterestCommand — the student asks a practitioner for one day/time.
+- RequestSessionInterestCommand — the student asks a practitioner for one day/time, in a chosen format (individual or group).
 - AcknowledgeSessionInterestCommand — the addressed practitioner acknowledges an Open request.
 - DeclineSessionInterestCommand — the addressed practitioner declines an Open request.
 - WithdrawSessionInterestCommand — the requesting student withdraws an Open request.
 
 ### Queries
-- GetPractitionerOpenInterestRequestsQuery — the practitioner's Open requests, soonest window first.
-- GetStudentInterestRequestsQuery — the student's own requests of every status, newest first.
+- GetPractitionerOpenInterestRequestsQuery — the practitioner's Open requests, soonest window first. Each `SessionInterestRequestDto` carries the `Format` the student chose (#6768).
+- GetStudentInterestRequestsQuery — the student's own requests of every status, newest first. Same DTO, same `Format`.
 
 ### RequestSessionInterestCommand
 
 - **Owning Bounded Context:** Relationships.
 - **Aggregate Root:** `SessionInterestRequest` (factory `Request`).
-- **Input Contract:** `studentId: PlatformActorId`, `practitionerId: PlatformActorId`, `windowStartsAt: DateTimeOffset`, `note: string?`, `studioHint: TenantId?` (a reference, not ownership).
+- **Input Contract:** `studentId: PlatformActorId`, `practitionerId: PlatformActorId`, `windowStartsAt: DateTimeOffset`, `format: SessionFormat` (`Individual` \| `Group`, #6768 — a plain value about the session, stored as a string; it says nothing about the addressee, so a later "propose a teacher to a studio" can add one without reshaping it; a request stored before the field existed reads as `SessionInterestRequest.DefaultFormat`), `note: string?`, `studioHint: TenantId?` (a reference, not ownership).
 - **Preconditions, checked in this order:**
   1. The target holds a practitioner profile that is not deleted. Draft and Suspended still count; a soft-deleted profile does not. This is asked through `IPractitionerExistenceProbe` (BuildingBlocks), which the Practitioner module implements, so Relationships takes no module reference.
   2. The practitioner has not blocked the student (`FollowBlock`, practitioner → student).

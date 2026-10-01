@@ -9,6 +9,7 @@ public sealed record SessionInterestRequested(
     PlatformActorId StudentId,
     PlatformActorId PractitionerId,
     RequestedWindow Window,
+    SessionFormat Format,
     string? Note,
     Guid? StudioHintId,
     DateTimeOffset OccurredAtUtc);

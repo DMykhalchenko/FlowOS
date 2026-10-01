@@ -50,7 +50,7 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
         await using var prac = Practitioner();
         var handler = new RequestSessionInterestHandler(
             new EfSessionInterestRequestRepository(rel), new EfEdgeRepository(rel), new PractitionerExistenceProbe(prac));
-        return await handler.HandleAsync(new RequestSessionInterestCommand(student, practitioner, startsAt, null, null), default);
+        return await handler.HandleAsync(new RequestSessionInterestCommand(student, practitioner, startsAt, SessionInterestRequest.DefaultFormat, null, null), default);
     }
 
     [Fact]
@@ -68,6 +68,33 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
             .SqlQuery<string>($"SELECT status AS \"Value\" FROM relationships.session_interest_requests WHERE id = {id.Value}")
             .SingleAsync();
         Assert.Equal("Open", raw);
+    }
+
+    // #6768 — the format is a string too, and a row that never stated one reads as the default.
+    [Fact]
+    public async Task Format_RoundTripsAsAString_AndARowWithoutOneReadsAsTheDefault()
+    {
+        var practitioner = await APractitionerAsync();
+        await using var rel = Relationships();
+        await using var prac = Practitioner();
+        var handler = new RequestSessionInterestHandler(
+            new EfSessionInterestRequestRepository(rel), new EfEdgeRepository(rel), new PractitionerExistenceProbe(prac));
+        var id = await handler.HandleAsync(
+            new RequestSessionInterestCommand(PlatformActorId.New(), practitioner, InDays(2), SessionFormat.Group, null, null), default);
+
+        await using var db = Relationships();
+        Assert.Equal(SessionFormat.Group, (await db.SessionInterestRequests.SingleAsync(r => r.Id == id)).Format);
+        var raw = await db.Database
+            .SqlQuery<string>($"SELECT format AS \"Value\" FROM relationships.session_interest_requests WHERE id = {id.Value}")
+            .SingleAsync();
+        Assert.Equal("Group", raw);
+
+        var legacyId = Guid.NewGuid();
+        await db.Database.ExecuteSqlAsync(
+            $"INSERT INTO relationships.session_interest_requests (id, student_actor_id, practitioner_actor_id, window_starts_at, status, requested_at) VALUES ({legacyId}, {Guid.NewGuid()}, {practitioner.Value}, {InDays(3)}, 'Open', {InDays(0)})");
+        await using var fresh = Relationships();
+        var legacy = await fresh.SessionInterestRequests.SingleAsync(r => r.Id == SessionInterestRequestId.From(legacyId));
+        Assert.Equal(SessionInterestRequest.DefaultFormat, legacy.Format);
     }
 
     [Fact]
@@ -96,13 +123,13 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
         await using (var first = Relationships())
         {
             var repo = new EfSessionInterestRequestRepository(first);
-            await repo.AddAsync(SessionInterestRequest.Request(student, practitioner, window, null, null, now), default);
+            await repo.AddAsync(SessionInterestRequest.Request(student, practitioner, window, SessionInterestRequest.DefaultFormat, null, null, now), default);
             await repo.SaveChangesAsync(default);
         }
 
         await using var second = Relationships();
         var racing = new EfSessionInterestRequestRepository(second);
-        await racing.AddAsync(SessionInterestRequest.Request(student, practitioner, window, null, null, now), default);
+        await racing.AddAsync(SessionInterestRequest.Request(student, practitioner, window, SessionInterestRequest.DefaultFormat, null, null, now), default);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => racing.SaveChangesAsync(default));
 

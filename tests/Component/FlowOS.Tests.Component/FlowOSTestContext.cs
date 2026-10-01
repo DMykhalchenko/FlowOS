@@ -869,7 +869,7 @@ public abstract class FlowOSTestContext : BunitContext
     {
         public Task<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId> RequestAsync(
             PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt,
-            string? note, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? studioHint, CancellationToken cancellationToken)
+            FlowOS.Modules.Relationships.Domain.ValueObjects.SessionFormat format, string? note, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? studioHint, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId.New());
 
         public Task<IReadOnlyList<FlowOS.Web.Relationships.SessionInterestInboxRow>> GetInboxAsync(

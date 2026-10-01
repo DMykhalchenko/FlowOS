@@ -97,6 +97,26 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Request a session");
     }
 
+    // #6768 — the «Запросити» step offers the format (individual / group) in the existing OptionPicker, with
+    // the default preselected so a value is always chosen.
+    [Fact]
+    public async Task ActorViewer_RequestStep_OffersTheFormat_WithTheDefaultPreselected()
+    {
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient());
+        var cut = RenderDetail(Row(Guid.NewGuid()), viewerIsTeacher: false);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Label == "Invite").OnClick.InvokeAsync());
+
+        var formats = cut.FindAll(".prd-request .opt-chip");
+        Assert.Equal(["Individual", "Group"], formats.Select(f => f.TextContent.Trim()));
+        Assert.Equal("true", formats[0].GetAttribute("aria-checked"));
+
+        await formats[1].ClickAsync(new());
+
+        Assert.Equal("true", cut.FindAll(".prd-request .opt-chip")[1].GetAttribute("aria-checked"));
+    }
+
     // #6659 — «Стежити» is a small inline hero button, not a dock key.
     [Fact]
     public void ActorViewer_FollowIsInlineHeroButton_NotADockKey()

@@ -2,6 +2,7 @@ using Bunit;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Relationships;
@@ -123,8 +124,25 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
 
         // 09:30 on the studio clock in September is 06:30Z (Kyiv +3).
         await _interest.Received(1).RequestAsync(
-            _student, _practitioner, new DateTimeOffset(2026, 9, 20, 6, 30, 0, TimeSpan.Zero),
+            _student, _practitioner, new DateTimeOffset(2026, 9, 20, 6, 30, 0, TimeSpan.Zero), SessionInterestRequest.DefaultFormat,
             "після роботи", null, Arg.Any<CancellationToken>());
+    }
+
+    // #6768 — the student chooses the format; the request carries what was chosen, not the preselected default.
+    [Fact]
+    public async Task Step_SendsTheFormatTheStudentChose()
+    {
+        var cut = await RenderStepAsync(Today);
+        var formats = cut.FindAll(".opt-seg .opt-chip");
+        Assert.Equal(2, formats.Count);
+        Assert.Equal("true", formats[0].GetAttribute("aria-checked"));
+
+        await formats[1].ClickAsync(new());
+        await cut.Find(".csp-actions .flow-btn-publish").ClickAsync(new());
+
+        await _interest.Received(1).RequestAsync(
+            _student, _practitioner, Arg.Any<DateTimeOffset>(), SessionFormat.Group,
+            Arg.Any<string?>(), null, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -147,7 +165,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         await cut.Find(".csp-actions .flow-btn-link").ClickAsync(new());
 
         Assert.False(sent);
-        await _interest.DidNotReceiveWithAnyArgs().RequestAsync(default, default, default, default, default, default);
+        await _interest.DidNotReceiveWithAnyArgs().RequestAsync(default, default, default, default, default, default, default);
     }
 
     [Fact]
@@ -169,7 +187,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
     [InlineData(DomainErrorCodes.Relationships.InterestRequestUnavailable)]
     public async Task Step_EveryRefusal_RendersALocalizedMessage_AndKeepsTheStepOpen(string code)
     {
-        _interest.RequestAsync(default, default, default, default, default, default)
+        _interest.RequestAsync(default, default, default, default, default, default, default)
             .ReturnsForAnyArgs<Task<SessionInterestRequestId>>(_ => throw new InvalidOperationException(code));
         bool? sent = null;
         var cut = await RenderStepAsync(Today, done: s => sent = s);

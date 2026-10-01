@@ -36,7 +36,7 @@
         <h1 class="sid-hero-title">@CounterpartyName</h1>
     </header>
 
-    @* #6726 — the sheet grammar: the desired time and the studio hint are labelled facts, and the request's state is the
+    @* #6726 — the sheet grammar: the desired time, the format the student chose (#6768) and the studio hint are labelled facts, and the request's state is the
        sheet's one outlined badge (it used to be the hero's eyebrow). The studio is a hint left for context, never a
        scope: nothing about the request is tenant-owned, so it changes nothing about who can act. Omitted when it does
        not resolve. *@
@@ -44,6 +44,10 @@
         <div class="sid-row">
             <span class="sid-row-tx">@AdminLocalizer["SessionInterest.Fact.Window"]</span>
             <span class="sid-row-rt">@SessionInterestFormatter.Window(Request.Request.WindowStartsAt, StudioTime)</span>
+        </div>
+        <div class="sid-row">
+            <span class="sid-row-tx">@AdminLocalizer["SessionInterest.Fact.Format"]</span>
+            <span class="sid-row-rt">@SessionInterestFormatter.FormatLabel(Request.Request.Format)</span>
         </div>
         @if (!string.IsNullOrWhiteSpace(Request.Row.StudioName))
         {

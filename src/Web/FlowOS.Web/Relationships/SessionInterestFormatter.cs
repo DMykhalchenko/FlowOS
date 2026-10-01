@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Scheduling;
 
@@ -22,8 +24,15 @@ internal static class SessionInterestFormatter
 
     // The student's reading of a request's status: text, never colour alone (component-canon §1). All five
     // states, because the student's list keeps a resolved request — the answer is what they are waiting to read.
-    public static string StatusLabel(FlowOS.Modules.Relationships.Domain.ValueObjects.RequestStatus status) =>
+    public static string StatusLabel(RequestStatus status) =>
         AdminText.Get($"SessionInterest.Status.{status}");
+
+    // #6768 — the format the student chose. One wording for the picker that offers it and the fact that
+    // states it back, so the two never drift.
+    public static string FormatLabel(SessionFormat format) => AdminText.Get($"SessionInterest.Format.{format}");
+
+    public static IReadOnlyList<PickerOption<SessionFormat>> FormatOptions() =>
+        [.. Enum.GetValues<SessionFormat>().Select(f => new PickerOption<SessionFormat>(f, FormatLabel(f)))];
 
     // A single INSTANT (RequestedWindow carries no end), on the STUDIO's clock — never ToLocalTime(), which
     // answers in the server's zone (UTC in the container, #3058). Day and time together, as EventDetail

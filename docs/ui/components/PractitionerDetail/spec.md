@@ -111,6 +111,12 @@ from «Запросити на заняття» to «Надіслати» rather
   here exactly as it does to a tenant-scoped slot, with no tenant in scope). `Min` is "now": the aggregate
   refuses a past window (`relationships.window_already_past`, INV-REL-009), and the picker states the
   same floor rather than letting every submit reach that refusal.
+- **Format** (#6768, owner decision 3 on #6763) — an `OptionPicker` (the picker this sheet already uses
+  for the end reason), «Індивідуальне» / «Групове», not clearable and preselected to
+  `SessionInterestRequest.DefaultFormat`, between the time and the note. The request carries it and
+  `SessionInterestDetail` states it back to both sides as a labelled fact; the words are
+  `SessionInterestFormatter.FormatLabel`'s on all three surfaces. It never disables «Надіслати» — a value is
+  always chosen.
 - **Note** — a single free-text line, optional, capped at `SessionInterestRequest.MaxNoteLength` (500) —
   the aggregate's own bound (`relationships.interest_note_too_long`), not a UI-invented one.
 - **Studio hint — deferred, not built here (Open, below).**
