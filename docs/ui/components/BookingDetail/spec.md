@@ -5,7 +5,8 @@
 | **Type** | `BookingDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/BookingDetail.razor` |
 | **Canon** | **[The detail-sheet family](../DetailSheet/spec.md)** — the law it obeys, and the table naming its dock keys and the aggregate guards behind them · component-canon §6b |
-| **Status** | spec-done (#2621) · content (#6314) |
+| **Mockup** | [`./mockup.html`](./mockup.html) (#6721) |
+| **Status** | spec-done (#2621) · content (#6314) · **sheet grammar (#6721)**, see *Sheet grammar* below |
 
 ## What it is
 
@@ -43,3 +44,30 @@ The sheet answers the three questions an operator opens a booking for — **what
 **Its behaviour is specified by the family, not restated here.** See [the family spec](../DetailSheet/spec.md) for the law (no nested sheets · actions on the dock · a destructive key is Danger, confirmed, and does not wear the dismissal's glyph · the keys are the aggregate's rules, not the retired screen's habits) and for this sheet's own row in the members table — what it opens from, which dock keys it shows, and which domain guard each key respects.
 
 Restating it here is exactly what this spec refuses to do: eleven copies of one law drift apart at the first change to it.
+
+## Sheet grammar (#6721)
+
+Obeys [the sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) — stated once in the family spec; only this sheet's rows are recorded here. **Mockup:** [`./mockup.html`](./mockup.html) (requested · confirmed · past · cancelled, light and dark, 390px).
+
+**Hero.** `ctx` = the **client's name** (it was «client · status»), title = the class title, sub = date · time. **The status leaves the hero:** the sheet reads `Booking.Status` itself (`BookingStatus.*`, already localized for the feed row) and draws the record-state badge. The `ContextLine` parameter is therefore retired from the sheet — the feed row keeps its own «client · status» line; `FeedPage` stops passing it.
+
+**The three group headings stay** — «Заняття», «Клієнт», «Бронювання» are the three questions the sheet exists to answer (*Content*, #6314), and a label names a row, not a question. They are the group tier, the labels the row tier. *This is a judgement the owner should confirm on the mockup: if headings plus labels read as two stacked captions, the headings go and the groups are separated by space alone.*
+
+| Group | Row | Label | Value |
+|---|---|---|---|
+| Заняття | fact | Дата | `dddd, d MMMM` |
+| | fact | Час | `HH:mm–HH:mm` |
+| | fact | Зал | hall (absent: venue-less / none) |
+| | fact | Викладач | instructor (absent: none) |
+| | amount line | Вартість | price / «Безкоштовно» (absent: no price) |
+| | **badge row** | — | see below |
+| | link | — | icon · «Відкрити заняття» · chevron (unchanged) |
+| Клієнт | link / fact | — | the name (a link on the Host facet of the booking's own studio, plain otherwise), `tel:`, `mailto:` — **control rows keep their icon, no label** (grammar §3) |
+| Бронювання | fact | Запит | `RequestedAtUtc` |
+| | fact | Підтверджено | `ConfirmedAtUtc` (absent: not confirmed) |
+| | fact | Скасовано | `CancelledAtUtc` (absent: not cancelled) |
+| | fact | Причина | the localized code or the typed text (absent: not cancelled) |
+
+**Badge row, in order:** *time-state* (class in progress / ended; unknown when the slot is gone → none) · *record state* (Requested → `--ouchre-ink`, Confirmed → `--take-ink`, Cancelled → terminal). It sits under the **class's amount line** — the same place as `EventDetail`'s «✓ Ви записані» — or under the last fact row when the class has no price. **Payment mark:** `TenantBookingView` carries none today, so the payment-type badge is *not drawn*; it joins the row when the read model projects it (a separate piece of work, not this issue). **Terminal:** a cancelled booking keeps «Скасовано» at full ink and greys the rest, whatever the class did; a confirmed booking of a class that has ended keeps «Заняття вже відбулося» at full ink and greys «Підтверджено».
+
+**Not changed:** the cancellation window, whose-studio and venue-less rules above, the client-contact gating, and every dock key.
