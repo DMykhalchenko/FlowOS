@@ -494,6 +494,49 @@ public sealed class EventDetailClientTests
         Assert.Empty(clients.Added);
     }
 
+    // #6767 — an individual session has one seat and no queue. The control is the same full one-seat slot as a
+    // CLASS: it queues, so a refusal here can only be the event type's doing and not the fixture's.
+    [Theory]
+    [InlineData(ScheduleEventType.Individual, RegisterOutcome.Failed, 0)]
+    [InlineData(ScheduleEventType.Class, RegisterOutcome.Waitlisted, 1)]
+    public async Task JoinWaitlistAsync_FullOneSeatSlot_QueuesOnlyWhenItIsNotIndividual(
+        ScheduleEventType eventType, RegisterOutcome expected, int queued)
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId, capacity: 1, eventType: eventType));
+        var bookings = new FakeBookingRepository { ConfirmedCountForSlot = 1 };
+        var waitlist = Substitute.For<IWaitlistRepository>();
+
+        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository(),
+            extraServices: services => services.AddScoped(_ => new JoinWaitlistHandler(waitlist, bookings)));
+
+        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
+
+        Assert.Equal(expected, outcome);
+        await waitlist.Received(queued).AddAsync(Arg.Any<WaitlistEntry>(), Arg.Any<CancellationToken>());
+    }
+
+    // #6767 — the staff/API waitlist doors (WaitlistClient, POST /bookings/waitlist) learn the event type from
+    // here, never from a request body.
+    [Theory]
+    [InlineData(ScheduleEventType.Individual, true)]
+    [InlineData(ScheduleEventType.Class, false)]
+    public async Task SlotStartLookup_ReportsWhetherTheSlotIsIndividual(ScheduleEventType eventType, bool expected)
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slot = SeedSlot(tenantId, slotId, capacity: eventType == ScheduleEventType.Individual ? 1 : 10, eventType: eventType);
+        var repository = Substitute.For<IScheduleSlotRepository>();
+        repository.FindAsync(slotId, tenantId, Arg.Any<CancellationToken>()).Returns(slot);
+        var lookup = new SlotStartLookup(new GetSlotsByIdsQueryHandler(repository), repository);
+
+        var facts = await lookup.FindBookingFactsAsync(tenantId, slotId.Value, CancellationToken.None);
+
+        Assert.Equal(expected, facts!.Value.IsIndividual);
+    }
+
     // #3812 — GetAsync must carry the SAME gate the dock's withholding branch and the tap-time refusal
     // both act on, or the three can disagree about whether the studio is open. Sourced from the Tenant
     // read the storefront (StudioNapProfile/StudioPublicHomeClient) already uses for #3745/#3763.
@@ -845,11 +888,13 @@ public sealed class EventDetailClientTests
         Assert.Equal(RegisterOutcome.Booked, outcome);
     }
 
-    private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, long? priceKopecks = null)
+    private static ScheduleSlot SeedSlot(
+        TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, long? priceKopecks = null,
+        ScheduleEventType eventType = ScheduleEventType.Class)
     {
         var slot = ScheduleSlot.Create(
             tenantId, "Vinyasa Flow", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa", HallId.New(),
-            priceKopecks: priceKopecks);
+            priceKopecks: priceKopecks, eventType: eventType);
         // #4343 — ScheduleSlot.Create starts a slot at Draft; RegisterAsync now reads the real status
         // (SlotStatusIsBookingOpen), so a fixture that stays Draft is refused, correctly, by the very
         // guard this file exists to exercise. Every existing test here assumes a bookable slot.

@@ -10,7 +10,9 @@ namespace FlowOS.Web.Booking;
 // resolved together in one round trip via the full aggregate rather than the FeedSlotDto projection
 // FindStartUtcAsync below uses (that DTO is shared by five read-only feed projections and does not carry
 // Status — widening it for one booking-path fact was a larger blast radius than this needs).
-public readonly record struct SlotBookingFacts(DateTimeOffset StartUtc, bool IsBookingOpen);
+// #6767 — IsIndividual rides along: the waitlist boundary refuses an individual slot, and Booking cannot ask
+// Scheduling, so the host resolves it here from the aggregate rather than trusting a request body.
+public readonly record struct SlotBookingFacts(DateTimeOffset StartUtc, bool IsBookingOpen, bool IsIndividual = false);
 
 // #3067 — resolves a slot's start instant for the booking paths that hold only a SlotId.
 //
@@ -62,6 +64,7 @@ public sealed class SlotStartLookup
         var slot = await _repository.FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
         return slot is null
             ? null
-            : new SlotBookingFacts(slot.TimeRange.StartUtc, slot.Status == ScheduleSlotStatus.BookingOpen);
+            : new SlotBookingFacts(slot.TimeRange.StartUtc, slot.Status == ScheduleSlotStatus.BookingOpen,
+                slot.EventType == ScheduleEventType.Individual);
     }
 }

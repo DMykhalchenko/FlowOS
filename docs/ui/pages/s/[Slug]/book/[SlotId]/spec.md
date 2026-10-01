@@ -148,6 +148,11 @@ language from `EventDetail` — a cover band, then a flat stack of text lines (�
 - **The few-spots-left phrase is retired** (`Booking.SpotLeftSingular` / `SpotsLeftPlural`). It was a second presentation of
   the fill with its own threshold; the dots and ratio already say it — at ≤2 left five of six are lit — and «Заповнено»
   covers none left. Kept would be the three-presentations problem again.
+- **An individual session (#6767).** `PublicSlotDetail.EventType == "Individual"` replaces the fill with **«Учасник»** and
+  one word, **«Вільно»** or **«Зайнято»** — no dots, no «N з M» (the host-side sheets name the participant; a public
+  visitor never does). **A by-invitation session cannot be opened here at all:** `GetSlotAsync` answers it with the
+  one «nothing to book» result every other unbookable case folds into (#3745), so a guessed or forwarded
+  `/s/{slug}/book/{slotId}` neither shows the session nor confirms it exists. **Mockup:** *Individual* card in `./mockup.html`.
 - **Fill and price on one line, the amount carrying the weight.** `.bk-facts`: fill at the left, the amount at the right
   (20px/600, `EventDetail`'s `.ev-row-tx`) — no «Ціна:» label. A free class says «Безкоштовно» in the same slot. A
   membership-covered class (#4022) shows no amount (the coverage statement below says why). Only the pre-booking states

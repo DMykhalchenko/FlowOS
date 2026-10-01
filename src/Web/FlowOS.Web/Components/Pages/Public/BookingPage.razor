@@ -564,6 +564,16 @@ else
         {
             <div class="bk-facts">
                 <div class="bk-cap">
+                    @if (IsIndividual)
+                    {
+                        @* #6767 — one seat: «Учасник» and the seat's state, never dots or «N з M». *@
+                        <span class="bk-fact-label">@Localizer["Detail.FactParticipant"]</span>
+                        <div class="bk-cap-row">
+                            <span class="bk-cap-label bk-cap-label--solo">@Localizer[IsFull ? "Detail.SeatTaken" : "Detail.SeatFree"]</span>
+                        </div>
+                    }
+                    else
+                    {
                     <span class="bk-fact-label">@Localizer["Detail.FactEnrolled"]</span>
                     <div class="bk-cap-row" role="img" aria-label="@(Localizer["Detail.FactEnrolled"].Value + ": " + Localizer["Detail.EnrolledOfCapacity", Booked, Slot.Capacity])">
                         @if (IsFull)
@@ -579,6 +589,7 @@ else
                         }
                         <span class="bk-cap-label">@Localizer["Detail.EnrolledOfCapacity", Booked, Slot.Capacity]</span>
                     </div>
+                    }
                 </div>
                 @if (!IsPriced)
                 {
@@ -713,6 +724,7 @@ else
     // «Заповнено» tag, never a row of six.
     private int Booked => Slot is null ? 0 : Math.Max(0, Slot.Capacity - Slot.Available);
     private bool IsFull => Slot is { Capacity: > 0 } && Slot.Available <= 0;
+    private bool IsIndividual => Slot?.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
     private int FilledDots => Slot is { Capacity: > 0 } && Booked > 0
         ? Math.Clamp((int)Math.Ceiling(6.0 * Booked / Slot.Capacity), 1, 5)
         : 0;

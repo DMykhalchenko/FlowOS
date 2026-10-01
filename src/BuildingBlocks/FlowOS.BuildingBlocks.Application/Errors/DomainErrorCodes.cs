@@ -97,6 +97,8 @@ public static class DomainErrorCodes
         public const string CancelNotSlotOwner = "booking.cancel_not_slot_owner";
         public const string DuplicateWaitlistEntry = "booking.duplicate_waitlist_entry";
         public const string SlotNotAtCapacity = "booking.slot_not_at_capacity";
+        // #6767 — an individual session has one seat and no queue: the practitioner chooses who gets it.
+        public const string WaitlistNotOfferedForIndividual = "booking.waitlist_not_offered_for_individual";
         public const string WaitlistEntryNotFound = "booking.waitlist_entry_not_found";
         public const string InvalidWaitlistTransition = "booking.invalid_waitlist_transition";
     }

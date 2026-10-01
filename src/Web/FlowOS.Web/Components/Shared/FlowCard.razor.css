@@ -375,6 +375,13 @@
    separation than the inter-dot gap so it reads as a second thing, not a seventh dot. */
 .fc-cap .fc-cap-count { margin-left: 3px; }
 
+/* #6767 — an individual session has one seat: the type word replaces the whole meter. Same slot, size and
+   ink as fc-cap-count (--sumi, §6a-ink), so it reads as the row's occupancy line, not a new element. */
+.fc-cap-individual {
+    font: var(--text-xs)/1 var(--sans);
+    color: var(--sumi);
+}
+
 /* ── Right column (z2 time display) ─────────────────────────────────────── */
 
 .fc-right {

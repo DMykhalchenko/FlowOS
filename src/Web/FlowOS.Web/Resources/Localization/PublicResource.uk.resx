@@ -4909,4 +4909,13 @@
   <data name="Booking.MembershipNotCovering" xml:space="preserve">
     <value>Ваш абонемент не покриває індивідуальні заняття — це заняття оплачується окремо.</value>
   </data>
+  <data name="Detail.FactParticipant" xml:space="preserve">
+    <value>Учасник</value>
+  </data>
+  <data name="Detail.SeatFree" xml:space="preserve">
+    <value>Вільно</value>
+  </data>
+  <data name="Detail.SeatTaken" xml:space="preserve">
+    <value>Зайнято</value>
+  </data>
 </root>

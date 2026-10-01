@@ -5378,7 +5378,16 @@
     <value>Відхилити цей запит? Це не можна скасувати.</value>
   </data>
   <data name="SessionInterest.AcknowledgeNote" xml:space="preserve">
-    <value>Підтвердження повідомляє студенту, що ви відкриті до зустрічі. Заняття чи бронювання воно не створює.</value>
+    <value>Підтвердження повідомляє студенту, що ви відкриті до зустрічі. Саме по собі воно сесію не створює.</value>
+  </data>
+  <data name="SessionInterest.AcknowledgedNext" xml:space="preserve">
+    <value>Підтверджено. Далі — створіть сесію на цей час: форму буде заповнено.</value>
+  </data>
+  <data name="SessionInterest.CreateSession" xml:space="preserve">
+    <value>Створити сесію</value>
+  </data>
+  <data name="SessionInterest.OpenSession" xml:space="preserve">
+    <value>Відкрити сесію</value>
   </data>
   <data name="CollaborationRequest.StateLabel" xml:space="preserve">
     <value>очікує відповіді</value>
@@ -7254,6 +7263,9 @@
   </data>
   <data name="CreateVenuelessEvent.StudentNotBooked" xml:space="preserve">
     <value>Подію створено, але записати учня не вдалося: {0}</value>
+  </data>
+  <data name="CreateVenuelessEvent.SessionNotLinked" xml:space="preserve">
+    <value>Подію створено, але зв'язати її із запитом не вдалося: {0}</value>
   </data>
   <data name="CreateVenuelessEvent.Price" xml:space="preserve">
     <value>Ціна</value>

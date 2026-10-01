@@ -179,5 +179,8 @@ public sealed class SessionInterestFeedSourceTests
 
         public Task DeclineAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task LinkSessionAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, Guid sessionId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 }

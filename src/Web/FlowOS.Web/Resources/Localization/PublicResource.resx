@@ -4906,4 +4906,13 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.MembershipNotCovering" xml:space="preserve">
     <value>Your membership doesn't cover individual sessions — this one is paid separately.</value>
   </data>
+  <data name="Detail.FactParticipant" xml:space="preserve">
+    <value>Participant</value>
+  </data>
+  <data name="Detail.SeatFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Detail.SeatTaken" xml:space="preserve">
+    <value>Taken</value>
+  </data>
 </root>

@@ -24,9 +24,18 @@
             <div class="cdr-detail">@Detail</div>
         }
     </div>
-    @if (!string.IsNullOrEmpty(Time))
+    @if (!string.IsNullOrEmpty(Time) || !string.IsNullOrEmpty(TypeLabel))
     {
-        <span class="cdr-time">@Time</span>
+        <div class="cdr-side">
+            @if (!string.IsNullOrEmpty(Time))
+            {
+                <span class="cdr-time">@Time</span>
+            }
+            @if (!string.IsNullOrEmpty(TypeLabel))
+            {
+                <span class="cdr-type">@TypeLabel</span>
+            }
+        </div>
     }
 </div>
 
@@ -48,6 +57,9 @@
     [Parameter] public string? Detail { get; set; }
 
     [Parameter] public string? Time { get; set; }
+
+    // #6767 — «Індивідуальне» for a one-to-one session, null for a group class (absence is the default).
+    [Parameter] public string? TypeLabel { get; set; }
 
     [Parameter] public EventCallback OnOpen { get; set; }
 

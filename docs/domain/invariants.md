@@ -356,7 +356,9 @@ This is a source of truth for:
   public class calendar and booking calendar, the followed-teacher feed (`GetStudentFeed`), the public
   iCal feed, the public studio directory's "has open classes" check — and is not announced to the
   studio's Telegram groups. The readers are application-enforced: the aggregate holds the flag, each
-  public reader filters on it. The owner's and the instructor's own views still return it.
+  public reader filters on it — including the public booking page's slot lookup (`/s/{slug}/book/{slotId}`,
+  #6767), which answers it with the same "nothing to book" result as any other unbookable slot. The owner's and
+  the instructor's own views still return it.
 - Severity: High (privacy — that two named people meet is not public)
 - Error Code: `schedule.by_invitation_requires_individual`
 
@@ -398,6 +400,18 @@ This is a source of truth for:
 - Rule: Waitlist promotion follows configured priority/order rules.
 - Severity: Medium
 - Error Code: `booking.waitlist_promotion_invalid`
+
+### INV-BKG-006
+- Context: Booking
+- Aggregate: WaitlistEntry
+- Rule: #6767 — nobody joins the waitlist of an `Individual` session: it has one seat and the practitioner
+  chooses who takes it, so a queue has no meaning. `WaitlistEntry.Join` refuses it before the capacity check
+  (a taken individual slot is always "at capacity" and would otherwise be the one place a queue was accepted).
+  Booking cannot reference Scheduling, so the fact (`slotIsIndividual`) is resolved by the host from the slot's
+  own `EventType` — `SlotStartLookup` for the staff and API doors, the loaded `EventDetailDto` for the student
+  door — and never taken from a request body.
+- Severity: Medium
+- Error Code: `booking.waitlist_not_offered_for_individual`
 
 ---
 

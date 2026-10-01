@@ -20,6 +20,11 @@
     border-radius: 4px;
 }
 
+.ffd-individual {
+    font: 400 var(--text-xs, 11px)/1 var(--sans);
+    color: var(--sumi);
+}
+
 .ffd-ratio {
     margin-left: 5px;
     font-size: 13px;

@@ -30,6 +30,7 @@ The **Month-mode calendar day-panel's own row** — a deliberately trimmed relat
 | `Title` | `string` | — *(EditorRequired)* | Essence — instructor name (falls back to the class title when no instructor is named, matching `FlowCard`'s own rule) |
 | `Detail` | `string?` | — | `hall · discipline` — replaces `FlowCard`'s practice-name detail line for this row only (owner-confirmed #6495: the class/practice name is dropped) |
 | `Time` | `string` | — | Plain `HH:mm`, always shown when the item has a time |
+| `TypeLabel` | `string?` | `null` | **#6767.** The session's type word, set to «Індивідуальне» for an `IEventFeedItem.IsIndividual` row and `null` otherwise. Drawn under the time (`cdr-type`, 11px, `--sumi`) — a plain word, the row's only type mark. A group class carries none: the absence of the word is the default, as on `FlowCard` |
 | `OnOpen` | `EventCallback` | — | Selecting the row — same contract as `FlowCard.OnOpen`; the host still opens `EventDetail` via `FlowMasterDetail`, unchanged |
 
 Owner-confirmed exclusions (2026-09-29, via #6495's clarifying questions — none of these render on this row):

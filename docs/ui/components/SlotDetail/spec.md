@@ -46,3 +46,9 @@ The sheet keeps its own component, its own dock and its own data — it is still
 3. A hairline, then the **price group**: «Вартість» at the left, the amount right-aligned on the same line (20px); then the **badge row** (time-state · record state · «Недоступний»), right-aligned, outlined, never filled. The hairline is drawn only when the group has something to show. The time-state «Заняття вже відбулося» is **ochre** (`--ouchre-ink`), as on `EventDetail` (#6743).
 
 Removed from the markup: `sld-hero-ctx` («Заняття»), `sld-hero-sub` (the date line), the `sld-fact` rows and the `sld-hero-photo` band. **Nothing changes on the dock or in the reason step.**
+
+## An individual session (#6767, TRC-INDIVIDUAL-001)
+
+The «Місць» row of the place block is a **capacity**; an `Individual` slot has one seat, so the row says nothing. When `Slot.EventType == "Individual"` it becomes **«Учасник»**, and its value is **the participant's name** when the seat is held, else **«Вільно»**. The host sheet already sees the sign-up list (it is the host's own tenant), so the name is read through `ISignUpListClient` — the same gate and the same read `EventDetail` uses, loaded **only** for an individual slot so a group class pays no extra query. A failed or refused read leaves «Вільно» **off** (an unknown is not a free seat): the value is omitted and the row shows «—». Nothing else changes — **not the dock, not the badge row.**
+
+**Mockup:** [`./mockup.html`](./mockup.html) → *Individual (host)*.

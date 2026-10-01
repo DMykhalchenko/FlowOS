@@ -885,8 +885,10 @@ else
         {
             @* #6749 — spots left, filling up and full are ONE shape now: FlowFillDots owns the full tag, the
                ratio carries "how few are left". The full card still books — the booking route owns the waitlist. *@
-            <FlowFillDots Booked="@slot.BookedCount" Capacity="@slot.Capacity" Compact="@compact" />
-            @if (bookingOpen)
+            var individual = slot.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
+            <FlowFillDots Booked="@slot.BookedCount" Capacity="@slot.Capacity" Compact="@compact" Individual="@individual" />
+            @* #6767 — a taken individual seat has no queue to join, so the book link would lead to a dead end. *@
+            @if (bookingOpen && !(individual && slot.BookedCount >= slot.Capacity))
             {
                 <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
             }

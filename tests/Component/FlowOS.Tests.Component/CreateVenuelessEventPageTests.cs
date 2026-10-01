@@ -22,6 +22,7 @@ using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Geo;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Relationships;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
@@ -40,6 +41,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     private readonly FakePractitionerClient _practitionerClient = new();
     private readonly FakeStudentClient _studentClient = new();
     private readonly FakeVenuelessBookingClient _bookingClient = new();
+    private readonly FakeSessionInterestClient _interestClient = new();
     private readonly Guid _actorId = Guid.NewGuid();
 
     public CreateVenuelessEventPageTests()
@@ -48,6 +50,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         Services.AddSingleton<IPractitionerClient>(_practitionerClient);
         Services.AddSingleton<IStudentClient>(_studentClient);
         Services.AddSingleton<IVenuelessBookingClient>(_bookingClient);
+        Services.AddSingleton<ISessionInterestClient>(_interestClient);
 
         // #6566 — the page's map picker injects the Photon provider for reverse-geocoding a picked point.
         // A handler that answers 503 keeps every render off the network: ReverseAsync maps a non-success
@@ -490,6 +493,103 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         });
     }
 
+    // #6769 — a session saved from an acknowledged request is recorded on that request, once the student is booked.
+    [Fact]
+    public void SavingFromAnAcknowledgedRequest_LinksTheSavedSlotToIt()
+    {
+        var student = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        _studentClient.Profile = new StudentProfileDto(Guid.NewGuid(), student, "Олена Коваль", "Active", [], false, null, DateTimeOffset.UtcNow);
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=individual&student={student}&interest={request}");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-student]")));
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(request, _interestClient.LinkedRequestId);
+            Assert.Equal(_scheduleClient.LastSlotId, _interestClient.LinkedSessionId);
+            Assert.Equal(_actorId, _interestClient.LinkedBy!.Value.Value);
+        });
+    }
+
+    // A group request opens «Заняття» with no named student, and the slot is linked all the same.
+    [Fact]
+    public void SavingAGroupClassFromARequest_LinksItToo()
+    {
+        var request = Guid.NewGuid();
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=class&interest={request}");
+
+        var cut = RenderPage();
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(ScheduleEventType.Class, _scheduleClient.LastEventType);
+            Assert.Equal(request, _interestClient.LinkedRequestId);
+        });
+    }
+
+    // The control: no `interest` in the URL, nothing is linked — an ordinary save is unchanged.
+    [Fact]
+    public void SavingWithNoRequest_LinksNothing()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() => Assert.NotEqual(Guid.Empty, _scheduleClient.LastSlotId));
+        Assert.Null(_interestClient.LinkedRequestId);
+    }
+
+    // A link the domain refuses never rolls the slot back: the form stays and says why.
+    [Fact]
+    public void WhenTheLinkIsRefused_TheFormStaysAndSaysSo()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        _interestClient.Failure = new InvalidOperationException("relationships.interest_request_not_found");
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=class&interest={Guid.NewGuid()}");
+
+        var cut = RenderPage();
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("could not be linked", cut.Find("[role=status]").TextContent);
+            Assert.DoesNotContain("/calendar", Services.GetRequiredService<NavigationManager>().Uri);
+        });
+    }
+
+    // The form stays open when the link fails, so a second Save is expected: it must finish the SAME slot,
+    // not create another one.
+    [Fact]
+    public void RetryingAfterARefusedLink_FinishesTheSameSlot_NeverCreatingASecond()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        _interestClient.Failure = new InvalidOperationException("relationships.interest_request_not_found");
+        var request = Guid.NewGuid();
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=class&interest={request}");
+        var cut = RenderPage();
+        SaveWithTitleAndPlace(cut);
+        cut.WaitForAssertion(() => Assert.Contains("could not be linked", cut.Find("[role=status]").TextContent));
+        var firstSlot = _scheduleClient.LastSlotId;
+        var creates = _scheduleClient.CreateCalls;
+
+        _interestClient.Failure = null;
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal(firstSlot, _interestClient.LinkedSessionId));
+        Assert.Equal(creates, _scheduleClient.CreateCalls);
+    }
+
     [Fact]
     public void AnActorWithNoStudentProfile_IsNotNamed_AndTheSessionStaysOpen()
     {
@@ -609,10 +709,49 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
             .AddChildContent<CreateVenuelessEventPage>());
     }
 
+    private sealed class FakeSessionInterestClient : ISessionInterestClient
+    {
+        public Guid? LinkedRequestId { get; private set; }
+        public Guid? LinkedSessionId { get; private set; }
+        public PlatformActorId? LinkedBy { get; private set; }
+        public Exception? Failure { get; set; }
+
+        public Task LinkSessionAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, Guid sessionId, CancellationToken cancellationToken)
+        {
+            if (Failure is not null)
+                throw Failure;
+
+            LinkedBy = practitionerId;
+            LinkedRequestId = requestId.Value;
+            LinkedSessionId = sessionId;
+            return Task.CompletedTask;
+        }
+
+        public Task<SessionInterestRequestId> RequestAsync(
+            PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, SessionFormat format, string? note,
+            TenantId? studioHint, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<SessionInterestInboxRow>> GetInboxAsync(PlatformActorId practitionerId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<SessionInterestInboxRow>> GetOwnAsync(PlatformActorId studentId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task WithdrawAsync(PlatformActorId studentId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task AcknowledgeAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task DeclineAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
     private sealed class FakeVenuelessBookingClient : IVenuelessBookingClient
     {
         public PlatformActorId? LastActorId { get; private set; }
         public Guid LastSlotId { get; private set; }
+        public int CreateCalls { get; private set; }
         public Exception? Failure { get; set; }
 
         public Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, CancellationToken cancellationToken)
@@ -707,10 +846,12 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         public ScheduleEventType LastEventType { get; private set; }
         public bool LastByInvitation { get; private set; }
         public Guid LastSlotId { get; private set; }
+        public int CreateCalls { get; private set; }
 
         public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false)
         {
             CreateVenuelessCalled = true;
+            CreateCalls++;
             LastCreatedByActorId = createdByActorId;
             LastTitle = title;
             LastLocation = location;

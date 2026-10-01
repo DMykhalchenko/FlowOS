@@ -209,6 +209,16 @@
                     <div class="ev-where-dur">@DurationText</div>
                 </div>
                 <div class="ev-where-row ev-where-row--fill">
+                @if (_model.IsIndividual)
+                {
+                    @* #6767 — one seat: «Учасник» and the one participant (or «Вільно»/«Зайнято»), never dots or «N з M». *@
+                    <span class="ev-where-label">@Localizer["Detail.FactParticipant"]</span>
+                    <div class="ev-cap">
+                        <span class="ev-cap-label">@IndividualSeatText</span>
+                    </div>
+                }
+                else
+                {
                     <span class="ev-where-label">@(_past is not null ? Localizer["Detail.FactPresent"] : Localizer["Detail.FactEnrolled"])</span>
                 <div class="ev-cap">
                     @* #6712 — the label «Записані»/«Присутні» is visible now (the row carries it); the aria-label still says the whole fact. *@
@@ -235,6 +245,7 @@
                         <span class="ev-enrolled-names">@names</span>
                     }
                 </div>
+                }
                 </div>
                 @* #6692 — the time-state badge (#3081) lives in the price-head badge column under the discount badge;
                    only a class with NO price row keeps it here, right-aligned. *@
@@ -781,7 +792,7 @@
                     @* «У черзі» — its own labelled section, in queue order: the person at the top is the
                        first a host calls when a seat frees (#3121). Rendered only when someone is queued;
                        an absent section reads correctly as "no queue", which a «У черзі · 0» would not. *@
-                    @if (_signUps.Waitlisted.Count > 0)
+                    @if (_signUps.Waitlisted.Count > 0 && _model?.IsIndividual != true)
                     {
                         <p class="ev-signup-label">@Localizer["Detail.WaitlistCount", _signUps.Waitlisted.Count]</p>
                         <ul class="ev-signup">
@@ -1418,6 +1429,21 @@
         }
     }
 
+    // #6767 — the participant row of an individual session. The NAME only for the audience that already sees the
+    // sign-up list (_canSeeSignUps — the same gate that loads it; this does not widen who may read a class's
+    // clients); everyone else gets the seat's state in two words. Unlike EnrolledNames it also holds for a class
+    // that has happened — the attendance count of #6364 is a group figure and is not drawn for one seat.
+    private string IndividualSeatText
+    {
+        get
+        {
+            if (_canSeeSignUps && _signUps is { SignedUp.Count: > 0 } list)
+                return Named(list.SignedUp[0].DisplayName);
+
+            return _model is { Booked: > 0 } ? Localizer["Detail.SeatTaken"].Value : Localizer["Detail.SeatFree"].Value;
+        }
+    }
+
     private bool IsFull => _model is { Capacity: > 0 } m && (_past?.PresentCount ?? m.Booked) >= m.Capacity;
 
     private Guid _loadedSlot;
@@ -1917,6 +1943,12 @@
             else if (!_model.IsBookingOpen)
             {
                 // no booking key — the gate line above says why
+            }
+            // #6767 — an individual session has one seat and no queue (WaitlistEntry.Join refuses it): when the seat is
+            // taken the row above says «Зайнято», and the key is withheld rather than offered and refused on tap.
+            else if (_model.IsIndividual && _model.IsFull)
+            {
+                // no booking key — the participant row says why
             }
             else if (_model.IsFull)
                 keys.Add(new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", EventCallback.Factory.Create(this, OnWaitlist), DockKeyKind.Primary, Enabled: !_busy));
