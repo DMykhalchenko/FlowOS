@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PractitionerDetail — mockup (#6778, recommendations #6771)</title>
+<!--
+  PractitionerDetail has had a spec since #2621 and no mockup until now. This file is the first, and it shows the sheet
+  as it is today (hero, inline «Стежити», dock) so the NEW parts are read against the real thing rather than in a void.
+
+  Detail-sheet family (DetailSheet/spec.md): hero → read-only body regions → keys on the DOCK, never in the body; no
+  card fills (§0); a second sheet never opens. Tokens are linked from radzen-theme.css, not redefined.
+
+  Frames (390px, one sheet each):
+    1  Student · idle — follows the practitioner and a studio, so «Порадити» is offered
+    2  Student · the in-body step open (direction · studio · note) — the dock confirms with «Надіслати»
+    3  Student · a refusal in the existing notice slot — the SAME words for every cause of «unavailable»
+    4  Student · sent — the «Ваші рекомендації» region, status «Надіслано»
+    5  Student · what the recommender may know — a lapsed and a superseded line; «dismissed» is never shown
+    6  Studio host (the recipient, direction B) — «Рекомендація» region + «Відхилити» on the dock
+    7  OPEN — teacher viewer: four dock keys at 390px. Not a proposal: the layout the owner has to rule on.
+  Direction A (the practitioner is told) lands on /practitioner/find-space — see that page's mockup, state «Recommended».
+-->
+<link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--sumi);font:16px/1.5 var(--sans);
+    display:flex;flex-wrap:wrap;gap:32px;justify-content:center;padding:56px 16px 40px}
+  .theme-toggle{position:fixed;top:12px;right:12px;z-index:10;display:flex;gap:2px;background:var(--paper-1);
+    border:1px solid var(--line-1);border-radius:var(--r-pill);padding:4px}
+  .theme-toggle button{border:0;background:transparent;color:var(--sumi-2);font:11px var(--sans);padding:6px 10px;
+    border-radius:var(--r-pill);cursor:pointer}
+  .theme-toggle button[aria-pressed="true"]{background:var(--take-lo);color:var(--take)}
+  .frame{width:390px;max-width:100%}
+  .cap{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--sumi-3);margin:0 0 8px}
+  .cap b{color:var(--sumi);font-weight:600}
+  .cap.open b{color:#8d3b2f}
+  [data-theme="dark"] .cap.open b{color:#e08b7c}
+
+  /* the sheet — a pane over the dimmed master, dock at the bottom */
+  .sheet{display:flex;flex-direction:column;min-height:560px;background:var(--paper);
+    border:1px solid var(--line-1);border-radius:16px 16px 0 0}
+  .prd-shell{display:flex;flex-direction:column;gap:16px;padding:20px 16px 16px;flex:1}
+
+  /* hero — a ROW: a face beside a name; the identity block takes the width the avatar leaves (#6659) */
+  .prd-hero{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;padding-bottom:12px;position:relative}
+  .prd-hero::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,var(--line-1) 0 70%,transparent)}
+  .av{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
+    background:var(--take-lo);color:var(--take);font:600 26px var(--serif)}
+  .prd-hero-id{display:flex;flex:1 1 0;flex-direction:column;gap:4px;min-width:0}
+  .prd-hero-ctx{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3)}
+  .prd-hero-title{font-family:var(--serif);font-size:26px;line-height:1.15;margin:0;color:var(--sumi);font-weight:600}
+  .prd-hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  .prd-hero-sub{font-size:13px;color:var(--sumi-2)}
+  .prd-link,.prd-follow{position:relative;border:0;background:none;padding:0;font:600 13px var(--sans);
+    color:var(--take);cursor:pointer;text-decoration:none}
+  .prd-follow[aria-pressed="true"]{color:var(--sumi-2)}
+  .prd-link::after,.prd-follow::after{content:'';position:absolute;inset:-14px -8px}
+  .prd-link:focus-visible,.prd-follow:focus-visible{outline:2px solid var(--take);outline-offset:2px}
+
+  /* in-body step — no card fill, each field draws its own underline (§0) */
+  .prd-step{display:flex;flex-direction:column;gap:4px}
+  .fld{border-bottom:1px solid var(--line-1);padding:8px 0 6px}
+  .fld-l{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--sumi-3)}
+  .fld-v{display:flex;justify-content:space-between;align-items:center;font-size:16px;color:var(--sumi);min-height:28px}
+  .fld-v.ph{color:var(--sumi-3)}
+  .fld-v .chev{font-size:12px;color:var(--sumi-3)}
+  .fld-n{font-size:11px;color:var(--sumi-3);text-align:right;margin-top:2px}
+  .notice{font-size:13px;margin:6px 0 0}
+  .notice.err{color:#8d3b2f} [data-theme="dark"] .notice.err{color:#e08b7c}
+  .notice.ok{color:var(--take)}
+
+  /* read-only body region — the family's allowance; one fact per line, state as text AND shape, never colour alone */
+  .region{display:flex;flex-direction:column;gap:2px}
+  .region-t{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3);margin:0 0 2px}
+  .rrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .rrow:first-of-type{border-top:0}
+  .rrow-main{min-width:0}
+  .rrow-who{font-size:14px;font-weight:600;color:var(--sumi)}
+  .rrow-dir{font-size:12px;color:var(--sumi-3)}
+  .rrow-st{flex:none;font-size:13px;color:var(--sumi-2);text-align:right}
+  .quote{margin:6px 0 0;padding-left:10px;border-left:2px solid var(--line-1);font-size:14px;font-style:italic;color:var(--sumi-2)}
+  .rec-by{font-size:14px;color:var(--sumi)}
+  .rec-by b{font-weight:600}
+  .rec-when{font-size:12px;color:var(--sumi-3);margin-top:2px}
+  .rel-standing{font-size:14px;font-weight:600;color:var(--sumi)}
+  .rel-since{font-size:12px;color:var(--sumi-3);margin-left:10px}
+
+  /* dock — one row of keys, 48px, safe-area padded */
+  .dock{margin-top:auto;padding:12px 16px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line-1);
+    display:flex;gap:8px}
+  .key{flex:1 1 0;min-width:0;min-height:48px;padding:0 6px;border-radius:10px;border:1px solid var(--line-1);
+    background:transparent;color:var(--sumi);font:600 14px var(--sans);cursor:pointer;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .key.primary{background:var(--sumi);color:var(--paper);border-color:var(--sumi)}
+  .key[disabled]{opacity:.45;cursor:default}
+  .key:focus-visible{outline:2px solid var(--take);outline-offset:2px}
+  .key.tight{font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button aria-pressed="true" onclick="setTheme('light')" data-theme-btn="light">Light</button>
+  <button aria-pressed="false" onclick="setTheme('dark')" data-theme-btn="dark">Dark</button>
+</div>
+
+<!-- 1 — Student · idle -->
+<div class="frame">
+  <p class="cap"><b>1</b> · Студент · спокій</p>
+  <div class="sheet">
+    <div class="prd-shell">
+      <header class="prd-hero">
+        <div class="av" aria-hidden="true">М</div>
+        <div class="prd-hero-id">
+          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <h1 class="prd-hero-title">Марина Лисенко</h1>
+          <div class="prd-hero-meta">
+            <span class="prd-hero-sub">Київ</span>
+            <span class="prd-hero-sub">6 років практики</span>
+            <a class="prd-link" href="#">Переглянути</a>
+            <button class="prd-follow" aria-pressed="true">✓ Відписатися</button>
+          </div>
+        </div>
+      </header>
+    </div>
+    <div class="dock" role="toolbar" aria-label="Дії">
+      <button class="key">Назад</button>
+      <button class="key">Запросити</button>
+      <button class="key">Порадити</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2 — the in-body step -->
+<div class="frame">
+  <p class="cap"><b>2</b> · Студент · крок у тілі, дока підтверджує</p>
+  <div class="sheet">
+    <div class="prd-shell">
+      <header class="prd-hero">
+        <div class="av" aria-hidden="true">М</div>
+        <div class="prd-hero-id">
+          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <h1 class="prd-hero-title">Марина Лисенко</h1>
+          <div class="prd-hero-meta">
+            <span class="prd-hero-sub">Київ</span>
+            <a class="prd-link" href="#">Переглянути</a>
+            <button class="prd-follow" aria-pressed="true">✓ Відписатися</button>
+          </div>
+        </div>
+      </header>
+      <section class="prd-step" aria-label="Порадити">
+        <div class="fld"><div class="fld-l">Кого кому</div>
+          <div class="fld-v">Студію — цьому викладачу <span class="chev">▾</span></div></div>
+        <div class="fld"><div class="fld-l">Студія</div>
+          <div class="fld-v">Студія «Тиша» <span class="chev">▾</span></div></div>
+        <div class="fld"><div class="fld-l">Примітка</div>
+          <div class="fld-v">Чудова зала на ранок, пасує до ваших практик</div>
+          <div class="fld-n">52 / 500</div></div>
+      </section>
+    </div>
+    <div class="dock" role="toolbar" aria-label="Дії">
+      <button class="key">Назад</button>
+      <button class="key primary">Надіслати</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3 — refusal -->
+<div class="frame">
+  <p class="cap"><b>3</b> · Студент · відмова — завжди тими самими словами</p>
+  <div class="sheet">
+    <div class="prd-shell">
+      <header class="prd-hero">
+        <div class="av" aria-hidden="true">М</div>
+        <div class="prd-hero-id">
+          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <h1 class="prd-hero-title">Марина Лисенко</h1>
+        </div>
+      </header>
+      <section class="prd-step" aria-label="Порадити">
+        <div class="fld"><div class="fld-l">Кого кому</div>
+          <div class="fld-v">Студію — цьому викладачу <span class="chev">▾</span></div></div>
+        <div class="fld"><div class="fld-l">Студія</div>
+          <div class="fld-v">Студія «Тиша» <span class="chev">▾</span></div></div>
+        <div class="fld"><div class="fld-l">Примітка</div><div class="fld-v ph">Необов’язково</div></div>
+        <p class="notice err" role="alert">Ви вже рекомендували цю пару.</p>
+      </section>
+      <p class="rec-when" style="margin:0">Те саме речення і для відкритої рекомендації, і для відхиленої; «Не вдалося надіслати рекомендацію.» — однаково для «немає зв’язку», блокування, очікуваного запрошення та неіснуючої цілі.</p>
+    </div>
+    <div class="dock" role="toolbar" aria-label="Дії">
+      <button class="key">Назад</button>
+      <button class="key primary">Надіслати</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4 — sent -->
+<div class="frame">
+  <p class="cap"><b>4</b> · Студент · надіслано</p>
+  <div class="sheet">
+    <div class="prd-shell">
+      <header class="prd-hero">
+        <div class="av" aria-hidden="true">М</div>
+        <div class="prd-hero-id">
+          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <h1 class="prd-hero-title">Марина Лисенко</h1>
+          <div class="prd-hero-meta">
+            <span class="prd-hero-sub">Київ</span>
+            <a class="prd-link" href="#">Переглянути</a>
+            <button class="prd-follow" aria-pressed="true">✓ Відписатися</button>
+          </div>
+        </div>
+      </header>
+      <p class="notice ok" role="status" style="margin:-4px 0 0">Рекомендацію надіслано.</p>
+      <section class="region" aria-label="Ваші рекомендації">
+        <h2 class="region-t">Ваші рекомендації</h2>
+        <div class="rrow">
+          <div class="rrow-main"><div class="rrow-who">Студія «Тиша»</div><div class="rrow-dir">студію — цьому викладачу</div></div>
+          <div class="rrow-st">Надіслано 1 жовт.</div>
+        </div>
+      </section>
+    </div>
+    <div class="dock" role="toolbar" aria-label="Дії">
+      <button class="key">Назад</button>
+      <button class="key">Запросити</button>
+      <button class="key">Порадити</button>
+    </div>
+  </div>
+</div>
+
+<!-- 5 — what the recommender may know -->
+<div class="frame">
+  <p class="cap"><b>5</b> · Студент · що рекомендуючому дозволено знати</p>
+  <div class="sheet">
+    <div class="prd-shell">
+      <header class="prd-hero">
+        <div class="av" aria-hidden="true">М</div>
+        <div class="prd-hero-id">
+          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <h1 class="prd-hero-title">Марина Лисенко</h1>
+        </div>
+      </header>
+      <section class="region" aria-label="Ваші рекомендації">
+        <h2 class="region-t">Ваші рекомендації</h2>
+        <div class="rrow">
+          <div class="rrow-main"><div class="rrow-who">Студія «Тиша»</div><div class="rrow-dir">студію — цьому викладачу</div></div>
+          <div class="rrow-st">Надіслано 28 жовт.</div>
+        </div>
+        <div class="rrow">
+          <div class="rrow-main"><div class="rrow-who">Студія «Баланс»</div><div class="rrow-dir">студію — цьому викладачу</div></div>
+          <div class="rrow-st">Термін минув</div>
+        </div>
+        <div class="rrow">
+          <div class="rrow-main"><div class="rrow-who">Студія «Рух»</div><div class="rrow-dir">цього викладача — студії</div></div>
+          <div class="rrow-st">Тепер співпрацюють</div>
+        </div>
+      </section>
+      <p class="rec-when" style="margin:0">Відкрита й відхилена рекомендації виглядають однаково — «Надіслано», а через 7 днів — «Термін минув». Слова «Відхилено» немає.</p>
+    </div>
+    <div class="dock" role="toolbar" aria-label="Дії">
+      <button class="key">Назад</button>
+      <button class="key">Запросити</button>
+      <button class="key">Порадити</button>
+    </div>
+  </div>
+</div>
+
+<!-- 6 — studio host, recipient of direction B -->
+<div class="frame">
+  <p class="cap"><b>6</b> · Хост студії · отримувач · «цього викладача — студії»</p>
+  <div class="sheet">
+    <div class="prd-shell">
+      <header class="prd-hero">
+        <div class="av" aria-hidden="true">М</div>
+        <div class="prd-hero-id">
+          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <h1 class="prd-hero-title">Марина Лисенко</h1>
+          <div class="prd-hero-meta">
+            <span class="prd-hero-sub">Київ</span>
+            <a class="prd-link" href="#">Переглянути</a>
+          </div>
+        </div>
+      </header>
+      <section class="region" aria-label="Рекомендація">
+        <h2 class="region-t">Рекомендація</h2>
+        <div class="rec-by"><b>Олена Коваль</b> рекомендує цього викладача для вашої студії</div>
+        <p class="quote">Веде чудові ранкові групи, учні її люблять.</p>
+        <div class="rec-when">Надіслано 1 жовтня</div>
+      </section>
+    </div>
+    <div class="dock" role="toolbar" aria-label="Дії">
+      <button class="key">Назад</button>
+      <button class="key primary">Запросити</button>
+      <button class="key">Відхилити</button>
+    </div>
+  </div>
+</div>
+
+<!-- 7 — OPEN: four keys -->
+<div class="frame">
+  <p class="cap open"><b>7 · ВІДКРИТЕ ПИТАННЯ</b> · викладач-глядач: чотири клавіші на 390px</p>
+  <div class="sheet">
+    <div class="prd-shell">
+      <header class="prd-hero">
+        <div class="av" aria-hidden="true">М</div>
+        <div class="prd-hero-id">
+          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <h1 class="prd-hero-title">Марина Лисенко</h1>
+          <div class="prd-hero-meta">
+            <span class="prd-hero-sub">Київ</span>
+            <a class="prd-link" href="#">Переглянути</a>
+            <button class="prd-follow" aria-pressed="true">✓ Відписатися</button>
+          </div>
+        </div>
+      </header>
+      <p class="rec-when" style="margin:0">Власник уже прибрав «Стежити» з доки як зайву третю клавішу (#6659). Для викладача «Порадити» робить їх чотири — розкладка, яку канон ще не показував. Кандидати: коротші підписи; показувати лише не-викладачу (обмеження, якого немає в домені); або інлайн-кнопка в мета-рядку як друге іменоване виняток. Вирішує власник.</p>
+    </div>
+    <div class="dock" role="toolbar" aria-label="Дії">
+      <button class="key tight">Назад</button>
+      <button class="key tight">Запросити</button>
+      <button class="key tight">Зробити учнем</button>
+      <button class="key tight">Порадити</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-theme-btn]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.themeBtn === t); });
+}
+</script>
+</body>
+</html>
