@@ -182,6 +182,24 @@
     }
 }
 
+/* #6724 — a SHORT viewport is the keyboard-open case: App.razor sets interactive-widget=resizes-content
+   (#2803), so the layout viewport shrinks to what is left above the keyboard and every bottom-anchored
+   element rides up with it. The dock stays pinned (it is the confirm key and must stay reachable above
+   the keyboard; AccountLayout reserves its footprint as scroll padding), but a SECOND fixed element —
+   this caption, 88px above the bottom — has no reserve and lands on the field once the visible height
+   is small enough (measured: 360px wide, ?intent=teach adds a context line, 320px tall → caption on the
+   phone field). In flow it can only ever sit after the content, so it cannot cover a field. Same static
+   shape the >=768px rule above gives it. */
+@media (max-height: 600px) {
+    .auth-foot {
+        position: static;
+        transform: none;
+        width: auto;
+        margin: 14px auto 0;
+        bottom: auto;
+    }
+}
+
 /* ── Social providers bottom-sheet ── */
 
 /* Scrim */
