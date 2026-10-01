@@ -47,7 +47,7 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
             .Add(p => p.Name, "time-zone")
             .Add(p => p.Options, new List<PickerOption<string>> { new("UTC", "UTC"), new("Europe/Kyiv", "Europe/Kyiv") }));
 
-        Assert.Contains("op-inline", cut.Markup);
+        Assert.Contains("opt-inline", cut.Markup);
         Assert.Contains("Europe/Kyiv", cut.Markup);
         Assert.Equal("Europe/Kyiv", cut.Find(".opt-chip--sel").TextContent.Trim());
     }

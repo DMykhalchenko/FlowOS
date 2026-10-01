@@ -80,7 +80,7 @@ body { margin:0; font-family: var(--sans); }
    sections, the discipline chips narrow Practitioners only. Since #6716 an OptionPicker (leading «All» chip) — no element
    colour applies to a locality. Own bottom margin now lives on .pd-filterbar. */
 .pd-city { flex:1 1 100%; }
-.op-inline { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
+.opt-inline { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
 
 
 /* #6675 — name search, first in the bar; narrows the Practitioners section only (its label says so). */
@@ -203,7 +203,7 @@ body { margin:0; font-family: var(--sans); }
       <div class="pd-filterbar">
         <label class="pd-search"><span class="dms-label">Search</span><input class="pd-search-input" type="search" placeholder="Name"></label>
         <div class="pd-city"><div class="op-field"><span class="dms-label">City</span>
-          <div class="op-inline" role="radiogroup" aria-label="City"><button class="opt-chip sel" role="radio" aria-checked="true">All<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Kyiv</button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
+          <div class="opt-inline" role="radiogroup" aria-label="City"><button class="opt-chip sel" role="radio" aria-checked="true">All<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Kyiv</button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
           <button class="dms-trigger" type="button">
@@ -356,7 +356,7 @@ body { margin:0; font-family: var(--sans); }
       <div class="pd-filterbar">
         <label class="pd-search"><span class="dms-label">Search</span><input class="pd-search-input" type="search" placeholder="Name"></label>
         <div class="pd-city"><div class="op-field"><span class="dms-label">City</span>
-          <div class="op-inline" role="radiogroup" aria-label="City"><button class="opt-chip" role="radio" aria-checked="false">All</button><button class="opt-chip sel" role="radio" aria-checked="true">Kyiv<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
+          <div class="opt-inline" role="radiogroup" aria-label="City"><button class="opt-chip" role="radio" aria-checked="false">All</button><button class="opt-chip sel" role="radio" aria-checked="true">Kyiv<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
           <button class="dms-trigger" type="button">
@@ -584,7 +584,7 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="studiosloading">
       <div class="pd-filterbar">
         <div class="pd-city"><div class="op-field"><span class="dms-label">City</span>
-          <div class="op-inline" role="radiogroup" aria-label="City"><button class="opt-chip sel" role="radio" aria-checked="true">All<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Kyiv</button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
+          <div class="opt-inline" role="radiogroup" aria-label="City"><button class="opt-chip sel" role="radio" aria-checked="true">All<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Kyiv</button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
           <button class="dms-trigger" type="button">
@@ -624,7 +624,7 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="studiosempty">
       <div class="pd-filterbar">
         <div class="pd-city"><div class="op-field"><span class="dms-label">City</span>
-          <div class="op-inline" role="radiogroup" aria-label="City"><button class="opt-chip sel" role="radio" aria-checked="true">All<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Kyiv</button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
+          <div class="opt-inline" role="radiogroup" aria-label="City"><button class="opt-chip sel" role="radio" aria-checked="true">All<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Kyiv</button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
           <button class="dms-trigger" type="button">
@@ -665,7 +665,7 @@ body { margin:0; font-family: var(--sans); }
       <div class="pd-filterbar">
         <label class="pd-search"><span class="dms-label">Search</span><input class="pd-search-input" type="search" placeholder="Name"></label>
         <div class="pd-city"><div class="op-field"><span class="dms-label">City</span>
-          <div class="op-inline" role="radiogroup" aria-label="City"><button class="opt-chip" role="radio" aria-checked="false">All</button><button class="opt-chip sel" role="radio" aria-checked="true">Kyiv<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
+          <div class="opt-inline" role="radiogroup" aria-label="City"><button class="opt-chip" role="radio" aria-checked="false">All</button><button class="opt-chip sel" role="radio" aria-checked="true">Kyiv<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
           <button class="dms-trigger" type="button">
@@ -703,7 +703,7 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="studioserror">
       <div class="pd-filterbar">
         <div class="pd-city"><div class="op-field"><span class="dms-label">City</span>
-          <div class="op-inline" role="radiogroup" aria-label="City"><button class="opt-chip sel" role="radio" aria-checked="true">All<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Kyiv</button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
+          <div class="opt-inline" role="radiogroup" aria-label="City"><button class="opt-chip sel" role="radio" aria-checked="true">All<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.3L19 7"/></svg></button><button class="opt-chip" role="radio" aria-checked="false">Kyiv</button><button class="opt-chip" role="radio" aria-checked="false">Lviv</button><button class="opt-chip" role="radio" aria-checked="false">Odesa</button></div></div></div>
         <div class="pd-filter">
           <span class="dms-label">Discipline</span>
           <button class="dms-trigger" type="button">

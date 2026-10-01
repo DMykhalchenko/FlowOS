@@ -40,8 +40,13 @@ private PickerMode EffectiveMode => Mode != PickerMode.Auto ? Mode : Options.Cou
   `_promoted = true`, which forces at least `Inline` for the rest of this component instance's life
   — there is nothing further to fetch; it renders the same (single) option as an interactive chip.
 - **Inline** (2–`InlineLimit`, default 12) — `.opt-chip` buttons, `role="radiogroup"`/`role="radio"`.
-  2–3 options collapse to an equal-width segmented control via `:has()` (CSS only — the DOM already
-  says how many children exist, no server-side count check duplicated into markup). 4+ wrap and
+  **The same chip row at every count — 2 options look like 12** (#6723, owner ruling 2026-10-01). The
+  2–3-option "segmented plate" this spec used to describe (`:has()`-switched grid on a `--paper-2`
+  подложка) is retired: §0a ratifies a fill on `.opt-chip` alone, not a plane under the group, and §2's
+  Segment row says "never a filled pill" — and it had never been seen live, because the container-class
+  bug below kept its rule from applying. Its first live render also broke long labels into four lines
+  in three equal columns at 390px. Chips wrap; **a set of 2–3 is never clamped** (three long labels
+  take a row each at 390px, and a two-row clamp would hide one of three), 4+
   clamp to two rows (`max-height`) until `opt-overflow.js`'s `ResizeObserver` sets
   `data-overflow="true"` on the container, which is the ONLY thing that reveals the sibling
   **"Показати всі"** button (CSS `~` selector — no `.NET` round-trip for this). This is a genuinely
@@ -59,6 +64,35 @@ NOT implemented.** That needs a settings row and a schema migration a UI-layer c
 business owning on its own initiative; `Auto` recomputes from live `Options.Count` on every render,
 which is correct and sufficient for what this pass needed. Flagged here as a deliberate scope cut,
 not a silent gap.
+
+## Spacing ownership (#6723)
+
+Who owns the space around the control was unstated until #6723, so each call site decided for
+itself. The rule, measured against `FlowLineField` (the field every picker sits next to):
+
+- **Between options — the component's.** Inline's container is `.opt-inline` (app.css, global):
+  `gap: 8px`, wrapped, at every option count. A call site never spaces
+  chips itself. **The container class is `opt-inline`, the same one the page-local Тривалість row
+  uses** — #6723's root cause was the component rendering `op-inline` while every rule was written
+  for `.opt-inline`, so the Inline container computed `display: block; gap: normal` and chips sat
+  0px apart at every call site (measured: `/practitioners` «Місто» 5 chips, gap 0; `/admin/schedule/new`
+  «Тип події» 3 chips, gap 0 — while Тривалість on the same page measured 8px).
+- **Above a labelled field — the component's.** `.op-label` carries `padding-top: 18px`, the same
+  18px `FlowLineField`'s `.lf` reserves, so a picker and a line-field stacked in either order keep
+  one rhythm with no wrapper.
+- **Below, and above a label-less picker — the container's.** `.op-field` has no bottom margin and a
+  label-less picker has no top padding: the next field's own 18px, an `.op-row`'s `gap`, or the
+  surface's stack `gap` supplies it. A picker followed by something that is *not* a field (an action
+  row, a hint) is spaced by that neighbour's own margin, never by a margin on the picker — a
+  component-owned bottom margin would double inside every `.op-row` and stack gap that already has one.
+- **A trailing caption owns 12px below itself.** The chip row is never the last line of its block when
+  a caption follows it («до 19:00 · змінити вручну» under Тривалість, a `FlowLineField` `Hint`); that
+  caption — not the chips, not the next field — carries the 12px, because the next field's floating
+  label sits 2px into its own box (measured on the event edit form: caption → «Адреса» label 12px
+  across a hairline, caption → «Місткість» label 2px).
+- **A link on the control holds the right edge (#6723).** Static's «Змінити» is pushed to the row's
+  right edge (`margin-left: auto`), where Sheet's chevron sits; the same law covers a caption link
+  under a chip row («змінити вручну»).
 
 ## API
 
