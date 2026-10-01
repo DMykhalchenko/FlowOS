@@ -200,9 +200,10 @@ else
                 @* #6745 — the trial offer is said ONCE, on the heading line, and only when it is true of every
                    studio-backed session (spec → Session row). A mixed list gets no heading badge and a small
                    per-row mark on the rows that have an offer. *@
+                @{ var trialPlan = CurrentTrialPlan; }
                 <div class="pub-sessions-head">
                     <h2 class="pub-sessions-heading">@Localizer["PractitionerPublic.ActionClasses"]</h2>
-                    @if (CurrentTrialPlan.HeadingOffer is { } headingOffer)
+                    @if (trialPlan.HeadingOffer is { } headingOffer)
                     {
                         <span class="pub-sessions-trial">@TrialLabel(headingOffer)</span>
                     }
@@ -229,7 +230,7 @@ else
                                         }
                                     </span>
                                     <span class="pub-session-meta">@session.Title · @(session.StudioName ?? Localizer["Practitioner.NoStudio"])</span>
-                                    @if (CurrentTrialPlan.PerRowMarks && OfferOf(session) is { } rowOffer)
+                                    @if (trialPlan.PerRowMarks && OfferOf(session) is { } rowOffer)
                                     {
                                         <span class="pub-session-trial">@TrialLabel(rowOffer)</span>
                                     }
