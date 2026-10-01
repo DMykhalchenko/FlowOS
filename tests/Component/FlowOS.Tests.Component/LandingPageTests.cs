@@ -30,7 +30,13 @@ public sealed class LandingPageTests : FlowOSTestContext
         // every click of the app's highest-traffic CTA. The landing page now links straight to the
         // destination instead; /account/register itself stays as a compat redirect, just no longer
         // has a caller from this page.
-        Assert.Contains("/account/sign-in?mode=register", hrefs);
+        // #6670 — every registration door on the page carries an intent, the footer's included:
+        // a bare ?mode=register opens a door that says nothing about what the CTA promised.
+        Assert.Contains("/account/sign-in?mode=register&intent=teach", hrefs);
+        Assert.DoesNotContain("/account/sign-in?mode=register", hrefs);
+        Assert.All(
+            hrefs.Where(h => h!.Contains("mode=register", StringComparison.Ordinal)),
+            h => Assert.Contains("intent=", h, StringComparison.Ordinal));
         Assert.Contains("/account/sign-in", hrefs);
         Assert.DoesNotContain("/account/register", hrefs);
         Assert.DoesNotContain(hrefs, h => string.IsNullOrWhiteSpace(h) || h == "#");
