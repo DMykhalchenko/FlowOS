@@ -390,6 +390,23 @@ public static class DomainErrorCodes
         public const string SelfEdgeForbidden = "relationships.self_edge_forbidden";
         // #6663 — issuing (per teacher) and the anonymous /invite/{token} door (per IP) are both bounded.
         public const string InvitationRateLimited = "relationships.invitation_rate_limited";
+
+        // Collaboration recommendations (TRC-COLLAB-RECOMMEND-001, #6775). The first four are the aggregate's own
+        // invariants; the rest are the application layer's, because they look at siblings or at other aggregates.
+        public const string SelfRecommendationForbidden = "relationships.self_recommendation_forbidden";
+        public const string RecommendationNoteTooLong = "relationships.recommendation_note_too_long";
+        public const string RecommendationNotOpen = "relationships.recommendation_not_open";
+        public const string RecommendationNotYetExpirable = "relationships.recommendation_not_yet_expirable";
+        // The recommender does not follow both sides, the practitioner has blocked them, or the target does not
+        // exist — ONE code for all three, so a refusal reveals neither a block nor which ids are real.
+        public const string RecommendationUnavailable = "relationships.recommendation_unavailable";
+        // Raised for an Open row AND for a Dismissed one: a blocked retry must look like a duplicate, so the
+        // recommender cannot learn that they were dismissed.
+        public const string DuplicateRecommendation = "relationships.duplicate_recommendation";
+        public const string TooManyOpenRecommendations = "relationships.too_many_open_recommendations";
+        public const string AlreadyCollaborating = "relationships.already_collaborating";
+        // Missing, or not addressed to the acting actor — one code for both, so an id guess reveals nothing.
+        public const string RecommendationNotFound = "relationships.recommendation_not_found";
     }
 
     public static class Media

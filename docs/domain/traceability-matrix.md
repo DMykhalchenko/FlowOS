@@ -236,6 +236,15 @@ Primary chain:
 - Milestone: M5 - Practitioner Platform
 - Notes: Feature #6226. `SessionInterestRequest` is `IPlatformOwned`, shaped like `FollowEdge` rather than `WaitlistEntry`: no slot has to exist, and a practitioner may teach at several studios (DEC-031). The domain slice is #6231; persistence and commands/queries are #6232; delivery to the practitioner is #6233 (InApp on the event, Email only as a delayed fallback while the InApp notification is unread and the request is Open; template `interest.requested`, no `TargetRoute` until the inbox #6227 has a route) and expiry is #6234. The practitioner check crosses into the Practitioner module only through `IPractitionerExistenceProbe` (BuildingBlocks), so the module dependency graph gains no edge.
 
+### TRC-COLLAB-RECOMMEND-001
+- Workflow: A student who follows both a studio and a practitioner recommends that they collaborate, in either direction; the recipient is notified and may dismiss
+- Invariants: INV-REL-011 (application-enforced), INV-REL-012 (application-enforced), INV-REL-013
+- Commands / Queries: RecommendCollaborationCommand, DismissCollaborationRecommendationCommand, ExpireCollaborationRecommendationsCommand, SupersedeCollaborationRecommendationsCommand, GetMyCollaborationRecommendationsQuery (#6775)
+- Events: CollaborationRecommended, CollaborationRecommendationDismissed, CollaborationRecommendationExpired, CollaborationRecommendationSuperseded
+- Test Focus: follow both sides or one code for no follow / a block / no such target; dedup per (recommender, direction, studio, practitioner); a Dismissed row blocks that recommender and answers as a duplicate while another recommender is unaffected; cap of 3 per recipient; already-collaborating refused; Expire refused before 7 days; only the recipient (practitioner, or any studio host) can dismiss; nothing in Relationships can write a StudioCollaboration (`CollaborationRecommendationHandlerTests`, `CollaborationRecommendationTests`)
+- Milestone: M5 - Practitioner Platform
+- Notes: Feature #6771, Epic #6225. `CollaborationRecommendation` is `IPlatformOwned` (studio held as a `Guid`, so `PlatformScopeInvariantTests` passes and no DEC or register row is needed). Domain/application slice #6775; persistence, the 7-day sweeper and the Supersede consumer #6776; notification #6777; canon #6778; UI #6779, #6780; closing docs/tests #6781. The collaboration check crosses into Practitioner only through `IStudioCollaborationProbe` (BuildingBlocks), so the module dependency graph gains no edge.
+
 ### TRC-INT-001
 - Workflow: Provider Adapter Boundary and Registry
 - Invariants: INV-INT-001, INV-INT-002, INV-X-001
