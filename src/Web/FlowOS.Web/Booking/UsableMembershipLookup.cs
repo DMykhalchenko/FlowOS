@@ -58,4 +58,29 @@ public sealed class UsableMembershipLookup
 
         return membership?.Id;
     }
+
+    /// <summary>
+    /// #6815 — true when <paramref name="slotId"/> is an individual session, this client holds a membership
+    /// that would be usable for a group class today, and none of them covers an individual one. It is the
+    /// "why was my membership not offered" half of <see cref="FindForAsync"/>: the same two queries with the
+    /// flag flipped, so the note a booking surface shows and the selection it makes cannot disagree.
+    /// </summary>
+    public async Task<bool> HoldsNonCoveringMembershipAsync(TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken)
+    {
+        if (!await _slotFormat.IsIndividualAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false))
+            return false;
+
+        var today = DateOnly.FromDateTime(_studioTime.Today);
+        var client = new MembershipClientId(clientId);
+        var covering = await _usable
+            .HandleAsync(new GetUsableMembershipQuery(tenantId, client, today, ForIndividualSession: true), cancellationToken)
+            .ConfigureAwait(false);
+        if (covering is not null)
+            return false;
+
+        var anyUsable = await _usable
+            .HandleAsync(new GetUsableMembershipQuery(tenantId, client, today, ForIndividualSession: false), cancellationToken)
+            .ConfigureAwait(false);
+        return anyUsable is not null;
+    }
 }

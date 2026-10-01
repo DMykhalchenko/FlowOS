@@ -49,12 +49,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private void UseClient(
         EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
         bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false,
-        long? trialDiscountedPriceKopecks = null, BookingPaymentState? paymentState = null)
+        long? trialDiscountedPriceKopecks = null, BookingPaymentState? paymentState = null,
+        bool membershipNotCovering = false)
     {
         Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
             TrialDiscountedPriceKopecks = trialDiscountedPriceKopecks,
             PaymentState = paymentState,
+            HoldsNonCoveringMembership = membershipNotCovering,
         });
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
@@ -1225,6 +1227,27 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-pay input"));
         Assert.DoesNotContain("Pay now", cut.Markup);
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
+    }
+
+    // #6815 — a membership that excludes this individual session is not offered; the body says why, above the
+    // ordinary pay choice, and a free class (nothing to cover) stays silent.
+    [Theory]
+    [InlineData(true, 25000L, true)]
+    [InlineData(false, 25000L, false)]
+    [InlineData(true, null, false)]
+    public void MembershipNotCovering_NoteShowsOnlyForAPricedClass_WhenTheClientReportsIt(bool reported, long? price, bool expectNote)
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Індивідуальне", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 1, 0, "BookingOpen", null, price),
+            membershipNotCovering: reported);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Equal(expectNote, cut.Markup.Contains("doesn't cover individual sessions", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -2693,6 +2716,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // dock-key gate can predict from the aggregate.
         public string? CheckoutRefusal { get; set; }
         public long? TrialDiscountedPriceKopecks { get; set; }
+        public bool HoldsNonCoveringMembership { get; set; }
+        public Task<bool> HoldsNonCoveringMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken ct)
+            => Task.FromResult(HoldsNonCoveringMembership);
         public FakeEventDetailClient(
             EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
             bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false)

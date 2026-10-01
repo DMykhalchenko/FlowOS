@@ -332,6 +332,11 @@
            is drawn for a free class with no membership (#3176). The options are resolved at load
            (ResolvePayChoiceAsync); the default is meaningful (SelectedPayTiming); the dock carries the ONE
            Primary and its text repeats the choice. *@
+        @* #6815 — a membership the viewer holds that excludes individual sessions is never offered above; say why. *@
+        @if (_membershipNotCovering)
+        {
+            <p class="ev-pay-fact" role="note">@Localizer["Detail.MembershipNotCovering"]</p>
+        }
         @if (payOptions.Length > 1)
         {
             <fieldset class="ev-pay" aria-label="@Localizer["Detail.PayLegend"]">
@@ -1225,6 +1230,8 @@
     // #3172 — whether the viewer holds a usable membership, resolved at load
     // (ResolvePayChoiceAsync, at load). Gates whether «Оплатити з абонемента» is offered at all.
     private bool _hasMembership;
+    // #6815 — the viewer holds a membership that excludes this individual session; the body says so.
+    private bool _membershipNotCovering;
 
     // #6668 — the payee is a seeded DEMO space (its LiqPay credential is the declared placeholder, #3881): the
     // resolver counts it as unable to charge, so «зараз» is absent, and the surface says why.
@@ -1955,6 +1962,7 @@
     private async Task ResolvePayChoiceAsync()
     {
         _hasMembership = false;
+        _membershipNotCovering = false;
         _isDemoSpace = false;
         _payFlow = BookingPayFlow.StudioOnly;
         if (!CanBookNow || _model is not { TenantId: { } tenantId } model) return;
@@ -1962,6 +1970,8 @@
         // #3172 — only a viewer who actually holds a usable membership for this tenant is offered «з абонемента».
         _hasMembership = _actor is not null
             && await Client.HasUsableMembershipAsync(tenantId, SlotId, _actor.Value, CancellationToken.None);
+        _membershipNotCovering = !_hasMembership && _actor is not null && model.PriceKopecks is > 0
+            && await Client.HoldsNonCoveringMembershipAsync(tenantId, SlotId, _actor.Value, CancellationToken.None);
         // #5569 — resolved beside the membership, and for the same reason: PayTimings must know what this
         // studio can honour BEFORE it renders its options. Not asked when a membership already covers the
         // class (nothing else is offered then) or when the class is free — neither can reach a checkout.

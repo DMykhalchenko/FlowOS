@@ -469,6 +469,13 @@
         color: var(--take-ink, #4b6132);
     }
 
+    .bk-membership-not-covering {
+        margin: 18px 0 4px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-2, #574f43);
+    }
+
     .bk-pay-prompt {
         margin: 16px 0;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
