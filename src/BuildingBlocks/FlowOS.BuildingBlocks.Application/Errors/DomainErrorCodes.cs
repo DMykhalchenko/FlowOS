@@ -270,6 +270,7 @@ public static class DomainErrorCodes
         public const string Inactive = "membership.inactive";
         public const string AlreadyExpired = "membership.already_expired";
         public const string NotFound = "membership.not_found";
+        public const string DoesNotCoverIndividualSession = "membership.does_not_cover_individual_session";
 
         // #3731 — MembershipPlan's own guards (MembershipPlan.EnsureSellable / repository lookups, #3729).
         // Not yet referenced by the aggregate itself (it throws these as raw string literals); added here

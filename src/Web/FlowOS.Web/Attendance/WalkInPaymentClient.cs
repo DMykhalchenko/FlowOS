@@ -152,7 +152,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         // Only before any order exists: a person asked to pay once owes what their order says, whatever they hold
         // since. S7 (drawing the visit from the membership at the seal) is not built — until it is, «covered» means
         // «not charged», which is what a walk-in with a membership already was.
-        if (order is null && await HoldsUsableMembershipAsync(sp, tenant, context, cancellationToken).ConfigureAwait(false))
+        if (order is null && await HoldsUsableMembershipAsync(sp, tenant, detail.SlotId, context, cancellationToken).ConfigureAwait(false))
             return new WalkInPaymentState(WalkInPaymentKind.Covered);
 
         // The request is saved BEFORE the order: from here on money may land for this part, so it must stay.
@@ -506,14 +506,14 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
     // #6365 — a surrogate walk-in's client IS its subject (SurrogateClientId), found directly rather than
     // through an actor link it never had. DEC-057 gives it no membership to hold anyway (a fresh, contact-
     // less CRM record), but the read must still name the RIGHT client rather than silently matching none.
-    private static async Task<bool> HoldsUsableMembershipAsync(IServiceProvider sp, TenantId tenant, Context context, CancellationToken cancellationToken)
+    private static async Task<bool> HoldsUsableMembershipAsync(IServiceProvider sp, TenantId tenant, Guid slotId, Context context, CancellationToken cancellationToken)
     {
         var clients = sp.GetRequiredService<IClientRepository>();
         var client = context.SurrogateClientId is { } surrogateClientId
             ? await clients.FindAsync(new CrmClientId(surrogateClientId), tenant, cancellationToken).ConfigureAwait(false)
             : await clients.FindByLinkedActorAsync(tenant, context.Person, cancellationToken).ConfigureAwait(false);
         return client is not null
-            && await sp.GetRequiredService<UsableMembershipLookup>().FindForAsync(tenant, client.Id.Value, cancellationToken).ConfigureAwait(false) is not null;
+            && await sp.GetRequiredService<UsableMembershipLookup>().FindForAsync(tenant, client.Id.Value, slotId, cancellationToken).ConfigureAwait(false) is not null;
     }
 
     private static async Task<string?> DisplayNameAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)

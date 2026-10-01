@@ -208,7 +208,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
 
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken) => throw new NotSupportedException();

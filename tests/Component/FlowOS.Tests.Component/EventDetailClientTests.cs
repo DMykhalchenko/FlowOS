@@ -960,7 +960,8 @@ public sealed class EventDetailClientTests
         return new FlowOS.Web.Booking.UsableMembershipLookup(
             new FlowOS.Modules.Memberships.Application.Queries.GetUsableMembershipQueryHandler(
                 new FlowOS.Modules.Memberships.Application.Queries.GetUsableMembershipsQueryHandler(repository)),
-            new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
+            new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            FixedSlotFormat.Group);
     }
 
     // #3257 — no trial policy is configured in these tests, so GetTrialClassPolicy answers Disabled and the

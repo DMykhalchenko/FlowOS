@@ -72,7 +72,7 @@ public sealed class CreateBookingHandler
     {
         if (_membershipValidation is not null)
         {
-            await _membershipValidation.ValidateForBookingAsync(command.TenantId, command.MembershipId, cancellationToken)
+            await _membershipValidation.ValidateForBookingAsync(command.TenantId, command.MembershipId, command.SlotId.Value, cancellationToken)
                 .ConfigureAwait(false);
         }
 

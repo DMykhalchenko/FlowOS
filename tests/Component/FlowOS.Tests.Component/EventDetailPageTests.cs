@@ -2616,7 +2616,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) => Task.FromResult((false, false));
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
-        public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
+        public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(false);
         // #5569 — this fixture exists to hold the FIRST load open (the skeleton assertions); nothing in it
         // reaches the booking step, so the flow it reports never decides anything.
@@ -2742,7 +2742,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Task.FromResult((_myBookingIsTrial, _myBookingIsTrial && _trialIsDiscounted));
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
-        public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
+        public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_hasMembership);
         public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
             => Task.FromResult(PaymentState);

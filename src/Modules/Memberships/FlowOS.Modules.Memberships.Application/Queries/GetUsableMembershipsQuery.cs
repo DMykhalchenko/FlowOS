@@ -22,7 +22,10 @@ namespace FlowOS.Modules.Memberships.Application.Queries;
 public sealed record GetUsableMembershipsQuery(
     TenantId TenantId,
     MembershipClientId ClientId,
-    DateOnly StudioToday);
+    DateOnly StudioToday,
+    // #6812 — REQUIRED, no default: a membership that does not cover individual sessions is unusable for
+    // one, and a caller that omitted this would silently offer it. False asks the group-session question.
+    bool ForIndividualSession);
 
 public sealed class GetUsableMembershipsQueryHandler
 {
@@ -44,6 +47,7 @@ public sealed class GetUsableMembershipsQueryHandler
         [
             .. memberships
                 .Where(m => m.IsValidOn(query.StudioToday))
+                .Where(m => !query.ForIndividualSession || m.CoversIndividualSessions)
                 .OrderBy(m => m.ValidUntilDate)
                 .ThenBy(m => m.PurchasedAt)
                 .Select(MembershipDto.From)

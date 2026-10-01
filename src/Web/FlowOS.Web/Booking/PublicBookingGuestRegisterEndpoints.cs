@@ -180,7 +180,7 @@ public static class PublicBookingGuestRegisterEndpoints
             var suspended = await tenantStatus.GetStatusAsync(slot.TenantId, cancellationToken) == TenantStatus.Suspended;
             var bookerIsSlotInstructor = await isSlotInstructor.HandleAsync(
                 new IsActorSlotInstructorQuery(new ScheduleSlotId(request.SlotId), actorId), cancellationToken);
-            var membershipId = await usableMembership.FindForAsync(slot.TenantId, crmClientId.Value, cancellationToken);
+            var membershipId = await usableMembership.FindForAsync(slot.TenantId, crmClientId.Value, request.SlotId, cancellationToken);
             var isPriced = slot.PriceKopecks is > 0;
             var trial = await trialEligibility.ResolveAsync(
                 slot.TenantId, crmClientId.Value, slot.Discipline, isPriced, cancellationToken);

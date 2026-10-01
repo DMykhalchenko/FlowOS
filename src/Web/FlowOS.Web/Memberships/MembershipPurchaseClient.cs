@@ -202,7 +202,7 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         var studioToday = DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today);
 
         return await sp.GetRequiredService<GetUsableMembershipQueryHandler>().HandleAsync(
-            new GetUsableMembershipQuery(tenantId, new MembershipClientId(clientId), studioToday),
+            new GetUsableMembershipQuery(tenantId, new MembershipClientId(clientId), studioToday, ForIndividualSession: false),
             cancellationToken).ConfigureAwait(false);
     }
 

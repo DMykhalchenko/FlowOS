@@ -14,8 +14,12 @@ public interface IMembershipValidationPort
     /// Returns true if the membership is active, not expired, and has remaining visits.
     /// Throws a domain error if the membership is found but invalid.
     /// Returns true when membershipId is null (membership gate disabled).
+    ///
+    /// <para>#6812 — <paramref name="slotId"/> is how the adapter learns whether this is an individual
+    /// session, which only a membership that covers them may pay for. It is the slot, not a flag, so the
+    /// answer is resolved server-side rather than reported by the caller.</para>
     /// </summary>
-    Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, CancellationToken cancellationToken);
+    Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, Guid slotId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Whether this client may be promoted from a waitlist. A false result SKIPS the entry (it is not

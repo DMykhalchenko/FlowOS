@@ -112,7 +112,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         // #3096 — null means pay-per-class, not a failure. Whether the booking then owes an online payment
         // is asked after it commits (#6336, below).
         var membershipId = await _usableMembership
-            .FindForAsync(tenantId, client.Value, cancellationToken).ConfigureAwait(false);
+            .FindForAsync(tenantId, client.Value, slotId, cancellationToken).ConfigureAwait(false);
 
         try
         {

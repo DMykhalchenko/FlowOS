@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Adapters;
@@ -17,18 +19,21 @@ internal sealed class MembershipValidationAdapter : IMembershipValidationPort
     private readonly GetActiveMembershipQueryHandler _activeMembership;
     private readonly GetClientMembershipsQueryHandler _clientMemberships;
     private readonly StudioTime _studioTime;
+    private readonly ISlotFormatLookup _slotFormat;
 
     public MembershipValidationAdapter(
         GetActiveMembershipQueryHandler activeMembership,
         GetClientMembershipsQueryHandler clientMemberships,
-        StudioTime studioTime)
+        StudioTime studioTime,
+        ISlotFormatLookup slotFormat)
     {
         _activeMembership = activeMembership;
         _clientMemberships = clientMemberships;
         _studioTime = studioTime;
+        _slotFormat = slotFormat;
     }
 
-    public async Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, CancellationToken cancellationToken)
+    public async Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, Guid slotId, CancellationToken cancellationToken)
     {
         if (membershipId is null) return true;
 
@@ -39,6 +44,14 @@ internal sealed class MembershipValidationAdapter : IMembershipValidationPort
 
         if (membership is null)
             throw new InvalidOperationException("membership.expired");
+
+        // #6812 — the backstop behind UsableMembershipLookup's selection: a membership id can also arrive
+        // from a caller that chose it some other way, and the plan's term was copied onto the membership
+        // precisely so this check needs no plan lookup. Refuses rather than falling back to pay-per-class —
+        // the caller named this membership, and silently charging instead would be a different booking.
+        if (!membership.CoversIndividualSessions
+            && await _slotFormat.IsIndividualAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.Membership.DoesNotCoverIndividualSession);
 
         // #3096 — the visits check that stood here is GONE, not repaired.
         //

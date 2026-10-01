@@ -152,7 +152,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
         // #5569 — this door does not charge, by design: a host records a booking for a client whose money
         // question is settled off-screen. Door register: FlowOS.Web.Payments.BookingPaymentFlow.
         var membershipId = await sp.GetRequiredService<UsableMembershipLookup>()
-            .FindForAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false);
+            .FindForAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false);
 
         return await sp.GetRequiredService<CreateBookingHandler>().HandleAsync(
             new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slotCapacity, TenantSuspended: false,
