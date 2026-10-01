@@ -153,7 +153,10 @@
     @* #6726 — the sheet grammar (DetailSheet/spec.md): the payment's state is ONE outlined badge under the last
        fact row, never hero text. The hero keeps the amount as the focus (spec → Content). *@
     <div class="pd-badges">
-        <span class="pd-badge pd-badge--@StatusTone" role="status">@PaymentStatusFormatter.Localize(Payment.Payment.Status)</span>
+        @if (PaymentStatusFormatter.LocalizeOrNull(Payment.Payment.Status) is { } status)
+        {
+            <span class="pd-badge pd-badge--@StatusTone" role="status">@status</span>
+        }
     </div>
 
     @* Settled (#2479): the history half of the cell. There is nothing to accept, so there is no method to

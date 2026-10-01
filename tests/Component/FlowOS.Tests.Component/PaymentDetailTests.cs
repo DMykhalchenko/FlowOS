@@ -616,6 +616,19 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Equal(AdminText.Get($"State.Payment.{status}"), badge.TextContent.Trim());
     }
 
+    [Fact]
+    public void AnUnknownStatus_DrawsNoBadge_NotTheEnumName()
+    {
+        var item = new PaymentFeedItem(new PaymentDto(
+            Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
+            "Vinyasa drop-in", "Disputed", DateTimeOffset.UtcNow,
+            null, null, null, "Daria Koval", null, null, null, null, null, "Charge"));
+        var cut = RenderDetail(new FakePaymentClient(), item: item);
+
+        Assert.Empty(cut.FindAll(".pd-badge"));
+        Assert.DoesNotContain("Disputed", cut.Markup);
+    }
+
     // #6743 — a list that spans studios (the teacher's «Оплати») says whose payment each row is: a «Студія» row in the
     // detail and the studio after the amount on the feed row. A single-studio list carries none — a constant row
     // says nothing.

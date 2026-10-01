@@ -162,6 +162,15 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AnUnknownStatus_DrawsNoBadge_NotTheEnumName()
+    {
+        var cut = RenderDetail(new FakeRentChargeClient(), item: Item(status: "Disputed"));
+
+        Assert.Empty(cut.FindAll(".rc-badge"));
+        Assert.DoesNotContain("Disputed", cut.Markup);
+    }
+
+    [Fact]
     public void Terminal_WithNoReason_DrawsNoFactRow()
     {
         var cut = RenderDetail(new FakeRentChargeClient(), item: Item(status: "Settled"));

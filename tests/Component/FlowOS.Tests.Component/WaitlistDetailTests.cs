@@ -36,6 +36,15 @@ public sealed class WaitlistDetailTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AnUnknownStatus_DrawsNoBadge_NotTheResourceKey()
+    {
+        var cut = RenderDetail("Frozen", DateTimeOffset.UtcNow.AddDays(2));
+
+        Assert.Empty(cut.FindAll(".wld-badge"));
+        Assert.DoesNotContain("WaitlistStatus", cut.Markup);
+    }
+
+    [Fact]
     public void DateAndTime_AreTwoLabelledFacts_AndAbsentWhenTheClassStartIsUnknown()
     {
         var known = RenderDetail("Queued", DateTimeOffset.UtcNow.AddDays(2));
