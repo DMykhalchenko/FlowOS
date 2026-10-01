@@ -35,8 +35,7 @@
 
     @* #6314 — the three things an operator opens a booking for: what it is for, who made it, and what
        happened to it (spec → Content). The rows are the family's icon · text · value grammar. *@
-    <section class="bkd-group" aria-labelledby="bkd-g-class">
-        <h2 id="bkd-g-class" class="bkd-group-label">@Localizer["BookingDetail.Group.Class"]</h2>
+    <section class="bkd-group">
         <div class="bkd-rows">
             @* #6721 — the sheet grammar (DetailSheet/spec.md): labelled facts, ONE «Вартість» line, ONE badge row. *@
             @if (Booking.ClassStartUtc is { } classStart)
@@ -57,11 +56,11 @@
                     <span class="bkd-fact-value">@hall</span>
                 </div>
             }
-            @if (Booking.InstructorDisplayName is { } instructor)
+            @if (!string.IsNullOrWhiteSpace(Booking.InstructorDisplayName))
             {
                 <div class="bkd-fact">
                     <span class="bkd-fact-label">@Localizer["BookingDetail.Fact.Instructor"]</span>
-                    <span class="bkd-fact-value">@instructor</span>
+                    <span class="bkd-fact-value">@Booking.InstructorDisplayName</span>
                 </div>
             }
             @if (Booking.PriceKopecks is { } price)
@@ -91,8 +90,7 @@
         </div>
     </section>
 
-    <section class="bkd-group" aria-labelledby="bkd-g-client">
-        <h2 id="bkd-g-client" class="bkd-group-label">@Localizer["BookingDetail.Group.Client"]</h2>
+    <section class="bkd-group">
         <div class="bkd-rows">
             @if (ShowClientCard && Booking.Client is not null && OnOpenClient.HasDelegate)
             {
@@ -126,8 +124,7 @@
         </div>
     </section>
 
-    <section class="bkd-group" aria-labelledby="bkd-g-booking">
-        <h2 id="bkd-g-booking" class="bkd-group-label">@Localizer["BookingDetail.Group.Booking"]</h2>
+    <section class="bkd-group">
         <div class="bkd-rows">
             <div class="bkd-fact">
                 <span class="bkd-fact-label">@Localizer["BookingDetail.RequestedAt"]</span>

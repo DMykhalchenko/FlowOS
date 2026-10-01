@@ -1947,6 +1947,9 @@
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Невідомий клієнт</value>
   </data>
+  <data name="NewStudents.UnknownStudent" xml:space="preserve">
+    <value>Невідомий учень</value>
+  </data>
   <data name="Achievement.Unlocked" xml:space="preserve">
     <value>Відкрито</value>
   </data>
@@ -4551,15 +4554,6 @@
   </data>
   <data name="HeaderSearch.Failed" xml:space="preserve">
     <value>Пошук не вдався. Спробуйте ще раз.</value>
-  </data>
-  <data name="BookingDetail.Group.Class" xml:space="preserve">
-    <value>Заняття</value>
-  </data>
-  <data name="BookingDetail.Group.Client" xml:space="preserve">
-    <value>Клієнт</value>
-  </data>
-  <data name="BookingDetail.Group.Booking" xml:space="preserve">
-    <value>Бронювання</value>
   </data>
   <data name="BookingDetail.OpenClass" xml:space="preserve">
     <value>Відкрити заняття</value>

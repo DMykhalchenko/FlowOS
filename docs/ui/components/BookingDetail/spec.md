@@ -51,9 +51,9 @@ Obeys [the sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-fac
 
 **Hero.** `ctx` = the **client's name** (it was «client · status»), title = the class title, sub = date · time. **The status leaves the hero:** the sheet reads `Booking.Status` itself (`BookingStatus.*`, already localized for the feed row) and draws the record-state badge. The `ContextLine` parameter is therefore retired from the sheet — the feed row keeps its own «client · status» line; `FeedPage` stops passing it.
 
-**The three group headings stay** — «Заняття», «Клієнт», «Бронювання» are the three questions the sheet exists to answer (*Content*, #6314), and a label names a row, not a question. They are the group tier, the labels the row tier. *This is a judgement the owner should confirm on the mockup: if headings plus labels read as two stacked captions, the headings go and the groups are separated by space alone.*
+**No group headings** (owner ruling, 2026-10-01 — they were «Заняття», «Клієнт», «Бронювання» and sat above rows that now carry their own labels, so two captions stacked). The three groups — the class, the client, the booking — are separated by space alone (`.bkd-group + .bkd-group`, `--space-3`) and keep their order; the *Content* table's block names are the spec's vocabulary, not on-screen text.
 
-| Group | Row | Label | Value |
+| Block | Row | Label | Value |
 |---|---|---|---|
 | Заняття | fact | Дата | `dddd, d MMMM` |
 | | fact | Час | `HH:mm–HH:mm` |

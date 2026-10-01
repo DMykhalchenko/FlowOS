@@ -64,7 +64,7 @@
         </div>
         @* #5233 — teacher/hall, aligned with EventDetail's own rows; omitted when unassigned, same as
            EventDetail omits its hall row for a slot with no HallId. *@
-        @if (!string.IsNullOrEmpty(_hostDetail?.InstructorDisplayName))
+        @if (!string.IsNullOrWhiteSpace(_hostDetail?.InstructorDisplayName))
         {
             <div class="sld-fact">
                 <span class="sld-fact-label">@Localizer["Slot.FactInstructor"]</span>

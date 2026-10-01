@@ -7,6 +7,7 @@ using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
 
@@ -23,12 +24,15 @@ internal sealed class NewStudentsFeedSource
     private readonly IPersonAvatarClient _personAvatar;
     private readonly IDisciplineTaxonomyReader _taxonomy;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IStringLocalizer<PublicResource> _localizer;
 
     public NewStudentsFeedSource(
         IPersonAvatarClient personAvatar,
         IDisciplineTaxonomyReader taxonomy,
-        IServiceScopeFactory scopeFactory)
+        IServiceScopeFactory scopeFactory,
+        IStringLocalizer<PublicResource> localizer)
     {
+        _localizer = localizer;
         _personAvatar = personAvatar;
         _taxonomy = taxonomy;
         _scopeFactory = scopeFactory;
@@ -69,7 +73,10 @@ internal sealed class NewStudentsFeedSource
                 .HandleAsync(new GetOwnPractitionerProfileQuery(edge.StudentId), cancellationToken)
                 .ConfigureAwait(false);
 
-            var displayName = profile?.DisplayName ?? edge.StudentId.Value.ToString()[..8];
+            // A student with no profile name reads «Невідомий учень», never a slice of their id (#6721, owner: a readable name everywhere).
+            var displayName = string.IsNullOrWhiteSpace(profile?.DisplayName)
+                ? _localizer["NewStudents.UnknownStudent"].Value
+                : profile.DisplayName;
             var primary = profile?.Disciplines.Count > 0 ? profile.Disciplines[0] : null;
 
             items.Add(new NewStudentFeedItem(

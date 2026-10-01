@@ -80,15 +80,7 @@
 
 /* #6314 — the content rows: WaitlistDetail's icon · text · value grammar, in three labelled groups. */
 .bkd-group { display: flex; flex-direction: column; gap: 2px; }
-
-.bkd-group-label {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
-    margin: 0;
-}
+.bkd-group + .bkd-group { margin-top: var(--space-3); }
 
 .bkd-row {
     display: flex;

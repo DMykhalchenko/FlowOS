@@ -58,7 +58,7 @@
             @foreach (var e in _enrollments)
             {
                 <div class="lpd-row">
-                    <span class="lpd-row-name">@(e.ClientDisplayName ?? Localizer["Achievement.UnknownClient"]) · @EnrollmentStatusLabel(e.Status)</span>
+                    <span class="lpd-row-name">@(string.IsNullOrWhiteSpace(e.ClientDisplayName) ? Localizer["Achievement.UnknownClient"].Value : e.ClientDisplayName) · @EnrollmentStatusLabel(e.Status)</span>
                     <span class="lpd-row-frac">@e.RequiredComplete/@e.RequiredTotal</span>
                 </div>
             }

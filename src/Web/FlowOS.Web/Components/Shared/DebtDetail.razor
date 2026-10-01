@@ -22,7 +22,7 @@
 <div class="dd-shell">
     @* FOCUS = what is still OWED, not the order's total — the host is deciding about the remainder. *@
     <header class="dd-hero">
-        <div class="dd-hero-ctx">@(Debt.Debt.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
+        <div class="dd-hero-ctx">@(string.IsNullOrWhiteSpace(Debt.Debt.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Debt.Debt.ClientDisplayName)</div>
         <h1 class="dd-hero-title">@AdminMoneyDisplay.Format(Debt.Debt.OutstandingKopecks)</h1>
         <div class="dd-hero-sub">@PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
     </header>
