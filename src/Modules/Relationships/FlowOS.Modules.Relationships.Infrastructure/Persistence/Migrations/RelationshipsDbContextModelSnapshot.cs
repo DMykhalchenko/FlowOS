@@ -202,6 +202,72 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.CollaborationRecommendation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("direction");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("PractitionerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("practitioner_actor_id");
+
+                    b.Property<DateTimeOffset>("RecommendedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recommended_at");
+
+                    b.Property<Guid>("RecommenderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recommender_actor_id");
+
+                    b.Property<DateTimeOffset?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("studio_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecommenderId")
+                        .HasDatabaseName("ix_collaboration_recommendations_recommender");
+
+                    b.HasIndex("StudioId", "PractitionerId")
+                        .HasDatabaseName("ix_collaboration_recommendations_open_pair")
+                        .HasFilter("status = 'Open'");
+
+                    b.HasIndex("RecommenderId", "Direction", "StudioId", "PractitionerId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_collaboration_recommendations_open_or_dismissed")
+                        .HasFilter("status IN ('Open', 'Dismissed')");
+
+                    b.ToTable("collaboration_recommendations", "relationships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.FollowBlock", b =>
                 {
                     b.Property<Guid>("Id")

@@ -29,6 +29,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<ITeacherClientRepository, EfTeacherClientRepository>();
         services.AddScoped<ISessionInterestRequestRepository, EfSessionInterestRequestRepository>();
         services.AddScoped<ITeacherStudentInvitationRepository, EfTeacherStudentInvitationRepository>();
+        services.AddScoped<ICollaborationRecommendationRepository, EfCollaborationRecommendationRepository>();
 
         services.AddScoped<ProvisionStudentProfileHandler>();
         services.AddScoped<ActivateStudentFacetHandler>();
@@ -73,6 +74,14 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<RevokeTeacherStudentInvitationHandler>();
         services.AddScoped<GetPendingStudentInvitationsForTeacherHandler>();
         services.AddScoped<PreviewTeacherStudentInvitationHandler>();
+        // #6775/#6776 — collaboration recommendations. RecommendCollaborationHandler also needs
+        // IStudioCollaborationProbe, which the Practitioner module registers; the Web host composes the two.
+        services.AddScoped<RecommendCollaborationHandler>();
+        services.AddScoped<DismissCollaborationRecommendationHandler>();
+        services.AddScoped<ExpireCollaborationRecommendationsHandler>();
+        services.AddScoped<SupersedeCollaborationRecommendationsHandler>();
+        services.AddScoped<AnonymiseCollaborationRecommendationsHandler>();
+        services.AddScoped<GetMyCollaborationRecommendationsHandler>();
 
         services.AddScoped<IEmptinessProbe, StudentProfileEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, FollowEdgeEmptinessProbe>();
@@ -82,6 +91,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, TeacherClientProfileEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, SessionInterestRequestEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherStudentInvitationEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, CollaborationRecommendationEmptinessProbe>();
 
         return services;
     }

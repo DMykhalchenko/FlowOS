@@ -752,7 +752,7 @@ and is never a trust signal (INV-REL-013).
   4. Fewer than `MaxOpenRecommendationsPerRecipient` = **3** Open ones from this recommender, in this direction, to this recipient — `relationships.too_many_open_recommendations` (INV-REL-012).
   5. The aggregate's own rules: the recommender is not the practitioner, and the trimmed note is at most 500 characters.
 - **Idempotency Rule:** none. A repeat is refused as a duplicate.
-- **Race:** check-then-act; the partial unique index that closes it lands with persistence (#6776).
+- **Race:** check-then-act; `ux_collaboration_recommendations_open_or_dismissed` (partial unique on recommender, direction, studio, practitioner WHERE status IN (Open, Dismissed)) closes it, and the loser of the race gets the same `relationships.duplicate_recommendation` as the check (#6776).
 - **Events Produced:** `CollaborationRecommended`.
 - **Error Codes:** `relationships.recommendation_unavailable`, `relationships.already_collaborating`, `relationships.duplicate_recommendation`, `relationships.too_many_open_recommendations`, `relationships.self_recommendation_forbidden`, `relationships.recommendation_note_too_long`.
 
@@ -761,6 +761,8 @@ and is never a trust signal (INV-REL-013).
 - **Who may dismiss:** only the recipient — the practitioner for `StudioToPractitioner`, any host of the studio (`IStudioHostProbe`) for `PractitionerToStudio`; a studio dismissal applies to the studio as a whole. Anyone else, including the recommender, gets `relationships.recommendation_not_found`, the same code as a missing id.
 - **State Transition:** Open → Dismissed / Expired / Superseded. Anything that is no longer Open raises `relationships.recommendation_not_open`; Expire before the 7 days have run raises `relationships.recommendation_not_yet_expirable`.
 - **Events Produced:** `CollaborationRecommendationDismissed` / `CollaborationRecommendationExpired` / `CollaborationRecommendationSuperseded`.
+- **Who runs the internal ones (#6776):** Expire by `CollaborationRecommendationExpiryWorker` (hourly, committed per row). Supersede by two Web-layer outbox handlers on `CollaborationInvited` and `CollaborationActivated` — Relationships cannot reference Practitioner, so the composition root subscribes. Both commit per row through `TrySaveConcurrentlyAsync`, so a row two writers race to close raises its event once (xmin row version).
+- **Account erasure (#6776):** `AnonymiseCollaborationRecommendationsCommand` — internal, run by the Web-layer handler for `PrivacyRequestCompleted` of type `AccountDeletion`. It replaces the recommender with a fresh random id per row (never a shared placeholder: the dedup index is keyed on the recommender) and clears the note; the rows stay, because the recipient's history is not the erased person's to remove. Idempotent.
 
 ---
 

@@ -189,8 +189,6 @@ public sealed class OrphanedHandlerGuardTests
         ["RecommendCollaborationHandler"] = "#6779 — PractitionerDetail's recommend step is its only caller",
         ["GetMyCollaborationRecommendationsHandler"] = "#6779 — PractitionerDetail shows the recommender's own status from it",
         ["DismissCollaborationRecommendationHandler"] = "#6780 — the recipient's Dismiss key on the destination surface is its only caller",
-        ["ExpireCollaborationRecommendationsHandler"] = "#6776 — the 7-day expiry sweeper hosted service calls it",
-        ["SupersedeCollaborationRecommendationsHandler"] = "#6776 — the consumer of CollaborationInvited/CollaborationActivated calls it",
         ["RecordPlatformContactDisclosureHandler"] = "#6562 — StudentDetail's gated, audited contact read is its only caller (DEC-153 piece 3), blocked by #6560; remove this entry when #6562 wires it",
 
         // #4577 shipped the teacher-facing READ/toggle surface (ClientRelationshipsSettingsBody, via

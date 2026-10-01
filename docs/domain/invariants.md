@@ -227,7 +227,7 @@ This is a source of truth for:
   practitioner dismissing «studio → practitioner» says nothing about whether the studio wants «practitioner →
   studio». Someone else may still recommend the same pair. A pending `Invited` collaboration answers with the
   same `relationships.recommendation_unavailable` as no relationship, because an unaccepted invitation is not
-  public; only an established (Active/Paused) one answers `relationships.already_collaborating`. The partial unique index that backs this follows in #6776. In-aggregate refusals on
+  public; only an established (Active/Paused) one answers `relationships.already_collaborating`. The partial unique index `ux_collaboration_recommendations_open_or_dismissed` backs this (#6776): one Open-or-Dismissed row per recommender, direction, studio and practitioner. In-aggregate refusals on
   the same type: `relationships.self_recommendation_forbidden`, `relationships.recommendation_note_too_long`
   (`MaxNoteLength` = 500), `relationships.recommendation_not_open` (Dismiss/Expire/Supersede are legal only from
   Open), `relationships.recommendation_not_yet_expirable` (Expire before `OpenLifetime` = 7 days has run).
@@ -256,7 +256,7 @@ This is a source of truth for:
 - Severity: High
 - Error Code: N/A (a structural invariant)
 - Notes: A recommendation closes as `Superseded` when the pair becomes a live collaboration by any route (#6776
-  wires the consumer). Only the recipient may dismiss — the practitioner, or any host of the studio, the
+  consumes `CollaborationInvited` and `CollaborationActivated`). Only the recipient may dismiss — the practitioner, or any host of the studio, the
   dismissal applying to the studio as a whole; a missing id and "not addressed to you" answer with one code,
   `relationships.recommendation_not_found`. TRC-COLLAB-RECOMMEND-001.
 

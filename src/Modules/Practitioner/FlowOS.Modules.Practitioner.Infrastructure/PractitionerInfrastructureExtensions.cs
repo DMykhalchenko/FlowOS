@@ -48,6 +48,8 @@ public static class PractitionerInfrastructureExtensions
         // #6232 — Relationships asks this before addressing a session-interest request to an actor.
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IPractitionerExistenceProbe,
             FlowOS.Modules.Practitioner.Infrastructure.Persistence.PractitionerExistenceProbe>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IStudioCollaborationProbe,
+            FlowOS.Modules.Practitioner.Infrastructure.Persistence.StudioCollaborationProbe>();
         services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();
         services.AddScoped<IDisciplineMasteryRepository, EfDisciplineMasteryRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
