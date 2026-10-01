@@ -1375,6 +1375,25 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void MembershipNotCovering_StatesItInUkrainian_InsteadOfFailing()
+    {
+        InUkrainian(() =>
+        {
+            var id = Guid.NewGuid();
+            UseClient(new EventDetailViewModel(id, "Індивідуальне", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 1, 0, "BookingOpen", null, 25000L),
+                membershipNotCovering: true);
+
+            var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+                .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+                .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+            var dock = Services.GetRequiredService<ShellDockState>();
+            cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+            Assert.Contains("Ваш абонемент не покриває індивідуальні заняття", cut.Markup, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public async Task FreeClassWithNoMembership_BooksDirectly_WithoutAnEmptyPayTimingStep()
     {
         // #3176 — a free class (null price) and no membership has nothing to choose: the booking step would
