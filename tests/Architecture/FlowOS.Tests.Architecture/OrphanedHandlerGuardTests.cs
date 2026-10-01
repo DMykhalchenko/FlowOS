@@ -186,8 +186,6 @@ public sealed class OrphanedHandlerGuardTests
         // PractitionerDetail's new «Запросити на заняття» key, so it is no longer an orphan.
         // TRC-COLLAB-RECOMMEND-001 (#6775) — the collaboration-recommendation command layer, landed ahead of the
         // surfaces that call it. Each entry names the issue that builds its caller; remove it when that lands.
-        ["RecommendCollaborationHandler"] = "#6779 — PractitionerDetail's recommend step is its only caller",
-        ["GetMyCollaborationRecommendationsHandler"] = "#6779 — PractitionerDetail shows the recommender's own status from it",
         ["DismissCollaborationRecommendationHandler"] = "#6780 — the recipient's Dismiss key on the destination surface is its only caller",
         ["RecordPlatformContactDisclosureHandler"] = "#6562 — StudentDetail's gated, audited contact read is its only caller (DEC-153 piece 3), blocked by #6560; remove this entry when #6562 wires it",
 
