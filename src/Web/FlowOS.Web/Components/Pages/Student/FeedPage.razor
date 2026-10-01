@@ -2275,8 +2275,14 @@
             ? [.. cell.SubViews!.Select(v => new FeedSubViewTab(v.ViewId!, Localizer[v.LabelKey].Value))]
             : [];
 
+    // #6782 — a load that finishes after a newer one began is stale: it carries the previous cell/sub-view's
+    // rows and must not write them under whatever _active is now. Two loads overlap when a facet switch
+    // (MainLayout resolving the stored facet) lands while the requested group is still resolving.
+    private int _loadGeneration;
+
     private async Task LoadActiveAsync()
     {
+        var generation = ++_loadGeneration;
         if (_active is null)
         {
             _feedState = FeedState.Loaded;
@@ -2296,6 +2302,8 @@
             var now = DateTimeOffset.UtcNow;
             var (from, to) = FeedWindowPolicy.For(_active, now);
             var items = await _active.Loader(from, to);
+            if (generation != _loadGeneration)
+                return;
             // Актуальне is the «зараз» time-axis (#2061): future commitments ABOVE «зараз», the past
             //   week BELOW → the «в календар» terminus (the scroll-back that is «Історія»). Descending
             //   FeedTime lays that out top→bottom; the drum lights whichever row centres as «зараз».
@@ -2308,6 +2316,8 @@
             if (OpenRequestedClientIfAny(items))
                 _ = InvokeAsync(() => SelectViewAsync(FeedGroupPolicy.ViewAll));
             await OpenRequestedItemIfAnyAsync(items);
+            if (generation != _loadGeneration)
+                return;
             _items = _active.Role is FeedRole.NewStudents or FeedRole.Achievements || _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
                 : _active.Role == FeedRole.Payments
@@ -2499,7 +2509,8 @@
             // load and the logs would be silent, so "Failed to load events" was all anyone — user or
             // maintainer — ever got. Log what broke (#2519).
             Logger.LogError(ex, "Feed load failed for group {Group}", _active?.Id);
-            _feedState = FeedState.Error;
+            if (generation == _loadGeneration)
+                _feedState = FeedState.Error;
         }
         try
         {
