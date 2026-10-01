@@ -230,6 +230,12 @@ builder.Services.AddOptions<FlowOS.Web.Studios.ReferenceTenantOptions>()
     .Bind(builder.Configuration.GetSection(FlowOS.Web.Studios.ReferenceTenantOptions.SectionName));
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.ReferenceSyntezScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoBookableStandScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoCollaborationScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHotelingScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoLearningPlansScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoSoloTeacherScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTeacherStudentsScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudioClientsScenario>();
 // #3058 — the single answer to "what does 19:00 mean". Singleton because it is one configured zone,
 // not per-request state; see StudioTime for why it is not a per-tenant lookup.
 builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();

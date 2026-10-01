@@ -40,6 +40,57 @@ public class SeedingTests
     public void SeedProfile_DemoProfiles_IncludeStudiosWithSchedule(string profile)
         => Assert.Contains("demo-studios-with-schedule", SeedProfile.ScenariosFor(profile));
 
+    // #6764 — collaboration states, hoteling, learning plans and the studio-less teacher are reachable
+    // only through these scenarios; none of them existed in a seeded database before. Named one by one so
+    // that dropping a single scenario from the profile fails here rather than going unnoticed.
+    [Theory]
+    [InlineData("demo", "demo-collaboration")]
+    [InlineData("demo", "demo-hoteling")]
+    [InlineData("demo", "demo-learning-plans")]
+    [InlineData("demo", "demo-solo-teacher")]
+    [InlineData("demo", "demo-teacher-students")]
+    [InlineData("demo", "demo-studio-clients")]
+    [InlineData("dev-rich", "demo-collaboration")]
+    [InlineData("dev-rich", "demo-hoteling")]
+    [InlineData("dev-rich", "demo-learning-plans")]
+    [InlineData("dev-rich", "demo-solo-teacher")]
+    [InlineData("dev-rich", "demo-teacher-students")]
+    [InlineData("dev-rich", "demo-studio-clients")]
+    public void SeedProfile_DemoProfiles_IncludePractitionerPlatformScenarios(string profile, string scenario)
+        => Assert.Contains(scenario, SeedProfile.ScenariosFor(profile));
+
+    // Staging runs `reference` (#3667), so a scenario only `demo` named is one no staging walk-through can
+    // reach. «Синтез» itself stays as #3356 ruled — that is reference-syntez, untouched; these are separate
+    // tenants and accounts beside it.
+    [Theory]
+    [InlineData("demo-collaboration")]
+    [InlineData("demo-hoteling")]
+    [InlineData("demo-learning-plans")]
+    [InlineData("demo-solo-teacher")]
+    [InlineData("demo-teacher-students")]
+    [InlineData("demo-studio-clients")]
+    public void SeedProfile_ReferenceProfile_IncludesPractitionerPlatformScenarios(string scenario)
+        => Assert.Contains(scenario, SeedProfile.ScenariosFor("reference"));
+
+    // demo-teacher-students reads the studio-less teacher that demo-solo-teacher creates; run before it,
+    // it throws seed.solo_teacher_missing and seeds nothing.
+    [Theory]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    [InlineData("reference")]
+    public void SeedProfile_TeacherStudentsRunsAfterSoloTeacher(string profile)
+    {
+        var scenarios = SeedProfile.ScenariosFor(profile).ToList();
+        Assert.True(scenarios.IndexOf("demo-solo-teacher") >= 0);
+        Assert.True(scenarios.IndexOf("demo-teacher-students") > scenarios.IndexOf("demo-solo-teacher"));
+    }
+
+    // The reference profile keeps its own scenario first: it is the one marked fail-fast, and a failure there
+    // must abort before anything seeded beside it.
+    [Fact]
+    public void SeedProfile_ReferenceProfile_StillStartsWithReferenceSyntez()
+        => Assert.Equal("reference-syntez", SeedProfile.ScenariosFor("reference")[0]);
+
     // #3127 — the money path (book on a membership → present → seal → visit drawn) is only reachable
     // from seeded data because this scenario runs. Named explicitly: it is the one scenario whose
     // absence reproduces the defect, and "the demo profile is non-empty" would not notice.
