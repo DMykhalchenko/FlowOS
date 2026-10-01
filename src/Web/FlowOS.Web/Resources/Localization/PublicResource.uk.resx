@@ -1902,6 +1902,18 @@
   <data name="Slot.Capacity" xml:space="preserve">
     <value>Місць</value>
   </data>
+  <data name="Slot.DetailKind" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Slot.FactTime" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="Slot.FactInstructor" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Slot.FactHall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
   <data name="Slot.Unavailable" xml:space="preserve">
     <value>Викладач недоступний</value>
   </data>
@@ -4566,6 +4578,18 @@
   </data>
   <data name="BookingDetail.Reason" xml:space="preserve">
     <value>Причина</value>
+  </data>
+  <data name="BookingDetail.Fact.Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="BookingDetail.Fact.Time" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="BookingDetail.Fact.Hall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="BookingDetail.Fact.Instructor" xml:space="preserve">
+    <value>Викладач</value>
   </data>
   <data name="BookingCancelReason.client_request" xml:space="preserve">
     <value>На прохання клієнта</value>

@@ -24,7 +24,7 @@
 
 <div class="bkd-shell">
     <header class="bkd-hero">
-        <div class="bkd-hero-ctx">@ContextLine</div>
+        <div class="bkd-hero-ctx">@ClientName</div>
         <h1 class="bkd-hero-title">@ClassTitle</h1>
         <div class="bkd-hero-sub">
             @(Booking.ClassStartUtc is { } start
@@ -38,35 +38,48 @@
     <section class="bkd-group" aria-labelledby="bkd-g-class">
         <h2 id="bkd-g-class" class="bkd-group-label">@Localizer["BookingDetail.Group.Class"]</h2>
         <div class="bkd-rows">
+            @* #6721 — the sheet grammar (DetailSheet/spec.md): labelled facts, ONE «Вартість» line, ONE badge row. *@
             @if (Booking.ClassStartUtc is { } classStart)
             {
-                <div class="bkd-row">
-                    <span class="bkd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
-                    <span class="bkd-row-tx">@StudioTime.ToDisplay(classStart).ToString("dddd, d MMMM")</span>
-                    <span class="bkd-row-rt">@TimeRange(classStart)</span>
+                <div class="bkd-fact">
+                    <span class="bkd-fact-label">@Localizer["BookingDetail.Fact.Date"]</span>
+                    <span class="bkd-fact-value">@StudioTime.ToDisplay(classStart).ToString("dddd, d MMMM")</span>
+                </div>
+                <div class="bkd-fact">
+                    <span class="bkd-fact-label">@Localizer["BookingDetail.Fact.Time"]</span>
+                    <span class="bkd-fact-value">@TimeRange(classStart)</span>
                 </div>
             }
             @if (Booking.HallName is { } hall)
             {
-                <div class="bkd-row">
-                    <span class="bkd-row-ic"><FlowIcon Name="room" Size="18" /></span>
-                    <span class="bkd-row-tx">@hall</span>
+                <div class="bkd-fact">
+                    <span class="bkd-fact-label">@Localizer["BookingDetail.Fact.Hall"]</span>
+                    <span class="bkd-fact-value">@hall</span>
                 </div>
             }
             @if (Booking.InstructorDisplayName is { } instructor)
             {
-                <div class="bkd-row">
-                    <span class="bkd-row-ic"><FlowIcon Name="profile" Size="18" /></span>
-                    <span class="bkd-row-tx">@instructor</span>
+                <div class="bkd-fact">
+                    <span class="bkd-fact-label">@Localizer["BookingDetail.Fact.Instructor"]</span>
+                    <span class="bkd-fact-value">@instructor</span>
                 </div>
             }
             @if (Booking.PriceKopecks is { } price)
             {
-                <div class="bkd-row">
-                    <span class="bkd-row-ic"><FlowIcon Name="payment" Size="18" /></span>
-                    <span class="bkd-row-tx">@(price == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(price))</span>
+                <div class="bkd-fact bkd-fact--amount">
+                    <span class="bkd-fact-label">@Localizer["Detail.PriceLabel"]</span>
+                    <span class="bkd-fact-value">@(price == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(price))</span>
                 </div>
             }
+            @* The booking's own state travels with the class's price, where EventDetail puts «✓ Ви записані». The payment
+               mark is not drawn: TenantBookingView projects none (spec → Sheet grammar). *@
+            <div class="bkd-badges">
+                @if (TimeStateShown)
+                {
+                    <span class="bkd-badge bkd-badge--@TimeStateTone" role="status">@(Ended ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
+                }
+                <span class="bkd-badge bkd-badge--@RecordStateTone">@StatusText</span>
+            </div>
             @if (Booking.ClassStartUtc is not null && OnOpenClass.HasDelegate)
             {
                 <button type="button" class="bkd-row bkd-row--link" @onclick="() => OnOpenClass.InvokeAsync(Booking.SlotId)">
@@ -116,33 +129,29 @@
     <section class="bkd-group" aria-labelledby="bkd-g-booking">
         <h2 id="bkd-g-booking" class="bkd-group-label">@Localizer["BookingDetail.Group.Booking"]</h2>
         <div class="bkd-rows">
-            <div class="bkd-row">
-                <span class="bkd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
-                <span class="bkd-row-tx">@Localizer["BookingDetail.RequestedAt"]</span>
-                <span class="bkd-row-rt">@Stamp(Booking.RequestedAtUtc)</span>
+            <div class="bkd-fact">
+                <span class="bkd-fact-label">@Localizer["BookingDetail.RequestedAt"]</span>
+                <span class="bkd-fact-value">@Stamp(Booking.RequestedAtUtc)</span>
             </div>
             @if (Booking.ConfirmedAtUtc is { } confirmed)
             {
-                <div class="bkd-row">
-                    <span class="bkd-row-ic"><FlowIcon Name="check" Size="18" /></span>
-                    <span class="bkd-row-tx">@Localizer["BookingDetail.ConfirmedAt"]</span>
-                    <span class="bkd-row-rt">@Stamp(confirmed)</span>
+                <div class="bkd-fact">
+                    <span class="bkd-fact-label">@Localizer["BookingDetail.ConfirmedAt"]</span>
+                    <span class="bkd-fact-value">@Stamp(confirmed)</span>
                 </div>
             }
             @if (Booking.CancelledAtUtc is { } cancelled)
             {
-                <div class="bkd-row" data-testid="bkd-cancelled-at">
-                    <span class="bkd-row-ic"><FlowIcon Name="cancel" Size="18" /></span>
-                    <span class="bkd-row-tx">@Localizer["BookingDetail.CancelledAt"]</span>
-                    <span class="bkd-row-rt">@Stamp(cancelled)</span>
+                <div class="bkd-fact" data-testid="bkd-cancelled-at">
+                    <span class="bkd-fact-label">@Localizer["BookingDetail.CancelledAt"]</span>
+                    <span class="bkd-fact-value">@Stamp(cancelled)</span>
                 </div>
             }
             @if (!string.IsNullOrWhiteSpace(Booking.CancellationReasonCode))
             {
-                <div class="bkd-row" data-testid="bkd-cancel-reason">
-                    <span class="bkd-row-ic"><FlowIcon Name="info" Size="18" /></span>
-                    <span class="bkd-row-tx">@Localizer["BookingDetail.Reason"]</span>
-                    <span class="bkd-row-rt bkd-row-rt--wrap">@ReasonText(Booking.CancellationReasonCode)</span>
+                <div class="bkd-fact" data-testid="bkd-cancel-reason">
+                    <span class="bkd-fact-label">@Localizer["BookingDetail.Reason"]</span>
+                    <span class="bkd-fact-value">@ReasonText(Booking.CancellationReasonCode)</span>
                 </div>
             }
         </div>
@@ -168,7 +177,6 @@
     private int _dockToken;
     [Parameter, EditorRequired] public TenantBookingView Booking { get; set; } = default!;
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
-    [Parameter, EditorRequired] public string ContextLine { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string ClassTitle { get; set; } = string.Empty;
 
     // #6311 — who is looking. Needed only for a venue-less row, whose «Скасувати» belongs to the owner of
@@ -223,6 +231,22 @@
     private TimeSpan _cancellationWindow = TimeSpan.FromHours(4);
 
     private bool IsCancelled => Booking.Status == nameof(BookingStatus.Cancelled);
+
+    // #6721 — the badge row (DetailSheet/spec.md → sheet grammar). The class's end falls back to its start when the
+    // read model carries none. Terminal: a cancelled booking keeps «Скасовано» at full ink whatever the class did,
+    // a confirmed booking of a class that has ended keeps the time-state at full ink — the rest is grey.
+    private bool Ended => Booking.ClassStartUtc is { } start && (Booking.ClassEndUtc ?? start) <= DateTimeOffset.UtcNow;
+    private bool InProgress => !Ended && Booking.ClassStartUtc is { } start && start <= DateTimeOffset.UtcNow;
+    private bool TimeStateShown => !IsCancelled && (Ended || InProgress);
+    private string TimeStateTone => Ended ? "term" : "ok";
+    private string RecordStateTone => Booking.Status switch
+    {
+        nameof(BookingStatus.Cancelled) => "term",
+        _ when Ended => "grey",
+        nameof(BookingStatus.Confirmed) => "ok",
+        _ => "wait",
+    };
+    private string StatusText => Localizer[$"BookingStatus.{Booking.Status}"].Value;
 
     // #6294 — the studio this booking belongs to, which is where it is cancelled and whose window applies.
     // A Teacher-facet row names its own (it may be another studio than the caller's, or none at all); a row

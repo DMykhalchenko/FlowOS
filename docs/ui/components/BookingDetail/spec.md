@@ -63,7 +63,7 @@ Obeys [the sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-fac
 | | **badge row** | — | see below |
 | | link | — | icon · «Відкрити заняття» · chevron (unchanged) |
 | Клієнт | link / fact | — | the name (a link on the Host facet of the booking's own studio, plain otherwise), `tel:`, `mailto:` — **control rows keep their icon, no label** (grammar §3) |
-| Бронювання | fact | Запит | `RequestedAtUtc` |
+| Бронювання | fact | Заявка | `RequestedAtUtc` |
 | | fact | Підтверджено | `ConfirmedAtUtc` (absent: not confirmed) |
 | | fact | Скасовано | `CancelledAtUtc` (absent: not cancelled) |
 | | fact | Причина | the localized code or the typed text (absent: not cancelled) |

@@ -112,8 +112,6 @@
 
 .bkd-row-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
 .bkd-row-tx { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); overflow-wrap: anywhere; }
-.bkd-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
-.bkd-row-rt--wrap { white-space: normal; text-align: right; max-width: 60%; overflow-wrap: anywhere; }
 
 /* A row that goes somewhere — the class, the client, a phone or mail link. Same row, plus the states. */
 .bkd-row--link {
@@ -138,3 +136,67 @@
     outline-offset: 2px;
     border-radius: 4px;
 }
+
+/* #6721 — the sheet grammar (DetailSheet/spec.md): a fact is a label at the left and its value at the right edge;
+   the price is one «Вартість» line; everything that qualifies the booking is ONE right-aligned row of outlined
+   badges under it. Own classes — a borrowed .ev-* / .sld-* renders unstyled under scoped CSS (#5176). */
+.bkd-fact {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: 11px 2px;
+    position: relative;
+    box-sizing: border-box;
+}
+
+.bkd-fact::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.bkd-fact:last-child::after { display: none; }
+
+.bkd-fact-label {
+    flex: none;
+    font-size: 11px;
+    line-height: 18px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.bkd-fact-value { min-width: 0; font-size: 14px; color: var(--sumi); text-align: right; overflow-wrap: anywhere; }
+
+.bkd-fact--amount .bkd-fact-value { font-size: 20px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* 4px + 4px above, 8px below, so a lone badge sits centred in its band. Tone: ok --take-ink, wait --ouchre-ink,
+   term = full ink (the one that says it is over), grey = --sumi-3 (no longer news). Never filled. */
+.bkd-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 6px;
+    margin: 4px 0 8px;
+}
+
+.bkd-badge {
+    display: inline-flex;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: transparent;
+}
+
+.bkd-badge--ok { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
+.bkd-badge--wait { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
+.bkd-badge--term { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }
+.bkd-badge--grey { color: var(--sumi-3); box-shadow: inset 0 0 0 1px var(--sumi-3); }

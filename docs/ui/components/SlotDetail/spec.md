@@ -27,7 +27,7 @@ Obeys [the sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-fac
 | 1 | fact | Час | `HH:mm–HH:mm` | never |
 | 2 | fact | Викладач | instructor display name | no named instructor |
 | 3 | fact | Зал | hall name | venue-less / no hall |
-| 4 | fact | Місткість | `Slot.Capacity` | never |
+| 4 | fact | Місць | `Slot.Capacity` | never |
 | 5 | amount line | Вартість | `PublicPriceDisplay.Format` / «Безкоштовно» | `PriceKopecks` null |
 | 6 | badge row | — | see below | no badge applies |
 

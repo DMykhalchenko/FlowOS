@@ -217,7 +217,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
         var cut = RenderWithHostDetail(hostDetail: null);
 
         // Positive control: the base rows (time + capacity) render regardless.
-        cut.WaitForAssertion(() => Assert.Contains("sld-row", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("sld-fact", cut.Markup));
         // The empty-state tile renders instead of a broken <img>, and no teacher/hall/price rows appear.
         Assert.Contains("sld-hero-photo--empty", cut.Markup);
         Assert.DoesNotContain("<img", cut.Markup);
@@ -259,6 +259,56 @@ public sealed class SlotDetailTests : FlowOSTestContext
             Assert.Contains("Danylo", cut.Markup);
             Assert.Contains("Студія А", cut.Markup);
         });
+    }
+
+    // #6721 — the sheet grammar (DetailSheet/spec.md): the status is a badge under the facts, not the hero's text,
+    // and a sheet whose subject ended or was cancelled keeps exactly ONE badge at full ink.
+    private static ScheduleSlotDto PastSlot(string status) => new(
+        Guid.NewGuid(), "Vinyasa Flow", DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(-2).AddHours(1), 10, status);
+
+    [Fact]
+    public void StatusIsABadge_NotTheHeroContext()
+    {
+        UseClient(unavailable: false);
+        var cut = RenderSlot(Slot("BookingOpen", includeInPublicFeed: true));
+
+        cut.WaitForAssertion(() => Assert.Equal("Open", cut.Find(".sld-badges .sld-badge--ok").TextContent));
+        Assert.DoesNotContain("Open", cut.Find(".sld-hero-ctx").TextContent);
+        Assert.Empty(cut.FindAll(".sld-badge[role=status]"));
+    }
+
+    [Fact]
+    public void EndedSlot_TimeStateKeepsFullInk_RecordStateGoesGrey()
+    {
+        UseClient(unavailable: false);
+        var cut = RenderSlot(PastSlot("BookingOpen"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sld-badge--term")));
+        Assert.Equal("status", cut.Find(".sld-badge--term").GetAttribute("role"));
+        Assert.Single(cut.FindAll(".sld-badge--grey"));
+        Assert.Empty(cut.FindAll(".sld-badge--ok"));
+    }
+
+    [Fact]
+    public void CancelledSlot_CancelledWinsOverItsOwnEnd_NoTimeStateBadge()
+    {
+        UseClient(unavailable: false);
+        var cut = RenderSlot(PastSlot("Cancelled"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sld-badge--term")));
+        Assert.Empty(cut.FindAll(".sld-badge[role=status]"));
+        Assert.Equal("Open", cut.Find(".sld-badge--term").TextContent);
+    }
+
+    [Fact]
+    public void UnavailableBadge_JoinsTheSameRow_AndGoesGreyOnATerminalSheet()
+    {
+        UseClient(unavailable: true);
+        var cut = RenderSlot(PastSlot("BookingOpen"));
+
+        cut.WaitForAssertion(() => Assert.Contains("sld-badge--unavailable", cut.Markup));
+        Assert.Single(cut.FindAll(".sld-badges"));
+        Assert.Contains("sld-badge--grey", cut.Find(".sld-badge--unavailable").ClassName);
     }
 
     private sealed class FakeScheduleAdminClient(bool unavailable, SlotHostDetailDto? hostDetail = null) : IScheduleAdminClient
