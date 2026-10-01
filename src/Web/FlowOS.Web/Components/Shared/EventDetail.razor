@@ -180,7 +180,7 @@
                 <div class="ev-where-img"><img src="@_model.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" /></div>
             }
             @* Revision 4 (owner review 2026-09-30) — the column FILLS the thumbnail's height with four rows: (1) the
-               class title, (2) the DAY and the time (the date a muted companion — never above the title),
+               class title, (2) the DATE and the time, the time at the right edge (#6743 — no weekday name; the date never above the title),
                (3) the duration, (4) the fill (the feed card's idiom: six dots + the exact ratio, or the «Заповнено»
                tag once full; #3342 — both channels always there; #6364 — once sealed it states ATTENDANCE). *@
             <div class="ev-where-tx">
@@ -200,10 +200,8 @@
                 <div class="ev-where-row">
                     <span class="ev-where-label">@Localizer["Detail.FactStart"]</span>
                     <div class="ev-where-when">
-                        <span class="ev-where-day">@DayName</span>
-                        <span class="ev-where-sep" aria-hidden="true">·</span>
-                        <span class="ev-where-time">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")</span>
                         <span class="ev-where-date">@StudioTime.ToDisplay(_model.StartUtc).ToString("d MMM")</span>
+                        <span class="ev-where-time">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")</span>
                     </div>
                 </div>
                 <div class="ev-where-row">
@@ -285,7 +283,7 @@
                             @* #5893 — a Discounted trial's price is the figure; the list price is a struck-through secondary. *@
                             @if (TrialPriceKopecks() is { } trialPrice && shown > 0)
                             {
-                                <span class="ev-row-tx">@PublicPriceDisplay.Format(trialPrice) <s class="ev-price-was" aria-label="@Localizer["Detail.ListPriceAria"]">@PublicPriceDisplay.Format(shown)</s></span>
+                                <span class="ev-row-tx"><s class="ev-price-was" aria-label="@Localizer["Detail.ListPriceAria"]">@PublicPriceDisplay.Format(shown)</s> @PublicPriceDisplay.Format(trialPrice)</span>
                             }
                             else
                             {
@@ -1367,17 +1365,6 @@
     // #6611 — the duration fact replaces the explicit end time (owner ruling 2026-09-29). The unit is «год»,
     // never «г» (which reads as «рік»): hours as a decimal with the minutes in brackets — «1,5 год (90 хв)» —
     // and just «45 хв» under an hour.
-    // Revision 4 — the weekday NAME (capitalised), the value of the place block's day-and-time row.
-    private string DayName
-    {
-        get
-        {
-            if (_model is null) return string.Empty;
-            var name = StudioTime.ToDisplay(_model.StartUtc).ToString("dddd");
-            return name.Length == 0 ? name : char.ToUpper(name[0]) + name[1..];
-        }
-    }
-
     private string DurationText
     {
         get

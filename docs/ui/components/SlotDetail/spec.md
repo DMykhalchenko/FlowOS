@@ -36,3 +36,13 @@ Obeys [the sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-fac
 **What changes in the markup.** The `sld-row-ic` icon column goes from the five fact rows (they take labels); `sld-hero-ctx` stops printing `StatusLabel`; the standalone `.sld-badge`/`.sld-rows` block for «Недоступний» is replaced by the single badge row. The hairlines and the reason input below are untouched. **Nothing changes on the dock.**
 
 **Not added:** the hero photo, the fill indicator, the trial/discount badge and the viewer's standing — those are a *student's* facts about a class and belong to `EventDetail` (family spec → *Body content parity*). This sheet is the host's view.
+
+## EventDetail layout (#6743, owner review 2026-10-01: «деталь использует старый лейаут»)
+
+The sheet keeps its own component, its own dock and its own data — it is still the **host's** lens — but its body now uses [`EventDetail`](../EventDetail/spec.md)'s layout, replacing the hero-photo band + «ЗАНЯТТЯ» kind line + title + date + fact-row table above. **Supersedes the *Hero* paragraph and rows 1–4 of the table in *Sheet grammar*; rows 5–6 (amount line, badge row) and the badge rules are unchanged.**
+
+1. **Teacher row** (only when the slot has a named instructor — `SlotHostDetailDto.InstructorDisplayName`): a 44px face (`FlowAvatar`, the name's initial — the host DTO carries no photo) and the name as the sheet's `<h1>`, with the caption «Викладач» under it. No studio row: this sheet is the studio's own.
+2. **Place block**: an **88px thumbnail** (`HeroImageUrl` = cover ?? hall photo) beside a column of **labelled rows**, value at the right edge — **«Початок»** (date, then **the time flush right** — no weekday name), **«Тривалість»** («1,5 год (90 хв)»), **«Зал»** (only with a hall), **«Місць»** (`Slot.Capacity`; there is no fill indicator — the host DTO carries no booked count). The **class title** heads the column (unlabelled; an `<h1>` when there is no teacher row). **No image → nothing is drawn** and the column takes the full width; the grey empty tile is retired, as on `EventDetail` (#6611).
+3. A hairline, then the **price group**: «Вартість» at the left, the amount right-aligned on the same line (20px); then the **badge row** (time-state · record state · «Недоступний»), right-aligned, outlined, never filled. The hairline is drawn only when the group has something to show. The time-state «Заняття вже відбулося» is **ochre** (`--ouchre-ink`), as on `EventDetail` (#6743).
+
+Removed from the markup: `sld-hero-ctx` («Заняття»), `sld-hero-sub` (the date line), the `sld-fact` rows and the `sld-hero-photo` band. **Nothing changes on the dock or in the reason step.**

@@ -3,7 +3,7 @@
    #2416), never on the row.
    Deliberately NOT EventDetail: that sheet is the CLASS as a student sees it, opened from a booking/
    feed row, with its own booking dock keys and cross-module composition (CRM/Payments/Booking) this
-   admin sheet has no use for. (This comment used to claim GetEventDetail "cannot even resolve a Draft
+   admin sheet has no use for. Its BODY layout follows EventDetail's since #6743. (This comment used to claim GetEventDetail "cannot even resolve a Draft
    slot" — verified live in #5233 to be false: a Draft renders fully on /me/event/{id}. The real reason
    to stay separate is content/composition, not resolution — see DetailSheet/spec.md → "Body content
    parity".) Making SlotDetail fold into EventDetail would change what a class detail MEANS for every
@@ -31,87 +31,105 @@
 @implements IDisposable
 
 <div class="sld-shell">
-    @* #5233 — hero photo band, same CoverImageUrl ?? HallPhotoUrl fallback EventDetail's hero uses
-       (#3304): a class with no cover of its own happens in a room, and the room has a photo. Always
-       rendered (empty-state tile as the last resort) so the band is a stable landmark either way,
-       mirroring EventDetail's own reasoning for its hero. See DetailSheet/spec.md → "Body content
-       parity" for why this is a content addition, not a fold into EventDetail. *@
-    @if (!string.IsNullOrEmpty(_hostDetail?.HeroImageUrl))
-    {
-        <div class="sld-hero-photo">
-            <img src="@_hostDetail!.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" />
-        </div>
+    @* #6743 — EventDetail's layout (owner review 2026-10-01): a teacher row, then the place block — an 88px
+       thumbnail beside the class title and LABELLED rows (value at the right edge, the time flush right) — then a
+       hairline, the price line and ONE right-aligned badge row (DetailSheet/spec.md → sheet grammar). This sheet
+       stays the host's lens: its own dock and data (SlotDetail/spec.md → EventDetail layout). No image → nothing
+       is drawn, as on EventDetail (#6611). *@
+    @{
+        var teacher = _hostDetail?.InstructorDisplayName;
+        var hasTeacher = !string.IsNullOrWhiteSpace(teacher);
+        var start = StudioTime.ToDisplay(Slot.StartUtc);
+        var priceKopecks = _hostDetail?.PriceKopecks;
+        var showBadges = TimeStateShown || _isUnavailable || !string.IsNullOrEmpty(StatusLabel);
     }
-    else
+    @if (hasTeacher)
     {
-        <div class="sld-hero-photo sld-hero-photo--empty" aria-hidden="true">
-            <FlowIcon Name="image" Size="28" />
-        </div>
+        <header class="sld-hero">
+            <div class="sld-person">
+                <span class="sld-face"><FlowAvatar FirstLetter="@Initial(teacher)" Size="44" /></span>
+                <div class="sld-person-tx">
+                    <h1 class="sld-hero-title">@teacher</h1>
+                    <span class="sld-person-cap">@Localizer["Detail.RoleTeacher"]</span>
+                </div>
+            </div>
+        </header>
     }
-    <header class="sld-hero">
-        <div class="sld-hero-ctx">@Localizer["Slot.DetailKind"]</div>
-        <h1 class="sld-hero-title">@Slot.Title</h1>
-        <div class="sld-hero-sub">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM")</div>
-    </header>
 
-    @* #6721 — the sheet grammar (DetailSheet/spec.md): a fact is a labelled row (label left, value right), the price
-       one «Вартість» line, and everything that qualifies the class ONE right-aligned badge row under it. The status
-       that used to be the hero's context line is the record-state badge. *@
-    <div class="sld-rows">
-        <div class="sld-fact">
-            <span class="sld-fact-label">@Localizer["Slot.FactTime"]</span>
-            <span class="sld-fact-value">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm")–@StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
+    <div class="sld-where">
+        @if (!string.IsNullOrEmpty(_hostDetail?.HeroImageUrl))
+        {
+            <div class="sld-where-img"><img src="@_hostDetail!.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" /></div>
+        }
+        <div class="sld-where-tx">
+            @if (hasTeacher)
+            {
+                <div class="sld-where-title">@Slot.Title</div>
+            }
+            else
+            {
+                <h1 class="sld-where-title">@Slot.Title</h1>
+            }
+            <div class="sld-where-row">
+                <span class="sld-where-label">@Localizer["Detail.FactStart"]</span>
+                <div class="sld-where-when">
+                    <span class="sld-where-date">@start.ToString("d MMM")</span>
+                    <span class="sld-where-time">@start.ToString("HH:mm")</span>
+                </div>
+            </div>
+            <div class="sld-where-row">
+                <span class="sld-where-label">@Localizer["Detail.FactDuration"]</span>
+                <div class="sld-where-value">@DurationText</div>
+            </div>
+            @if (!string.IsNullOrEmpty(_hostDetail?.HallName))
+            {
+                <div class="sld-where-row">
+                    <span class="sld-where-label">@Localizer["Slot.FactHall"]</span>
+                    <div class="sld-where-value">@_hostDetail!.HallName</div>
+                </div>
+            }
+            <div class="sld-where-row">
+                <span class="sld-where-label">@Localizer["Slot.Capacity"]</span>
+                <div class="sld-where-value">@Slot.Capacity</div>
+            </div>
         </div>
-        @* #5233 — teacher/hall, aligned with EventDetail's own rows; omitted when unassigned, same as
-           EventDetail omits its hall row for a slot with no HallId. *@
-        @if (!string.IsNullOrWhiteSpace(_hostDetail?.InstructorDisplayName))
-        {
-            <div class="sld-fact">
-                <span class="sld-fact-label">@Localizer["Slot.FactInstructor"]</span>
-                <span class="sld-fact-value">@_hostDetail!.InstructorDisplayName</span>
-            </div>
-        }
-        @if (!string.IsNullOrEmpty(_hostDetail?.HallName))
-        {
-            <div class="sld-fact">
-                <span class="sld-fact-label">@Localizer["Slot.FactHall"]</span>
-                <span class="sld-fact-value">@_hostDetail!.HallName</span>
-            </div>
-        }
-        <div class="sld-fact">
-            <span class="sld-fact-label">@Localizer["Slot.Capacity"]</span>
-            <span class="sld-fact-value">@Slot.Capacity</span>
-        </div>
-        @* #5233 — price, same null/zero/priced rendering as EventDetail's price row (#2245). *@
-        @if (_hostDetail?.PriceKopecks is { } priceKopecks)
-        {
-            <div class="sld-fact sld-fact--amount">
-                <span class="sld-fact-label">@Localizer["Detail.PriceLabel"]</span>
-                <span class="sld-fact-value">@(priceKopecks == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(priceKopecks))</span>
-            </div>
-        }
-        @* #4471 — «викладач недоступний» (Feature #4401): the assigned instructor has a conflicting personal-calendar
-           busy block. Outlined like every badge here — a state of the RECORD, not an action. The render path only
-           ever sees StudioCalendarConflictDto's bare Unavailable flag; no Title/reason/personal-event content ever
-           reaches this component (DoD, #4435). *@
-        @if (TimeStateShown || _isUnavailable || !string.IsNullOrEmpty(StatusLabel))
-        {
-            <div class="sld-badges">
-                @if (TimeStateShown)
-                {
-                    <span class="sld-badge sld-badge--@TimeStateTone" role="status">@(Ended ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
-                }
-                @if (!string.IsNullOrEmpty(StatusLabel))
-                {
-                    <span class="sld-badge sld-badge--@RecordStateTone">@StatusLabel</span>
-                }
-                @if (_isUnavailable)
-                {
-                    <span class="sld-badge sld-badge--unavailable sld-badge--@(Terminal ? "grey" : "wait")">@Localizer["Slot.Unavailable"]</span>
-                }
-            </div>
-        }
     </div>
+
+    @if (priceKopecks is not null || showBadges)
+    {
+        <hr class="sld-sdiv" />
+        <div class="sld-group">
+            @* #5233/#2245 — the price: null = no line, 0 = «Безкоштовно», else PublicPriceDisplay (#5803). *@
+            @if (priceKopecks is { } kopecks)
+            {
+                <div class="sld-price">
+                    <span class="sld-price-label">@Localizer["Detail.PriceLabel"]</span>
+                    <span class="sld-price-value">@(kopecks == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(kopecks))</span>
+                </div>
+            }
+            @* #4471 — «викладач недоступний» (Feature #4401): the assigned instructor has a conflicting personal-calendar
+               busy block. Outlined like every badge here — a state of the RECORD, not an action. The render path only
+               ever sees StudioCalendarConflictDto's bare Unavailable flag; no Title/reason/personal-event content ever
+               reaches this component (DoD, #4435). *@
+            @if (showBadges)
+            {
+                <div class="sld-badges">
+                    @if (TimeStateShown)
+                    {
+                        <span class="sld-badge sld-badge--@TimeStateTone" role="status">@(Ended ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
+                    }
+                    @if (!string.IsNullOrEmpty(StatusLabel))
+                    {
+                        <span class="sld-badge sld-badge--@RecordStateTone">@StatusLabel</span>
+                    }
+                    @if (_isUnavailable)
+                    {
+                        <span class="sld-badge sld-badge--unavailable sld-badge--@(Terminal ? "grey" : "wait")">@Localizer["Slot.Unavailable"]</span>
+                    }
+                </div>
+            }
+        </div>
+    }
 
     @if (_askingReason)
     {
@@ -159,6 +177,20 @@
     // host that reuses the instance without re-fetching, not at all). Seeded on selection-change below.
     private bool _includeInPublicFeed;
 
+    private static string Initial(string? name) => string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
+
+    // Same wording as EventDetail: «45 хв» under an hour, else decimal hours with the minutes in brackets.
+    private string DurationText
+    {
+        get
+        {
+            var minutes = Math.Max(0, (int)Math.Round((Slot.EndUtc - Slot.StartUtc).TotalMinutes));
+            return minutes < 60
+                ? Localizer["Detail.DurationMin", minutes].Value
+                : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
+        }
+    }
+
     private bool IsDraft => Slot.Status == nameof(ScheduleSlotStatus.Draft);
     private bool IsCancelled => Slot.Status == nameof(ScheduleSlotStatus.Cancelled);
 
@@ -169,7 +201,7 @@
     private bool InProgress => !Ended && Slot.StartUtc <= DateTimeOffset.UtcNow;
     private bool TimeStateShown => !IsCancelled && (Ended || InProgress);
     private bool Terminal => IsCancelled || Ended;
-    private string TimeStateTone => Ended ? "term" : "ok";
+    private string TimeStateTone => Ended ? "ended" : "ok";
     private string RecordStateTone => IsCancelled ? "term" : Ended ? "grey" : IsDraft ? "neutral" : "ok";
 
     // #3230 — ScheduleSlot.Cancel refuses a class that has already begun (schedule.slot_already_started), so

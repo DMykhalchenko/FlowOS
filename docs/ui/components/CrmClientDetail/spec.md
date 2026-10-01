@@ -71,7 +71,7 @@ domain holds at 0 by construction for such a plan (`Membership.cs`) — never a 
 **Label text — "Залишок візитів", not bare "Візити" (#5824).** #5608 fixed what the chip *shows*
 (visits remaining on the active membership) but left the `ClientCard.StatMembershipVisits` label
 text itself — bare "Візити" ("Visits") — reading as a second, duplicate visit count next to the
-"Сесії" chip immediately to its left. For a client with confirmed session history but no usable
+"Візити" chip immediately to its left (#6743: the left chip, once «Сесії», is now named «Візити»; the label here stays «Залишок візитів», which is what keeps the two apart). For a client with confirmed session history but no usable
 membership, that ambiguity turned the chip's `—` into "the app lost this client's visit history"
 instead of its intended "no membership to draw remaining visits from." The uk label is now "Залишок
 візитів" ("Visits remaining"), matching the en resx's existing "Visits left" — the en string was
@@ -181,8 +181,15 @@ holds affirmative proof of that channel — an unverified channel stays exactly 
 
 Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) **for the head only** — the decision this sheet needed (the issue: «a form is not a fact row, so the grammar may apply only to the read-only part»).
 
-- **Applies:** the client's **status** («Активний» / «Неактивний» / «Заблокований») was a filled chip beside the name; it is now the sheet's **one outlined badge**, under the hero (**ok** Active, **term** otherwise).
-- **Does not apply, and why:** the stats strip (a figure and its caption, a dashboard shape), the `FlowPlate` quick actions (controls), and the sections «Абонемент» / «Активність» / «Контакт» / «Нотатка». The sections are *headed lists*: the left cell of a membership row is a plan name (content, not a caption label), activity is a list of bookings, and contact rows are controls that keep their icon (grammar rule 3). Turning those into caption-label fact rows would uppercase a plan name and erase the section structure the sheet is built on.
+- **Applies:** the client's **status** («Активний» / «Неактивний» / «Заблокований») was a filled chip beside the name; it is now an **outlined badge** (**ok** Active, **term** otherwise) — **top right of the head** (#6743, owner review 2026-10-01; #6726 had put it under the hero), with the membership badge(s) under it (next section).
+- **Does not apply, and why:** the stats strip (a figure and its caption, a dashboard shape), the `FlowPlate` quick actions (controls), and the sections «Активність» / «Контакт» / «Нотатка». The sections are *headed lists*: the left cell of a membership row is a plan name (content, not a caption label), activity is a list of bookings, and contact rows are controls that keep their icon (grammar rule 3). Turning those into caption-label fact rows would uppercase a plan name and erase the section structure the sheet is built on.
+
+## Head badges, collapsed activity, no trust line (#6743, owner review 2026-10-01)
+
+- **The head's right-top column** (`.cc-hero-side`, right-aligned, `align-self: flex-start`, ≤ 45% of the head so the name keeps its ellipsis): the **status badge** first, and **under it the membership badge(s)** — **the «Членство» section is removed**. One outlined badge (`.cc-badge--plan`, `--sumi`) **per usable membership, in the module's consumption order**, so the first is the one a booking draws from (#3802 is unchanged: every membership is its own, never collapsed, never summed). A client with none shows one muted badge **«Без абонемента»** (`.cc-badge--none`, `--sumi-3`) — «holds none» is still an answer the operator needs (#3802). The badge is the plan's **name only**: remaining visits stay in the third stat («Залишок візитів», #5608); the per-row «valid until» is no longer shown on the sheet.
+- **«Сесії» → «Візити».** The first stat's caption (`ClientCard.StatBookings`, uk) is now «Візити» (en «Visits»). The third stat stays «Залишок візитів» (#5824).
+- **«Активність» is a collapse** — `FlowAccordion` (`−`/`+`, the canon's one collapse vocabulary, §4a), **closed by default**: the «Відвідано занять» count row and the recent-bookings list are detail, and the count restates the «Візити» stat above.
+- **The trust line is removed** («Довіра приватна: без чисел і не показується клієнтам.», `ClientCard.TrustPrivate`/`TrustAria`). The invariant itself stands — the card never shows trust — it just no longer announces it.
 
 ## Avatar (#6738)
 

@@ -62,6 +62,15 @@
     @* #6317 — the record: every state gets the rows the payment actually knows, each omitted when it does
        not. Before this the settled half rendered one date row, and a failed payment rendered nothing. *@
     <div class="pd-rows">
+        @* #6743 — whose payment this is: the owning studio. Drawn only where the list spans studios (a teacher's
+           «Оплати»); a studio's own list has one owner, and a constant row says nothing. *@
+        @if (Payment.OwningStudioName is { Length: > 0 } owningStudio)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">@AdminLocalizer["Payments.StudioLabel"]</span>
+                <span class="pd-row-rt">@owningStudio</span>
+            </div>
+        }
         @* #6322 — «За що»: what the payment settled, as a way there. It navigates to that thing's own
            surface and opens nothing over this sheet (component-canon §6b). Resolved by this sheet's own
            fetch from the ORDER's current subject; absent until then, and omitted for good when the

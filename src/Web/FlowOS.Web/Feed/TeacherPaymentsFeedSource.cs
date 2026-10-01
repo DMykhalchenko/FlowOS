@@ -27,7 +27,7 @@ internal sealed class TeacherPaymentsFeedSource
         var debts = await _payments.GetOutstandingInWindowAsync(actorId, from, to, cancellationToken).ConfigureAwait(false);
         var credits = await _payments.GetOverSettledAsync(actorId, cancellationToken).ConfigureAwait(false);
 
-        return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p)))
+        return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p), p.StudioName))
             .Concat(debts.Where(d => !d.HasSettlementInFlight).Select(d => (IEventFeedItem)new DebtFeedItem(d)))
             .Concat(credits.Select(c => (IEventFeedItem)new CreditFeedItem(c)))
             .OrderByDescending(i => i.FeedTime)

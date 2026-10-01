@@ -1598,6 +1598,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("300", cut.Find(".ev-row--price .ev-row-tx").TextContent));
         Assert.Contains("500", cut.Find(".ev-row--price .ev-price-was").TextContent);
         Assert.DoesNotContain("300", cut.Find(".ev-price-was").TextContent);
+        Assert.Equal("ev-price-was", cut.Find(".ev-row--price .ev-row-tx").FirstElementChild!.ClassName);   // #6743 — struck list price first, the price paid last
+        Assert.EndsWith("300", cut.Find(".ev-row--price .ev-row-tx").TextContent.Replace(" ", "").Replace("\u00A0", "").Replace("₴", "").Replace(",00", "").Trim());
     }
 
     [Fact]
@@ -4387,8 +4389,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal("Ранкова Hatha", text.QuerySelector(".ev-where-head .ev-where-title")!.TextContent.Trim());   // the title is on the head row (#6705)
         Assert.Equal(new[] { "Starts", "Duration", "Enrolled" }, text.QuerySelectorAll(".ev-where-label").Select(l => l.TextContent.Trim()).ToArray());   // #6712 — labelled rows
         Assert.Matches(@"^\d{2}:\d{2}$", text.QuerySelector(".ev-where-time")!.TextContent.Trim());
-        Assert.False(string.IsNullOrWhiteSpace(text.QuerySelector(".ev-where-day")!.TextContent));
-        Assert.NotEmpty(text.QuerySelectorAll(".ev-where-date"));
+        Assert.Empty(text.QuerySelectorAll(".ev-where-day"));   // #6743 — the weekday name is not printed
+        Assert.Equal(new[] { "ev-where-date", "ev-where-time" },   // the time is the last thing on the row: flush right
+            text.QuerySelector(".ev-where-when")!.Children.Select(e => e.ClassName!).ToArray());
         Assert.Contains("1.5 h (90 min)", text.QuerySelector(".ev-where-dur")!.TextContent);
         Assert.Equal("4 of 8", text.QuerySelector(".ev-cap-label")!.TextContent.Trim());   // the fill is IN this column
         Assert.DoesNotContain("Sakura Hall", cut.Find(".ev-shell").TextContent);

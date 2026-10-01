@@ -616,6 +616,31 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Equal(AdminText.Get($"State.Payment.{status}"), badge.TextContent.Trim());
     }
 
+    // #6743 — a list that spans studios (the teacher's «Оплати») says whose payment each row is: a «Студія» row in the
+    // detail and the studio after the amount on the feed row. A single-studio list carries none — a constant row
+    // says nothing.
+    [Fact]
+    public void OwningStudio_IsAFirstRow_WhenTheListSpansStudios()
+    {
+        var item = Item() with { OwningStudioName = "Сакура" };
+        var cut = RenderDetail(new FakePaymentClient(), item: item);
+
+        var first = cut.Find(".pd-rows .pd-row");
+        Assert.Equal(AdminText.Get("Payments.StudioLabel"), first.QuerySelector(".pd-row-tx")!.TextContent.Trim());
+        Assert.Equal("Сакура", first.QuerySelector(".pd-row-rt")!.TextContent.Trim());
+        Assert.Contains("· Сакура", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
+    }
+
+    [Fact]
+    public void NoOwningStudio_DrawsNoStudioRow_AndTheRowLocationIsJustTheAmount()
+    {
+        var item = Item();
+        var cut = RenderDetail(new FakePaymentClient(), item: item);
+
+        Assert.DoesNotContain(cut.FindAll(".pd-row-tx"), e => e.TextContent.Trim() == AdminText.Get("Payments.StudioLabel"));
+        Assert.DoesNotContain("·", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
+    }
+
     [Fact]
     public void Completed_ShowsOneOkBadge()
     {

@@ -9,7 +9,9 @@ namespace FlowOS.Web.Payments;
 // StudioName carries the payment status, localized via PaymentStatusFormatter (#2440 — was a raw
 // enum-serialized string leaking to the UI); Location carries the formatted amount.
 // EndUtc = CompletedAt when successful, FailedAt when failed, CreatedAt otherwise.
-public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
+// #6743 — OwningStudioName is set only where a list spans studios (the teacher's «Оплати»); it rides on the detail
+// line after the amount and as a «Студія» row in PaymentDetail. Null = every row is the viewer's own studio.
+public sealed record PaymentFeedItem(PaymentDto Payment, string? OwningStudioName = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => Payment.Id;
     string IFeedItem.Title => PaymentDescriptionFormatter.Localize(Payment.Description);
@@ -29,7 +31,9 @@ public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
     string IEventFeedItem.StudioName => PaymentStatusFormatter.Localize(Payment.Status);
     // #5727 — was Money.ToDisplay() ("150.50 UAH"), the internal invariant form; this row is what the
     // operator actually reads, so it gets AdminMoneyDisplay's grouped uk-UA money shape instead.
-    string? IEventFeedItem.Location => AdminMoneyDisplay.Format(Payment.AmountKopecks);
+    string? IEventFeedItem.Location => OwningStudioName is { Length: > 0 } studio
+        ? $"{AdminMoneyDisplay.Format(Payment.AmountKopecks)} · {studio}"
+        : AdminMoneyDisplay.Format(Payment.AmountKopecks);
 
     // #6323 — the detail line is not a place, so it is not drawn under a location pin.
     string IEventFeedItem.MetaIcon => "payment";
