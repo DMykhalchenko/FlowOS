@@ -209,6 +209,53 @@ This is a source of truth for:
   over the cap. That is accepted for a spam guard: the dedup index still refuses a second request for the same
   window. TRC-INTEREST-001.
 
+### INV-REL-011
+- Context: Relationships
+- Aggregate: CollaborationRecommendation (Relationships module, `IPlatformOwned`)
+- Rule: A recommendation requires that the recommender follows BOTH the studio and the practitioner
+  (`FollowEdge`), that the practitioner has not blocked them (`FollowBlock`), and that the pair has no live
+  `StudioCollaboration` (Invited/Active/Paused). At most one Open **or Dismissed** recommendation exists per
+  (recommender, direction, studio, practitioner): a Dismissed row is the permanent per-recommender block, so it
+  is the same row as the dedup. Expired and Superseded rows free the pair again.
+- Severity: Medium
+- Error Code: `relationships.recommendation_unavailable` (no follow of either side, a block, or no such target —
+  one code for all three), `relationships.already_collaborating`, `relationships.duplicate_recommendation`
+- Notes: **Application-enforced** (`RecommendCollaborationHandler`, #6775) — it reads sibling rows, follow edges
+  and, through `IStudioCollaborationProbe`, another module. A blocked retry after a Dismiss answers with the
+  duplicate code so the dismissal is not disclosed. The block is per recommender only; someone else may still
+  recommend the same pair. The partial unique index that backs this follows in #6776. In-aggregate refusals on
+  the same type: `relationships.self_recommendation_forbidden`, `relationships.recommendation_note_too_long`
+  (`MaxNoteLength` = 500), `relationships.recommendation_not_open` (Dismiss/Expire/Supersede are legal only from
+  Open), `relationships.recommendation_not_yet_expirable` (Expire before `OpenLifetime` = 7 days has run).
+  TRC-COLLAB-RECOMMEND-001.
+
+### INV-REL-012
+- Context: Relationships
+- Aggregate: CollaborationRecommendation (Relationships module, `IPlatformOwned`)
+- Rule: Spam cap — at most **3** concurrent Open recommendations from one recommender, in one direction, to one
+  recipient (the practitioner for `StudioToPractitioner`, the studio for `PractitionerToStudio`)
+  (`RecommendCollaborationHandler.MaxOpenRecommendationsPerRecipient`, #6775). A resolved recommendation frees
+  its place.
+- Severity: Medium
+- Error Code: `relationships.too_many_open_recommendations`
+- Notes: **Application-enforced** — a count over sibling rows, like INV-REL-010, with the same accepted race.
+  TRC-COLLAB-RECOMMEND-001.
+
+### INV-REL-013
+- Context: Relationships
+- Aggregate: CollaborationRecommendation (Relationships module, `IPlatformOwned`)
+- Rule: A recommendation is a signal and nothing else. It never creates, activates or alters a
+  `StudioCollaboration`, and it is never a trust signal: it emits no `TrustSignalIssued`, and no consumer may
+  read it as endorsement or reputation (Poruka and the trust ledger are stakes a studio makes, DEC-020).
+  Relationships references no Practitioner project; the only cross-module reads are the BuildingBlocks probes
+  `IStudioCollaborationProbe` and `IStudioHostProbe`, neither of which can write.
+- Severity: High
+- Error Code: N/A (a structural invariant)
+- Notes: A recommendation closes as `Superseded` when the pair becomes a live collaboration by any route (#6776
+  wires the consumer). Only the recipient may dismiss — the practitioner, or any host of the studio, the
+  dismissal applying to the studio as a whole; a missing id and "not addressed to you" answer with one code,
+  `relationships.recommendation_not_found`. TRC-COLLAB-RECOMMEND-001.
+
 ---
 
 ## Scheduling
