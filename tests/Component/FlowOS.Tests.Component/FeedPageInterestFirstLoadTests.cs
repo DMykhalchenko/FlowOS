@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Student;
+using Bunit.TestDoubles;
+using NSubstitute;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #6823 — a Host+Teacher account opening /me/feed?group=bookings&view=interest on a fresh circuit sees
+// «Інтерес» without having to re-select the facet. The circuit starts with no active facet (MainLayout
+// restores the stored one asynchronously), so the page must not settle the request on the Host ring,
+// which carries «Бронювання» but never the Teacher-only «Інтерес» sub-view.
+public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
+{
+    public FeedPageInterestFirstLoadTests()
+    {
+        foreach (var module in new[] { "feed-focus", "feed-prefs", "flow-ring" })
+            JSInterop.SetupModule($"./js/{module}.js?v={AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+    }
+
+    private const string InterestLabel = "Interest";
+
+    [Fact]
+    public void HostAndTeacher_RequestingInterest_OnFreshCircuit_ShowsTheInterestSegmentOnceTeacherIsRestored()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(Substitute.For<IFeedAssistProvider>());
+        Services.AddSingleton<IStudentClient>(Substitute.For<IStudentClient>());
+        var facets = Services.GetRequiredService<ActiveFacetState>();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed?group=bookings&view=interest");
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
+
+        cut.WaitForAssertion(() => Assert.Contains(InterestLabel, cut.FindAll(".ftb-views .seg-item").Select(b => b.TextContent.Trim())));
+    }
+
+    [Fact]
+    public void Control_TeacherActiveBeforeRender_ShowsTheInterestSegment()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(Substitute.For<IFeedAssistProvider>());
+        Services.AddSingleton<IStudentClient>(Substitute.For<IStudentClient>());
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed?group=bookings&view=interest");
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Contains(InterestLabel, cut.FindAll(".ftb-views .seg-item").Select(b => b.TextContent.Trim())));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(30)]
+    [InlineData(120)]
+    public void HostAndTeacher_TeacherRestoredWhileTheFirstLoadIsInFlight_StillShowsTheInterestSegment(int restoreAfterMs)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore(TimeSpan.FromMilliseconds(60)));
+        Services.AddSingleton<IFeedAssistProvider>(Substitute.For<IFeedAssistProvider>());
+        Services.AddSingleton<IStudentClient>(Substitute.For<IStudentClient>());
+        var facets = Services.GetRequiredService<ActiveFacetState>();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed?group=bookings&view=interest");
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        Thread.Sleep(restoreAfterMs);
+        cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
+
+        cut.WaitForAssertion(() => Assert.Contains(InterestLabel, cut.FindAll(".ftb-views .seg-item").Select(b => b.TextContent.Trim())));
+        Thread.Sleep(400);
+        Assert.Contains(InterestLabel, cut.FindAll(".ftb-views .seg-item").Select(b => b.TextContent.Trim()));
+    }
+
+    private sealed class PolicyFeedStore(TimeSpan? latency = null) : IActiveFeedStore
+    {
+        private static readonly Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Empty =
+            (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId) => Empty;
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) => Empty;
+
+        public async Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        {
+            if (latency is { } delay)
+                await Task.Delay(delay);
+            return [.. FeedGroupPolicy.Resolve(roles).Select(Bind)];
+        }
+
+        private static FeedGroup Bind(FeedGroupDescriptor d) => new(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty,
+            d.SectionId, d.ViewId, d.SubViews is { Count: > 0 } v ? [.. v.Select(Bind)] : null);
+    }
+}
