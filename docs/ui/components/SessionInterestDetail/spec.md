@@ -8,7 +8,7 @@
 | **Family** | [`CollaborationRequestDetail`](../CollaborationRequestDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) — a directed, unresolved ask between two actors, read from both sides of it |
 | **Vocabulary** | FeedItem (expanded) — **session-interest** kind, `SessionInterestFeedItem` |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | Both sides shipped (#6236 practitioner, #6237 student) |
+| **Status** | Both sides shipped (#6236 practitioner, #6237 student). The hand-off from an acknowledged request to a session is spec-first #6769 — «Створити сесію» / «Відкрити сесію» below. |
 
 The **expanded view of one `SessionInterestRequest`** — a student's signal to a practitioner, *"I'd like a session at this time"* (TRC-INTEREST-001) — read from **either side** of it. One aggregate, two viewers, the exact shape `HostLeaseDetail` already established for a lease read from landlord and grantee: **one sheet, a `Side` parameter, not two components** — §6b's family law gives a detail per item **kind**, and a session-interest signal is one kind whichever party is reading it.
 
@@ -16,7 +16,7 @@ FOCUS = **who, and when they'd like to meet** — the counterparty's name is the
 
 ## Why this is not `CollaborationRequestDetail` and not a booking
 
-Different aggregate (`Relationships.SessionInterestRequest`, not `Practitioner.StudioCollaboration`), different subject (a *session* between two people, not a practitioner asking a *studio* for standing space), and a different pair of actors entirely (student ↔ practitioner, never practitioner ↔ studio) — the §6b family test. It is not a booking: no `ScheduleSlot` exists yet and none is created by any transition on this aggregate; a session-interest signal that leads somewhere becomes a real booking through a wholly separate flow, arranged between the two people, outside this sheet (the note field exists precisely because nothing here is a commitment yet — see *What this sheet deliberately does not offer*).
+Different aggregate (`Relationships.SessionInterestRequest`, not `Practitioner.StudioCollaboration`), different subject (a *session* between two people, not a practitioner asking a *studio* for standing space), and a different pair of actors entirely (student ↔ practitioner, never practitioner ↔ studio) — the §6b family test. It is not a booking: no `ScheduleSlot` exists yet and none is created by any transition on this aggregate. A signal that leads somewhere becomes a session through the practitioner's own create form, reached from this sheet by the hand-off below (#6769) — the sheet creates nothing itself, and the note field exists precisely because nothing here is a commitment until that form is saved.
 
 ## API
 
@@ -27,6 +27,7 @@ Different aggregate (`Relationships.SessionInterestRequest`, not `Practitioner.S
 | `ActorId` | `PlatformActorId` | — | **EditorRequired** (as built; named `PractitionerId` in #6236 and renamed when the student side made it a per-`Side` identity). The actor the act is made *as* — the practitioner or the student; the handlers refuse any other with `relationships.interest_request_not_found`. |
 | `OnResolved` | `EventCallback<Guid>` *(as built for the practitioner side, #6236)* | no-op | Raised after a **successful** answer, carrying the resolved request's id. The practitioner's cell (`GetPractitionerOpenInterestRequestsQuery` only ever returns `Open` rows) **drops** the row on either answer, so there is no resolved state to read back and show — the callback originally specced to carry a read-back `SessionInterestRequestDto` had nothing to carry. The student's cell (#6237) keeps a withdrawn row (`GetStudentInterestRequestsQuery` returns every status), and its caller **reloads the cell** to show the state the store holds rather than trusting one inferred — so the same id-only payload sufficed on both sides. |
 | `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
+| `OnOpenSession` | `EventCallback<Guid>` | no-op | **Student side (#6769).** Raised by «Відкрити сесію» with `Request.LinkedSessionId`; the hosting feed replaces the sheet with that session's own detail, the way a booking sheet's class row does. |
 
 Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no per-detail button row.
 
@@ -56,13 +57,15 @@ The request carries the format the student asked for — `SessionFormat` (`Indiv
 | **Open** | «Назад» + **«Підтвердити»** (primary, `success-check`) + **«Відхилити»** *(Danger, `cancel`)* |
 | **Open, «Відхилити» tapped** | «Назад» + **one** Danger «Підтвердити» (`check`) and a line asking «Відхилити цей запит? Це не можна скасувати.» — **the acknowledge key is not offered while the question is open** |
 | a transition is in flight | the acting key shows "…" and disables; the other stays as-is |
-| resolved (Acknowledged/Declined/Withdrawn/Expired) | «Назад» only — reachable only if the sheet is reopened after the practitioner's own inbox query has moved on, since that query returns Open rows alone |
+| **Acknowledged just now, in this sheet (#6769)** | «Назад» + **«Створити сесію»** (primary, `plus`). The badge reads «Підтверджено» (**ok**), the decision sentence is replaced by the next-move sentence, and the sheet **stays open** — see *From an acknowledged request to a session*. «Назад» here drops the row from the inbox (`OnResolved`), exactly as an answer used to |
+| resolved (Declined/Withdrawn/Expired, or Acknowledged on a reopened sheet) | «Назад» only — reachable only if the sheet is reopened after the practitioner's own inbox query has moved on, since that query returns Open rows alone |
 
 | State (Side="Student") | The dock offers |
 |---|---|
 | **Open** | «Назад» + **«Відкликати»** (primary — `Withdraw` takes no argument, so one tap is the whole act) |
 | a transition is in flight | the acting key shows "…" and disables; «Назад» stays |
-| resolved (Acknowledged/Declined/Withdrawn/Expired) | «Назад» only |
+| **Acknowledged, with a session linked (#6769)** — `Request.LinkedSessionId` is set | «Назад» + **«Відкрити сесію»** (primary, `calendar`) |
+| resolved (Acknowledged with no session yet, Declined, Withdrawn, Expired) | «Назад» only |
 
 ### Why there is exactly one key per state
 
@@ -72,13 +75,35 @@ Asked of the aggregate, not assumed (`SessionInterestRequest.cs`). Every transit
 
 **«Відхилити» is `Danger`, confirmed, and does not share a glyph with «Назад»** (family law #3, per this task's own instruction) — it carries `cancel`, the glyph the family already standardized on for a destructive key (#2621: `BookingDetail`/`SlotDetail`/`MembershipDetail`). **«Відкликати» is `Primary`, not `Danger`** — the same judgement `CollaborationRequestDetail`'s own «Скасувати пропозицію» already recorded for the identical shape (a student/practitioner retracting their *own* unanswered ask, where a fresh ask costs nothing to send again, unlike forfeiting a waitlist position): retracting a session-interest signal loses no scarce resource, so it does not carry the Danger tint or a confirmation step. Recorded here rather than decided silently, matching how `WaitlistDetail`'s own Danger-vs-Primary call is recorded in [the family spec's Discrepancies](../DetailSheet/spec.md#discrepancies) rather than restated on every sheet that makes it.
 
+## From an acknowledged request to a session (#6769)
+
+Owner decision 2 on #6763. «Підтвердити» keeps its meaning — it records that the practitioner has seen the ask and is open to it, and it still creates nothing. What changes is that the sheet no longer ends there.
+
+**Practitioner.** The acknowledge succeeds and the sheet **stays open** in the acknowledged state (it used to close and drop the row at once). The dock becomes «Назад» + **«Створити сесію»**. The key navigates to the venue-less create form — [`/practitioner/events/new`](../../pages/practitioner/events/spec.md) — with the request carried in the URL:
+
+| Param | Value | Why |
+|---|---|---|
+| `date`, `time` | the requested instant on the **studio's clock** (`StudioTime`), `yyyy-MM-dd` / `HH:mm` | the form's own wall-clock contract (#3750) — a UTC instant here would land the form hours off |
+| `type` | `individual` when the student asked for «Індивідуальне»; `class` when «Групове» | the requested format; `class` is explicit because a bare `student` implies `individual` |
+| `student` | the student's `PlatformActorId` — **individual only** | a group class names no one person, and the form books a named student in |
+| `interest` | the request id | lets the form link the session it saves back to this request |
+
+**Always the venue-less form** (owner ruling 2026-10-01, asked on #6769). A session-interest signal is person-to-person and platform-scoped (DEC-011): the student is a platform actor, not a CRM client, so the studio form would have to *create* a linked CRM client — a write before Save and a consent question (DEC-032) for a student who only proposed a session. A practitioner with a studio can still switch to «У студії» inside the form; that switch carries the date only. Nothing here creates a slot: the form is the existing one, and **Save** is the only act.
+
+**What the form does with `interest`.** After a successful save — and, for an individual session, after the named student is booked — it calls `LinkSessionInterestToSessionCommand` (#6794) with the new slot's id. This hand-off is composed in `src/Web`: `Relationships` gains no reference to `Scheduling`, and no handler creates a slot by itself. A link that fails never rolls the slot back; the practitioner stays on the form with the reason, the same rule the student booking already follows.
+
+**The student.** The linked session is recorded on the request (`LinkedSessionId`). On the student's «Інтерес» row sheet, once it is set, the dock offers **«Відкрити сесію»**; it raises `OnOpenSession` and the feed shows that session's detail in place of this sheet. Until it is set the sheet is «Назад» only, as before. The student learns of the acceptance by the notification half of the task (#6796), not by this sheet.
+
+**Known limit.** The practitioner's inbox query returns `Open` rows only, so a request acknowledged and then left (sheet closed before «Створити сесію») leaves the cell and the key is no longer reachable from it. The practitioner can still create the session from the calendar, but it will not be linked. Widening the query to acknowledged-and-unlinked rows is a Relationships change outside this task's scope and is recorded under *Open*.
+
 ## What this sheet deliberately does not offer
 
-- **No booking, no scheduling action, no reply message.** The aggregate creates nothing and arranges nothing — `Acknowledge` only records that the practitioner has seen and is open to the ask; what happens next (agreeing a class, exchanging contact details) is between the two people, outside this sheet, the same way `CollaborationRequestDetail` offers no channel back to the studio it asked. Inventing one here would be a second, undocumented way to reach a booking that #6226/#6232 never gave this aggregate the power to create.
+- **No booking, no scheduling action of its own, no reply message.** The aggregate creates nothing and arranges nothing — `Acknowledge` only records that the practitioner has seen and is open to the ask. The sheet offers the *way to* a session (the hand-off above) but never makes one: the session exists only when the practitioner saves the create form. It still offers no channel back to the student, the same way `CollaborationRequestDetail` offers none to the studio it asked.
 - **No edit of the requested window, format or note.** `SessionInterestRequest` exposes no mutator for any of them (only `Request`/`Acknowledge`/`Decline`/`Withdraw`/`Expire`): changing what was asked means withdrawing this one and sending a fresh request, the same "re-ask is a new instance" shape `HostLeaseDetail` and `CollaborationRequestDetail` both already use for their own asks.
 - **No visibility into a silently-refused request.** #6226's owner-decision comment (2026-09-25) notes a `FollowBlock` refuses a request at *creation* time with a generic, undisclosed outcome — that request never becomes a row either cell projects, so this sheet never renders it and carries no state for it.
 
 ## Open
 
+- **A request acknowledged and then left has no way back to «Створити сесію» (#6769).** The inbox returns `Open` only (above). Widening `GetPractitionerOpenInterestRequestsQuery` to include acknowledged-and-unlinked rows would close it; not done here, flagged for the owner.
 - ~~Which glyph for «Підтвердити».~~ **Resolved (#6236): `success-check`** — in `FlowIcon.razor`'s registry (verified against its `@switch`, not guessed), and distinct from the `check` glyph the Danger confirm step carries.
 - **Studio-hint resolution when the hinted tenant is gone or the practitioner has no visibility into it.** `StudioHintId` is a bare reference, not ownership (ADR-0016's `FollowedRef` precedent) — an unresolvable or inaccessible tenant should fall back to a generic label the same way an unresolvable counterparty name does, but no sibling sheet has had to resolve a *third-party* reference like this one before, so the exact fallback copy is left to the implementer rather than invented here. **As built (#6236): the hint line is omitted when the tenant does not resolve** — a muted context line carries no information worth a placeholder, and «Бажана студія: Студія» would say nothing.

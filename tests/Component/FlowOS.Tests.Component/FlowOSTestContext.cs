@@ -914,6 +914,10 @@ public abstract class FlowOSTestContext : BunitContext
         public Task DeclineAsync(
             PlatformActorId practitionerId, FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId requestId, CancellationToken cancellationToken)
             => Task.CompletedTask;
+
+        public Task LinkSessionAsync(
+            PlatformActorId practitionerId, FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId requestId, Guid sessionId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 
     // #4468

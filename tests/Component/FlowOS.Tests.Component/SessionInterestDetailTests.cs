@@ -8,6 +8,7 @@ using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Relationships;
 using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -120,8 +121,10 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".sid-explain"));
     }
 
+    // #6769 — an acknowledge no longer closes the sheet: it shows the request's new state and offers the next move.
     [Fact]
-    public async Task Acknowledge_CallsTheClientAsThePractitioner_AndRaisesOnResolvedWithTheRequestId()
+    [UkCulture]
+    public async Task Acknowledge_CallsTheClientAsThePractitioner_AndTheSheetStaysOnTheNextMove()
     {
         Guid? resolved = null;
         var client = new FakeClient();
@@ -132,7 +135,89 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
 
         Assert.Equal([(Practitioner, item.Request.Id, "ack")], client.Calls);
+        Assert.Null(resolved);
+        var badge = Assert.Single(cut.FindAll(".sid-badge"));
+        Assert.Equal("Підтверджено", badge.TextContent.Trim());
+        Assert.Contains("sid-badge--ok", badge.ClassList);
+        Assert.Contains("створіть сесію", cut.Find(".sid-explain").TextContent);
+        var keys = dock.Current!.Keys!;
+        Assert.Equal(2, keys.Count);
+        Assert.Contains(keys, k => k.IconName == "back-arrow");
+        var create = Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
+        Assert.Equal("plus", create.IconName);
+        Assert.Equal("Створити сесію", create.Label);
+    }
+
+    // Going back is what drops the answered row from the inbox, as the answer itself used to.
+    [Fact]
+    public async Task AfterAcknowledging_Back_RaisesOnResolvedWithTheRequestId_AndNotOnClose()
+    {
+        Guid? resolved = null;
+        var closed = false;
+        var item = Item();
+        Services.AddScoped<ISessionInterestClient>(_ => new FakeClient());
+        Services.AddSingleton(Studio);
+        var cut = Render<SessionInterestDetail>(p => p
+            .Add(c => c.Request, item)
+            .Add(c => c.ActorId, Practitioner)
+            .Add(c => c.OnResolved, (Guid id) => resolved = id)
+            .Add(c => c.OnClose, () => closed = true));
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.IconName == "back-arrow").OnClick.InvokeAsync());
+
         Assert.Equal(item.Request.Id, resolved);
+        Assert.False(closed);
+    }
+
+    // The hand-off carries the request in the URL: the moment on the STUDIO's clock (12:00Z is 15:00 in September),
+    // the format, the student, and the request id the form links its slot back to. Nothing is created here.
+    [Fact]
+    public async Task CreateSession_Individual_OpensTheVenuelessFormPrefilled_AndCreatesNothing()
+    {
+        var client = new FakeClient();
+        var item = Item();
+        var cut = RenderDetail(client, item);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        var year = item.Request.WindowStartsAt.Year;
+        var uri = Services.GetRequiredService<NavigationManager>().Uri;
+        Assert.EndsWith(
+            $"/practitioner/events/new?date={year}-09-15&time=15:00&type=individual&student={item.Request.StudentId.Value}&interest={item.Request.Id}", uri);
+        Assert.Equal([(Practitioner, item.Request.Id, "ack")], client.Calls);
+    }
+
+    // A group request opens «Заняття» and names no one: `type=class` is explicit because a bare `student`
+    // would imply an individual session.
+    [Fact]
+    public async Task CreateSession_Group_AsksForAClass_AndNamesNoStudent()
+    {
+        var item = Item(format: SessionFormat.Group);
+        var cut = RenderDetail(new FakeClient(), item);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        var uri = Services.GetRequiredService<NavigationManager>().Uri;
+        Assert.Contains("&type=class&interest=", uri);
+        Assert.DoesNotContain("student=", uri);
+    }
+
+    // A refused acknowledge never reaches the next move: the plain dock comes back and nothing is offered to create.
+    [Fact]
+    public async Task ARefusedAcknowledge_DoesNotOfferCreateSession()
+    {
+        var cut = RenderDetail(new FakeClient(refusal: "relationships.interest_request_not_open"), Item());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.IconName == "plus");
     }
 
     // Two-step: the first tap ASKS and calls nothing; only the confirm key declines.
@@ -247,8 +332,43 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         Assert.True(Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).Enabled);
     }
 
+    // #6769 — once the practitioner has answered with a session, the student's row leads to it.
+    [Fact]
+    [UkCulture]
+    public async Task Student_AcknowledgedWithALinkedSession_OffersOpenSession_AndRaisesItsId()
+    {
+        var sessionId = Guid.NewGuid();
+        Guid? opened = null;
+        var cut = RenderStudent(new FakeClient(), Item(status: RequestStatus.Acknowledged, linkedSessionId: sessionId), onOpenSession: id => opened = id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        var keys = dock.Current!.Keys!;
+        Assert.Equal(2, keys.Count);
+        var open = Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
+        Assert.Equal("calendar", open.IconName);
+        Assert.Equal("Відкрити сесію", open.Label);
+
+        await cut.InvokeAsync(() => open.OnClick.InvokeAsync());
+
+        Assert.Equal(sessionId, opened);
+    }
+
+    // The control: the key is the LINK's, not the status's — an acknowledged request with no session yet leads nowhere.
+    [Theory]
+    [InlineData(RequestStatus.Open)]
+    [InlineData(RequestStatus.Declined)]
+    [InlineData(RequestStatus.Withdrawn)]
+    [InlineData(RequestStatus.Expired)]
+    public void Student_OpenSession_IsOfferedOnlyForAnAcknowledgedRequest(RequestStatus status)
+    {
+        RenderStudent(new FakeClient(), Item(status: status, linkedSessionId: Guid.NewGuid()));
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+        Assert.DoesNotContain(keys, k => k.IconName == "calendar");
+    }
+
     private IRenderedComponent<SessionInterestDetail> RenderStudent(
-        FakeClient client, SessionInterestFeedItem? item = null, Action<Guid>? onResolved = null)
+        FakeClient client, SessionInterestFeedItem? item = null, Action<Guid>? onResolved = null, Action<Guid>? onOpenSession = null)
     {
         Services.AddScoped<ISessionInterestClient>(_ => client);
         Services.AddSingleton(Studio);
@@ -257,7 +377,8 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
             .Add(c => c.Request, (item ?? Item()) with { Side = SessionInterestSide.Student })
             .Add(c => c.Side, SessionInterestSide.Student)
             .Add(c => c.ActorId, Practitioner)
-            .Add(c => c.OnResolved, (Guid id) => onResolved?.Invoke(id)));
+            .Add(c => c.OnResolved, (Guid id) => onResolved?.Invoke(id))
+            .Add(c => c.OnOpenSession, (Guid id) => onOpenSession?.Invoke(id)));
     }
 
     private IRenderedComponent<SessionInterestDetail> RenderDetail(
@@ -277,12 +398,12 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
     // 12:00Z is 15:00 on the studio's clock in September (Kyiv +3) — the frame the sheet must render in.
     private static SessionInterestFeedItem Item(
         string? studentName = "Анна", string? note = null, string? studioName = null, RequestStatus status = RequestStatus.Open,
-        string? practitionerName = "Практик Один", SessionFormat format = SessionInterestRequest.DefaultFormat) =>
+        string? practitionerName = "Практик Один", SessionFormat format = SessionInterestRequest.DefaultFormat, Guid? linkedSessionId = null) =>
         new(new SessionInterestInboxRow(
                 new SessionInterestRequestDto(
                     Guid.NewGuid(), PlatformActorId.New(), Practitioner,
                     new DateTimeOffset(DateTimeOffset.UtcNow.Year + 1, 9, 15, 12, 0, 0, TimeSpan.Zero), format, note,
-                    StudioHintId: studioName is null ? null : Guid.NewGuid(), status, DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null),
+                    StudioHintId: studioName is null ? null : Guid.NewGuid(), status, DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null, linkedSessionId),
                 studentName, studioName, practitionerName),
             Studio);
 
@@ -317,6 +438,9 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         public Task<SessionInterestRequestId> RequestAsync(
             PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, SessionFormat format, string? note,
             TenantId? studioHint, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task LinkSessionAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, Guid sessionId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 }

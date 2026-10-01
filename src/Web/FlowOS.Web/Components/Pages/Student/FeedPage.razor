@@ -1552,6 +1552,7 @@
                                        Side="sessionInterest.Side"
                                        ActorId="@(_actorId ?? default)"
                                        OnResolved="SessionInterestAnswered"
+                                       OnOpenSession="OpenClassFromDetail"
                                        OnClose="ClearSelection" />
             }
             else if (_selectedLearningPath is { } learningPath)

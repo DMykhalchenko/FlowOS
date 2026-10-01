@@ -5378,7 +5378,16 @@
     <value>Decline this request? This cannot be undone.</value>
   </data>
   <data name="SessionInterest.AcknowledgeNote" xml:space="preserve">
-    <value>Confirming tells the student you are open to meeting. It does not create a class or a booking.</value>
+    <value>Confirming tells the student you are open to meeting. On its own it does not create a session.</value>
+  </data>
+  <data name="SessionInterest.AcknowledgedNext" xml:space="preserve">
+    <value>Confirmed. Next, create a session for this time: the form will be filled in.</value>
+  </data>
+  <data name="SessionInterest.CreateSession" xml:space="preserve">
+    <value>Create session</value>
+  </data>
+  <data name="SessionInterest.OpenSession" xml:space="preserve">
+    <value>Open session</value>
   </data>
   <data name="CollaborationRequest.StateLabel" xml:space="preserve">
     <value>awaiting reply</value>
@@ -7254,6 +7263,9 @@
   </data>
   <data name="CreateVenuelessEvent.StudentNotBooked" xml:space="preserve">
     <value>The session was created, but the student could not be booked: {0}</value>
+  </data>
+  <data name="CreateVenuelessEvent.SessionNotLinked" xml:space="preserve">
+    <value>The session was created, but it could not be linked to the request: {0}</value>
   </data>
   <data name="CreateVenuelessEvent.Price" xml:space="preserve">
     <value>Price</value>

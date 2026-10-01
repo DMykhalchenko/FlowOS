@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Scheduling;
+
 namespace FlowOS.Web.Feed;
 
 // Where «Додати подію» goes. /admin/schedule/new resolves the tenant from the caller's claims and refuses
@@ -17,5 +22,22 @@ public static class EventCreateRoute
     {
         var route = toStudio ? Studio : Venueless;
         return string.IsNullOrWhiteSpace(date) ? route : $"{route}?date={Uri.EscapeDataString(date)}";
+    }
+
+    // #6769 — «Створити сесію» on an acknowledged session-interest request: the venue-less form, prefilled with the
+    // requested moment on the STUDIO's clock (the form reads wall-clock, #3750), the requested format, and — for an
+    // individual session only — the student. `type=class` is explicit for a group request because a bare `student`
+    // implies an individual session. `interest` lets the form link the slot it saves back to the request.
+    public static string ForSessionInterest(
+        Guid requestId, DateTimeOffset requestedStartUtc, SessionFormat format, PlatformActorId student, StudioTime studioTime)
+    {
+        var local = studioTime.ToDisplay(requestedStartUtc);
+        var query = $"date={local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}"
+            + $"&time={local.ToString("HH:mm", CultureInfo.InvariantCulture)}"
+            + (format == SessionFormat.Individual
+                ? $"&type=individual&student={student.Value}"
+                : "&type=class")
+            + $"&interest={requestId}";
+        return $"{Venueless}?{query}";
     }
 }
