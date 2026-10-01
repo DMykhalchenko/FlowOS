@@ -5,7 +5,8 @@
 | **Type** | `SlotDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/SlotDetail.razor` |
 | **Canon** | **[The detail-sheet family](../DetailSheet/spec.md)** — the law it obeys, and the table naming its dock keys and the aggregate guards behind them · component-canon §6b |
-| **Status** | spec-done (#2621); **the per-session public-iCal-feed toggle key added in #5025** — «Прибрати з фіду»/«Додати у фід», a dock key like every other action on this sheet, so its states, gating and its one deliberate departure (it does not raise `OnChanged`, because that would close the sheet) are in [the family spec](../DetailSheet/spec.md)'s `SlotDetail` row; **the studio-admin unavailable badge added in #4471** — read-only status, not a dock key, so it is documented in [the family spec](../DetailSheet/spec.md)'s `SlotDetail` row rather than restated here; **body content — hero photo, teacher, hall, price — added in #5233**, aligning this sheet with `EventDetail`'s own content for the same class; see [the family spec](../DetailSheet/spec.md) → *Body content parity* for the fields, the fallback rules, and why Discipline was deliberately left out. **The price field renders through `PublicPriceDisplay.Format()`, not `Money.ToDisplay()` (#5803)** — same formatter `EventDetail`'s own price row uses, because this sheet shows the same class's price a visitor also sees on the public card and booking page (family spec → *Body content parity* → *Price*). The same PR fixed a pre-existing `.spd-`/`SpaceDetail` class-prefix collision (own row, [family spec](../DetailSheet/spec.md) → *Discrepancies*) — this sheet's classes are `.sld-*` |
+| **Mockup** | [`./mockup.html`](./mockup.html) (#6721) |
+| **Status** | spec-done (#2621); **the sheet grammar — labelled facts, one amount line, one badge row, status out of the hero — #6721 (spec + mockup first)**, see *Sheet grammar* below; **the per-session public-iCal-feed toggle key added in #5025** — «Прибрати з фіду»/«Додати у фід», a dock key like every other action on this sheet, so its states, gating and its one deliberate departure (it does not raise `OnChanged`, because that would close the sheet) are in [the family spec](../DetailSheet/spec.md)'s `SlotDetail` row; **the studio-admin unavailable badge added in #4471** — read-only status, not a dock key, so it is documented in [the family spec](../DetailSheet/spec.md)'s `SlotDetail` row rather than restated here; **body content — hero photo, teacher, hall, price — added in #5233**, aligning this sheet with `EventDetail`'s own content for the same class; see [the family spec](../DetailSheet/spec.md) → *Body content parity* for the fields, the fallback rules, and why Discipline was deliberately left out. **The price field renders through `PublicPriceDisplay.Format()`, not `Money.ToDisplay()` (#5803)** — same formatter `EventDetail`'s own price row uses, because this sheet shows the same class's price a visitor also sees on the public card and booking page (family spec → *Body content parity* → *Price*). The same PR fixed a pre-existing `.spd-`/`SpaceDetail` class-prefix collision (own row, [family spec](../DetailSheet/spec.md) → *Discrepancies*) — this sheet's classes are `.sld-*` |
 
 ## What it is
 
@@ -14,3 +15,24 @@ A member of the **detail-sheet family**: the drill-in of one feed-item kind (§6
 **Its behaviour is specified by the family, not restated here.** See [the family spec](../DetailSheet/spec.md) for the law (no nested sheets · actions on the dock · a destructive key is Danger, confirmed, and does not wear the dismissal's glyph · the keys are the aggregate's rules, not the retired screen's habits) and for this sheet's own row in the members table — what it opens from, which dock keys it shows, and which domain guard each key respects.
 
 Restating it here is exactly what this spec refuses to do: eleven copies of one law drift apart at the first change to it.
+
+## Sheet grammar (#6721)
+
+Obeys [the sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) — stated once in the family spec; only this sheet's rows are recorded here. **Mockup:** [`./mockup.html`](./mockup.html) (draft · open · past · cancelled · unavailable, light and dark, 390px).
+
+**Hero.** `ctx` = the sheet's kind («Заняття»), title = the class title, sub = the date. **The status no longer lives in `ctx`:** `StatusLabel` (a parameter the feed resolves — «Чернетка» / «Запис відкрито» / «Скасовано») becomes the record-state badge.
+
+| Order | Row | Label | Value | Absent when |
+|---|---|---|---|---|
+| 1 | fact | Час | `HH:mm–HH:mm` | never |
+| 2 | fact | Викладач | instructor display name | no named instructor |
+| 3 | fact | Зал | hall name | venue-less / no hall |
+| 4 | fact | Місць | `Slot.Capacity` | never |
+| 5 | amount line | Вартість | `PublicPriceDisplay.Format` / «Безкоштовно» | `PriceKopecks` null |
+| 6 | badge row | — | see below | no badge applies |
+
+**Badge row, in order:** *time-state* («Заняття триває» / «Заняття вже відбулося» — new on this sheet, the same two strings as `EventDetail`; it is the same fact about the same class) · *record state* (`StatusLabel`: Draft → neutral `--sumi-2`, BookingOpen → `--take-ink`, Cancelled → terminal) · *«Недоступний»* (#4471, the instructor's calendar conflict, `--ouchre-ink`). **Terminal:** a cancelled slot keeps «Скасовано» at full ink and greys the rest; an ended, not-cancelled slot keeps «Заняття вже відбулося» at full ink and greys the rest. If both hold, «Скасовано» wins — a cancelled class's end is not news.
+
+**What changes in the markup.** The `sld-row-ic` icon column goes from the five fact rows (they take labels); `sld-hero-ctx` stops printing `StatusLabel`; the standalone `.sld-badge`/`.sld-rows` block for «Недоступний» is replaced by the single badge row. The hairlines and the reason input below are untouched. **Nothing changes on the dock.**
+
+**Not added:** the hero photo, the fill indicator, the trial/discount badge and the viewer's standing — those are a *student's* facts about a class and belong to `EventDetail` (family spec → *Body content parity*). This sheet is the host's view.

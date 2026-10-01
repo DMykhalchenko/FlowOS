@@ -45,7 +45,6 @@ public sealed class BookingDetailTests : FlowOSTestContext
             return Render<BookingDetail>(p => p
                 .Add(c => c.Booking, booking)
                 .Add(c => c.TenantId, TenantGuid)
-                .Add(c => c.ContextLine, "Дарія Коваль")
                 .Add(c => c.ClassTitle, "Ранкова Hatha"));
         }
 
@@ -56,9 +55,48 @@ public sealed class BookingDetailTests : FlowOSTestContext
                 .AddChildContent<BookingDetail>(b => b
                     .Add(c => c.Booking, booking)
                     .Add(c => c.TenantId, TenantGuid)
-                    .Add(c => c.ContextLine, "Дарія Коваль")
                     .Add(c => c.ClassTitle, "Ранкова Hatha")))
             .FindComponent<BookingDetail>();
+    }
+
+    // #6721 — the sheet grammar (DetailSheet/spec.md): the hero names the client, the status is a badge, and a
+    // terminal sheet keeps exactly one badge at full ink.
+    [Fact]
+    public void HeroNamesTheClient_StatusIsABadge()
+    {
+        var cut = RenderDetail(DateTimeOffset.UtcNow.AddDays(3), nameof(BookingStatus.Confirmed));
+
+        Assert.Equal("Дарія Коваль", cut.Find(".bkd-hero-ctx").TextContent);
+        Assert.Single(cut.FindAll(".bkd-badges .bkd-badge--ok"));
+        Assert.Empty(cut.FindAll(".bkd-badge[role=status]"));
+    }
+
+    [Fact]
+    public void RequestedBooking_IsAWaitingBadge()
+    {
+        var cut = RenderDetail(DateTimeOffset.UtcNow.AddDays(3), nameof(BookingStatus.Requested));
+
+        Assert.Single(cut.FindAll(".bkd-badge--wait"));
+    }
+
+    [Fact]
+    public void ConfirmedBookingOfAnEndedClass_TimeStateKeepsFullInk_StatusGoesGrey()
+    {
+        var cut = RenderDetail(DateTimeOffset.UtcNow.AddDays(-3), nameof(BookingStatus.Confirmed));
+
+        Assert.Single(cut.FindAll(".bkd-badge--term"));
+        Assert.Equal("status", cut.Find(".bkd-badge--term").GetAttribute("role"));
+        Assert.Single(cut.FindAll(".bkd-badge--grey"));
+    }
+
+    [Fact]
+    public void CancelledBooking_CancelledWinsWhateverTheClassDid()
+    {
+        var cut = RenderDetail(DateTimeOffset.UtcNow.AddDays(-3), nameof(BookingStatus.Cancelled));
+
+        Assert.Single(cut.FindAll(".bkd-badge--term"));
+        Assert.Empty(cut.FindAll(".bkd-badge[role=status]"));
+        Assert.Empty(cut.FindAll(".bkd-badge--grey"));
     }
 
     private bool HasCancelKey()
@@ -266,7 +304,6 @@ public sealed class BookingDetailTests : FlowOSTestContext
         {
             p.Add(c => c.Booking, booking)
              .Add(c => c.TenantId, TenantGuid)
-             .Add(c => c.ContextLine, "Дарія Коваль")
              .Add(c => c.ClassTitle, "Ранкова Hatha")
              .Add(c => c.ShowClientCard, showClientCard);
             if (onOpenClass is not null) p.Add(c => c.OnOpenClass, onOpenClass);

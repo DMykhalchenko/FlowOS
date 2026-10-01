@@ -26,7 +26,7 @@
     @* FOCUS = the amount — the one thing the practitioner is deciding about (the client and what it is
        for are the context around it), matching EventDetail's ctx → focus → sub hero. *@
     <header class="pd-hero">
-        <div class="pd-hero-ctx">@(Payment.Payment.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
+        <div class="pd-hero-ctx">@(string.IsNullOrWhiteSpace(Payment.Payment.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Payment.Payment.ClientDisplayName)</div>
         <h1 class="pd-hero-title">@AdminMoneyDisplay.Format(Payment.Payment.AmountKopecks)</h1>
         <div class="pd-hero-sub">@PaymentDescriptionFormatter.Localize(Payment.Payment.Description)</div>
         @* #6142 — contact reach + CRM link, resolved by PaymentDetail's OWN fetch (never the feed row's:
@@ -35,7 +35,7 @@
            it is part of the shared hero, not re-derived per state. *@
         @if (_contactClientId is { } contactClientId)
         {
-            var contactName = Payment.Payment.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value;
+            var contactName = string.IsNullOrWhiteSpace(Payment.Payment.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Payment.Payment.ClientDisplayName;
             <div class="pd-reach">
                 @if (_contactPhone is { } phone)
                 {

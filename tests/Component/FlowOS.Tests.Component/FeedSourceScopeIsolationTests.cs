@@ -131,7 +131,16 @@ public sealed class FeedSourceScopeIsolationTests
         new(
             Substitute.For<IPersonAvatarClient>(),
             Substitute.For<IDisciplineTaxonomyReader>(),
-            provider.GetRequiredService<IServiceScopeFactory>());
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            new KeyEchoLocalizer());
+
+    // PublicResource is internal, so NSubstitute cannot proxy IStringLocalizer<PublicResource>.
+    private sealed class KeyEchoLocalizer : Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>
+    {
+        public Microsoft.Extensions.Localization.LocalizedString this[string name] => new(name, name);
+        public Microsoft.Extensions.Localization.LocalizedString this[string name, params object[] arguments] => new(name, name);
+        public IEnumerable<Microsoft.Extensions.Localization.LocalizedString> GetAllStrings(bool includeParentCultures) => [];
+    }
 
     private static ServiceProvider BuildHost(ScopeIsolationProbe probe, ServiceLifetime lifetime)
     {

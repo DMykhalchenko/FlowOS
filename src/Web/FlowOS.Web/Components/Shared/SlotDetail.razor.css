@@ -57,27 +57,6 @@
 
 .sld-rows { display: flex; flex-direction: column; }
 
-.sld-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 13px 2px;
-    position: relative;
-}
-
-.sld-row::after {
-    content: '';
-    position: absolute;
-    left: 2px; right: 2px; bottom: 0;
-    height: 1px;
-    background: var(--line);
-}
-
-.sld-row:last-child::after { display: none; }
-
-.sld-row-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
-.sld-row-tx { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); }
-.sld-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
 
 /* #5233 — hero photo band, content parity with EventDetail's own .ev-hero-photo (component-canon §6b,
    #5176: a member's rules live in ITS OWN scoped stylesheet — borrowing EventDetail's class name here
@@ -106,23 +85,68 @@
     color: var(--sumi-3);
 }
 
-/* #4471 — the studio-admin unavailable indicator. Outlined, same family as EventDetail's roster
-   record-state badges (ev-roster-badge--unlinked/--walkin): it reports a state of the RECORD (an
-   external calendar conflict), never an action or a fulfilment outcome, so it never competes with a
-   filled/actionable badge. */
-.sld-badge {
-    display: inline-flex;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 3px 9px;
-    border-radius: 999px;
+/* #6721 — the sheet grammar (DetailSheet/spec.md). A fact: label at the left (the caption tone of «Вартість»),
+   value at the right edge. Each member writes its own classes — Blazor scopes this file to the component (#5176). */
+.sld-fact {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: 13px 2px;
+    position: relative;
 }
 
-.sld-badge--unavailable {
-    color: var(--ouchre-ink);
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--line-1);
+.sld-fact::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
 }
+
+.sld-fact:last-child::after { display: none; }
+
+.sld-fact-label {
+    flex: none;
+    font-size: 11px;
+    line-height: 18px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.sld-fact-value { min-width: 0; font-size: 14px; color: var(--sumi); text-align: right; }
+
+.sld-fact--amount .sld-fact-value { font-size: 20px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ONE right-aligned, wrapping row of outlined badges under the amount; 4px + 4px above, 8px below, so a lone badge
+   sits centred in its band. Never filled — none of them is an action. Tone: ok = --take-ink, wait = --ouchre-ink,
+   neutral = --sumi-2, term = full ink (the one that says it is over), grey = --sumi-3 (no longer news). */
+.sld-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 6px;
+    margin: 4px 0 8px;
+}
+
+.sld-badge {
+    display: inline-flex;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: transparent;
+}
+
+.sld-badge--ok { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
+.sld-badge--wait { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
+.sld-badge--neutral { color: var(--sumi-2); box-shadow: inset 0 0 0 1px var(--sumi-2); }
+.sld-badge--term { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }
+.sld-badge--grey { color: var(--sumi-3); box-shadow: inset 0 0 0 1px var(--sumi-3); }
 
 /* #5390 — the reason input asked for on this sheet ("Ви ведете...", cancel-with-reason flows) used
    class="pay-input", defined in zero .razor.css files repo-wide: it rendered as a raw browser-default

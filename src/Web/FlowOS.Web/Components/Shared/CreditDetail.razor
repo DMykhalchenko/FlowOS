@@ -23,7 +23,7 @@
 <div class="cd-shell">
     @* FOCUS = the amount collected TWICE, not either individual settlement. *@
     <header class="cd-hero">
-        <div class="cd-hero-ctx">@(Credit.Credit.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
+        <div class="cd-hero-ctx">@(string.IsNullOrWhiteSpace(Credit.Credit.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Credit.Credit.ClientDisplayName)</div>
         <h1 class="cd-hero-title">@AdminMoneyDisplay.Format(-Credit.Credit.OutstandingKopecks)</h1>
         <div class="cd-hero-sub">@PaymentDescriptionFormatter.Localize(Credit.Credit.Description)</div>
     </header>

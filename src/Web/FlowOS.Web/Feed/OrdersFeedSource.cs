@@ -42,7 +42,7 @@ internal sealed class OrdersFeedSource
                 o,
                 Summary(o),
                 LocalizeStatus(o.Status),
-                o.ClientDisplayName ?? _localizer["Achievement.UnknownClient"].Value,
+                string.IsNullOrWhiteSpace(o.ClientDisplayName) ? _localizer["Achievement.UnknownClient"].Value : o.ClientDisplayName,
                 o.ClientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
             .ToList();
     }

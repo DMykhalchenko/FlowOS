@@ -1602,7 +1602,7 @@
             else if (_selectedBooking is { } bookingItem)
             {
                 <BookingDetail Booking="bookingItem.Booking" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                               ContextLine="@bookingItem.ContextLine" ClassTitle="@bookingItem.ClassTitle"
+                               ClassTitle="@bookingItem.ClassTitle"
                                OnCancelled="BookingCancelled" OnClose="ClearSelection"
                                OnOpenClass="OpenClassFromDetail"
                                ShowClientCard="@IsOwnStudioBooking(bookingItem)"

@@ -1902,6 +1902,18 @@
   <data name="Slot.Capacity" xml:space="preserve">
     <value>Місць</value>
   </data>
+  <data name="Slot.DetailKind" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Slot.FactTime" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="Slot.FactInstructor" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Slot.FactHall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
   <data name="Slot.Unavailable" xml:space="preserve">
     <value>Викладач недоступний</value>
   </data>
@@ -1934,6 +1946,9 @@
   </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Невідомий клієнт</value>
+  </data>
+  <data name="NewStudents.UnknownStudent" xml:space="preserve">
+    <value>Невідомий учень</value>
   </data>
   <data name="Achievement.Unlocked" xml:space="preserve">
     <value>Відкрито</value>
@@ -4552,15 +4567,6 @@
   <data name="HeaderSearch.Failed" xml:space="preserve">
     <value>Пошук не вдався. Спробуйте ще раз.</value>
   </data>
-  <data name="BookingDetail.Group.Class" xml:space="preserve">
-    <value>Заняття</value>
-  </data>
-  <data name="BookingDetail.Group.Client" xml:space="preserve">
-    <value>Клієнт</value>
-  </data>
-  <data name="BookingDetail.Group.Booking" xml:space="preserve">
-    <value>Бронювання</value>
-  </data>
   <data name="BookingDetail.OpenClass" xml:space="preserve">
     <value>Відкрити заняття</value>
   </data>
@@ -4578,6 +4584,18 @@
   </data>
   <data name="BookingDetail.Reason" xml:space="preserve">
     <value>Причина</value>
+  </data>
+  <data name="BookingDetail.Fact.Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="BookingDetail.Fact.Time" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="BookingDetail.Fact.Hall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="BookingDetail.Fact.Instructor" xml:space="preserve">
+    <value>Викладач</value>
   </data>
   <data name="BookingCancelReason.client_request" xml:space="preserve">
     <value>На прохання клієнта</value>

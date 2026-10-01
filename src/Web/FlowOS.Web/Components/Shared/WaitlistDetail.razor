@@ -21,7 +21,7 @@
 
 <div class="wld-shell">
     <header class="wld-hero">
-        <div class="wld-hero-ctx">@(Entry.ClientName ?? Localizer["Achievement.UnknownClient"])</div>
+        <div class="wld-hero-ctx">@(string.IsNullOrWhiteSpace(Entry.ClientName) ? Localizer["Achievement.UnknownClient"].Value : Entry.ClientName)</div>
         <h1 class="wld-hero-title">@(Entry.ClassTitle ?? Localizer["Waitlist.UnknownClass"])</h1>
         <div class="wld-hero-sub">
             @(IsQueued ? Localizer["Waitlist.Position", Entry.Position] : Localizer[$"WaitlistStatus.{Entry.Status}"])

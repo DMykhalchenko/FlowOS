@@ -21,7 +21,7 @@
 
 <div class="mbd-shell">
     <header class="mbd-hero">
-        <div class="mbd-hero-ctx">@(Membership.ClientDisplayName ?? Localizer["Achievement.UnknownClient"])</div>
+        <div class="mbd-hero-ctx">@(string.IsNullOrWhiteSpace(Membership.ClientDisplayName) ? Localizer["Achievement.UnknownClient"].Value : Membership.ClientDisplayName)</div>
         <h1 class="mbd-hero-title">@Membership.PlanName</h1>
         <div class="mbd-hero-sub">@ContextLine</div>
     </header>
