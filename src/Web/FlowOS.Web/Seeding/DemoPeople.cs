@@ -6,7 +6,11 @@ using FlowOS.Media;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -125,6 +129,37 @@ internal static class DemoPeople
         var reference = await services.GetRequiredService<MediaUploadService>()
             .UploadAsync(image, MediaScope.ForPublicTenant(tenantId), cancellationToken).ConfigureAwait(false);
         return $"/media/{reference.Key}";
+    }
+
+    // A studio's own host belongs on its roster. The public studio page lists the StudioInstructor rows, and a
+    // studio whose host has none reads «Викладачів ще не опубліковано» however many teachers collaborate with
+    // or rent from it (found walking the first staging deploy of #6764). Idempotent and safe to call on every
+    // boot, which is how an already-seeded database gets the row: the scenarios' create-once guard would
+    // otherwise never revisit it. The face is given only if the host has none, so a hand-set avatar stays.
+    internal static async Task EnsureHostOnRosterAsync(
+        IServiceProvider services, TenantId tenantId, string hostEmail, string? avatarFile, CancellationToken cancellationToken)
+    {
+        var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
+        if (await userManager.FindByEmailAsync(hostEmail).ConfigureAwait(false) is not { } host)
+            return;
+        var actorId = new PlatformActorId(host.Id);
+
+        var linked = await services.GetRequiredService<IStudioInstructorRepository>()
+            .GetByLinkedActorIdsAsync([actorId], cancellationToken).ConfigureAwait(false);
+        if (!linked.Any(i => i.TenantId == tenantId))
+        {
+            var profile = await services.GetRequiredService<IPractitionerProfileRepository>()
+                .FindByActorAsync(actorId, cancellationToken).ConfigureAwait(false);
+            var instructor = await services.GetRequiredService<CreateStudioInstructorHandler>()
+                .HandleAsync(new CreateStudioInstructorCommand(tenantId, profile?.DisplayName ?? hostEmail), cancellationToken)
+                .ConfigureAwait(false);
+            await services.GetRequiredService<LinkInstructorActorHandler>()
+                .HandleAsync(new LinkInstructorActorCommand(tenantId, new StudioInstructorId(instructor.Id), actorId), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (host.AvatarRef is null)
+            await SetAvatarAsync(services, host, actorId, avatarFile, cancellationToken).ConfigureAwait(false);
     }
 
     // The outbox's newest sequence number NOW, taken before a scenario creates anything. Handed back to

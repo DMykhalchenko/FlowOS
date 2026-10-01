@@ -49,7 +49,10 @@ internal sealed class DemoHotelingScenario : ISeedScenario
         var tenants = services.GetRequiredService<ITenantRepository>();
         if (await tenants.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is { } existing)
         {
-            await TopUpUpcomingClassesAsync(services, new TenantId(existing.Id.Value), cancellationToken).ConfigureAwait(false);
+            var existingId = new TenantId(existing.Id.Value);
+            await DemoPeople.EnsureHostOnRosterAsync(services, existingId, HostEmail, SeedImages.TeacherAvatars[1], cancellationToken)
+                .ConfigureAwait(false);
+            await TopUpUpcomingClassesAsync(services, existingId, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -62,6 +65,9 @@ internal sealed class DemoHotelingScenario : ISeedScenario
         var faker = new Faker("uk") { Random = new Randomizer(20261002) };
         await DemoPeople.CreatePractitionerAsync(
             services, HostEmail, faker.Name.FullName(), ["Hatha"], tenantId, avatarFile: null, galleryFiles: [], cancellationToken)
+            .ConfigureAwait(false);
+
+        await DemoPeople.EnsureHostOnRosterAsync(services, tenantId, HostEmail, SeedImages.TeacherAvatars[1], cancellationToken)
             .ConfigureAwait(false);
 
         var now = DateTimeOffset.UtcNow;
