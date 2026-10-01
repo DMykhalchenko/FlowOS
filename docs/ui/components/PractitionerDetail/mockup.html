@@ -18,7 +18,7 @@
     4  Student · sent — the «Ваші рекомендації» region, status «Надіслано»
     5  Student · what the recommender may know — a lapsed and a superseded line; «dismissed» is never shown
     6  Studio host (the recipient, direction B) — «Рекомендація» region + «Відхилити» on the dock
-    7  OPEN — teacher viewer: four dock keys at 390px. Not a proposal: the layout the owner has to rule on.
+    7  Teacher facet — «Порадити» is offered to the Student facet only (owner, 2026-10-01), so the dock keeps three keys
   Direction A (the practitioner is told) lands on /practitioner/find-space — see that page's mockup, state «Recommended».
 -->
 <link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
@@ -297,9 +297,9 @@
   </div>
 </div>
 
-<!-- 7 — OPEN: four keys -->
+<!-- 7 — Teacher facet: no «Порадити» -->
 <div class="frame">
-  <p class="cap open"><b>7 · ВІДКРИТЕ ПИТАННЯ</b> · викладач-глядач: чотири клавіші на 390px</p>
+  <p class="cap"><b>7</b> · Фасет викладача · без «Порадити»</p>
   <div class="sheet">
     <div class="prd-shell">
       <header class="prd-hero">
@@ -314,13 +314,12 @@
           </div>
         </div>
       </header>
-      <p class="rec-when" style="margin:0">Власник уже прибрав «Стежити» з доки як зайву третю клавішу (#6659). Для викладача «Порадити» робить їх чотири — розкладка, яку канон ще не показував. Кандидати: коротші підписи; показувати лише не-викладачу (обмеження, якого немає в домені); або інлайн-кнопка в мета-рядку як друге іменоване виняток. Вирішує власник.</p>
+      <p class="rec-when" style="margin:0">Рекомендація — дія учня: вирішення власника, 2026-10-01. Це обмеження інтерфейсу, а не правило домену, тому в інших фасетах клавіші просто немає, і дока лишається з трьох клавіш.</p>
     </div>
     <div class="dock" role="toolbar" aria-label="Дії">
-      <button class="key tight">Назад</button>
-      <button class="key tight">Запросити</button>
-      <button class="key tight">Зробити учнем</button>
-      <button class="key tight">Порадити</button>
+      <button class="key">Назад</button>
+      <button class="key">Запросити</button>
+      <button class="key">Зробити учнем</button>
     </div>
   </div>
 </div>

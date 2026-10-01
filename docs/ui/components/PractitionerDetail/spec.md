@@ -147,13 +147,14 @@ no drum to leave — this is not a mutation of the *practitioner* row's own aggr
 
 **The key's word is «Порадити», not «Рекомендувати».** Measured in the mockup at 390px: with «Назад» · «Запросити» · a third key, «Рекомендувати» truncates to «Рекоменд…» — and a dock key is a short verb (#6659). «Порадити» fits. The sheet's own words stay «Рекомендація» / «Ваші рекомендації» (headings, not keys), and the notification says «рекомендує».
 
-**A key beside «Запросити», offered in the non-studio branch** (`else if (_actor is not null)`, the same branch as «Запросити» and «Зробити учнем») **when all three hold**:
+**A key beside «Запросити», offered in the non-studio branch** (`else if (_actor is not null)`, the same branch as «Запросити» and «Зробити учнем») **when all four hold**:
 
-1. the row is not the viewer's own (`CollaborationRecommendation.Recommend` refuses `recommender == practitioner`, `relationships.self_recommendation_forbidden` — excluded from the key, the same EDGE-001 shape as «Зробити учнем»);
-2. the viewer **follows this practitioner** (`_isFollowing`) — the aggregate's gate, so the key is not offered where the answer is always `relationships.recommendation_unavailable`;
-3. the viewer **follows at least one studio**.
+1. **the viewer's active facet is Student** (`ActiveFacetState.Active == AppFacet.Student`, never «does this account hold the Student role somewhere» — the same gate shape as «Зробити учнем» uses for Teacher). Owner ruling, 2026-10-01: a recommendation is a student's act, so the key is **absent in every other facet**. This is a **UI gate by owner decision, not a domain rule** — `RecommendCollaborationHandler` checks no facet, only the follow edges — so the implementer must not mistake it for one and must not add a facet check to the handler;
+2. the row is not the viewer's own (`CollaborationRecommendation.Recommend` refuses `recommender == practitioner`, `relationships.self_recommendation_forbidden` — excluded from the key, the same EDGE-001 shape as «Зробити учнем»);
+3. the viewer **follows this practitioner** (`_isFollowing`) — the aggregate's gate, so the key is not offered where the answer is always `relationships.recommendation_unavailable`;
+4. the viewer **follows at least one studio**.
 
-Facts 2 and 3 are **viewer state, not row data**: they come from one read when the sheet opens (`ICollaborationRecommendationClient`, a fresh `IServiceScopeFactory` scope per ADR-0014 — the same kind of read as `LoadStudentStateAsync`, which is the family's allowance for a per-viewer fact the feed row cannot carry). Until it returns the key is simply absent: nothing is reserved, so nothing shifts. The studio-follow list never travels on the feed row.
+Facts 3 and 4 are **viewer state, not row data**: they come from one read when the sheet opens (`ICollaborationRecommendationClient`, a fresh `IServiceScopeFactory` scope per ADR-0014 — the same kind of read as `LoadStudentStateAsync`, which is the family's allowance for a per-viewer fact the feed row cannot carry). Until it returns the key is simply absent: nothing is reserved, so nothing shifts. The studio-follow list never travels on the feed row.
 
 Pressing the key reveals, in place (no second sheet), and relabels the SAME dock key from «Порадити» to **«Надіслати»** — the `AddEndKey`/«Запросити» shape:
 
@@ -203,9 +204,9 @@ Both recipient surfaces **degrade to the plain surface**, with no region and no 
 
 | viewer | idle | step open |
 |---|---|---|
-| student (follows the practitioner and ≥1 studio) | «Назад» · «Запросити» · **«Порадити»** | «Назад» · **«Надіслати»** |
-| student not following the practitioner, or following no studio | «Назад» · «Запросити» | — |
-| teacher (active facet Teacher) | «Назад» · «Запросити» · «Зробити учнем» · **«Порадити»** — **four keys, see Open** | «Назад» · «Надіслати» |
+| Student facet, follows the practitioner and ≥1 studio | «Назад» · «Запросити» · **«Порадити»** | «Назад» · **«Надіслати»** |
+| Student facet, not following the practitioner or no studio | «Назад» · «Запросити» | — |
+| Teacher facet (or any other non-Student facet) | «Назад» · «Запросити» · «Зробити учнем» — **no «Порадити»**, so the dock never reaches four keys | — |
 | studio host, a recommendation Open for this studio | the host's status-gated keys · **«Відхилити»** | — |
 
 ### What this section is NOT adding
@@ -214,7 +215,7 @@ A `RecommendSheet`, a recommendation inbox or feed cell, a counter or badge on t
 
 ## Open (recommendations, #6771)
 
-- **The dock reaches four keys for a teacher viewer** («Назад» · «Запросити» · «Зробити учнем» · «Порадити» — mockup frame 7). The owner already removed «Стежити» from the dock for being one key too many (#6659), and a fourth key at 390px is a layout the canon has not shown fitting. Candidates, none of them chosen here: shorten the labels, show «Порадити» only to a non-teacher viewer (the aggregate has no facet gate, so that would be a UI restriction the domain does not have), or move it inline on the hero's meta line as a second named exception like «Стежити». **The owner picks; the implementer must not guess** (#6779).
+- ~~**The dock reaches four keys for a teacher viewer.**~~ **Resolved (owner, 2026-10-01):** «Порадити» is offered to the **Student facet only**, so the teacher's dock keeps its three keys (mockup frame 7 shows it). Recorded as a UI gate, not a domain rule — see the key's first condition.
 - **Which glyph each new key takes.** Family law #5: `FlowIcon`'s closed registry. Left to the implementer to resolve against the live registry, as the «Запросити» key's own glyph was.
 - **The deep link that opens this sheet as the studio viewer** — whether a route that selects a «Викладачі» row already exists, or the link targets the feed with a selection parameter — is checked in #6780, not invented here.
 
