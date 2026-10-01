@@ -506,6 +506,42 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: raised once; refused before the window arrives
 
+### CollaborationRecommended
+- Classification: Domain Event
+- Description: A student who follows both a studio and a practitioner recommended that they collaborate. A signal only — it creates nothing in Practitioner.
+- Producer Context: Relationships
+- Consumer Contexts: none yet — Notifications delivers it in-app (and by email where an address resolves) to the practitioner, or to the studio's hosts, in #6777
+- Required Data: RecommendationId, RecommenderId (a `PlatformActorId`, never a name snapshot — the name is resolved at render time), Direction, PractitionerId, StudioId (a `Guid` reference), Note (optional), OccurredAtUtc
+- Tenant Requirements: none — platform-scoped (`IPlatformOwned`); the studio is a reference, not ownership
+- Idempotency Considerations: dedupe by RecommendationId
+
+### CollaborationRecommendationDismissed
+- Classification: Domain Event
+- Description: The recipient (the practitioner, or any host of the studio) dismissed an Open recommendation. The Dismissed row is the permanent per-recommender block.
+- Producer Context: Relationships
+- Consumer Contexts: none yet
+- Required Data: RecommendationId, RecommenderId, Direction, PractitionerId, StudioId, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: raised once — every transition is legal only from Open
+
+### CollaborationRecommendationExpired
+- Classification: Domain Event
+- Description: An Open recommendation lapsed after `OpenLifetime` (7 days) without an answer.
+- Producer Context: Relationships
+- Consumer Contexts: none yet
+- Required Data: RecommendationId, RecommenderId, Direction, PractitionerId, StudioId, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: raised once — legal only from Open, and only once the lifetime has run
+
+### CollaborationRecommendationSuperseded
+- Classification: Domain Event
+- Description: The studio and the practitioner became a live collaboration by some route; the Open recommendation about that pair was closed.
+- Producer Context: Relationships
+- Consumer Contexts: none yet
+- Required Data: RecommendationId, RecommenderId, Direction, PractitionerId, StudioId, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: raised once — legal only from Open
+
 ## Memberships
 
 ### MembershipCreated

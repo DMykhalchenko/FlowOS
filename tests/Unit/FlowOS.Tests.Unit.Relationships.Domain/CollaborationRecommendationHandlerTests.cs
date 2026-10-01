@@ -302,12 +302,15 @@ public sealed class CollaborationRecommendationHandlerTests
         _recommendations.Seed(CollaborationRecommendation.Recommend(
             _recommender, RecommendationDirection.StudioToPractitioner, PlatformActorId.New(), TenantId.New(), null, later));
         _recommendations.LoseTheRaceFor.Add(raced);
+        var savesBeforeTheSweep = _recommendations.SaveChangesCallCount;
 
         var expired = await new ExpireCollaborationRecommendationsHandler(
                 _recommendations, NullLogger<ExpireCollaborationRecommendationsHandler>.Instance)
             .HandleAsync(new ExpireCollaborationRecommendationsCommand(later), default);
 
         Assert.Equal(1, expired);
+        // Both due rows were tried — one per save — and the one that lost its race was not counted.
+        Assert.Equal(savesBeforeTheSweep + 2, _recommendations.SaveChangesCallCount);
         Assert.Equal(RecommendationStatus.Expired, _recommendations.Rows.Single(r => r.Id == old).Status);
         // Not yet due: recommended AT `later`, so its own week has not run.
         Assert.Equal(RecommendationStatus.Open, _recommendations.Rows[^1].Status);
@@ -364,14 +367,47 @@ public sealed class CollaborationRecommendationHandlerTests
         Assert.Equal(RecommendationDirection.StudioToPractitioner, mine[1].Direction);
     }
 
+    // INV-REL-013 — a recommendation never creates or alters a StudioCollaboration. It holds by construction, and
+    // this is what makes it fail when it stops holding: Relationships must not reference Practitioner (so it has
+    // no collaboration type to write), and the one door into it must stay read-only.
+    [Fact]
+    public void ARecommendationCannotWriteAStudioCollaboration_RelationshipsReferencesNoPractitionerAssembly_AndTheProbeOnlyReads()
+    {
+        foreach (var assembly in new[] { typeof(RecommendCollaborationHandler).Assembly, typeof(CollaborationRecommendation).Assembly })
+        {
+            Assert.DoesNotContain(
+                assembly.GetReferencedAssemblies(),
+                name => name.Name!.StartsWith("FlowOS.Modules.Practitioner", StringComparison.Ordinal));
+        }
+
+        var probeMethods = typeof(IStudioCollaborationProbe).GetMethods();
+        var read = Assert.Single(probeMethods);
+        Assert.Equal(nameof(IStudioCollaborationProbe.HasLiveCollaborationAsync), read.Name);
+        Assert.Equal(typeof(Task<bool>), read.ReturnType);
+    }
+
+    [Fact]
+    public async Task Recommend_ConsultsTheCollaborationProbeOnce_AndNothingElseIsAskedOfPractitioner()
+    {
+        await FollowBothAsync();
+
+        await RecommendAsync();
+
+        Assert.Equal(1, _collaborations.Calls);
+    }
+
     private DismissCollaborationRecommendationHandler DismissHandler() => new(_recommendations, _hosts, new FixedClock(Now.AddHours(1)));
 
     private sealed class FakeCollaborationProbe : IStudioCollaborationProbe
     {
         public HashSet<(TenantId Studio, PlatformActorId Practitioner)> Live { get; } = [];
+        public int Calls { get; private set; }
 
         public Task<bool> HasLiveCollaborationAsync(TenantId studio, PlatformActorId practitioner, CancellationToken cancellationToken)
-            => Task.FromResult(Live.Contains((studio, practitioner)));
+        {
+            Calls++;
+            return Task.FromResult(Live.Contains((studio, practitioner)));
+        }
     }
 
     private sealed class FakeHostProbe : IStudioHostProbe

@@ -724,6 +724,46 @@ session at this time», and no slot needs to exist. Every command and query is s
 
 ---
 
+## Relationships / Collaboration Recommendations
+
+Trace: `TRC-COLLAB-RECOMMEND-001` (#6771, #6775). Bounded context: Relationships. `CollaborationRecommendation` is
+**platform-scoped** (`IPlatformOwned`, no `TenantId`): a student who follows both a studio and a practitioner
+suggests that they collaborate. A recommendation is a signal — it never creates or alters a `StudioCollaboration`
+and is never a trust signal (INV-REL-013).
+
+### Commands
+- RecommendCollaborationCommand — the recommender names a (studio, practitioner) pair and a direction.
+- DismissCollaborationRecommendationCommand — the recipient dismisses an Open recommendation.
+- ExpireCollaborationRecommendationsCommand — internal sweep: Open recommendations past 7 days. No actor.
+- SupersedeCollaborationRecommendationsCommand — internal: closes every Open recommendation for a pair that became a live collaboration. No actor.
+
+### Queries
+- GetMyCollaborationRecommendationsQuery — the recommender's own recommendations of every status, newest first. The recipient has no list: notification only (#6771).
+
+### RecommendCollaborationCommand
+
+- **Owning Bounded Context:** Relationships.
+- **Aggregate Root:** `CollaborationRecommendation` (factory `Recommend`).
+- **Input Contract:** `recommenderId: PlatformActorId` (the authenticated principal, never a payload), `direction: RecommendationDirection`, `practitionerId: PlatformActorId`, `studioId: TenantId` (held as a `Guid`), `note: string?`.
+- **Preconditions, checked in this order:**
+  1. The recommender follows the studio AND the practitioner (`FollowEdge`), and the practitioner has not blocked them (`FollowBlock`, practitioner → recommender). All three failures raise ONE code, `relationships.recommendation_unavailable`, so a refusal reveals neither a block nor which ids exist.
+  2. The pair has no live `StudioCollaboration` (Invited/Active/Paused), asked through `IStudioCollaborationProbe` (BuildingBlocks) — `relationships.already_collaborating`.
+  3. No Open or Dismissed recommendation exists for (recommender, direction, studio, practitioner) — `relationships.duplicate_recommendation` (INV-REL-011). A Dismissed row answers with the SAME code, so the dismissal is not disclosed.
+  4. Fewer than `MaxOpenRecommendationsPerRecipient` = **3** Open ones from this recommender, in this direction, to this recipient — `relationships.too_many_open_recommendations` (INV-REL-012).
+  5. The aggregate's own rules: the recommender is not the practitioner, and the trimmed note is at most 500 characters.
+- **Idempotency Rule:** none. A repeat is refused as a duplicate.
+- **Race:** check-then-act; the partial unique index that closes it lands with persistence (#6776).
+- **Events Produced:** `CollaborationRecommended`.
+- **Error Codes:** `relationships.recommendation_unavailable`, `relationships.already_collaborating`, `relationships.duplicate_recommendation`, `relationships.too_many_open_recommendations`, `relationships.self_recommendation_forbidden`, `relationships.recommendation_note_too_long`.
+
+### Dismiss / Expire / Supersede
+
+- **Who may dismiss:** only the recipient — the practitioner for `StudioToPractitioner`, any host of the studio (`IStudioHostProbe`) for `PractitionerToStudio`; a studio dismissal applies to the studio as a whole. Anyone else, including the recommender, gets `relationships.recommendation_not_found`, the same code as a missing id.
+- **State Transition:** Open → Dismissed / Expired / Superseded. Anything that is no longer Open raises `relationships.recommendation_not_open`; Expire before the 7 days have run raises `relationships.recommendation_not_yet_expirable`.
+- **Events Produced:** `CollaborationRecommendationDismissed` / `CollaborationRecommendationExpired` / `CollaborationRecommendationSuperseded`.
+
+---
+
 ## First Vertical Slice Command/Query Set
 
 For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification` prioritize:
