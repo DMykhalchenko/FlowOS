@@ -20,8 +20,28 @@ h1.ev-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 4px
 .ev-teacher { font-size:13px; color:var(--sumi-3); margin:0 0 20px; }
 .ev-row { display:flex; align-items:center; gap:10px; font-size:14px; color:var(--sumi-2); margin-bottom:10px; }
 .ev-row .dot { width:6px; height:6px; border-radius:50%; background:var(--sumi-3); }
-.ev-cap-track { height:4px; background:var(--line-1); border-radius:2px; margin:16px 0 24px; overflow:hidden; }
-.ev-cap-fill { height:100%; width:40%; background:var(--take); }
+/* #6754 - EventDetail's grammar: people pair (teacher + HOST mirror), start + duration, one fill + price line */
+.vlb-title { font-family:var(--serif); font-size:20px; font-weight:600; line-height:1.2; margin:0; }
+.vlb-stack { display:flex; flex-direction:column; gap:10px; }
+.vlb-person { display:flex; align-items:center; gap:12px; }
+.vlb-person.sub { flex-direction:row-reverse; text-align:right; }
+.vlb-slot { width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; }
+.vlb-face { width:44px; height:44px; border-radius:50%; background:var(--paper-2); display:flex; align-items:center; justify-content:center; font:600 18px var(--serif); }
+.vlb-host { width:28px; height:28px; border-radius:12px; background:var(--paper-2); border:1.5px solid var(--sumi-4); color:var(--sumi-2); display:flex; align-items:center; justify-content:center; font-size:14px; }
+.vlb-tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.vlb-name { font-size:15px; font-weight:600; }
+.vlb-person.sub .vlb-name { font-size:14px; font-weight:500; }
+.vlb-cap { font-size:12px; line-height:16px; color:var(--sumi-3); }
+.vlb-fact { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.vlb-label { font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--sumi-3); }
+.vlb-when { font-size:14px; font-variant-numeric:tabular-nums; } .vlb-when b { font-weight:600; } .vlb-when span { font-size:12px; color:var(--sumi-3); }
+.vlb-dur { font-size:13px; color:var(--sumi-2); }
+.vlb-facts { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin:4px 0 24px; }
+.vlb-fillrow { display:flex; align-items:center; gap:3px; }
+.vlb-dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-4); } .vlb-dot.on { background:var(--take); }
+.vlb-ratio { margin-left:5px; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+.vlb-full { font:600 11px/1 var(--sans); color:var(--ouchre-ink); background:var(--ouchre-lo); padding:2px 6px; border-radius:4px; }
+.vlb-price { font-size:20px; font-weight:600; color:var(--take-ink); }
 /* Lit primary key — content-sized + centered, tone + line, no solid fill (component-canon §4):
    full-width single-action buttons are forbidden (FullWidthButtonGuardTests). Same shape
    BookingPage.razor.css's own .bk-confirm-btn already establishes. */
@@ -49,13 +69,23 @@ h1.ev-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 4px
 
 <div class="wrap">
   <div class="card" data-view="ready">
-    <h1 class="ev-title">Ранкова практика в парку</h1>
-    <p class="ev-teacher">Оксана Мельник</p>
-    <div class="ev-row"><span class="dot"></span> Сб, 4 жовтня · 08:00–09:00</div>
-    <div class="ev-row"><span class="dot"></span> Парк Шевченка, головний вхід</div>
-    <div class="ev-row"><span class="dot"></span> Безкоштовно</div>
-    <div class="ev-cap-track"><div class="ev-cap-fill"></div></div>
+    <div class="vlb-stack">
+      <div class="vlb-person"><span class="vlb-slot"><span class="vlb-face">О</span></span>
+        <div class="vlb-tx"><div class="vlb-name">Оксана Мельник</div><span class="vlb-cap">Викладач</span></div></div>
+      <div class="vlb-person sub"><span class="vlb-slot"><span class="vlb-host">&#9679;</span></span>
+        <div class="vlb-tx"><div class="vlb-name">Викладач також є організатором</div></div></div>
+      <h1 class="vlb-title">Ранкова практика в парку</h1>
+      <div class="vlb-fact"><span class="vlb-label">Початок</span><div class="vlb-when"><span>4 жовт.</span> <b>08:00</b></div></div>
+      <div class="vlb-fact"><span class="vlb-label">Тривалість</span><div class="vlb-dur">1 год (60 хв)</div></div>
+      <div class="ev-row"><span class="dot"></span> Парк Шевченка, головний вхід</div>
+      <div class="vlb-facts">
+        <div><span class="vlb-label">Записані</span>
+          <div class="vlb-fillrow"><i class="vlb-dot on"></i><i class="vlb-dot on"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><span class="vlb-ratio">5 з 12</span></div></div>
+        <span class="vlb-price">Безкоштовно</span>
+      </div>
+    </div>
     <button class="ev-btn">Записатися</button>
+    <p class="ev-teacher" style="margin:16px 0 0">Full class: the dots become the «Заповнено» tag (<span class="vlb-full">Заповнено</span> 12 з 12), the button is gone. No teacher: the first row is absent, the title leads.</p>
   </div>
 
   <div class="card ev-panel" data-view="signin">
