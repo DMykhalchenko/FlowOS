@@ -27,17 +27,28 @@
         <div class="dd-hero-sub">@PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
     </header>
 
-    @if (Debt.IsPartiallySettled)
+    @if (Debt.IsPartiallySettled || Debt.Debt.StudioName is { Length: > 0 })
     {
-        @* Only when something HAS been settled. A row reading «сплачено 0 ₴» would report an event that
-           never happened — the same fabrication this whole issue is about, one line smaller. *@
         <div class="dd-rows">
+            @* #6748 — whose debt this is, only where the list spans studios (a teacher's «Оплати»). *@
+            @if (Debt.Debt.StudioName is { Length: > 0 } owningStudio)
+            {
+                <div class="dd-row">
+                    <span class="dd-row-tx">@AdminLocalizer["Payments.StudioLabel"]</span>
+                    <span class="dd-row-rt">@owningStudio</span>
+                </div>
+            }
+            @* Only when something HAS been settled. A row reading «сплачено 0 ₴» would report an event that
+               never happened — the same fabrication this whole issue is about, one line smaller. *@
+            @if (Debt.IsPartiallySettled)
+            {
             <div class="dd-row">
                 <span class="dd-row-tx">@AdminLocalizer["Payments.AlreadySettled"]</span>
                 <span class="dd-row-rt">@AdminLocalizer["Payments.SettledOfTotal",
                     AdminMoneyDisplay.Format(Debt.Debt.SettledKopecks),
                     AdminMoneyDisplay.Format(Debt.Debt.AmountDueKopecks)]</span>
             </div>
+            }
         </div>
     }
 

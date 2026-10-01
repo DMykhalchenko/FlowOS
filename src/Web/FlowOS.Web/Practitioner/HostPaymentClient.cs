@@ -30,7 +30,9 @@ public sealed record HostDebtView(
     string? ClientDisplayName,
     // #3638 — a settlement attempt is already running against this order. The feed drops such a row: its
     // payment row already stands for the obligation, and DebtDetail's «Записати» would be refused here.
-    bool HasSettlementInFlight);
+    bool HasSettlementInFlight,
+    // #6748 — the owning studio's name; set only by the payee-scoped read (TeacherPaymentClient), like HostPaymentView.
+    string? StudioName = null);
 
 // #4904 — an order that has been settled TWICE, the inverse of HostDebtView. Deliberately NOT a
 // HostDebtView with a negative sign — a credit's next move (give it back / apply elsewhere / keep and
@@ -45,7 +47,9 @@ public sealed record HostCreditView(
     // Negative by construction — see GetOverSettledOrdersQuery's own remark.
     long OutstandingKopecks,
     DateTimeOffset CreatedAt,
-    string? ClientDisplayName);
+    string? ClientDisplayName,
+    // #6748 — as HostDebtView.StudioName.
+    string? StudioName = null);
 
 // #5098 — Kind carries the settlement's OWN kind (Charge/Refund/etc.), never to be confused with Status: a
 // Refund-kind row reads Status "Completed" once MarkRefundConfirmed runs, identically to an ordinary

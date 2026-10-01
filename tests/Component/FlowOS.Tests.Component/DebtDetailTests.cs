@@ -158,6 +158,30 @@ public sealed class DebtDetailTests : FlowOSTestContext
         Assert.False(dock.ContextActive);
     }
 
+    // #6748 — a list that spans studios (the teacher's «Оплати») says whose debt a row is: a first «Студія» row in the
+    // sheet (even on a whole debt, whose only other row would be absent) and the studio after the amount on the row.
+    [Fact]
+    public void OwningStudio_IsAFirstRow_AndRidesOnTheRowLocation()
+    {
+        var item = WholeDebtItem() with { Debt = WholeDebtItem().Debt with { StudioName = "Сакура" } };
+        var cut = RenderDetail(new FakeHostPaymentClient(), item);
+
+        var first = cut.Find(".dd-rows .dd-row");
+        Assert.Equal(AdminText.Get("Payments.StudioLabel"), first.QuerySelector(".dd-row-tx")!.TextContent.Trim());
+        Assert.Equal("Сакура", first.QuerySelector(".dd-row-rt")!.TextContent.Trim());
+        Assert.EndsWith("· Сакура", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
+    }
+
+    [Fact]
+    public void NoOwningStudio_DrawsNoStudioRow_AndTheLocationIsUnchanged()
+    {
+        var item = WholeDebtItem();
+        var cut = RenderDetail(new FakeHostPaymentClient(), item);
+
+        Assert.Empty(cut.FindAll(".dd-rows"));
+        Assert.DoesNotContain("·", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
+    }
+
     private static DebtFeedItem WholeDebtItem() => new(new HostDebtView(
         Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.NewGuid(), "Хатха-йога, чт 19:00",
         25000, 0, 25000, DateTimeOffset.UtcNow, "Марта Дорошенко", HasSettlementInFlight: false));

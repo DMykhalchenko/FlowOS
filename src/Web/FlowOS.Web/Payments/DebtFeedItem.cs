@@ -43,9 +43,11 @@ public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
     // #4046 / DEC-081 — StudioName carries the debt's STATE (unsettled / partially settled), not a name.
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
-    string? IEventFeedItem.Location => IsPartiallySettled
-        ? string.Format(CultureInfo.CurrentCulture, AdminText.Get("Debt.OutstandingOf"), AdminMoneyDisplay.Format(Debt.OutstandingKopecks), AdminMoneyDisplay.Format(Debt.AmountDueKopecks))
-        : AdminMoneyDisplay.Format(Debt.OutstandingKopecks);
+    string? IEventFeedItem.Location => OwningStudioLabel.AfterAmount(
+        IsPartiallySettled
+            ? string.Format(CultureInfo.CurrentCulture, AdminText.Get("Debt.OutstandingOf"), AdminMoneyDisplay.Format(Debt.OutstandingKopecks), AdminMoneyDisplay.Format(Debt.AmountDueKopecks))
+            : AdminMoneyDisplay.Format(Debt.OutstandingKopecks),
+        Debt.StudioName);
 
     // #6323 — the detail line is not a place, so it is not drawn under a location pin.
     string IEventFeedItem.MetaIcon => "payment";

@@ -136,5 +136,5 @@ A list that spans studios — a teacher's «Оплати» (#6293), which reads 
 - **Source.** `PaymentDto.TenantId` (the aggregate's own `TenantId`) → `TeacherPaymentClient` resolves the **name once per distinct tenant** through `ITenantRepository` (the `RentChargeClient` pattern) → `HostPaymentView.StudioName` → `PaymentFeedItem.OwningStudioName`. The tenant-scoped reads leave it null. A tenant that cannot be named leaves it null too — never a GUID.
 - **Feed row.** The studio follows the amount on the row's detail line: «150,00 ₴ · Сакура». The eyebrow stays the payment's state (#2443/#4046 — a state word is not a name).
 - **This sheet.** A labelled fact row **«Студія»** (label left, name at the right edge) **first in the record rows**, above «Спосіб»/«Створено». Absent when `OwningStudioName` is null.
-- **Not covered:** debt and credit rows on the same list carry no studio yet — their DTOs have no tenant name. They need the same plumbing; a follow-up, not a silent omission.
+- **Debt and credit rows** on the same list follow the same rule — see [DebtDetail](../DebtDetail/spec.md) and [CreditDetail](../CreditDetail/spec.md) (#6748).
 

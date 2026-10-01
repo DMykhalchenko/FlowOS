@@ -35,7 +35,10 @@ public sealed record OutstandingOrderDto(
     // #5797 — WHICH identity space ClientId names, so a caller that wants to backfill a null
     // ClientDisplayName (Web layer only — Payments must not resolve a CRM name itself) knows whether
     // there is a CRM client to resolve it from at all.
-    PaymentClientKind ClientKind);
+    PaymentClientKind ClientKind,
+    // #6748 — the owning studio. Set ONLY by the payee-scoped read (a teacher's list spans studios, so the row
+    // has to say whose it is); the tenant-scoped reads leave it null — the studio there is constant.
+    Guid? TenantId = null);
 
 public sealed class GetOutstandingOrdersInWindowQueryHandler
 {

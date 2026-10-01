@@ -55,17 +55,11 @@ public sealed class TeacherPaymentClient : ITeacherPaymentClient
         var dtos = await handler.HandleAsync(
             new GetPayeePaymentsInWindowQuery(Payee(actorId), from, to), cancellationToken).ConfigureAwait(false);
 
-        // #6743 — each row's owning studio, resolved once per distinct tenant (RentChargeClient's pattern): this read
-        // spans every studio the teacher hotels at, so the row has to say whose payment it is.
-        var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
-        var studioNames = new Dictionary<Guid, string?>();
-        foreach (var tenantId in dtos.Where(d => d.TenantId is not null).Select(d => d.TenantId!.Value).Distinct())
-        {
-            var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
-            studioNames[tenantId] = string.IsNullOrWhiteSpace(tenant?.Name) ? null : tenant.Name;
-        }
+        // #6743 — each row's owning studio: this read spans every studio the teacher hotels at, so the row has to say
+        // whose payment it is.
+        var studioNames = await ResolveStudioNamesAsync(scope, dtos.Select(d => d.TenantId), cancellationToken).ConfigureAwait(false);
 
-        return dtos.Select(d => ToView(d) with { StudioName = d.TenantId is { } t ? studioNames.GetValueOrDefault(t) : null }).ToList();
+        return dtos.Select(d => ToView(d) with { StudioName = StudioOf(studioNames, d.TenantId) }).ToList();
     }
 
     public async Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(
@@ -81,10 +75,12 @@ public sealed class TeacherPaymentClient : ITeacherPaymentClient
         // hotelled at — resolving each row's own studio's CRM client is real added work for a
         // display-name nicety, not attempted in this slice. A row with no ClientDisplayName already
         // set falls back to nothing shown, the same degradation an unresolvable client gets elsewhere.
+        var studioNames = await ResolveStudioNamesAsync(scope, dtos.Select(d => d.TenantId), cancellationToken).ConfigureAwait(false);
+
         return dtos.Select(d => new HostDebtView(
             d.OrderId, d.SubjectRef, d.ClientId, d.Description,
             d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName,
-            d.HasSettlementInFlight)).ToList();
+            d.HasSettlementInFlight, StudioOf(studioNames, d.TenantId))).ToList();
     }
 
     public async Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid actorId, CancellationToken cancellationToken)
@@ -94,10 +90,32 @@ public sealed class TeacherPaymentClient : ITeacherPaymentClient
         var dtos = await handler.HandleAsync(
             new GetOverSettledOrdersByPayeeQuery(Payee(actorId)), cancellationToken).ConfigureAwait(false);
 
+        var studioNames = await ResolveStudioNamesAsync(scope, dtos.Select(d => d.TenantId), cancellationToken).ConfigureAwait(false);
+
         return dtos.Select(d => new HostCreditView(
             d.OrderId, d.SubjectRef, d.ClientId, d.Description,
-            d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName)).ToList();
+            d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName,
+            StudioOf(studioNames, d.TenantId))).ToList();
     }
+
+    // One lookup per DISTINCT tenant (RentChargeClient's pattern), shared by payments, debts and credits (#6748). A tenant
+    // that cannot be named maps to null — never a GUID.
+    private static async Task<Dictionary<Guid, string?>> ResolveStudioNamesAsync(
+        AsyncServiceScope scope, IEnumerable<Guid?> tenantIds, CancellationToken cancellationToken)
+    {
+        var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+        var names = new Dictionary<Guid, string?>();
+        foreach (var tenantId in tenantIds.Where(t => t is not null).Select(t => t!.Value).Distinct())
+        {
+            var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+            names[tenantId] = string.IsNullOrWhiteSpace(tenant?.Name) ? null : tenant.Name;
+        }
+
+        return names;
+    }
+
+    private static string? StudioOf(Dictionary<Guid, string?> names, Guid? tenantId)
+        => tenantId is { } t ? names.GetValueOrDefault(t) : null;
 
     private static ConnectionOwner Payee(Guid actorId) => ConnectionOwner.Practitioner(new PlatformActorId(actorId));
 
