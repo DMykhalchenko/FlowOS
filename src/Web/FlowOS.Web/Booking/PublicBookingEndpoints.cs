@@ -163,7 +163,7 @@ internal static class PublicBookingEndpoints
                 // #3096 — null means pay-per-class, not a failure. Whether the booking then owes an online
                 // payment is asked after it commits (#6336, below).
                 var membershipId = await usableMembership
-                    .FindForAsync(tenant.Id, crmClientId.Value, ct).ConfigureAwait(false);
+                    .FindForAsync(tenant.Id, crmClientId.Value, slotId, ct).ConfigureAwait(false);
 
                 var booking = await bookingHandler.HandleAsync(
                     new CreateBookingCommand(

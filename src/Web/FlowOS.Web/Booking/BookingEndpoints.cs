@@ -74,7 +74,7 @@ internal static class BookingEndpoints
             // #5569 — this door does not charge, by design: it books for a named ClientId under a tenant
             // context, which is the studio recording a booking at its own desk, not a student buying a
             // seat. Door register: FlowOS.Web.Payments.BookingPaymentFlow.
-            var membershipId = await usableMembership.FindForAsync(tenantId, request.ClientId, ct);
+            var membershipId = await usableMembership.FindForAsync(tenantId, request.ClientId, request.SlotId, ct);
 
             var booking = await handler.HandleAsync(
                 new CreateBookingCommand(

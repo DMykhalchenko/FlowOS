@@ -107,7 +107,7 @@ file sealed class FakeMembershipPurchaseRepository : IMembershipPurchaseReposito
 file sealed class FakeMembershipValidationPort : IMembershipValidationPort
 {
     public bool ShouldThrow { get; set; }
-    public Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, CancellationToken ct)
+    public Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, Guid slotId, CancellationToken ct)
     {
         if (ShouldThrow) throw new InvalidOperationException("membership.expired");
         return Task.FromResult(true);

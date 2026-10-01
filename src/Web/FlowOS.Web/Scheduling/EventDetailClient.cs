@@ -185,7 +185,7 @@ public interface IEventDetailClient
     // offers «Оплатити з абонемента» ONLY to someone who actually has one (the option used to be shown to
     // everyone). Read-only: it looks the client up by linked actor (never creates one) and returns false
     // when there is no linked client and when no membership is usable.
-    Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken);
+    Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
     Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken);
     // The actor's active booking for this slot (read-only — does not create a CRM client), or null.
     Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
@@ -400,7 +400,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 .ConfigureAwait(false)
             : null;
 
-    public async Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
+    public async Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -414,7 +414,7 @@ public sealed class EventDetailClient : IEventDetailClient
             return false;
 
         var membershipId = await sp.GetRequiredService<FlowOS.Web.Booking.UsableMembershipLookup>()
-            .FindForAsync(tenant, client.Id.Value, cancellationToken).ConfigureAwait(false);
+            .FindForAsync(tenant, client.Id.Value, slotId, cancellationToken).ConfigureAwait(false);
         return membershipId is not null;
     }
 
@@ -496,7 +496,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // #3096 — null means pay-per-class, not a failure. Resolved from this same scope so its own
         // handler shares this call's DbContext rather than the circuit's (ADR-0014).
         var membershipId = await sp.GetRequiredService<FlowOS.Web.Booking.UsableMembershipLookup>()
-            .FindForAsync(tenantId, crmClientId.Value, cancellationToken).ConfigureAwait(false);
+            .FindForAsync(tenantId, crmClientId.Value, slotId, cancellationToken).ConfigureAwait(false);
 
         // #3257 — per-discipline free-trial eligibility (Feature A). Resolved from this same scope so its
         // reads share this call's DbContext (ADR-0014). A returning student in the discipline books normally;

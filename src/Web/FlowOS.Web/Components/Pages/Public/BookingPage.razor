@@ -1175,7 +1175,7 @@ else
         if (client is null)
             return false;
 
-        var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, client.Id.Value, CancellationToken.None);
+        var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
         return membershipId is not null;
     }
 
@@ -1269,7 +1269,7 @@ else
 
             // #3096 — null means pay-per-class, not a failure.
             var membershipId = await UsableMembership.FindForAsync(
-                Slot.TenantId, crmClientId.Value, CancellationToken.None);
+                Slot.TenantId, crmClientId.Value, SlotId, CancellationToken.None);
 
             // #3257 — per-discipline free-trial eligibility (Feature A). A newcomer to a priced class's
             // discipline under a Free-mode policy books a trial and is NOT charged; a returning student in
@@ -1588,7 +1588,7 @@ else
                     // that answer.
                     new PlatformActorId(Guid.Empty)),
                 CancellationToken.None);
-            var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, crmClientId.Value, CancellationToken.None);
+            var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, crmClientId.Value, SlotId, CancellationToken.None);
             var trial = await TrialEligibility.ResolveAsync(
                 Slot.TenantId, crmClientId.Value, Slot.Discipline, IsPriced, CancellationToken.None);
 

@@ -134,7 +134,8 @@ public sealed class CrmAdminClient : ICrmAdminClient
                 new GetUsableMembershipsQuery(
                     tenantId,
                     new MembershipClientId(clientId),
-                    DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today)),
+                    DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today),
+                    ForIndividualSession: false),
                 cancellationToken)
             .ConfigureAwait(false);
 

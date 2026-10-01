@@ -61,13 +61,13 @@ public sealed class MultiMembershipSelectionTests
     private static async Task<MembershipDto?> SelectAsync(params Membership[] held)
     {
         var handler = new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Repo(held)));
-        return await handler.HandleAsync(new GetUsableMembershipQuery(Tenant, Client, Today), CancellationToken.None);
+        return await handler.HandleAsync(new GetUsableMembershipQuery(Tenant, Client, Today, ForIndividualSession: false), CancellationToken.None);
     }
 
     private static async Task<IReadOnlyList<MembershipDto>> SelectAllAsync(params Membership[] held)
     {
         var handler = new GetUsableMembershipsQueryHandler(Repo(held));
-        return await handler.HandleAsync(new GetUsableMembershipsQuery(Tenant, Client, Today), CancellationToken.None);
+        return await handler.HandleAsync(new GetUsableMembershipsQuery(Tenant, Client, Today, ForIndividualSession: false), CancellationToken.None);
     }
 
     // ── The plural query is the primitive (#3802) ────────────────────────
@@ -281,5 +281,56 @@ public sealed class MultiMembershipSelectionTests
 
         Assert.NotNull(result);
         Assert.Equal("Mine", result.PlanName);
+    }
+
+    // ── #6812 individual sessions ────────────────────────────────────────
+    //
+    // The non-covering one is inserted FIRST and expires FIRST, so it would win on both the ordering and
+    // the insertion order if the coverage filter were dropped — a test that cannot pass by accident.
+
+    private static Membership HeldCovering(string name, DateOnly expiresOn, DateTimeOffset purchasedAt, bool covers) =>
+        Membership.Create(
+            Tenant, Client, name, 5, From,
+            new DateTimeOffset(expiresOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+            isUnlimited: false,
+            purchasedAt: purchasedAt,
+            coversIndividualSessions: covers);
+
+    [Fact]
+    public async Task ForAnIndividualSession_ANonCoveringMembershipIsSkipped_EvenWhenItExpiresSooner()
+    {
+        var groupOnly = HeldCovering("Group only", new DateOnly(2026, 8, 20), From, covers: false);
+        var covering = HeldCovering("Covers one-to-one", new DateOnly(2026, 9, 30), From, covers: true);
+
+        var handler = new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Repo(groupOnly, covering)));
+        var result = await handler.HandleAsync(
+            new GetUsableMembershipQuery(Tenant, Client, Today, ForIndividualSession: true), CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal("Covers one-to-one", result.PlanName);
+    }
+
+    [Fact]
+    public async Task ForAnIndividualSession_WithNoCoveringMembership_AnswersNull_ThePayPerSessionAnswer()
+    {
+        var groupOnly = HeldCovering("Group only", new DateOnly(2026, 8, 20), From, covers: false);
+
+        var handler = new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Repo(groupOnly)));
+        var result = await handler.HandleAsync(
+            new GetUsableMembershipQuery(Tenant, Client, Today, ForIndividualSession: true), CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task ForAGroupSession_CoverageOfIndividualSessionsDoesNotChangeTheChoice()
+    {
+        var groupOnly = HeldCovering("Group only", new DateOnly(2026, 8, 20), From, covers: false);
+        var covering = HeldCovering("Covers one-to-one", new DateOnly(2026, 9, 30), From, covers: true);
+
+        var result = await SelectAsync(groupOnly, covering);
+
+        Assert.NotNull(result);
+        Assert.Equal("Group only", result.PlanName);
     }
 }

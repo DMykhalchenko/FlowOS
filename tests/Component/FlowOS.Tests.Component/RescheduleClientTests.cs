@@ -437,7 +437,8 @@ public sealed class RescheduleClientTests
         services.AddScoped(_ => new UsableMembershipLookup(
             new FlowOS.Modules.Memberships.Application.Queries.GetUsableMembershipQueryHandler(
                 new FlowOS.Modules.Memberships.Application.Queries.GetUsableMembershipsQueryHandler(memberships)),
-            new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())));
+            new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            FixedSlotFormat.Group));
 
         var provider = services.BuildServiceProvider();
         return new RescheduleClient(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<RescheduleClient>.Instance);
