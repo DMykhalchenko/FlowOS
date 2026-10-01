@@ -11,6 +11,7 @@ using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -196,7 +197,49 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
         await Task.WhenAll(slotsTask, trialTask).ConfigureAwait(false);
 
-        return (tenant.Name, await slotsTask.ConfigureAwait(false), await trialTask.ConfigureAwait(false));
+        var slots = await slotsTask.ConfigureAwait(false);
+        try
+        {
+            slots = await WithTeacherAvatarsAsync(sp, tenant.Id, slots, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The face is a garnish: a failed roster/avatar read costs the photos (the initial shows instead),
+            // never the schedule the visitor came for — the same posture the feed-token lookup below takes.
+            _logger.LogWarning(ex, "Public schedule: teacher avatars unavailable for tenant {TenantSlug}", tenantSlug);
+        }
+
+        return (tenant.Name, slots, await trialTask.ConfigureAwait(false));
+    }
+
+    // #6749 — the teacher's face on the class card. The photo is FlowOSUser.AvatarRef (platform user store,
+    // Web layer), so the Scheduling projection cannot carry it: one roster read plus ONE batched avatar read
+    // for the whole window, however many slots there are (a per-row lookup is the N+1 #2681 already named).
+    internal static async Task<IReadOnlyList<PublicClassSlot>> WithTeacherAvatarsAsync(
+        IServiceProvider sp, TenantId tenantId, IReadOnlyList<PublicClassSlot> slots, CancellationToken cancellationToken)
+    {
+        var instructorIds = slots.Where(s => s.InstructorId is not null).Select(s => s.InstructorId!.Value).ToHashSet();
+        if (instructorIds.Count == 0)
+            return slots;
+
+        var roster = await sp.GetRequiredService<IStudioInstructorRepository>()
+            .GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var actorByInstructor = roster
+            .Where(i => instructorIds.Contains(i.Id.Value) && i.LinkedActorId is not null)
+            .ToDictionary(i => i.Id.Value, i => i.LinkedActorId!.Value);
+        if (actorByInstructor.Count == 0)
+            return slots;
+
+        var avatars = await sp.GetRequiredService<IPersonAvatarClient>()
+            .GetManyAsync(actorByInstructor.Values.Distinct().ToList(), cancellationToken).ConfigureAwait(false);
+
+        return slots
+            .Select(s => s.InstructorId is { } id
+                && actorByInstructor.TryGetValue(id, out var actor)
+                && avatars.TryGetValue(actor.Value, out var avatarRef)
+                    ? s with { TeacherAvatarRef = avatarRef }
+                    : s)
+            .ToList();
     }
 
     public async Task<PublicSlotLookup> GetSlotDetailAsync(

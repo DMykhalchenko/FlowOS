@@ -93,20 +93,112 @@ Top → bottom on the agenda card (left → right within the footer line):
 
 1. **Cover image** (§ Cover image) — a leading 72×72 thumbnail, agenda card only. Purely visual;
    never competes with the text column for reading order.
-2. **Time** (start–end) — precedes the title deliberately. Within an already day-grouped agenda,
+2. **Time and price — the focus line** (#6749, owner review 2026-10-01): the start time **and the
+   duration** on the left («18:00 · 1 год»), the price at the right edge of the same line. This is the
+   card's first line and its two largest numbers, because they are the two facts a visitor decides on;
+   the end time is not printed (the duration says the same thing in the unit people use). Time precedes the title deliberately. Within an already day-grouped agenda,
    time is the row's scan key ("a visitor reads down a day looking for a class **and a time**" —
    § Cover image, above), not mere context on the title; a title-first row would make the visitor
    re-scan past every class name to find the one at the right time.
 3. **Title** — the class name.
-4. **Teacher** (§ Views, #3635), when known — absent renders nothing.
+4. **Teacher** (§ Views, #3635), when known — absent renders nothing. Since #6749 the line leads
+   with the teacher's **face**: a 24px circular `FlowAvatar` (the person's photo, the initial when there
+   is none) beside the name (circle = person, component-canon §6).
 5. **Description** (§ Description, #5446), when present — agenda card only; never on the week row,
    month cell, or the Розклад region, all of which are compact previews this agenda exists to
    detail.
-6. **Footer line**: price → capacity/seats state → book (or waitlist) affordance — already ratified
-   above (§ Price: "price first … capacity second, book affordance last").
+6. **Footer line** (#6749): the fill indicator → the book (or waitlist) affordance. The price **moved
+   up** to the focus line (item 2); it is no longer on the footer (§ Price below keeps its states and
+   copy, only its placement changed).
 
 The list-level trial-offer line (§ Trial offer mark, #5594) sits **above** the whole schedule, not
 inside any row's own order, and is unaffected by this section.
+
+## Card anatomy after the owner review (#6749, 2026-10-01)
+
+Owner review of `/s/demo-stand/classes`, same pass as #6745 (practitioner page rows) and #6746
+(booking-page event card). The card is brought to the `EventDetail` language
+([`EventDetail/spec.md`](../../../../components/EventDetail/spec.md) → *Place block*, *Fill*). Four
+decisions, each answering one of the task's open questions:
+
+**1. Time is start + duration; time and price lead.** The agenda card's first line is
+`18:00 · 1 год` (start time in `--sumi`, 15px semibold; the duration muted `--sumi-2`, the very wording of
+`EventDetail`'s duration row — `Detail.DurationMin` / `Detail.DurationHours`: «45 хв», «1 год (60 хв)»,
+«1,5 год (90 хв)», never «г») with
+the price flush right on the same line (`.cls-price`, 15px semibold, `--sumi`; «Безкоштовно» stays
+`--sumi-2`). A cancelled card keeps the time line, struck as before, and shows no price. The start–end
+range («18:00 – 19:00») is gone from every view.
+
+**2. One fill reading everywhere: booked-of-capacity.** The page said free-of-capacity
+(«Місць: 11 / 12»); `EventDetail`, `FlowCard` and (#6746) the booking page say booked-of-capacity
+(«1 з 12»). **The reading is booked-of-capacity on every public surface** — a fact stated one way
+cannot be one way here and the opposite one navigation later. #6746 settles the same question the
+same way (`bk-dot` / `bk-cap-row`; agreed with that task 2026-10-01); it cites this paragraph and this
+paragraph cites it.
+
+The indicator is the **shared `FlowFillDots`** (`Components/Shared/FlowFillDots.razor`): six dots
+(7px, `--sumi-4`, lit `--take`) followed by the exact ratio «N з M»; the lit count is
+`ceil(6 × filled / capacity)` clamped to 1…5 (the first booking lights the first dot, the sixth never
+lights before the class is full); a **full** class draws the «Заповнено» chip (`Feed.Full`,
+`--ouchre-ink` on `--ouchre-lo` — the tone #5595 already ruled for this page's full state) and the
+ratio, and no dots. The dots are the glanceable channel, the ratio the exact one (#3342); **both are
+always present**. The component carries its own scoped CSS because `FlowCard`'s and `EventDetail`'s
+are scoped to them (#5176). It exposes the whole fact in one `aria-label` («Записані: 1 з 12»).
+
+What this retires on this page: the «N вільних місць» / «Лишилось N» / «Немає місць · черга»
+copy of the *Capacity / status states* table above — the dots, the ratio and the chip say the same
+thing in one shape. The **Cancelled** and **Started** rows of that table are unchanged and keep their
+text. A *Full* card keeps its book affordance (the booking route owns the waitlist branch — see
+*Discrepancies*). The month day-cell line colours (§ *Views* → *Line colour*) keep deriving from the
+same states and are untouched.
+
+**3. The reduced forms — week cell and month tap-day panel.**
+
+| Part | Agenda card | Week cell (~130px) | Month cell | Month tap-day panel |
+|---|---|---|---|---|
+| Time | start + duration | **start only** | — (density lines) | = agenda card |
+| Price | focus line, right | one line, as today | — | = agenda card |
+| Title | yes | yes | — | = agenda card |
+| Fill | `FlowFillDots`, ratio | **`FlowFillDots`, ratio at 10px**; the chip when full | — | = agenda card |
+| Teacher face | yes (24px) | **no** (as the teacher name was never shown here) | — | = agenda card |
+| Cover | leading 72px | no | — | = agenda card |
+
+The week cell keeps the two facts that decide (time, price) and the shared fill indicator, and drops
+what needs width (duration, teacher, cover). The month's tap-day panel renders the **agenda** card, so
+it needs no separate answer — it gets everything the list card has.
+
+**4. Cover and teacher face do not compete.** They are different sizes, shapes and jobs: the **cover**
+stays the leading 72×72 rounded-square photograph (a *place/class* picture, `object-fit: cover`); the
+**teacher face** is a small 24px **circle** inline on the teacher line (a *person*, component-canon
+§6) — the shared `FlowAvatar` with `CorePortion="1"`: below its icon threshold the avatar's default
+core is 0.30 of the radius, a speck on which neither a photo nor an initial is legible (measured live
+at 24px). The face is never promoted to a second large image, and a card with a cover and a face reads as
+one picture plus a byline.
+
+**Teacher face — the read.** `PublicClassSlot` gains a trailing-optional `TeacherAvatarRef`
+(`string?` — the opaque media ref, composed into `/media/{ref}` at the render boundary like
+`LogoRef`). It cannot be projected in the Scheduling module (the person's photo lives in the platform
+`FlowOSUser.AvatarRef`, Web layer, `IPersonAvatarClient`), so `PublicScheduleClient.GetPublicCalendarAsync`
+resolves it **once per window, in a batch**: the distinct `InstructorId`s → the roster entries'
+`LinkedActorId` → one `IPersonAvatarClient.GetManyAsync`, and stamps the ref onto each slot. A teacher
+with no linked actor, or no photo, resolves to `null` and the face falls back to the initial — never a
+placeholder image, never a dead ref.
+
+**The header mark is a squircle, not a circle.** The studio logo drawn as a circle was this page
+drifting from canon: a *place* is a squircle (`/s/{Slug}`'s `.sh-mark`, `border-radius: 26%`, and
+`EventDetail`'s studio row; component-canon §6 — squircle reads as place, circle as person). The 56px
+`.cls-studio-avatar` is now `border-radius: 26%`, the uploaded logo fills it with `object-fit: cover`
+(owner ruling #5498 — the same ruling `.sh-mark-img` follows; this page's older `contain` + 14%
+padding is retired with the circle), and the initial fallback is drawn in the **same** squircle. Size
+stays this page's own (56px against the front door's 96px). **Audit of other studio logos** (2026-10-01, #6749 — none left circular): the directory rows
+(`PractitionerDirectoryPage`, `.pd-row-av--sq`, 33%), `PractitionerDetail`'s studios (`.prd-studio-logo`,
+33%), the studio settings preview (`.ssb-logo-mark`, 26%), the front door (`.sh-mark`, 26%),
+`EventDetail`'s studio row and the booking page after #6746 (`.bk-face-sq`, 26%) all draw the
+squircle already. This page's header was the only circle.
+
+**Trial badge.** Unchanged and already single: one line above the list (§ *Trial offer mark*), the same
+single-badge rule #6745 moves `/p/{Slug}` to. Copy and placement are identical on the two pages
+(«Перше заняття — 150 ₴», outlined pill, above the list/under the section heading).
 
 ## Trial offer mark (#4903, relocated to list level by #5594 / owner ruling 2026-09-14)
 
@@ -328,7 +420,7 @@ on prod 2026-09-09: no calendar subscription of any kind on the public schedule.
 - **The header mark carries the studio's own logo when it has one (#4086).** `.cls-studio-avatar` — the
   56px `--take-dark` disc showing the studio's initial — becomes the **fallback**, not the only
   rendering: with `Tenant.LogoRef` set, the same slot holds the studio's uploaded mark, served
-  `/media/{ref}`, masked to the circle, `object-fit: contain` on a transparent ground (a logo is
+  `/media/{ref}`, masked to the circle (**squircle since #6749 — see § *Card anatomy*; the circle/`contain` wording of this bullet is superseded**), `object-fit: contain` on a transparent ground (a logo is
   authored artwork with its own margins — `cover` would crop the mark; see `pages/s/[Slug]/spec.md`
   → *The studio mark* for the full rule, which this page follows rather than restates). **The size and
   shape stay this page's own** — 56px, circular — against the front door's 96px squircle: one asset,

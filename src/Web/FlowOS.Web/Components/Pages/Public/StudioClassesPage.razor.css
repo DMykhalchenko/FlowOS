@@ -30,7 +30,9 @@
         flex-shrink: 0;
         width: 56px;
         height: 56px;
-        border-radius: 50%;
+        /* #6749 — a place is a squircle, never a circle (component-canon §6): the shape /s/{Slug}'s
+           .sh-mark and EventDetail's studio row already draw. This page was the one that drifted. */
+        border-radius: 26%;
         /* --take-dark, not --take (#3493) — --ink-on-take on plain --take measures 3.70:1 in light,
            under AA; --take-dark (== --take-hi) is the darkened-text-safe variant, same fix as
            Home.razor.css's .lp-btn-primary. */
@@ -46,15 +48,14 @@
         overflow: hidden;
     }
 
-    /* #4086 — the studio's own mark, filling the same 56px circle the initial disc occupies.
-       `contain`, never `cover`: a logo is authored artwork with its own margins, and cropping it to
-       fill cuts the mark. The disc's --take-dark ground stays behind it, so a transparent PNG sits on
-       the studio colour rather than on whatever happens to be underneath. */
+    /* #4086 — the studio's own mark, filling the same 56px squircle the initial occupies (#6749: it was a
+       circle). `cover`, no padding — owner ruling #5498, the one /s/{Slug}'s .sh-mark-img follows: the
+       upload-time crop already guarantees the bytes fill the frame, so a baked-in margin here only
+       shrinks the mark. */
     .cls-studio-logo {
         width: 100%;
         height: 100%;
-        object-fit: contain;
-        padding: 14%;
+        object-fit: cover;
     }
 
     .cls-studio-info {
@@ -285,13 +286,33 @@
         background: var(--ouchre-lo, rgba(184,146,60,.06));
     }
 
-    /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
+    /* #6749 — the focus line: start + duration left, the price at the right edge. Time and price are the
+       two numbers a visitor decides on (owner review 2026-10-01), so they are the card's largest type.
+       Wraps rather than overflows: «1,5 год (90 хв)» plus a 4-digit price must survive 375px. */
+    .cls-card-focus {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+    }
+
     .cls-card-time {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 11px;
+        font-size: 15px;
         font-weight: 600;
-        letter-spacing: .04em;
+        color: var(--sumi, #2a2620);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* --sumi-2 (AA on both papers, #3438) — the duration is the companion, the start time the value. */
+    .cls-card-dur {
+        font-weight: 400;
         color: var(--sumi-2, #574f43);
+    }
+
+    .cls-card-focus .cls-price {
+        font-size: 15px;
     }
 
     .cls-card-title {
@@ -305,9 +326,21 @@
     /* #3635 — who teaches. Subordinate to the title: the class is what the row is about, the teacher is
        how a returning client picks between two of them. Same muted tone as the time label above. */
     .cls-card-teacher {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         font-size: 13px;
         color: var(--sumi-2, #574f43);
         line-height: 1.3;
+    }
+
+    /* #6749 — the teacher's face: 24px, circular (a person), well under the 72px rounded-square cover so a
+       card with both reads as one picture and a byline. */
+    .cls-teacher-face {
+        flex: 0 0 24px;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
     }
 
     /* #5446 — the studio's own class blurb. Clamped to 2 lines (same clamp Profile.razor.css's bio line
@@ -401,17 +434,12 @@
         white-space: nowrap;
     }
 
-    /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above; .cls-spots--full below
-       reuses this same run and needs the same fix. */
+    /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above (#6749: the full chip now lives in
+       FlowFillDots, which owns its own tone). */
     .cls-spots {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 12px;
         color: var(--sumi-2, #574f43);
-    }
-
-    .cls-spots--urgent {
-        color: var(--ouchre-ink, #b8923c);
-        font-weight: 600;
     }
 
     /* FlowOS#4238: flagged against the higher-specificity `.cls-card-footer .cls-book-btn` above (L289)
@@ -436,18 +464,6 @@
         .cls-book-btn:hover {
             background: var(--take-hi, #6e8f4a);
         }
-    }
-
-    /* #5595 — full reads warm, matching FlowCard's product-side `.fc-cap-full` chip (owner ruling
-       2026-09-14, superseding #2846's "no warm accent" call — see the spec's Capacity states table).
-       «Cancelled» stays a muted, struck card the visitor can't act on; that part of #2846 is unchanged. */
-    .cls-spots--full {
-        display: inline-block;
-        font-weight: 600;
-        color: var(--ouchre-ink, #b8923c);
-        background: var(--ouchre-lo, #f5ead0);
-        padding: 2px 6px;
-        border-radius: 4px;
     }
 
     .cls-card--cancelled {
@@ -906,7 +922,7 @@
         .cls-month-line--urgent { background: var(--ouchre-ink, #b8923c); }
 
         /* Full/started/cancelled share the same muted tone the text states already use
-           (.cls-spots--full/.cls-spots--cancelled) — --sumi-3, not --sumi-4 (#3438 AA fix). */
+           (.cls-spots--cancelled; the full chip is FlowFillDots) — --sumi-3, not --sumi-4 (#3438 AA fix). */
         .cls-month-line--full,
         .cls-month-line--closed,
         .cls-month-line--cancelled { background: var(--sumi-3, #6a6153); }

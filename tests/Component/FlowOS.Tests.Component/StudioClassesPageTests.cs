@@ -70,12 +70,14 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SpotsLeft_ShowsAvailableCount_AndBookLink()
+    public void Fill_ShowsBookedOfCapacity_AndBookLink()
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
-        Assert.Contains("7 / 10", cut.Markup);                                  // available / capacity
+        Assert.Equal("3 of 10", cut.Find(".ffd-ratio").TextContent);            // booked / capacity (#6749)
+        Assert.Equal(2, cut.FindAll(".ffd-dot--on").Count);                    // ceil(6 * 3 / 10)
+        Assert.Equal(6, cut.FindAll(".ffd-dot").Count);
         Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
     }
 
@@ -85,7 +87,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var cut = RenderPage(Slot(FillingId, capacity: 10, booked: 9, PublicClassStatus.Open)); // 1 left
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--urgent")));
-        Assert.Single(cut.FindAll(".cls-spots--urgent"));
+        Assert.Equal("9 of 10", cut.Find(".ffd-ratio").TextContent);
+        Assert.Equal(5, cut.FindAll(".ffd-dot--on").Count);                    // never six before the class is full
         Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{FillingId}");
     }
 
@@ -134,11 +137,13 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Full_ShowsJoinWaitlist_AndKeepsTheBookRoute()
+    public void Full_ShowsTheFullTagInsteadOfDots_AndKeepsTheBookRoute()
     {
         var cut = RenderPage(Slot(FullId, capacity: 10, booked: 10, PublicClassStatus.Open)); // 0 left
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-spots--full")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-full")));
+        Assert.Empty(cut.FindAll(".ffd-dot"));
+        Assert.Equal("10 of 10", cut.Find(".ffd-ratio").TextContent);
         // Full still links to the book route — the booking page owns the waitlist branch.
         Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{FullId}");
     }
@@ -150,6 +155,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
         Assert.Single(cut.FindAll(".cls-spots--cancelled"));
+        Assert.Empty(cut.FindAll(".ffd"));                                      // a cancelled class has no fill to state
         Assert.Empty(cut.FindAll("a.cls-book-btn"));                            // inert — no book affordance
     }
 
@@ -193,7 +199,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
         Assert.Contains("Booking closed", cut.Markup);
-        Assert.Empty(cut.FindAll(".cls-spots--full"));
+        Assert.Empty(cut.FindAll(".ffd"));
         Assert.Empty(cut.FindAll("a.cls-book-btn"));
     }
 
@@ -212,8 +218,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
         // The schedule stays informational: capacity text still renders...
-        Assert.Contains("7 / 10", cut.Markup);
-        Assert.Single(cut.FindAll(".cls-spots--full"));
+        Assert.Contains("3 of 10", cut.Markup);
+        Assert.Single(cut.FindAll(".ffd-full"));
         // ...but no card, in any capacity state, offers a book affordance the server would refuse.
         Assert.Empty(cut.FindAll("a.cls-book-btn"));
     }
@@ -363,19 +369,70 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cls-price"));
     }
 
-    // The canon fixes the reading order: price decides whether the visitor reads on, capacity qualifies it,
-    // the affordance concludes it (spec § Price → Placement).
+    // #6749 — the canon moved the price up to the focus line (beside the start time); the footer now reads
+    // the fill indicator, then concludes with the book affordance (spec § Card anatomy).
     [Fact]
-    public void CardFooter_ReadsPriceThenCapacityThenBookAffordance()
+    public void CardFooter_ReadsFillThenBookAffordance_AndThePriceLeadsInTheFocusLine()
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-footer")));
         var classes = cut.Find(".cls-card-footer").Children.Select(c => c.GetAttribute("class") ?? "").ToArray();
-        Assert.Equal(3, classes.Length);
-        Assert.Contains("cls-price", classes[0]);
-        Assert.Contains("cls-spots", classes[1]);
-        Assert.Contains("cls-book-btn", classes[2]);
+        Assert.Equal(2, classes.Length);
+        Assert.Contains("ffd", classes[0]);
+        Assert.Contains("cls-book-btn", classes[1]);
+        Assert.Empty(cut.Find(".cls-card-footer").QuerySelectorAll(".cls-price"));
+
+        var focus = cut.Find(".cls-card-focus").Children.Select(c => c.GetAttribute("class") ?? "").ToArray();
+        Assert.Contains("cls-card-time", focus[0]);
+        Assert.Contains("cls-price", focus[1]);
+    }
+
+    // #6749 — start + duration, never a start–end range.
+    [Fact]
+    public void FocusLine_ShowsStartAndDuration_NotAnEndTime()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-time")));
+        var time = cut.Find(".cls-card-time").TextContent;
+        Assert.DoesNotContain("–", time);
+        Assert.Equal("1 h (60 min)", cut.Find(".cls-card-dur").TextContent.Replace("·", "").Trim());
+    }
+
+    // #6749 — the teacher leads with a face: the photo when the read carries one, the initial otherwise.
+    [Fact]
+    public void Teacher_ShowsTheirPhoto_WhenTheReadCarriesOne()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open)
+            with
+        { InstructorName = "Ada Lovelace", TeacherAvatarRef = "t.abc.123" });
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-teacher-face")));
+        Assert.Contains("/media/t.abc.123", cut.Find(".cls-teacher-face").InnerHtml);
+        Assert.Contains("Ada Lovelace", cut.Find(".cls-card-teacher").TextContent);
+    }
+
+    [Fact]
+    public void Teacher_WithNoPhoto_FallsBackToTheInitial()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open)
+            with
+        { InstructorName = "Ada Lovelace" });
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-teacher-face")));
+        Assert.DoesNotContain("/media/", cut.Find(".cls-teacher-face").InnerHtml);
+        Assert.Contains("A", cut.Find(".cls-teacher-face").TextContent);
+    }
+
+    [Fact]
+    public void NoTeacher_RendersNoByline()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        Assert.Empty(cut.FindAll(".cls-card-teacher"));
+        Assert.Empty(cut.FindAll(".cls-teacher-face"));
     }
 
     // ── #4903 / relocated to list level by #5594 (owner ruling 2026-09-14): the trial-offer mark ──
@@ -677,7 +734,22 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         SwitchTo(cut, 0);
 
         // The capacity state is derived once and rendered identically in the week row.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .cls-spots--full")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .ffd-full")));
+    }
+
+    // #6749 — the week cell keeps the two facts that decide (start time, price) and the shared fill
+    // indicator in its compact form; duration, teacher face and cover need width the cell does not have.
+    [Fact]
+    public void WeekRow_UsesTheCompactFillIndicator_AndDropsDurationAndTeacherFace()
+    {
+        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open) with { InstructorName = "Ada Lovelace" });
+
+        SwitchTo(cut, 0);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .ffd--compact")));
+        Assert.Equal("3 of 10", cut.Find(".cls-week-row .ffd-ratio").TextContent);
+        Assert.Empty(cut.FindAll(".cls-week-row .cls-card-dur"));
+        Assert.Empty(cut.FindAll(".cls-week-row .cls-teacher-face"));
     }
 
     [Fact]
@@ -722,6 +794,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         // The tap-day panel renders the agenda card, so it carries the price too (#3391) — the month CELLS
         // show density lines only, which is why this is the month view's one price assertion.
         Assert.Single(cut.FindAll(".cls-month-panel .cls-price"));
+        // ...and the full (non-compact) fill indicator, the same one the list card draws (#6749).
+        Assert.Single(cut.FindAll(".cls-month-panel .ffd"));
+        Assert.Empty(cut.FindAll(".cls-month-panel .ffd--compact"));
     }
 
     // #5592 — a bare count said a day was busy but never what those classes were. Each line now colours by
