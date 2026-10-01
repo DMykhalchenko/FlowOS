@@ -13,12 +13,12 @@ public sealed class MembershipDetailTests : FlowOSTestContext
 {
     public MembershipDetailTests() => Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
 
-    private IRenderedComponent<MembershipDetail> RenderDetail(string status, int remaining)
+    private IRenderedComponent<MembershipDetail> RenderDetail(string status, int remaining, bool unlimited = false)
     {
         return Render<MembershipDetail>(p => p
             .Add(c => c.Membership, new TenantMembershipView(
                 Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", status, remaining,
-                DateTimeOffset.UtcNow.AddDays(-20), DateTimeOffset.UtcNow.AddDays(10)))
+                DateTimeOffset.UtcNow.AddDays(-20), DateTimeOffset.UtcNow.AddDays(10), IsUnlimited: unlimited))
             .Add(c => c.TenantId, Guid.NewGuid()));
     }
 
@@ -51,5 +51,18 @@ public sealed class MembershipDetailTests : FlowOSTestContext
     {
         Assert.Equal(2, RenderDetail("Active", remaining: 3).FindAll(".mbd-row").Count);
         Assert.Single(RenderDetail("Suspended", remaining: 3).FindAll(".mbd-row"));
+    }
+
+    // #6736 — an unlimited membership stores 0 visits by construction; it is not spent and never reads «0».
+    [Fact]
+    public void AnUnlimitedMembership_IsNeverSpent_AndReadsUnlimitedNotZero()
+    {
+        var cut = RenderDetail("Active", remaining: 0, unlimited: true);
+
+        var badge = Assert.Single(cut.FindAll(".mbd-badge"));
+        Assert.Contains("mbd-badge--ok", badge.ClassList);
+        var visits = cut.FindAll(".mbd-row")[1];
+        Assert.DoesNotContain("0", visits.QuerySelector(".mbd-row-rt")!.TextContent);
+        Assert.Equal("Unlimited", visits.QuerySelector(".mbd-row-rt")!.TextContent.Trim());
     }
 }

@@ -17,9 +17,9 @@
     --paper:#e8ddc8; --sumi:#2a2620; --sumi-2:#5a5047; --sumi-3:#897e6c;
     --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
     --serif:"Iowan Old Style",Georgia,serif;
-  }
+   --take-ink:#4b6132; --ouchre-ink:#8a521f; }
   .dark{ --paper:#181712; --sumi:#ebe2cf; --sumi-2:#c9bfa9; --sumi-3:#9a917f;
-    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16); }
+    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);  --take-ink:#a0bf72; --ouchre-ink:#d9a05f; }
   *{box-sizing:border-box}
   body{margin:0;background:#cfc4ad;color:#2a2620;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
     display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:32px 16px}
@@ -50,6 +50,17 @@
   .assist{border:1px dashed var(--line-1);border-radius:12px;padding:14px;margin-top:14px}
   .assist-t{font-size:15px;font-weight:600;color:var(--sumi)}
   .assist-d{font-size:13px;color:var(--sumi-3)}
+  /* #6726 — the sheet grammar (DetailSheet/spec.md): a fact is label left in the caption tone, value right at body size;
+     the state is ONE outlined badge under the last fact, never hero text. */
+  .gr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:13px 2px;border-top:1px solid var(--line)}
+  .gr:first-child{border-top:0}
+  .gl{flex:none;font-size:11px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;color:var(--sumi-3)}
+  .gv{flex:1;min-width:0;font-size:14px;color:var(--sumi);text-align:right}
+  .badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;margin:4px 0 8px}
+  .b{font-size:11px;font-weight:600;line-height:1;padding:3px 9px;border-radius:999px;white-space:nowrap;background:transparent}
+  .b.ok{color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take-ink)}
+  .b.wait{color:var(--ouchre-ink);box-shadow:inset 0 0 0 1px var(--ouchre-ink)}
+  .b.term{color:var(--sumi);box-shadow:inset 0 0 0 1px var(--sumi)}
 </style>
 </head>
 <body>
@@ -57,10 +68,9 @@
 <div class="frame">
   <p class="cap">1 · Side="Practitioner" · Open — a student's ask, not yet answered</p>
   <div class="sheet">
-    <div class="ctx">очікує відповіді</div>
     <div class="focus">Оксана Ковальчук</div>
-    <div class="sub">Субота, 4 жовтня · 10:00</div>
-    <div class="hint">Бажана студія: «Синтез»</div>
+    <div class="rows"><div class="gr"><span class="gl">Бажаний час</span><span class="gv">Субота, 4 жовтня · 10:00</span></div><div class="gr"><span class="gl">Студія</span><span class="gv">Синтез</span></div></div>
+    <div class="badges"><span class="b wait" role="status">Очікує відповіді</span></div>
     <div class="quote">«ранки підходять найкраще, початківець, обережно з коліном»</div>
     <div class="dock">
       <button class="key">Назад</button>
@@ -73,9 +83,9 @@
 <div class="frame">
   <p class="cap">2 · Side="Practitioner" · refused — the domain's own word, keys come back</p>
   <div class="sheet">
-    <div class="ctx">очікує відповіді</div>
     <div class="focus">Оксана Ковальчук</div>
-    <div class="sub">Субота, 4 жовтня · 10:00</div>
+    <div class="rows"><div class="gr"><span class="gl">Бажаний час</span><span class="gv">Субота, 4 жовтня · 10:00</span></div></div>
+    <div class="badges"><span class="b wait" role="status">Очікує відповіді</span></div>
     <div class="quote">«ранки підходять найкраще, початківець, обережно з коліном»</div>
     <div class="err">Запит уже не можна опрацювати — його вже вирішено.</div>
     <div class="dock">
@@ -89,9 +99,9 @@
 <div class="frame dark">
   <p class="cap">3 · dark · in flight — the acting key disables, the other stays</p>
   <div class="sheet">
-    <div class="ctx">очікує відповіді</div>
     <div class="focus">Оксана Ковальчук</div>
-    <div class="sub">Субота, 4 жовтня · 10:00</div>
+    <div class="rows"><div class="gr"><span class="gl">Бажаний час</span><span class="gv">Субота, 4 жовтня · 10:00</span></div></div>
+    <div class="badges"><span class="b wait" role="status">Очікує відповіді</span></div>
     <div class="quote">«ранки підходять найкраще, початківець, обережно з коліном»</div>
     <div class="dock">
       <button class="key">Назад</button>
@@ -104,9 +114,9 @@
 <div class="frame">
   <p class="cap">4 · Side="Student" · Open — the student's own ask, one key</p>
   <div class="sheet">
-    <div class="ctx">очікує відповіді</div>
     <div class="focus">Ігор Бондар</div>
-    <div class="sub">Субота, 4 жовтня · 10:00</div>
+    <div class="rows"><div class="gr"><span class="gl">Бажаний час</span><span class="gv">Субота, 4 жовтня · 10:00</span></div></div>
+    <div class="badges"><span class="b wait" role="status">Очікує відповіді</span></div>
     <div class="dock">
       <button class="key">Назад</button>
       <button class="key primary">Відкликати</button>
@@ -117,9 +127,9 @@
 <div class="frame">
   <p class="cap">5 · Side="Student" · resolved — read-only, «Назад» only</p>
   <div class="sheet">
-    <div class="ctx">підтверджено</div>
     <div class="focus">Ігор Бондар</div>
-    <div class="sub">Субота, 4 жовтня · 10:00</div>
+    <div class="rows"><div class="gr"><span class="gl">Бажаний час</span><span class="gv">Субота, 4 жовтня · 10:00</span></div></div>
+    <div class="badges"><span class="b ok" role="status">Підтверджено</span></div>
     <div class="dock">
       <button class="key">Назад</button>
     </div>

@@ -5335,11 +5335,14 @@
   <data name="SessionInterest.StateLabel" xml:space="preserve">
     <value>Очікує вашої відповіді</value>
   </data>
+  <data name="SessionInterest.Fact.Window" xml:space="preserve">
+    <value>Бажаний час</value>
+  </data>
+  <data name="SessionInterest.Fact.Studio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
   <data name="SessionInterest.StudentFallback" xml:space="preserve">
     <value>Студент</value>
-  </data>
-  <data name="SessionInterest.StudioHint" xml:space="preserve">
-    <value>Бажана студія: {0}</value>
   </data>
   <data name="SessionInterest.Acknowledge" xml:space="preserve">
     <value>Підтвердити</value>
@@ -5355,6 +5358,9 @@
   </data>
   <data name="CollaborationRequest.StateLabel" xml:space="preserve">
     <value>очікує відповіді</value>
+  </data>
+  <data name="CollaborationRequest.Fact.Sent" xml:space="preserve">
+    <value>Надіслано</value>
   </data>
   <data name="CollaborationRequest.SentOn" xml:space="preserve">
     <value>Запит надіслано {0}</value>

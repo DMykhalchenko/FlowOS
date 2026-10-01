@@ -16,8 +16,14 @@
         <span class="cc-avatar" aria-hidden="true">@_initial</span>
         <div class="cc-hero-info">
             <span class="cc-name">@Card.FirstName @Card.LastName</span>
-            <span class="cc-status @StatusClass">@StatusDisplay</span>
         </div>
+    </div>
+
+    @* #6726 — the sheet grammar: the client's status is ONE outlined badge under the hero, not a filled chip beside the
+       name. Only this read-only head follows the grammar; the sections below are headed lists, not fact rows (spec →
+       Sheet grammar). *@
+    <div class="cc-badges">
+        <span class="cc-badge cc-badge--@StatusTone" role="status">@StatusDisplay</span>
     </div>
 
     @* Stats strip — visits · last seen · membership *@
@@ -247,11 +253,10 @@
     private string _membershipStatValue = string.Empty;
     private string _membershipStatClass = string.Empty;
 
-    private string StatusClass => Card?.Status?.ToLowerInvariant() switch
+    private string StatusTone => Card?.Status?.ToLowerInvariant() switch
     {
-        "active"   => "cc-status--active",
-        "inactive" => "cc-status--inactive",
-        _          => "cc-status--default"
+        "active" => "ok",
+        _        => "term"
     };
 
     // Card.Status/BookingDto.Status are the domain enum's ToString() (ClientStatus/BookingStatus) —

@@ -54,6 +54,9 @@ internal sealed class MembershipsFeedSource
         if (m.Status != nameof(Modules.Memberships.Domain.Aggregates.MembershipStatus.Active))
             return $"{who} · {LocalizeStatus(m.Status)}";
 
+        if (m.IsUnlimited)
+            return $"{who} · {_localizer["Membership.Unlimited"]}";
+
         return m.RemainingVisits <= 0
             ? $"{who} · {_localizer["Membership.Spent"]}"
             : $"{who} · {_localizer["Membership.VisitsLeft", m.RemainingVisits]}";

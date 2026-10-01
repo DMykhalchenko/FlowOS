@@ -4846,6 +4846,12 @@
   <data name="Membership.Fact.VisitsLeft" xml:space="preserve">
     <value>Залишилось візитів</value>
   </data>
+  <data name="Membership.Fact.Visits" xml:space="preserve">
+    <value>Візити</value>
+  </data>
+  <data name="Membership.Unlimited" xml:space="preserve">
+    <value>Безліміт</value>
+  </data>
   <data name="WaitlistDetail.Fact.Date" xml:space="preserve">
     <value>Дата</value>
   </data>

@@ -27,9 +27,13 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail(new FakeClient(), Item(studentName: "Анна", note: "Зранку зручніше"));
 
-        Assert.Equal("Очікує вашої відповіді", cut.Find(".sid-hero-ctx").TextContent.Trim());
+        // #6726 — the state is the sheet's one badge, the requested time a labelled fact.
+        var badge = Assert.Single(cut.FindAll(".sid-badge"));
+        Assert.Equal("Очікує вашої відповіді", badge.TextContent.Trim());
+        Assert.Contains("sid-badge--wait", badge.ClassList);
         Assert.Equal("Анна", cut.Find(".sid-hero-title").TextContent.Trim());
-        Assert.Contains("15:00", cut.Find(".sid-hero-sub").TextContent);
+        Assert.Equal("Бажаний час", cut.Find(".sid-row-tx").TextContent.Trim());
+        Assert.Contains("15:00", cut.Find(".sid-row-rt").TextContent);
         Assert.Equal("Зранку зручніше", cut.Find(".sid-note").TextContent.Trim());
     }
 
@@ -44,13 +48,18 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
 
     [Fact]
     [UkCulture]
-    public void TheStudioHint_IsAMutedLine_WhenItResolved() =>
-        Assert.Equal("Бажана студія: Синтез", RenderDetail(new FakeClient(), Item(studioName: "Синтез")).Find(".sid-hint").TextContent.Trim());
+    public void TheStudioHint_IsALabelledFact_WhenItResolved()
+    {
+        var row = RenderDetail(new FakeClient(), Item(studioName: "Синтез")).FindAll(".sid-row")[1];
+
+        Assert.Equal("Студія", row.QuerySelector(".sid-row-tx")!.TextContent.Trim());
+        Assert.Equal("Синтез", row.QuerySelector(".sid-row-rt")!.TextContent.Trim());
+    }
 
     // The control: a hint that did not resolve leaves no line at all, rather than a label with a hole in it.
     [Fact]
     public void TheStudioHint_IsAbsent_WhenItDidNotResolve() =>
-        Assert.Empty(RenderDetail(new FakeClient(), Item(studioName: null)).FindAll(".sid-hint"));
+        Assert.Single(RenderDetail(new FakeClient(), Item(studioName: null)).FindAll(".sid-row"));
 
     [Fact]
     [UkCulture]
@@ -156,12 +165,12 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
 
     [Fact]
     [UkCulture]
-    public void Student_HeroNamesThePractitioner_AndTheCtxIsTheStatusWord()
+    public void Student_HeroNamesThePractitioner_AndTheStatusWordIsTheBadge()
     {
         var cut = RenderStudent(new FakeClient(), Item(practitionerName: "Купава Галаціон"));
 
         Assert.Equal("Купава Галаціон", cut.Find(".sid-hero-title").TextContent.Trim());
-        Assert.Equal("Очікує відповіді", cut.Find(".sid-hero-ctx").TextContent.Trim());
+        Assert.Equal("Очікує відповіді", Assert.Single(cut.FindAll(".sid-badge")).TextContent.Trim());
         // The acknowledge note is the practitioner's decision to read, not the student's.
         Assert.Empty(cut.FindAll(".sid-explain"));
     }

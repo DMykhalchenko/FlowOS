@@ -33,17 +33,30 @@
 
 <div class="sid-shell">
     <header class="sid-hero">
-        <div class="sid-hero-ctx">@(Side == SessionInterestSide.Student ? SessionInterestFormatter.StatusLabel(Request.Request.Status) : SessionInterestFormatter.StateLabel())</div>
         <h1 class="sid-hero-title">@CounterpartyName</h1>
-        <div class="sid-hero-sub">@SessionInterestFormatter.Window(Request.Request.WindowStartsAt, StudioTime)</div>
     </header>
 
-    @if (!string.IsNullOrWhiteSpace(Request.Row.StudioName))
-    {
-        @* The studio the student had in mind — a hint left for context, never a scope: nothing about the request
-           is tenant-owned, so it changes nothing about who can act. Omitted when it does not resolve. *@
-        <p class="sid-hint">@SessionInterestFormatter.StudioHint(Request.Row.StudioName!)</p>
-    }
+    @* #6726 — the sheet grammar: the desired time and the studio hint are labelled facts, and the request's state is the
+       sheet's one outlined badge (it used to be the hero's eyebrow). The studio is a hint left for context, never a
+       scope: nothing about the request is tenant-owned, so it changes nothing about who can act. Omitted when it does
+       not resolve. *@
+    <div class="sid-rows">
+        <div class="sid-row">
+            <span class="sid-row-tx">@AdminLocalizer["SessionInterest.Fact.Window"]</span>
+            <span class="sid-row-rt">@SessionInterestFormatter.Window(Request.Request.WindowStartsAt, StudioTime)</span>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Request.Row.StudioName))
+        {
+            <div class="sid-row">
+                <span class="sid-row-tx">@AdminLocalizer["SessionInterest.Fact.Studio"]</span>
+                <span class="sid-row-rt">@Request.Row.StudioName</span>
+            </div>
+        }
+    </div>
+
+    <div class="sid-badges">
+        <span class="sid-badge sid-badge--@StatusTone" role="status">@(Side == SessionInterestSide.Student ? SessionInterestFormatter.StatusLabel(Request.Request.Status) : SessionInterestFormatter.StateLabel())</span>
+    </div>
 
     @if (!string.IsNullOrWhiteSpace(Request.Request.Note))
     {
@@ -65,6 +78,15 @@
 </div>
 
 @code {
+    // Waiting on an answer → wait; acknowledged → good; declined, withdrawn, expired → full ink. The practitioner's own
+    // sheet only ever reads an open request, which is waiting on them.
+    private string StatusTone => Request.Request.Status switch
+    {
+        RequestStatus.Open => "wait",
+        RequestStatus.Acknowledged => "ok",
+        _ => "term",
+    };
+
     private int _dockToken;
 
     [Parameter, EditorRequired] public SessionInterestFeedItem Request { get; set; } = default!;

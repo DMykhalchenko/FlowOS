@@ -18,9 +18,9 @@
     --paper:#e8ddc8; --sumi:#2a2620; --sumi-2:#5a5047; --sumi-3:#897e6c;
     --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
     --serif:"Iowan Old Style",Georgia,serif;
-  }
+   --take-ink:#4b6132; --ouchre-ink:#8a521f; }
   .dark{ --paper:#181712; --sumi:#ebe2cf; --sumi-2:#c9bfa9; --sumi-3:#9a917f;
-    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16); }
+    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);  --take-ink:#a0bf72; --ouchre-ink:#d9a05f; }
   *{box-sizing:border-box}
   body{margin:0;background:#cfc4ad;color:#2a2620;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
     display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:32px 16px}
@@ -48,6 +48,17 @@
   .assist-t{font-size:15px;font-weight:600;color:var(--sumi)}
   .assist-d{font-size:13px;color:var(--sumi-3)}
   .empty{font-size:14px;color:var(--sumi-3);text-align:center;padding:24px 0 4px}
+  /* #6726 — the sheet grammar (DetailSheet/spec.md): a fact is label left in the caption tone, value right at body size;
+     the state is ONE outlined badge under the last fact, never hero text. */
+  .gr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:13px 2px;border-top:1px solid var(--line)}
+  .gr:first-child{border-top:0}
+  .gl{flex:none;font-size:11px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;color:var(--sumi-3)}
+  .gv{flex:1;min-width:0;font-size:14px;color:var(--sumi);text-align:right}
+  .badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;margin:4px 0 8px}
+  .b{font-size:11px;font-weight:600;line-height:1;padding:3px 9px;border-radius:999px;white-space:nowrap;background:transparent}
+  .b.ok{color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take-ink)}
+  .b.wait{color:var(--ouchre-ink);box-shadow:inset 0 0 0 1px var(--ouchre-ink)}
+  .b.term{color:var(--sumi);box-shadow:inset 0 0 0 1px var(--sumi)}
 </style>
 </head>
 <body>
@@ -55,9 +66,9 @@
 <div class="frame">
   <p class="cap">1 · Invited, sent by me — one key, because Withdraw takes no argument</p>
   <div class="sheet">
-    <div class="ctx">очікує відповіді</div>
     <div class="focus">Студія «Синтез»</div>
-    <div class="sub">Запит надіслано 14 вересня</div>
+    <div class="rows"><div class="gr"><span class="gl">Надіслано</span><span class="gv">Запит надіслано 14 вересня</span></div></div>
+    <div class="badges"><span class="b wait" role="status">Очікує відповіді</span></div>
     <div class="note">Студія більше не побачить цей запит. Більше нічого не зміниться — ви ще ні про що не домовились.</div>
     <div class="dock">
       <button class="key">Назад</button>
@@ -69,9 +80,9 @@
 <div class="frame">
   <p class="cap">2 · refused — the domain's own word, and the key comes back</p>
   <div class="sheet">
-    <div class="ctx">очікує відповіді</div>
     <div class="focus">Простір «Тиша»</div>
-    <div class="sub">Запит надіслано 2 вересня</div>
+    <div class="rows"><div class="gr"><span class="gl">Надіслано</span><span class="gv">Запит надіслано 2 вересня</span></div></div>
+    <div class="badges"><span class="b wait" role="status">Очікує відповіді</span></div>
     <div class="note">Студія більше не побачить цей запит. Більше нічого не зміниться — ви ще ні про що не домовились.</div>
     <div class="err">Цю співпрацю вже не можна скасувати.</div>
     <div class="dock">
@@ -84,9 +95,9 @@
 <div class="frame dark">
   <p class="cap">3 · dark · in flight — the acting key disables, «Назад» stays</p>
   <div class="sheet">
-    <div class="ctx">очікує відповіді</div>
     <div class="focus">Студія «Синтез»</div>
-    <div class="sub">Запит надіслано 14 вересня</div>
+    <div class="rows"><div class="gr"><span class="gl">Надіслано</span><span class="gv">Запит надіслано 14 вересня</span></div></div>
+    <div class="badges"><span class="b wait" role="status">Очікує відповіді</span></div>
     <div class="note">Студія більше не побачить цей запит. Більше нічого не зміниться — ви ще ні про що не домовились.</div>
     <div class="dock">
       <button class="key">Назад</button>

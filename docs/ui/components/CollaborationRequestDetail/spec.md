@@ -34,6 +34,14 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 - **Note** — one fixed line saying what withdrawing does and does not do: the studio stops seeing the request, and nothing else changes, because nothing was agreed. Said here, at the moment of the decision, for the same reason `HostLeaseDetail` states its own end-consequence there.
 - **Error** — a localized domain error under the body (`flow-inline-message-error`) when the transition is refused; the dock re-enables.
 
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The hero is the studio alone; the state eyebrow and the «Запит надіслано …» sub-line left it.
+
+- **The state is ONE badge**, «Очікує відповіді» (**wait**) — the feed row's lowercase word, capitalised because it now stands alone.
+- **The send date is a labelled fact**, **Надіслано** (a bare date on the studio's clock, #3058).
+- The withdraw note is prose, unchanged.
+
 ## Dock
 
 | State | The dock offers |

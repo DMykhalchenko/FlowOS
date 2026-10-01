@@ -23,7 +23,10 @@ public sealed record TenantMembershipView(
     DateTimeOffset ValidFrom,
     DateTimeOffset ValidUntil,
     // #5698 — the client's platform actor, when linked, so the Web layer can resolve their face.
-    Guid? ClientActorId = null);
+    Guid? ClientActorId = null,
+    // #6736 — RemainingVisits is 0 by construction for an unlimited membership, not «no visits left»; a sheet or row that
+    // reads it as a count needs this to tell the two apart.
+    bool IsUnlimited = false);
 
 public interface IMembershipAdminClient
 {
@@ -107,7 +110,7 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
             .Select(m => new TenantMembershipView(
                 m.Id, m.ClientId, namesById.GetValueOrDefault(m.ClientId),
                 m.PlanName, m.Status, m.RemainingVisits, m.ValidFrom, m.ValidUntil,
-                actorIdsById.GetValueOrDefault(m.ClientId)))
+                actorIdsById.GetValueOrDefault(m.ClientId), m.IsUnlimited))
             .ToList();
     }
 

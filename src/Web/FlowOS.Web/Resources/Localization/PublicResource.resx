@@ -4843,6 +4843,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Membership.Fact.VisitsLeft" xml:space="preserve">
     <value>Visits left</value>
   </data>
+  <data name="Membership.Fact.Visits" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="Membership.Unlimited" xml:space="preserve">
+    <value>Unlimited</value>
+  </data>
   <data name="WaitlistDetail.Fact.Date" xml:space="preserve">
     <value>Date</value>
   </data>

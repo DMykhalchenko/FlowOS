@@ -424,6 +424,21 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         }
     }
 
+    // #6726 — the status is the sheet's ONE outlined badge under the hero, no longer a filled chip beside the name.
+    [Theory]
+    [InlineData("Active", "ok")]
+    [InlineData("Inactive", "term")]
+    public void Status_IsTheOneBadge_ToneFollowingTheState(string status, string tone)
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard(status: status, isErased: false)));
+
+        var badge = Assert.Single(cut.FindAll(".cc-badge"));
+        Assert.Contains($"cc-badge--{tone}", badge.ClassList);
+        Assert.False(string.IsNullOrWhiteSpace(badge.TextContent));
+        Assert.Empty(cut.FindAll(".cc-status"));
+        Assert.Empty(cut.Find(".cc-hero-info").QuerySelectorAll(".cc-badge"));
+    }
+
     private static ClientCardModel MakeCard(
         string status, bool isErased, IReadOnlyList<MembershipDto>? memberships = null,
         string? phone = null, bool isEmailConfirmed = false, bool? isPhoneVerified = null,

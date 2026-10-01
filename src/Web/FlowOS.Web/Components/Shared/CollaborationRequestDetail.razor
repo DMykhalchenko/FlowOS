@@ -28,10 +28,21 @@
 
 <div class="crd-shell">
     <header class="crd-hero">
-        <div class="crd-hero-ctx">@CollaborationRequestFormatter.StateLabel()</div>
         <h1 class="crd-hero-title">@StudioName</h1>
-        <div class="crd-hero-sub">@CollaborationRequestFormatter.SentOn(Request.Request.InvitedAt, StudioTime)</div>
     </header>
+
+    @* #6726 — the sheet grammar: the send date is a labelled fact and «очікує відповіді» is the sheet's one outlined
+       badge (both used to live in the hero). *@
+    <div class="crd-rows">
+        <div class="crd-row">
+            <span class="crd-row-tx">@AdminLocalizer["CollaborationRequest.Fact.Sent"]</span>
+            <span class="crd-row-rt">@CollaborationRequestFormatter.SentDate(Request.Request.InvitedAt, StudioTime)</span>
+        </div>
+    </div>
+
+    <div class="crd-badges">
+        <span class="crd-badge crd-badge--wait" role="status">@Capitalized(CollaborationRequestFormatter.StateLabel())</span>
+    </div>
 
     @* Said at the moment of the decision, for the same reason HostLeaseDetail states its own
        end-consequence there: withdrawing takes back an offer nobody accepted, and nothing was agreed, so
@@ -45,6 +56,9 @@
 </div>
 
 @code {
+    // The label is lowercase in the feed row's eyebrow (where it follows a name); as a badge it stands alone.
+    private static string Capitalized(string label) => label.Length == 0 ? label : char.ToUpper(label[0], System.Globalization.CultureInfo.CurrentCulture) + label[1..];
+
     private int _dockToken;
 
     [CascadingParameter]
