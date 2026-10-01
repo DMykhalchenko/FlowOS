@@ -5329,6 +5329,15 @@
   <data name="SessionInterest.Fact.Studio" xml:space="preserve">
     <value>Studio</value>
   </data>
+  <data name="SessionInterest.Fact.Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="SessionInterest.Format.Individual" xml:space="preserve">
+    <value>Individual</value>
+  </data>
+  <data name="SessionInterest.Format.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
   <data name="SessionInterest.StudentFallback" xml:space="preserve">
     <value>A student</value>
   </data>

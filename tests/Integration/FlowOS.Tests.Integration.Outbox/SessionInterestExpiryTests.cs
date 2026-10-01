@@ -38,7 +38,7 @@ public sealed class SessionInterestExpiryTests : IClassFixture<OutboxFixture>
     {
         var window = DateTimeOffset.UtcNow + windowFromNow;
         var request = SessionInterestRequest.Request(
-            student, practitioner, new RequestedWindow(window), null, null, window.AddDays(-3));
+            student, practitioner, new RequestedWindow(window), SessionInterestRequest.DefaultFormat, null, null, window.AddDays(-3));
         await using var db = Relationships();
         db.SessionInterestRequests.Add(request);
         await db.SaveChangesAsync();

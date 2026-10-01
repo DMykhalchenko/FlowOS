@@ -33,6 +33,13 @@ internal sealed class SessionInterestRequestConfiguration : IEntityTypeConfigura
          .HasConversion(w => w.StartsAt, raw => new RequestedWindow(raw))
          .HasColumnName("window_starts_at");
 
+        // A STRING, like Status below — and the default is what a row written before #6768 reads as.
+        b.Property(e => e.Format)
+         .HasConversion<string>()
+         .HasMaxLength(16)
+         .HasDefaultValue(SessionInterestRequest.DefaultFormat)
+         .HasColumnName("format");
+
         b.Property(e => e.Note).HasMaxLength(SessionInterestRequest.MaxNoteLength).HasColumnName("note");
         b.Property(e => e.StudioHintId).HasColumnName("studio_hint_id");
 

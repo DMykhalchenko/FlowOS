@@ -26,7 +26,7 @@ public sealed class SessionInterestRequestEmptinessProbeTests : IClassFixture<Ou
         var now = DateTimeOffset.UtcNow;
         await using var db = Db();
         db.SessionInterestRequests.Add(SessionInterestRequest.Request(
-            student, practitioner, new RequestedWindow(now.AddDays(2)), null, null, now));
+            student, practitioner, new RequestedWindow(now.AddDays(2)), SessionInterestRequest.DefaultFormat, null, null, now));
         await db.SaveChangesAsync();
     }
 

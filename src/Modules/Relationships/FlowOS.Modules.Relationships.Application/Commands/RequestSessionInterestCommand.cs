@@ -13,6 +13,7 @@ public sealed record RequestSessionInterestCommand(
     PlatformActorId StudentId,
     PlatformActorId PractitionerId,
     DateTimeOffset WindowStartsAt,
+    SessionFormat Format,
     string? Note,
     TenantId? StudioHint);
 
@@ -63,7 +64,7 @@ public sealed class RequestSessionInterestHandler
             throw new InvalidOperationException(DomainErrorCodes.Relationships.TooManyOpenRequests);
 
         var request = SessionInterestRequest.Request(
-            command.StudentId, command.PractitionerId, window, command.Note, command.StudioHint, _clock.GetUtcNow());
+            command.StudentId, command.PractitionerId, window, command.Format, command.Note, command.StudioHint, _clock.GetUtcNow());
 
         await _requests.AddAsync(request, cancellationToken).ConfigureAwait(false);
         await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

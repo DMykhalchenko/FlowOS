@@ -154,7 +154,7 @@ public sealed class SessionInterestFeedSourceTests
         DateTimeOffset window, string? studentName = "Анна", string? note = null, string? studioName = null,
         DateTimeOffset? requestedAt = null, RequestStatus status = RequestStatus.Open, string? practitionerName = "Практик Один") =>
         new(new SessionInterestRequestDto(
-                Guid.NewGuid(), PlatformActorId.New(), Actor, window, note,
+                Guid.NewGuid(), PlatformActorId.New(), Actor, window, SessionInterestRequest.DefaultFormat, note,
                 StudioHintId: null, status, requestedAt ?? DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null),
             studentName, studioName, practitionerName);
 
@@ -164,7 +164,7 @@ public sealed class SessionInterestFeedSourceTests
             => Task.FromResult(rows);
 
         public Task<SessionInterestRequestId> RequestAsync(
-            PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, string? note,
+            PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, SessionFormat format, string? note,
             TenantId? studioHint, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 

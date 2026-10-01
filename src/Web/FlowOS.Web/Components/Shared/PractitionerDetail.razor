@@ -22,6 +22,7 @@
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Relationships.Domain.Aggregates
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Relationships
 @using System.Globalization
@@ -130,6 +131,12 @@
                                    TimeOnlyMode="true"
                                    @bind-Value="_requestWindow"
                                    @bind-Value:after="OnRequestWindowChanged" />
+                <OptionPicker TValue="SessionFormat"
+                              Name="interest-request-format"
+                              Label="@AdminLocalizer["SessionInterest.Fact.Format"]"
+                              Options="_requestFormatOptions"
+                              Clearable="false"
+                              @bind-Value="_requestFormat" />
                 <FlowLineField Name="interest-request-note"
                                Label="@Localizer["Feed.Practitioner.RequestNoteLabel"]"
                                Placeholder="@Localizer["Feed.Practitioner.RequestNotePlaceholder"]"
@@ -407,6 +414,8 @@
     private bool _askingRequest;
     private string? _requestWindow;
     private string? _requestNote;
+    private SessionFormat _requestFormat = SessionInterestRequest.DefaultFormat;
+    private readonly IReadOnlyList<PickerOption<SessionFormat>> _requestFormatOptions = SessionInterestFormatter.FormatOptions();
     private string? _requestNotice;
     private bool _requestNoticeIsSuccess;
 
@@ -881,11 +890,12 @@
             StudioTime.TryParseWallClock(_requestWindow, out var windowUtc);
             await SessionInterest.RequestAsync(
                 _actor.Value, new PlatformActorId(Practitioner.ActorId), windowUtc,
-                _requestNote, null, CancellationToken.None);
+                _requestFormat, _requestNote, null, CancellationToken.None);
 
             _askingRequest = false;
             _requestWindow = null;
             _requestNote = null;
+            _requestFormat = SessionInterestRequest.DefaultFormat;
             _requestNoticeIsSuccess = true;
             _requestNotice = Localizer["Feed.Practitioner.RequestSent"];
         }

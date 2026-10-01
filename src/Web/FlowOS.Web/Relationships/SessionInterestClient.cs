@@ -18,6 +18,7 @@ public interface ISessionInterestClient
         PlatformActorId studentId,
         PlatformActorId practitionerId,
         DateTimeOffset windowStartsAt,
+        SessionFormat format,
         string? note,
         TenantId? studioHint,
         CancellationToken cancellationToken);
@@ -62,6 +63,7 @@ public sealed class SessionInterestClient : ISessionInterestClient
         PlatformActorId studentId,
         PlatformActorId practitionerId,
         DateTimeOffset windowStartsAt,
+        SessionFormat format,
         string? note,
         TenantId? studioHint,
         CancellationToken cancellationToken)
@@ -69,7 +71,7 @@ public sealed class SessionInterestClient : ISessionInterestClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RequestSessionInterestHandler>();
         return await handler.HandleAsync(
-            new RequestSessionInterestCommand(studentId, practitionerId, windowStartsAt, note, studioHint),
+            new RequestSessionInterestCommand(studentId, practitionerId, windowStartsAt, format, note, studioHint),
             cancellationToken).ConfigureAwait(false);
     }
 

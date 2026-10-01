@@ -19,6 +19,10 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     // inbox — so it is bounded (#6232). Enough for "mornings suit me, beginner, bad knee"; not a letter.
     public const int MaxNoteLength = 500;
 
+    // What a request sent before the format existed reads as (#6768) — the column default in
+    // AddSessionInterestRequestFormat states the same value.
+    public const SessionFormat DefaultFormat = SessionFormat.Individual;
+
     private readonly List<object> _domainEvents = [];
 
     public SessionInterestRequestId Id { get; private set; }
@@ -27,6 +31,7 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     public PlatformActorId PractitionerId { get; private set; }
     public RequestedWindow Window { get; private set; }
     public string? Note { get; private set; }
+    public SessionFormat Format { get; private set; }
 
     // The studio the student named, if any — a REFERENCE, not ownership (ADR-0016's FollowedRef precedent).
     // Held as a Guid rather than a TenantId because a platform-owned aggregate carrying a TenantId-typed member
@@ -48,6 +53,7 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         PlatformActorId student,
         PlatformActorId practitioner,
         RequestedWindow window,
+        SessionFormat format,
         string? note,
         Guid? studioHintId,
         DateTimeOffset now)
@@ -56,6 +62,7 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         StudentId = student;
         PractitionerId = practitioner;
         Window = window;
+        Format = format;
         Note = note;
         StudioHintId = studioHintId;
         Status = RequestStatus.Open;
@@ -66,6 +73,7 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         PlatformActorId student,
         PlatformActorId practitioner,
         RequestedWindow window,
+        SessionFormat format,
         string? note,
         TenantId? studioHint,
         DateTimeOffset now)
@@ -86,12 +94,13 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
             student,
             practitioner,
             window,
+            format,
             trimmedNote,
             studioHint?.Value,
             now);
 
         request._domainEvents.Add(new SessionInterestRequested(
-            request.Id, student, practitioner, window, request.Note, request.StudioHintId, now));
+            request.Id, student, practitioner, window, format, request.Note, request.StudioHintId, now));
         return request;
     }
 
