@@ -197,29 +197,41 @@ else
         @if (_sessions.Count > 0)
         {
             <section id="pub-sessions" class="pub-sessions-section" aria-label="@Localizer["PractitionerPublic.ActionClasses"]">
-                <h2 class="pub-sessions-heading">@Localizer["PractitionerPublic.ActionClasses"]</h2>
+                @* #6745 — the trial offer is said ONCE, on the heading line, and only when it is true of every
+                   studio-backed session (spec → Session row). A mixed list gets no heading badge and a small
+                   per-row mark on the rows that have an offer. *@
+                <div class="pub-sessions-head">
+                    <h2 class="pub-sessions-heading">@Localizer["PractitionerPublic.ActionClasses"]</h2>
+                    @if (CurrentTrialPlan.HeadingOffer is { } headingOffer)
+                    {
+                        <span class="pub-sessions-trial">@TrialLabel(headingOffer)</span>
+                    }
+                </div>
                 <ul class="pub-sessions">
                     @foreach (var session in VisibleSessions)
                     {
                         <li>
                             <a class="pub-session-row" href="@session.BookingHref">
                                 <span class="pub-session-info">
-                                    <span class="pub-session-title">@session.Title</span>
-                                    <span class="pub-session-meta">@StudioTime.ToDisplay(session.StartUtc).ToString("d MMM, HH:mm") · @(session.StudioName ?? Localizer["Practitioner.NoStudio"])</span>
-                                    @* #5030 — price, same convention as the studio pages: PublicPriceDisplay.Format when
-                                       priced, «Безкоштовно» when null or zero, never blank. *@
-                                    @if (session.PriceKopecks is { } kopecks && kopecks > 0)
+                                    @* #6745 — when and how much lead the row. The time is the same d MMM, HH:mm string the
+                                       sticky CTA names (#5495), so the two stay matchable by eye. *@
+                                    <span class="pub-session-top">
+                                        <span class="pub-session-when">@StudioTime.ToDisplay(session.StartUtc).ToString("d MMM, HH:mm")</span>
+                                        @* #5030 — price, same convention as the studio pages: PublicPriceDisplay.Format when
+                                           priced, «Безкоштовно» when null or zero, never blank. *@
+                                        @if (session.PriceKopecks is { } kopecks && kopecks > 0)
+                                        {
+                                            <span class="pub-session-price">@PublicPriceDisplay.Format(kopecks)</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="pub-session-price pub-session-price--free">@Localizer["StudioClasses.Free"]</span>
+                                        }
+                                    </span>
+                                    <span class="pub-session-meta">@session.Title · @(session.StudioName ?? Localizer["Practitioner.NoStudio"])</span>
+                                    @if (CurrentTrialPlan.PerRowMarks && OfferOf(session) is { } rowOffer)
                                     {
-                                        <span class="pub-session-price">@PublicPriceDisplay.Format(kopecks)</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="pub-session-price pub-session-price--free">@Localizer["StudioClasses.Free"]</span>
-                                    }
-                                    @* #4903 — the session's studio's trial-class offer (spec → Trial offer mark). *@
-                                    @if (session.Trial is { Enabled: true } trial)
-                                    {
-                                        <span class="pub-session-trial">@(trial.Mode == TrialPricingMode.Discounted ? Localizer["StudioClasses.TrialOfferDiscounted"] : Localizer["StudioClasses.TrialOfferFree"])</span>
+                                        <span class="pub-session-trial">@TrialLabel(rowOffer)</span>
                                     }
                                 </span>
                                 <span class="pub-session-chevron" aria-hidden="true">›</span>
@@ -355,6 +367,32 @@ else
     // VisibleSessions — the display cap must never change which session the CTA books.
     private FlowOS.Web.Scheduling.PublicPractitionerSessionDto? NextSession =>
         _sessions.Count > 0 ? _sessions[0] : null;
+
+    // #6745 — what the one heading badge may say. A session's offer is its studio's enabled trial policy;
+    // studio-less rows (#6676) carry none and take no part. Computed over the FULL fetched list, not
+    // VisibleSessions, so «show more» never changes the heading. Unanimous non-None offer → heading
+    // badge, no row marks; mixed → no heading badge, row marks only where an offer exists.
+    private readonly record struct TrialPlan(TrialPricingMode? HeadingOffer, bool PerRowMarks);
+
+    private TrialPlan CurrentTrialPlan => PlanTrial(_sessions);
+
+    private static TrialPlan PlanTrial(IReadOnlyList<FlowOS.Web.Scheduling.PublicPractitionerSessionDto> sessions)
+    {
+        var offers = sessions.Where(s => s.TenantSlug is not null).Select(OfferOf).Distinct().ToList();
+        return offers switch
+        {
+            [{ } only] => new TrialPlan(only, PerRowMarks: false),
+            [] or [null] => new TrialPlan(null, PerRowMarks: false),
+            _ => new TrialPlan(null, PerRowMarks: true),
+        };
+    }
+
+    private static TrialPricingMode? OfferOf(FlowOS.Web.Scheduling.PublicPractitionerSessionDto session) =>
+        session.Trial is { Enabled: true } trial ? trial.Mode : null;
+
+    private string TrialLabel(TrialPricingMode mode) =>
+        mode == TrialPricingMode.Discounted ? Localizer["StudioClasses.TrialOfferDiscounted"] : Localizer["StudioClasses.TrialOfferFree"];
+
     private IReadOnlyList<CollaborationDto> _studios = [];
 
     // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.

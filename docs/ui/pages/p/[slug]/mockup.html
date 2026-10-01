@@ -90,8 +90,21 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .pub-page-row,.pub-session-row,.pub-studio-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-top:1px solid var(--line);font-size:14px;color:var(--sumi)}
 .pub-page-row svg,.pub-session-row svg,.pub-studio-row svg{width:16px;height:16px;fill:none;stroke:var(--sumi-3);stroke-width:1.6}
 .pub-page-row .ch,.pub-session-row .ch,.pub-studio-row .ch{margin-left:auto;color:var(--sumi-3)}
-.pub-session-info{display:flex;flex-direction:column;gap:2px}
+/* #6745 — time and price lead (line 1), title · studio follow (line 2); trial pill once on the heading. */
+.pub-sessions-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 16px 6px}
+.pub-sessions-head .pub-sessions-eb{padding:0}
+.pub-trial{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take);white-space:nowrap}
+.pub-session-row{padding-top:10px;padding-bottom:10px}
+.pub-session-info{flex:1 1 auto;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pub-session-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.pub-session-when{font-size:15px;font-weight:600;color:var(--sumi)}
+.pub-session-price{font-size:15px;font-weight:600;color:var(--sumi)}
+.pub-session-price.free{font-weight:500;color:var(--sumi-3)}
 .pub-session-meta{font-size:12px;color:var(--sumi-3)}
+.pub-session-row .pub-trial{align-self:flex-start;margin-top:2px}
+/* rejected thumbnail variants (#6745 — dropped, see spec → Session row) */
+.pub-thumb{flex:0 0 auto;width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--paper-deep),var(--paper-2));display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--sumi-3)}
+.pub-thumb.logo{border-radius:50%}
 /* #5496 — the "show more" key that appears once a busy practitioner's list exceeds the 5-row cap. */
 .pub-sessions-more{display:block;width:100%;min-height:44px;padding:0 16px;background:none;border:none;border-top:1px solid var(--line);text-align:left;color:var(--take-ink);font:14px 'Zen Kaku Gothic New',sans-serif;cursor:pointer}
 
@@ -155,14 +168,25 @@ function pageRow(t){return `<div class="pub-page-row">${I.doc}<span>${t}</span><
 function pages(list){if(!list||!list.length)return '';
   return `<div class="pub-pages"><div class="pub-pages-eb">Сторінки</div>${list.map(pageRow).join('')}</div>`;}
 
-function sessionRow(s){return `<div class="pub-session-row">${I.schedule}<div class="pub-session-info"><span>${s.title}</span><span class="pub-session-meta">${s.when} · ${s.studio}</span></div><span class="ch">›</span></div>`;}
+// #6745 — one trial badge on the heading. Offer = s.trial ('' none). Studio-less rows (studio 'Без студії')
+// take no part. All studio-backed offers equal and non-empty -> heading badge, no row pills; mixed ->
+// no heading badge, a small pill only on rows whose offer is non-empty (spec -> Session row).
+function trialPlan(list){const backed=list.filter(s=>s.studio!=='Без студії');
+  const offers=[...new Set(backed.map(s=>s.trial||''))];
+  return offers.length===1&&offers[0]?{head:offers[0],rows:false}:{head:'',rows:offers.length>1};}
+function sessionRow(s,plan,thumb){const t=plan.rows&&s.trial?`<span class="pub-trial">${s.trial}</span>`:'';
+  const th=thumb?`<span class="pub-thumb ${thumb}">${thumb==='logo'?'С':'img'}</span>`:'';
+  const price=s.price?`<span class="pub-session-price">${s.price}</span>`:`<span class="pub-session-price free">Безкоштовно</span>`;
+  return `<div class="pub-session-row">${th}<div class="pub-session-info"><div class="pub-session-top"><span class="pub-session-when">${s.when}</span>${price}</div><span class="pub-session-meta">${s.title} · ${s.studio}</span>${t}</div><span class="ch">›</span></div>`;}
 // #5496 — capped to 5 visible rows; "Показати ще" appears once a busy practitioner's list runs past
 // the cap, revealing the rest of the already-fetched list (no second query — see spec.md → Sessions cap).
 const SESSIONS_CAP=5;
-function sessions(list){if(!list||!list.length)return '';
+function sessions(list,thumb){if(!list||!list.length)return '';
+  const plan=trialPlan(list);
   const visible=list.slice(0,SESSIONS_CAP);
   const more=list.length>SESSIONS_CAP?`<button type="button" class="pub-sessions-more">Показати ще</button>`:'';
-  return `<div class="pub-sessions"><div class="pub-sessions-eb">Заняття</div>${visible.map(sessionRow).join('')}${more}</div>`;}
+  const badge=plan.head?`<span class="pub-trial">${plan.head}</span>`:'';
+  return `<div class="pub-sessions"><div class="pub-sessions-head"><div class="pub-sessions-eb">Заняття</div>${badge}</div>${visible.map(x=>sessionRow(x,plan,thumb)).join('')}${more}</div>`;}
 
 function studioRow(t){return `<div class="pub-studio-row">${I.studios}<span>${t}</span><span class="ch">›</span></div>`;}
 function studios(list){if(!list||!list.length)return '';
@@ -181,7 +205,7 @@ function page(opts){return `<div class="pub-shell">`+
   eyebrow()+
   hero(opts.initial,opts.name,opts.disc,opts.bio)+
   plate(opts.showFollow,opts.following,opts.social)+
-  sessions(opts.sessions)+
+  sessions(opts.sessions,opts.thumb)+
   studios(opts.studios)+
   (opts.gallery?gallery(opts.gallery):'')+
   pages(opts.pages)+
@@ -192,10 +216,14 @@ function mob(theme,label,opts){return `<div class="col"><div class="cl">${label}
 function web(theme,label,opts){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${page(opts)}</div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
-  mob('light','和紙 · анонім (без Follow), із заняттями/студіями й галереєю',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років. Вірю, що тіло пам’ятає дорогу до спокою швидше за розум.',sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез'},{title:'Vinyasa flow',when:'12 вер., 19:00',studio:'Синтез'},{title:'Йога в парку',when:'14 вер., 08:00',studio:'Без студії'}],studios:['Синтез','Простір Йоги'],gallery:6,pages:['Про засновницю','Мій підхід до практики'],social:['Instagram','Telegram','YouTube']}) +
+  mob('light','和紙 · анонім (без Follow), із заняттями/студіями й галереєю',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років. Вірю, що тіло пам’ятає дорогу до спокою швидше за розум.',sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез',price:'350 ₴',trial:'Перше заняття зі знижкою'},{title:'Vinyasa flow',when:'12 вер., 19:00',studio:'Синтез',price:'400 ₴',trial:'Перше заняття зі знижкою'},{title:'Йога в парку',when:'14 вер., 08:00',studio:'Без студії',price:''}],studios:['Синтез','Простір Йоги'],gallery:6,pages:['Про засновницю','Мій підхід до практики'],social:['Instagram','Telegram','YouTube']}) +
   mob('light','和紙 · авторизований, ще не стежить, без занять/студій/«Про себе»/сторінок (#4087 — відсутні цілком, не вимкнені кнопки)',{initial:'О',name:'Олег Кравець',disc:'Ashtanga · Mysore',bio:null,showFollow:true,following:false,gallery:0}) +
-  web('light','和紙 · веб, стежить',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років.',showFollow:true,following:true,sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез'}],studios:['Синтез'],gallery:8,pages:['Про засновницю','Мій підхід до практики'],social:['Instagram','Telegram','YouTube','Сайт']}) +
-  mob('dark','墨 · темна тема',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa',bio:'Практикую 8 років.',sessions:[{title:'Yin вечірня',when:'13 вер., 20:00',studio:'Синтез'}],studios:['Синтез'],gallery:6,pages:['Про засновницю'],social:['Instagram','Telegram']});
+  web('light','和紙 · веб, стежить',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa · Yin',bio:'Практикую 8 років.',showFollow:true,following:true,sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез',price:'350 ₴',trial:''}],studios:['Синтез'],gallery:8,pages:['Про засновницю','Мій підхід до практики'],social:['Instagram','Telegram','YouTube','Сайт']}) +
+  mob('dark','墨 · темна тема',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa',bio:'Практикую 8 років.',sessions:[{title:'Yin вечірня',when:'13 вер., 20:00',studio:'Синтез',price:'300 ₴',trial:'Перше заняття зі знижкою'}],studios:['Синтез'],gallery:6,pages:['Про засновницю'],social:['Instagram','Telegram']});
+document.getElementById('stage').innerHTML +=
+  mob('light','和紙 · мішані студії: заголовок без бейджа, мітка лише на рядках з пропозицією (#6745)',{initial:'М',name:'Марія Савченко',disc:'Hatha · Vinyasa',bio:'Практикую 8 років.',sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез',price:'350 ₴',trial:'Перше заняття зі знижкою'},{title:'Vinyasa flow',when:'12 вер., 19:00',studio:'Простір Йоги',price:'400 ₴',trial:''},{title:'Йога в парку',when:'14 вер., 08:00',studio:'Без студії',price:''}],studios:['Синтез','Простір Йоги'],gallery:0,pages:[],social:['Instagram']}) +
+  mob('light','和紙 · ВІДХИЛЕНО (#6745): мініатюра — зображення заняття',{initial:'М',name:'Марія Савченко',disc:'Hatha',bio:null,thumb:'img',sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез',price:'350 ₴',trial:''},{title:'Йога в парку',when:'14 вер., 08:00',studio:'Без студії',price:''}],gallery:0}) +
+  mob('light','和紙 · ВІДХИЛЕНО (#6745): мініатюра — логотип студії (демо-сід без логотипів → завжди fallback)',{initial:'М',name:'Марія Савченко',disc:'Hatha',bio:null,thumb:'logo',sessions:[{title:'Hatha ранкова',when:'10 вер., 09:00',studio:'Синтез',price:'350 ₴',trial:''},{title:'Йога в парку',when:'14 вер., 08:00',studio:'Без студії',price:''}],gallery:0});
 </script>
 </body>
 </html>
