@@ -596,7 +596,10 @@
     <value>Client</value>
   </data>
   <data name="Waitlist.Slot" xml:space="preserve">
-    <value>Slot</value>
+    <value>Event</value>
+  </data>
+  <data name="Waitlist.JoinConfirm" xml:space="preserve">
+    <value>Add</value>
   </data>
   <data name="Waitlist.LookingUp" xml:space="preserve">
     <value>Looking up...</value>

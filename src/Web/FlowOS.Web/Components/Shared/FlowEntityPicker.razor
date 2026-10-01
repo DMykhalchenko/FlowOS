@@ -44,7 +44,10 @@
         {
             <div class="flow-field">
                 <span class="flow-field-label-text">@Label</span>
-                <span class="flow-field-help">@Help</span>
+                @if (!string.IsNullOrEmpty(Help))
+                {
+                    <span class="flow-field-help">@Help</span>
+                }
             </div>
         }
 

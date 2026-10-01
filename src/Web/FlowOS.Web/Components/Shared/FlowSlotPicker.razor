@@ -11,7 +11,6 @@
 <FlowEntityPicker T="ScheduleSlotDto"
                   RootClass="flow-slot-picker"
                   AutoLoad="@(TenantId != default)"
-                  Help="Upcoming open classes in this studio."
                   Label="@Label"
                   Load="@LoadSlotsAsync"
                   Columns="@DisplayColumns"
@@ -24,6 +23,12 @@
     <SelectedTemplate Context="slot">
         <span>@slot.Title <span class="flow-muted">· @FormatWhen(slot)</span></span>
     </SelectedTemplate>
+    @* #6740 — two-line washi list-row (primary: the event, secondary: when), the same shape
+       FlowClientPicker's rows took in #6184 — replaces the FlowDataGrid table. *@
+    <ItemTemplate Context="slot">
+        <span class="fep-result-name">@slot.Title</span>
+        <span class="fep-result-contact">@FormatWhen(slot)</span>
+    </ItemTemplate>
 </FlowEntityPicker>
 
 @code {
