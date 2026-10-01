@@ -34,13 +34,16 @@
 
 <div class="end-shell">
     <header class="end-hero">
-        <div class="end-hero-ctx">
-            @Localizer["Enrollment.RowKind"]
-            <span class="end-pill end-pill--@CurrentStatus.ToLowerInvariant()">@StatusLabel(CurrentStatus)</span>
-        </div>
+        <div class="end-hero-ctx">@Localizer["Enrollment.RowKind"]</div>
         <h1 class="end-hero-title">@Enrollment.Summary.LearningPathTitle</h1>
         <div class="end-hero-sub">@RequiredFractionLabel</div>
     </header>
+
+    @* #6726 — the sheet grammar: the enrollment's state is the badge row (it was a pill inside the hero's eyebrow, with
+       its own metrics). The sheet has no fact rows, so the row sits directly under the hero. *@
+    <div class="end-badges">
+        <span class="end-badge end-badge--@StatusTone" role="status">@StatusLabel(CurrentStatus)</span>
+    </div>
 
     @if (_loading)
     {
@@ -142,6 +145,13 @@
     }
 
     private StepProgressDto? ProgressFor(Guid stepId) => _progress?.Progress.FirstOrDefault(p => p.StepId == stepId);
+
+    private string StatusTone => CurrentStatus switch
+    {
+        "Active" => "ok",
+        "Completed" => "ok",
+        _ => "term",
+    };
 
     private string StatusLabel(string status)
     {

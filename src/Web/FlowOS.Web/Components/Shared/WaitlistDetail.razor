@@ -23,25 +23,29 @@
     <header class="wld-hero">
         <div class="wld-hero-ctx">@(string.IsNullOrWhiteSpace(Entry.ClientName) ? Localizer["Achievement.UnknownClient"].Value : Entry.ClientName)</div>
         <h1 class="wld-hero-title">@(Entry.ClassTitle ?? Localizer["Waitlist.UnknownClass"])</h1>
-        <div class="wld-hero-sub">
-            @(IsQueued ? Localizer["Waitlist.Position", Entry.Position] : Localizer[$"WaitlistStatus.{Entry.Status}"])
-        </div>
     </header>
 
     <div class="wld-rows">
         @if (Entry.ClassStartUtc is { } start)
         {
             <div class="wld-row">
-                <span class="wld-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
-                <span class="wld-row-tx">@StudioTime.ToDisplay(start).ToString("dddd, d MMMM")</span>
+                <span class="wld-row-tx">@Localizer["WaitlistDetail.Fact.Date"]</span>
+                <span class="wld-row-rt">@StudioTime.ToDisplay(start).ToString("dddd, d MMMM")</span>
+            </div>
+            <div class="wld-row">
+                <span class="wld-row-tx">@Localizer["WaitlistDetail.Fact.Time"]</span>
                 <span class="wld-row-rt">@StudioTime.ToDisplay(start).ToString("HH:mm")</span>
             </div>
         }
         <div class="wld-row">
-            <span class="wld-row-ic"><FlowIcon Name="clock" Size="18" /></span>
             <span class="wld-row-tx">@Localizer["Waitlist.JoinedAt"]</span>
             <span class="wld-row-rt">@StudioTime.ToDisplay(Entry.JoinedAtUtc).ToString("d MMM, HH:mm")</span>
         </div>
+    </div>
+
+    @* #6726 — the sheet grammar: the queue state (the position, or what became of the entry) is the badge row. *@
+    <div class="wld-badges">
+        <span class="wld-badge wld-badge--@StatusTone" role="status">@(IsQueued ? Localizer["Waitlist.Position", Entry.Position] : Localizer[$"WaitlistStatus.{Entry.Status}"])</span>
     </div>
 
     @if (_notice is not null)
@@ -64,6 +68,13 @@
     private Guid _loadedEntryId;
 
     private bool IsQueued => Entry.Status == nameof(WaitlistStatus.Queued);
+
+    private string StatusTone => Entry.Status switch
+    {
+        nameof(WaitlistStatus.Queued) => "wait",
+        nameof(WaitlistStatus.Promoted) => "ok",
+        _ => "term",
+    };
 
     protected override void OnParametersSet()
     {

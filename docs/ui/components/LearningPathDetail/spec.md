@@ -58,3 +58,11 @@ A single, status-independent row: unlike every mutating sibling in the family ta
 
 - **Should a studio be able to end a student's enrollment from this side?** No command exists for it today (`Enrollment.Withdraw(now)` takes no actor argument, so nothing in the domain distinguishes "the student left" from "the studio removed them"), and the epic's own AC never asks for it. Left unaddressed rather than guessed at — raise it as its own issue if the need appears, the same discipline `HostLeaseDetail`'s own *Open* section follows.
 - **The enrollment-progress read's exact shape** (percentage vs. fraction, whether withdrawn enrollments still render or are filtered out of the review list) is a wiring-time decision for #5242, not fixed here beyond "required-steps-complete over required-steps-total, the same gate the domain itself uses."
+
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The curriculum's state pill moved out of the hero's eyebrow and became **the sheet's one badge** under the hero: «Чернетка» (**wait**) · «Опубліковано» (**ok**) · «Архів» (**term**).
+
+- The sub-line (step count) stays: it says *what this is*, not what state it is in.
+- The enrolled-students list is a read-only list («Ім'я · статус — n/m»), not facts, and is unchanged.
+

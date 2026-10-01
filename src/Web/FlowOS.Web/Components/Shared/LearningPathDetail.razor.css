@@ -38,19 +38,6 @@
     color: var(--sumi-3);
 }
 
-.lpd-pill {
-    display: inline-block;
-    padding: 1px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    letter-spacing: .04em;
-    text-transform: none;
-    border: 1px solid var(--line-1);
-    color: var(--sumi-2);
-}
-
-.lpd-pill--draft { color: var(--ouchre-ink, #b8923c); border-color: var(--ouchre-ink, #b8923c); }
-.lpd-pill--published { color: var(--take-ink, #4b6132); border-color: var(--take-ink, #4b6132); }
 
 /* FOCUS = what state the curriculum is in, not an amount — the decision is "is this working", not "let
    me change it" (canon docs/ui/components/LearningPathDetail/spec.md). */
@@ -107,3 +94,11 @@
 
 .lpd-row-name { color: var(--sumi); }
 .lpd-row-frac { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
+
+/* ONE right-aligned wrapping badge row (grammar rule 5): 11px/600 pills, an inset outline in the badge's own
+   colour, never filled. 4px above, 8px below, so a lone badge sits centred in its band. */
+.lpd-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; margin: 4px 0 8px; }
+.lpd-badge { display: inline-flex; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: transparent; }
+.lpd-badge--ok { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
+.lpd-badge--wait { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
+.lpd-badge--term { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }

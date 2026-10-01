@@ -8,7 +8,7 @@
 | **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · **RentChargeDetail** |
 | **Vocabulary** | FeedItem (expanded) — **rent-charge** kind, `RentChargeFeedItem` |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-first, not yet implemented (#4642, following #4625's domain-only `RentCharge`/DEC-096) |
+| **Status** | shipped (#4642); sheet grammar applied (#6726) — (#4642, following #4625's domain-only `RentCharge`/DEC-096) |
 
 The **expanded view of one rent receivable** — the drill-in of a rent row in the landlord's «Оплати» cell (`pages/me/feed`, host facet). Money the studio is **owed by a teacher it hosts**, sitting in the same list as money it has been paid and money a client owes it (§6b's family law: one list, not a second place to look).
 
@@ -39,7 +39,7 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 
 - **Hero** — the payer's display name as the ctx eyebrow; the **amount owed** as the focus (`AdminMoneyDisplay.Format()`, e.g. «600,00 ₴», numeral face — **not** `Money.ToDisplay()`, #5803: this obligation has no public twin, same operator-surface shape as `DebtDetail`/`PaymentDetail`); a fixed localized sub-line naming what this is (a rent charge is not tied to a human-readable order description the way a debt is — `Leasing` never learns one, by the opaque-ref discipline DEC-096 states).
 - **Waive-reason field** — appears only once «Списати» is chosen (see Dock below); a single-line text input, the same law `DebtDetail`'s method radiogroup and `CollaborationsPage`'s End-reason field already use: an input that is the record's own argument lives in the body, never in a second sheet (§6b — a detail sheet must not open another sheet).
-- **Terminal outcome line** — when the charge is already `Settled`/`Waived`/`Cancelled`: the outcome word plus, for Waived/Cancelled, the recorded reason (its sentence where it is a known domain code, otherwise exactly as typed — resolved with `DomainErrorLocalizer.TryLocalize`, never `Localize`, whose unmapped fallback is «Error: <text>»; #6329).
+- **Terminal outcome** — when the charge is already `Settled`/`Waived`/`Cancelled`, the outcome is the sheet's one badge (*Sheet grammar* below); for Waived/Cancelled the recorded reason is a labelled **Причина** fact (its sentence where it is a known domain code, otherwise exactly as typed — resolved with `DomainErrorLocalizer.TryLocalize`, never `Localize`, whose unmapped fallback is «Error: <text>»; #6329).
 - **Error** — a localized domain error under the body (`flow-inline-message-error`) when a transition is refused.
 
 ## Sheet grammar (#6726)

@@ -113,7 +113,7 @@
 
 .pd-row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 12px;
     padding: 13px 2px;
     position: relative;
@@ -141,6 +141,7 @@
 /* #6322 — «За що»: the one record row that navigates (to the class / order / membership paid for). Same
    line-row, the whole row one ≥ 44px link, a chevron where the other rows carry a date. */
 .pd-row--link {
+    align-items: center;
     min-height: 44px;
     box-sizing: border-box;
     color: inherit;

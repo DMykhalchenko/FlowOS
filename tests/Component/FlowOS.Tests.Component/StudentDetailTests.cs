@@ -385,6 +385,24 @@ public sealed class StudentDetailTests : FlowOSTestContext
             => Task.FromResult(history);
     }
 
+    // #6726 — «Привітано» is the sheet's one badge, drawn only once greeted; the hero's sub-line keeps saying when they
+    // arrived either way.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void GreetedState_IsABadge_NotTheHeroSubLine(bool welcomed, int badges)
+    {
+        var cut = Render<StudentDetail>(p => p
+            .Add(c => c.Student, MakeStudent())
+            .Add(c => c.IsWelcomed, welcomed));
+
+        Assert.Equal(badges, cut.FindAll(".sd-badge").Count);
+        Assert.DoesNotContain("sd-badge--wait", cut.Markup);
+        Assert.Equal(
+            Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()).Add(c => c.IsWelcomed, false)).Find(".sd-hero-sub").TextContent.Trim(),
+            cut.Find(".sd-hero-sub").TextContent.Trim());
+    }
+
     private static NewStudentFeedItem MakeStudent(string? discipline = null, bool channelOpen = true) =>
         new(Guid.NewGuid(), "Марія К.", discipline, "wood", null, DateTimeOffset.UtcNow, channelOpen);
 

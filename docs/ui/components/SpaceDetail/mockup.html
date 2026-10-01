@@ -11,12 +11,14 @@
     --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
     --take:#5e7a3f; --take-glow:rgba(94,122,63,.22); --fire:#a5482f;
     --serif:"Iowan Old Style",Georgia,serif;
+    --take-ink:#4b6132; --ouchre-ink:#8a521f;
   }
   .dark{
     --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
     --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#9a917f; --sumi-4:#504a3e;
     --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);
     --take:#8fae63; --take-glow:rgba(143,174,99,.25); --fire:#cf6a4b;
+    --take-ink:#a0bf72; --ouchre-ink:#d9a05f;
   }
   *{box-sizing:border-box}
   body{margin:0;background:#cfc4ad;color:#2a2620;
@@ -70,6 +72,19 @@
   .md .pane{flex:1;padding:26px 22px}
   .md .row{opacity:.6}
   .md .row.sel{opacity:1;background:var(--paper-1);border-radius:10px;padding:6px 8px;margin:-6px -8px}
+
+  /* #6726 — the sheet grammar (DetailSheet/spec.md): a fact is label left in the caption tone, value right at body
+     size; the state is ONE outlined badge under the last fact, never hero text. */
+  .f{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:13px 2px;position:relative}
+  .f::after{content:'';position:absolute;left:2px;right:2px;bottom:0;height:1px;background:var(--line)}
+  .f:last-child::after{display:none}
+  .fl{flex:none;font-size:11px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;color:var(--sumi-3)}
+  .fv{flex:1;min-width:0;font-size:14px;color:var(--sumi);text-align:right}
+  .badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;margin:4px 0 8px}
+  .b{font-size:11px;font-weight:600;line-height:1;padding:3px 9px;border-radius:999px;white-space:nowrap;background:transparent}
+  .b.ok{color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take-ink)}
+  .b.wait{color:var(--ouchre-ink);box-shadow:inset 0 0 0 1px var(--ouchre-ink)}
+  .b.term{color:var(--sumi);box-shadow:inset 0 0 0 1px var(--sumi)}
 </style>
 </head>
 <body>
@@ -85,12 +100,13 @@
       <div class="hero">
         <div class="hero-ctx">Flow Studio — Київ</div>
         <h1 class="hero-title">Ранкова Vinyasa</h1>
-        <div class="hero-sub">Викладача не призначено</div>
       </div>
       <div class="rows">
-        <div class="r"><i>📅</i><span>понеділок, 13 липня</span><b>16:24–17:24</b></div>
-        <div class="r"><i>⌂</i><span>Зал 2</span></div>
+        <div class="f"><span class="fl">Дата</span><span class="fv">понеділок, 13 липня</span></div>
+        <div class="f"><span class="fl">Час</span><span class="fv">16:24–17:24</span></div>
+        <div class="f"><span class="fl">Місце</span><span class="fv">Зал 2</span></div>
       </div>
+      <div class="badges"><span class="b wait" role="status">Викладача не призначено</span></div>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
@@ -111,11 +127,12 @@
       <div class="hero">
         <div class="hero-ctx">Flow Studio — Київ</div>
         <h1 class="hero-title">Ранкова Vinyasa</h1>
-        <div class="hero-sub">Викладача не призначено</div>
       </div>
       <div class="rows">
-        <div class="r"><i>📅</i><span>понеділок, 13 липня</span><b>16:24–17:24</b></div>
+        <div class="f"><span class="fl">Дата</span><span class="fv">понеділок, 13 липня</span></div>
+        <div class="f"><span class="fl">Час</span><span class="fv">16:24–17:24</span></div>
       </div>
+      <div class="badges"><span class="b wait" role="status">Викладача не призначено</span></div>
       <p class="err">Слот уже зайнято іншим викладачем.</p>
     </div>
     <div class="dock">
@@ -138,11 +155,12 @@
       <div class="hero">
         <div class="hero-ctx">Flow Studio — Київ</div>
         <h1 class="hero-title">Ранкова Vinyasa</h1>
-        <div class="hero-sub">Викладача не призначено</div>
       </div>
       <div class="rows">
-        <div class="r"><i>📅</i><span>понеділок, 13 липня</span><b>16:24–17:24</b></div>
+        <div class="f"><span class="fl">Дата</span><span class="fv">понеділок, 13 липня</span></div>
+        <div class="f"><span class="fl">Час</span><span class="fv">16:24–17:24</span></div>
       </div>
+      <div class="badges"><span class="b wait" role="status">Викладача не призначено</span></div>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>

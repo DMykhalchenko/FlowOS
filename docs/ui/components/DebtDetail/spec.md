@@ -8,7 +8,7 @@
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) · **DebtDetail** |
 | **Vocabulary** | FeedItem (expanded) — **debt** kind |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-first, not yet implemented (#3478; design ruled by Tesseract in the team chat 2026-07-31 under the delegated ruling, parent epic #3411) |
+| **Status** | shipped (#3478); sheet grammar applied (#6726) — (#3478; design ruled by Tesseract in the team chat 2026-07-31 under the delegated ruling, parent epic #3411) |
 
 The **expanded view of one unsettled order** — the drill-in of a debt row in Стрічка's «Оплати» cell (`pages/me/feed`, teacher/host facet).
 

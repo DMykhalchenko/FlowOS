@@ -23,18 +23,34 @@
     <header class="mbd-hero">
         <div class="mbd-hero-ctx">@(string.IsNullOrWhiteSpace(Membership.ClientDisplayName) ? Localizer["Achievement.UnknownClient"].Value : Membership.ClientDisplayName)</div>
         <h1 class="mbd-hero-title">@Membership.PlanName</h1>
-        <div class="mbd-hero-sub">@ContextLine</div>
     </header>
 
     <div class="mbd-rows">
         <div class="mbd-row">
-            <span class="mbd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
             <span class="mbd-row-tx">@Localizer["Membership.ValidUntil"]</span>
             @* #3066 — a membership boundary is a DATE, so it is rendered, not converted. ToLocalTime() ran
                the server's zone over a plain date label: a no-op on the UTC server (invisible), and one day
                EARLIER anywhere west of it. *@
             <span class="mbd-row-rt">@Membership.ValidUntil.UtcDateTime.ToString("d MMM yyyy")</span>
         </div>
+        @if (IsActive)
+        {
+            <div class="mbd-row">
+                <span class="mbd-row-tx">@Localizer["Membership.Fact.VisitsLeft"]</span>
+                <span class="mbd-row-rt">@Membership.RemainingVisits</span>
+            </div>
+        }
+    </div>
+
+    @* #6726 — the sheet grammar: the membership's state is the badge row, not the hero's context line (which also
+       repeated the client's name the eyebrow already carries). A spent membership is still Active and in date, so it
+       says so with a second badge — nothing in «Діє» reveals it can no longer be used. *@
+    <div class="mbd-badges">
+        <span class="mbd-badge mbd-badge--@StatusTone" role="status">@StatusLabel</span>
+        @if (IsSpent)
+        {
+            <span class="mbd-badge mbd-badge--wait">@Localizer["Membership.Spent"]</span>
+        }
     </div>
 
     @if (_askingReason)
@@ -57,7 +73,6 @@
     private int _dockToken;
     [Parameter, EditorRequired] public TenantMembershipView Membership { get; set; } = default!;
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
-    [Parameter, EditorRequired] public string ContextLine { get; set; } = string.Empty;
 
     [Parameter] public EventCallback OnSuspended { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
@@ -69,6 +84,23 @@
     private Guid _loadedId;
 
     private bool IsActive => Membership.Status == nameof(MembershipStatus.Active);
+    private bool IsSpent => IsActive && Membership.RemainingVisits <= 0;
+
+    private string StatusTone => Membership.Status switch
+    {
+        nameof(MembershipStatus.Active) => "ok",
+        nameof(MembershipStatus.Suspended) => "wait",
+        _ => "term",
+    };
+
+    private string StatusLabel
+    {
+        get
+        {
+            var localized = Localizer[$"MembershipStatus.{Membership.Status}"];
+            return localized.ResourceNotFound ? Membership.Status : localized.Value;
+        }
+    }
 
     protected override void OnParametersSet()
     {

@@ -28,9 +28,7 @@
             <div class="sd-hero-ctx">@Student.PrimaryDiscipline</div>
         }
         <h1 class="sd-hero-title">@Student.DisplayName</h1>
-        <div class="sd-hero-sub">
-            @(IsWelcomed ? Localizer["NewStudents.Greeted"].Value : RelativeDateFormatter.RelativeDay(Student.EstablishedAt, StudioTime))
-        </div>
+        <div class="sd-hero-sub">@RelativeDateFormatter.RelativeDay(Student.EstablishedAt, StudioTime)</div>
     </div>
     @if (_step == Step.EnrolPlan)
     {
@@ -87,6 +85,14 @@
                 <span class="sd-row-rt">@Localizer[Student.ChannelOpen ? "NewStudents.ChannelOpen" : "NewStudents.ChannelRevoked"].Value</span>
             </div>
         </div>
+        @* #6726 — the sheet grammar: «Привітали» is the student's state, so it is the badge, not the hero's sub-line
+           (which now always says when they arrived). No badge row until there is a state to show. *@
+        @if (IsWelcomed)
+        {
+            <div class="sd-badges">
+                <span class="sd-badge sd-badge--ok" role="status">@Localizer["NewStudents.Greeted"].Value</span>
+            </div>
+        }
         @* #6547 — «Заняття разом», the one exception to this component's "no fetch" contract (mirrors
            PaymentDetail's contact-reach carve-out, #6142): no fetch, no dock key, auto-loaded for the
            sheet's own audience — same shape as EventDetail's «Присутні» roster (#3298). *@

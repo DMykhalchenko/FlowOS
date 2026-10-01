@@ -64,3 +64,12 @@ Asked of the aggregate, not assumed: `Enrollment.Withdraw(now)` takes only the c
 ## Open
 
 - **Where a step's own content is reached from.** A step may name a `ContentPageId` and/or a `ClassTypeId` (`PathStep.cs`); whether tapping a step's TITLE (as opposed to its completion input) navigates to that lesson page or class listing is left to wiring time (#5242) — recorded here as a real gap, not assumed away, because the epic's own AC ("a student sees their own progress") is silent on whether progress alone is the whole surface or a launchpad into the content itself.
+
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The status pill that sat inside the hero's eyebrow (`.end-pill`, 1px 8px, its own metrics) is now **the sheet's one badge**, directly under the hero — there are no fact rows to sit under — at the grammar's metrics (11px/600, 3px 9px, never filled).
+
+- Tone: «Активний» and «Завершено» **ok**, «Відкликано» **term**. (Before: completed read as neutral grey and withdrawn as ouchre; withdrawn is over, so it takes full ink.)
+- The ctx eyebrow is now the kind alone («План навчання»).
+- The step list is self-saving inputs, not facts, and is unchanged.
+
