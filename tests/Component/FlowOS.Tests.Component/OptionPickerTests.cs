@@ -70,4 +70,26 @@ public sealed class OptionPickerTests : FlowOSTestContext
 
         Assert.Contains($"\n.{containerClass} {{", css);
     }
+
+    // #6727 — the add action used to be a dashed chip INSIDE the radiogroup, so it read as one more
+    // value to pick. It is an action: outside the group, never a chip, never role=radio.
+    [Fact]
+    public void OptionPicker_AddNew_IsOutsideTheRadiogroup_AndNotAChip()
+    {
+        var cut = Render<OptionPicker<Guid?>>(p => p
+            .Add(x => x.Options, ThreeOptions)
+            .Add(x => x.Value, (Guid?)null)
+            .Add(x => x.Required, true)
+            .Add(x => x.AddNewLabel, "Додати викладача")
+            .Add(x => x.OnAddNew, () => { }));
+
+        var group = cut.Find("[role=radiogroup]");
+        Assert.Equal(ThreeOptions.Count, group.QuerySelectorAll("[role=radio]").Length);
+        Assert.DoesNotContain("Додати викладача", group.TextContent);
+
+        var add = cut.Find(".op-add");
+        Assert.Contains("Додати викладача", add.TextContent);
+        Assert.DoesNotContain("opt-chip", add.ClassList);
+        Assert.Null(add.GetAttribute("role"));
+    }
 }

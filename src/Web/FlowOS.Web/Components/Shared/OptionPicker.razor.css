@@ -177,6 +177,26 @@
 
 .op-sheet-opt--sel button { color: var(--take-ink); font-weight: 600; }
 .op-sheet-opt--add button { color: var(--take-ink); }
+
+/* #6727 — in the sheet the add row is the last line of the list, under a hairline: an action, set apart
+   from the values above it. */
+.op-sheet-opt--add {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line-1);
+}
+
+/* #6727 — Inline's add action: a text link on its own row at the right edge, 44px hit area. Not a chip —
+   as a dashed chip in the option row it read as one more value to pick. */
+.op-add {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-left: auto;
+    font-size: 12.5px;
+}
 .op-sheet-opt button ::deep svg { color: var(--take-ink); flex: 0 0 auto; }
 
 .op-sheet-avatar {

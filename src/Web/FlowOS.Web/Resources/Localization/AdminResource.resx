@@ -7210,9 +7210,6 @@
   <data name="CreateVenuelessEvent.LocationPlaceholder" xml:space="preserve">
     <value>e.g. Shevchenko Park, main entrance</value>
   </data>
-  <data name="CreateVenuelessEvent.LocationHint" xml:space="preserve">
-    <value>Type to see suggestions, or pick a precise point on the map.</value>
-  </data>
   <data name="CreateVenuelessEvent.Capacity" xml:space="preserve">
     <value>Capacity</value>
   </data>

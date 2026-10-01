@@ -101,16 +101,19 @@
                         }
                     </button>
                 }
-                @if (OnAddNew.HasDelegate)
-                {
-                    <button type="button" class="opt-chip opt-chip--add" disabled="@Disabled" @onclick="() => OnAddNew.InvokeAsync()">
-                        <FlowIcon Name="plus" Size="14" /> @EffectiveAddNewLabel
-                    </button>
-                }
             </div>
             <button type="button" class="opt-more" @onclick="() => _expanded = true">
                 @Shared["Common.ShowAll"]
             </button>
+            @* #6723/#6727 — the add action is NOT an option: it sits outside the radiogroup, on its own
+               row at the right edge (the same edge «Змінити» holds), so it cannot be read as one more
+               value to pick and arrow keys never land on it. *@
+            @if (OnAddNew.HasDelegate)
+            {
+                <button type="button" class="flow-btn-link op-add" disabled="@Disabled" @onclick="() => OnAddNew.InvokeAsync()">
+                    <FlowIcon Name="plus" Size="14" /> @EffectiveAddNewLabel
+                </button>
+            }
             break;
 
         case PickerMode.Sheet:
