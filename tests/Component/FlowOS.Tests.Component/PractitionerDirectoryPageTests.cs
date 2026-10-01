@@ -786,21 +786,38 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     }
 
     // #6675 — selection must read without the colour wash: the selected chip carries a check mark the
-    // unselected one does not (page-canon: never colour alone).
+    // unselected one does not (page-canon: never colour alone). Three cities, so «All» makes four
+    // radios and the filter is chips — with two it is a segment (#6727), covered below.
     [Fact]
     public void SelectedCityChip_CarriesACheckMark_UnselectedChipsDoNot()
+    {
+        _studios.Localities = ["Kyiv", "Lviv", "Odesa"];
+        Navigation.NavigateTo("/practitioners?locality=Kyiv");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".pd-city .opt-chip").Count));
+        var chips = cut.FindAll(".pd-city .opt-chip");
+        Assert.Equal("false", chips[0].GetAttribute("aria-checked")); // «All»
+        Assert.Equal("true", chips[1].GetAttribute("aria-checked"));
+        Assert.NotNull(chips[1].QuerySelector("svg"));
+        Assert.Null(chips[2].QuerySelector("svg"));
+    }
+
+    // #6727 — «All» plus two cities are three radios: a segment, whose non-colour cue is the line
+    // under the selected one rather than a check mark.
+    [Fact]
+    public void TwoCities_RenderTheFilterAsASegment_WithTheLineAsTheSelectionCue()
     {
         _studios.Localities = ["Kyiv", "Lviv"];
         Navigation.NavigateTo("/practitioners?locality=Kyiv");
 
         var cut = Render<PractitionerDirectoryPage>();
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-chip").Count));
-        var chips = cut.FindAll(".pd-city .opt-chip");
-        Assert.Equal("false", chips[0].GetAttribute("aria-checked")); // «All»
-        Assert.Equal("true", chips[1].GetAttribute("aria-checked"));
-        Assert.NotNull(chips[1].QuerySelector("svg"));
-        Assert.Null(chips[2].QuerySelector("svg"));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-city .opt-seg .opt-chip").Count));
+        Assert.Equal("true", cut.FindAll(".pd-city .opt-chip")[1].GetAttribute("aria-checked"));
+        Assert.Single(cut.FindAll(".pd-city .opt-seg-line"));
+        Assert.Empty(cut.FindAll(".pd-city .opt-chip svg"));
     }
 
     // #6675 — every row states what a click does, and the row itself stays the one link.

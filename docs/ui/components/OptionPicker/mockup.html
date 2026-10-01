@@ -7,35 +7,75 @@
 <!--
   TS-001, owner-ratified 2026-09-17. component-canon.md §0a is the named "no fills" exception this
   chip is — read it before treating .opt-chip's fill as a precedent for anything else.
-  Tokens mirrored from radzen-theme.css (light + dark).
+  Tokens mirrored from radzen-theme.css (light + dark). Cyrillic is served from Onest, as in the app,
+  so the widths measured in the #6727 section are the product's widths, not a system font's.
+
+  Part 1 is what ships. Part 2 is the #6727 evaluation the owner ruled on (2026-10-01): shape B —
+  2–3 radios are a Segment across the field, labels wrap. Open with ?theme=dark for the dark theme.
 -->
 <style>
+  @font-face{
+    font-family:'Zen Kaku Gothic New';font-style:normal;font-weight:100 900;font-display:block;
+    src:url('../../../../src/Web/FlowOS.Web/wwwroot/fonts/onest-cyrillic.woff2') format('woff2');
+    unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+  }
   :root{
-    --sans:'Inter',system-ui,sans-serif;
-    --paper:#e8ddc8; --paper-2:#f3ecdd;
+    --sans:'Zen Kaku Gothic New',system-ui,sans-serif;
+    --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd;
     --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#6a6153;
-    --line-1:rgba(42,38,32,.26);
-    --take:#5e7a3f; --take-lo:rgba(94,122,63,.12); --take-ink:#4a6332;
+    --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
+    --take:#5e7a3f; --take-lo:rgba(94,122,63,.13); --take-glow:rgba(94,122,63,.22); --take-ink:#495e30;
+    --err:#a3402f;
   }
   html[data-theme="dark"]{
-    --paper:#181712; --paper-2:#28241d;
+    --paper:#181712; --paper-1:#201d17; --paper-2:#28241d;
     --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#9a917f;
-    --line-1:rgba(235,226,207,.26);
-    --take:#8fb15f; --take-lo:rgba(143,177,95,.14); --take-ink:#a9cd85;
+    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.14);
+    --take:#88a55f; --take-lo:rgba(136,165,95,.14); --take-glow:rgba(136,165,95,.20); --take-ink:#95af71;
+    --err:#d98a78;
   }
-  body{margin:0;background:var(--paper);font-family:var(--sans);padding:32px;max-width:420px;color:var(--sumi)}
-  .op-field{margin-bottom:32px}
+  *{box-sizing:border-box}
+  /* 16px gutter, 640px form column (§4a) — so the page is the real field width at 390 and at 1440. */
+  body{margin:0 auto;background:var(--paper);font-family:var(--sans);padding:24px 16px 64px;max-width:672px;color:var(--sumi)}
+  h1{font-size:15px;margin:0 0 4px}
+  h2{font-size:13px;margin:40px 0 4px;padding-top:24px;border-top:1px solid var(--line-1)}
+  .note{font-size:12px;line-height:1.45;color:var(--sumi-3);margin:0 0 20px}
+  .tt{position:fixed;top:10px;right:12px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+
+  .op-field{margin-bottom:28px}
   .op-label{display:block;font-size:11px;color:var(--sumi-3);margin-bottom:8px}
   .op-static{display:flex;align-items:baseline;gap:6px;min-height:48px;padding-top:6px;border-bottom:1px solid var(--line-1)}
   .op-static-value{font-size:15px}
-  .op-static-link{color:var(--take-ink);font-size:12px;background:none;border:none;cursor:pointer}
+  .op-static-link{color:var(--take-ink);font:inherit;font-size:12px;background:none;border:none;cursor:pointer;margin-left:auto}
   .opt-inline{display:flex;flex-wrap:wrap;gap:8px}
-  .opt-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-1);background:transparent;color:var(--sumi-2);font-size:13px;cursor:pointer}
+  .opt-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-1);background:transparent;color:var(--sumi-2);font:500 13px/1 var(--sans);cursor:pointer;text-align:left}
   .opt-chip.sel{border-color:var(--take);background:var(--take-lo);color:var(--take-ink)}
-  .op-sheet-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;border:none;border-bottom:1px solid var(--line-1);background:none;color:var(--sumi);font-size:15px;padding:0}
+  .opt-chip.sel::before{content:'✓';font-size:12px}
+  .op-sheet-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;border:none;border-bottom:1px solid var(--line-1);background:none;color:var(--sumi);font:inherit;font-size:15px;padding:0}
+
+  /* ── Part 2 · #6727 ── Segment language, mirrored from FlowSegmented.razor.css: no fill, active label
+     --take-ink 600 + glow, a --take line sliding underneath. 44px tall — FlowSegmented's own default
+     item is 6px-padded (≈32px) and would fail §1's touch target as a form control. */
+  .shape{margin:0 0 14px}
+  .shape-cap{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--sumi-3);margin-bottom:4px}
+  .fit{white-space:nowrap}
+  .fit.bad{color:var(--err);font-weight:600}
+  .clip{overflow:hidden}
+  .seg{position:relative;display:inline-flex;align-items:stretch}
+  .seg-item{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;background:transparent;border:none;color:var(--sumi-2);font:500 13px/1.25 var(--sans);white-space:nowrap;cursor:pointer;transition:color .15s ease}
+  .seg-item.on{color:var(--take-ink);font-weight:600;text-shadow:0 0 8px var(--take-glow)}
+  .seg-line{position:absolute;bottom:0;left:0;height:2px;border-radius:1px;background:var(--take);transition:transform .22s cubic-bezier(.34,1.3,.64,1),width .22s cubic-bezier(.34,1.3,.64,1);pointer-events:none}
+  /* Shape B — the same language stretched to the field: equal columns, labels wrap. */
+  .seg.wide{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
+  .seg.wide .seg-item{white-space:normal;text-align:center;padding:6px 8px}
+  @media (prefers-reduced-motion:reduce){.seg-line,.seg-item{transition:none}}
 </style>
 </head>
 <body>
+<button class="tt" id="tt">◐</button>
+
+<h1>OptionPicker</h1>
+<p class="note">Частина 1 — те, що в продукті сьогодні: Static · Inline · Sheet.</p>
 
   <div class="op-field">
     <span class="op-label">Простір *</span>
@@ -47,10 +87,11 @@
 
   <div class="op-field">
     <span class="op-label">Тип події</span>
-    <div class="opt-inline">
-      <button class="opt-chip sel">Заняття</button>
-      <button class="opt-chip">Серія занять</button>
-      <button class="opt-chip">Майстер-клас</button>
+    <div class="seg wide" id="shipped-seg">
+      <button class="seg-item on"><span>Заняття</span></button>
+      <button class="seg-item"><span>Серія занять</span></button>
+      <button class="seg-item"><span>Майстер-клас</span></button>
+      <span class="seg-line"></span>
     </div>
   </div>
 
@@ -72,5 +113,99 @@
     </button>
   </div>
 
+<h2>Частина 2 — #6727: мова Segment для 2–3 варіантів — обрано форму B (2026-10-01)</h2>
+<p class="note">
+  П'ять полів продукту з фіксованим набором із 2–3 варіантів, зі справжніми підписами. Кожне — у трьох формах:
+  <b>A</b> — Segment, як його малює FlowSegmented (ширина за підписом, без переносу);
+  <b>B</b> — Segment на всю ширину поля, підписи переносяться;
+  <b>C</b> — чипи, як було до рішення.
+  Праворуч — виміряна ширина форми A проти ширини поля на цьому екрані. Натисніть сегмент — лінія їде.
+</p>
+
+<div id="sets"></div>
+
+<script>
+const SETS = [
+  ['Тип події', ['Заняття','Серія занять','Майстер-клас']],
+  ['Роль підписанта', ['Власник акаунта','Уповноважений представник']],
+  ['Причина блокування', ['Порушення / інша причина','Підозра на компрометацію']],
+  ['Пробне заняття для новачків', ['Вимкнено','Увімкнено (безкоштовно)','Увімкнено (зі знижкою)']],
+  ['Час оплати', ['Оплата в студії (без онлайн-оплати)','Учень обирає: онлайн або в студії','Обов’язкова онлайн-передоплата']],
+];
+
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+
+function segment(labels, wide) {
+  const seg = el('div', wide ? 'seg wide' : 'seg');
+  seg.setAttribute('role', 'radiogroup');
+  labels.forEach((l, i) => {
+    const b = el('button', i === 0 ? 'seg-item on' : 'seg-item');
+    b.appendChild(el('span', '', l));
+    b.onclick = () => { seg.querySelectorAll('.seg-item').forEach(x => x.classList.remove('on')); b.classList.add('on'); place(seg); };
+    seg.appendChild(b);
+  });
+  seg.appendChild(el('span', 'seg-line'));
+  return seg;
+}
+
+function place(seg) {
+  const on = seg.querySelector('.seg-item.on'), line = seg.querySelector('.seg-line');
+  line.style.width = on.offsetWidth + 'px';
+  line.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+}
+
+function chips(labels) {
+  const row = el('div', 'opt-inline');
+  labels.forEach((l, i) => {
+    const b = el('button', i === 0 ? 'opt-chip sel' : 'opt-chip', l);
+    b.onclick = () => { row.querySelectorAll('.opt-chip').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); };
+    row.appendChild(b);
+  });
+  return row;
+}
+
+function shape(letter, body, withFit) {
+  const wrap = el('div', 'shape'), cap = el('div', 'shape-cap');
+  cap.appendChild(el('span', '', letter));
+  const fit = el('span', 'fit'); cap.appendChild(fit);
+  wrap.appendChild(cap);
+  const box = el('div', withFit ? 'clip' : ''); box.appendChild(body); wrap.appendChild(box);
+  return { wrap, fit, box, body };
+}
+
+const root = document.getElementById('sets'), measured = [];
+SETS.forEach(([label, labels]) => {
+  const field = el('div', 'op-field');
+  field.appendChild(el('span', 'op-label', label));
+  const a = shape('A · Segment, як FlowSegmented', segment(labels, false), true);
+  const b = shape('B · Segment на всю ширину — обрано', segment(labels, true), false);
+  const c = shape('C · чипи (до рішення)', chips(labels), false);
+  [a, b, c].forEach(s => field.appendChild(s.wrap));
+  root.appendChild(field);
+  measured.push({ label, a, b });
+});
+
+const shipped = document.getElementById('shipped-seg');
+shipped.querySelectorAll('.seg-item').forEach(b => b.onclick = () => { shipped.querySelectorAll('.seg-item').forEach(x => x.classList.remove('on')); b.classList.add('on'); place(shipped); });
+
+function measure() {
+  place(shipped);
+  window.__fit = measured.map(({ label, a, b }) => {
+    place(a.body); place(b.body);
+    const need = Math.ceil(a.body.scrollWidth), have = Math.floor(a.box.clientWidth), ok = need <= have;
+    a.fit.textContent = (ok ? 'вміщується: ' : 'не вміщується: ') + need + ' з ' + have + 'px';
+    a.fit.className = ok ? 'fit' : 'fit bad';
+    const lines = Math.max(...[...b.body.querySelectorAll('.seg-item')].map(i => Math.round(i.firstChild.getBoundingClientRect().height / 16.25)));
+    b.fit.textContent = lines > 1 ? 'до ' + lines + ' рядків' : 'один рядок';
+    return { label, need, have, ok, lines };
+  });
+}
+
+const theme = new URLSearchParams(location.search).get('theme');
+if (theme) document.documentElement.dataset.theme = theme;
+document.getElementById('tt').onclick = () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; };
+document.fonts.ready.then(measure);
+window.addEventListener('resize', measure);
+</script>
 </body>
 </html>

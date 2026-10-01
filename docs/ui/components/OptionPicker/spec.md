@@ -39,18 +39,22 @@ private PickerMode EffectiveMode => Mode != PickerMode.Auto ? Mode : Options.Cou
   (`CreateSlotPage`'s own Місткість override already uses this shape). A **Змінити** press sets
   `_promoted = true`, which forces at least `Inline` for the rest of this component instance's life
   — there is nothing further to fetch; it renders the same (single) option as an interactive chip.
-- **Inline** (2–`InlineLimit`, default 12) — `.opt-chip` buttons, `role="radiogroup"`/`role="radio"`.
-  **The same chip row at every count — 2 options look like 12** (#6723, owner ruling 2026-10-01). The
-  2–3-option "segmented plate" this spec used to describe (`:has()`-switched grid on a `--paper-2`
-  подложка) is retired: §0a ratifies a fill on `.opt-chip` alone, not a plane under the group, and §2's
-  Segment row says "never a filled pill" — and it had never been seen live, because the container-class
-  bug below kept its rule from applying. Its first live render also broke long labels into four lines
-  in three equal columns at 390px. Chips wrap; **a set of 2–3 is never clamped** (three long labels
-  take a row each at 390px, and a two-row clamp would hide one of three), 4+
-  clamp to two rows (`max-height`) until `opt-overflow.js`'s `ResizeObserver` sets
-  `data-overflow="true"` on the container, which is the ONLY thing that reveals the sibling
-  **"Показати всі"** button (CSS `~` selector — no `.NET` round-trip for this). This is a genuinely
-  new fill on a control — see §0a for the scope of that exception.
+- **Inline** (2–`InlineLimit`, default 12) — `role="radiogroup"`/`role="radio"`, in one of two
+  languages picked by **the number of radios on screen** (options plus the `Clearable` radio):
+  - **2–3 radios — Segment** (#6727, owner ruling 2026-10-01; §2 Segment row). Equal columns across
+    the whole field, labels wrap inside their column, active label `--take-ink` bold + glow, a `--take`
+    line under it that slides on selection, **no fill and no border**. The container carries
+    `.opt-seg`; the line is `.opt-seg-line`, positioned by `:has()` + `:nth-child` (no inline style,
+    #602) and hidden while nothing is selected. No check glyph — the line is the non-colour cue.
+    See *Segment for 2–3 radios* below for the measurements behind the shape.
+  - **4+ radios — chips** (`.opt-chip`, the §0a fill). Chips wrap and clamp to two rows
+    (`max-height`) until `opt-overflow.js`'s `ResizeObserver` sets `data-overflow="true"` on the
+    container, which is the ONLY thing that reveals the sibling **"Показати всі"** button (CSS `~`
+    selector — no `.NET` round-trip for this).
+
+  The buttons keep the class `opt-chip` in both languages: it is the option hook tests and probes
+  select by, and `.opt-seg` undoes what a chip paints. The 2–3-option "segmented plate" on a
+  `--paper-2` подложка (#6723) stays retired — a segment has no plane under it.
 - **Sheet** (> `InlineLimit`) — a **line + chevron trigger** (unchanged §2 law, not a chip) opens a
   native `<dialog>` (`dialog.js`'s `flowosDialog.show`/`close`, already used by
   `TelegramSettingsBody`'s revoke-confirm) with a search input filtering `Options` client-side by
@@ -71,7 +75,7 @@ Who owns the space around the control was unstated until #6723, so each call sit
 itself. The rule, measured against `FlowLineField` (the field every picker sits next to):
 
 - **Between options — the component's.** Inline's container is `.opt-inline` (app.css, global):
-  `gap: 8px`, wrapped, at every option count. A call site never spaces
+  `gap: 8px`, wrapped, for chips; a segment (`.opt-seg`) has no gap — its columns share the field. A call site never spaces
   chips itself. **The container class is `opt-inline`, the same one the page-local Тривалість row
   uses** — #6723's root cause was the component rendering `op-inline` while every rule was written
   for `.opt-inline`, so the Inline container computed `display: block; gap: normal` and chips sat
@@ -113,7 +117,7 @@ itself. The rule, measured against `FlowLineField` (the field every picker sits 
 
 ## States
 
-`Static` · `Inline` (chip `default`/`hover`/`:focus-visible`/selected) · `Sheet` (trigger states
+`Static` · `Inline` (segment or chip: `default`/`hover`/`:active`/`:focus-visible`/selected/`disabled`) · `Sheet` (trigger states
 identical to `FlowSelect`'s desktop trigger; the dialog's own open/closed is native `<dialog>`
 state, not tracked in C#). Every interactive target is ≥ 44px (chips `min-height: 44px`, sheet rows
 `min-height: 44px`, the sheet's close button `44×44`).
@@ -129,12 +133,41 @@ state, not tracked in C#). Every interactive target is ≥ 44px (chips `min-heig
 - **Sheet**: the native `<dialog>` supplies `aria-modal` behaviour, a real focus trap, and focus
   restoration to the trigger on close — for free, via `showModal()`/`close()`. This component adds
   no JS of its own for any of that.
-- **Selection is never conveyed by colour alone** — a selected `.opt-chip` carries a border-colour
+- **Selection is never conveyed by colour alone** — a segment's selected option has the line under it
+  and a heavier weight; a selected chip carries a border-colour
   change AND a `FlowIcon Name="check"`, matching component-canon's own "status = colour + text/dot,
   never colour alone" rule (§4) applied to a chip instead of a status row.
 - `prefers-reduced-motion` — `.opt-chip`'s border/background transition and the sheet's native
   dialog entrance both respect it by inheriting the browser/OS-level reduced-motion behaviour already
   in place for `<dialog>` and CSS `transition`; no bespoke override needed.
+
+## Segment for 2–3 radios (#6727, owner ruling 2026-10-01)
+
+The owner picked **shape B** — the Segment language stretched to the field, labels wrapping — from the
+three drawn in `mockup.html` part 2. What was measured before the ruling, in the product font (Onest),
+at a field width of 358px (390px viewport) and 640px (§4a form column at 1440px):
+
+| Field | Options | A needs | fits 358 | fits 640 | B, lines at 358 |
+|---|---|---|---|---|---|
+| Тип події (`CreateSlotPage`) | 3 | 299px | yes | yes | 1 |
+| Роль підписанта (`SubscriptionSettingsBody`) | 2 | 347px | yes | yes | 2 |
+| Причина блокування (`AccountControlSheet`) | 2 | 403px | **no** | yes | 2 |
+| Пробне заняття (`PaymentsSettingsBody`) | 3 | 457px | **no** | yes | 2 |
+| Час оплати (`PaymentsSettingsBody`) | 3 | 746px | **no** | **no** | 3 |
+
+- **A — Segment as `FlowSegmented` draws it** (label-width items, one line). Not chosen: it fits 2 of 5
+  on a phone, so it needed a fallback to chips and one field would change language by viewport.
+- **B — equal columns, labels wrap.** Chosen. **The rule for a label that does not fit one line is:
+  it wraps, with no threshold and no fallback** — up to three lines at 358px for the longest real set.
+- **C — chips at every count.** Not chosen.
+
+Consequences that come with B, accepted rather than hidden:
+
+- **A data-driven picker changes language at the 3→4 boundary.** Halls, instructors, disciplines and
+  the public directory's city filter are segments while they have 2–3 radios and chips from the 4th.
+- **The `Clearable` radio counts.** Two options plus «no selection» are three segments; three plus it
+  are four chips.
+- **A Required picker with no value shows no line** until something is picked.
 
 ## Discrepancies / backlog
 
