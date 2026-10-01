@@ -235,6 +235,62 @@ public sealed class SessionInterestRequestHandlerTests
         Assert.Equal(RequestStatus.Open, Assert.Single(_requests.Requests).Status);
     }
 
+    private LinkSessionInterestToSessionHandler LinkHandler() => new(_requests, new FixedClock(Now.AddHours(2)));
+
+    [Fact]
+    public async Task Link_ByTheAddressedPractitioner_RecordsTheSessionAndSaves()
+    {
+        var id = await RequestAsync(Now.AddDays(2));
+        await new AcknowledgeSessionInterestHandler(_requests, new FixedClock(Now.AddHours(1)))
+            .HandleAsync(new AcknowledgeSessionInterestCommand(_practitioner, id), default);
+        var session = Guid.NewGuid();
+        var savesBefore = _requests.SaveChangesCallCount;
+
+        await LinkHandler().HandleAsync(new LinkSessionInterestToSessionCommand(_practitioner, id, session), default);
+
+        Assert.Equal(session, Assert.Single(_requests.Requests).LinkedSessionId);
+        Assert.Equal(savesBefore + 1, _requests.SaveChangesCallCount);
+    }
+
+    [Fact]
+    public async Task Link_ByAnyoneButTheAddressedPractitioner_IsRefusedAsNotFound()
+    {
+        var id = await RequestAsync(Now.AddDays(2));
+        await new AcknowledgeSessionInterestHandler(_requests, new FixedClock(Now.AddHours(1)))
+            .HandleAsync(new AcknowledgeSessionInterestCommand(_practitioner, id), default);
+
+        foreach (var caller in new[] { _student, PlatformActorId.New() })
+        {
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => LinkHandler().HandleAsync(new LinkSessionInterestToSessionCommand(caller, id, Guid.NewGuid()), default));
+            Assert.Equal(DomainErrorCodes.Relationships.InterestRequestNotFound, ex.Message);
+        }
+
+        Assert.Null(Assert.Single(_requests.Requests).LinkedSessionId);
+    }
+
+    [Fact]
+    public async Task Link_AnUnknownRequest_IsRefusedAsNotFound()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => LinkHandler().HandleAsync(
+            new LinkSessionInterestToSessionCommand(_practitioner, SessionInterestRequestId.New(), Guid.NewGuid()), default));
+
+        Assert.Equal(DomainErrorCodes.Relationships.InterestRequestNotFound, ex.Message);
+    }
+
+    [Fact]
+    public async Task Link_AnOpenRequest_IsRefusedAndSavesNothing()
+    {
+        var id = await RequestAsync(Now.AddDays(2));
+        var savesBefore = _requests.SaveChangesCallCount;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => LinkHandler().HandleAsync(
+            new LinkSessionInterestToSessionCommand(_practitioner, id, Guid.NewGuid()), default));
+
+        Assert.Equal(DomainErrorCodes.Relationships.InterestRequestNotAcknowledged, ex.Message);
+        Assert.Equal(savesBefore, _requests.SaveChangesCallCount);
+    }
+
     [Fact]
     public async Task Acknowledge_AnUnknownRequest_IsRefusedAsNotFound()
     {

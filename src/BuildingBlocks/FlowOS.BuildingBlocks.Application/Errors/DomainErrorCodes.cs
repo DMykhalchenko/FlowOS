@@ -367,6 +367,11 @@ public static class DomainErrorCodes
         public const string InterestRequestNotYetExpirable = "relationships.interest_request_not_yet_expirable";
         public const string InterestNoteTooLong = "relationships.interest_note_too_long";
 
+        // #6794 — linking the session that answers an Acknowledged request.
+        public const string InterestRequestNotAcknowledged = "relationships.interest_request_not_acknowledged";
+        public const string InterestRequestAlreadyLinked = "relationships.interest_request_already_linked";
+        public const string LinkedSessionRequired = "relationships.linked_session_required";
+
         // INV-REL-008 — raised by the application check AND by the partial unique index, so a race answers
         // the same way as the ordinary case.
         public const string DuplicateInterestRequest = "relationships.duplicate_interest_request";

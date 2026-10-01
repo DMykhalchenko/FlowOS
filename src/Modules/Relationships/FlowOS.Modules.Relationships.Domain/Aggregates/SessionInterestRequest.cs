@@ -38,6 +38,11 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     // is exactly what PlatformScopeInvariantTests forbids, whatever the member is called.
     public Guid? StudioHintId { get; private set; }
 
+    // The session that answers this request (#6794) — a bare Guid for the same reason StudioHintId is one:
+    // Relationships holds no reference to Scheduling, and a platform-owned aggregate may not carry a typed
+    // tenant-scoped member. Null until the practitioner has saved the slot the request led to.
+    public Guid? LinkedSessionId { get; private set; }
+
     public RequestStatus Status { get; private set; }
     public DateTimeOffset RequestedAtUtc { get; private set; }
     public DateTimeOffset? ResolvedAtUtc { get; private set; }
@@ -108,6 +113,22 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     {
         Resolve(RequestStatus.Acknowledged, now);
         _domainEvents.Add(new SessionInterestAcknowledged(Id, StudentId, PractitionerId, now));
+    }
+
+    // The practitioner's «Підтвердити» keeps its meaning (decision 2) — it creates nothing — so the session is
+    // linked afterwards, by the hand-off that saved the slot. Once only: a second session for the same request
+    // would leave the student's «Інтерес» row with two answers.
+    public void LinkSession(Guid sessionId, DateTimeOffset now)
+    {
+        if (Status != RequestStatus.Acknowledged)
+            throw new InvalidOperationException("relationships.interest_request_not_acknowledged");
+        if (LinkedSessionId is not null)
+            throw new InvalidOperationException("relationships.interest_request_already_linked");
+        if (sessionId == Guid.Empty)
+            throw new InvalidOperationException("relationships.linked_session_required");
+
+        LinkedSessionId = sessionId;
+        _domainEvents.Add(new SessionInterestLinked(Id, StudentId, PractitionerId, sessionId, now));
     }
 
     public void Decline(DateTimeOffset now)

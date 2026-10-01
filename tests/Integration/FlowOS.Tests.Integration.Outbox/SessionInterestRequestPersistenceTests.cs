@@ -261,6 +261,34 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
         Assert.NotNull(stored.ResolvedAtUtc);
     }
 
+    // #6794 — the link is a nullable column: a row that never had one reads as null, a linked one round-trips,
+    // and the second link is refused against the stored row, not just against a fresh instance.
+    [Fact]
+    public async Task LinkedSession_PersistsOnce_AndAnUnlinkedRowReadsAsNull()
+    {
+        var practitioner = await APractitionerAsync();
+        var id = await RequestAsync(PlatformActorId.New(), practitioner, InDays(2));
+        await using (var db = Relationships())
+            await new AcknowledgeSessionInterestHandler(new EfSessionInterestRequestRepository(db))
+                .HandleAsync(new AcknowledgeSessionInterestCommand(practitioner, id), default);
+        await using (var before = Relationships())
+            Assert.Null((await before.SessionInterestRequests.SingleAsync(r => r.Id == id)).LinkedSessionId);
+
+        var session = Guid.NewGuid();
+        await using (var db = Relationships())
+            await new LinkSessionInterestToSessionHandler(new EfSessionInterestRequestRepository(db))
+                .HandleAsync(new LinkSessionInterestToSessionCommand(practitioner, id, session), default);
+
+        await using var read = Relationships();
+        Assert.Equal(session, (await read.SessionInterestRequests.SingleAsync(r => r.Id == id)).LinkedSessionId);
+
+        await using var again = Relationships();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new LinkSessionInterestToSessionHandler(new EfSessionInterestRequestRepository(again))
+                .HandleAsync(new LinkSessionInterestToSessionCommand(practitioner, id, Guid.NewGuid()), default));
+        Assert.Equal(DomainErrorCodes.Relationships.InterestRequestAlreadyLinked, ex.Message);
+    }
+
     // Actor isolation — the platform-scoped equivalent of tenant isolation: each query returns only the acting
     // actor's rows, even with other actors' requests in the same table.
     [Fact]

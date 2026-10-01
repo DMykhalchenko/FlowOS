@@ -1,6 +1,6 @@
 # Scheduling, Booking, Availability, Waitlist, and Event Calendar Backend Blueprint
 
-Trace ID: TRC-BOOKING-BACKEND-001
+Trace IDs: TRC-BOOKING-BACKEND-001, TRC-INDIVIDUAL-001
 Parent epic: #370, feature #372
 
 ## Purpose

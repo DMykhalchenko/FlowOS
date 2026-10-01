@@ -166,6 +166,83 @@ public sealed class SessionInterestRequestTests
         Assert.Empty(request.DomainEvents.OfType<SessionInterestExpired>());
     }
 
+    private static SessionInterestRequest AnAcknowledgedRequest()
+    {
+        var request = AnOpenRequest();
+        request.Acknowledge(Now.AddHours(1));
+        return request;
+    }
+
+    [Fact]
+    public void LinkSession_OnAnAcknowledgedRequest_RecordsTheSessionAndRaisesLinked()
+    {
+        var request = AnAcknowledgedRequest();
+        var session = Guid.NewGuid();
+        var at = Now.AddHours(2);
+
+        request.LinkSession(session, at);
+
+        Assert.Equal(session, request.LinkedSessionId);
+        Assert.Equal(RequestStatus.Acknowledged, request.Status);
+        var evt = Assert.Single(request.DomainEvents.OfType<SessionInterestLinked>());
+        Assert.Equal(request.Id, evt.RequestId);
+        Assert.Equal(request.StudentId, evt.StudentId);
+        Assert.Equal(request.PractitionerId, evt.PractitionerId);
+        Assert.Equal(session, evt.SessionId);
+        Assert.Equal(at, evt.OccurredAtUtc);
+    }
+
+    [Theory]
+    [InlineData(Transition.Decline)]
+    [InlineData(Transition.Withdraw)]
+    [InlineData(Transition.Expire)]
+    public void LinkSession_OnAnyOtherResolution_IsRefused(Transition resolution)
+    {
+        var request = AnOpenRequest();
+        Apply(request, resolution);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => request.LinkSession(Guid.NewGuid(), Now.AddHours(2)));
+
+        Assert.Equal("relationships.interest_request_not_acknowledged", ex.Message);
+        Assert.Null(request.LinkedSessionId);
+        Assert.Empty(request.DomainEvents.OfType<SessionInterestLinked>());
+    }
+
+    [Fact]
+    public void LinkSession_OnAnOpenRequest_IsRefused()
+    {
+        var request = AnOpenRequest();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => request.LinkSession(Guid.NewGuid(), Now.AddHours(2)));
+
+        Assert.Equal("relationships.interest_request_not_acknowledged", ex.Message);
+    }
+
+    [Fact]
+    public void LinkSession_AGivenSecondTime_IsRefusedAndKeepsTheFirstSession()
+    {
+        var request = AnAcknowledgedRequest();
+        var first = Guid.NewGuid();
+        request.LinkSession(first, Now.AddHours(2));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => request.LinkSession(Guid.NewGuid(), Now.AddHours(3)));
+
+        Assert.Equal("relationships.interest_request_already_linked", ex.Message);
+        Assert.Equal(first, request.LinkedSessionId);
+        Assert.Single(request.DomainEvents.OfType<SessionInterestLinked>());
+    }
+
+    [Fact]
+    public void LinkSession_WithAnEmptyId_IsRefused()
+    {
+        var request = AnAcknowledgedRequest();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => request.LinkSession(Guid.Empty, Now.AddHours(2)));
+
+        Assert.Equal("relationships.linked_session_required", ex.Message);
+        Assert.Null(request.LinkedSessionId);
+    }
+
     public enum Transition
     {
         Acknowledge,

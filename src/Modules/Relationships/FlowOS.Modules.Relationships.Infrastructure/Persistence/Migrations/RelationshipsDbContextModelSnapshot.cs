@@ -346,6 +346,10 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("Individual")
                         .HasColumnName("format");
 
+                    b.Property<Guid?>("LinkedSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linked_session_id");
+
                     b.Property<string>("Note")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")

@@ -62,6 +62,7 @@ public static class RelationshipsInfrastructureExtensions
         // which the Practitioner module registers; the Web host composes the two.
         services.AddScoped<RequestSessionInterestHandler>();
         services.AddScoped<AcknowledgeSessionInterestHandler>();
+        services.AddScoped<LinkSessionInterestToSessionHandler>();
         services.AddScoped<DeclineSessionInterestHandler>();
         services.AddScoped<WithdrawSessionInterestHandler>();
         services.AddScoped<ExpireSessionInterestRequestsHandler>();
