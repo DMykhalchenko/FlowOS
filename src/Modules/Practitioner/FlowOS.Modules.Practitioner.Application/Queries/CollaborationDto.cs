@@ -29,7 +29,10 @@ public sealed record CollaborationDto(
     string? PractitionerName = null,
     // #5609 — when it was sent, for the sender's own "sent 14 September" line (find-space tile). See
     // StudioCollaboration.InvitedAt for the backfill note on rows invited before this field existed.
-    DateTimeOffset InvitedAt = default)
+    DateTimeOffset InvitedAt = default,
+    // #6756 — the studio's logo (Tenant.LogoRef: an opaque media key, never a URL), joined the same way
+    // TenantName is, so the public «Студії» row can draw the studio's mark.
+    string? TenantLogoRef = null)
 {
     public static CollaborationDto From(StudioCollaboration collaboration) =>
         new(collaboration.Id.Value,
