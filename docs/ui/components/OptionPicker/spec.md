@@ -80,6 +80,11 @@ itself. The rule, measured against `FlowLineField` (the field every picker sits 
   surface's stack `gap` supplies it. A picker followed by something that is *not* a field (an action
   row, a hint) is spaced by that neighbour's own margin, never by a margin on the picker — a
   component-owned bottom margin would double inside every `.op-row` and stack gap that already has one.
+- **A trailing caption owns 12px below itself.** The chip row is never the last line of its block when
+  a caption follows it («до 19:00 · змінити вручну» under Тривалість, a `FlowLineField` `Hint`); that
+  caption — not the chips, not the next field — carries the 12px, because the next field's floating
+  label sits 2px into its own box (measured on the event edit form: caption → «Адреса» label 12px
+  across a hairline, caption → «Місткість» label 2px).
 
 ## API
 
