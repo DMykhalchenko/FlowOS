@@ -209,6 +209,18 @@ This is a source of truth for:
   over the cap. That is accepted for a spam guard: the dedup index still refuses a second request for the same
   window. TRC-INTEREST-001.
 
+### INV-REL-014
+- Context: Relationships
+- Aggregate: SessionInterestRequest (Relationships module, `IPlatformOwned`)
+- Rule: #6794 — a session is linked to a request only while the request is Acknowledged, only once, and
+  only as a non-empty id. The link is a bare `Guid` (like `StudioHintId`): Relationships holds no reference
+  to Scheduling, and the aggregate stays `IPlatformOwned`. Acknowledging itself creates nothing.
+- Severity: Medium
+- Error Code: `relationships.interest_request_not_acknowledged`, `relationships.interest_request_already_linked`,
+  `relationships.linked_session_required`
+- Notes: Enforced by the aggregate. A race between two links is refused by the row's `xmin` concurrency token.
+  TRC-INDIVIDUAL-001, TRC-INTEREST-001.
+
 ### INV-REL-011
 - Context: Relationships
 - Aggregate: CollaborationRecommendation (Relationships module, `IPlatformOwned`)

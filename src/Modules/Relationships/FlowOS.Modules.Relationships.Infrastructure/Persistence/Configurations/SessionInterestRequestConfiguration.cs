@@ -42,6 +42,7 @@ internal sealed class SessionInterestRequestConfiguration : IEntityTypeConfigura
 
         b.Property(e => e.Note).HasMaxLength(SessionInterestRequest.MaxNoteLength).HasColumnName("note");
         b.Property(e => e.StudioHintId).HasColumnName("studio_hint_id");
+        b.Property(e => e.LinkedSessionId).HasColumnName("linked_session_id");
 
         // A STRING, stated here so nobody has to infer it: the enum's numbers carry no storage meaning, and
         // the partial index below filters on the literal.

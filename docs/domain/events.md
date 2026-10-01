@@ -472,12 +472,21 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 
 ### SessionInterestAcknowledged
 - Classification: Domain Event
-- Description: The practitioner acknowledged an Open request.
+- Description: The practitioner acknowledged an Open request. Acknowledging creates nothing; the session that answers it is linked afterwards (`SessionInterestLinked`).
 - Producer Context: Relationships
-- Consumer Contexts: none yet
+- Consumer Contexts: none yet (the student's notification is #6796)
 - Required Data: SessionInterestRequestId, StudentId, PractitionerId, OccurredAtUtc
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: raised once — every transition is legal only from Open
+
+### SessionInterestLinked
+- Classification: Domain Event
+- Description: The practitioner saved the session that answers an Acknowledged request, and it was linked to the request (#6794).
+- Producer Context: Relationships
+- Consumer Contexts: none yet (the student's notification is #6796)
+- Required Data: SessionInterestRequestId, StudentId, PractitionerId, SessionId (a bare `Guid` — the Scheduling slot; Relationships holds no reference to Scheduling), OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: raised once — a request is linked at most once (INV-REL-014)
 
 ### SessionInterestDeclined
 - Classification: Domain Event

@@ -15,7 +15,8 @@ public sealed record SessionInterestRequestDto(
     Guid? StudioHintId,
     RequestStatus Status,
     DateTimeOffset RequestedAtUtc,
-    DateTimeOffset? ResolvedAtUtc)
+    DateTimeOffset? ResolvedAtUtc,
+    Guid? LinkedSessionId = null)
 {
     public static SessionInterestRequestDto From(SessionInterestRequest request) => new(
         request.Id.Value,
@@ -27,5 +28,6 @@ public sealed record SessionInterestRequestDto(
         request.StudioHintId,
         request.Status,
         request.RequestedAtUtc,
-        request.ResolvedAtUtc);
+        request.ResolvedAtUtc,
+        request.LinkedSessionId);
 }

@@ -692,6 +692,7 @@ session at this time», and no slot needs to exist. Every command and query is s
 - AcknowledgeSessionInterestCommand — the addressed practitioner acknowledges an Open request.
 - DeclineSessionInterestCommand — the addressed practitioner declines an Open request.
 - WithdrawSessionInterestCommand — the requesting student withdraws an Open request.
+- LinkSessionInterestToSessionCommand — the addressed practitioner links the saved session to an Acknowledged request (#6794).
 
 ### Queries
 - GetPractitionerOpenInterestRequestsQuery — the practitioner's Open requests, soonest window first. Each `SessionInterestRequestDto` carries the `Format` the student chose (#6768).
@@ -721,6 +722,17 @@ session at this time», and no slot needs to exist. Every command and query is s
 - **Refusal:** anyone else, including the other party, gets `relationships.interest_request_not_found`. That is the same code as a missing id, so a guessed id reveals nothing.
 - **State Transition:** Open → Acknowledged / Declined / Withdrawn. A request that is no longer Open raises `relationships.interest_request_not_open`.
 - **Events Produced:** `SessionInterestAcknowledged` / `SessionInterestDeclined` / `SessionInterestWithdrawn`.
+
+### LinkSessionInterestToSessionCommand
+
+- **Owning Bounded Context:** Relationships.
+- **Aggregate Root:** `SessionInterestRequest` (`LinkSession`).
+- **Input Contract:** `practitionerId: PlatformActorId`, `requestId`, `sessionId: Guid` — the Scheduling slot the practitioner saved from the create form prefilled from the request. A bare `Guid`, so the aggregate stays `IPlatformOwned` and Relationships gains no reference to Scheduling; the `src/Web` hand-off composes the two (#6794).
+- **Who may act:** only the addressed practitioner; anyone else, and a missing id, get `relationships.interest_request_not_found`.
+- **Preconditions:** the request is Acknowledged (`relationships.interest_request_not_acknowledged`), has no session yet (`relationships.interest_request_already_linked`), and `sessionId` is not empty (`relationships.linked_session_required`).
+- **Idempotency Rule:** none — a repeat is refused as already linked. The request's `xmin` token refuses the loser of a race.
+- **Events Produced:** `SessionInterestLinked`.
+- **Queries:** `SessionInterestRequestDto.LinkedSessionId` carries the link to both inboxes.
 
 ---
 

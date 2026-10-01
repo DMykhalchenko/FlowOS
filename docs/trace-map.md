@@ -94,7 +94,7 @@ defeat provenance.
 | Path | Trace ID | Topic |
 |---|---|---|
 | `architecture/domain/first-vertical-slice-blueprint.md` | TRC-001 (legacy) | M1 vertical slice blueprint |
-| `architecture/domain/scheduling-booking-blueprint.md` | TRC-BOOKING-BACKEND-001 | Booking/scheduling backend |
+| `architecture/domain/scheduling-booking-blueprint.md` | TRC-BOOKING-BACKEND-001, TRC-INDIVIDUAL-001 | Booking/scheduling backend; individual (one-to-one) sessions |
 | `architecture/domain/notification-pipeline-blueprint.md` | TRC-NOTIFICATION-PIPELINE-001 | Notification pipeline |
 | `architecture/domain/practitioner-first-blueprint.md` | TRC-PRACTITIONER-FIRST-001 | Practitioner-first model |
 | `architecture/domain/practitioner-infrastructure-spec.md` | TRC-PRACTITIONER-INFRA-001 | Practitioner infrastructure spec |
