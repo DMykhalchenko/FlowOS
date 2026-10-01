@@ -4903,6 +4903,12 @@
   <data name="SpaceDetail.Fact.Place" xml:space="preserve">
     <value>Місце</value>
   </data>
+  <data name="Detail.MembershipNotCovering" xml:space="preserve">
+    <value>Ваш абонемент не покриває індивідуальні заняття — це заняття оплачується окремо.</value>
+  </data>
+  <data name="Booking.MembershipNotCovering" xml:space="preserve">
+    <value>Ваш абонемент не покриває індивідуальні заняття — це заняття оплачується окремо.</value>
+  </data>
   <data name="Detail.FactParticipant" xml:space="preserve">
     <value>Учасник</value>
   </data>

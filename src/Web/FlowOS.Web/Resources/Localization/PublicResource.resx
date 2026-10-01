@@ -4900,6 +4900,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SpaceDetail.Fact.Place" xml:space="preserve">
     <value>Place</value>
   </data>
+  <data name="Detail.MembershipNotCovering" xml:space="preserve">
+    <value>Your membership doesn't cover individual sessions — this one is paid separately.</value>
+  </data>
+  <data name="Booking.MembershipNotCovering" xml:space="preserve">
+    <value>Your membership doesn't cover individual sessions — this one is paid separately.</value>
+  </data>
   <data name="Detail.FactParticipant" xml:space="preserve">
     <value>Participant</value>
   </data>

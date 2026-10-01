@@ -752,7 +752,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null,
         bool hasMembership = false, PaymentProvider connectedProvider = PaymentProvider.LiqPay,
         bool providerConnected = true, Exception? tenantStatusThrows = null,
-        IPaymentProviderConnectionsClient? paymentsClient = null)
+        IPaymentProviderConnectionsClient? paymentsClient = null,
+        bool individualSession = false, bool membershipCoversIndividual = false)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
@@ -843,14 +844,15 @@ public sealed class BookingPageTests : FlowOSTestContext
         {
             var membership = Membership.Create(
                 Tenant, new MembershipClientId(linkedClient.Id.Value), "Monthly", visits: 8,
-                DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddMonths(1));
+                DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddMonths(1),
+                coversIndividualSessions: membershipCoversIndividual);
             memberships.GetByClientAsync(
                     Tenant, new MembershipClientId(linkedClient.Id.Value), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
                 .Returns([membership]);
         }
         Services.AddScoped(_ => new UsableMembershipLookup(
             new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(memberships)),
-            Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>(), FixedSlotFormat.Group));
+            Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>(), individualSession ? FixedSlotFormat.Individual : FixedSlotFormat.Group));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser())))
@@ -1018,6 +1020,44 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-fact-price"));
         Assert.Empty(cut.FindAll(".bk-pay-options"));
         Assert.Empty(cut.FindAll(".bk-pay-required"));
+    }
+
+    // #6815 — a membership that excludes individual sessions is never offered for one (#6812), so the page
+    // says so instead of showing an ordinary pay step to someone who holds a membership.
+    [Fact]
+    public void NonCoveringMembership_OnIndividualSession_SaysItDoesNotCover_AndKeepsPayStep()
+    {
+        var cut = RenderReady(trialPolicy: null, hasMembership: true, individualSession: true);
+
+        Assert.Contains("doesn't cover individual sessions", cut.Find(".bk-membership-not-covering").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
+        Assert.NotEmpty(cut.FindAll(".bk-pay-options"));
+    }
+
+    // Controls — each condition of the note, varied one at a time: a covering plan, a group class, no membership.
+    [Fact]
+    public void CoveringMembership_OnIndividualSession_ShowsCoverage_NotTheNote()
+    {
+        var cut = RenderReady(trialPolicy: null, hasMembership: true, individualSession: true, membershipCoversIndividual: true);
+
+        Assert.Contains("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".bk-membership-not-covering"));
+    }
+
+    [Fact]
+    public void NonCoveringMembership_OnGroupClass_ShowsCoverage_NotTheNote()
+    {
+        var cut = RenderReady(trialPolicy: null, hasMembership: true);
+
+        Assert.Empty(cut.FindAll(".bk-membership-not-covering"));
+    }
+
+    [Fact]
+    public void NoMembership_OnIndividualSession_ShowsNoNote()
+    {
+        var cut = RenderReady(trialPolicy: null, hasMembership: false, individualSession: true);
+
+        Assert.Empty(cut.FindAll(".bk-membership-not-covering"));
     }
 
     // Control: without a usable membership, the price/pay-choice step still renders as before — this fix

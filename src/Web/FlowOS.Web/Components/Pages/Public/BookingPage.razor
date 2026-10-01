@@ -375,6 +375,10 @@ else
         {
             <p class="bk-membership-covers">@Localizer["Booking.MembershipCovers"]</p>
         }
+        else if (_membershipNotCovering)
+        {
+            <p class="bk-membership-not-covering" role="note">@Localizer["Booking.MembershipNotCovering"]</p>
+        }
         @* #2950/#5451 — payment-timing step. Off / no online provider both collapse to StudioOnly, but a
            priced class still states its price here — the confirm screen is the commitment, and a card one
            click earlier already showed this amount. Optional → the student also picks. Required → online
@@ -691,6 +695,8 @@ else
     // CRM client just to check (a mere viewer must not). True only when UsableMembershipLookup — the single
     // place the selection rule lives (#3096) — names a membership this client would actually draw on today.
     private bool _hasMembership;
+    // #6815 — holds a membership that excludes this individual session; stated, never offered.
+    private bool _membershipNotCovering;
 
     // #5661 — see docs/architecture/seo-analytics-attribution.md's Known emission defect note. Gates
     // every data-track-event marker this page renders from OnParametersSetAsync (page load) rather
@@ -1188,6 +1194,10 @@ else
             return false;
 
         var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
+        // #6815 — resolved from the same lookup in the same pass, so the note and the (absent) coverage line
+        // cannot both show; the pay step below it is the ordinary one either way.
+        _membershipNotCovering = membershipId is null
+            && await UsableMembership.HoldsNonCoveringMembershipAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
         return membershipId is not null;
     }
 
