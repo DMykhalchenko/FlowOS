@@ -117,8 +117,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
     {
         var cut = await RenderStepAsync(new DateOnly(2026, 9, 20));
 
-        await cut.Find("[name=propose-time-h]").ChangeAsync(new() { Value = "09" });
-        await cut.Find("[name=propose-time-m]").ChangeAsync(new() { Value = "30" });
+        TimeFieldTestHelper.PickTime(cut, "propose-time", "09", "30");
         await cut.Find("[name=propose-note]").ChangeAsync(new() { Value = "після роботи" });
         await cut.Find(".csp-actions .flow-btn-publish").ClickAsync(new());
 
@@ -174,7 +173,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         var cut = await RenderStepAsync(Today);
         Assert.False(cut.Find(".csp-actions .flow-btn-publish").HasAttribute("disabled"));
 
-        await cut.Find("[name=propose-time-h]").ChangeAsync(new() { Value = "09" });
+        TimeFieldTestHelper.PickHour(cut, "propose-time", "09");
 
         Assert.True(cut.Find(".csp-actions .flow-btn-publish").HasAttribute("disabled"));
     }

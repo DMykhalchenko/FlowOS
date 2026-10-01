@@ -155,7 +155,14 @@
     cursor: pointer;
 }
 
-.ftf-cell:hover {
+/* §1a — a :hover rule sits inside @media (hover: hover); on touch the press is the :active below. */
+@media (hover: hover) {
+    .ftf-cell:hover {
+        background: var(--paper-1);
+    }
+}
+
+.ftf-cell:active {
     background: var(--paper-1);
 }
 
