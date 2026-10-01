@@ -30,6 +30,11 @@ internal static class DemoPeople
 
     internal readonly record struct Practitioner(PlatformActorId ActorId, PractitionerProfileId ProfileId);
 
+    // PhoneNumberConfirmed is set on purpose. #5137 holds an account whose phone is unconfirmed on the security
+    // settings until the number is bound through the platform bot — impossible for a seeded +999… number, so
+    // without it no seeded account can sign in on a stand where the bot is configured (staging). The
+    // synthetic range is what makes it safe to assert: it is unassigned, so it names no person.
+    //
     // A teacher is a PERSON, not a studio's member: with no hostTenantId the account is platform-scoped
     // (no TenantId), which is what lets one practitioner collaborate with, or rent from, a studio they
     // do not belong to. A hostTenantId makes the account that studio's own host.
@@ -50,6 +55,7 @@ internal static class DemoPeople
             ? FlowOSUser.CreateTenantUser(SeedPhones.For(email), tenantId, email)
             : FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = true;
+        user.PhoneNumberConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(user, Password).ConfigureAwait(false), email);
         var actorId = new PlatformActorId(user.Id);
 
@@ -107,6 +113,7 @@ internal static class DemoPeople
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = true;
+        user.PhoneNumberConfirmed = true;
         ThrowIfFailed(await userManager.CreateAsync(user, Password).ConfigureAwait(false), email);
         var actorId = new PlatformActorId(user.Id);
 
