@@ -32,8 +32,38 @@ Production environment throws at startup (fail loudly, never seed prod).
 |---|---|
 | (unset) / `off` | none — the deliberate answer, and silent |
 | anything else unrecognised | **the boot throws** `seed.unknown_profile` (flowos-ops#1085) |
-| `dev-rich`, `demo` | `content-hub-showcase`, the eight `demo-*` S1–S8 verification scenarios, and `demo-studios-with-schedule` |
+| `dev-rich`, `demo` | `content-hub-showcase`, the eight `demo-*` S1–S8 verification scenarios, `demo-studios-with-schedule`, and — since #6764 — `demo-collaboration`, `demo-hoteling`, `demo-learning-plans`, `demo-solo-teacher`, `demo-teacher-students`, `demo-studio-clients` (see below) |
 | `multi-tenant` | `content-hub-showcase` |
+| `reference` (staging) | `reference-syntez` (fail-fast), `demo-bookable-stand`, and the six practitioner-platform scenarios below — #6764 added those so a staging walk-through reaches collaborations, leases, plans and the studio-less teacher |
+
+#### Practitioner-platform scenarios (#6764)
+
+Six scenarios, in both `demo` and `reference`. Five provision their own tenant or account and need nothing from the others; `demo-teacher-students` reads the studio-less teacher that `demo-solo-teacher` creates and throws `seed.solo_teacher_missing` if it is absent. All
+accounts use the `@demo.flowos.ua` domain, a phone from `SeedPhones`, and the password `Demo!People#2026`.
+
+| Scenario | Marker | What it seeds |
+|---|---|---|
+| `demo-collaboration` | tenant `demo-collab` | a studio and four platform teachers in each collaboration state: active, invited by the studio, requested by the teacher, ended (`collaboration_end.schedule_changed`) |
+| `demo-hoteling` | tenant `demo-hoteling` | a studio and three renting teachers: a live lease with three classes taught under it and the rent they raised — paid, waived, still owed — a proposed lease, and an ended one |
+| `demo-learning-plans` | tenant `demo-plans` | a studio-owned plan with enrolments by CRM client: completed, part-way, withdrawn |
+| `demo-solo-teacher` | account `solo.teacher@…` | a teacher with no studio (DEC-147): a venue-less class and a teacher-owned plan (DEC-146) with two students enrolled by person |
+| `demo-teacher-students` | account `interest.open@…` | for the solo teacher: session-interest requests (open, acknowledged, declined, withdrawn — one student each, the open-request limit is per student) and teacher → student invitations (pending, revoked, accepted) |
+| `demo-studio-clients` | tenant `demo-crm` | a studio's clients: unlimited membership, counted membership, inactive, and inactivated-then-reactivated |
+
+**Rent is raised by the real path, not inserted.** `demo-hoteling` creates the classes through
+`CreateScheduleSlotHandler` under a live grant, and `RentChargeOnScheduleCreatedHandler` raises the
+charge. Both halves run through the outbox, so the seed drains it (`DemoPeople.DrainOutboxAsync`)
+between the steps that depend on each other instead of racing the five-second background worker.
+
+**Two of them are topped up on every boot.** `demo-hoteling` (the live renter) and `demo-solo-teacher` get new upcoming classes when fewer than the usual number fall in the next 30 days, because every seeded date is relative to the seed instant and a staging walk-through weeks later would otherwise find an empty schedule (the bookable stand's own rule, #3667). A top-up class raises a new rent charge by the same path. Everything else is create-once and ages: the open session-interest request will expire, and the live lease lapses after 120 days.
+
+**A scenario's marker is written FIRST, so a scenario that throws part-way leaves a half-seeded
+database that the next boot will skip.** On a local database, drop it and reseed; do not expect a
+re-run to repair it.
+
+Images come from `Seeding/SeedAssets/` and are optional — an absent file seeds the account without a
+face. Every file in `SeedAssets/` added by #6764 is CC0 or Public Domain; `SeedAssets/ATTRIBUTION.md`
+names the source of each.
 
 The authoritative profile → scenario list lives in `src/Web/FlowOS.Web/Seeding/SeedProfile.cs` (unit-tested); scenarios are registered in `Program.cs`.
 

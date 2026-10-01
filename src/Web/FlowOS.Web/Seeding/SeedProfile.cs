@@ -15,6 +15,24 @@ namespace FlowOS.Web.Seeding;
 /// </summary>
 internal static class SeedProfile
 {
+    // #6764 — what shipped after the studio-host scenarios: collaboration states, hoteling (a lease, the
+    // classes taught under it, the rent they raised), learning plans of both owner kinds, the teacher with
+    // no studio, what students and that teacher send each other, and a studio's client list (unlimited and
+    // counted memberships, inactive and reactivated clients). Each provisions its own tenant or account
+    // and needs nothing from the others, except that demo-teacher-students reads the studio-less teacher
+    // demo-solo-teacher creates and so stays after it. Shared by `demo` and `reference` so the two cannot
+    // drift: staging runs `reference` (#3667), and a scenario that only `demo` named was a scenario no
+    // staging walk-through could reach.
+    private static readonly string[] PractitionerPlatformScenarios =
+    [
+        "demo-collaboration",
+        "demo-hoteling",
+        "demo-learning-plans",
+        "demo-solo-teacher",
+        "demo-teacher-students",
+        "demo-studio-clients",
+    ];
+
     public static IReadOnlyList<string> ScenariosFor(string? profile) => profile?.Trim().ToLowerInvariant() switch
     {
         "demo" or "dev-rich" =>
@@ -40,16 +58,19 @@ internal static class SeedProfile
             // goes stale exactly the same way, and a fixture that exists only on staging is a fixture
             // nobody can reproduce a staging problem against.
             "demo-bookable-stand",
+            .. PractitionerPlatformScenarios,
         ],
         "multi-tenant" => ["content-hub-showcase"],
         // #2819 — the single-studio REFERENCE («эталон») profile: «Синтез» / its founder,
-        // Хатха-йога on a 6-month schedule. Kept separate from "demo" so staging can carry only it.
+        // Хатха-йога on a 6-month schedule. Kept separate from "demo" so «Синтез» is never mixed into the
+        // demo studios; staging runs this profile, and (#6764) also carries the practitioner-platform
+        // scenarios beside the stand — separate tenants and accounts, so «Синтез» itself is untouched.
         // #3667 — the reference studio is joined by a DEMO tenant carrying the upcoming paid classes, and
         // the two must not be confused: «Синтез» stays exactly as #3356 ruled (no seeded schedule — its
         // owner authors it, or we never learn whether she can), while the stand supplies something
         // bookable so a client path can be walked at all. Staging measured 2026-08-06 as five slots, all
         // in the past, and an empty stand reads as broken booking rather than as an empty stand.
-        "reference" => ["reference-syntez", "demo-bookable-stand"],
+        "reference" => ["reference-syntez", "demo-bookable-stand", .. PractitionerPlatformScenarios],
         _ => [],
     };
 

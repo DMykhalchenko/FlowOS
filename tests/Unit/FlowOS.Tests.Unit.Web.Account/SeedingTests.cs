@@ -40,6 +40,57 @@ public class SeedingTests
     public void SeedProfile_DemoProfiles_IncludeStudiosWithSchedule(string profile)
         => Assert.Contains("demo-studios-with-schedule", SeedProfile.ScenariosFor(profile));
 
+    // #6764 — collaboration states, hoteling, learning plans and the studio-less teacher are reachable
+    // only through these scenarios; none of them existed in a seeded database before. Named one by one so
+    // that dropping a single scenario from the profile fails here rather than going unnoticed.
+    [Theory]
+    [InlineData("demo", "demo-collaboration")]
+    [InlineData("demo", "demo-hoteling")]
+    [InlineData("demo", "demo-learning-plans")]
+    [InlineData("demo", "demo-solo-teacher")]
+    [InlineData("demo", "demo-teacher-students")]
+    [InlineData("demo", "demo-studio-clients")]
+    [InlineData("dev-rich", "demo-collaboration")]
+    [InlineData("dev-rich", "demo-hoteling")]
+    [InlineData("dev-rich", "demo-learning-plans")]
+    [InlineData("dev-rich", "demo-solo-teacher")]
+    [InlineData("dev-rich", "demo-teacher-students")]
+    [InlineData("dev-rich", "demo-studio-clients")]
+    public void SeedProfile_DemoProfiles_IncludePractitionerPlatformScenarios(string profile, string scenario)
+        => Assert.Contains(scenario, SeedProfile.ScenariosFor(profile));
+
+    // Staging runs `reference` (#3667), so a scenario only `demo` named is one no staging walk-through can
+    // reach. «Синтез» itself stays as #3356 ruled — that is reference-syntez, untouched; these are separate
+    // tenants and accounts beside it.
+    [Theory]
+    [InlineData("demo-collaboration")]
+    [InlineData("demo-hoteling")]
+    [InlineData("demo-learning-plans")]
+    [InlineData("demo-solo-teacher")]
+    [InlineData("demo-teacher-students")]
+    [InlineData("demo-studio-clients")]
+    public void SeedProfile_ReferenceProfile_IncludesPractitionerPlatformScenarios(string scenario)
+        => Assert.Contains(scenario, SeedProfile.ScenariosFor("reference"));
+
+    // demo-teacher-students reads the studio-less teacher that demo-solo-teacher creates; run before it,
+    // it throws seed.solo_teacher_missing and seeds nothing.
+    [Theory]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    [InlineData("reference")]
+    public void SeedProfile_TeacherStudentsRunsAfterSoloTeacher(string profile)
+    {
+        var scenarios = SeedProfile.ScenariosFor(profile).ToList();
+        Assert.True(scenarios.IndexOf("demo-solo-teacher") >= 0);
+        Assert.True(scenarios.IndexOf("demo-teacher-students") > scenarios.IndexOf("demo-solo-teacher"));
+    }
+
+    // The reference profile keeps its own scenario first: it is the one marked fail-fast, and a failure there
+    // must abort before anything seeded beside it.
+    [Fact]
+    public void SeedProfile_ReferenceProfile_StillStartsWithReferenceSyntez()
+        => Assert.Equal("reference-syntez", SeedProfile.ScenariosFor("reference")[0]);
+
     // #3127 — the money path (book on a membership → present → seal → visit drawn) is only reachable
     // from seeded data because this scenario runs. Named explicitly: it is the one scenario whose
     // absence reproduces the defect, and "the demo profile is non-empty" would not notice.
@@ -231,6 +282,48 @@ public class SeedingTests
             () => runner.RunAsync("Staging", "multi-tenant", EmptyProvider(), CancellationToken.None));
 
         Assert.Null(ex);
+    }
+
+    // Review of #6784: the top-up counted from today every time, so a boot on the second day asked for a slot
+    // the first seed had already placed there and the availability guard refused it. These pin the placement
+    // for the states a repeat boot can find.
+    private static readonly DateTimeOffset SeedDay = new(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void NextClassStarts_NoUpcoming_StartsTwoDaysOutEveryOtherDay()
+        => Assert.Equal(
+            [SeedDay.AddDays(2).AddHours(9), SeedDay.AddDays(4).AddHours(9), SeedDay.AddDays(6).AddHours(9)],
+            DemoHotelingScenario.NextClassStarts(SeedDay, latestUpcomingStart: null, 3));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void NextClassStarts_SomeStillUpcoming_PlacesAfterTheLastOne(int needed)
+    {
+        // Seeded on day 0 → classes on days 2, 4, 6. Boot on day 3: days 4 and 6 remain, so one or two are
+        // wanted — and none may land on day 4 or 6.
+        var today = SeedDay.AddDays(3);
+        var latest = SeedDay.AddDays(6).AddHours(9);
+
+        var starts = DemoHotelingScenario.NextClassStarts(today, latest, needed);
+
+        Assert.Equal(needed, starts.Count);
+        Assert.All(starts, start => Assert.True(start > latest));
+        Assert.Equal(starts.Count, starts.Distinct().Count());
+        Assert.Equal(SeedDay.AddDays(8).AddHours(9), starts[0]);
+    }
+
+    [Fact]
+    public void NextClassStarts_LatestAlreadyPast_CountsFromToday()
+        => Assert.Equal(
+            SeedDay.AddDays(32).AddHours(9),
+            DemoHotelingScenario.NextClassStarts(SeedDay.AddDays(30), SeedDay.AddDays(6).AddHours(9), 1)[0]);
+
+    [Fact]
+    public void NextClassStarts_ReseedOnSameDayAsTheLastClass_DoesNotRepeatIt()
+    {
+        var latest = SeedDay.AddDays(6).AddHours(9);
+        Assert.DoesNotContain(latest, DemoHotelingScenario.NextClassStarts(SeedDay.AddDays(6), latest, 3));
     }
 
     private static IServiceProvider EmptyProvider() => new ServiceCollection().BuildServiceProvider();

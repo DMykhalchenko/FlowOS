@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Media;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Relationships.Application.Commands;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Seeding;
+
+// #6764 — the accounts the post-September scenarios share: a teacher with a face and a gallery, a studio
+// host, a student. Written once because the five scenarios that need them would otherwise carry five
+// copies of the same forty lines, and the avatar half is exactly the part that drifted between the
+// existing ones (#2681).
+internal static class DemoPeople
+{
+    internal const string Password = "Demo!People#2026";
+
+    private const int DrainBatchSize = 100;
+    private const int MaxDrainRounds = 50;
+
+    internal readonly record struct Practitioner(PlatformActorId ActorId, PractitionerProfileId ProfileId);
+
+    // A teacher is a PERSON, not a studio's member: with no hostTenantId the account is platform-scoped
+    // (no TenantId), which is what lets one practitioner collaborate with, or rent from, a studio they
+    // do not belong to. A hostTenantId makes the account that studio's own host.
+    internal static async Task<Practitioner> CreatePractitionerAsync(
+        IServiceProvider services,
+        string email,
+        string displayName,
+        IReadOnlyList<string> disciplines,
+        TenantId? hostTenantId,
+        string? avatarFile,
+        IReadOnlyList<string> galleryFiles,
+        CancellationToken cancellationToken)
+    {
+        var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
+        var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
+
+        var user = hostTenantId is { } tenantId
+            ? FlowOSUser.CreateTenantUser(SeedPhones.For(email), tenantId, email)
+            : FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
+        user.EmailConfirmed = true;
+        ThrowIfFailed(await userManager.CreateAsync(user, Password).ConfigureAwait(false), email);
+        var actorId = new PlatformActorId(user.Id);
+
+        await EnsureRoleAsync(roleManager, userManager, user, FlowOSRoles.Teacher).ConfigureAwait(false);
+        if (hostTenantId is not null)
+            await EnsureRoleAsync(roleManager, userManager, user, FlowOSRoles.Host).ConfigureAwait(false);
+
+        var profileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()
+            .HandleAsync(new CreatePractitionerProfileCommand(actorId, displayName), cancellationToken)
+            .ConfigureAwait(false);
+        var profileId = new PractitionerProfileId(profileDto.Id);
+
+        var addDiscipline = services.GetRequiredService<AddDisciplineHandler>();
+        foreach (var discipline in disciplines)
+            await addDiscipline.HandleAsync(new AddDisciplineCommand(profileId, discipline, "Yoga"), cancellationToken)
+                .ConfigureAwait(false);
+
+        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
+            .HandleAsync(new ActivatePractitionerProfileCommand(profileId), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<OpenTrustLedgerHandler>()
+            .HandleAsync(new OpenTrustLedgerCommand(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (hostTenantId is not null)
+            await services.GetRequiredService<ActivateHostFacetForEventHandler>()
+                .HandleAsync(new ActivateHostFacetForEventCommand(actorId, Location: null), cancellationToken)
+                .ConfigureAwait(false);
+
+        await SetAvatarAsync(services, user, actorId, avatarFile, cancellationToken).ConfigureAwait(false);
+
+        var uploads = services.GetRequiredService<MediaUploadService>();
+        var addGalleryItem = services.GetRequiredService<AddGalleryItemHandler>();
+        foreach (var file in galleryFiles)
+        {
+            if (SeedImages.Read(file) is not { } image)
+                continue;
+            var mediaRef = await uploads.UploadAsync(image, MediaScope.ForPlatform(actorId), cancellationToken)
+                .ConfigureAwait(false);
+            await addGalleryItem.HandleAsync(new AddGalleryItemCommand(actorId, mediaRef), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return new Practitioner(actorId, profileId);
+    }
+
+    internal static async Task<PlatformActorId> CreateStudentAsync(
+        IServiceProvider services,
+        string email,
+        string displayName,
+        string? avatarFile,
+        CancellationToken cancellationToken)
+    {
+        var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
+        user.EmailConfirmed = true;
+        ThrowIfFailed(await userManager.CreateAsync(user, Password).ConfigureAwait(false), email);
+        var actorId = new PlatformActorId(user.Id);
+
+        await services.GetRequiredService<ProvisionStudentProfileHandler>()
+            .HandleAsync(new ProvisionStudentProfileCommand(actorId, displayName), cancellationToken)
+            .ConfigureAwait(false);
+
+        await SetAvatarAsync(services, user, actorId, avatarFile, cancellationToken).ConfigureAwait(false);
+        return actorId;
+    }
+
+    // A class cover is rendered on the anonymous public booking page, so it is stored under the PUBLIC
+    // tenant scope and carried as a URL, never a bare key — the same contract Hall.PhotoUrl has (#3328,
+    // #4113). Null when the asset is absent, so a deploy without the photos seeds a class with no cover.
+    internal static async Task<string?> UploadCoverAsync(
+        IServiceProvider services, TenantId tenantId, string file, CancellationToken cancellationToken)
+    {
+        if (SeedImages.Read(file) is not { } image)
+            return null;
+        var reference = await services.GetRequiredService<MediaUploadService>()
+            .UploadAsync(image, MediaScope.ForPublicTenant(tenantId), cancellationToken).ConfigureAwait(false);
+        return $"/media/{reference.Key}";
+    }
+
+    // The outbox's newest sequence number NOW, taken before a scenario creates anything. Handed back to
+    // DrainOutboxAsync so the seed delivers only the events it raised itself.
+    internal static async Task<long> OutboxWatermarkAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var log = services.GetRequiredService<OutboxDbContext>();
+        return await log.Messages.Select(m => (long?)m.Sequence).MaxAsync(cancellationToken).ConfigureAwait(false) ?? 0;
+    }
+
+    // Delivers the events a step just raised (a lease activating, a class being created) so their
+    // projections exist before the next step reads them. Without it the seed would race the background
+    // drain — which has not started yet, the seed runs before the host does — and a class created before
+    // the grant projection exists is owned by nobody in particular and raises no rent.
+    //
+    // Only rows NEWER than the watermark are delivered. The whole table is not this seed's to drain: an
+    // older row whose handler fails while the host is still starting would spend its five attempts inside
+    // this loop (MarkFailed has no backoff) and be dead for good, and on staging those rows are other
+    // people's. The loop asks the log whether this seed's rows are pending rather than trusting
+    // DrainAsync's return value — that counts only rows a subscriber handled, so a batch of events nobody
+    // subscribes to returns 0 with the wanted row still behind it. It stops when a round makes no
+    // progress, which is also what bounds a row of the seed's own whose handler keeps failing.
+    internal static async Task DrainOutboxAsync(
+        IServiceProvider services, long afterSequence, CancellationToken cancellationToken)
+    {
+        var drainer = services.GetRequiredService<OutboxDrainer>();
+        var log = services.GetRequiredService<OutboxDbContext>();
+
+        async Task<int> PendingAsync() => await log.Messages
+            .CountAsync(m => m.Sequence > afterSequence && m.HandledAtUtc == null && m.Attempts < OutboxDrainer.MaxAttempts, cancellationToken)
+            .ConfigureAwait(false);
+
+        var pending = await PendingAsync().ConfigureAwait(false);
+        for (var round = 0; round < MaxDrainRounds && pending > 0; round++)
+        {
+            await drainer.DrainAsync(DrainBatchSize, cancellationToken, afterSequence).ConfigureAwait(false);
+            log.ChangeTracker.Clear();
+            var remaining = await PendingAsync().ConfigureAwait(false);
+            if (remaining >= pending)
+                return;
+            pending = remaining;
+        }
+    }
+
+    private static async Task SetAvatarAsync(
+        IServiceProvider services,
+        FlowOSUser user,
+        PlatformActorId actorId,
+        string? avatarFile,
+        CancellationToken cancellationToken)
+    {
+        if (avatarFile is null || SeedImages.Read(avatarFile) is not { } avatar)
+            return;
+
+        var avatarRef = await services.GetRequiredService<MediaUploadService>()
+            .UploadAsync(avatar, MediaScope.ForPlatform(actorId), cancellationToken).ConfigureAwait(false);
+        user.SetAvatar(avatarRef.Key);
+        ThrowIfFailed(
+            await services.GetRequiredService<UserManager<FlowOSUser>>().UpdateAsync(user).ConfigureAwait(false),
+            $"{user.Email} avatar");
+    }
+
+    private static async Task EnsureRoleAsync(
+        RoleManager<FlowOSRole> roleManager, UserManager<FlowOSUser> userManager, FlowOSUser user, string role)
+    {
+        if (!await roleManager.RoleExistsAsync(role).ConfigureAwait(false))
+            ThrowIfFailed(await roleManager.CreateAsync(new FlowOSRole(role)).ConfigureAwait(false), $"role {role}");
+        ThrowIfFailed(await userManager.AddToRoleAsync(user, role).ConfigureAwait(false), $"{user.Email} role {role}");
+    }
+
+    private static void ThrowIfFailed(IdentityResult result, string label)
+    {
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                $"Demo seed failed ({label}): {string.Join("; ", result.Errors.Select(e => e.Description))}");
+    }
+}
