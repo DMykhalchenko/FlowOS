@@ -26,10 +26,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         bool isBookingOpen = true, DateTimeOffset? bookingOpensAtUtc = null,
         StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, string? logoRef = null,
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
+        StudioPublicTeacher[]? rentingTeachers = null,
         params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
@@ -540,14 +541,83 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh-gallery-wrap")));
     }
 
+    // #6793 — a renting teacher is a row beside the studio's own, told apart by its second line alone. The
+    // own teacher is the control: the same markup WITHOUT the line, so "no sub-line" is a statement about
+    // the row and not about a region that rendered nothing.
+    [Fact]
+    public void RentingTeacher_RendersBesideOwnTeachers_WithTheRentsHallLine_AndLinksToTheirPage()
+    {
+        var own = new StudioPublicTeacher(Guid.NewGuid(), "Марія Савченко", null, null, null);
+        var renter = new StudioPublicTeacher(Guid.NewGuid(), "Ірина Мельник", Guid.NewGuid(), null, "iryna-melnyk");
+
+        var cut = RenderPage(teachers: [own], rentingTeachers: [renter], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".sh-teacher");
+            Assert.Equal(2, rows.Count);
+            Assert.Empty(rows[0].QuerySelectorAll(".sh-teacher-sub"));
+            Assert.Contains("Ірина Мельник", rows[1].TextContent);
+            Assert.Single(rows[1].QuerySelectorAll(".sh-teacher-sub"));
+            Assert.Equal("/p/iryna-melnyk", rows[1].GetAttribute("href"));
+            // A studio that has renters is not a studio with nothing published.
+            Assert.Empty(cut.FindAll(".sh-empty"));
+        });
+    }
+
+    [Fact]
+    public void OnlyRenters_StillListsThem_WithoutTheEmptyLine()
+    {
+        var renter = new StudioPublicTeacher(Guid.NewGuid(), "Ірина Мельник", Guid.NewGuid(), null, "iryna-melnyk");
+
+        var withRenter = RenderPage(rentingTeachers: [renter], slots: [Slot(Guid.NewGuid())]);
+        withRenter.WaitForAssertion(() =>
+        {
+            Assert.Single(withRenter.FindAll(".sh-teacher"));
+            Assert.Empty(withRenter.FindAll(".sh-empty"));
+        });
+    }
+
+    [Fact]
+    public void NoTeachersAndNoRenters_ShowsTheEmptyLine()
+    {
+        // A slot is given so the schedule region cannot be the source of the one `.sh-empty` asserted.
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".sh-teacher"));
+            Assert.Single(cut.FindAll(".sh-empty"));
+        });
+    }
+
+    [Fact]
+    public void ARowWithATeacherName_ShowsIt_AndARowWithoutOneStaysSilent()
+    {
+        var named = Slot(Guid.NewGuid()) with { InstructorName = "Ірина Мельник" };
+
+        var cut = RenderPage(slots: [named, Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var teacherLines = cut.FindAll(".pub-fd-teacher");
+            Assert.Single(teacherLines);
+            Assert.Equal("Ірина Мельник", teacherLines[0].TextContent);
+            // Control: both rows rendered.
+            Assert.Equal(2, cut.FindAll(".pub-fd-item").Count);
+        });
+    }
+
     private sealed class FakeStudioPublicHomeClient(
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
-        string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null) : IStudioPublicHomeClient
+        string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
+        StudioPublicTeacher[]? rentingTeachers = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null,
-                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages));
+                slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
+                RentingTeachers: rentingTeachers));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient

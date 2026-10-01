@@ -233,8 +233,8 @@ else
                 <ul class="pub-fd-list">
                     @foreach (var slot in _home.UpcomingSlots)
                     {
-                        @* No teacher and no hall on these rows: PublicClassSlot carries neither, and the
-                           spec forbids faking either from another source until #3635 lands.
+                        @* #6793 — the teacher line, when the slot has a name to give (roster instructor, or the
+                           Active practitioner who rents the hall); silent otherwise. No hall on these rows.
                            #3745 — gated: the row is no longer a link into a booking flow the server
                            refuses (a hidden button is not the DoD; PublicScheduleClient.GetSlotDetailAsync
                            refuses server-side too, but the row must not offer what it cannot deliver).
@@ -246,6 +246,7 @@ else
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
                                     <span class="pub-fd-title">@slot.Title</span>
                                     @Price(slot)
+                                    @TeacherLine(slot)
                                     <span class="@SeatsCssClass(slot.Available)">@SeatsLabel(slot.Available, slot.Capacity)</span>
                                 </a>
                             </li>
@@ -257,6 +258,7 @@ else
                                     <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
                                     <span class="pub-fd-title">@slot.Title</span>
                                     @Price(slot)
+                                    @TeacherLine(slot)
                                 </span>
                             </li>
                         }
@@ -312,7 +314,7 @@ else
 
         <section class="sh-section">
             <h2 class="sh-section-title">@Localizer["StudioHome.TeachersHeading"]</h2>
-            @if (_home.Teachers.Count == 0)
+            @if (_home.Teachers.Count == 0 && _home.RentingTeachersOrEmpty.Count == 0)
             {
                 <p class="sh-empty">@Localizer["StudioHome.TeachersEmpty"]</p>
             }
@@ -321,39 +323,11 @@ else
                 <ul class="sh-teachers">
                     @foreach (var teacher in _home.Teachers)
                     {
-                        @* A studio may employ someone with no FlowOS profile, or one that isn't published
-                           yet. Inventing a dead link for them would be worse than no link, so an unlinked
-                           or undiscoverable teacher stays a plain row (#3728).
-                           #5444 — the row's own 36px FlowAvatar (component-canon §7): AvatarUrl when the
-                           teacher has one, the generated initial-disc fallback otherwise (no Disciplines
-                           to give it, so no aura — spec → region 6, "the avatar slot"). Always aria-hidden:
-                           the row's own name text right beside it already carries the accessible identity,
-                           linked or not, so the avatar is decorative here rather than a second, redundant
-                           announcement of a single initial.
-                           #5462 — the 44px tap target belongs to the thing a finger hits: `.sh-teacher`
-                           carries the row layout on the `<a>`/`<span>` itself (same shape as `.sh-page`
-                           below), not on the `<li>` — the anchor fills the row instead of sitting
-                           text-height inside it. *@
-                        <li>
-                            @if (teacher.ProfileSlug is { } slug)
-                            {
-                                <a class="sh-teacher" href="/p/@slug">
-                                    <span class="sh-teacher-av" aria-hidden="true">
-                                        <FlowAvatar FirstLetter="@TeacherInitial(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
-                                    </span>
-                                    <span class="sh-teacher-name">@teacher.DisplayName</span>
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="sh-teacher">
-                                    <span class="sh-teacher-av" aria-hidden="true">
-                                        <FlowAvatar FirstLetter="@TeacherInitial(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
-                                    </span>
-                                    <span class="sh-teacher-name">@teacher.DisplayName</span>
-                                </span>
-                            }
-                        </li>
+                        @TeacherRow(teacher, rentsHall: false)
+                    }
+                    @foreach (var renter in _home.RentingTeachersOrEmpty)
+                    {
+                        @TeacherRow(renter, rentsHall: true)
                     }
                 </ul>
             }
@@ -433,6 +407,49 @@ else
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Take(2)
             .Select(w => char.ToUpperInvariant(w[0])));
+
+    // #6793 — one row for an own teacher and for a renter alike; a renter differs by the second line alone
+    // («Орендує зал»), never by a badge or a second list (spec → region 7).
+    // A studio may employ someone with no FlowOS profile, or one that isn't published
+    // yet. Inventing a dead link for them would be worse than no link, so an unlinked
+    // or undiscoverable teacher stays a plain row (#3728).
+    // #5444 — the row's own 36px FlowAvatar (component-canon §7): AvatarUrl when the
+    // teacher has one, the generated initial-disc fallback otherwise (no Disciplines
+    // to give it, so no aura — spec → region 6, "the avatar slot"). Always aria-hidden:
+    // the row's own name text right beside it already carries the accessible identity,
+    // linked or not, so the avatar is decorative here rather than a second, redundant
+    // announcement of a single initial.
+    // #5462 — the 44px tap target belongs to the thing a finger hits: `.sh-teacher`
+    // carries the row layout on the `<a>`/`<span>` itself (same shape as `.sh-page`
+    // below), not on the `<li>` — the anchor fills the row instead of sitting
+    // text-height inside it.
+    private RenderFragment TeacherRow(StudioPublicTeacher teacher, bool rentsHall) =>
+        @<li>
+            @if (teacher.ProfileSlug is { } slug)
+            {
+                <a class="sh-teacher" href="/p/@slug">
+                    <span class="sh-teacher-av" aria-hidden="true">
+                        <FlowAvatar FirstLetter="@TeacherInitial(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
+                    </span>
+                    <span class="sh-teacher-name">@teacher.DisplayName@if (rentsHall){<span class="sh-teacher-sub">@Localizer["StudioHome.TeacherRentsHall"]</span>}</span>
+                </a>
+            }
+            else
+            {
+                <span class="sh-teacher">
+                    <span class="sh-teacher-av" aria-hidden="true">
+                        <FlowAvatar FirstLetter="@TeacherInitial(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
+                    </span>
+                    <span class="sh-teacher-name">@teacher.DisplayName@if (rentsHall){<span class="sh-teacher-sub">@Localizer["StudioHome.TeacherRentsHall"]</span>}</span>
+                </span>
+            }
+        </li>;
+
+    // #6793 — null when the slot has no name to give: a public row never invents a teacher.
+    private static RenderFragment? TeacherLine(AvailableSlotDto slot) =>
+        string.IsNullOrWhiteSpace(slot.InstructorName)
+            ? null
+            : @<span class="pub-fd-teacher">@slot.InstructorName</span>;
 
     // #5444 — FlowAvatar's FirstLetter, per teacher. A single initial, same rule the component's own
     // NebulaCacheKey relies on (a display name would collide the cache across different people).

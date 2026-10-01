@@ -1,6 +1,8 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -466,6 +468,148 @@ public sealed class StudioPublicHomeClientTests
         Assert.Empty(page.GalleryImagesOrEmpty);
     }
 
+    // #6793 — a teacher who RENTS the hall is shown beside the studio's own teachers. It is a display rule,
+    // not roster membership (DEC-094/#6678), so the fixture holds one live renter and every way a lease can
+    // fail to be live in the SAME harness: a missing renter is then explained by the lease, not by a fixture
+    // that built no renters at all. The live renter is the control for the five absences.
+    [Fact]
+    public async Task RentingTeachers_AreOnlyThoseWithALiveLease_AndNeverJoinTheRoster()
+    {
+        var tenant = ActiveTenant();
+        var now = DateTimeOffset.UtcNow;
+        var profiles = new Dictionary<Guid, PractitionerProfile>();
+
+        HostLease Lease(string name, DateTimeOffset from, DateTimeOffset to, Action<HostLease> shape)
+        {
+            var actor = new PlatformActorId(Guid.NewGuid());
+            profiles[actor.Value] = ActiveProfile(actor, name);
+            var lease = HostLease.Propose(tenant.Id, actor, null, from, to, 30_000, now.AddDays(-10));
+            shape(lease);
+            return lease;
+        }
+
+        var window = (From: now.AddDays(-5), To: now.AddDays(5));
+        var leases = new List<HostLease>
+        {
+            Lease("Жива Орендарка", window.From, window.To, l => l.Accept(now.AddDays(-9))),
+            Lease("Запропонована", window.From, window.To, _ => { }),
+            Lease("Відхилена", window.From, window.To, l => l.Decline(now.AddDays(-9))),
+            Lease("Відкликана", window.From, window.To, l => l.Withdraw(now.AddDays(-9))),
+            Lease("Завершена", window.From, window.To, l => { l.Accept(now.AddDays(-9)); l.End("test", now.AddDays(-1)); }),
+            Lease("Минула", now.AddDays(-20), now.AddDays(-2), l => l.Accept(now.AddDays(-19))),
+            Lease("Майбутня", now.AddDays(2), now.AddDays(9), l => l.Accept(now.AddDays(-1))),
+        };
+
+        using var harness = Build(tenant, profiles: profiles, leases: leases);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        var renter = Assert.Single(page.RentingTeachersOrEmpty);
+        Assert.Equal("Жива Орендарка", renter.DisplayName);
+        Assert.Equal(profiles[renter.Id].Slug.Value, renter.ProfileSlug);
+        Assert.Empty(page.Teachers);
+        await harness.Leases.Received().ListForStudioAsync(tenant.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RentingTeacher_WithoutAnActiveProfile_IsNotListed_WhileAnActiveOneIs()
+    {
+        var tenant = ActiveTenant();
+        var now = DateTimeOffset.UtcNow;
+        var active = new PlatformActorId(Guid.NewGuid());
+        var draft = new PlatformActorId(Guid.NewGuid());
+        var profiles = new Dictionary<Guid, PractitionerProfile>
+        {
+            [active.Value] = ActiveProfile(active, "Активна"),
+            [draft.Value] = PractitionerProfile.Create(draft, "Чернетка"),
+        };
+        var leases = new[] { active, draft }.Select(a =>
+        {
+            var l = HostLease.Propose(tenant.Id, a, null, now.AddDays(-1), now.AddDays(30), 0, now.AddDays(-2));
+            l.Accept(now.AddDays(-1));
+            return l;
+        }).ToList();
+
+        using var harness = Build(tenant, profiles: profiles, leases: leases);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Equal(["Активна"], page.RentingTeachersOrEmpty.Select(t => t.DisplayName));
+    }
+
+    [Fact]
+    public async Task ARenterWhoIsAlsoALinkedInstructor_IsListedOnceAsTheStudiosOwnTeacher()
+    {
+        var tenant = ActiveTenant();
+        var now = DateTimeOffset.UtcNow;
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+        instructor.LinkActor(actor);
+        var lease = HostLease.Propose(tenant.Id, actor, null, now.AddDays(-1), now.AddDays(30), 0, now.AddDays(-2));
+        lease.Accept(now.AddDays(-1));
+
+        using var harness = Build(
+            tenant, roster: [instructor], leases: [lease],
+            profiles: new Dictionary<Guid, PractitionerProfile> { [actor.Value] = ActiveProfile(actor, "Маргарита Коваль") });
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Single(page.Teachers);
+        Assert.Empty(page.RentingTeachersOrEmpty);
+    }
+
+    // A rented class has no roster instructor and a practitioner owner, so before #6793 its row named nobody.
+    // The roster instructor's name still wins when there is one, and a studio-owned class with no teacher
+    // stays silent — a public row never invents a name.
+    [Fact]
+    public async Task RentedClass_NamesItsOwner_WhileOtherRowsKeepTheirOwnRule()
+    {
+        var tenant = ActiveTenant();
+        var start = DateTimeOffset.UtcNow.AddDays(2);
+        var renterActor = new PlatformActorId(Guid.NewGuid());
+        var draftActor = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+
+        var rented = ScheduleSlot.Create(
+            tenant.Id, "Yin", new TimeRange(start, start.AddHours(1)), 10, "yoga", HallId.New(),
+            ownedBy: SlotOwner.Practitioner(renterActor));
+        var rentedByDraft = ScheduleSlot.Create(
+            tenant.Id, "Nidra", new TimeRange(start.AddHours(2), start.AddHours(3)), 10, "yoga", HallId.New(),
+            ownedBy: SlotOwner.Practitioner(draftActor));
+        var studioOwned = Slot(tenant.Id, start.AddHours(4));
+        var withInstructor = ScheduleSlot.Create(
+            tenant.Id, "Hatha", new TimeRange(start.AddHours(6), start.AddHours(7)), 10, "yoga", HallId.New(),
+            instructorId: instructor.Id);
+
+        using var harness = Build(
+            tenant, [rented, rentedByDraft, studioOwned, withInstructor], roster: [instructor],
+            profiles: new Dictionary<Guid, PractitionerProfile>
+            {
+                [renterActor.Value] = ActiveProfile(renterActor, "Ірина Мельник"),
+                [draftActor.Value] = PractitionerProfile.Create(draftActor, "Чернетка"),
+            });
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        string? NameOf(string title) => page.UpcomingSlots.Single(s => s.Title == title).InstructorName;
+        Assert.Equal("Ірина Мельник", NameOf("Yin"));
+        Assert.Null(NameOf("Nidra"));
+        Assert.Null(NameOf("Ранкова практика"));
+        Assert.Equal("Маргарита", NameOf("Hatha"));
+    }
+
+    private static PractitionerProfile ActiveProfile(PlatformActorId actor, string name)
+    {
+        var profile = PractitionerProfile.Create(actor, name);
+        profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Wood));
+        profile.Activate();
+        return profile;
+    }
+
     private static Tenant ActiveTenant()
     {
         var tenant = Tenant.Create(TenantId.New(), "Синтез", Slug);
@@ -490,8 +634,10 @@ public sealed class StudioPublicHomeClientTests
         IReadOnlyList<Hall>? halls = null,
         // #5537 — the faces the PEOPLE behind linked instructors own (actor id -> media ref). Defaults
         // to empty, which is the pre-#5537 world: no linked teacher has a face of their own.
-        IReadOnlyDictionary<Guid, string>? personAvatars = null)
-        => new(tenant, slots, roster, confirmed, profiles, plans, halls, personAvatars);
+        IReadOnlyDictionary<Guid, string>? personAvatars = null,
+        // #6793 — the studio's own HostLeases. Defaults to none: no existing scenario has a renter.
+        IReadOnlyList<HostLease>? leases = null)
+        => new(tenant, slots, roster, confirmed, profiles, plans, halls, personAvatars, leases);
 
     // The client resolves everything it needs from a child scope (ADR-0014), so the doubles are wired
     // through a real ServiceProvider and it is handed the scope factory — the pattern StudentBookingClient
@@ -506,6 +652,7 @@ public sealed class StudioPublicHomeClientTests
         public DateTimeOffset? WindowFrom { get; private set; }
         public DateTimeOffset? WindowTo { get; private set; }
         public List<TenantId> CountedForTenants { get; } = [];
+        public IHostLeaseRepository Leases { get; }
 
         public Harness(
             Tenant tenant,
@@ -515,7 +662,8 @@ public sealed class StudioPublicHomeClientTests
             IReadOnlyDictionary<Guid, PractitionerProfile>? profiles,
             IReadOnlyList<MembershipPlan>? plans,
             IReadOnlyList<Hall>? halls,
-            IReadOnlyDictionary<Guid, string>? personAvatars)
+            IReadOnlyDictionary<Guid, string>? personAvatars,
+            IReadOnlyList<HostLease>? leases)
         {
             Tenants = Substitute.For<ITenantRepository>();
             Tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -587,8 +735,13 @@ public sealed class StudioPublicHomeClientTests
             trialPolicies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult<FlowOS.Modules.Payments.Domain.Aggregates.TenantTrialPolicy?>(null));
 
+            Leases = Substitute.For<IHostLeaseRepository>();
+            Leases.ListForStudioAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<IReadOnlyList<HostLease>>(leases ?? []));
+
             var services = new ServiceCollection();
             services.AddScoped(_ => Tenants);
+            services.AddScoped(_ => Leases);
             services.AddScoped(_ => slotRepository);
             services.AddScoped(_ => instructors);
             services.AddScoped(_ => hallRepository);

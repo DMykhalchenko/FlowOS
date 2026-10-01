@@ -3865,6 +3865,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.TeachersEmpty" xml:space="preserve">
     <value>Teachers have not been published yet.</value>
   </data>
+  <data name="StudioHome.TeacherRentsHall" xml:space="preserve">
+    <value>Rents a hall here</value>
+  </data>
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Call</value>
   </data>

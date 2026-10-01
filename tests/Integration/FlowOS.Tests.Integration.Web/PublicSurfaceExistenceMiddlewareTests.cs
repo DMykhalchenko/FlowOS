@@ -5,6 +5,7 @@ using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
+using FlowOS.Modules.Leasing.Infrastructure.Persistence;
 using FlowOS.Modules.Memberships.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -89,6 +90,9 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
         // PublicScheduleClient.GetStudioFeedSubscribeUrlAsync → GetTenantFeedTokenForActorHandler)
         // from the same request path — its table must exist even though nothing here asserts on it.
         await MigrateAsync(new IntegrationsDbContext(Options<IntegrationsDbContext>(connectionString)));
+        // #6793 — the studio front door now lists the teachers who rent its hall, read through
+        // LeasingDbContext (StudioPublicHomeClient → leasing query) on the same request path.
+        await MigrateAsync(new LeasingDbContext(Options<LeasingDbContext>(connectionString)));
 
         await SeedAsync(connectionString);
 
@@ -447,6 +451,8 @@ public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
             // #5456 — same reason: StudioClassesPage now reads the public feed subscribe URL via
             // IntegrationsDbContext (GetTenantFeedTokenForActorHandler) from the same request path.
             Repoint<IntegrationsDbContext>(services);
+            // #6793 — same reason: the front door reads the hall's renting teachers via LeasingDbContext.
+            Repoint<LeasingDbContext>(services);
         });
     }
 
