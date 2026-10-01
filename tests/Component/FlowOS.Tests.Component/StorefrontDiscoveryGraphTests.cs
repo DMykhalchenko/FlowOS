@@ -441,6 +441,39 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         });
     }
 
+    // #6756 — a «Студії» row leads with the studio's logo; a logo-less studio falls back to its initial.
+    // One studio per direction in the same render, so neither branch passes by fixture accident.
+    // FlowAvatar's photo variant is an SVG <image href>, never an HTML <img>.
+    [Fact]
+    public void PractitionerProfile_StudioRow_ShowsTheLogo_AndTheInitialWithoutOne()
+    {
+        var profile = Profile();
+        Services.AddSingleton<IPractitionerClient>(PractitionerReturning(profile));
+        Services.AddSingleton<IPersonAvatarClient>(Substitute.For<IPersonAvatarClient>());
+        Services.AddSingleton<IFollowClient>(new NullFollowClientForGraph());
+        Services.AddSingleton<IPublicPlatformContentClient>(new FakePublicPlatformContentClient { Links = [] });
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient { Sessions = [] });
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Active =
+            [
+                new CollaborationDto(Guid.NewGuid(), Guid.NewGuid(), profile.ActorId, profile.Id, "Active", false, "Синтез", StudioSlug, TenantLogoRef: "t.logo123"),
+                new CollaborationDto(Guid.NewGuid(), Guid.NewGuid(), profile.ActorId, profile.Id, "Active", false, "Простір", "prostir"),
+            ],
+        });
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, ActorSlug));
+
+        cut.WaitForAssertion(() =>
+        {
+            var marks = cut.FindAll(".pub-studio-row .pub-studio-av");
+            Assert.Equal(2, marks.Count);
+            Assert.Equal("/media/t.logo123", marks[0].QuerySelector("image")!.GetAttribute("href"));
+            Assert.Null(marks[1].QuerySelector("image"));
+            Assert.Contains("П", marks[1].TextContent);
+        });
+    }
+
     // #4903 — the session's studio's trial-class offer mark, once on the heading line (spec § Session row, #6745).
     [Fact]
     public void PractitionerProfile_WithATrialOfferingSessionStudio_ShowsTheTrialMarkOnTheHeading()

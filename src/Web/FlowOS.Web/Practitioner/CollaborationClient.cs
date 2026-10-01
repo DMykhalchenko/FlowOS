@@ -76,18 +76,18 @@ public sealed class CollaborationClient : ICollaborationClient
         if (collaborations.Count == 0) return collaborations;
 
         var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
-        var tenantInfo = new Dictionary<Guid, (string Name, string Slug)>();
+        var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? LogoRef)>();
         foreach (var tenantId in collaborations.Select(c => c.TenantId).Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
-            tenantInfo[tenantId] = (tenant?.Name ?? string.Empty, tenant?.Slug ?? string.Empty);
+            tenantInfo[tenantId] = (tenant?.Name ?? string.Empty, tenant?.Slug ?? string.Empty, tenant?.LogoRef);
         }
 
         return collaborations
             .Select(c =>
             {
-                var (name, slug) = tenantInfo.GetValueOrDefault(c.TenantId);
-                return c with { TenantName = name, TenantSlug = slug };
+                var (name, slug, logoRef) = tenantInfo.GetValueOrDefault(c.TenantId);
+                return c with { TenantName = name, TenantSlug = slug, TenantLogoRef = logoRef };
             })
             .ToList();
     }

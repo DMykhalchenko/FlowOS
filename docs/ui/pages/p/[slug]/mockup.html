@@ -96,11 +96,17 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .pub-trial{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take);white-space:nowrap}
 .pub-session-row{padding-top:10px;padding-bottom:10px}
 .pub-session-info{flex:1 1 auto;display:flex;flex-direction:column;gap:2px;min-width:0}
-.pub-session-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+/* #6756 — left column: title, then studio, each on its own line; right column: date-time over price. */
+.pub-session-title{font-size:14px;color:var(--sumi);overflow-wrap:anywhere}
+.pub-session-studio{font-size:12px;color:var(--sumi-3);overflow-wrap:anywhere}
+.pub-session-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;white-space:nowrap}
 .pub-session-when{font-size:15px;font-weight:600;color:var(--sumi)}
 .pub-session-price{font-size:15px;font-weight:600;color:var(--sumi)}
 .pub-session-price.free{font-weight:500;color:var(--sumi-3)}
-.pub-session-meta{font-size:12px;color:var(--sumi-3)}
+/* #6756 — the studio's logo on a «Студії» row: squircle (a place, not a person — component-canon §6),
+   generated initial when the studio has no logo. Same idiom as the /practitioners studio row (#5490). */
+.pub-studio-av{flex:0 0 auto;width:36px;height:36px;border-radius:33%;border:1.5px solid var(--sumi-4);background:linear-gradient(135deg,var(--paper-deep),var(--paper-2));display:flex;align-items:center;justify-content:center;font:600 14px var(--serif,serif);color:var(--sumi-2)}
+.pub-studio-row{padding-top:8px;padding-bottom:8px}
 .pub-session-row .pub-trial{align-self:flex-start;margin-top:2px}
 /* rejected thumbnail variants (#6745 — dropped, see spec → Session row) */
 .pub-thumb{flex:0 0 auto;width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--paper-deep),var(--paper-2));display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--sumi-3)}
@@ -177,7 +183,7 @@ function trialPlan(list){const backed=list.filter(s=>s.studio!=='Без студ
 function sessionRow(s,plan,thumb){const t=plan.rows&&s.trial?`<span class="pub-trial">${s.trial}</span>`:'';
   const th=thumb?`<span class="pub-thumb ${thumb}">${thumb==='logo'?'С':'img'}</span>`:'';
   const price=s.price?`<span class="pub-session-price">${s.price}</span>`:`<span class="pub-session-price free">Безкоштовно</span>`;
-  return `<div class="pub-session-row">${th}<div class="pub-session-info"><div class="pub-session-top"><span class="pub-session-when">${s.when}</span>${price}</div><span class="pub-session-meta">${s.title} · ${s.studio}</span>${t}</div><span class="ch">›</span></div>`;}
+  return `<div class="pub-session-row">${th}<div class="pub-session-info"><span class="pub-session-title">${s.title}</span><span class="pub-session-studio">${s.studio}</span>${t}</div><div class="pub-session-side"><span class="pub-session-when">${s.when}</span>${price}</div><span class="ch">›</span></div>`;}
 // #5496 — capped to 5 visible rows; "Показати ще" appears once a busy practitioner's list runs past
 // the cap, revealing the rest of the already-fetched list (no second query — see spec.md → Sessions cap).
 const SESSIONS_CAP=5;
@@ -188,7 +194,7 @@ function sessions(list,thumb){if(!list||!list.length)return '';
   const badge=plan.head?`<span class="pub-trial">${plan.head}</span>`:'';
   return `<div class="pub-sessions"><div class="pub-sessions-head"><div class="pub-sessions-eb">Заняття</div>${badge}</div>${visible.map(x=>sessionRow(x,plan,thumb)).join('')}${more}</div>`;}
 
-function studioRow(t){return `<div class="pub-studio-row">${I.studios}<span>${t}</span><span class="ch">›</span></div>`;}
+function studioRow(t){return `<div class="pub-studio-row"><span class="pub-studio-av">${t[0]}</span><span>${t}</span><span class="ch">›</span></div>`;}
 function studios(list){if(!list||!list.length)return '';
   return `<div class="pub-studios"><div class="pub-studios-eb">Студії</div>${list.map(studioRow).join('')}</div>`;}
 

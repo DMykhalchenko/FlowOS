@@ -315,9 +315,9 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.Equal(5, cut.FindAll(".pub-session-trial").Count);
     }
 
-    // #6745 — when and how much lead the row: both sit on its first line.
+    // #6756 — when sits above how much in the right column; title and studio are separate lines on the left.
     [Fact]
-    public void SessionRow_LeadsWithTimeAndPrice()
+    public void SessionRow_StacksTimeOverPriceOnTheRight_AndTitleOverStudioOnTheLeft()
     {
         AddSession("synteza", null, 1);
         AddSession(null, null, 2, priceKopecks: null);
@@ -327,10 +327,17 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         var rows = cut.FindAll(".pub-session-row");
         Assert.All(rows, r =>
         {
-            Assert.NotEmpty(r.QuerySelectorAll(".pub-session-top .pub-session-when"));
-            Assert.NotEmpty(r.QuerySelectorAll(".pub-session-top .pub-session-price"));
+            var side = r.QuerySelector(".pub-session-side")!.Children;
+            Assert.Equal(2, side.Length);
+            Assert.Contains("pub-session-when", side[0].ClassName);
+            Assert.Contains("pub-session-price", side[1].ClassName);
+
+            var info = r.QuerySelector(".pub-session-info")!.Children;
+            Assert.Contains("pub-session-title", info[0].ClassName);
+            Assert.Contains("pub-session-studio", info[1].ClassName);
+            Assert.DoesNotContain("·", info[0].TextContent);
         });
-        Assert.Contains("Hatha", cut.Find(".pub-session-meta").TextContent);
+        Assert.Contains("Hatha", cut.Find(".pub-session-title").TextContent);
     }
 
     [Fact]

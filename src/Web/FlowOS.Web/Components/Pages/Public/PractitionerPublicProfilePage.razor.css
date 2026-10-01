@@ -268,7 +268,21 @@
 
 .pub-studio-title {
     flex: 1 1 auto;
+    min-width: 0;
     font-size: 14px;
+}
+
+/* #6756 — the studio's logo. Squircle + visible boundary, same as PractitionerDirectoryPage's
+   .pd-row-av--sq (#5490): FlowAvatar paints nothing in the corners, so without the border the clip
+   removes no visible pixels and reads as no shape at all. */
+.pub-studio-av {
+    display: flex;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 33%;
+    overflow: hidden;
+    border: 1.5px solid var(--sumi-4);
 }
 
 /* #6745 — the heading line carries the one trial badge, right-aligned; the h2 keeps its own padding. */
@@ -280,12 +294,14 @@
     padding-right: 16px;
 }
 
-/* #6745 — when and how much lead the row; title · studio are the secondary line. */
-.pub-session-top {
+/* #6756 — when over how much, stacked on the right; the column never wraps, the left one gives way. */
+.pub-session-side {
+    flex: 0 0 auto;
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    white-space: nowrap;
 }
 
 .pub-session-when {
@@ -293,9 +309,16 @@
     font-weight: 600;
 }
 
-.pub-session-meta {
+/* #6756 — title and studio each on their own line (never one «title · studio» line). */
+.pub-session-title {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.pub-session-studio {
     font-size: 12px;
     color: var(--sumi-3, #6a6153);
+    overflow-wrap: anywhere;
 }
 
 /* #5030 — the price, same place as StudioClassesPage's .cls-price; #6745 raises it to the row's lead
