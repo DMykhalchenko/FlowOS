@@ -44,9 +44,9 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .lt{display:flex;align-items:center;justify-content:space-between;padding:16px 24px}
 .lt .logo{height:20px;width:auto;display:block;color:var(--sumi)}
 .lt .nav{display:flex;align-items:center;gap:20px}.lt .nav a{font-size:13px;color:var(--sumi-2);text-decoration:none}
-.lt .nav a{font-weight:500}.lt .teachers{color:var(--take-ink);background:var(--take-lo);padding:8px 14px;border-radius:8px}.lt .lsep{color:var(--sumi-3);margin:0 6px}
+.lt .nav a{font-weight:500}.lt .teachers{color:var(--take-ink);background:var(--take-lo);padding:8px;border-radius:8px}.lt .lsep{color:var(--sumi-3);margin:0 6px}
 .lt .lang{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--sumi-2);cursor:pointer}.lt .lang svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7}.lt .lang .cv{width:11px;height:11px}
-.mobv .lt{padding:13px 8px}.mobv .lt .nav{gap:6px}.mobv .lt .teachers{padding:8px 8px}
+.mobv .lt{padding:13px 8px}.mobv .lt .nav{gap:6px}.mobv .lt .teachers{padding:8px}
 
 /* hero — static three-line H1, matching the shipped lp-hero (Home.razor). Eyebrow removed
    entirely (#4002, owner decision); H1 is now the curiosity/knowledge/space triptych. A 3D
@@ -177,7 +177,7 @@ const LOGO='<svg class="logo" viewBox="155 205 730 260" role="img" aria-label="f
 const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const GLOBE='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>';
 const CHEV='<svg class="cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
-function topbar(){return `<div class="lt"><span class="logo">${LOGO}</span><span class="nav"><a href="#" class="teachers">Викладачі</a><span class="lang">${GLOBE}EN<span class="lsep">|</span>UA${CHEV}</span><a href="#" class="signin">Увійти</a></span></div>`;}
+function topbar(){return `<div class="lt"><span class="logo">${LOGO}</span><span class="nav"><span class="lang">${GLOBE}EN<span class="lsep">|</span>UA${CHEV}</span><a href="#" class="teachers">Викладачі</a><a href="#" class="signin">Увійти</a></span></div>`;}
 // Hero triptych (#4002) — eyebrow removed entirely (owner decision); three-line H1 names all three
 // stances (curiosity / knowledge / space) instead of one generic promise.
 function hero(){return `<div class="hero">`+

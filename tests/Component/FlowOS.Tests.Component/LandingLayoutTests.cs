@@ -142,7 +142,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("header.lp-nav a[href='/account/sign-in?mode=register']"));
     }
 
-    // #6704 — Викладачі · language | theme · Увійти, with «Увійти» rightmost. Order is the claim, so it
+    // #6704, reordered by #6730 — language | theme · Викладачі · Увійти, with «Увійти» rightmost. Order is the claim, so it
     // is read from the DOM rather than inferred from which elements exist.
     [Fact]
     public void AnonymousVisitor_SeesTeachersThenSwitchersThenSignInLast()
@@ -153,7 +153,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
             .Select(e => e.GetAttribute("href") ?? (e.ClassList.Contains("auth-lang-theme") ? "switchers" : "?"))
             .ToArray();
 
-        Assert.Equal(["/practitioners", "switchers", "/account/sign-in"], order);
+        Assert.Equal(["switchers", "/practitioners", "/account/sign-in"], order);
     }
 
     [Fact]
