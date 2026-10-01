@@ -739,6 +739,7 @@ and is never a trust signal (INV-REL-013).
 
 ### Queries
 - GetMyCollaborationRecommendationsQuery — the recommender's own recommendations of every status, newest first. The recipient has no list: notification only (#6771).
+- GetRecommendationForRecipientQuery — the ONE recommendation a notification link names, for its recipient: the practitioner (StudioToPractitioner) or any host of the studio (PractitionerToStudio). Null — never an error — when it is missing, not addressed to the caller, no longer Open, or past `ExpiresAtUtc` before the sweep reached it; a stale or guessed id reveals nothing (#6780).
 
 ### RecommendCollaborationCommand
 

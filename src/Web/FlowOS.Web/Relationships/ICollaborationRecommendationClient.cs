@@ -22,4 +22,12 @@ public interface ICollaborationRecommendationClient
         TenantId studio,
         string? note,
         CancellationToken cancellationToken);
+
+    // #6780 — the recipient's side. Null for every way there is nothing to show (missing, not addressed to this
+    // viewer, no longer Open): the caller degrades to the plain surface and says nothing about why.
+    Task<RecipientRecommendation?> GetForRecipientAsync(
+        CollaborationRecommendationId recommendationId, PlatformActorId viewer, CancellationToken cancellationToken);
+
+    // Refusals (including a repeat dismissal) surface as InvalidOperationException carrying a dot-namespaced code.
+    Task DismissAsync(CollaborationRecommendationId recommendationId, PlatformActorId viewer, CancellationToken cancellationToken);
 }

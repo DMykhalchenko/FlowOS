@@ -104,6 +104,27 @@
     color: color-mix(in srgb, var(--sumi, #1a1a14) 55%, transparent);
 }
 
+.fsp-rec-from {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi, #1a1a14);
+}
+
+.fsp-rec-note {
+    margin: 0;
+    padding-left: 12px;
+    border-left: 2px solid var(--line, #d9d6cc);
+    font-size: 14px;
+    color: color-mix(in srgb, var(--sumi, #1a1a14) 75%, transparent);
+    overflow-wrap: anywhere;
+}
+
+.fsp-rec-when {
+    font-size: 12px;
+    color: color-mix(in srgb, var(--sumi, #1a1a14) 55%, transparent);
+}
+
 .fsp-error {
     color: var(--rose-ink, #903d29);
 }

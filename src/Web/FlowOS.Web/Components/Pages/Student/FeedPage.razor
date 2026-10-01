@@ -1479,6 +1479,7 @@
                 <PractitionerDetail Practitioner="practitioner"
                                     StudioTenantId="@(_active?.Role == FeedRole.Practitioners ? _tenantId : null)"
                                     ViewerIsTeacher="@(Facets.Active == AppFacet.Teacher)"
+                                    RecommendationId="@_linkedRecommendation"
                                     ViewerIsStudent="@(Facets.Active == AppFacet.Student)"
                                     OnCollaborationChanged="@(dto => PractitionerCollaborationChanged(practitioner, dto))"
                                     OnClose="ClearSelection" />
@@ -1690,6 +1691,16 @@
     // on the payment it created. Other cells ignore it.
     [SupplyParameterFromQuery(Name = "item")]
     public Guid? RequestedItem { get; set; }
+
+    // #6780 — a collaboration-recommendation notification (direction B, the studio is told) names the practitioner
+    // with `?item=` and the recommendation with this. Only meaningful on «Практики»; the sheet resolves it for the
+    // viewer and shows nothing when it is not theirs or no longer Open.
+    [SupplyParameterFromQuery(Name = "recommendation")]
+    public Guid? RequestedRecommendation { get; set; }
+
+    // Read only while _selectedPractitioner is set; every way of opening that sheet writes it (a link sets it, a tap
+    // clears it), so ClearSelection need not — and DetailPaneClearSelectionGuardTests allows only DetailOpen's fields there.
+    private Guid? _linkedRecommendation;
 
     // Which ?group=/?q=/?view= triple was last honoured. The page stays mounted when the header search
     // navigates to it from the feed itself, so a changed triple must be applied on a parameter change too —
@@ -2737,7 +2748,11 @@
     private void OpenSpace(FeedEventItemDto item) => _selectedSpace = item;
 
     // #2519 — Discover's item-open is the PERSON's detail (§6b: one detail per feed-item kind).
-    private void OpenPractitioner(PractitionerFeedItemDto item) => _selectedPractitioner = item;
+    private void OpenPractitioner(PractitionerFeedItemDto item)
+    {
+        _selectedPractitioner = item;
+        _linkedRecommendation = null;
+    }
 
     // #6293 — Payment/Debt/Credit rows stay READ-ONLY on the Teacher facet: no actor-scoped
     // authorization rule exists yet for Accept/Refund (AcceptPaymentHandler/RefundPaymentHandler/
@@ -2957,7 +2972,7 @@
         // A load that answers the request spends the link even when the cell it landed on cannot open rows
         // (a Pro-gated «Замовлення» falls back to «Розблокувати Pro»). Left unspent, every later parameter
         // pass would read the link as new and reload the whole ring for it.
-        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships or FeedRole.Bookings or FeedRole.Payments))
+        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships or FeedRole.Bookings or FeedRole.Payments or FeedRole.Practitioners))
         {
             if ((RequestedGroup, RequestedQuery, RequestedView) == _honouredRequest)
                 _requestedItemHonoured = id;
@@ -2984,6 +2999,13 @@
             // tap (PaymentsActionCallback), so they do not open by link either.
             case PaymentFeedItem payment when _actualFacet != FeedRole.Teacher:
                 await OpenPayment(payment);
+                break;
+            // #6780 — «Практики»' row is the practitioner's own sheet, opened as the studio viewer with the
+            // recommendation the notification named. A practitioner the cell does not hold (outside the studio's
+            // disciplines) does not open, and the link is spent — the same limit as every other row above.
+            case PractitionerFeedItemDto practitioner when _active?.Role == FeedRole.Practitioners:
+                OpenPractitioner(practitioner);
+                _linkedRecommendation = RequestedRecommendation;
                 break;
         }
     }

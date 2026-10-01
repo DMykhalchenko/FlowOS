@@ -10,6 +10,8 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Relationships
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Components
 @using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
@@ -19,6 +21,7 @@
 @inject IPractitionerClient PractitionerClient
 @inject ICollaborationClient CollaborationClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
+@inject ICollaborationRecommendationClient Recommendations
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject IStringLocalizer<AdminResource> Localizer
@@ -30,6 +33,11 @@
         <h1 class="fsp-title">@Localizer["FindSpace.Title"]</h1>
         <p class="fsp-subtitle">@Localizer["FindSpace.Subtitle"]</p>
     </header>
+
+    @if (_dismissedNotice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-success" role="status">@_dismissedNotice</p>
+    }
 
     @if (_loading)
     {
@@ -86,6 +94,19 @@
                         </div>
                     }
 
+                    @if (_recommendation is { } rec && rec.StudioId == tenantId)
+                    {
+                        <p class="fsp-rec-from">
+                            @(rec.RecommenderName is { } who
+                                ? Localizer["FindSpace.Recommendation.From", who].Value
+                                : Localizer["FindSpace.Recommendation.FromUnnamed"].Value)
+                        </p>
+                        @if (!string.IsNullOrWhiteSpace(rec.Note))
+                        {
+                            <blockquote class="fsp-rec-note">@rec.Note</blockquote>
+                        }
+                        <span class="fsp-rec-when">@Localizer["FindSpace.Recommendation.SentOn", FormatDate(rec.RecommendedAtUtc)]</span>
+                    }
                     @if (_ownRequests.TryGetValue(tenantId, out var sent))
                     {
                         <span class="fsp-link fsp-link--sent">@Localizer["FindSpace.RequestedOn", FormatDate(sent.InvitedAt)]</span>
@@ -103,6 +124,17 @@
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // #6780 — a student's recommendation of a studio to this practitioner: the notification's link names it here.
+    // Resolved for the viewer on load; null (and the page plain) when it is not theirs or no longer Open.
+    [SupplyParameterFromQuery(Name = "recommendation")]
+    public Guid? RecommendationId { get; set; }
+
+    private RecipientRecommendation? _recommendation;
+    // Set only when the studio was ADDED for the recommendation (it was not a search result), so dismissing it
+    // knows whether the tile goes or stays.
+    private bool _recommendedStudioIsPinnedOnly;
+    private string? _dismissedNotice;
 
     private IReadOnlyList<SpaceSearchResultDto> _results = [];
     private bool _loading = true;
@@ -136,17 +168,17 @@
         try
         {
             var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+            IReadOnlyList<SpaceSearchResultDto> spaces = [];
             if (profile is null || profile.Disciplines.Count == 0)
             {
-                _results = [];
                 _noDisciplinesConfigured = true;
-                _loading = false;
-                return;
             }
-
-            _ownProfileId = PractitionerProfileId.From(profile.Id);
-            var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
-            var spaces = await DiscoverClient.SearchSpacesAsync(disciplineNames, CancellationToken.None);
+            else
+            {
+                _ownProfileId = PractitionerProfileId.From(profile.Id);
+                var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
+                spaces = await DiscoverClient.SearchSpacesAsync(disciplineNames, CancellationToken.None);
+            }
 
             // #5744 — a practitioner who also hosts a studio does not see that studio as a space to
             // collaborate with: the domain refuses the request anyway (Own tenant == Own actor's Host
@@ -155,6 +187,8 @@
             _results = ownTenantId is { } ownTenant
                 ? spaces.Where(s => s.TenantId != ownTenant).ToList()
                 : spaces;
+
+            await PinRecommendedStudioAsync(actorId.Value);
 
             // #5609 — seeds the "sent" state from what is actually on the aggregate rather than
             // in-memory-only page state, so it survives a reload: only THIS practitioner's own, still
@@ -175,6 +209,55 @@
         }
 
         _loading = false;
+
+        // The recommended studio arrives already selected, so the dock already offers «Запросити співпрацю».
+        if (_recommendation is { } recommended)
+        {
+            _selectedTenantId = recommended.StudioId;
+            RefreshDock();
+        }
+    }
+
+    // #6780 — the recommended studio is shown FIRST and even when its welcomed disciplines do not overlap this
+    // practitioner's own: the recommendation is the reason it is here, and a notification must not lead to a page
+    // that lacks what it announced. A studio that is also a search result is not shown twice. Anything but an Open
+    // recommendation addressed to this viewer leaves the page plain, and says nothing about why.
+    private async Task PinRecommendedStudioAsync(PlatformActorId actorId)
+    {
+        if (RecommendationId is not { } id)
+            return;
+
+        RecipientRecommendation? found;
+        try
+        {
+            found = await Recommendations.GetForRecipientAsync(new CollaborationRecommendationId(id), actorId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The recommendation is an addition to the page; failing to read it must not take the search down.
+            return;
+        }
+
+        if (found is null || found.Direction != RecommendationDirection.StudioToPractitioner)
+            return;
+
+        // The studio's own page (#5744's filter) is not offered to the practitioner who hosts it either.
+        if (_results.Any(r => r.TenantId == found.StudioId))
+        {
+            _results = [.. _results.Where(r => r.TenantId == found.StudioId), .. _results.Where(r => r.TenantId != found.StudioId)];
+        }
+        else if (!string.IsNullOrWhiteSpace(found.StudioName)
+                 && await GetOwnTenantIdAsync() != found.StudioId)
+        {
+            _results = [new SpaceSearchResultDto(found.StudioId, found.StudioName, string.Empty, []), .. _results];
+            _recommendedStudioIsPinnedOnly = true;
+        }
+        else
+        {
+            return;
+        }
+
+        _recommendation = found;
     }
 
     // #5609 — tapping a tile a second time deselects it; the dock morph itself lives in RefreshDock.
@@ -218,9 +301,59 @@
                 EventCallback.Factory.Create(this, ProposeAsync), DockKeyKind.Primary, Enabled: !_actionBusy));
         }
 
+        // #6780 — «Відхилити»: secondary, not Danger (it deletes nothing, no confirmation), only on the tile the
+        // recommendation is about.
+        if (_recommendation is { } rec && rec.StudioId == tenantId)
+        {
+            keys.Add(new DockKey(Localizer["FindSpace.Recommendation.Dismiss"].Value, "close",
+                EventCallback.Factory.Create(this, DismissRecommendationAsync), DockKeyKind.Default, Enabled: !_actionBusy));
+        }
+
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    // #6780 — one press. The recommendation line goes, and so does the pinned tile unless the studio is also an
+    // ordinary search result. The recommender is not told. A repeat press is refused by the aggregate.
+    private async Task DismissRecommendationAsync()
+    {
+        if (_actorId is not { } actorId || _recommendation is not { } rec || _actionBusy)
+            return;
+
+        _actionBusy = true;
+        _actionError = null;
+
+        try
+        {
+            await Recommendations.DismissAsync(rec.Id, actorId, CancellationToken.None);
+            _recommendation = null;
+            _dismissedNotice = Localizer["FindSpace.Recommendation.Dismissed"];
+
+            if (_recommendedStudioIsPinnedOnly)
+                _results = [.. _results.Where(r => r.TenantId != rec.StudioId)];
+            if (!_results.Any(r => r.TenantId == _selectedTenantId))
+                _selectedTenantId = null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            // A refusal means there is nothing left to answer (a repeat, or it closed meanwhile): the line goes too.
+            _recommendation = null;
+            if (_recommendedStudioIsPinnedOnly)
+                _results = [.. _results.Where(r => r.TenantId != rec.StudioId)];
+            if (!_results.Any(r => r.TenantId == _selectedTenantId))
+                _selectedTenantId = null;
+            _actionError = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception)
+        {
+            _actionError = Localizer["FindSpace.SearchFailed"];
+        }
+        finally
+        {
+            _actionBusy = false;
+            RefreshDock();
+        }
     }
 
     private void ClearSelection()
