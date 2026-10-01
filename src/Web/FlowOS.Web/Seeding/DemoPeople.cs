@@ -57,7 +57,7 @@ internal static class DemoPeople
             ? FlowOSUser.CreateTenantUser(SeedPhones.For(email), tenantId, email)
             : FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = true;
-        user.PhoneNumberConfirmed = true;
+        user.PhoneNumberConfirmed = SeedPhones.IsSynthetic(user.PhoneNumber);
         ThrowIfFailed(await userManager.CreateAsync(user, Password).ConfigureAwait(false), email);
         var actorId = new PlatformActorId(user.Id);
 
@@ -115,7 +115,7 @@ internal static class DemoPeople
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = true;
-        user.PhoneNumberConfirmed = true;
+        user.PhoneNumberConfirmed = SeedPhones.IsSynthetic(user.PhoneNumber);
         ThrowIfFailed(await userManager.CreateAsync(user, Password).ConfigureAwait(false), email);
         var actorId = new PlatformActorId(user.Id);
 
