@@ -806,6 +806,119 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(_scheduleClient.LastSlotId, booking.SlotId);
     }
 
+    // ── #6766 — «Індивідуальне»: one seat, at most one named participant, a prefill from the URL.
+
+    [Fact]
+    public void Individual_Type_Fixes_Capacity_At_One_And_Locks_The_Stepper()
+    {
+        var cut = RenderPage(type: "individual");
+        SelectSpace(cut);   // capacity 20
+
+        Assert.Equal("1", CapacityValue(cut));
+        Assert.All(cut.FindAll("button.cs-stepper-btn"), b => Assert.True(b.HasAttribute("disabled")));
+    }
+
+    [Fact]
+    public void Individual_Type_Is_Offered_In_The_Type_Picker()
+    {
+        var cut = RenderPage();
+
+        Assert.Contains(cut.FindAll(".op-field .opt-chip"), c => c.TextContent.Contains("Individual"));
+    }
+
+    [Fact]
+    public void Individual_Type_Takes_One_Participant_And_Then_Hides_The_Add_Row()
+    {
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(Guid.NewGuid(), "Marta", "Doroshenko")];
+        var cut = RenderPage(type: "individual");
+
+        AddParticipantViaPicker(cut, "Marta");
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.fp-add")));
+        Assert.Single(cut.FindAll(".fp-row"));
+    }
+
+    [Fact]
+    public void Individual_With_A_Named_Participant_Saves_By_Invitation_And_Books_Them()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
+
+        var cut = RenderPage(type: "individual");
+        AddParticipantViaPicker(cut, "Marta");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastCreateEventType);
+        Assert.Equal(1, _scheduleClient.LastCapacity);
+        Assert.True(_scheduleClient.LastByInvitation);
+        var booking = Assert.Single(_bookingClient.Bookings);
+        Assert.Equal(clientId, booking.ClientId);
+    }
+
+    [Fact]
+    public void Individual_Without_A_Participant_Saves_An_Open_One_Seat_Session()
+    {
+        var cut = RenderPage(type: "individual");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastCreateEventType);
+        Assert.Equal(1, _scheduleClient.LastCapacity);
+        Assert.False(_scheduleClient.LastByInvitation);
+        Assert.Empty(_bookingClient.Bookings);
+    }
+
+    [Fact]
+    public void A_Group_Class_With_A_Participant_Is_Never_By_Invitation()
+    {
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(Guid.NewGuid(), "Marta", "Doroshenko")];
+
+        var cut = RenderPage();
+        AddParticipantViaPicker(cut, "Marta");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.False(_scheduleClient.LastByInvitation);
+    }
+
+    [Fact]
+    public void Student_Prefill_Names_The_Participant_Shows_The_Badge_And_Moves_The_Time()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
+        var day = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(9));
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/admin/schedule/new?type=individual&student={clientId}&date={day:yyyy-MM-dd}&time=18:30");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Marta Doroshenko", cut.Find(".fp-name").TextContent);
+            Assert.Contains("Marta Doroshenko", cut.Find(".ctxbadge").TextContent);
+        });
+        // Start 18:30 and the form's default one-hour length: End reads 19:30.
+        Assert.Contains("until 19:30", cut.Markup);
+    }
+
+    [Fact]
+    public void Student_Prefill_Of_An_Unknown_Client_Adds_Nobody()
+    {
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/admin/schedule/new?type=individual&student={Guid.NewGuid()}");
+
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll(".fp-row"));
+    }
+
     // ── #3416: the settlement marker ────────────────────────────────────────────────────────────────
     // A host-added participant used to become a confirmed booking with NO settlement row of any kind,
     // which reads exactly like an abandoned checkout — so a comped student was offered a full online
@@ -1633,7 +1746,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         var options = TypeOpField(cut).QuerySelectorAll(".opt-chip").Select(c => c.TextContent.Trim()).ToList();
-        Assert.Equal(["Class", "Class series", "Masterclass"], options);
+        Assert.Equal(["Class", "Class series", "Masterclass", "Individual"], options);
 
         // A one-off class has no recurrence config; picking «Серія» reveals it in place.
         Assert.Empty(cut.FindAll("input[name=series-count]"));
@@ -2022,7 +2135,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         opt.Click();
     }
 
-    // Тип події always has exactly 3 options (class/series/masterclass), so OptionPicker's Auto
+    // Тип події always has exactly 4 options (class/series/masterclass/individual), so OptionPicker's Auto
     // resolution always renders it as an Inline segmented control — never Static, never Sheet.
     private static readonly Dictionary<string, string> TypeChipLabels = new()
     {
@@ -2253,10 +2366,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public PlatformActorId? LastCreatedByActorId { get; private set; }
         public PlatformActorId? LastSeriesCreatedByActorId { get; private set; }
 
+        public bool LastByInvitation { get; private set; }
+
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
             int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,
-            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null)
+            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false)
         {
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");
@@ -2272,13 +2387,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastCreateEventType = eventType;
             LastOpenForBooking = openForBooking;
             LastCreatedByActorId = createdByActorId;
+            LastByInvitation = byInvitation;
 
             return Task.FromResult(new ScheduleSlotDto(
                 LastSlotId.Value, title, startUtc, endUtc, capacity, openForBooking ? "BookingOpen" : "Draft", eventType.ToString()));
         }
 
         // #6479 — the null-tenant sibling this page's own admin/schedule/new form never calls.
-        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken)
+        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false)
             => throw new NotSupportedException();
 
         // #6523 — the venue-less manage page's own client calls, this page's edit route never calls.
@@ -2519,7 +2635,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         }
 
         public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+            => Task.FromResult(ClientsByTenant.TryGetValue(tenantId.Value, out var clients) ? clients.FirstOrDefault(c => c.Id == clientId) : null);
 
         public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<ClientDto>>([]);

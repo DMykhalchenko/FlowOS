@@ -1950,6 +1950,9 @@
   <data name="Feed.EventTypeMasterclass" xml:space="preserve">
     <value>Майстер-клас</value>
   </data>
+  <data name="Feed.EventTypeIndividual" xml:space="preserve">
+    <value>Індивідуальне</value>
+  </data>
   <data name="Feed.RelYesterday" xml:space="preserve">
     <value>вчора</value>
   </data>

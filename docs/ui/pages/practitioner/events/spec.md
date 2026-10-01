@@ -67,7 +67,7 @@ street-address row, #3519/#3529/#3537 — see #6506) on the same field · `FlowF
 **Out of scope for this page** (explicitly, not silently): Обкладинка (cover image — no profile field
 exists to default it from, and a venue-less upload needs its own `MediaScope.ForPlatform` upload
 path that no client method exposes yet; a bare `CoverImageUrl: null` is a fully valid, already-
-supported domain state, not a broken one), Учасники (the point of this surface is the minimal path;
+supported domain state, not a broken one), Учасники — **except** the single prefilled student of an «Індивідуальне» session, below (the point of this surface is the minimal path;
 adding participants at creation is always still possible from the created event's own detail view,
 same as any slot), «Зберегти чернеткою» (draft) — `OpenForBooking` defaults `true` per
 `CreateScheduleSlotCommand`'s own #3659 default, and this page offers no override; a practitioner who
@@ -172,6 +172,16 @@ a studio may still want a one-off outdoor session), it sits beside it.
 
 **Not offered to a Host** (`(FeedRole.Host, ...)` sets are unchanged): a Host account already
 represents a studio, so the "no active collaboration" case this card exists for does not apply to it.
+
+## Individual session — «Індивідуальне» (#6766)
+
+Second slice of #6763. The form gains one choice, **Тип події** — «Заняття» (default) | «Індивідуальне» — the same `OptionPicker` the studio form's Тип uses, offering the two types a venue-less event can be (no series, no masterclass here). **No new component.**
+
+- **One seat.** «Індивідуальне» sets **Місткість** to 1 and locks the line (`Disabled`); the typed number is parked and restored if the practitioner switches back to «Заняття».
+- **A named student — prefill only (owner ruling 2026-10-01).** This form has **no student picker**: there is no existing component that lists a practitioner's students by name (`ITeacherStudentEdgeClient.GetStudentsAsync` returns bare actor ids), and a new one is out of bounds. The student arrives only as **`?student=<PlatformActorId>`**; the page resolves the display name through `IStudentClient.GetOwnProfileAsync` and shows it as a read-only **Учень** line under the address, plus the panel badge «із запиту · <ім'я>». An actor with no student profile is not named: no line, no booking, the session stays open.
+- **Named ⇒ by invitation + booked.** Save with a named student creates the slot with `EventType: Individual` and `ByInvitation: true`, then books that actor through `CreateVenuelessBookingCommand` (`IVenuelessBookingClient.BookAsync`). A booking that fails never rolls the slot back (the studio form's rule): the form stays and says «Подію створено, але записати учня не вдалося: <причина>». Save **without** a named student creates an open one-seat slot.
+- **`?type=individual`** preselects the type; a `?student=` with no `?type=` implies it — a named person is the point of a one-seat session.
+- **`?time=HH:mm`** (new, beside `?date=`) moves Початок's time of day, keeping the default length.
 
 ## Required states (page-canon §8)
 

@@ -85,10 +85,13 @@
         }
     }
 
-    <button type="button" class="fp-add" @onclick="@(() => OnAdd.InvokeAsync())">
-        <span class="fp-add-av" aria-hidden="true"><FlowIcon Name="plus" Size="16" /></span>
-        <span class="fp-add-label">@EffectiveAddLabel</span>
-    </button>
+    @if (MaxCount is not { } max || Participants.Count < max)
+    {
+        <button type="button" class="fp-add" @onclick="@(() => OnAdd.InvokeAsync())">
+            <span class="fp-add-av" aria-hidden="true"><FlowIcon Name="plus" Size="16" /></span>
+            <span class="fp-add-label">@EffectiveAddLabel</span>
+        </button>
+    }
 </div>
 
 @code {
@@ -120,6 +123,10 @@
     [Parameter] public bool ShowSettlement { get; set; }
 
     [Parameter] public EventCallback OnAdd { get; set; }
+
+    /// <summary>#6766 — the most rows this list may hold; the add-row disappears once it is reached. Null
+    /// (the default) is unbounded. An individual session (INV-SCH-006) passes 1: one seat, one person.</summary>
+    [Parameter] public int? MaxCount { get; set; }
 
     private string EffectiveSectionLabel => SectionLabel ?? Localizer["Participants.SectionLabel"];
     private string EffectiveAddLabel => AddLabel ?? Localizer["Participants.AddLabel"];
