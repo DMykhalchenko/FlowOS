@@ -31,6 +31,7 @@
 @inject ICollaborationClient Collaborations
 @inject ITeacherStudentEdgeClient EdgeClient
 @inject ISessionInterestClient SessionInterest
+@inject ICollaborationRecommendationClient Recommendations
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -150,6 +151,42 @@
         </section>
     }
 
+    @* #6779 — the entry point to RecommendCollaborationCommand: pressing «Порадити» on the dock reveals this
+       in-body step (family law #1 — input lives in the body, the dock confirms), never a second sheet. Same
+       shape as the session-interest step above. Student facet only (owner ruling, 2026-10-01) — a UI gate, not a
+       domain rule. Canon: spec.md → "«Порадити»". *@
+    @if (!IsStudio && (_askingRecommend || _recommendNotice is not null))
+    {
+        <section class="prd-request" aria-label="@Localizer["Feed.Practitioner.RecommendSection"]">
+            @if (_askingRecommend)
+            {
+                <OptionPicker TValue="string"
+                              Name="recommend-direction"
+                              Label="@Localizer["Feed.Practitioner.RecommendDirection"]"
+                              Options="_recommendDirectionOptions"
+                              Clearable="false"
+                              @bind-Value="_recommendDirectionCode" />
+                <OptionPicker TValue="string"
+                              Name="recommend-studio"
+                              Label="@Localizer["Feed.Practitioner.RecommendStudio"]"
+                              Placeholder="@Localizer["Feed.Practitioner.RecommendStudioPlaceholder"]"
+                              Options="_recommendStudioOptions"
+                              Value="@_recommendStudioId"
+                              ValueChanged="@OnRecommendStudioChanged" />
+                <FlowLineField Name="recommend-note"
+                               Label="@Localizer["Feed.Practitioner.RecommendNoteLabel"]"
+                               Placeholder="@Localizer["Feed.Practitioner.RecommendNotePlaceholder"]"
+                               MaxLength="CollaborationRecommendation.MaxNoteLength"
+                               @bind-Value="_recommendNote" />
+            }
+            @if (_recommendNotice is not null)
+            {
+                <p class="@(_recommendNoticeIsSuccess ? "flow-inline-message flow-inline-message-success" : "flow-inline-message flow-inline-message-error")"
+                   role="@(_recommendNoticeIsSuccess ? "status" : "alert")">@_recommendNotice</p>
+            }
+        </section>
+    }
+
     @* #6420 — the studio's own relationship with this practitioner: the standing (same word as the
        row's own marker), since when, and the classes they run at THIS studio. Read-only body content
        per the family's allowance (DetailSheet/spec.md) — the dock keys live below, on the dock.
@@ -214,6 +251,28 @@
        OUTSIDE this sheet's own aggregate) → where they teach → gallery. The full-profile link sits
        in the hero (#6337).
        Every field here arrives on Practitioner already (no fetch — the family's law). *@
+    @* #6779 — the recommender's own status, read-only and inline: a body region the dock has no action for, absent
+       entirely when the viewer has sent none about this practitioner. The status word is what the recommender may
+       know (OwnRecommendationStatusMapper) — never «dismissed». Canon: spec.md → "«Ваші рекомендації»". *@
+    @if (!IsStudio && _ownRecommendations.Count > 0)
+    {
+        <section class="prd-own-recs" aria-label="@Localizer["Feed.Practitioner.OwnRecommendations"]">
+            <h2 class="prd-own-recs-heading">@Localizer["Feed.Practitioner.OwnRecommendations"]</h2>
+            <ul class="prd-own-recs-list">
+                @foreach (var rec in _ownRecommendations)
+                {
+                    <li class="prd-own-rec">
+                        <span class="prd-own-rec-tx">
+                            <span class="prd-own-rec-studio">@(rec.StudioName ?? Localizer["Feed.Practitioner.OwnRecommendation.UnknownStudio"].Value)</span>
+                            <span class="prd-own-rec-dir">@Localizer[$"Feed.Practitioner.RecommendDirection.{rec.Direction}"]</span>
+                        </span>
+                        <span class="prd-own-rec-status">@OwnRecommendationWord(rec)</span>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Practitioner.Bio))
     {
         <p class="prd-bio">@Practitioner.Bio</p>
@@ -360,6 +419,12 @@
     // active facet rather than on role membership.
     [Parameter] public bool ViewerIsTeacher { get; set; }
 
+    // #6779 — «Порадити» is a student's act, so it is offered only in the Student facet. Set by FeedPage from the
+    // ACTIVE facet (ActiveFacetState), never from "does this account hold the Student role anywhere" — the same
+    // gate shape as ViewerIsTeacher above. A UI gate by owner decision (2026-10-01), NOT a domain rule:
+    // RecommendCollaborationHandler checks the follow edges and no facet, and must not grow one.
+    [Parameter] public bool ViewerIsStudent { get; set; }
+
     private bool IsStudio => StudioTenantId.HasValue;
 
     // #5318 — `.prd-hero-ctx` carries no nowrap/overflow/clamp (unlike FlowCard's `.fc-studio`), so this
@@ -439,6 +504,36 @@
     private IReadOnlyList<PickerOption<string>> _instructorOptions =>
         [.. _unlinkedInstructors.Select(i => new PickerOption<string>(i.Id.ToString(), i.DisplayName))];
 
+    // #6779 — the same in-body-step shape as _askingRequest, for RecommendCollaborationCommand. The studios offered
+    // are those the viewer follows; the relationship check itself stays server-side, so this list is a convenience.
+    private bool _askingRecommend;
+    // The direction travels as its name, not as the enum: OptionPicker reads default(TValue) as "nothing chosen", and
+    // StudioToPractitioner is ordinal 0 — so the enum would show NO radio checked on a value the spec says is preselected.
+    private string _recommendDirectionCode = nameof(RecommendationDirection.StudioToPractitioner);
+    private string? _recommendStudioId;
+    private string? _recommendNote;
+    private string? _recommendNotice;
+    private bool _recommendNoticeIsSuccess;
+    private IReadOnlyList<RecommendableStudio> _recommendStudios = [];
+    private IReadOnlyList<OwnRecommendationRow> _ownRecommendations = [];
+
+    private IReadOnlyList<PickerOption<string>> _recommendDirectionOptions =>
+    [
+        new(nameof(RecommendationDirection.StudioToPractitioner), Localizer["Feed.Practitioner.RecommendDirection.StudioToPractitioner"]),
+        new(nameof(RecommendationDirection.PractitionerToStudio), Localizer["Feed.Practitioner.RecommendDirection.PractitionerToStudio"]),
+    ];
+
+    private IReadOnlyList<PickerOption<string>> _recommendStudioOptions =>
+        [.. _recommendStudios.Select(s => new PickerOption<string>(s.StudioId.ToString(), s.Name))];
+
+    // Facts 1-4 of the canon's key gate. Fact 3 (_isFollowing) and 4 (a followed studio) are viewer state, not row
+    // data, so until the one read returns the key is simply absent and nothing shifts.
+    private bool CanRecommend =>
+        ViewerIsStudent && _actor is { } actor && actor.Value != Practitioner.ActorId
+        && _isFollowing && _recommendStudios.Count > 0;
+
+    private bool IsRecommendationValid => Guid.TryParse(_recommendStudioId, out _);
+
     private Guid _loadedActorId;
 
     // #2818 — the face, derived the same way FlowCard derives it for the row, so one person wears one
@@ -469,6 +564,12 @@
         _requestWindow = null;
         _requestNote = null;
         _requestNotice = null;
+        _askingRecommend = false;
+        _recommendStudioId = null;
+        _recommendNote = null;
+        _recommendNotice = null;
+        _recommendStudios = [];
+        _ownRecommendations = [];
         BuildFace();
         await ResolveIdentityAsync();
         if (!IsStudio)
@@ -476,6 +577,8 @@
             await LoadFollowStateAsync();
             if (ViewerIsTeacher)
                 await LoadStudentStateAsync();
+            if (ViewerIsStudent)
+                await LoadRecommendationStateAsync();
         }
         else
         {
@@ -495,6 +598,26 @@
 
         var students = await EdgeClient.GetStudentsAsync(_actor.Value, CancellationToken.None);
         _isMyStudent = students.Any(s => s.Value == Practitioner.ActorId);
+    }
+
+    // #6779 — one read when the sheet opens: the studios this viewer follows and what they already sent about this
+    // person. A failed read leaves the key absent and the region empty — the sheet still works without it.
+    private async Task LoadRecommendationStateAsync()
+    {
+        if (_actor is null || _actor.Value.Value == Practitioner.ActorId)
+            return;
+
+        try
+        {
+            var state = await Recommendations.GetViewerStateAsync(
+                _actor.Value, new PlatformActorId(Practitioner.ActorId), CancellationToken.None);
+            _recommendStudios = state.Studios;
+            _ownRecommendations = state.Own;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading recommendation state for practitioner {ActorId} failed", Practitioner.ActorId);
+        }
     }
 
     // #4468 — only when an invite is actually offerable (IsStudio branch, no live standing yet, a
@@ -543,6 +666,11 @@
 
     private void RefreshDock()
     {
+        // Unfollowing while the step is open removes a precondition of the key; leaving the step up would offer a send
+        // the server is certain to refuse.
+        if (_askingRecommend && !CanRecommend)
+            _askingRecommend = false;
+
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (IsStudio)
@@ -600,6 +728,13 @@
                     break;
             }
         }
+        else if (_actor is not null && _askingRecommend)
+        {
+            keys.Add(new DockKey(
+                Localizer["Feed.Practitioner.SendRequest"].Value, "check",
+                EventCallback.Factory.Create(this, ConfirmRecommendAsync), DockKeyKind.Primary,
+                Enabled: !_busy && IsRecommendationValid));
+        }
         else if (_actor is not null)
         {
             // #6659 — «Стежити» left the dock for a small inline button on the hero (see the meta line
@@ -624,6 +759,16 @@
             if (_actor.Value.Value != Practitioner.ActorId)
             {
                 AddRequestSessionKey(keys);
+            }
+
+            // #6779 — RecommendCollaborationCommand's entry point, beside the invite key and never beside an open
+            // session-interest step (that step's confirm key already owns the dock then). Primary, not Danger:
+            // sending a signal commits nothing and is not destructive.
+            if (CanRecommend && !_askingRequest)
+            {
+                keys.Add(new DockKey(
+                    Localizer["Feed.Practitioner.Recommend"].Value, "share",
+                    EventCallback.Factory.Create(this, AskRecommend), DockKeyKind.Primary, Enabled: !_busy));
             }
         }
 
@@ -918,6 +1063,84 @@
         RefreshDock();
         StateHasChanged();
     }
+
+    // Invoked from the DOCK — outside this component's own event context, so the explicit StateHasChanged is what
+    // makes the in-body step appear at all (same reasoning as AskRequestSession).
+    private Task AskRecommend()
+    {
+        _askingRecommend = true;
+        _recommendNotice = null;
+        // One followed studio makes the picker a read-only fact (OptionPicker's Static mode), which would show the
+        // placeholder as if nothing were chosen — so the only choice is the choice.
+        _recommendStudioId ??= _recommendStudios.Count == 1 ? _recommendStudios[0].StudioId.ToString() : null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // @bind alone does not re-render the DOCK, so the confirm key's Enabled would stay what it was when the step
+    // opened (the same defect OnRequestWindowChanged exists for).
+    private void OnRecommendStudioChanged(string? studioId)
+    {
+        _recommendStudioId = studioId;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // No OnResolved-style callback: sending a signal changes nothing about the PractitionerFeedItemDto this sheet
+    // already rendered, so the step closes and a transient confirmation renders in its place — and the new line
+    // appears in «Ваші рекомендації» from a fresh read.
+    private async Task ConfirmRecommendAsync()
+    {
+        if (_actor is null || _busy || !Guid.TryParse(_recommendStudioId, out var studioId)
+            || !Enum.TryParse<RecommendationDirection>(_recommendDirectionCode, out var direction))
+            return;
+
+        _busy = true;
+        _recommendNotice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await Recommendations.RecommendAsync(
+                _actor.Value, direction, new PlatformActorId(Practitioner.ActorId), new TenantId(studioId),
+                _recommendNote, CancellationToken.None);
+
+            _askingRecommend = false;
+            _recommendStudioId = null;
+            _recommendNote = null;
+            _recommendDirectionCode = nameof(RecommendationDirection.StudioToPractitioner);
+            _recommendNoticeIsSuccess = true;
+            _recommendNotice = Localizer["Feed.Practitioner.RecommendSent"];
+            await LoadRecommendationStateAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // relationships.recommendation_unavailable reads the same whichever of its causes fired, and a
+            // Dismissed pair answers with the duplicate code (canon: "a blocked retry looks like a duplicate").
+            // This branch adds no distinction DomainErrorLocalizer doesn't already collapse.
+            _recommendNoticeIsSuccess = false;
+            _recommendNotice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Recommending a collaboration for practitioner {ActorId} failed", Practitioner.ActorId);
+            _recommendNoticeIsSuccess = false;
+            _recommendNotice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private string OwnRecommendationWord(OwnRecommendationRow rec) => rec.Status switch
+    {
+        OwnRecommendationStatus.Collaborating => Localizer["Feed.Practitioner.OwnRecommendation.Collaborating"],
+        OwnRecommendationStatus.Lapsed => Localizer["Feed.Practitioner.OwnRecommendation.Lapsed"],
+        _ => Localizer["Feed.Practitioner.OwnRecommendation.Sent", StudioTime.ToDisplay(rec.RecommendedAtUtc).ToString("d MMMM")],
+    };
 
     private async Task EstablishAsync()
     {

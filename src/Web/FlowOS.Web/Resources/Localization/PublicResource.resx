@@ -2217,6 +2217,51 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Practitioner.SendRequest" xml:space="preserve">
     <value>Send</value>
   </data>
+  <data name="Feed.Practitioner.Recommend" xml:space="preserve">
+    <value>Recommend</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendSection" xml:space="preserve">
+    <value>Recommendation</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendDirection" xml:space="preserve">
+    <value>Who to whom</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendDirection.StudioToPractitioner" xml:space="preserve">
+    <value>A studio — to this teacher</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendDirection.PractitionerToStudio" xml:space="preserve">
+    <value>This teacher — to a studio</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendStudio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendStudioPlaceholder" xml:space="preserve">
+    <value>Choose a studio</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendNoteLabel" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendNotePlaceholder" xml:space="preserve">
+    <value>Why this pair would fit (optional)</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendSent" xml:space="preserve">
+    <value>Recommendation sent.</value>
+  </data>
+  <data name="Feed.Practitioner.OwnRecommendations" xml:space="preserve">
+    <value>Your recommendations</value>
+  </data>
+  <data name="Feed.Practitioner.OwnRecommendation.UnknownStudio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="Feed.Practitioner.OwnRecommendation.Sent" xml:space="preserve">
+    <value>Sent {0}</value>
+  </data>
+  <data name="Feed.Practitioner.OwnRecommendation.Lapsed" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Feed.Practitioner.OwnRecommendation.Collaborating" xml:space="preserve">
+    <value>Now collaborating</value>
+  </data>
   <data name="Feed.Practitioner.RequestNoteLabel" xml:space="preserve">
     <value>Note (optional)</value>
   </data>

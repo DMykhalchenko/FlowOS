@@ -2220,6 +2220,51 @@
   <data name="Feed.Practitioner.SendRequest" xml:space="preserve">
     <value>Надіслати</value>
   </data>
+  <data name="Feed.Practitioner.Recommend" xml:space="preserve">
+    <value>Порадити</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendSection" xml:space="preserve">
+    <value>Рекомендація</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendDirection" xml:space="preserve">
+    <value>Кого кому</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendDirection.StudioToPractitioner" xml:space="preserve">
+    <value>Студію — цьому викладачу</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendDirection.PractitionerToStudio" xml:space="preserve">
+    <value>Цього викладача — студії</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendStudio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendStudioPlaceholder" xml:space="preserve">
+    <value>Оберіть студію</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendNoteLabel" xml:space="preserve">
+    <value>Примітка</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendNotePlaceholder" xml:space="preserve">
+    <value>Чому ця пара підійде (необов’язково)</value>
+  </data>
+  <data name="Feed.Practitioner.RecommendSent" xml:space="preserve">
+    <value>Рекомендацію надіслано.</value>
+  </data>
+  <data name="Feed.Practitioner.OwnRecommendations" xml:space="preserve">
+    <value>Ваші рекомендації</value>
+  </data>
+  <data name="Feed.Practitioner.OwnRecommendation.UnknownStudio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Feed.Practitioner.OwnRecommendation.Sent" xml:space="preserve">
+    <value>Надіслано {0}</value>
+  </data>
+  <data name="Feed.Practitioner.OwnRecommendation.Lapsed" xml:space="preserve">
+    <value>Термін минув</value>
+  </data>
+  <data name="Feed.Practitioner.OwnRecommendation.Collaborating" xml:space="preserve">
+    <value>Тепер співпрацюють</value>
+  </data>
   <data name="Feed.Practitioner.RequestNoteLabel" xml:space="preserve">
     <value>Примітка (необов'язково)</value>
   </data>

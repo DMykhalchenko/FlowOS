@@ -216,7 +216,7 @@ A `RecommendSheet`, a recommendation inbox or feed cell, a counter or badge on t
 ## Open (recommendations, #6771)
 
 - ~~**The dock reaches four keys for a teacher viewer.**~~ **Resolved (owner, 2026-10-01):** «Порадити» is offered to the **Student facet only**, so the teacher's dock keeps its three keys (mockup frame 7 shows it). Recorded as a UI gate, not a domain rule — see the key's first condition.
-- **Which glyph each new key takes.** Family law #5: `FlowIcon`'s closed registry. Left to the implementer to resolve against the live registry, as the «Запросити» key's own glyph was.
+- ~~**Which glyph each new key takes.**~~ **Resolved (#6779):** «Порадити» takes `share` — the closest word in `FlowIcon`'s closed registry for passing a suggestion on, and not `add`, which «Запросити» beside it already wears (two adjacent keys with one glyph read as one action). «Надіслати» takes `check`, the confirm glyph «Запросити» → «Надіслати» already uses (family law #5).
 - **The deep link that opens this sheet as the studio viewer** — whether a route that selects a «Викладачі» row already exists, or the link targets the feed with a selection parameter — is checked in #6780, not invented here.
 
 ## Open

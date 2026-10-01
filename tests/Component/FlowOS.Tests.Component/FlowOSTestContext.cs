@@ -264,6 +264,9 @@ public abstract class FlowOSTestContext : BunitContext
         // region itself registers its own fake.
         Services.AddScoped<FlowOS.Web.Booking.IStudentBookingClient, NullStudentBookingClient>();
         Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, NullSessionInterestClient>();
+        // #6779 — PractitionerDetail injects this for its «Порадити» step. Default: the viewer follows no studio and has sent
+        // nothing, so the key is absent — a test about the step registers its own fake.
+        Services.AddScoped<FlowOS.Web.Relationships.ICollaborationRecommendationClient, NullCollaborationRecommendationClient>();
         // #6592 — StudentDetail injects both for its «Записати на план» step. Defaults are inert doubles: the step
         // only calls them once opened, and a test about the step registers its own (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.ILearningPathClient>());
@@ -865,6 +868,18 @@ public abstract class FlowOSTestContext : BunitContext
     }
 
     // #6292
+    private sealed class NullCollaborationRecommendationClient : FlowOS.Web.Relationships.ICollaborationRecommendationClient
+    {
+        public Task<FlowOS.Web.Relationships.RecommendationViewerState> GetViewerStateAsync(
+            PlatformActorId viewer, PlatformActorId practitioner, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.Relationships.RecommendationViewerState.Empty);
+
+        public Task RecommendAsync(
+            PlatformActorId recommender, FlowOS.Modules.Relationships.Domain.ValueObjects.RecommendationDirection direction,
+            PlatformActorId practitioner, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studio, string? note, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+    }
+
     private sealed class NullSessionInterestClient : FlowOS.Web.Relationships.ISessionInterestClient
     {
         public Task<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId> RequestAsync(

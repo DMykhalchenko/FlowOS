@@ -1479,6 +1479,7 @@
                 <PractitionerDetail Practitioner="practitioner"
                                     StudioTenantId="@(_active?.Role == FeedRole.Practitioners ? _tenantId : null)"
                                     ViewerIsTeacher="@(Facets.Active == AppFacet.Teacher)"
+                                    ViewerIsStudent="@(Facets.Active == AppFacet.Student)"
                                     OnCollaborationChanged="@(dto => PractitionerCollaborationChanged(practitioner, dto))"
                                     OnClose="ClearSelection" />
             }
