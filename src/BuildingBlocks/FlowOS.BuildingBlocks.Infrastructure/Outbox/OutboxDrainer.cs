@@ -48,12 +48,18 @@ public sealed class OutboxDrainer
             .ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.Ordinal);
     }
 
-    public async Task<int> DrainAsync(int batchSize, CancellationToken cancellationToken)
+    // afterSequence lets a caller that has just committed events of its own (the demo seed, which runs
+    // before the background worker exists) deliver ONLY those, leaving every older row to the worker. The
+    // default, 0, is every row — the worker's behaviour, unchanged. Rows below the watermark are not
+    // skipped for good, only for this call; no handler sees an event of an aggregate before an earlier
+    // event of the same aggregate, because an aggregate's events are all newer than a watermark taken
+    // before the aggregate existed.
+    public async Task<int> DrainAsync(int batchSize, CancellationToken cancellationToken, long afterSequence = 0)
     {
         // In commit order. The drain's contract is "what happened, in the order it became true" — so
         // two events about one aggregate can never reach a handler backwards.
         var batch = await _db.Messages
-            .Where(m => m.HandledAtUtc == null && m.Attempts < MaxAttempts)
+            .Where(m => m.Sequence > afterSequence && m.HandledAtUtc == null && m.Attempts < MaxAttempts)
             .OrderBy(m => m.Sequence)
             .Take(batchSize)
             .ToListAsync(cancellationToken)

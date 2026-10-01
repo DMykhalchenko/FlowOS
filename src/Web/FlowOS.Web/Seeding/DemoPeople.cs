@@ -22,7 +22,7 @@ internal static class DemoPeople
     internal const string Password = "Demo!People#2026";
 
     private const int DrainBatchSize = 100;
-    private const int MaxDrainRounds = 500;
+    private const int MaxDrainRounds = 50;
 
     internal readonly record struct Practitioner(PlatformActorId ActorId, PractitionerProfileId ProfileId);
 
@@ -127,27 +127,45 @@ internal static class DemoPeople
         return $"/media/{reference.Key}";
     }
 
-    // Runs the outbox until nothing is pending, so the events a step just raised (a lease activating, a
-    // class being created) have reached their projections before the next step reads them. Without it the
-    // seed would race the five-second background drain: a class created before the grant projection exists
-    // is owned by nobody in particular and raises no rent.
+    // The outbox's newest sequence number NOW, taken before a scenario creates anything. Handed back to
+    // DrainOutboxAsync so the seed delivers only the events it raised itself.
+    internal static async Task<long> OutboxWatermarkAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var log = services.GetRequiredService<OutboxDbContext>();
+        return await log.Messages.Select(m => (long?)m.Sequence).MaxAsync(cancellationToken).ConfigureAwait(false) ?? 0;
+    }
+
+    // Delivers the events a step just raised (a lease activating, a class being created) so their
+    // projections exist before the next step reads them. Without it the seed would race the background
+    // drain — which has not started yet, the seed runs before the host does — and a class created before
+    // the grant projection exists is owned by nobody in particular and raises no rent.
     //
-    // The loop asks the LOG whether rows are pending rather than trusting DrainAsync's return value: that
-    // counts only rows a subscriber handled, and a batch made entirely of events nobody subscribes to
-    // returns 0 while the row this seed is waiting for sits in the next batch. Bounded, because a handler
-    // that keeps failing leaves its row pending until MaxAttempts, and each round burns one attempt.
-    internal static async Task DrainOutboxAsync(IServiceProvider services, CancellationToken cancellationToken)
+    // Only rows NEWER than the watermark are delivered. The whole table is not this seed's to drain: an
+    // older row whose handler fails while the host is still starting would spend its five attempts inside
+    // this loop (MarkFailed has no backoff) and be dead for good, and on staging those rows are other
+    // people's. The loop asks the log whether this seed's rows are pending rather than trusting
+    // DrainAsync's return value — that counts only rows a subscriber handled, so a batch of events nobody
+    // subscribes to returns 0 with the wanted row still behind it. It stops when a round makes no
+    // progress, which is also what bounds a row of the seed's own whose handler keeps failing.
+    internal static async Task DrainOutboxAsync(
+        IServiceProvider services, long afterSequence, CancellationToken cancellationToken)
     {
         var drainer = services.GetRequiredService<OutboxDrainer>();
         var log = services.GetRequiredService<OutboxDbContext>();
-        for (var round = 0; round < MaxDrainRounds; round++)
+
+        async Task<int> PendingAsync() => await log.Messages
+            .CountAsync(m => m.Sequence > afterSequence && m.HandledAtUtc == null && m.Attempts < OutboxDrainer.MaxAttempts, cancellationToken)
+            .ConfigureAwait(false);
+
+        var pending = await PendingAsync().ConfigureAwait(false);
+        for (var round = 0; round < MaxDrainRounds && pending > 0; round++)
         {
-            if (!await log.Messages
-                    .AnyAsync(m => m.HandledAtUtc == null && m.Attempts < OutboxDrainer.MaxAttempts, cancellationToken)
-                    .ConfigureAwait(false))
-                return;
-            await drainer.DrainAsync(DrainBatchSize, cancellationToken).ConfigureAwait(false);
+            await drainer.DrainAsync(DrainBatchSize, cancellationToken, afterSequence).ConfigureAwait(false);
             log.ChangeTracker.Clear();
+            var remaining = await PendingAsync().ConfigureAwait(false);
+            if (remaining >= pending)
+                return;
+            pending = remaining;
         }
     }
 

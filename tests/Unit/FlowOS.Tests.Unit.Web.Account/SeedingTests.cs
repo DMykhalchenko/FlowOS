@@ -284,6 +284,48 @@ public class SeedingTests
         Assert.Null(ex);
     }
 
+    // Review of #6784: the top-up counted from today every time, so a boot on the second day asked for a slot
+    // the first seed had already placed there and the availability guard refused it. These pin the placement
+    // for the states a repeat boot can find.
+    private static readonly DateTimeOffset SeedDay = new(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void NextClassStarts_NoUpcoming_StartsTwoDaysOutEveryOtherDay()
+        => Assert.Equal(
+            [SeedDay.AddDays(2).AddHours(9), SeedDay.AddDays(4).AddHours(9), SeedDay.AddDays(6).AddHours(9)],
+            DemoHotelingScenario.NextClassStarts(SeedDay, latestUpcomingStart: null, 3));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void NextClassStarts_SomeStillUpcoming_PlacesAfterTheLastOne(int needed)
+    {
+        // Seeded on day 0 → classes on days 2, 4, 6. Boot on day 3: days 4 and 6 remain, so one or two are
+        // wanted — and none may land on day 4 or 6.
+        var today = SeedDay.AddDays(3);
+        var latest = SeedDay.AddDays(6).AddHours(9);
+
+        var starts = DemoHotelingScenario.NextClassStarts(today, latest, needed);
+
+        Assert.Equal(needed, starts.Count);
+        Assert.All(starts, start => Assert.True(start > latest));
+        Assert.Equal(starts.Count, starts.Distinct().Count());
+        Assert.Equal(SeedDay.AddDays(8).AddHours(9), starts[0]);
+    }
+
+    [Fact]
+    public void NextClassStarts_LatestAlreadyPast_CountsFromToday()
+        => Assert.Equal(
+            SeedDay.AddDays(32).AddHours(9),
+            DemoHotelingScenario.NextClassStarts(SeedDay.AddDays(30), SeedDay.AddDays(6).AddHours(9), 1)[0]);
+
+    [Fact]
+    public void NextClassStarts_ReseedOnSameDayAsTheLastClass_DoesNotRepeatIt()
+    {
+        var latest = SeedDay.AddDays(6).AddHours(9);
+        Assert.DoesNotContain(latest, DemoHotelingScenario.NextClassStarts(SeedDay.AddDays(6), latest, 3));
+    }
+
     private static IServiceProvider EmptyProvider() => new ServiceCollection().BuildServiceProvider();
 
     private sealed class RecordingScenario(string name) : ISeedScenario

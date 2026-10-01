@@ -53,6 +53,7 @@ internal sealed class DemoHotelingScenario : ISeedScenario
             return;
         }
 
+        var watermark = await DemoPeople.OutboxWatermarkAsync(services, cancellationToken).ConfigureAwait(false);
         var tenantId = TenantId.New();
         await StudioProvisioning.CreateStudioAsync(
             services, tenantId, "Hoteling Hall — Львів", TenantSlug, cancellationToken, ["Hatha", "Pilates", "Vinyasa"])
@@ -79,11 +80,12 @@ internal sealed class DemoHotelingScenario : ISeedScenario
             .ConfigureAwait(false);
         // The grant projection must exist before a class is created, or the class is not recognised as
         // the renter's and raises no rent.
-        await DemoPeople.DrainOutboxAsync(services, cancellationToken).ConfigureAwait(false);
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
 
-        await CreateUpcomingClassesAsync(services, tenantId, active.ActorId, ClassesPerRenter, today, cancellationToken)
+        await CreateUpcomingClassesAsync(
+                services, tenantId, active.ActorId, NextClassStarts(today, latestUpcomingStart: null, ClassesPerRenter), cancellationToken)
             .ConfigureAwait(false);
-        await DemoPeople.DrainOutboxAsync(services, cancellationToken).ConfigureAwait(false);
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
 
         // Charges now exist, oldest first: pay the first, forgive the second, leave the third owed.
         var charges = (await services.GetRequiredService<IRentChargeRepository>()
@@ -116,19 +118,31 @@ internal sealed class DemoHotelingScenario : ISeedScenario
             .HandleAsync(new EndHostLeaseCommand(tenantId, endedLease.Id, "За взаємною згодою"), cancellationToken)
             .ConfigureAwait(false);
 
-        await DemoPeople.DrainOutboxAsync(services, cancellationToken).ConfigureAwait(false);
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Where the next `count` classes go: every other day at 09:00 UTC, starting two days after whichever is
+    // LATER — today, or the last class already on the calendar. Counting from the last one is the point: the
+    // first version counted from today every time, so a top-up on the second day asked for a slot the first
+    // seed had already put there, and the availability guard refused it.
+    internal static IReadOnlyList<DateTimeOffset> NextClassStarts(DateTimeOffset today, DateTimeOffset? latestUpcomingStart, int count)
+    {
+        var lastDay = latestUpcomingStart is { } latest
+            ? new DateTimeOffset(latest.UtcDateTime.Date, TimeSpan.Zero)
+            : today;
+        var firstDay = (lastDay > today ? lastDay : today).AddDays(2);
+        return [.. Enumerable.Range(0, count).Select(i => firstDay.AddDays(i * 2).AddHours(9))];
     }
 
     private static async Task CreateUpcomingClassesAsync(
-        IServiceProvider services, TenantId tenantId, PlatformActorId renter, int count, DateTimeOffset today,
+        IServiceProvider services, TenantId tenantId, PlatformActorId renter, IReadOnlyList<DateTimeOffset> starts,
         CancellationToken cancellationToken)
     {
         var createSlot = services.GetRequiredService<CreateScheduleSlotHandler>();
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < starts.Count; i++)
         {
-            var start = today.AddDays(2 + i * 2).AddHours(9);
             await createSlot.HandleAsync(new CreateScheduleSlotCommand(
-                    tenantId, "Хатха-йога", start, start.AddHours(1), 12, "Hatha",
+                    tenantId, "Хатха-йога", starts[i], starts[i].AddHours(1), 12, "Hatha",
                     CoverImageUrl: await DemoPeople.UploadCoverAsync(services, tenantId, SeedImages.ClassCovers[i % SeedImages.ClassCovers.Length], cancellationToken)
                         .ConfigureAwait(false),
                     CreatedByActorId: renter), cancellationToken)
@@ -161,7 +175,9 @@ internal sealed class DemoHotelingScenario : ISeedScenario
             return;
 
         var today = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
-        await CreateUpcomingClassesAsync(services, tenantId, actor, ClassesPerRenter - upcoming.Count, today, cancellationToken)
+        var latest = upcoming.Count == 0 ? (DateTimeOffset?)null : upcoming.Max(slot => slot.TimeRange.StartUtc);
+        await CreateUpcomingClassesAsync(
+                services, tenantId, actor, NextClassStarts(today, latest, ClassesPerRenter - upcoming.Count), cancellationToken)
             .ConfigureAwait(false);
     }
 
