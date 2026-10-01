@@ -2101,6 +2101,7 @@
     // Resolve the ring's cells for the active actor + facet, then load the default (or requested) cell.
     private async Task ResolveGroupsAndReloadAsync(bool honorRequestedGroup)
     {
+        var ringGeneration = ++_ringGeneration;
         if (_actorId is null)
         {
             _groups = [];
@@ -2126,7 +2127,15 @@
                 FeedGroupPolicy.ResolveAliasCandidates(RequestedGroup, RequestedView));
 
         var roles = await ResolveRolesAsync();
-        _groups = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, roles);
+        var groups = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, roles);
+        // #6823 — a facet change that lands while this resolve is awaiting its (DB-backed) groups starts a newer
+        // one for the facet now active. On a fresh circuit that is every sign-in: the page's own first resolve
+        // runs while MainLayout is still restoring the stored facet, so the first resolve sees the consumer set
+        // and the restore's resolve sees Teacher — and whichever finishes LAST wins the ring. Letting the older
+        // one land left a Teacher with «Записи · Черга» and no «Інтерес» until the facet was re-selected.
+        if (ringGeneration != _ringGeneration)
+            return;
+        _groups = groups;
         // #2798 — the SAME derivation the store uses to swap «Актуальне» content, cached for the assist router.
         _actualFacet = DefaultActiveFeedStore.ResolveActualFacet(roles, _tenantId.HasValue);
         // Label from each group's own LabelKey — the single source (#2120). A local id→label switch used
@@ -2207,6 +2216,7 @@
         _ = ReloadForFacetAsync(honorRequestedGroup: initialising);
     }
 
+    private int _ringGeneration;
     private bool _switchingFacetForRequestedGroup;
     private bool _facetSeen;
 
