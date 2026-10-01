@@ -3,11 +3,13 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -20,7 +22,7 @@ public sealed class CollaborationEndedInstructorUnlinkHandlerTests
     private static readonly TenantId Tenant = TenantId.New();
 
     [Fact]
-    public async Task HandleAsync_LinkedRow_UnlinksIt()
+    public async Task HandleAsync_LinkedUnreferencedRow_RemovesIt()
     {
         var actor = PlatformActorId.New();
         var roster = new FakeStudioInstructorRepository();
@@ -28,6 +30,21 @@ public sealed class CollaborationEndedInstructorUnlinkHandlerTests
         instructor.LinkActor(actor);
         roster.All.Add(instructor);
         var handler = Build(roster);
+
+        await handler.HandleAsync(Message(actor), CancellationToken.None);
+
+        Assert.Empty(roster.All);
+    }
+
+    [Fact]
+    public async Task HandleAsync_LinkedRowStillReferencedByAClass_UnlinksItAndKeepsIt()
+    {
+        var actor = PlatformActorId.New();
+        var roster = new FakeStudioInstructorRepository();
+        var instructor = StudioInstructor.Create(Tenant, "Departing Teacher");
+        instructor.LinkActor(actor);
+        roster.All.Add(instructor);
+        var handler = Build(roster, referenced: true);
 
         await handler.HandleAsync(Message(actor), CancellationToken.None);
 
@@ -47,7 +64,7 @@ public sealed class CollaborationEndedInstructorUnlinkHandlerTests
         await handler.HandleAsync(Message(actor), CancellationToken.None);
         await handler.HandleAsync(Message(actor), CancellationToken.None);
 
-        Assert.Null(roster.All.Single().LinkedActorId);
+        Assert.Empty(roster.All);
     }
 
     [Fact]
@@ -77,10 +94,18 @@ public sealed class CollaborationEndedInstructorUnlinkHandlerTests
         Assert.Equal(actor, roster.All.Single().LinkedActorId);
     }
 
-    private static CollaborationEndedInstructorUnlinkHandler Build(FakeStudioInstructorRepository roster)
+    private static CollaborationEndedInstructorUnlinkHandler Build(FakeStudioInstructorRepository roster, bool referenced = false)
     {
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.ExistsForInstructorAsync(default, default, default).ReturnsForAnyArgs(referenced);
+        var recurring = Substitute.For<IRecurringScheduleRepository>();
+        recurring.ExistsForInstructorAsync(default, default, default).ReturnsForAnyArgs(false);
+
         var services = new ServiceCollection();
         services.AddSingleton<IStudioInstructorRepository>(roster);
+        services.AddSingleton(slots);
+        services.AddSingleton(recurring);
+        services.AddScoped<DeleteStudioInstructorHandler>();
         var provider = services.BuildServiceProvider();
 
         return new CollaborationEndedInstructorUnlinkHandler(

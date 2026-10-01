@@ -3,6 +3,7 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using Microsoft.Extensions.Logging;
 
@@ -53,7 +54,21 @@ public sealed class CollaborationEndedInstructorUnlinkHandler : IOutboxEventHand
         }
 
         instructor.Unlink();
-        await instructors.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // #6792 — an unlinked row is a faceless placeholder, and the studio's public page lists every row
+        // by name, so a departed collaborator would stay on it as a current teacher. Remove it when
+        // nothing references it. The delete handler reads the SAME tracked row (one scope, one DbContext)
+        // and saves, so the unlink and the removal commit together. A referenced row — the teacher's
+        // classes are history — is refused by the handler and stays, unlinked; only the unlink is saved.
+        var delete = scope.ServiceProvider.GetRequiredService<DeleteStudioInstructorHandler>();
+        try
+        {
+            await delete.HandleAsync(new DeleteStudioInstructorCommand(payload.TenantId, instructor.Id), cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "scheduling.instructor_delete_referenced")
+        {
+            await instructors.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private sealed record CollaborationEndedPayload(TenantId TenantId, PlatformActorId PractitionerActorId);
