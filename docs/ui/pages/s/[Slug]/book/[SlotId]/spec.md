@@ -66,7 +66,7 @@ the CONSEQUENCE of asking the right owner and getting back "no rail", which the 
 
 ## Component inventory
 
-Slot summary card (`bk-slot-card` — time · title · studio name · **directions** · availability) reused across all four render states with a `--confirmed` modifier for the success state.
+Slot summary card (`bk-slot-card` — cover · **people pair** · title · **start + duration** · **directions** · **fill + price line** — see *Event card follows EventDetail* below) reused across all render states with a `--confirmed` modifier for the success state.
 
 **Cover band (#5445).** The card opens with a full-bleed 16:9 photograph — `PublicSlotDetail.ImageUrl`,
 the slot's own cover else its hall's photo (`GetAvailableSlotsHandler.ImageUrl`, #3884) — clipped to the
@@ -115,6 +115,56 @@ Read: **new** `PublicSlotDetail.InstructorName` and `PublicSlotDetail.Instructor
 - **A name, or nothing at all.** A slot with no instructor, or one whose roster entry has since been removed, renders **no line** — no label, no placeholder, no reserved height. This is `AvailableSlotDto.InstructorName`'s rule (#3635) applied to a single card: a public page must not invent a name.
 - **The link exists only when it leads somewhere.** `InstructorProfileSlug` is non-null only when the linked practitioner's profile `Status` is `Active`; the name then renders as `<a href="/p/{slug}">`, and otherwise as plain text — the same live rule `EventDetail` (#4801) and the front door's teachers region (#3728) hold to. Never a dead link. When it is a link, the **row** carries the 44px touch target (`.bk-slot-teacher--link`), exactly as the front door's own teacher row does (`.sh-teacher`, #5444) — deliberately not `.bk-slot-directions`'s min-height-plus-negative-margin trick, which works only because that link is the card's last child: between the title and the studio name the overflowing hit box would reach ~13px into the title above, and the title being earlier in tree order would lose hit-testing, so tapping the bottom of the class name would navigate to the teacher's profile.
 - **It renders in every state the card renders in** (SignInRequired, Ready, Success, Returned, PayRedirect), for the reason the Directions link and the Description above each give for themselves: the card is one component, and a student looking at «Заброньовано» is being shown who they committed to studying with.
+
+**Event card follows EventDetail (#6746, owner review 2026-10-01).** The booking card told the class in a different
+language from `EventDetail` — a cover band, then a flat stack of text lines («Ціна: 350 ₴», «Вільних місць: 11 з 12»,
+«18:00 – 19:00»). `EventDetail` is the canon for how an event is told (`docs/ui/components/EventDetail/spec.md`,
+#6611/#6668/#6700/#6712), so the card follows it, in one order: **cover → people pair → title → «Початок» /
+«Тривалість» → description → directions → facts line → (Ready only) trial badge**. The markup stays in
+`BookingPage.razor` (see *Shared component or own markup* below), fragments defined once and rendered by every state.
+
+- **People pair.** The teacher row is `[44px face] name / «Викладач»`; the studio row is its MIRROR — `[44px squircle
+  mark]` on the right, text right-aligned, name 14px (at most two lines), caption «Студія». The face is the person's own
+  (`FlowOSUser.AvatarRef`, else the roster's hand-uploaded `StudioInstructor.AvatarUrl` — the «one face» rule
+  `StudioPublicHomeClient` already applies, #5537); the mark is `Tenant.LogoRef`. **No photo / no logo → the initial**
+  (`FlowAvatar`'s disc for the teacher, a letter on paper in the squircle for the studio) — a complete rendering, never a
+  placeholder image. **No teacher on the slot → no teacher row** (unchanged from #5450); the studio row always renders.
+  The teacher name is still a link to `/p/{slug}` only when that profile is Active; the studio name is plain text — the
+  visitor is already inside that studio's `/s/{Slug}/…`, and the page's «back to classes» link is the way out. Both ride the
+  public slot read (`PublicSlotDetail.InstructorAvatarUrl`, `StudioLogoUrl`, rendered `/media/…` paths).
+  *Weight is quieter than EventDetail's:* there the teacher is the `<h1>`; here the class title leads and stays the one
+  serif line, so the teacher name is 15px/600 sans and the studio 14px/500.
+- **Time is a start and a duration — never a range** (owner, 2026-10-01; the ruling EventDetail took on 2026-09-29).
+  «Початок» — the calendar date as a muted companion (`2 жовт.`, no weekday) and the TIME as the value — and «Тривалість»
+  — «1 год (60 хв)», «1,5 год (90 хв)», under an hour just «45 хв»; «год», never «г». Same `Detail.*` strings as
+  EventDetail. Rendered in **every** state the card renders in (SignInRequired, Ready, GuestConfirmed, Success, Returned,
+  PayRedirect). The JSON-LD `Event` keeps its `endDate` — structured data, not copy.
+- **Fill: booked of capacity, one indicator.** Six dots plus the exact ratio — «1 з 12» — and «Заповнено» in place of the dots
+  once full; the label «Записані» sits above it. *Answer to the open question:* a public visitor gets the **same reading
+  EventDetail and the feed card give** (booked-of-capacity), because the point of the change is one fact in one
+  presentation, and the dots can only agree with a number that counts the same thing they do (ceil, not round: one booking
+  lights the first dot; the sixth stays dark until full). The old «Вільних місць: 11 з 12» is retired with its keys
+  (`Booking.SpotsAvailable`).
+- **The few-spots-left phrase is retired** (`Booking.SpotLeftSingular` / `SpotsLeftPlural`). It was a second presentation of
+  the fill with its own threshold; the dots and ratio already say it — at ≤2 left five of six are lit — and «Заповнено»
+  covers none left. Kept would be the three-presentations problem again.
+- **Fill and price on one line, the amount carrying the weight.** `.bk-facts`: fill at the left, the amount at the right
+  (20px/600, `EventDetail`'s `.ev-row-tx`) — no «Ціна:» label. A free class says «Безкоштовно» in the same slot. A
+  membership-covered class (#4022) shows no amount (the coverage statement below says why). Only the pre-booking states
+  (SignInRequired, Ready) carry the line; a confirmed card states the booking, not the seats left, exactly as before. The
+  pay step (`.bk-pay-step`) therefore holds only the **controls** — the choice, the prepay rule or the pay-in-person note —
+  and renders only when one of them exists; its own price paragraph (`.bk-pay-price`) is gone.
+- **Shared component or own markup.** Own markup, in the same shape. `EventDetail`'s CSS is scoped, so borrowed `ev-*` class
+  names get no rules here (#5176), and a shared component would have to carry this page's states — cover, description,
+  directions, trial badge, the guest form beneath — without a second consumer to prove the seam. The cost is a second copy of
+  ~60 lines of CSS under the `bk-` prefix; the duplicated *strings* are shared (`Detail.*`), which is where drift would
+  actually hurt. Extract when a third surface needs the shape.
+- **Privacy.** The page is read by anonymous visitors. The teacher's face and the studio's mark are already public — the
+  studio's front door (`/s/{Slug}`) draws the linked teachers' faces and the studio mark, and `/p/{Slug}` the person's own —
+  so the card widens no disclosure.
+- **The studio-less door** (`/events/{SlotId}/book`, `VenuelessBookingPage`) is **not** part of this change. It is a separate
+  page with its own markup (`vlb-*`), no pay step and a host row instead of a studio; following the same card there is its own
+  piece of work, split into the named follow-up #6754.
 
 Single primary action button (`bk-confirm-btn`, plain — not yet the canon lit-key Button per component-canon §3, see Discrepancies). Rich SEO head: `Event` and `BreadcrumbList` JSON-LD (no `ServiceList` here, that's the classes-listing page), plus a `<meta name="description">` naming the slot and studio (`Book {Title} at {StudioName} on FlowOS`) — the gap flagged in #3606, where this page carried JSON-LD but no meta description.
 
@@ -175,7 +225,7 @@ Single primary action button (`bk-confirm-btn`, plain — not yet the canon lit-
 
 3a. **GuestConfirmed** (#6215) — the checkbox-OFF landing: an unlinked CRM Client and a Booking exist, but no account and no cookie, so there is nothing for a reload to resume into (#2982/#3637 both require an authenticated actor to check ownership against). Same visual shape as **Success** (checkmark, confirmed card), plus a quiet `Booking.Guest.PayAtStudio` line when the class is priced — see the Discrepancies note below for why this branch never reaches online prepay.
 
-3. **Ready** — slot card + availability copy (same urgent-threshold rule as the classes-listing page, `Available <= 2`), the pay-timing step when one applies, and a single Confirm button. Reaching Ready requires sign-in (#3794/#5030): the page checks the cascading `AuthenticationState` after the NotFound/AlreadyStarted checks, same as SignInRequired above; an authenticated visitor proceeds straight to Ready, so the two states share the same slot-detail read and studio-address load, run once, before the auth branch.
+3. **Ready** — slot card (with the facts line: fill dots + ratio, the amount — *Event card follows EventDetail*), the pay-timing step when one applies, and a single Confirm button. Reaching Ready requires sign-in (#3794/#5030): the page checks the cascading `AuthenticationState` after the NotFound/AlreadyStarted checks, same as SignInRequired above; an authenticated visitor proceeds straight to Ready, so the two states share the same slot-detail read and studio-address load, run once, before the auth branch.
 
    **A usable membership overrides the pay-timing step entirely (#4022).** Resolved read-only (`Clients.FindByLinkedActorAsync` → `UsableMembershipLookup.FindForAsync`, never minting a CRM client just to check) before Ready renders. When the signed-in viewer holds a membership `GetUsableMembershipQuery` would draw on today, the page states `Booking.MembershipCovers` ("Your active membership covers this class") instead of the slot's full price, and no pay-method question is asked — `PayFlow` collapses to `StudioOnly` regardless of the studio's payment-timing policy, so Confirm needs no choice and never opens an online checkout. Before this fix the price/pay-choice step ignored membership coverage entirely: it showed the full price and a required pay-method radiogroup whose neither option was true for this booking, and pressing Confirm with no option picked (`CanConfirm` required `_payChoice != PayChoice.None`) silently did nothing. `ConfirmAsync`'s own membership lookup (`UsableMembership.FindForAsync`, keyed off the CRM client id resolved via `ResolveOrCreateLinkedClientHandler`) was already correct — the booking *is* drawn from the membership and the payments order *is* provisioned for 0 kopecks — so the defect was pre-confirm display only, never the domain write.
 

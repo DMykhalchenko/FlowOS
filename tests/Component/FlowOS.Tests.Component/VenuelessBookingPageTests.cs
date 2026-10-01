@@ -94,20 +94,99 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("booked", cut.Markup, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static EventDetailViewModel MakeModel(Guid? tenantId, DateTimeOffset startUtc) => new(
+    // #6754 - the card follows EventDetail: teacher row with face (initial fallback) + HOST row, start +
+    // duration instead of a range, one fill indicator.
+    [Fact]
+    public void Teacher_WithoutPhoto_ShowsTheInitial_AndTheHostRow()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), teacher: "Оксана Мельник");
+
+        var cut = RenderPage(signedIn: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-teacher")));
+        Assert.Equal("Оксана Мельник", cut.Find(".vlb-teacher").TextContent.Trim());
+        var face = cut.Find(".vlb-person .vlb-face-slot");
+        Assert.Empty(face.QuerySelectorAll("img"));
+        Assert.Contains("О", face.TextContent);
+        Assert.Single(cut.FindAll(".vlb-person--sub .vlb-face-host"));
+    }
+
+    [Fact]
+    public void Teacher_WithPhoto_RendersTheMediaImage()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), teacher: "Оксана Мельник", avatarRef: "faces/oksana.jpg");
+
+        var cut = RenderPage(signedIn: true);
+
+        cut.WaitForAssertion(() => Assert.Contains("/media/faces/oksana.jpg", cut.Find(".vlb-person .vlb-face-slot").InnerHtml));
+    }
+
+    [Fact]
+    public void NoTeacher_RendersNoTeacherRow_ButTheHostRowStays()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+
+        var cut = RenderPage(signedIn: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-person--sub")));
+        Assert.Empty(cut.FindAll(".vlb-teacher"));
+    }
+
+    [Fact]
+    public void Time_IsAStartAndADuration_NeverARange()
+    {
+        var start = new DateTimeOffset(2030, 10, 4, 8, 0, 0, TimeSpan.Zero);
+        _eventDetailClient.Model = MakeModel(tenantId: null, start);
+
+        var cut = RenderPage(signedIn: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-dur")));
+        Assert.Contains("60", cut.Find(".vlb-dur").TextContent);
+        Assert.Single(cut.FindAll(".vlb-when-time"));
+        Assert.DoesNotContain("–", cut.Find(".vlb-fact-row").ParentElement!.TextContent);
+    }
+
+    [Fact]
+    public void PartlyBooked_ShowsSixDotsAndTheRatio()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+
+        var cut = RenderPage(signedIn: true);
+
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".vlb-dot").Count));
+        Assert.Equal(2, cut.FindAll(".vlb-dot--on").Count);
+        Assert.Empty(cut.FindAll(".vlb-cap-full"));
+        Assert.NotEmpty(cut.FindAll(".vlb-btn"));
+    }
+
+    [Fact]
+    public void FullClass_ShowsTheFullTag_InPlaceOfTheDots_AndNoConfirm()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1), booked: 10);
+
+        var cut = RenderPage(signedIn: true);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".vlb-cap-full")));
+        Assert.Empty(cut.FindAll(".vlb-dot"));
+        Assert.Empty(cut.FindAll(".vlb-btn"));
+    }
+
+    private static EventDetailViewModel MakeModel(
+        Guid? tenantId, DateTimeOffset startUtc, string teacher = "", string? avatarRef = null, int booked = 3) => new(
         SlotId: Guid.NewGuid(),
         Title: "Ранкова практика в парку",
         StartUtc: startUtc,
         EndUtc: startUtc.AddHours(1),
         StudioName: string.Empty,
         TenantId: tenantId,
-        InstructorDisplayName: string.Empty,
+        InstructorDisplayName: teacher,
         InstructorActorId: null,
         Capacity: 10,
-        Booked: 3,
+        Booked: booked,
         Status: "BookingOpen",
         HallName: null,
-        PriceKopecks: null);
+        PriceKopecks: null,
+        TeacherAvatarRef: avatarRef);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(bool signedIn)
     {

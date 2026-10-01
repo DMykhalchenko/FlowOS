@@ -45,28 +45,73 @@
         }
         else if (_model is not null)
         {
-            <h1 class="vlb-title">@_model.Title</h1>
-            @if (!string.IsNullOrWhiteSpace(_model.InstructorDisplayName))
-            {
-                <p class="vlb-teacher">@_model.InstructorDisplayName</p>
-            }
+            @* #6754 — EventDetail's grammar (the /s/{Slug}/book/{SlotId} card, #6746): people pair, start +
+               duration, one fill indicator. A venue-less slot has no studio, so the pair's second row is the
+               HOST row (role-host icon), exactly EventDetail's own. *@
+            var hasTeacher = !string.IsNullOrWhiteSpace(_model.InstructorDisplayName);
+            <div class="vlb-stack">
+                @if (hasTeacher)
+                {
+                    <div class="vlb-person">
+                        <span class="vlb-face-slot"><FlowAvatar FirstLetter="@Initial(_model.InstructorDisplayName)" Size="44"
+                                                                ImageSrc="@(string.IsNullOrEmpty(_model.TeacherAvatarRef) ? null : $"/media/{_model.TeacherAvatarRef}")" /></span>
+                        <div class="vlb-person-tx">
+                            <div class="vlb-teacher">@_model.InstructorDisplayName</div>
+                            <span class="vlb-person-cap">@Localizer["Detail.RoleTeacher"]</span>
+                        </div>
+                    </div>
+                }
+                <div class="vlb-person vlb-person--sub">
+                    <span class="vlb-face-slot"><span class="vlb-face-host" aria-hidden="true"><FlowIcon Name="role-host" Size="16" /></span></span>
+                    <div class="vlb-person-tx"><span class="vlb-host-note">@Localizer["Detail.HostToo"]</span></div>
+                </div>
 
-            <div class="vlb-row"><FlowIcon Name="schedule" Size="15" /> @StudioTime.ToDisplay(_model.StartUtc).ToString("d MMMM · HH:mm")–@StudioTime.ToDisplay(_model.EndUtc).ToString("HH:mm")</div>
-            @if (!string.IsNullOrWhiteSpace(_model.Location))
-            {
-                <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.Location</div>
-            }
-            else if (!string.IsNullOrWhiteSpace(_model.HallName))
-            {
-                <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.HallName</div>
-            }
-            @if (_model.PriceKopecks is { } priceKopecks)
-            {
-                <div class="vlb-row"><FlowIcon Name="payment" Size="15" /> @(priceKopecks == 0 ? Localizer["VenuelessBooking.Free"].Value : PublicPriceDisplay.Format(priceKopecks))</div>
-            }
+                <h1 class="vlb-title">@_model.Title</h1>
 
-            <div class="vlb-cap-track"><div class="vlb-cap-fill"></div></div>
-            <p class="vlb-cap-label">@(_model.IsFull ? Localizer["VenuelessBooking.Full"].Value : Localizer["VenuelessBooking.Remaining", _model.Remaining].Value)</p>
+                <div class="vlb-fact-row">
+                    <span class="vlb-fact-label">@Localizer["Detail.FactStart"]</span>
+                    <div class="vlb-when">
+                        <span class="vlb-when-date">@StudioTime.ToDisplay(_model.StartUtc).ToString("d MMM")</span>
+                        <span class="vlb-when-time">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")</span>
+                    </div>
+                </div>
+                <div class="vlb-fact-row">
+                    <span class="vlb-fact-label">@Localizer["Detail.FactDuration"]</span>
+                    <div class="vlb-dur">@DurationText</div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_model.Location))
+                {
+                    <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.Location</div>
+                }
+                else if (!string.IsNullOrWhiteSpace(_model.HallName))
+                {
+                    <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.HallName</div>
+                }
+
+                <div class="vlb-facts">
+                    <div class="vlb-cap">
+                        <span class="vlb-fact-label">@Localizer["Detail.FactEnrolled"]</span>
+                        <div class="vlb-cap-row" role="img" aria-label="@(Localizer["Detail.FactEnrolled"].Value + ": " + Localizer["Detail.EnrolledOfCapacity", _model.Booked, _model.Capacity])">
+                            @if (_model.IsFull)
+                            {
+                                <span class="vlb-cap-full">@Localizer["Feed.Full"]</span>
+                            }
+                            else
+                            {
+                                @for (var d = 0; d < 6; d++)
+                                {
+                                    <span class="vlb-dot @(d < FilledDots ? "vlb-dot--on" : "")"></span>
+                                }
+                            }
+                            <span class="vlb-cap-label">@Localizer["Detail.EnrolledOfCapacity", _model.Booked, _model.Capacity]</span>
+                        </div>
+                    </div>
+                    @if (_model.PriceKopecks is { } priceKopecks)
+                    {
+                        <span class="vlb-fact-price @(priceKopecks == 0 ? "vlb-fact-price--free" : "")">@(priceKopecks == 0 ? Localizer["VenuelessBooking.Free"].Value : PublicPriceDisplay.Format(priceKopecks))</span>
+                    }
+                </div>
+            </div>
 
             @if (!string.IsNullOrWhiteSpace(_message))
             {
@@ -84,10 +129,7 @@
                     @(_isBooking ? Localizer["VenuelessBooking.Booking"].Value : Localizer["VenuelessBooking.Confirm"].Value)
                 </button>
             }
-            else
-            {
-                <p class="vlb-panel">@Localizer["VenuelessBooking.Full"]</p>
-            }
+            @* Full: the «Заповнено» tag in the fill is the one statement; no second panel (#6754). *@
         }
     </div>
 </div>
@@ -109,6 +151,32 @@
     private bool _isBooking;
     private bool _isSuccess;
     private string? _message;
+
+    private int FilledDots => _model is { Capacity: > 0, Booked: > 0 }
+        ? Math.Clamp((int)Math.Ceiling(6.0 * _model.Booked / _model.Capacity), 1, 5)
+        : 0;
+
+    private string DurationText
+    {
+        get
+        {
+            var minutes = _model is null ? 0 : Math.Max(0, (int)Math.Round((_model.EndUtc - _model.StartUtc).TotalMinutes));
+            return minutes < 60
+                ? Localizer["Detail.DurationMin", minutes].Value
+                : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
+        }
+    }
+
+    private static string Initial(string? name)
+    {
+        foreach (var c in name ?? string.Empty)
+        {
+            if (char.IsLetterOrDigit(c))
+                return char.ToUpperInvariant(c).ToString();
+        }
+
+        return "?";
+    }
 
     private string MessageClass => _isSuccess ? "flow-inline-message flow-inline-message-success" : "flow-inline-message flow-inline-message-error";
     private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/events/{SlotId}/book")}";

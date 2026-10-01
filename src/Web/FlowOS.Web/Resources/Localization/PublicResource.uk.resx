@@ -972,20 +972,8 @@
   <data name="Booking.Confirmed" xml:space="preserve">
     <value>Запис підтверджено</value>
   </data>
-  <data name="Booking.SpotLeftSingular" xml:space="preserve">
-    <value>залишилось {0} місце</value>
-  </data>
-  <data name="Booking.SpotsLeftPlural" xml:space="preserve">
-    <value>залишилось місць: {0}</value>
-  </data>
-  <data name="Booking.SpotsAvailable" xml:space="preserve">
-    <value>Вільних місць: {0} з {1}</value>
-  </data>
   <data name="Booking.Submitting" xml:space="preserve">
     <value>Записуємо…</value>
-  </data>
-  <data name="Booking.PriceLabel" xml:space="preserve">
-    <value>Ціна: {0}</value>
   </data>
   <data name="Booking.PayHow" xml:space="preserve">
     <value>Спосіб оплати</value>
@@ -4731,12 +4719,6 @@
   </data>
   <data name="VenuelessBooking.Free" xml:space="preserve">
     <value>Безкоштовно</value>
-  </data>
-  <data name="VenuelessBooking.Full" xml:space="preserve">
-    <value>Немає вільних місць</value>
-  </data>
-  <data name="VenuelessBooking.Remaining" xml:space="preserve">
-    <value>Вільно {0}</value>
   </data>
   <data name="Settings.Section.Bookings" xml:space="preserve">
     <value>Бронювання</value>

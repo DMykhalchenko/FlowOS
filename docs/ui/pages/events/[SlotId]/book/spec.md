@@ -10,7 +10,7 @@ Trace ID: TRC-004, TRC-005
 | **Auth** | `[AllowAnonymous]` at the page, matching `BookingPage.razor`'s own reason: an unauthenticated visitor must still see the event summary and be offered a sign-in link with `returnUrl` back to this page, rather than the router redirecting them away before the page ever renders. The BOOKING action itself needs any signed-in FlowOS identity (matching `VenuelessBookingEndpoints.cs`'s own `.RequireAuthorization()` with no policy, including the lightweight phone-only accounts DEC-119/DEC-120 already allow through this door) — enforced by the page's own `SignInRequired` state, checked in code, not by the route attribute |
 | **Archetype** | a strict subset of the Public class-booking page (`docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md`) |
 | **Mockup** | `./mockup.html` |
-| **Status** | new (#6523 Part 3) |
+| **Status** | new (#6523 Part 3); card follows EventDetail (#6754) |
 
 ## Purpose
 
@@ -32,10 +32,38 @@ page's route mirrors it for the same reason — there is no slug segment to key 
 ## Component inventory
 
 A single centred card (no `FlowMasterDetail`, no dock — this is a standalone public page, not a
-detail drilled into from a feed): event summary (title, teacher name if any, time, **place** — the typed address the teacher entered
-(`ScheduleSlot.Location`, #6538) — when set, price if set, capacity/remaining — the same fields `EventDetail`'s own body already renders, reusing
-`IEventDetailClient.GetAsync`'s now venue-less-safe read, #6523 Part 1) + one primary confirm button.
-No pay-timing step (see *Deliberately not decided* below).
+detail drilled into from a feed), told in `EventDetail`'s language (*Event card follows EventDetail*
+below): **title → people pair → «Початок» / «Тривалість» → place → fill + price line** + one primary
+confirm button. The fields are the ones `EventDetail`'s own body already renders, via
+`IEventDetailClient.GetAsync`'s venue-less-safe read (#6523 Part 1). No pay-timing step (see
+*Deliberately not decided* below).
+
+## Event card follows EventDetail (#6754, split out of #6746)
+
+This door's card was the last surface still telling a class in the old flat language — a bare teacher
+line, a start–end range, a plain fill bar with «Вільних місць». The `/s/{Slug}/book/{SlotId}` card moved to
+`EventDetail`'s grammar in #6746 (`docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md` → *Event card follows
+EventDetail*); this card follows it rather than restating it, so the two cannot drift. Own markup under the
+`vlb-` prefix (scoped CSS does not reach across pages, #5176; the duplicated *strings* are the shared
+`Detail.*` keys, which is where drift would hurt). What differs from the studio card, and nothing else:
+
+- **People pair: teacher row, then a HOST row.** The teacher row is `[44px face] name / «Викладач»`; the face is
+  `EventDetailViewModel.TeacherAvatarRef` (`/media/{ref}`), else the initial in `FlowAvatar`'s disc — a complete
+  rendering, never a placeholder image. **No teacher → no teacher row**, and the title stays the one heading. A
+  venue-less slot has no studio, so the studio row's MIRROR slot (face on the right, text right-aligned) carries
+  the HOST row instead — the `role-host` icon on a paper tile in the face slot and the one line
+  `Detail.HostToo`, exactly `EventDetail`'s own host row (owner ruling 2026-09-29). Always rendered.
+- **Time is a start and a duration — never a range.** «Початок» — the calendar date as a muted companion
+  (`2 жовт.`, no weekday) and the TIME as the value — and «Тривалість» («1 год (60 хв)», «1,5 год (90 хв)», under an
+  hour just «45 хв»). Same `Detail.*` strings as `EventDetail`. The Success line keeps its own date-and-time
+  restatement: there it names a booking, not a schedule.
+- **Fill: booked of capacity, one indicator.** Six dots plus the exact ratio («1 з 12»), «Заповнено» in place of
+  the dots once full, the label «Записані» above — `EventDetail`'s and the feed card's reading, dots by ceil
+  (one booking lights the first dot; the sixth stays dark until full). The old bar and «Вільних місць» text are
+  retired, and with them the separate «Заповнено» panel under the card: the tag in the fill is the one statement
+  that the class is full.
+- **Fill and price on one line**, the amount at the right (20px/600); a free class says «Безкоштовно» in the
+  same slot. No amount label. The place row stays a row of its own above the line (the typed address, #6538).
 
 ## Behaviour
 

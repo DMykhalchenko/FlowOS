@@ -1035,6 +1035,71 @@ a {
 
 .opt-chip svg { color: var(--take-ink); }
 
+/* ── OptionPicker, 2–3 radios — the §2 Segment language (#6727, owner ruling 2026-10-01): equal
+   columns across the field, labels wrap, active label --take-ink bold + glow, a --take line under it,
+   no fill and no border. `.opt-seg` is set by OptionPicker alone; the buttons keep `.opt-chip` as
+   their hook, so everything a chip paints is undone here. The line's width and offset come from
+   :has() + :nth-child, as in FlowSegmented — an inline style is blocked by style-src 'self' (#602). ── */
+.opt-inline.opt-seg {
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    max-height: none;
+    overflow: visible;
+}
+
+.opt-seg .opt-chip {
+    justify-content: center;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    font: 500 13px/1.25 var(--sans);
+    text-align: center;
+    overflow-wrap: anywhere;
+    transition: color .15s ease;
+}
+
+@media (hover: hover) {
+    .opt-seg .opt-chip:hover:not(:disabled) { color: var(--sumi); }
+}
+
+.opt-seg .opt-chip:active:not(:disabled) { background: var(--key-press); }
+
+.opt-seg .opt-chip--sel {
+    color: var(--take-ink);
+    font-weight: 600;
+    text-shadow: 0 0 8px var(--take-glow);
+}
+
+.opt-seg .opt-chip:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Hidden until something is selected: a Required picker with no value has no active segment. */
+.opt-seg-line {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 50%;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--take);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform .22s cubic-bezier(.34, 1.3, .64, 1);
+}
+
+.opt-seg:has(> .opt-chip:nth-child(3)) .opt-seg-line { width: 33.3333%; }
+.opt-seg:has(> .opt-chip--sel) .opt-seg-line { opacity: 1; }
+.opt-seg:has(> .opt-chip--sel:nth-child(2)) .opt-seg-line { transform: translateX(100%); }
+.opt-seg:has(> .opt-chip--sel:nth-child(3)) .opt-seg-line { transform: translateX(200%); }
+
+@media (prefers-reduced-motion: reduce) {
+    .opt-seg-line,
+    .opt-seg .opt-chip { transition: none; }
+}
+
 /* "Усі ▾" — hidden by default; the sibling `.opt-inline[data-overflow]` attribute (set by
    opt-overflow.js, never by C#) reveals it when the clamp above is actually cutting rows. Absent
    entirely — not disabled — when a set is short enough to need no expansion. */

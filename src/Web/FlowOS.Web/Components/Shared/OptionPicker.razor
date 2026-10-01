@@ -60,9 +60,11 @@
             break;
 
         case PickerMode.Inline:
-            @* Chips at every count — 2–3 options are the same wrapped row as 4+ (#6723 retired the
-               segmented plate); clamped to two rows until "Усі" expands them. *@
-            <div class="opt-inline"
+            @* 2–3 radios speak the §2 Segment language (#6727, owner ruling 2026-10-01): equal columns
+               across the field, labels wrap, a take line under the selected one, no fill. 4+ are
+               chips, clamped to two rows until "Усі" expands them. The buttons keep `opt-chip` at
+               every count — it is the option hook tests and probes select by, not the visual. *@
+            <div class="opt-inline @(IsSegment ? "opt-seg" : "")"
                  @ref="_inlineRef"
                  role="radiogroup"
                  aria-labelledby="@_labelId"
@@ -76,7 +78,7 @@
                             tabindex="@(HasValue ? -1 : 0)"
                             @onclick="() => Pick(default)">
                         @(Placeholder ?? Shared["Common.None"])
-                        @if (!HasValue)
+                        @if (!HasValue && !IsSegment)
                         {
                             <FlowIcon Name="check" Size="14" />
                         }
@@ -95,11 +97,15 @@
                             <span class="flow-el-dot flow-el-@(opt.Color.ToLowerInvariant())"></span>
                         }
                         @opt.Label
-                        @if (isSel)
+                        @if (isSel && !IsSegment)
                         {
                             <FlowIcon Name="check" Size="14" />
                         }
                     </button>
+                }
+                @if (IsSegment)
+                {
+                    <span class="opt-seg-line" aria-hidden="true"></span>
                 }
             </div>
             <button type="button" class="opt-more" @onclick="() => _expanded = true">
@@ -214,6 +220,11 @@
     private ElementReference _inlineRef;
     private IJSObjectReference? _module;
     private bool ClearableEffective => Clearable ?? !Required;
+
+    // #6727 — what the reader counts is radios on screen, so the Clearable "no selection" radio is one
+    // of them: two options plus it are three segments, three plus it are four chips.
+    private const int SegmentLimit = 3;
+    private bool IsSegment => Options.Count + (ClearableEffective ? 1 : 0) is >= 2 and <= SegmentLimit;
 
     private bool HasValue => Value is not null && !EqualityComparer<TValue>.Default.Equals(Value, default!);
 

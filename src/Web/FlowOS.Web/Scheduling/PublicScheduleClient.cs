@@ -48,7 +48,12 @@ public sealed record PublicSlotDetail(
     // #5450 — the instructor's public practitioner slug, and ONLY when that profile is Active: the name
     // links to /p/{slug} then and is plain text otherwise, so this page never renders a dead link (the
     // same live rule EventDetail #4801 and the front door's teachers region #3728 hold to).
-    string? InstructorProfileSlug = null);
+    string? InstructorProfileSlug = null,
+    // #6746 — the teacher's face and the studio's mark for the event card's people rows, as rendered
+    // «/media/{ref}» paths. Both are already public (the studio's front door and /p/{slug} draw them), so the
+    // booking card widens no disclosure. Null → the row falls back to the initial; never a placeholder image.
+    string? InstructorAvatarUrl = null,
+    string? StudioLogoUrl = null);
 
 // #3794 — the only reason BookingPage needs to tell apart from every other "nothing to book" case
 // (missing slot, wrong tenant, booking-gate not yet open, cancelled — all deliberately collapsed by
@@ -289,14 +294,23 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         // page renders a link exactly when there is a live page at the other end of it.
         string? instructorName = null;
         string? instructorProfileSlug = null;
+        string? instructorAvatarUrl = null;
         if (slot.InstructorId is { } instructorId)
         {
             var instructor = await sp.GetRequiredService<IStudioInstructorRepository>()
                 .FindAsync(instructorId, tenant.Id, cancellationToken).ConfigureAwait(false);
             instructorName = instructor?.DisplayName;
+            instructorAvatarUrl = instructor?.AvatarUrl;
 
             if (instructor?.LinkedActorId is { } linkedActorId)
             {
+                // #6746 — a LINKED teacher's face is the person's own and wins over a roster upload, the same
+                // «one face» rule StudioPublicHomeClient applies (#5537).
+                var personAvatar = await sp.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
+                    .GetAsync(linkedActorId, cancellationToken).ConfigureAwait(false);
+                if (!string.IsNullOrEmpty(personAvatar))
+                    instructorAvatarUrl = $"/media/{personAvatar}";
+
                 var profile = await sp.GetRequiredService<IPractitionerProfileRepository>()
                     .FindByActorAsync(linkedActorId, cancellationToken).ConfigureAwait(false);
                 if (profile is { Status: PractitionerStatus.Active })
@@ -304,7 +318,8 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             }
         }
 
-        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug);
+        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
+            instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}");
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 

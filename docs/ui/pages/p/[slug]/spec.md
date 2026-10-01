@@ -152,7 +152,7 @@ studios right. CTA returns to bounded width.
 | About | The practitioner's «Про себе» bio (`.pub-bio`, under the identity cluster, centred, preserves line breaks). Built #2773 — `PublicPractitionerProfileDto.Bio` ← `PractitionerProfile.Bio`. Absent (no empty box) when unset. | profile projection |
 | Gallery | The practitioner's own photo grid (`.pub-gallery-section`, see `components/Gallery/spec.md`), immediately after the hero/FlowPlate cluster and ahead of the two bookable-content lists below (#4763 — #4087 inserted Sessions/Where I teach before it instead of after, which read as booking content outranking the practitioner's own identity photos). Absent entirely when `GalleryRefs` is empty. | profile projection (`PublicPractitionerProfileDto.GalleryRefs`) |
 | Sessions (#4087) | Upcoming bookable sessions across all studios — class title, time, studio label, price (#5030, below). Absent entirely when there are none (same posture as Сторінки below). Capped to 5 visible rows with a "show more" key beyond that (#5496, below). **A studio-less (venue-less) session of the practitioner is a row too (#6676)** — it has no studio, so the meta line ends in «Без студії» where a studio row names its studio, it carries no trial mark, and the row links to `/events/{SlotId}/book` (the slug-less door, [`events/[SlotId]/book/spec.md`](../../events/[SlotId]/book/spec.md)) instead of `/s/{slug}/book/{id}`. **Whose session a row is (#6678, DEC-094 rule 1/6 — the owner's is the public offer):** a practitioner's Sessions are the classes where they are the **roster instructor OR the owner** (`SlotOwner.Practitioner`), one row per class however many of the two match. Ownership matters because a venue-less session has no roster instructor, and neither has a **hoteling** class — held at a studio, owned by a practitioner with no roster entry there. A hoteling row looks like any studio row: it names the hosting studio, carries that studio's trial mark, and routes through `/s/{slug}/book/{id}`. When a class has a roster instructor and a **different** practitioner owner it shows on both profiles: one teaches it, the other sells it. Its typed address is **not** shown on the row: a list is read by every visitor and crawler, the booking page already states the place, and a teacher's free-text address may be a private one. Not yet built: availability indicator, capacity. Trial offer mark per row (#4903, below). | `GetPublicOpenSlotsHandler` (platform-wide, filtered by instructor actor id) |
-| Where I teach (#4087) | Studios the practitioner actively collaborates with — label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. Read capped at 20 (#5496, below); no display fold — see why below. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
+| Where I teach (#4087) | Studios the practitioner actively collaborates with — logo (#6756, below) + label, linking to `/s/{tenantSlug}`. Absent entirely when there are none. Read capped at 20 (#5496, below); no display fold — see why below. | `StudioCollaboration` (Active), via `ICollaborationClient.GetActiveCollaborationsAsync` |
 | Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
 | Соцмережі (#5514) | The practitioner's own accounts elsewhere — **one key per configured network on the `pub-plate` toolbar, beside «Поділитись»**, in the fixed canon order below. Structurally identical to Follow and Share: monochrome brand glyph over the network's name, equal width, hairline between keys; the plate wraps past four. `rel="me" target="_blank"`. Absent entirely when none is set — the toolbar carries Follow and Share alone, as before. | profile projection (`PublicPractitionerProfileDto.SocialLinks`) |
 | Primary CTA (#5495) | «Записатись: 12 вер., 19:00» — a standalone foot-action dock-plate (component-canon §4a) that **routes into the soonest session's booking page** (`/s/{tenantSlug}/book/{slotId}`, or `/events/{slotId}/book` when the soonest session is studio-less, #6676) and **names that session in its own label**, in the same `d MMM, HH:mm` string the row's own meta line opens with, so the CTA and the row it books are matchable by eye. Absent entirely when Sessions has none. ~~"Book a session" — a dock-plate that scrolls the Sessions region into view; the row itself, not the CTA, routes into the booking (choosing the class stays the visitor's step, same principle as `s/[Slug]`'s CTA, which routes to a list rather than a slot directly).~~ — reversed by #5495; the reasoning it replaces is kept below, not deleted, because it explains why the anchor existed. | the first row of the Sessions projection above — already ordered by `StartUtc`, so no new query |
@@ -404,6 +404,10 @@ The price keeps its #5030 contract (never blank; free is quiet, `--sumi-3`, paid
 is no longer the largest text in the row — it is the same on most rows of a one-class teacher, so it
 cannot be the thing that separates them.
 
+> **Superseded by #6756 (below):** the two-line table above is no longer the row. The date-time moved
+> to the right column, above the price; title and studio each took their own line on the left. What
+> survives from decision 1 is the *weight*: time and price are still the 15px / 600 facts of the row.
+
 **2. The sticky CTA still matches by eye.** The CTA label's time and the row's line 1 are the same
 `d MMM, HH:mm` string from the same call (`StudioTime.ToDisplay(StartUtc).ToString("d MMM, HH:mm")`),
 and it is now the first text of the row rather than the middle of a dim meta line, so the match gets
@@ -445,6 +449,44 @@ specified (class image → studio logo → no tile, never a placeholder glyph).
 **Scope (open question 4).** This page only. `/s/{Slug}/classes` and the studio home's Розклад keep their
 own treatment (their trial mark was already moved to a single list-level line by #5594); carrying this
 row hierarchy there is a separate decision.
+
+### Session row — date over price on the right; title and studio on their own lines (#6756)
+
+Owner review 2026-10-01, on a phone, of the #6745 row: with a real studio name the secondary line
+«title · studio» wrapped mid-phrase («Хатха-йога · демо · Демо-стенд · перевірка / бронювання») — two
+different facts joined by the same «·» that already occurs inside each of them, so the line could not
+be parsed at a glance. Ruling: *«дату начала нужно перенести вправо, над стоимостью. Название события и
+студии должно начинаться с новой строки»*.
+
+| left column (`.pub-session-info`, grows, wraps) | right column (`.pub-session-side`, right-aligned, never wraps) | |
+|---|---|---|
+| class title — 14px, `--sumi` | `d MMM, HH:mm` — 15px / 600 | chevron `›` |
+| studio label («Без студії» when studio-less) — 12px, `--sumi-3` | price — 15px / 600 («Безкоштовно» quiet, #5030) | |
+| per-row trial pill — only in the mixed case (#6745) | | |
+
+- Title and studio are **separate lines**, never joined by «·»: each starts its own line and wraps
+  within the left column on its own.
+- The right column holds the two facts a visitor chooses by, stacked: when, then how much. It keeps
+  #6745's weight for both and does not shrink — the left column gives way.
+- The sticky CTA still matches by eye (#5495): same `d MMM, HH:mm` string from the same call; it is now
+  the top-right text of the row.
+- Everything else of #6745 stands: the single heading trial badge, the mixed-studio per-row pill, the
+  dropped session-row thumbnail.
+
+### «Студії» row — the studio's logo (#6756)
+
+Same ruling: *«внизу, где список студий, у студии нужно показывать лого»*. Each «Студії» row leads with
+the studio's logo — `FlowAvatar` at 36px in a squircle frame (component-canon §6: a squircle reads as a
+place, not a person), `ImageSrc` = `/media/{Tenant.LogoRef}`, `FirstLetter` = the studio name's initial
+as the generated fallback, so a logo-less studio never renders an empty box. This is the
+`/practitioners` studio row's idiom (#5490) reused, not a new pattern. The logo is decorative
+(`aria-hidden`); the row's accessible name stays the studio name. `LogoRef` rides on
+`CollaborationDto.TenantLogoRef`, joined in `CollaborationClient` from the same tenant lookup that
+already supplies `TenantName`/`TenantSlug` — no extra query.
+
+This does **not** reopen #6745's dropped session-row thumbnail: that was a decoration repeated on every
+session row and competing with time and price; this is one mark per studio, on the row whose subject
+is the studio.
 
 ### Sessions cap — display cap, not query cap (#5496)
 

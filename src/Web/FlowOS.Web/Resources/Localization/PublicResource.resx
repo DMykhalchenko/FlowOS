@@ -972,20 +972,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Confirmed" xml:space="preserve">
     <value>Booking confirmed</value>
   </data>
-  <data name="Booking.SpotLeftSingular" xml:space="preserve">
-    <value>{0} spot left</value>
-  </data>
-  <data name="Booking.SpotsLeftPlural" xml:space="preserve">
-    <value>{0} spots left</value>
-  </data>
-  <data name="Booking.SpotsAvailable" xml:space="preserve">
-    <value>{0} / {1} spots available</value>
-  </data>
   <data name="Booking.Submitting" xml:space="preserve">
     <value>Booking…</value>
-  </data>
-  <data name="Booking.PriceLabel" xml:space="preserve">
-    <value>Price: {0}</value>
   </data>
   <data name="Booking.PayHow" xml:space="preserve">
     <value>How to pay</value>
@@ -4728,12 +4716,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="VenuelessBooking.Free" xml:space="preserve">
     <value>Free</value>
-  </data>
-  <data name="VenuelessBooking.Full" xml:space="preserve">
-    <value>No spots left</value>
-  </data>
-  <data name="VenuelessBooking.Remaining" xml:space="preserve">
-    <value>{0} spots left</value>
   </data>
   <data name="Settings.Section.Bookings" xml:space="preserve">
     <value>Bookings</value>

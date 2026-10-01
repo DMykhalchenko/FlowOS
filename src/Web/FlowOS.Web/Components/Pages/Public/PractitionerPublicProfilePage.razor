@@ -213,26 +213,29 @@ else
                     {
                         <li>
                             <a class="pub-session-row" href="@session.BookingHref">
+                                @* #6756 — title and studio each start their own line on the left; when and how much
+                                   stack on the right (spec → Session row #6756). *@
                                 <span class="pub-session-info">
-                                    @* #6745 — when and how much lead the row. The time is the same d MMM, HH:mm string the
-                                       sticky CTA names (#5495), so the two stay matchable by eye. *@
-                                    <span class="pub-session-top">
-                                        <span class="pub-session-when">@StudioTime.ToDisplay(session.StartUtc).ToString("d MMM, HH:mm")</span>
-                                        @* #5030 — price, same convention as the studio pages: PublicPriceDisplay.Format when
-                                           priced, «Безкоштовно» when null or zero, never blank. *@
-                                        @if (session.PriceKopecks is { } kopecks && kopecks > 0)
-                                        {
-                                            <span class="pub-session-price">@PublicPriceDisplay.Format(kopecks)</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="pub-session-price pub-session-price--free">@Localizer["StudioClasses.Free"]</span>
-                                        }
-                                    </span>
-                                    <span class="pub-session-meta">@session.Title · @(session.StudioName ?? Localizer["Practitioner.NoStudio"])</span>
+                                    <span class="pub-session-title">@session.Title</span>
+                                    <span class="pub-session-studio">@(session.StudioName ?? Localizer["Practitioner.NoStudio"])</span>
                                     @if (trialPlan.PerRowMarks && OfferOf(session) is { } rowOffer)
                                     {
                                         <span class="pub-session-trial">@TrialLabel(rowOffer)</span>
+                                    }
+                                </span>
+                                @* The time is the same d MMM, HH:mm string the sticky CTA names (#5495), so the two
+                                   stay matchable by eye. *@
+                                <span class="pub-session-side">
+                                    <span class="pub-session-when">@StudioTime.ToDisplay(session.StartUtc).ToString("d MMM, HH:mm")</span>
+                                    @* #5030 — price, same convention as the studio pages: PublicPriceDisplay.Format when
+                                       priced, «Безкоштовно» when null or zero, never blank. *@
+                                    @if (session.PriceKopecks is { } kopecks && kopecks > 0)
+                                    {
+                                        <span class="pub-session-price">@PublicPriceDisplay.Format(kopecks)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="pub-session-price pub-session-price--free">@Localizer["StudioClasses.Free"]</span>
                                     }
                                 </span>
                                 <span class="pub-session-chevron" aria-hidden="true">›</span>
@@ -261,6 +264,14 @@ else
                     {
                         <li>
                             <a class="pub-studio-row" href="@($"/s/{studio.TenantSlug}")">
+                                @* #6756 — the studio's own logo, squircle-clad (component-canon §6: a place, not a
+                                   person), generated initial when it has none — the /practitioners studio row's
+                                   idiom (#5490). *@
+                                <span class="pub-studio-av" aria-hidden="true">
+                                    <FlowAvatar FirstLetter="@StudioInitial(studio.TenantName)"
+                                                ImageSrc="@(string.IsNullOrEmpty(studio.TenantLogoRef) ? null : $"/media/{studio.TenantLogoRef}")"
+                                                Size="36" />
+                                </span>
                                 <span class="pub-studio-title">@studio.TenantName</span>
                                 <span class="pub-studio-chevron" aria-hidden="true">›</span>
                             </a>
@@ -395,6 +406,9 @@ else
         mode == TrialPricingMode.Discounted ? Localizer["StudioClasses.TrialOfferDiscounted"] : Localizer["StudioClasses.TrialOfferFree"];
 
     private IReadOnlyList<CollaborationDto> _studios = [];
+
+    private static string StudioInitial(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
 
     // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.
     private PlatformActorId? _viewerId;

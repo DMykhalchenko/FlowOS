@@ -40,8 +40,31 @@ body { margin:0; font-family: var(--sans); }
 /* #3522 — the Get-directions deep link, in every state the card renders in. --take marks it as the
    one actionable thing in an otherwise informational card; no key, no script, no CSP change. */
 .bk-slot-directions { display:inline-block; color:var(--take); font-size:13px; text-decoration:none; margin-top:6px; }
-.bk-spots { font-size:12px; color:var(--sumi-3); margin-top:8px; }
-.bk-spots--urgent { color:var(--rose); }
+/* #6746 — the card follows EventDetail (docs/ui/components/EventDetail/spec.md, #6611/#6668/#6712): a PEOPLE PAIR
+   header (teacher row, studio row mirrored), then «Початок» / «Тривалість», then ONE facts line — fill (six dots +
+   the booked-of-capacity ratio, «Заповнено» once full) at the left, the amount at the right carrying the weight.
+   No start–end range, no «Ціна:» / «Вільних місць:» label list. */
+.bk-person { display:flex; align-items:center; gap:12px; margin:6px 0; }
+.bk-person--sub { flex-direction:row-reverse; text-align:right; }
+.bk-face-slot { width:44px; height:44px; flex:none; display:flex; justify-content:center; align-items:center; }
+.bk-face { width:44px; height:44px; border-radius:50%; background:var(--paper-2); display:grid; place-items:center; font:600 18px var(--serif); color:var(--sumi); }
+.bk-face-sq { width:44px; height:44px; border-radius:26%; background:var(--paper-2); display:grid; place-items:center; font:600 18px var(--serif); color:var(--sumi); }
+.bk-person-tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.bk-person-name { font:600 15px/1.25 var(--sans); color:var(--sumi); }
+.bk-person--sub .bk-person-name { font-weight:500; font-size:14px; color:var(--sumi-2); }
+.bk-person-cap { font-size:12px; line-height:16px; color:var(--sumi-3); }
+.bk-fact-row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.bk-fact-label { font-size:11px; line-height:18px; letter-spacing:.05em; text-transform:uppercase; color:var(--sumi-3); }
+.bk-when { font-size:14px; color:var(--sumi); display:flex; gap:6px; align-items:baseline; font-variant-numeric:tabular-nums; }
+.bk-when b { font-weight:600; }
+.bk-when span { font-size:12px; color:var(--sumi-3); }
+.bk-dur { font-size:13px; color:var(--sumi-2); }
+.bk-facts { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:8px; }
+.bk-cap-row { display:flex; align-items:center; gap:3px; }
+.bk-dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-4); display:inline-block; }
+.bk-dot.on { background:var(--take); }
+.bk-cap-label { margin-left:5px; font-size:13px; font-weight:600; color:var(--sumi); }
+.bk-fact-price { font-size:20px; line-height:1.1; font-weight:600; color:var(--sumi); }
 .bk-confirm-btn { border:none; background:none; color:var(--take); font:var(--text-base) var(--sans); text-decoration:none; cursor:pointer; padding:10px 0; }
 .bk-confirm-btn[disabled] { color:var(--sumi-3); cursor:not-allowed; }
 .banner { border-radius:var(--r-md); padding:12px 14px; font-size:var(--text-sm); margin-bottom:16px; border:1px solid; color:var(--rose); background:var(--rose-lo); border-color:var(--rose-line); }
@@ -94,12 +117,13 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel is-active" data-state="guest-form">
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person"><span class="bk-face-slot"><span class="bk-face">A</span></span><div class="bk-person-tx"><span class="bk-person-name"><a class="bk-slot-teacher-link" href="#" style="color:var(--take-ink)">Ada Lovelace</a></span><span class="bk-person-cap">Викладач</span></div></div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
-        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
-        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
-        <p class="bk-spots bk-spots--urgent">Only 2 spots left</p>
+        <div class="bk-facts"><div><span class="bk-fact-label">Записані</span><div class="bk-cap-row"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></div></div><span class="bk-fact-price">350 ₴</span></div>
       </div>
       <div class="bk-guest-form">
         <label class="field">Phone number<input type="tel" placeholder="+380…"></label>
@@ -114,9 +138,10 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="guest-details">
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
-        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
       </div>
       <div class="bk-guest-form">
         <p class="bk-pay-prompt">+380 67 123 4567</p>
@@ -134,9 +159,10 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="guest-held">
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
-        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
       </div>
       <div class="banner" role="alert">This number belongs to an account that signs in with email. Sign in with your email and password to book. <a href="#">Sign in</a></div>
       <div class="bk-guest-form">
@@ -153,9 +179,10 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="guest-otp">
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
-        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
       </div>
       <div class="bk-guest-form">
         <p class="bk-pay-prompt">We sent a code to +380 67 123 4567.</p>
@@ -172,9 +199,10 @@ body { margin:0; font-family: var(--sans); }
       <div class="success-check">✓</div>
       <div class="bk-slot-card is-confirmed">
         <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
-        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
       </div>
       <p class="bk-pay-status">Pay at the studio.</p>
       <a class="flow-link" href="../classes/mockup.html">Back to classes</a>
@@ -183,12 +211,13 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="ready">
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person"><span class="bk-face-slot"><span class="bk-face">A</span></span><div class="bk-person-tx"><span class="bk-person-name"><a class="bk-slot-teacher-link" href="#" style="color:var(--take-ink)">Ada Lovelace</a></span><span class="bk-person-cap">Викладач</span></div></div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
-        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
-        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
-        <p class="bk-spots bk-spots--urgent">Only 2 spots left</p>
+        <div class="bk-facts"><div><span class="bk-fact-label">Записані</span><div class="bk-cap-row"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></div></div><span class="bk-fact-price">350 ₴</span></div>
       </div>
       <button class="bk-confirm-btn">Confirm booking</button>
     </div>
@@ -196,12 +225,13 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="pending">
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person"><span class="bk-face-slot"><span class="bk-face">A</span></span><div class="bk-person-tx"><span class="bk-person-name"><a class="bk-slot-teacher-link" href="#" style="color:var(--take-ink)">Ada Lovelace</a></span><span class="bk-person-cap">Викладач</span></div></div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
-        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
-        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
-        <p class="bk-spots bk-spots--urgent">Only 2 spots left</p>
+        <div class="bk-facts"><div><span class="bk-fact-label">Записані</span><div class="bk-cap-row"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></div></div><span class="bk-fact-price">350 ₴</span></div>
       </div>
       <button class="bk-confirm-btn" disabled>Submitting…</button>
       <p style="font-size:11px;color:var(--take);margin-top:8px;">The one page in this facet
@@ -212,10 +242,11 @@ body { margin:0; font-family: var(--sans); }
       <div class="banner" role="alert">This class is already full.</div>
       <div class="bk-slot-card">
         <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person"><span class="bk-face-slot"><span class="bk-face">A</span></span><div class="bk-person-tx"><span class="bk-person-name"><a class="bk-slot-teacher-link" href="#" style="color:var(--take-ink)">Ada Lovelace</a></span><span class="bk-person-cap">Викладач</span></div></div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
-        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
-        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
       </div>
       <button class="bk-confirm-btn">Confirm booking</button>
@@ -225,10 +256,11 @@ body { margin:0; font-family: var(--sans); }
       <div class="success-check">✓</div>
       <div class="bk-slot-card is-confirmed">
         <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person"><span class="bk-face-slot"><span class="bk-face">A</span></span><div class="bk-person-tx"><span class="bk-person-name"><a class="bk-slot-teacher-link" href="#" style="color:var(--take-ink)">Ada Lovelace</a></span><span class="bk-person-cap">Викладач</span></div></div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
-        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
-        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
       </div>
       <a class="flow-link" href="../classes/mockup.html">Back to classes</a>
@@ -245,10 +277,11 @@ body { margin:0; font-family: var(--sans); }
       <div class="success-check">✓</div>
       <div class="bk-slot-card is-confirmed">
         <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person"><span class="bk-face-slot"><span class="bk-face">A</span></span><div class="bk-person-tx"><span class="bk-person-name"><a class="bk-slot-teacher-link" href="#" style="color:var(--take-ink)">Ada Lovelace</a></span><span class="bk-person-cap">Викладач</span></div></div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
         <strong>Vinyasa Flow</strong>
-        <p class="bk-slot-teacher bk-slot-teacher--link"><a class="bk-slot-teacher-link" href="#">Ada Lovelace</a></p>
-        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
-        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
       </div>
       <p class="bk-pay-status">Paid 300 ₴.</p>
