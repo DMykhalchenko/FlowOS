@@ -1961,7 +1961,7 @@
 
         // #3172 — only a viewer who actually holds a usable membership for this tenant is offered «з абонемента».
         _hasMembership = _actor is not null
-            && await Client.HasUsableMembershipAsync(tenantId, _actor.Value, CancellationToken.None);
+            && await Client.HasUsableMembershipAsync(tenantId, SlotId, _actor.Value, CancellationToken.None);
         // #5569 — resolved beside the membership, and for the same reason: PayTimings must know what this
         // studio can honour BEFORE it renders its options. Not asked when a membership already covers the
         // class (nothing else is offered then) or when the class is free — neither can reach a checkout.

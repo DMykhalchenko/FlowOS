@@ -287,7 +287,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - create/update the sellable terms
   - withdraw from sale / return to sale — deliberately non-cascading: memberships already issued keep their own copied terms
   - derive the validity window and initial visit balance a `Membership` is issued with
-  - declare whether the plan covers individual (one-to-one) sessions (#6770) — `CoversIndividualSessions`, false by default; copied plan → `MembershipPurchase` → `Membership` at issue time like every other term, so a later edit never changes what is already held. Booking honouring it is a separate slice.
+  - declare whether the plan covers individual (one-to-one) sessions (#6770) — `CoversIndividualSessions`, false by default; copied plan → `MembershipPurchase` → `Membership` at issue time like every other term, so a later edit never changes what is already held. Booking honours it (#6812): an individual session draws only a membership that covers them — `GetUsableMembershipsQuery.ForIndividualSession` filters the choice, and `MembershipValidationAdapter` refuses a non-covering one with `membership.does_not_cover_individual_session` as a backstop. Whether a slot is individual is resolved server-side from the slot (`SlotFormatLookup`), never reported by the caller.
 - Events:
   - MembershipPlanCreated
   - MembershipPlanUpdated

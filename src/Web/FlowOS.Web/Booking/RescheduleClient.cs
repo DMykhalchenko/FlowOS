@@ -239,7 +239,7 @@ public sealed class RescheduleClient : IRescheduleClient
     {
         // #3096 — null means pay-per-class, not a failure.
         var membershipId = await sp.GetRequiredService<UsableMembershipLookup>()
-            .FindForAsync(tenantId, crmClientId, cancellationToken)
+            .FindForAsync(tenantId, crmClientId, newSlotId, cancellationToken)
             .ConfigureAwait(false);
 
         BookingDto created;

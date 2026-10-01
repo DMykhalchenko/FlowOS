@@ -174,7 +174,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(_ => new GetBookingByIdQueryHandler(bookingLookup ?? Substitute.For<IBookingRepository>()));
         Services.AddScoped(_ => new UsableMembershipLookup(
             new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Substitute.For<IMembershipRepository>())),
-            Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>()));
+            Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>(), FixedSlotFormat.Group));
 
         // [SupplyParameterFromQuery] reads the address, so a query-carrying start is a navigation.
         if (startUri is not null)
@@ -850,7 +850,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         }
         Services.AddScoped(_ => new UsableMembershipLookup(
             new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(memberships)),
-            Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>()));
+            Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>(), FixedSlotFormat.Group));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser())))
@@ -1247,7 +1247,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
+        public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         // #5569 — BookingPage resolves its own PayFlow inline; this member belongs to EventDetail's booking
         // step and is unreachable from this suite, so it refuses like every other unused member here.

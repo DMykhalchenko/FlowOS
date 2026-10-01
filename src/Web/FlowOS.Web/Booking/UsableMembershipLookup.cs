@@ -31,19 +31,28 @@ public sealed class UsableMembershipLookup
 {
     private readonly GetUsableMembershipQueryHandler _usable;
     private readonly StudioTime _studioTime;
+    private readonly ISlotFormatLookup _slotFormat;
 
-    public UsableMembershipLookup(GetUsableMembershipQueryHandler usable, StudioTime studioTime)
+    public UsableMembershipLookup(GetUsableMembershipQueryHandler usable, StudioTime studioTime, ISlotFormatLookup slotFormat)
     {
         _usable = usable;
         _studioTime = studioTime;
+        _slotFormat = slotFormat;
     }
 
-    /// <summary>The membership this client should draw on today, or <c>null</c> for pay-per-class.</summary>
-    public async Task<Guid?> FindForAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    /// <summary>
+    /// The membership this client should draw on today for <paramref name="slotId"/>, or <c>null</c> for
+    /// pay-per-class. The slot is REQUIRED (#6812): whether a membership may pay for it depends on whether
+    /// it is an individual session, and a lookup that did not ask would offer a group-only membership for a
+    /// one-to-one booking.
+    /// </summary>
+    public async Task<Guid?> FindForAsync(TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken)
     {
+        var forIndividual = await _slotFormat.IsIndividualAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
         var membership = await _usable
             .HandleAsync(
-                new GetUsableMembershipQuery(tenantId, new MembershipClientId(clientId), DateOnly.FromDateTime(_studioTime.Today)),
+                new GetUsableMembershipQuery(
+                    tenantId, new MembershipClientId(clientId), DateOnly.FromDateTime(_studioTime.Today), forIndividual),
                 cancellationToken)
             .ConfigureAwait(false);
 

@@ -354,6 +354,7 @@ builder.Services.AddScoped<FlowOS.Web.Booking.SlotInstructorBookerCheck>();
 // #3067 — resolves a slot's start for the booking paths that hold only a SlotId, so the past-class guard
 // measures against a server-resolved instant rather than one the caller supplied.
 builder.Services.AddScoped<FlowOS.Web.Booking.SlotStartLookup>();
+builder.Services.AddScoped<FlowOS.Web.Booking.ISlotFormatLookup, FlowOS.Web.Booking.SlotFormatLookup>();
 builder.Services.AddScoped<FlowOS.Web.Booking.UsableMembershipLookup>();
 // #3257 — per-discipline free-trial eligibility, composed across Payments/Booking/Scheduling in the host.
 builder.Services.AddScoped<FlowOS.Web.Booking.TrialEligibilityLookup>();

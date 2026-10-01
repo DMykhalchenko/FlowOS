@@ -4,6 +4,7 @@ using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Web.Adapters;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -24,6 +25,7 @@ public sealed class WaitlistPromotionEligibilityTests
 {
     private static readonly TenantId Tenant = new(Guid.NewGuid());
     private static readonly Guid Client = Guid.NewGuid();
+    private static readonly Guid Slot = Guid.NewGuid();
 
     // The defect, stated as the test that would have caught it.
     [Fact]
@@ -98,7 +100,7 @@ public sealed class WaitlistPromotionEligibilityTests
 
         var adapter = AdapterOver([unlimited]);
 
-        Assert.True(await adapter.ValidateForBookingAsync(Tenant, unlimited.Id.Value, CancellationToken.None));
+        Assert.True(await adapter.ValidateForBookingAsync(Tenant, unlimited.Id.Value, Slot, CancellationToken.None));
     }
 
     // The counted membership still works, and this is the pair that proves the deletion was a DELETION of
@@ -109,7 +111,7 @@ public sealed class WaitlistPromotionEligibilityTests
         var counted = Active();
         var adapter = AdapterOver([counted]);
 
-        Assert.True(await adapter.ValidateForBookingAsync(Tenant, counted.Id.Value, CancellationToken.None));
+        Assert.True(await adapter.ValidateForBookingAsync(Tenant, counted.Id.Value, Slot, CancellationToken.None));
     }
 
     // And a spent one is still refused — by `IsValidOn`, which is what makes the removed Web-side check
@@ -126,7 +128,7 @@ public sealed class WaitlistPromotionEligibilityTests
         var adapter = AdapterOver([spent]);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => adapter.ValidateForBookingAsync(Tenant, spent.Id.Value, CancellationToken.None));
+            () => adapter.ValidateForBookingAsync(Tenant, spent.Id.Value, Slot, CancellationToken.None));
         Assert.Equal("membership.expired", ex.Message);
     }
 
@@ -134,13 +136,14 @@ public sealed class WaitlistPromotionEligibilityTests
         Tenant, new MembershipClientId(Client), "Demo", visits: 10,
         validFrom: DateTimeOffset.UtcNow.AddDays(-1), validUntil: DateTimeOffset.UtcNow.AddDays(30));
 
-    private static MembershipValidationAdapter AdapterOver(List<Membership> memberships)
+    private static MembershipValidationAdapter AdapterOver(List<Membership> memberships, ISlotFormatLookup? slotFormat = null)
     {
         var repo = new FakeMemberships(memberships);
         return new MembershipValidationAdapter(
             new GetActiveMembershipQueryHandler(repo),
             new GetClientMembershipsQueryHandler(repo),
-            new StudioTime(new ConfigurationBuilder().Build()));
+            new StudioTime(new ConfigurationBuilder().Build()),
+            slotFormat ?? FixedSlotFormat.Group);
     }
 
     private sealed class FakeMemberships : IMembershipRepository
@@ -176,5 +179,39 @@ public sealed class WaitlistPromotionEligibilityTests
         public Task AddAsync(Membership membership, CancellationToken ct) => throw new NotSupportedException();
 
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    // ── #6812 — the backstop behind UsableMembershipLookup's selection ───
+
+    [Fact]
+    public async Task AMembershipThatDoesNotCoverIndividualSessions_IsRefusedForAnIndividualSlot()
+    {
+        var groupOnly = Active();
+        var adapter = AdapterOver([groupOnly], FixedSlotFormat.Individual);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => adapter.ValidateForBookingAsync(Tenant, groupOnly.Id.Value, Slot, CancellationToken.None));
+        Assert.Equal("membership.does_not_cover_individual_session", ex.Message);
+    }
+
+    [Fact]
+    public async Task AMembershipThatCoversIndividualSessions_CanBookAnIndividualSlot()
+    {
+        var covering = Membership.Create(
+            Tenant, new MembershipClientId(Client), "Covers", visits: 10,
+            validFrom: DateTimeOffset.UtcNow.AddDays(-1), validUntil: DateTimeOffset.UtcNow.AddDays(30),
+            coversIndividualSessions: true);
+        var adapter = AdapterOver([covering], FixedSlotFormat.Individual);
+
+        Assert.True(await adapter.ValidateForBookingAsync(Tenant, covering.Id.Value, Slot, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AMembershipThatDoesNotCoverIndividualSessions_StillBooksAGroupSlot()
+    {
+        var groupOnly = Active();
+        var adapter = AdapterOver([groupOnly], FixedSlotFormat.Group);
+
+        Assert.True(await adapter.ValidateForBookingAsync(Tenant, groupOnly.Id.Value, Slot, CancellationToken.None));
     }
 }

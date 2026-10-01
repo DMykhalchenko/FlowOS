@@ -257,7 +257,7 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
         var membershipId = client is null
             ? null
             : await sp.GetRequiredService<UsableMembershipLookup>()
-                .FindForAsync(tenant, client.Id.Value, cancellationToken).ConfigureAwait(false);
+                .FindForAsync(tenant, client.Id.Value, detail.SlotId, cancellationToken).ConfigureAwait(false);
 
         try
         {

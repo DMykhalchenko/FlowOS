@@ -96,7 +96,7 @@ public sealed class BookingHandlerTests
         private readonly bool _eligible;
         public FakeMembershipValidationPort(bool eligible) => _eligible = eligible;
 
-        public Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, CancellationToken ct)
+        public Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, Guid slotId, CancellationToken ct)
             => _eligible
                 ? Task.FromResult(true)
                 : throw new InvalidOperationException("membership.no_visits_remaining");
