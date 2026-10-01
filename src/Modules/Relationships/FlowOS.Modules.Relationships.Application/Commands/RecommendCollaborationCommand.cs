@@ -58,7 +58,14 @@ public sealed class RecommendCollaborationHandler
         if (!followsStudio || !followsPractitioner || block is not null)
             throw new InvalidOperationException(DomainErrorCodes.Relationships.RecommendationUnavailable);
 
-        if (await _collaborations.HasLiveCollaborationAsync(command.StudioId, command.PractitionerId, cancellationToken).ConfigureAwait(false))
+        // A pending invitation answers like "no relationship": it is not public, and a distinct answer would tell a
+        // follower of both sides that one exists (review of #6785). Only an established collaboration — which the
+        // studio's roster already shows — gets its own code.
+        var liveness = await _collaborations
+            .GetLivenessAsync(command.StudioId, command.PractitionerId, cancellationToken).ConfigureAwait(false);
+        if (liveness == StudioCollaborationLiveness.Invited)
+            throw new InvalidOperationException(DomainErrorCodes.Relationships.RecommendationUnavailable);
+        if (liveness == StudioCollaborationLiveness.Established)
             throw new InvalidOperationException(DomainErrorCodes.Relationships.AlreadyCollaborating);
 
         // A Dismissed row answers here too, with the duplicate code: the permanent block must not be disclosed.

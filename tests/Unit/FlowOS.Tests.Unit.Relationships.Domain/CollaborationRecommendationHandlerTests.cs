@@ -123,9 +123,20 @@ public sealed class CollaborationRecommendationHandlerTests
     public async Task Recommend_ForAPairThatAlreadyCollaborates_IsRefused()
     {
         await FollowBothAsync();
-        _collaborations.Live.Add((_studio, _practitioner));
+        _collaborations.Live[(_studio, _practitioner)] = StudioCollaborationLiveness.Established;
 
         await AssertRefusedAsync(DomainErrorCodes.Relationships.AlreadyCollaborating, () => RecommendAsync());
+        Assert.Empty(_recommendations.Rows);
+    }
+
+    // A pending invitation is not public, so it must not be told apart from "no relationship" (review of #6785).
+    [Fact]
+    public async Task Recommend_ForAPairWithAPendingInvitation_AnswersExactlyAsNoRelationshipDoes()
+    {
+        await FollowBothAsync();
+        _collaborations.Live[(_studio, _practitioner)] = StudioCollaborationLiveness.Invited;
+
+        await AssertRefusedAsync(DomainErrorCodes.Relationships.RecommendationUnavailable, () => RecommendAsync());
         Assert.Empty(_recommendations.Rows);
     }
 
@@ -382,8 +393,8 @@ public sealed class CollaborationRecommendationHandlerTests
 
         var probeMethods = typeof(IStudioCollaborationProbe).GetMethods();
         var read = Assert.Single(probeMethods);
-        Assert.Equal(nameof(IStudioCollaborationProbe.HasLiveCollaborationAsync), read.Name);
-        Assert.Equal(typeof(Task<bool>), read.ReturnType);
+        Assert.Equal(nameof(IStudioCollaborationProbe.GetLivenessAsync), read.Name);
+        Assert.Equal(typeof(Task<StudioCollaborationLiveness>), read.ReturnType);
     }
 
     [Fact]
@@ -400,13 +411,13 @@ public sealed class CollaborationRecommendationHandlerTests
 
     private sealed class FakeCollaborationProbe : IStudioCollaborationProbe
     {
-        public HashSet<(TenantId Studio, PlatformActorId Practitioner)> Live { get; } = [];
+        public Dictionary<(TenantId Studio, PlatformActorId Practitioner), StudioCollaborationLiveness> Live { get; } = [];
         public int Calls { get; private set; }
 
-        public Task<bool> HasLiveCollaborationAsync(TenantId studio, PlatformActorId practitioner, CancellationToken cancellationToken)
+        public Task<StudioCollaborationLiveness> GetLivenessAsync(TenantId studio, PlatformActorId practitioner, CancellationToken cancellationToken)
         {
             Calls++;
-            return Task.FromResult(Live.Contains((studio, practitioner)));
+            return Task.FromResult(Live.GetValueOrDefault((studio, practitioner), StudioCollaborationLiveness.None));
         }
     }
 

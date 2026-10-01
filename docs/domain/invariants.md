@@ -214,7 +214,7 @@ This is a source of truth for:
 - Aggregate: CollaborationRecommendation (Relationships module, `IPlatformOwned`)
 - Rule: A recommendation requires that the recommender follows BOTH the studio and the practitioner
   (`FollowEdge`), that the practitioner has not blocked them (`FollowBlock`), and that the pair has no live
-  `StudioCollaboration` (Invited/Active/Paused). At most one Open **or Dismissed** recommendation exists per
+  `StudioCollaboration` (Active/Paused; a pending Invited is not disclosed — see Notes). At most one Open **or Dismissed** recommendation exists per
   (recommender, direction, studio, practitioner): a Dismissed row is the permanent per-recommender block, so it
   is the same row as the dedup. Expired and Superseded rows free the pair again.
 - Severity: Medium
@@ -222,8 +222,12 @@ This is a source of truth for:
   one code for all three), `relationships.already_collaborating`, `relationships.duplicate_recommendation`
 - Notes: **Application-enforced** (`RecommendCollaborationHandler`, #6775) — it reads sibling rows, follow edges
   and, through `IStudioCollaborationProbe`, another module. A blocked retry after a Dismiss answers with the
-  duplicate code so the dismissal is not disclosed. The block is per recommender only; someone else may still
-  recommend the same pair. The partial unique index that backs this follows in #6776. In-aggregate refusals on
+  duplicate code so the dismissal is not disclosed. The block is per recommender AND per direction (owner,
+  2026-10-01): a dismissal comes from the recipient, and the two directions have different recipients, so a
+  practitioner dismissing «studio → practitioner» says nothing about whether the studio wants «practitioner →
+  studio». Someone else may still recommend the same pair. A pending `Invited` collaboration answers with the
+  same `relationships.recommendation_unavailable` as no relationship, because an unaccepted invitation is not
+  public; only an established (Active/Paused) one answers `relationships.already_collaborating`. The partial unique index that backs this follows in #6776. In-aggregate refusals on
   the same type: `relationships.self_recommendation_forbidden`, `relationships.recommendation_note_too_long`
   (`MaxNoteLength` = 500), `relationships.recommendation_not_open` (Dismiss/Expire/Supersede are legal only from
   Open), `relationships.recommendation_not_yet_expirable` (Expire before `OpenLifetime` = 7 days has run).

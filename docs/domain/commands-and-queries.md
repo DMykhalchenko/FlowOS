@@ -747,8 +747,8 @@ and is never a trust signal (INV-REL-013).
 - **Input Contract:** `recommenderId: PlatformActorId` (the authenticated principal, never a payload), `direction: RecommendationDirection`, `practitionerId: PlatformActorId`, `studioId: TenantId` (held as a `Guid`), `note: string?`.
 - **Preconditions, checked in this order:**
   1. The recommender follows the studio AND the practitioner (`FollowEdge`), and the practitioner has not blocked them (`FollowBlock`, practitioner → recommender). All three failures raise ONE code, `relationships.recommendation_unavailable`, so a refusal reveals neither a block nor which ids exist.
-  2. The pair has no live `StudioCollaboration` (Invited/Active/Paused), asked through `IStudioCollaborationProbe` (BuildingBlocks) — `relationships.already_collaborating`.
-  3. No Open or Dismissed recommendation exists for (recommender, direction, studio, practitioner) — `relationships.duplicate_recommendation` (INV-REL-011). A Dismissed row answers with the SAME code, so the dismissal is not disclosed.
+  2. The pair has no live `StudioCollaboration`, asked through `IStudioCollaborationProbe` (BuildingBlocks), which answers None / Invited / Established. Established (Active/Paused) → `relationships.already_collaborating`. A pending Invited answers `relationships.recommendation_unavailable`, the SAME code as check 1: an unaccepted invitation is not public.
+  3. No Open or Dismissed recommendation exists for (recommender, **direction**, studio, practitioner) — the block is per direction, because the recipients differ — `relationships.duplicate_recommendation` (INV-REL-011). A Dismissed row answers with the SAME code, so the dismissal is not disclosed.
   4. Fewer than `MaxOpenRecommendationsPerRecipient` = **3** Open ones from this recommender, in this direction, to this recipient — `relationships.too_many_open_recommendations` (INV-REL-012).
   5. The aggregate's own rules: the recommender is not the practitioner, and the trimmed note is at most 500 characters.
 - **Idempotency Rule:** none. A repeat is refused as a duplicate.
