@@ -112,20 +112,20 @@ defeat provenance.
 |---|---|---|
 | `domain/aggregates.md` | TRC-AGGREGATES-001 | Aggregates and invariants |
 | `domain/bounded-contexts.md` | TRC-BOUNDED-CONTEXTS-001 | Bounded context map |
-| `domain/commands-and-queries.md` | TRC-INT-001–004 | Commands and queries |
+| `domain/commands-and-queries.md` | TRC-INT-001–004, TRC-COLLAB-RECOMMEND-001 | Commands and queries |
 | `domain/context-map.md` | TRC-CONTEXT-MAP-001 | Context map |
 | `domain/decision-log.md` | TRC-DOMAIN-DECISIONS-001 | Domain decisions log |
 | `domain/domain-glossary-status.md` | TRC-DOMAIN-GLOSSARY-001 | Domain glossary status |
-| `domain/events.md` | TRC-DOMAIN-EVENTS-001 | Domain events |
+| `domain/events.md` | TRC-DOMAIN-EVENTS-001, TRC-COLLAB-RECOMMEND-001 | Domain events |
 | `domain/governance-management-domain-model.md` | TRC-DOMAIN-GOV-001 | Governance management domain model |
 | `domain/intent-commitment-event-spec.md` | TRC-INTENT-EVENT-001 | Intent commitment event spec |
-| `domain/invariants.md` | TRC-DOMAIN-INVARIANTS-001 | Domain invariants |
+| `domain/invariants.md` | TRC-DOMAIN-INVARIANTS-001, TRC-COLLAB-RECOMMEND-001 | Domain invariants |
 | `domain/place-characteristics-schema.md` | TRC-PLACE-SCHEMA-001 | Place characteristics schema |
 | `domain/policies.md` | TRC-DOMAIN-POLICIES-001 | Domain policies |
 | `domain/quality-evaluation-model.md` | TRC-GOV-004 | Quality evaluation model |
 | `domain/read-models.md` | TRC-READ-MODELS-001 | Read models |
 | `domain/traceability-coverage-model.md` | TRC-DOMAIN-TRACEABILITY-001 | Traceability coverage model |
-| `domain/traceability-matrix.md` | (cross-ref table) | Traceability matrix |
+| `domain/traceability-matrix.md` | (cross-ref table; TRC-COLLAB-RECOMMEND-001 row) | Traceability matrix |
 | `domain/ubiquitous-language.md` | TRC-UBIQUITOUS-LANGUAGE-001 | Ubiquitous language |
 | `domain/workflows.md` | TRC-DOMAIN-WORKFLOWS-001 | Domain workflows |
 | `domains/gamification.md` | TRC-GAMIFICATION-001 | Gamification domain model |
