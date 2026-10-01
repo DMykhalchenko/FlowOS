@@ -31,6 +31,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [HostLeaseProposedNotificationHandler.TemplateKey] = "Notifications.Type.LeaseProposed",
             // #6233 — registered with the handler that dispatches it, for the reason every entry here states.
             [SessionInterestRequestedNotificationHandler.TemplateKey] = "Notifications.Type.InterestRequested",
+            // #6777 — registered with the handler that dispatches it, for the reason every entry here states.
+            [CollaborationRecommendedNotificationHandler.TemplateKey] = "Notifications.Type.CollaborationRecommended",
             ["booking.confirmed"] = "Notifications.Type.BookingConfirmed",
             ["telegram.waitlist.promoted"] = "Notifications.Type.WaitlistPromoted",
             ["attendance.class.closed"] = "Notifications.Type.ClassClosed",
@@ -125,6 +127,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
         {
             ["booking.host_notified"] = ["Name", "ClassName"],
             [SessionInterestRequestedNotificationHandler.TemplateKey] = ["Name", "Window"],
+            [CollaborationRecommendedNotificationHandler.TemplateKey] = ["Name", "Subject"],
             ["booking.host_cancelled"] = ["Name", "ClassName"],
             [AttendanceHostRegisteredParticipantNotificationHandler.TemplateKey] = ["Name", "ClassName"],
             // #5729 — BookingConfirmedNotificationHandler has carried ClassName/When since #5599, but this

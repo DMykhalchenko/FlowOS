@@ -21,11 +21,21 @@ public interface ITenantHostResolver
     Task<bool> IsHostOfTenantAsync(TenantId tenantId, PlatformActorId actor, CancellationToken cancellationToken);
 }
 
-internal sealed class IdentityTenantHostResolver : ITenantHostResolver
+internal sealed class IdentityTenantHostResolver : ITenantHostResolver, ITenantHostLister
 {
     private readonly UserManager<FlowOSUser> _users;
 
     public IdentityTenantHostResolver(UserManager<FlowOSUser> users) => _users = users;
+
+    public async Task<IReadOnlyList<PlatformActorId>> ListHostActorsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var hosts = await _users.GetUsersInRoleAsync(FlowOSRoles.Host).ConfigureAwait(false);
+        return hosts
+            .Where(u => u.TenantId == tenantId)
+            .OrderBy(u => u.Id)
+            .Select(u => new PlatformActorId(u.Id))
+            .ToList();
+    }
 
     public async Task<PlatformActorId?> ResolveHostActorAsync(TenantId tenantId, CancellationToken cancellationToken)
     {

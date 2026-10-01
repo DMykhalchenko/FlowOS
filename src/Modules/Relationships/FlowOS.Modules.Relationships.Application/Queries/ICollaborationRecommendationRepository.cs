@@ -36,6 +36,11 @@ public interface ICollaborationRecommendationRepository
     Task<IReadOnlyList<CollaborationRecommendation>> GetOpenExpiredAsync(
         DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
 
+    // The Email fallback sweep (#6777): Open recommendations made in [recommendedFromUtc, recommendedToUtc), oldest
+    // first. Bounded on both sides on purpose — a fallback only ever matters shortly after its delay. Read-only.
+    Task<IReadOnlyList<CollaborationRecommendation>> GetOpenRecommendedBetweenAsync(
+        DateTimeOffset recommendedFromUtc, DateTimeOffset recommendedToUtc, int batchSize, CancellationToken cancellationToken);
+
     Task AddAsync(CollaborationRecommendation recommendation, CancellationToken cancellationToken);
 
     // Commits ONE recommendation's transition and answers false — instead of throwing — when another writer

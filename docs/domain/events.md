@@ -510,7 +510,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Classification: Domain Event
 - Description: A student who follows both a studio and a practitioner recommended that they collaborate. A signal only — it creates nothing in Practitioner.
 - Producer Context: Relationships
-- Consumer Contexts: none yet — Notifications delivers it in-app (and by email where an address resolves) to the practitioner, or to the studio's hosts, in #6777
+- Consumer Contexts: Notifications — `CollaborationRecommendedNotificationHandler` (Web, #6777) writes an InApp notification (`collaboration.recommended`, correlation key = RecommendationId): to the practitioner (`actor:<PlatformActorId>`, filed under `TenantId.Platform`) for `StudioToPractitioner`, or to EVERY Host of the studio (filed under the studio's tenant) for `PractitionerToStudio`; `CollaborationRecommendationEmailFallbackSweeper` adds one Email per recipient only if their InApp notification is still unread and the recommendation still `Open`, and only where an address resolves
 - Required Data: RecommendationId, RecommenderId (a `PlatformActorId`, never a name snapshot — the name is resolved at render time), Direction, PractitionerId, StudioId (a `Guid` reference), Note (optional), OccurredAtUtc
 - Tenant Requirements: none — platform-scoped (`IPlatformOwned`); the studio is a reference, not ownership
 - Idempotency Considerations: dedupe by RecommendationId

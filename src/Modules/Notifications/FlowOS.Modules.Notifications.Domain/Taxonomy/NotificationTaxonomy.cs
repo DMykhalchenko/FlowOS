@@ -83,6 +83,11 @@ public static class NotificationTaxonomy
         // studio) it shares.
         ["interest.requested"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #6777 — a student recommends a studio to you (or a practitioner to your studio). A third party's
+        // suggestion that grants nothing and asks for nothing by a deadline, so Operational (opt-out-able) at Normal
+        // urgency — the same classification as interest.requested directly above, which it follows in shape.
+        ["collaboration.recommended"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // You moved off the waitlist into the class — useful, but a person may reasonably mute waitlist
         // pings, so it too is Operational, not always-on. (#2860 split ruling.) The key still carries the
         // telegram. prefix it was first sent under; renaming it is delivery-affecting and out of scope.
