@@ -109,7 +109,7 @@
                         <div class="fcal-lines" aria-hidden="true">
                             @foreach (var it in c.Items.Take(DesktopMaxLines))
                             {
-                                <span class="fcal-line @LineClass(it)"></span>
+                                <span class="fcal-line @(LineClass(it) + (it.IsIndividual ? " fcal-line--individual" : ""))"></span>
                             }
                             @if (c.Items.Count > MobileMaxLines)
                             {
@@ -169,6 +169,7 @@
                                             Title="@RowEssence(it)"
                                             Detail="@RowDetail(it)"
                                             Time="@RowTime(it)"
+                                            TypeLabel="@(it.IsIndividual ? Localizer["Feed.EventTypeIndividual"].Value : null)"
                                             OnOpen="@(() => SelectItem(it))" />
                         }
                     }

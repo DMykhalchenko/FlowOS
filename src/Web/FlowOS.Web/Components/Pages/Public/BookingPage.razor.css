@@ -549,3 +549,6 @@
     @media (max-width: 480px) {
         .bk-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
     }
+
+/* #6767 — the individual-session fill row has no dots before the label, so the 5px dot-to-ratio gap is not wanted. */
+.bk-cap-label.bk-cap-label--solo { margin-left: 0; }

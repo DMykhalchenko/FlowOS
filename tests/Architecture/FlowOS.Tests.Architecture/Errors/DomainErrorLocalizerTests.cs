@@ -126,6 +126,7 @@ public sealed class DomainErrorLocalizerTests
     [InlineData(DomainErrorCodes.Booking.WaitlistEntryNotFound, 404)]
     [InlineData(DomainErrorCodes.Booking.DuplicateWaitlistEntry, 422)]
     [InlineData(DomainErrorCodes.Booking.SlotNotAtCapacity, 422)]
+    [InlineData(DomainErrorCodes.Booking.WaitlistNotOfferedForIndividual, 422)]
     [InlineData(DomainErrorCodes.Booking.InvalidWaitlistTransition, 422)]
     [InlineData(DomainErrorCodes.Crm.ClientNotFound, 404)]
     [InlineData(DomainErrorCodes.Schedule.SlotNotFound, 404)]
@@ -163,6 +164,7 @@ public sealed class DomainErrorLocalizerTests
             DomainErrorCodes.Booking.InvalidTransition, DomainErrorCodes.Booking.CancellationWindowExpired,
             DomainErrorCodes.Booking.NotFound,
             DomainErrorCodes.Booking.DuplicateWaitlistEntry, DomainErrorCodes.Booking.SlotNotAtCapacity,
+            DomainErrorCodes.Booking.WaitlistNotOfferedForIndividual,
             DomainErrorCodes.Booking.WaitlistEntryNotFound, DomainErrorCodes.Booking.InvalidWaitlistTransition,
             DomainErrorCodes.Crm.ClientNameRequired, DomainErrorCodes.Crm.ClientEmailRequired,
             DomainErrorCodes.Crm.ClientBlocked, DomainErrorCodes.Crm.ClientNotFound,
@@ -208,6 +210,7 @@ public sealed class DomainErrorLocalizerTests
             DomainErrorCodes.Booking.InvalidTransition, DomainErrorCodes.Booking.CancellationWindowExpired,
             DomainErrorCodes.Booking.NotFound,
             DomainErrorCodes.Booking.DuplicateWaitlistEntry, DomainErrorCodes.Booking.SlotNotAtCapacity,
+            DomainErrorCodes.Booking.WaitlistNotOfferedForIndividual,
             DomainErrorCodes.Booking.WaitlistEntryNotFound, DomainErrorCodes.Booking.InvalidWaitlistTransition,
             DomainErrorCodes.Crm.ClientNameRequired, DomainErrorCodes.Crm.ClientEmailRequired,
             DomainErrorCodes.Crm.ClientBlocked, DomainErrorCodes.Crm.ClientNotFound,

@@ -181,6 +181,10 @@
 .fcal-line--metal { background: var(--metal); }
 .fcal-line--water { background: var(--water); }
 
+/* #6767 — an individual session's spine is the same colour and a SHORT dash: the length is the type channel,
+   so the mark survives a reader who cannot tell the colours apart (§9). */
+.fcal-line--individual { width: 8px; align-self: center; }
+
 /* Remainder beyond the visible line count → a small +N count. */
 .fcal-more {
     font-family: var(--num, var(--sans));

@@ -38,4 +38,7 @@ public sealed record EventDetailDto(
     string? HallPhotoUrl = null,
     // #6613 — the typed address a venue-less slot was created with (ScheduleSlot.Location, #6538); null
     // for a hall-held slot, whose place is HallName, and for any slot created without one.
-    string? Location = null);
+    string? Location = null,
+    // #6767 — ScheduleEventType name; the detail sheet shows one participant (no fill dots, no waitlist)
+    // for "Individual".
+    string EventType = "Class");

@@ -80,7 +80,7 @@ public sealed class WaitlistClient : IWaitlistClient
         return await scope.ServiceProvider.GetRequiredService<JoinWaitlistHandler>()
             .HandleAsync(new JoinWaitlistCommand(tenantId, clientId, slotId, slotCapacity,
                 slotFacts.StartUtc, SlotStatusIsBookingOpen: slotFacts.IsBookingOpen,
-                BookerIsSlotInstructor: bookerIsSlotInstructor), cancellationToken)
+                BookerIsSlotInstructor: bookerIsSlotInstructor, SlotIsIndividual: slotFacts.IsIndividual), cancellationToken)
             .ConfigureAwait(false);
     }
 

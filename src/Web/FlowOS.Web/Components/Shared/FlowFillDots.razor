@@ -8,18 +8,33 @@
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
 <span class="ffd @(Compact ? "ffd--compact" : null)" role="img" aria-label="@AriaLabelText">
-    @if (IsFull)
+    @if (Individual)
     {
-        <span class="ffd-full">@Localizer["Feed.Full"]</span>
+        @* #6767 — one seat has no «how full»: the type word, or the «Заповнено» chip once the seat is taken. No dots, no ratio. *@
+        @if (IsFull)
+        {
+            <span class="ffd-full">@Localizer["Feed.Full"]</span>
+        }
+        else
+        {
+            <span class="ffd-individual">@Localizer["Feed.EventTypeIndividual"]</span>
+        }
     }
     else
     {
-        @for (var d = 0; d < DotCount; d++)
+        @if (IsFull)
         {
-            <span class="ffd-dot @(d < FilledDots ? "ffd-dot--on" : null)"></span>
+            <span class="ffd-full">@Localizer["Feed.Full"]</span>
         }
+        else
+        {
+            @for (var d = 0; d < DotCount; d++)
+            {
+                <span class="ffd-dot @(d < FilledDots ? "ffd-dot--on" : null)"></span>
+            }
+        }
+        <span class="ffd-ratio">@Ratio</span>
     }
-    <span class="ffd-ratio">@Ratio</span>
 </span>
 
 @code {
@@ -28,12 +43,17 @@
     [Parameter] public int Booked { get; set; }
     [Parameter] public int Capacity { get; set; }
 
+    // #6767 — a one-to-one session: the indicator is the type word (or «Заповнено» once taken), never dots + ratio.
+    [Parameter] public bool Individual { get; set; }
+
     /// The week cell is ~130px wide: smaller dots and ratio, same indicator.
     [Parameter] public bool Compact { get; set; }
 
     private string Ratio => Localizer["Detail.EnrolledOfCapacity", Booked, Capacity].Value;
 
-    private string AriaLabelText => $"{Localizer["Detail.FactEnrolled"].Value}: {Ratio}";
+    private string AriaLabelText => Individual
+        ? Localizer[IsFull ? "Feed.Full" : "Feed.EventTypeIndividual"].Value
+        : $"{Localizer["Detail.FactEnrolled"].Value}: {Ratio}";
 
     private bool IsFull => Capacity > 0 && Booked >= Capacity;
 

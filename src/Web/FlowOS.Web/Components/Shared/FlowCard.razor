@@ -121,7 +121,12 @@
         else
         {
         <div class="fc-cap" aria-label="@_capAriaLabel">
-            @if (Item.CapacityTotal > 0 && Item.CapacityBooked.HasValue)
+            @if (Item.IsIndividual)
+            {
+                @* #6767 — one seat has no «how full»: the type word replaces the whole meter. *@
+                <span class="fc-cap-individual">@Localizer["Feed.EventTypeIndividual"]</span>
+            }
+            else if (Item.CapacityTotal > 0 && Item.CapacityBooked.HasValue)
             {
                 @if (Item.CapacityBooked.Value >= Item.CapacityTotal)
                 {
@@ -344,7 +349,7 @@
             _relativeDay = string.Empty;
         }
 
-        if (Item.CapacityBooked.HasValue && Item.CapacityTotal > 0)
+        if (Item.CapacityBooked.HasValue && Item.CapacityTotal > 0 && !Item.IsIndividual)
         {
             _filledDots   = FilledDots(Item.CapacityBooked.Value, Item.CapacityTotal);
             _capRatio     = $"{Item.CapacityBooked.Value}/{Item.CapacityTotal}";

@@ -30,7 +30,9 @@ public sealed record EnrichedBookingDto(
     string InstructorDisplayName = "",
     Guid? InstructorActorId = null,
     // #5622 — non-null iff this booking's seat was drawn from a MembershipPlan (Booking.MembershipId).
-    Guid? MembershipId = null);
+    Guid? MembershipId = null,
+    // #6767 — the slot is a one-to-one session; the student's own row says so.
+    bool IsIndividual = false);
 
 public interface IStudentBookingClient
 {
@@ -179,7 +181,8 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 b.CancellationReasonCode,
                 instructor?.DisplayName ?? string.Empty,
                 instructor?.LinkedActorId?.Value,
-                b.MembershipId));
+                b.MembershipId,
+                slot?.EventType == ScheduleEventType.Individual));
         }
         return result;
     }

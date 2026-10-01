@@ -122,6 +122,7 @@ internal sealed class StudentCommitmentFeedSource
             InstructorPhotoUrl: face,
             BookingId: b.BookingId,
             PastMark: pastMark,
-            PaymentMark: paymentMarks.GetValueOrDefault(b.BookingId, BookingPaymentMark.None));
+            PaymentMark: paymentMarks.GetValueOrDefault(b.BookingId, BookingPaymentMark.None),
+            IsIndividual: b.IsIndividual);
     }
 }

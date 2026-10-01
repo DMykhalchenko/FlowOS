@@ -31,7 +31,9 @@ public sealed record FeedEventItemDto(
     // a next-move contract on the interface is pending, ADR-level work (page-canon.md §7), not this task's
     // scope — FeedPage.razor reads it via an `is FeedEventItemDto` cast, the same pattern NewStudentFeedItem
     // already uses for its own kind-specific data.
-    TenantId? StudioTenantId = null) : IEventFeedItem
+    TenantId? StudioTenantId = null,
+    // #6767 — see IEventFeedItem.IsIndividual.
+    bool IsIndividual = false) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

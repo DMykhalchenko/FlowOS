@@ -108,6 +108,38 @@ public sealed class PublicScheduleClientInstructorTests
         Assert.Null(removed.InstructorProfileSlug);
     }
 
+    // #6767 — the public booking page for an individual session. An OPEN one is shown, and says it is individual;
+    // a BY-INVITATION one is not shown at all — it folds into the same "nothing to book" answer as every other
+    // unbookable slot, so a guessed or forwarded link neither shows it nor confirms it exists. The group slot
+    // and the open individual slot are the controls: without them a null Detail could be any fixture fault.
+    [Fact]
+    public async Task SlotDetail_AnOpenIndividualSessionIsShown_AByInvitationOneIsNot()
+    {
+        var tenant = ActiveTenant();
+        var group = Slot(tenant.Id, instructorId: null);
+        var open = IndividualSlot(tenant.Id, byInvitation: false);
+        var invitation = IndividualSlot(tenant.Id, byInvitation: true);
+
+        using var harness = Build(tenant, slots: [group, open, invitation]);
+
+        Assert.Equal("Class", (await DetailAsync(harness, group)).EventType);
+        Assert.Equal("Individual", (await DetailAsync(harness, open)).EventType);
+
+        var hidden = await harness.Client.GetSlotDetailAsync(Slug, invitation.Id.Value, CancellationToken.None);
+        Assert.Null(hidden.Detail);
+        Assert.False(hidden.AlreadyStarted);
+    }
+
+    private static ScheduleSlot IndividualSlot(TenantId tenantId, bool byInvitation)
+    {
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var slot = ScheduleSlot.Create(
+            tenantId, "Практика 1:1", new TimeRange(start, start.AddHours(1)),
+            capacity: 1, "yoga", hallId: null, eventType: ScheduleEventType.Individual, byInvitation: byInvitation);
+        slot.OpenBooking(silent: true);
+        return slot;
+    }
+
     private static async Task<PublicSlotDetail> DetailAsync(Harness harness, ScheduleSlot slot)
     {
         var lookup = await harness.Client.GetSlotDetailAsync(Slug, slot.Id.Value, CancellationToken.None);

@@ -162,7 +162,8 @@ internal sealed class DiscoveryFeedSource
                     avatarRef,
                     FeedSlotMapper.Place(s.HallId, hallNames, city),
                     isGuest,
-                    InstructorActorId: s.InstructorActorId);
+                    InstructorActorId: s.InstructorActorId,
+                    IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));
             })
             .ToList();
     }
@@ -193,7 +194,9 @@ public sealed record DiscoverySlotFeedItemDto(
     int? CapacityBooked = null,
     // #6351 — who teaches the slot. Added for the workspace upcoming widget's one-row-per-teacher rule
     // (widget removed in #6368). Null when the slot names no instructor.
-    Guid? InstructorActorId = null) : IEventFeedItem
+    Guid? InstructorActorId = null,
+    // #6767 — see IEventFeedItem.IsIndividual.
+    bool IsIndividual = false) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

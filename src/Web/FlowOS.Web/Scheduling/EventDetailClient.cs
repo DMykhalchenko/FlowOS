@@ -86,8 +86,13 @@ public sealed record EventDetailViewModel(
     string? Location = null,
     // #6692 — the teacher's face (FlowOSUser.AvatarRef via IPersonAvatarClient): the slot's instructor, or for
     // a venue-less slot the owning practitioner. Null = no photo, the row falls back to the initial.
-    string? TeacherAvatarRef = null)
+    string? TeacherAvatarRef = null,
+    // #6767 — the slot's ScheduleEventType name (EventDetailDto.EventType). "Individual" has one seat, so the
+    // sheet shows the one participant instead of a fill indicator and offers no waitlist.
+    string EventType = "Class")
 {
+    public bool IsIndividual => EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
+
     public int Remaining => Math.Max(0, Capacity - Booked);
     public bool IsFull => Capacity > 0 && Booked >= Capacity;
 
@@ -344,7 +349,8 @@ public sealed class EventDetailClient : IEventDetailClient
                 // slot has no StudioInstructor row to assign one from, #2719).
                 OwnerActorId: detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : null,
                 Location: detail.Location,
-                TeacherAvatarRef: await TeacherAvatarAsync(sp, venuelessTeacherActorId, cancellationToken).ConfigureAwait(false));
+                TeacherAvatarRef: await TeacherAvatarAsync(sp, venuelessTeacherActorId, cancellationToken).ConfigureAwait(false),
+                EventType: detail.EventType);
         }
 
         var tenantId = RequireTenantId(detail);
@@ -390,7 +396,8 @@ public sealed class EventDetailClient : IEventDetailClient
             // to the same default a newly-created Tenant starts at.
             TimeSpan.FromHours(tenant?.CancellationWindowHours ?? Tenant.DefaultCancellationWindowHours),
             StudioLogoRef: tenant?.LogoRef,
-            TeacherAvatarRef: await TeacherAvatarAsync(sp, detail.InstructorActorId, cancellationToken).ConfigureAwait(false));
+            TeacherAvatarRef: await TeacherAvatarAsync(sp, detail.InstructorActorId, cancellationToken).ConfigureAwait(false),
+            EventType: detail.EventType);
     }
 
     private static async Task<string?> TeacherAvatarAsync(IServiceProvider sp, Guid? actorId, CancellationToken cancellationToken)
@@ -724,7 +731,10 @@ public sealed class EventDetailClient : IEventDetailClient
                     // agree on the escape — they could not agree on a rule only one of them stated.
                     BookerEmailNotConfirmed: !emailConfirmed,
                     BookerPhoneNotConfirmed: phoneUnverifiedAndGated,
-                    BookerHasVerifiedPhone: hasVerifiedPhone),
+                    BookerHasVerifiedPhone: hasVerifiedPhone,
+                    // #6767 — an individual session has one seat and no queue. Resolved from the aggregate's own
+                    // event type via the detail already loaded, never from the caller.
+                    SlotIsIndividual: detail.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual)),
                 cancellationToken).ConfigureAwait(false);
             return RegisterOutcome.Waitlisted;
         }

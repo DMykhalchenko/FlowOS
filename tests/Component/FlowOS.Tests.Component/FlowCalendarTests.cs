@@ -248,6 +248,30 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fcal-panel .cdr"));
     }
 
+    // #6767 — an individual session's spine is a SHORT dash (the length is the type channel, §9: colour is never
+    // the only signal) and its day-panel row says «Індивідуальне»; a group class beside it carries neither. The
+    // group row is the control: without it "no label" would pass on a calendar that never learned the type.
+    [Fact]
+    public async Task Month_IndividualSession_GetsAShortSpine_AndALabelledDayRow_GroupClassDoesNot()
+    {
+        var today = StudioToday;
+        var individual = MakeItem("Практика 1:1", today) with { IndividualFlag = true };
+        var group = MakeItem("Група", today);
+
+        var cut = RenderMonth([individual, group]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
+
+        var lines = cut.FindAll(".fcal-cell--today .fcal-line");
+        Assert.Single(lines, l => l.ClassList.Contains("fcal-line--individual"));
+        Assert.Contains(lines, l => !l.ClassList.Contains("fcal-line--individual"));
+
+        await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
+        var rows = cut.FindAll(".fcal-panel .cdr");
+        Assert.Equal(2, rows.Count);
+        Assert.Single(cut.FindAll(".fcal-panel .cdr-type"));
+        Assert.Contains(rows, r => r.QuerySelector(".cdr-type") is null && r.TextContent.Contains("Група"));
+    }
+
     // #2245 — selecting a class row raises OnItemSelected (the host opens EventDetail) and closes the
     // day-panel, so only one drill-in surface is open at a time.
     [Fact]
@@ -958,8 +982,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         string StudioName, string? DisciplineElement,
         int CapacityTotal, int? CapacityBooked,
         Guid? BookingId, FeedItemKind Kind,
-        string? InstructorNameValue = null, string? LocationValue = null, bool InTime = false) : IEventFeedItem
+        string? InstructorNameValue = null, string? LocationValue = null, bool InTime = false,
+        bool IndividualFlag = false) : IEventFeedItem
     {
+        bool IEventFeedItem.IsIndividual => IndividualFlag;
         bool IEventFeedItem.SubjectIsEventInTime => InTime;
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;

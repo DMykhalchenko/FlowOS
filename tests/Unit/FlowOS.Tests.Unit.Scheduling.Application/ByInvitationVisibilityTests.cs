@@ -40,6 +40,66 @@ public sealed class ByInvitationVisibilityTests
         return (repo, named, open);
     }
 
+    // #6767 — every reader that feeds a row, a card or a sheet carries the slot's event type, so the UI can say
+    // «Індивідуальне» instead of drawing a meter for one seat. Each is paired with a GROUP slot of the same tenant
+    // in the same repository: a projection that hard-coded "Individual" (or dropped the field) would fail one half.
+    private static async Task<(FakeScheduleSlotRepository Repo, ScheduleSlot Individual, ScheduleSlot Group)> SeedMixedAsync()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var individual = Individual(Tenant, byInvitation: false);
+        var group = ScheduleSlot.Create(Tenant, "Group", new TimeRange(Start, Start.AddHours(1)), 10, "Hatha", Space);
+        group.OpenBooking();
+        await repo.AddAsync(individual, CancellationToken.None);
+        await repo.AddAsync(group, CancellationToken.None);
+        return (repo, individual, group);
+    }
+
+    [Fact]
+    public async Task PublicOpenSlots_CarryTheEventType()
+    {
+        var (repo, individual, group) = await SeedMixedAsync();
+
+        var result = await new GetPublicOpenSlotsHandler(repo, new FakeStudioInstructorRepository())
+            .HandleAsync(new GetPublicOpenSlotsQuery(From, To), CancellationToken.None);
+
+        Assert.Equal("Individual", result.Single(s => s.SlotId == individual.Id.Value).EventType);
+        Assert.Equal("Class", result.Single(s => s.SlotId == group.Id.Value).EventType);
+    }
+
+    [Fact]
+    public async Task PublicClassCalendar_CarriesTheEventType()
+    {
+        var (repo, individual, group) = await SeedMixedAsync();
+
+        var result = await new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository())
+            .HandleAsync(new GetPublicClassCalendarQuery(Tenant, From, To), _ => Task.FromResult(0), CancellationToken.None);
+
+        Assert.Equal("Individual", result.Single(s => s.Id == individual.Id.Value).EventType);
+        Assert.Equal("Class", result.Single(s => s.Id == group.Id.Value).EventType);
+    }
+
+    [Fact]
+    public async Task EventDetail_CarriesTheEventType()
+    {
+        var (repo, individual, group) = await SeedMixedAsync();
+        var handler = new GetEventDetailHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository());
+
+        Assert.Equal("Individual", (await handler.HandleAsync(new GetEventDetailQuery(individual.Id), CancellationToken.None))!.EventType);
+        Assert.Equal("Class", (await handler.HandleAsync(new GetEventDetailQuery(group.Id), CancellationToken.None))!.EventType);
+    }
+
+    [Fact]
+    public async Task SlotsByIds_CarryTheEventType()
+    {
+        var (repo, individual, group) = await SeedMixedAsync();
+
+        var result = await new GetSlotsByIdsQueryHandler(repo)
+            .HandleAsync(new GetSlotsByIdsQuery(Tenant, [individual.Id.Value, group.Id.Value]), CancellationToken.None);
+
+        Assert.Equal("Individual", result.Single(s => s.Id == individual.Id.Value).EventType);
+        Assert.Equal("Class", result.Single(s => s.Id == group.Id.Value).EventType);
+    }
+
     [Fact]
     public async Task PublicOpenSlots_ReturnOnlyTheOpenOne()
     {

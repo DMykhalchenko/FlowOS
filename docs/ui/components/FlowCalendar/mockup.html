@@ -33,7 +33,7 @@ h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.subx{color:var(--sumi-3);fon
 .cell{aspect-ratio:.8;border-radius:8px;background:transparent;padding:4px 3px 3px;display:flex;flex-direction:column;gap:2px;overflow:hidden;min-width:0}
 .cell.out{opacity:.35}.cell.active{background:var(--paper-2)}   /* raised tone only on active — no per-cell panels */
 .dnum{font-size:10px;color:var(--sumi-2);line-height:1}.cell.today .dnum{color:var(--take);font-weight:700}
-.ev{height:2.5px;border-radius:2px}.ev.cls{background:var(--take)}.ev.pay{background:var(--ouchre)}.ev.stu{background:var(--ai)}
+.ev{height:2.5px;border-radius:2px}.ev.cls{background:var(--take)}.ev.pay{background:var(--ouchre)}.ev.stu{background:var(--ai)}.ev.ind{background:var(--take);width:8px;margin-inline:auto}
 .more{font-size:8px;color:var(--sumi-3)}
 /* web master-detail — detail separated by TONE step, not a boxed panel */
 .md{display:grid;grid-template-columns:1fr 150px;gap:14px}
@@ -126,7 +126,7 @@ h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.subx{color:var(--sumi-3);fon
 
 </div>
 <script>
-const ev={2:['cls'],5:['pay','cls'],7:['cls','stu'],10:['cls','cls','cls','pay','stu','cls'],12:['stu'],15:['cls','pay'],16:['cls'],18:['cls','cls'],22:['pay'],24:['cls','stu'],29:['cls']};
+const ev={2:['cls'],5:['pay','cls'],7:['cls','stu'],10:['cls','cls','cls','pay','stu','cls'],12:['stu'],15:['cls','pay','ind'],16:['cls','ind'],18:['cls','cls'],22:['pay'],24:['cls','stu'],29:['cls']};
 function build(id){const g=document.getElementById(id);let h='';for(let o=29;o<=30;o++)h+=`<div class="cell out"><div class="dnum">${o}</div></div>`;
 for(let d=1;d<=31;d++){const e=ev[d]||[];const s=e.slice(0,5);const x=e.length-s.length;let l=s.map(t=>`<div class="ev ${t}"></div>`).join('');if(x>0)l+=`<div class="more">+${x}</div>`;h+=`<div class="cell${d===7?' today':''}${d===15?' active':''}"><div class="dnum">${d}</div>${l}</div>`;}g.innerHTML=h;}
 ['gWeb','gMob','gCmp','gPrp'].forEach(build);

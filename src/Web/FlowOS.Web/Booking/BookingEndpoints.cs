@@ -144,7 +144,7 @@ internal static class BookingEndpoints
             var entry = await handler.HandleAsync(
                 new JoinWaitlistCommand(tenantId, new ClientId(request.ClientId), new SlotId(request.SlotId), request.SlotCapacity,
                     slotFacts.Value.StartUtc, SlotStatusIsBookingOpen: slotFacts.Value.IsBookingOpen,
-                    BookerIsSlotInstructor: bookerIsSlotInstructor), ct);
+                    BookerIsSlotInstructor: bookerIsSlotInstructor, SlotIsIndividual: slotFacts.Value.IsIndividual), ct);
             return Results.Created($"/bookings/waitlist/{entry.Id}", entry);
         });
 

@@ -850,10 +850,10 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Owning Context: Booking
 - Aggregate: WaitlistEntry
 - Purpose: add a client to the queue for a full class slot.
-- Preconditions: tenant active; slot is at capacity; client has no active booking or queued waitlist entry for the slot.
+- Preconditions: tenant active; slot is at capacity; **slot is not an `Individual` session** (#6767 — one seat, no queue; the host resolves `SlotIsIndividual` from the slot's own `EventType` via `SlotStartLookup`, never from a request); client has no active booking or queued waitlist entry for the slot.
 - State Transition: `WaitlistEntry: (none) -> Queued`
 - Events Produced: `WaitlistEntryCreated`
-- Error Codes: `booking.duplicate_waitlist_entry`, `booking.slot_not_at_capacity`, `tenant.suspended`
+- Error Codes: `booking.duplicate_waitlist_entry`, `booking.slot_not_at_capacity`, `booking.waitlist_not_offered_for_individual`, `tenant.suspended`
 
 ### LeaveWaitlist
 - Owning Context: Booking

@@ -83,7 +83,8 @@ public sealed class GetPublicOpenSlotsHandler
                     s.Discipline,
                     s.HallId?.Value,
                     s.PriceKopecks,
-                    s.Owner.Kind == Domain.ValueObjects.SlotOwnerKind.Practitioner ? s.Owner.Id : null);
+                    s.Owner.Kind == Domain.ValueObjects.SlotOwnerKind.Practitioner ? s.Owner.Id : null,
+                    s.EventType.ToString());
             })
             .ToList();
     }
@@ -108,4 +109,7 @@ public sealed record PublicSlotDto(
     // #6676 — the owning practitioner's PlatformActorId, set only for a Practitioner-kind owner. A
     // venue-less slot has no StudioInstructor (the roster is tenant-local, DEC-031), so InstructorActorId
     // is null for it and the owner is the only way to say whose class it is. Trailing and optional.
-    Guid? OwnerActorId = null);
+    Guid? OwnerActorId = null,
+    // #6767 — ScheduleEventType name, so a public/discovery row can say «Індивідуальне» instead of drawing a meter
+    // for one seat. Trailing and defaulted: every existing construction site keeps compiling.
+    string EventType = "Class");
