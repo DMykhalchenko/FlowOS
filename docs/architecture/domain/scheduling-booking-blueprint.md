@@ -24,6 +24,7 @@ All channels (Web, Telegram, Mobile, Public Booking) must use the same applicati
 | Attendance Record | The outcome of a client's participation in a booked class. |
 | Cancellation Window | The time before a class starts during which a booking can be cancelled without penalty. |
 | Recurring Event | A class that repeats on a schedule (daily, weekly, custom). |
+| Individual Session | A one-to-one `ScheduleSlot` (`ScheduleEventType.Individual`): capacity exactly 1, never part of a series (INV-SCH-006). Optionally by invitation (INV-SCH-007). |
 | Calendar Projection | A read model aggregating slots and bookings for a date range view. |
 
 ---
@@ -289,6 +290,10 @@ Key behaviors:
 | `booking.slot_not_published` | Booking | Slot is not in Published state. |
 | `booking.cancellation_window_expired` | Booking | Cancellation deadline has passed. |
 | `booking.already_cancelled` | Booking | Booking is already in Cancelled state. |
+| `schedule.individual_capacity_must_be_one` | Scheduling | An individual slot must have capacity 1 (INV-SCH-006). |
+| `schedule.by_invitation_requires_individual` | Scheduling | `ByInvitation` is only for an individual slot (INV-SCH-007). |
+| `booking.waitlist_not_offered_for_individual` | Booking | Waitlist join refused on an individual slot — one seat, nothing to queue for. |
+| `membership.does_not_cover_individual_session` | Booking | A membership does not draw on an individual session in the first cut; plan-level coverage is #6770. |
 | `attendance.already_marked` | Attendance | Attendance record already exists. |
 | `attendance.booking_not_confirmed` | Attendance | Cannot mark attendance for non-confirmed booking. |
 
@@ -424,6 +429,28 @@ capacity, booking, and waitlist above are untouched. A missing participant becom
 recorded `PartNotFulfilled` on the `Attendance.ActOccurrence` (a fact, never an
 auto-penalty), and the legacy `AttendanceMarked` event is preserved via republish on
 occurrence seal. See ADR-0012, DEC-039/DEC-040.
+
+## Individual sessions (#6763, TRC-INDIVIDUAL-001)
+
+A one-to-one session is a `ScheduleSlot` of type `Individual`, not a separate aggregate — it reuses the
+slot lifecycle, booking and attendance unchanged, and differs in four rules:
+
+- **One seat, no series** — capacity is exactly 1 (INV-SCH-006); `schedule.event_type_series_locked`
+  already refuses it inside a series.
+- **Named or open** — a slot may be created `ByInvitation` for one student (INV-SCH-007): it is returned by
+  no public reader and is not announced to the studio's Telegram groups; the owner's and the instructor's
+  views still return it. An unnamed individual slot is listed and booked like any other. `ScheduleCreated` /
+  `ScheduleUpdated` do not carry the type or the flag — consumers read the slot.
+- **No waitlist** — `WaitlistEntry.Join` (Booking) refuses it with `booking.waitlist_not_offered_for_individual`.
+  Booking cannot read the slot's type, so the Web composition root (`BookingEndpoints`, `WaitlistClient`)
+  looks it up and passes `SlotIsIndividual` into `JoinWaitlistCommand`; Scheduling owns no waitlist rule.
+- **No membership draw** — a membership does not cover an individual session in this cut; the booking page
+  states that instead of failing (`membership.does_not_cover_individual_session`). Plan-level coverage: #6770.
+
+Origin: most individual sessions start from a student's `SessionInterestRequest` (TRC-INTEREST-001), which
+carries the `SessionFormat` the student chose. Acknowledging it creates nothing — the practitioner is led into
+the existing create form, prefilled, and saving it books the student. The hand-off is composed in `src/Web`;
+Relationships holds no reference to Scheduling and records only the session id that answers the request.
 
 ## References
 

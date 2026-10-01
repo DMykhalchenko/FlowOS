@@ -267,6 +267,10 @@ Event rules:
 - Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Title, StartUtc, EndUtc, Location, Owner
 - Tenant Requirements: TenantId nullable (DEC-109) — same venue-less case as `ScheduleCreated`.
 - Idempotency Considerations: use monotonic version
+- Individual sessions (#6763, TRC-INDIVIDUAL-001): neither `ScheduleCreated` nor `ScheduleUpdated` carries
+  `EventType` or `ByInvitation`. A consumer that must treat an individual or by-invitation slot differently
+  reads the slot — the Telegram announcement consumer does exactly that and suppresses a by-invitation slot
+  (INV-SCH-007). Do not add a consumer that announces or syndicates a slot without that read.
 - The field list above was `ScheduleId, ChangeSetVersion, UpdatedAtUtc` until #4543 — none of the three
   had ever existed on the record. Corrected here rather than in a separate pass because #4543 edits this
   same contract line, and a list that is wrong about what an event carries cannot be trusted about the
