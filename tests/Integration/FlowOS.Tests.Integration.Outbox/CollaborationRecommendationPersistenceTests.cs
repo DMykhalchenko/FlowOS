@@ -360,4 +360,55 @@ public sealed class CollaborationRecommendationPersistenceTests : IClassFixture<
         await using (var read = Practitioner())
             Assert.Equal(StudioCollaborationLiveness.None, await new StudioCollaborationProbe(read).GetLivenessAsync(studio, practitioner, default));
     }
+
+    private async Task FollowAsync(PlatformActorId follower, FollowedRef followed)
+    {
+        await using var db = Relationships();
+        var edges = new EfEdgeRepository(db);
+        await edges.AddFollowAsync(FollowEdge.Open(follower, followed), default);
+        await edges.SaveChangesAsync(default);
+    }
+
+    private async Task<CollaborationRecommendationId> RecommendAsync(
+        PlatformActorId recommender, RecommendationDirection direction, PlatformActorId practitioner, TenantId studio)
+    {
+        await using var rel = Relationships();
+        await using var prac = Practitioner();
+        var handler = new RecommendCollaborationHandler(
+            new EfCollaborationRecommendationRepository(rel), new EfEdgeRepository(rel), new StudioCollaborationProbe(prac));
+        return await handler.HandleAsync(new RecommendCollaborationCommand(recommender, direction, practitioner, studio, "a note"), default);
+    }
+
+    // #6781: the whole path through the real handler — the follow gate, both directions, the outbox in the same
+    // commit — and the isolation that matters for a platform-owned row: a recommendation for one studio never
+    // touches another studio's pair.
+    [Fact]
+    public async Task RecommendHandler_WorksInBothDirections_EachReachingTheOutbox_AndOneStudiosPairNeverBlocksAnother()
+    {
+        var recommender = PlatformActorId.New();
+        var practitioner = PlatformActorId.New();
+        var studioA = TenantId.New();
+        var studioB = TenantId.New();
+        await FollowAsync(recommender, FollowedRef.ForActor(practitioner));
+        await FollowAsync(recommender, FollowedRef.ForStudio(studioA));
+
+        var toPractitioner = await RecommendAsync(recommender, RecommendationDirection.StudioToPractitioner, practitioner, studioA);
+        var toStudio = await RecommendAsync(recommender, RecommendationDirection.PractitionerToStudio, practitioner, studioA);
+
+        Assert.Equal(1, await EventsAsync<CollaborationRecommended>(toPractitioner));
+        Assert.Equal(1, await EventsAsync<CollaborationRecommended>(toStudio));
+        Assert.Equal(RecommendationStatus.Open, await StatusAsync(toPractitioner));
+
+        var duplicate = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => RecommendAsync(recommender, RecommendationDirection.StudioToPractitioner, practitioner, studioA));
+        Assert.Equal(DomainErrorCodes.Relationships.DuplicateRecommendation, duplicate.Message);
+
+        var notFollowed = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => RecommendAsync(recommender, RecommendationDirection.StudioToPractitioner, practitioner, studioB));
+        Assert.Equal(DomainErrorCodes.Relationships.RecommendationUnavailable, notFollowed.Message);
+
+        await FollowAsync(recommender, FollowedRef.ForStudio(studioB));
+        var otherStudio = await RecommendAsync(recommender, RecommendationDirection.StudioToPractitioner, practitioner, studioB);
+        Assert.Equal(RecommendationStatus.Open, await StatusAsync(otherStudio));
+    }
 }

@@ -157,6 +157,25 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
   Session-interest request (a signal — no slot exists yet).
 - Example: "Олена created an individual session for Марія on Thursday 18:00, by invitation."
 
+## Collaboration Recommendation
+- Meaning: a suggestion from a student (the **Recommender**) that a studio and a practitioner collaborate, in
+  either direction (studio → practitioner, practitioner → studio). It reaches the recipient as a notification
+  and expires after 7 days unless dismissed, superseded or acted on. The recommender's name is shown (owner
+  decision) and detached on account deletion.
+- Context: Relationships.
+- Related terms: Recommender, Studio Collaboration, Follow.
+- Must not be confused with: an endorsement (Poruka — a trust signal; a recommendation is never one,
+  INV-REL-013), a Session-interest request (a student asks one practitioner for a session), or a Studio
+  Collaboration (the agreed relationship — a recommendation never creates one).
+- Example: "Марія, яка стежить і за студією, і за Оленою, порадила їм співпрацю."
+
+## Recommender
+- Meaning: the student who makes a Collaboration Recommendation; must follow both the studio and the practitioner.
+- Context: Relationships.
+- Related terms: Collaboration Recommendation, Follow.
+- Must not be confused with: an endorser (Poruka) or the recipient of the recommendation.
+- Example: "The Recommender's block is per direction: dismissing one never silences another recommender."
+
 ## Booking
 - Meaning: reservation by client for a specific schedule slot.
 - Context: Booking.
