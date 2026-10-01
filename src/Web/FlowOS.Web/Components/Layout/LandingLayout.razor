@@ -37,8 +37,9 @@
                 <FlowWordmark Size="FlowWordmarkSize.Nav" />
             </a>
             <nav class="lp-nav-actions" aria-label="@Localizer["PublicHeader.NavPrimary"]">
-                <a class="lp-link lp-nav-browse" href="/practitioners">@Localizer["PublicHeader.Practitioners"]</a>
                 <AuthLangTheme Inline="true" />
+                @* #6730 — beside the entry key: the bar's two navigation keys stand together at the right edge. *@
+                <a class="lp-link lp-nav-browse" href="/practitioners">@Localizer["PublicHeader.Practitioners"]</a>
                 @if (!_authenticated)
                 {
                     <a class="lp-link lp-nav-signin" href="/account/sign-in">@Localizer["PublicHeader.SignIn"]</a>
