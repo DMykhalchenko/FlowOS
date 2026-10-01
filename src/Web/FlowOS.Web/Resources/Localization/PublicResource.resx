@@ -1947,6 +1947,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.EventTypeMasterclass" xml:space="preserve">
     <value>Masterclass</value>
   </data>
+  <data name="Feed.EventTypeIndividual" xml:space="preserve">
+    <value>Individual</value>
+  </data>
   <data name="Feed.RelYesterday" xml:space="preserve">
     <value>yesterday</value>
   </data>

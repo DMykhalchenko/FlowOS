@@ -22,14 +22,14 @@ public interface IScheduleAdminClient
     // #5357 — createdByActorId: WHO is submitting this create call, so DEC-094 rule 2 can resolve a live
     // HostLease grant into practitioner ownership. Null (the default) keeps every caller that has no
     // notion of "the acting actor" (e.g. schedule import) studio-owned exactly as before.
-    Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null);
+    Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false);
 
     // #6479 — the null-tenant create path CreateSlotAsync above cannot take: no hall/tenant to resolve,
     // and the practitioner IS the owner (SlotOwner.Practitioner, INV-SCH-005) rather than an optional
     // actor a tenant-scoped grant might override. A sibling method rather than widening CreateSlotAsync
     // itself — that call already carries a dozen hall/tenant-scoped parameters a venue-less create has
     // no use for (hallId, instructorId are both tenant-roster concepts; there is no roster with no tenant).
-    Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken);
+    Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false);
     // Edit-form prefill (#2173): the editable field set of one slot, tenant-scoped; null when not found.
     Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     // #6523 — the venue-less counterpart of GetSlotForEditAsync above: no TenantId (there is none), an
@@ -117,14 +117,14 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         return await handler.HandleAsync(new GetHallsQuery(tenantId), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null)
+    public async Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotHandler>();
-        return await handler.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId), cancellationToken).ConfigureAwait(false);
+        return await handler.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId, ByInvitation: byInvitation), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken)
+    public async Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotHandler>();
@@ -132,7 +132,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
             new CreateScheduleSlotCommand(
                 TenantId: null, title, startUtc, endUtc, capacity, discipline,
                 PriceKopecks: priceKopecks, Description: description, CreatedByActorId: createdByActorId,
-                Location: location, GeoLocation: geoLocation),
+                Location: location, GeoLocation: geoLocation, EventType: eventType, ByInvitation: byInvitation),
             cancellationToken).ConfigureAwait(false);
     }
 
