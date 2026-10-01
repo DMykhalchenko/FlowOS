@@ -29,6 +29,14 @@
     </header>
 
     <div class="cd-rows">
+        @* #6748 — whose credit this is, only where the list spans studios (a teacher's «Оплати»). *@
+        @if (Credit.Credit.StudioName is { Length: > 0 } owningStudio)
+        {
+            <div class="cd-row">
+                <span class="cd-row-tx">@AdminLocalizer["Payments.StudioLabel"]</span>
+                <span class="cd-row-rt">@owningStudio</span>
+            </div>
+        }
         <div class="cd-row">
             <span class="cd-row-tx">@AdminLocalizer["Payments.CreditAccrued"]</span>
             <span class="cd-row-rt">@AdminMoneyDisplay.Format(Credit.Credit.AmountDueKopecks)</span>

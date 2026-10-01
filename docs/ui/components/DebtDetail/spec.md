@@ -87,3 +87,8 @@ Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-f
 ## Open
 
 - **A debt row for a client with no platform identity** carries a CRM display name and no actor. Nothing in this sheet needs the actor, but the recorded settlement's payer follows the #3416/#3485 rule (linked actor, else CRM id) — stated here so the two paths cannot drift apart.
+
+## Owning studio (#6748, follows #6743)
+
+Where the list spans studios — a teacher's «Оплати» (#6293) — a debt row says whose it is, exactly as a payment row does (see [PaymentDetail → Owning studio](../PaymentDetail/spec.md#owning-studio-6743-owner-review-2026-10-01)): the studio follows the amount on the row's detail line («250,00 ₴ · Сакура»), and this sheet gets a labelled fact row **«Студія»** (label left, name at the right edge) **first** in its rows — which now exists even on a wholly unsettled debt, whose only other row («Уже сплачено») is absent. Source: `OutstandingOrderDto.TenantId`, set only by the payee-scoped query; `TeacherPaymentClient` resolves the name once per distinct tenant → `HostDebtView.StudioName`. The tenant-scoped reads leave it null and nothing is drawn — the studio there is constant. A tenant that cannot be named is null, never a GUID.
+

@@ -39,7 +39,7 @@ public sealed record CreditFeedItem(HostCreditView Credit) : IEventFeedItem
     // convention DebtFeedItem uses for «не оплачено».
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
-    string? IEventFeedItem.Location => AdminMoneyDisplay.Format(-Credit.OutstandingKopecks);
+    string? IEventFeedItem.Location => OwningStudioLabel.AfterAmount(AdminMoneyDisplay.Format(-Credit.OutstandingKopecks), Credit.StudioName);
 
     // #6323 — the detail line is not a place, so it is not drawn under a location pin.
     string IEventFeedItem.MetaIcon => "payment";

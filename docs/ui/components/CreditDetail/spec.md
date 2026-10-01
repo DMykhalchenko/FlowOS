@@ -75,3 +75,8 @@ It operates on the order and not on a payment because an over-settled order is n
 - **A provider refund of an over-settled order.** Needs a decision on the Monobank payout timing above (before the payout / after it), what the host sees in each, and that a refund is not matched to one payment the same day. `SettleRefundCommand` still covers only a `RefundOwed` payment.
 - **Applying the credit to a future order / keeping it with a reason** have no command yet.
 - **The alert relationship.** `OverSettledOrderHostAlertHandler` still fires per-event, independently of this cell; this sheet does not read or clear it. Whether the two should ever reconcile (e.g. an acknowledged credit suppressing a future point alert for the same order) is unasked here.
+
+## Owning studio (#6748, follows #6743)
+
+Where the list spans studios — a teacher's «Оплати» (#6293) — a credit row says whose it is, exactly as a payment row does (see [PaymentDetail → Owning studio](../PaymentDetail/spec.md#owning-studio-6743-owner-review-2026-10-01)): the studio follows the amount on the row's detail line («200,00 ₴ · Сакура»), and this sheet gets a labelled fact row **«Студія»** (label left, name at the right edge) **first** in its rows. Source: `OverSettledOrderDto.TenantId`, set only by the payee-scoped query; `TeacherPaymentClient` resolves the name once per distinct tenant → `HostCreditView.StudioName`. The tenant-scoped reads leave it null and nothing is drawn — the studio there is constant. A tenant that cannot be named is null, never a GUID.
+

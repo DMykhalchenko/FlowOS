@@ -28,7 +28,10 @@ public sealed record OverSettledOrderDto(
     // -OutstandingKopecks, not a magnitude field of its own, so a caller cannot forget the sign.
     long OutstandingKopecks,
     DateTimeOffset CreatedAt,
-    string? ClientDisplayName);
+    string? ClientDisplayName,
+    // #6748 — the owning studio. Set ONLY by the payee-scoped read (a teacher's list spans studios, so the row
+    // has to say whose it is); the tenant-scoped reads leave it null — the studio there is constant.
+    Guid? TenantId = null);
 
 public sealed class GetOverSettledOrdersQueryHandler
 {

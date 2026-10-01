@@ -31,9 +31,7 @@ public sealed record PaymentFeedItem(PaymentDto Payment, string? OwningStudioNam
     string IEventFeedItem.StudioName => PaymentStatusFormatter.Localize(Payment.Status);
     // #5727 — was Money.ToDisplay() ("150.50 UAH"), the internal invariant form; this row is what the
     // operator actually reads, so it gets AdminMoneyDisplay's grouped uk-UA money shape instead.
-    string? IEventFeedItem.Location => OwningStudioName is { Length: > 0 } studio
-        ? $"{AdminMoneyDisplay.Format(Payment.AmountKopecks)} · {studio}"
-        : AdminMoneyDisplay.Format(Payment.AmountKopecks);
+    string? IEventFeedItem.Location => OwningStudioLabel.AfterAmount(AdminMoneyDisplay.Format(Payment.AmountKopecks), OwningStudioName);
 
     // #6323 — the detail line is not a place, so it is not drawn under a location pin.
     string IEventFeedItem.MetaIcon => "payment";

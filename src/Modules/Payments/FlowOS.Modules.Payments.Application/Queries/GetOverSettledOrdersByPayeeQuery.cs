@@ -52,7 +52,8 @@ public sealed class GetOverSettledOrdersByPayeeQueryHandler
                 order.AmountDueKopecks - remaining,
                 remaining,
                 order.CreatedAt,
-                displayName));
+                displayName,
+                order.TenantId.Value));
         }
 
         return overSettled;

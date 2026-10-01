@@ -65,7 +65,8 @@ public sealed class GetOutstandingOrdersByPayeeInWindowQueryHandler
                 order.CreatedAt,
                 displayName,
                 inFlight,
-                order.ClientId.Kind));
+                order.ClientId.Kind,
+                order.TenantId.Value));
         }
 
         return outstanding;

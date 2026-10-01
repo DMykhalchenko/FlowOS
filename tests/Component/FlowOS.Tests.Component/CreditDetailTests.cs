@@ -31,6 +31,29 @@ public sealed class CreditDetailTests : FlowOSTestContext
             .Add(c => c.OnRefunded, () => onRefunded?.Invoke()));
     }
 
+    // #6748 — whose credit this is, only where the list spans studios.
+    [Fact]
+    public void OwningStudio_IsAFirstRow_AndRidesOnTheRowLocation_WhenSet()
+    {
+        var item = new CreditFeedItem(new HostCreditView(
+            OrderGuid, "booking-1", Guid.NewGuid(), "Хатха-йога", 30000, 50000, -20000, DateTimeOffset.UtcNow, "Daria Koval", "Сакура"));
+        Services.AddScoped(_ => _client);
+        var cut = Render<CreditDetail>(p => p.Add(c => c.Credit, item).Add(c => c.TenantId, TenantGuid));
+
+        var first = cut.Find(".cd-rows .cd-row");
+        Assert.Equal(AdminText.Get("Payments.StudioLabel"), first.QuerySelector(".cd-row-tx")!.TextContent.Trim());
+        Assert.Equal("Сакура", first.QuerySelector(".cd-row-rt")!.TextContent.Trim());
+        Assert.EndsWith("· Сакура", ((IEventFeedItem)item).Location);
+    }
+
+    [Fact]
+    public void NoOwningStudio_DrawsNoStudioRow()
+    {
+        var cut = RenderDetail();
+
+        Assert.DoesNotContain(cut.FindAll(".cd-row-tx"), e => e.TextContent.Trim() == AdminText.Get("Payments.StudioLabel"));
+    }
+
     private DockKey RefundKey() => Assert.Single(
         Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
 
