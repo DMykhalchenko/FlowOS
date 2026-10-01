@@ -8,6 +8,7 @@
 @using FlowOS.BuildingBlocks.Domain.Geo
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
@@ -15,6 +16,7 @@
 @inject IScheduleAdminClient ScheduleClient
 @inject FlowOS.Web.Booking.IVenuelessBookingClient VenuelessBooking
 @inject FlowOS.Web.Student.IStudentClient StudentClient
+@inject FlowOS.Web.Relationships.ISessionInterestClient SessionInterest
 @inject IStringLocalizer<PublicResource> Public
 @using FlowOS.Modules.Scheduling.Domain.Entities
 @inject IPractitionerClient PractitionerClient
@@ -273,6 +275,7 @@
         SetDefaultTimes();
         ApplyCalendarPrefill();
         ResolveType();
+        ResolveInterestRequest();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -535,6 +538,19 @@
         OnTypeChanged();
     }
 
+    // #6769 — ?interest=<SessionInterestRequestId>: the request this session answers. It changes nothing the person
+    // sees; after a successful save the slot is linked back to it. A malformed value links nothing.
+    private void ResolveInterestRequest()
+    {
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        if (query.TryGetValue("interest", out var raw) && Guid.TryParse(raw.ToString(), out var requestId))
+            _interestRequestId = requestId;
+    }
+
+    private Guid? _interestRequestId;
+    private Guid? _savedSlotId;
+    private bool _studentBooked;
+
     private async Task LoadStudentPrefillAsync()
     {
         _studentPrefillLoaded = true;
@@ -622,7 +638,9 @@
 
         try
         {
-            var slot = await ScheduleClient.CreateVenuelessSlotAsync(
+            // Once the slot exists a retry (after a booking or link failure below) finishes THAT slot instead of
+            // creating a second one — the form stays open on failure, so a second Save is expected.
+            _savedSlotId ??= (await ScheduleClient.CreateVenuelessSlotAsync(
                 actorId.Value,
                 _model.Title.Trim(),
                 start,
@@ -635,21 +653,40 @@
                 string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
                 CancellationToken.None,
                 eventType: IsIndividual ? ScheduleEventType.Individual : ScheduleEventType.Class,
-                byInvitation: IsIndividual && _studentActorId is not null);
+                byInvitation: IsIndividual && _studentActorId is not null)).Id;
+            var slotId = _savedSlotId.Value;
 
             // #6766 — a named student is booked into the slot just created. A failure never rolls the slot
             // back (the studio form's own rule): the practitioner stays here with the reason instead of
             // being navigated away as if the student had a seat.
-            if (IsIndividual && _studentActorId is { } student)
+            if (IsIndividual && _studentActorId is { } student && !_studentBooked)
             {
                 try
                 {
-                    await VenuelessBooking.BookAsync(slot.Id, student, CancellationToken.None);
+                    await VenuelessBooking.BookAsync(slotId, student, CancellationToken.None);
+                    _studentBooked = true;
                 }
                 catch (InvalidOperationException ex)
                 {
                     _isSuccess = false;
                     _message = Localizer["CreateVenuelessEvent.StudentNotBooked", DomainErrorLocalizer.Localize(ex.Message)];
+                    return;
+                }
+            }
+
+            // #6769 — the session answers a student's request: record that. Like the booking above, a failure never
+            // rolls the slot back; the practitioner stays here with the reason.
+            if (_interestRequestId is { } requestId)
+            {
+                try
+                {
+                    await SessionInterest.LinkSessionAsync(
+                        actorId.Value, SessionInterestRequestId.From(requestId), slotId, CancellationToken.None);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    _isSuccess = false;
+                    _message = Localizer["CreateVenuelessEvent.SessionNotLinked", DomainErrorLocalizer.Localize(ex.Message)];
                     return;
                 }
             }

@@ -19,6 +19,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Relationships.Domain.Aggregates
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Relationships
 @using FlowOS.Web.Scheduling
@@ -28,6 +29,7 @@
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject StudioTime StudioTime
+@inject NavigationManager Navigation
 @inject ILogger<SessionInterestDetail> Logger
 @implements IDisposable
 
@@ -59,7 +61,7 @@
     </div>
 
     <div class="sid-badges">
-        <span class="sid-badge sid-badge--@StatusTone" role="status">@(Side == SessionInterestSide.Student ? SessionInterestFormatter.StatusLabel(Request.Request.Status) : SessionInterestFormatter.StateLabel())</span>
+        <span class="sid-badge sid-badge--@StatusTone" role="status">@StatusText</span>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Request.Request.Note))
@@ -72,7 +74,7 @@
        the practitioner's decision, so the student's sheet says neither. *@
     @if (Side == SessionInterestSide.Practitioner && Request.Request.Status == RequestStatus.Open)
     {
-        <p class="sid-explain">@AdminLocalizer[_askingDecline ? "SessionInterest.DeclineAsk" : "SessionInterest.AcknowledgeNote"]</p>
+        <p class="sid-explain">@AdminLocalizer[_acknowledged ? "SessionInterest.AcknowledgedNext" : _askingDecline ? "SessionInterest.DeclineAsk" : "SessionInterest.AcknowledgeNote"]</p>
     }
 
     @if (_notice is not null)
@@ -83,13 +85,22 @@
 
 @code {
     // Waiting on an answer → wait; acknowledged → good; declined, withdrawn, expired → full ink. The practitioner's own
-    // sheet only ever reads an open request, which is waiting on them.
-    private string StatusTone => Request.Request.Status switch
-    {
-        RequestStatus.Open => "wait",
-        RequestStatus.Acknowledged => "ok",
-        _ => "term",
-    };
+    // sheet only ever reads an open request, which is waiting on them — until they acknowledge it HERE (#6769), when
+    // the sheet stays open on the request's new state and shows it.
+    private string StatusTone => _acknowledged
+        ? "ok"
+        : Request.Request.Status switch
+        {
+            RequestStatus.Open => "wait",
+            RequestStatus.Acknowledged => "ok",
+            _ => "term",
+        };
+
+    private string StatusText => _acknowledged
+        ? SessionInterestFormatter.StatusLabel(RequestStatus.Acknowledged)
+        : Side == SessionInterestSide.Student
+            ? SessionInterestFormatter.StatusLabel(Request.Request.Status)
+            : SessionInterestFormatter.StateLabel();
 
     private int _dockToken;
 
@@ -110,8 +121,15 @@
 
     [Parameter] public EventCallback OnClose { get; set; }
 
+    // Student side (#6769): raised by «Відкрити сесію» with the linked session's id; the host shows that session's
+    // own detail in place of this sheet.
+    [Parameter] public EventCallback<Guid> OnOpenSession { get; set; }
+
     private bool _busy;
     private bool _askingDecline;
+    // The practitioner has acknowledged THIS request in THIS sheet (#6769). The sheet stays open so its dock can offer
+    // «Створити сесію»; the row leaves the inbox (OnResolved) when they go back, since that query returns Open rows alone.
+    private bool _acknowledged;
     private string? _notice;
     private Guid _loadedId;
 
@@ -130,17 +148,31 @@
         _notice = null;
         _busy = false;
         _askingDecline = false;
+        _acknowledged = false;
         RefreshDock();
     }
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, _acknowledged ? BackAfterAcknowledgeAsync : CloseAsync)) };
 
         // Asked of the aggregate, not assumed: Acknowledge/Decline are each legal ONLY from Open (every
         // transition calls the same EnsureOpen). A resolved request offers no acting key — there is nothing
         // left the domain will honour, and offering one anyway is the #2520 shape.
-        if (Request.Request.Status == RequestStatus.Open && Side == SessionInterestSide.Student)
+        if (_acknowledged)
+        {
+            // #6769 — the one move left: the hand-off to the create form. The acknowledge it follows is done.
+            keys.Add(new DockKey(AdminLocalizer["SessionInterest.CreateSession"].Value, "plus",
+                EventCallback.Factory.Create(this, CreateSession), DockKeyKind.Primary));
+        }
+        else if (Request.Request.Status == RequestStatus.Acknowledged
+                 && Side == SessionInterestSide.Student
+                 && Request.Request.LinkedSessionId is not null)
+        {
+            keys.Add(new DockKey(AdminLocalizer["SessionInterest.OpenSession"].Value, "calendar",
+                EventCallback.Factory.Create(this, OpenSessionAsync), DockKeyKind.Primary));
+        }
+        else if (Request.Request.Status == RequestStatus.Open && Side == SessionInterestSide.Student)
         {
             // «Відкликати» is Primary, not Danger, and needs no confirmation (canon → Dock): Withdraw takes no
             // argument, so one tap is the whole act, and retracting one's OWN unanswered ask forfeits nothing —
@@ -180,6 +212,19 @@
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 
+    // The row was answered here, so going back drops it from the inbox the way an answer always did.
+    private Task BackAfterAcknowledgeAsync() => OnResolved.InvokeAsync(Request.Request.Id);
+
+    private Task OpenSessionAsync() => OnOpenSession.InvokeAsync(Request.Request.LinkedSessionId!.Value);
+
+    // The hand-off to the existing create form (#6769): nothing is created here, the practitioner saves the form.
+    private Task CreateSession()
+    {
+        Navigation.NavigateTo(EventCreateRoute.ForSessionInterest(
+            Request.Request.Id, Request.Request.WindowStartsAt, Request.Request.Format, Request.Request.StudentId, StudioTime));
+        return Task.CompletedTask;
+    }
+
     private Task AskDecline()
     {
         _askingDecline = true;
@@ -191,12 +236,12 @@
         Interest.WithdrawAsync(ActorId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None));
 
     private Task AcknowledgeAsync() => AnswerAsync(() =>
-        Interest.AcknowledgeAsync(ActorId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None));
+        Interest.AcknowledgeAsync(ActorId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None), staysOpen: true);
 
     private Task DeclineAsync() => AnswerAsync(() =>
         Interest.DeclineAsync(ActorId, SessionInterestRequestId.From(Request.Request.Id), CancellationToken.None));
 
-    private async Task AnswerAsync(Func<Task> answer)
+    private async Task AnswerAsync(Func<Task> answer, bool staysOpen = false)
     {
         if (_busy)
             return;
@@ -210,6 +255,14 @@
         {
             await answer();
             _busy = false;
+            if (staysOpen)
+            {
+                _acknowledged = true;
+                RefreshDock();
+                StateHasChanged();
+                return;
+            }
+
             await OnResolved.InvokeAsync(Request.Request.Id);
             return;
         }
