@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
@@ -47,7 +48,8 @@ public sealed class GetAvailableSlotsHandler
                     slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
                     slot.Capacity, available, InstructorName(slot.InstructorId, namesById),
                     ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
-                    slot.PriceKopecks));
+                    slot.PriceKopecks,
+                    slot.Owner.Kind == SlotOwnerKind.Practitioner ? slot.Owner.Id : null));
         }
 
         return result;
@@ -106,4 +108,9 @@ public sealed record AvailableSlotDto(
     // and PublicClassSlot.PriceKopecks). Trailing and optional so every existing construction site keeps
     // compiling. Before this the studio home page's upcoming-classes row and the practitioner profile's
     // sessions row were the only two public surfaces with no way to show a price at all.
-    long? PriceKopecks = null);
+    long? PriceKopecks = null,
+    // #6793 — the owning practitioner's actor id when the slot is practitioner-owned (a class rented under a
+    // HostLease), null for a studio-owned slot. A rented class has no roster instructor, so InstructorName is
+    // null for it; the caller that may reach Practitioner names the teacher from this. Scheduling cannot —
+    // it does not reference Practitioner — so it carries the opaque id and nothing more.
+    Guid? PractitionerOwnerId = null);

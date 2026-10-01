@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -80,8 +81,14 @@ public sealed record StudioPublicHome(
     // #6668 — the tenant's id, so the page can offer «Стежити» (the studio-follow moved here from EventDetail's
     // header). Appended with a default at the tail, per this record's own convention; it is the same id every
     // other public read of the studio already resolves, and exposes nothing the slug did not.
-    Guid? TenantId = null)
+    Guid? TenantId = null,
+    // #6793 — teachers who rent one of this studio's halls under a LIVE HostLease, shown beside its own
+    // teachers. A display rule, not roster membership (DEC-094/#6678): none of these is a StudioInstructor.
+    // Id is the renter's PlatformActorId. Appended with a default at the tail, per this record's own
+    // convention, so existing construction sites keep compiling.
+    IReadOnlyList<StudioPublicTeacher>? RentingTeachers = null)
 {
+    public IReadOnlyList<StudioPublicTeacher> RentingTeachersOrEmpty => RentingTeachers ?? [];
     public IReadOnlyList<string> GalleryImagesOrEmpty => GalleryImages ?? [];
     public IReadOnlyList<StudioPublicSocialLink> SocialLinksOrEmpty => SocialLinks ?? [];
 }
@@ -196,6 +203,56 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             publicTeachers.Add(new StudioPublicTeacher(t.Id, t.DisplayName, t.LinkedActorId, avatarUrl, profileSlug));
         }
 
+        // #6793 — the teachers who RENT a hall here, and the names of rented classes. Both come from
+        // practitioner profiles by actor id; only an Active profile is public, so only an Active one names
+        // anybody (the same gate the own-teacher link above uses).
+        var ownTeacherActorIds = teachers
+            .Where(t => t.LinkedActorId is not null)
+            .Select(t => t.LinkedActorId!.Value)
+            .ToHashSet();
+
+        var liveRenterActorIds = (await sp.GetRequiredService<IHostLeaseRepository>()
+                .ListForStudioAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
+            .Where(l => l.IsLiveAt(now))
+            .Select(l => l.GranteeActorId.Value)
+            .Distinct()
+            .ToList();
+
+        var shownSlots = slots.OrderBy(s => s.StartUtc).Take(UpcomingSlotLimit).ToList();
+
+        var practitionerOwnerIds = shownSlots
+            .Where(s => s.InstructorName is null && s.PractitionerOwnerId is not null)
+            .Select(s => s.PractitionerOwnerId!.Value);
+
+        var profilesByActor = new Dictionary<Guid, PractitionerProfile>();
+        foreach (var actorId in liveRenterActorIds.Concat(practitionerOwnerIds).Distinct())
+        {
+            var profile = await practitioners
+                .FindByActorAsync(new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false);
+            if (profile is { Status: PractitionerStatus.Active })
+                profilesByActor[actorId] = profile;
+        }
+
+        // A renter who is ALSO a linked roster instructor is the studio's own teacher and is listed once, there.
+        var renterActorIds = liveRenterActorIds
+            .Where(id => profilesByActor.ContainsKey(id) && !ownTeacherActorIds.Contains(id))
+            .ToList();
+
+        var renterAvatars = renterActorIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : (IReadOnlyDictionary<Guid, string>)await sp.GetRequiredService<IPersonAvatarClient>()
+                .GetManyAsync(renterActorIds.Select(id => new PlatformActorId(id)).ToList(), cancellationToken)
+                .ConfigureAwait(false);
+
+        var rentingTeachers = renterActorIds
+            .Select(id => profilesByActor[id])
+            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .Select(p => new StudioPublicTeacher(
+                p.ActorId.Value, p.DisplayName, p.ActorId.Value,
+                renterAvatars.TryGetValue(p.ActorId.Value, out var avatarRef) ? $"/media/{avatarRef}" : null,
+                p.Slug.Value))
+            .ToList();
+
         // #3730 — unpaged, deliberately: a plan catalog is authored, not unbounded like the schedule, so
         // this region takes no Take(n) (spec → Абонементи, "Bounded by authorship, not by a page size").
         var plans = await sp.GetRequiredService<GetMembershipPlansHandler>().HandleAsync(
@@ -222,7 +279,11 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.AddressLocality,
             tenant.Telephone,
             tenant.GoogleBusinessProfileUrl,
-            slots.OrderBy(s => s.StartUtc).Take(UpcomingSlotLimit).ToList(),
+            shownSlots
+                .Select(s => s.InstructorName is null && s.PractitionerOwnerId is { } owner && profilesByActor.TryGetValue(owner, out var ownerProfile)
+                    ? s with { InstructorName = ownerProfile.DisplayName }
+                    : s)
+                .ToList(),
             publicTeachers,
             plans,
             tenant.IsBookingOpen(now),
@@ -232,6 +293,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.About?.Text,
             galleryImages,
             tenant.SocialLinks.Select(l => new StudioPublicSocialLink(l.Network.ToString(), l.Url)).ToList(),
-            tenant.Id.Value);
+            tenant.Id.Value,
+            rentingTeachers);
     }
 }

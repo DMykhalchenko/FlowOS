@@ -73,6 +73,15 @@ the same sections the mobile variant stacks below the fold.
   instructor is a platform actor with a public page, and is a plain row when they are not —
   a studio may employ someone who has no FlowOS profile, and inventing a dead link for them
   would be worse than no link.
+- **Renting teachers (#6793)** come from `HostLease` (Leasing) — a teacher who rents one of this
+  studio's halls (DEC-094/DEC-098). This is a **DISPLAY rule, not roster membership**: DEC-094/#6678
+  say a hoteling owner has no ROSTER entry, and that stands. A renter is **never** a `StudioInstructor`
+  row and never appears on a staff-only or roster surface; they are shown on this page only, beside the
+  studio's own teachers. Only a **live** lease counts — `Status = Active` **and** `now` inside
+  `[EffectiveFromUtc, EffectiveToUtc)` (`HostLease.IsLiveAt`); Proposed, Declined, Withdrawn and Ended
+  never appear, and neither does an Active lease whose window has not begun or has passed (expiry is a
+  read, never a stored transition, DEC-098). The lease row is the **studio's own tenant's** — the read
+  is `IHostLeaseRepository.ListForStudioAsync(tenant)`, so no other studio's lease can surface here.
 - **Schedule rows** are booking-open slots, the same source `/s/{Slug}/classes` reads. The page
   shows the nearest few, not the full schedule — the full list is what `/s/{Slug}/classes` is
   for, and duplicating it here would give the visitor two schedules that can disagree.
@@ -369,7 +378,17 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > field the gate itself reads — moving the date is a one-value
    > edit that keeps text and behaviour together.
 
-   > **Blocked field — the teacher.** The mockup's rows read «Хатха · Марія Савченко», but the
+   > **#6793 — the teacher line is now built, for rented classes first.** A class rented by a
+   > hoteling teacher has `InstructorId = null` (the teacher is not on the roster) and a practitioner
+   > `SlotOwner`; before #6793 its row named nobody, and a studio whose classes were all rented read
+   > as a schedule with no teachers at all. Each row now carries an optional second line, the teacher's
+   > name: the roster instructor's `DisplayName` when the slot has one, otherwise the **practitioner
+   > owner's** `PractitionerProfile.DisplayName` when that profile is `Active` — the same
+   > activeness gate Викладачі's own linking uses. Neither → the row stays silent; a public row never
+   > invents a name (the rule the #3635 note below states). Row order is unchanged: time → title →
+   > **teacher** → footer.
+
+   > **Blocked field — the teacher (superseded by #6793 above; kept for the history).** The mockup's rows read «Хатха · Марія Савченко», but the
    > public projection cannot supply that name today: `PublicClassSlot` carries
    > `(Id, Title, StartUtc, EndUtc, Capacity, BookedCount, Status, PriceKopecks)` and nothing
    > about the instructor (`classes/spec.md` → *Read contract*). Verified live on 2026-08-05:
@@ -517,6 +536,30 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    This is the studio half of the discovery graph (§6: *a studio's page lists its teachers — and
    back*).
 
+   > **#6793 — renting teachers share this list.** After the studio's own teachers (roster order),
+   > the region lists every teacher with a **live** `HostLease` on this studio (domain grounding above),
+   > one row each, ordered by display name, deduplicated by person — two live leases for one teacher
+   > (two halls) are one row, and a renter who is **also** a linked roster instructor is shown once, as
+   > the studio's own teacher.
+   >
+   > **Told apart by text, not by chrome.** A renter's row is the same flat §6d link row, 36px
+   > `FlowAvatar` and 44px tap target as an own teacher's, and differs in exactly one thing: the second
+   > line reads **«Орендує зал»** (`StudioHome.TeacherRentsHall`). No badge, no second heading, no tint
+   > — the visitor is told whose room this is by reading it, and a chip would turn a rental into a
+   > rank. Each renter links to their `/p/{slug}`. A renter whose practitioner profile is not `Active`
+   > is **not listed**: the profile is where the public name comes from, and this page names only what
+   > is already public somewhere else (*Public vs private* above) — so unlike an own teacher there is
+   > no plain, unlinked renter row. The avatar resolves exactly as #5537 orders it, minus
+   > step 2 (a renter has no tenant-side upload).
+   >
+   > **Not a roster, not a staff surface.** Nothing here makes a renter a `StudioInstructor`, adds
+   > them to the schedule's instructor filter, or shows them on `/admin/*` or the studio's staff
+   > feed (DEC-094/#6678).
+   >
+   > **Public vs private still holds.** The row names a person and a fact — «орендує зал» — that the
+   > studio itself publishes by listing them. It carries **no rate, no window dates, no lease status
+   > and no Довіра** (DEC-035): rent terms are the studio's and the teacher's business, not a visitor's.
+
    > **#5537 — WHOSE face the slot shows.** `StudioPublicTeacher.AvatarUrl` is resolved by
    > `StudioPublicHomeClient` in this order, and the order is the point:
    >
@@ -637,6 +680,7 @@ The §8 table applies in full. Four are page-specific and must be designed, not 
 | **tenant suspended / setup incomplete** | Same public 404, same mechanism. A suspended studio is not a broken page; it is a studio that is not there right now, and the visitor is not owed its operational state. |
 | **nothing published yet** | Hero renders; empty regions state so plainly («Розклад ще не опубліковано») instead of rendering empty section headers. A studio that has published nothing is a legitimate state, not an error. |
 | **no published content pages** (#3720, extended #4085) | The **Сторінки** region does not render — no heading, no empty message — only when **both** sources resolve nothing: the studio has published no tenant page, **and** none of its Active-linked instructors has a published page of their own. This is the one region that differs from *nothing published yet* above: an absent schedule is worth stating («Розклад ще не опубліковано») because a visitor came to find out when they can come, and silence would read as a broken page. Nobody arrives at a front door looking for an "about" page they have no reason to think exists, so an empty one announces a hole instead of filling it. |
+| **no teachers, no renters** (#6793) | The Викладачі region **renders**, with its heading, and says «Викладачів ще не опубліковано» — the one region that states its own emptiness, for the reason the Розклад row gives (a visitor came to find out who teaches). It shows only when the studio's own list **and** the live-renter list are both empty; a studio with only renters lists the renters and shows no empty line. A studio whose every class is rented used to hit this state (the owner's 2026-10-01 sighting on `demo-hoteling`). |
 | **no About text** (#5447) | The **Про студію** region does not render — no heading, no empty message — when `Tenant.About` is unset. The same rule Сторінки and Абонементи follow, for the same reason: an empty "about us" announces a hole rather than filling one, and the page has nothing honest to put there. This is the ordinary state for every studio the day the field ships, so the region must degrade to nothing without disturbing the reading order around it. |
 | **no active membership plans** (#3730) | The **Абонементи** region does not render — no heading, no empty message, the same rule Сторінки follows and for a sharper version of the same reason. A studio with no plans on sale may be a studio that sells them at the desk, or one that does not sell them at all, and the page **cannot tell which**. «Абонемент оформлюється у студії» — #3642's own pre-feature copy — would be the product making a commercial claim on the studio's behalf that it has no field to check. Absence-of-a-value pressed into service as a meaning is the #3416 trap; the honest rendering of "we do not know" is to say nothing. |
 | **no bookable slots, but classes exist** | The CTA still leads to `/s/{Slug}/classes`; the Розклад region says there is nothing open right now. Never hide the CTA — a visitor who cannot book today may want the schedule anyway. |

@@ -308,9 +308,15 @@ a.pub-fd-row:focus-visible {
 }
 
 .pub-fd-when,
-.pub-fd-seats {
+.pub-fd-seats,
+.pub-fd-teacher {
     font-size: 0.875rem;
     opacity: 0.75;
+}
+
+/* #6793 — the teacher opens its own line between title and seats (spec → region 5, field order). */
+.pub-fd-teacher {
+    flex-basis: 100%;
 }
 
 /* #5497 — seats always opens its own line: title · when · price is line 1, seats is line 2,
@@ -393,6 +399,13 @@ a.pub-fd-row:focus-visible {
 
 .sh-teacher-name {
     flex: 1 1 auto;
+}
+
+/* #6793 — a renter's second line. Text, not chrome: the row is otherwise identical to an own teacher's. */
+.sh-teacher-sub {
+    display: block;
+    font-size: 0.875rem;
+    opacity: 0.75;
 }
 
 /* #3728 — a linked teacher's row is an `<a>` to `/p/{slug}`; strip the default link chrome so it

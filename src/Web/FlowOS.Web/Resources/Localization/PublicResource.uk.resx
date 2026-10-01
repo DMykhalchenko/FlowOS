@@ -3868,6 +3868,9 @@
   <data name="StudioHome.TeachersEmpty" xml:space="preserve">
     <value>Викладачів ще не опубліковано.</value>
   </data>
+  <data name="StudioHome.TeacherRentsHall" xml:space="preserve">
+    <value>Орендує зал</value>
+  </data>
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Зателефонувати</value>
   </data>

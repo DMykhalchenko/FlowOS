@@ -78,6 +78,24 @@ public sealed class HostLeaseTests
         Assert.True(lease.AuthorisesAt(To.AddSeconds(-1), Hall));
     }
 
+    // #6793 — "live" is the question a public page asks (does this teacher rent here NOW), without a hall.
+    [Fact]
+    public void IsLiveAt_IsActivePlusTheClock_AndEveryOtherStatusIsNeverLive()
+    {
+        var active = Propose();
+        active.Accept(Now);
+        Assert.True(active.IsLiveAt(Now));
+        Assert.False(active.IsLiveAt(From.AddSeconds(-1)));
+        Assert.False(active.IsLiveAt(To));
+
+        Assert.False(Propose().IsLiveAt(Now));
+
+        var ended = Propose();
+        ended.Accept(Now);
+        ended.End("test", Now);
+        Assert.False(ended.IsLiveAt(Now));
+    }
+
     // Null hall = the whole venue, which is the point of scoping being optional.
     [Fact]
     public void ALeaseWithNoHall_AuthorisesEveryHall()

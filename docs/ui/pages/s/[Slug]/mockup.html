@@ -135,6 +135,11 @@ function gallery(){const t=['--wood','--water','--fire','--wood','--water'];let 
   return `<div class="gallery">${h}</div>`;}
 function bookCta(label){return `<div class="cta"><span class="book">${I.cal}${label}</span></div>`;}
 function schedRow(av,el,t,d,when){return `<div class="row"><div class="acc person">${av}<span class="au" style="background:radial-gradient(circle, rgba(var(${el}),.32), transparent 72%)"></span></div><div class="tx"><b>${t}</b><s>${d}</s></div><div class="rt">${when}<br><span class="bk">Записатись</span></div></div>`;}
+/* #6793 — a teacher who RENTS the hall (a live HostLease). Same flat link row as an own teacher, told
+   apart by the second line alone: «Орендує зал» in place of the disciplines. No badge, no second list,
+   no tint — the visitor learns whose room this is by reading, not by decoding a chip. */
+function renterRow(t){return linkRow('people',t,'Орендує зал');}
+function teachersEmpty(){return `<div class="eb">Викладачі</div><div class="about">Викладачів ще не опубліковано</div>`;}
 function linkRow(ic,t,d){return `<div class="row"><div class="acc type">${I[ic]}</div><div class="tx"><b>${t}</b><s>${d}</s></div><span class="ch">›</span></div>`;}
 /* #3730 — Абонементи. Same §6d flat row as Розклад; the accent is a TYPE squircle, never a person
    nebula (a plan is neither a person nor an event). Right column = price + the buy affordance, the
@@ -161,10 +166,12 @@ function studioBody(logo){return studioHero(logo)+
   `<div class="eb">Розклад</div>`+
   schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв, 08:00')+
   schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв, 19:30')+
+  schedRow('І','--water','Yin · Ірина Мельник','зал 1 · 5 вільних','пт, 18:00')+
   plans()+
   `<div class="eb">Викладачі</div>`+
   linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')+
   linkRow('people','Олег Кравець','Ashtanga · Mysore')+
+  renterRow('Ірина Мельник')+
   `<div class="eb">Сторінки</div>`+
   linkRow('doc','Про студію','')+
   linkRow('doc','Правила та ціни','');}
@@ -172,7 +179,8 @@ function studioBody(logo){return studioHero(logo)+
 // #5690 — named-destination link back to the directory (page-canon §3)
 function eyebrow(){return `<a class="sh-eyebrow" href="#">&larr; Викладачі</a>`;}
 
-function mob(theme,label,kind,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev mob t-${theme}">${pubbar()}<div class="body">${eyebrow()}${kind==='studio'?studioBody(logo):teacherBody()}</div></div></div>`;}
+function emptyBody(){return studioHero(false)+`<div class="eb">Розклад</div><div class="about">Розклад ще не опубліковано</div>`+teachersEmpty();}
+function mob(theme,label,kind,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev mob t-${theme}">${pubbar()}<div class="body">${eyebrow()}${kind==='studio'?studioBody(logo):kind==='empty'?emptyBody():teacherBody()}</div></div></div>`;}
 /* #4086 — a stand-in for a studio's uploaded mark. Deliberately a generic drawn glyph, not any real
    studio's logo and not the FlowOS wordmark: what belongs in this slot is the TENANT's asset. */
 const STUDIO_MARK='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6c-6 6-9 11-9 16a9 9 0 0018 0c0-5-3-10-9-16z"/><path d="M15 30c-4 2-7 5-7 8M33 30c4 2 7 5 7 8"/></svg>';
@@ -188,13 +196,14 @@ function studioHero(logo){return `<div class="hero"><div class="nebula" style="b
   `<div class="name">«My Studio»</div><div class="who">Студія<span class="d">·</span>йога-простір<span class="d">·</span><span class="mlink">＋ Стежити</span></div>`+
   `<div class="meta"><span>${I.pin}Поділ, Київ</span><span class="mlink">на карті ↗</span></div></div>`+
   bookCta('Записатись на заняття')+about()+gallery();}
-function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${eyebrow()}<div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${plans()}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
+function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${eyebrow()}<div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${schedRow('І','--water','Yin · Ірина Мельник','зал 1 · 5 вільних','пт 18:00')}${plans()}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}${renterRow('Ірина Мельник')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
   mob('light','和紙 · студія з логотипом, мобільний','studio',true) +
   mob('light','和紙 · студія без логотипа — ініціал','studio',false) +
   web('light','和紙 · студія, веб',true) +
   mob('dark','墨 · студія з логотипом, мобільний','studio',true) +
+  mob('light','和紙 · ні своїх викладачів, ні орендарів — порожній стан','empty') +
   mob('light','和紙 · учитель — для порівняння','teacher');
 </script>
 </body>

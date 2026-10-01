@@ -171,10 +171,14 @@ public sealed class HostLease : ITenantOwned, IHasDomainEvents
     // Expiry is a READ, never a stored transition (DEC-098). A hall of null authorises every hall the
     // studio holds; a named hall authorises only itself.
     public bool AuthorisesAt(DateTimeOffset nowUtc, Guid? hallId) =>
+        IsLiveAt(nowUtc) && (HallId is null || HallId == hallId);
+
+    // "Live" without the hall: the grantee currently holds SOME grant from this studio. What a public page
+    // asks when it lists who rents here (#6793), as opposed to AuthorisesAt's "may they create in THIS hall".
+    public bool IsLiveAt(DateTimeOffset nowUtc) =>
         Status == HostLeaseStatus.Active
         && nowUtc >= EffectiveFromUtc
-        && nowUtc < EffectiveToUtc
-        && (HallId is null || HallId == hallId);
+        && nowUtc < EffectiveToUtc;
 
     private void RequireProposed()
     {
