@@ -41,7 +41,10 @@
     @* #6726 — the sheet grammar: the charge's state (due / paid / waived / cancelled) is ONE outlined badge, not a row of
        prose. The outcome used to be the row's text; now the row is the reason alone, labelled, and only when there is one. *@
     <div class="rc-badges">
-        <span class="rc-badge rc-badge--@OutcomeTone" role="status">@OutcomeLabel</span>
+        @if (OutcomeLabel is { } outcome)
+        {
+            <span class="rc-badge rc-badge--@OutcomeTone" role="status">@outcome</span>
+        }
     </div>
 
     @if (IsDue && _waiving)
@@ -92,13 +95,14 @@
         _ => "term",
     };
 
-    private string OutcomeLabel => Charge.Charge.Status switch
+    // A status this sheet has no word for shows no badge: the enum name would be an English identifier in a pill.
+    private string? OutcomeLabel => Charge.Charge.Status switch
     {
         "Due" => AdminLocalizer["RentCharges.StatusDue"].Value,
         "Settled" => AdminLocalizer["RentCharge.OutcomeSettled"].Value,
         "Waived" => AdminLocalizer["RentCharge.OutcomeWaived"].Value,
         "Cancelled" => AdminLocalizer["RentCharge.OutcomeCancelled"].Value,
-        _ => Charge.Charge.Status,
+        _ => null,
     };
 
     // A waive reason is typed by the landlord, so it is rarely a domain code — and Localize() would render an

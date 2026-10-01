@@ -47,7 +47,10 @@
        repeated the client's name the eyebrow already carries). A spent membership is still Active and in date, so it
        says so with a second badge — nothing in «Діє» reveals it can no longer be used. *@
     <div class="mbd-badges">
-        <span class="mbd-badge mbd-badge--@StatusTone" role="status">@StatusLabel</span>
+        @if (StatusLabel is { } status)
+        {
+            <span class="mbd-badge mbd-badge--@StatusTone" role="status">@status</span>
+        }
         @if (IsSpent)
         {
             <span class="mbd-badge mbd-badge--wait">@Localizer["Membership.Spent"]</span>
@@ -94,12 +97,13 @@
         _ => "term",
     };
 
-    private string StatusLabel
+    // A status with no resource shows no badge rather than the enum name in a pill.
+    private string? StatusLabel
     {
         get
         {
             var localized = Localizer[$"MembershipStatus.{Membership.Status}"];
-            return localized.ResourceNotFound ? Membership.Status : localized.Value;
+            return localized.ResourceNotFound ? null : localized.Value;
         }
     }
 

@@ -20,6 +20,6 @@ Restating it here is exactly what this spec refuses to do: eleven copies of one 
 
 Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The hero is the client (ctx) and the class (title); the sub-line that held the position or status is gone.
 
-- **The state is ONE badge** — «№N у черзі» while queued (**wait**), «Місце отримано» once promoted (**ok**), «Вже не в черзі» once removed (**term**).
+- **The state is ONE badge** — «№N у черзі» while queued (**wait**), «Місце отримано» once promoted (**ok**), «Вже не в черзі» once removed (**term**). A status with no resource draws no badge (never the resource key; #6726).
 - **Facts** are labelled rows: «Дата» and «Час» (two rows, replacing the one date-and-time row whose value was split across two columns; both omitted when the class start is unknown) and «У черзі з» (when they joined).
 

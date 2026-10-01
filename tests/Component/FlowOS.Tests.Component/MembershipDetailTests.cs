@@ -36,6 +36,15 @@ public sealed class MembershipDetailTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AnUnknownStatus_DrawsNoBadge_NotTheEnumName()
+    {
+        var cut = RenderDetail("Frozen", remaining: 3);
+
+        Assert.Empty(cut.FindAll(".mbd-badge"));
+        Assert.DoesNotContain("Frozen", cut.Markup);
+    }
+
+    [Fact]
     public void ASpentMembership_CarriesASecondBadge_AndAnActiveOneWithVisitsDoesNot()
     {
         var spent = RenderDetail("Active", remaining: 0);

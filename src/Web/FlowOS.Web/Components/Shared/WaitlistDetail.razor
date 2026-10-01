@@ -45,7 +45,10 @@
 
     @* #6726 — the sheet grammar: the queue state (the position, or what became of the entry) is the badge row. *@
     <div class="wld-badges">
-        <span class="wld-badge wld-badge--@StatusTone" role="status">@(IsQueued ? Localizer["Waitlist.Position", Entry.Position] : Localizer[$"WaitlistStatus.{Entry.Status}"])</span>
+        @if (StatusLabel is { } status)
+        {
+            <span class="wld-badge wld-badge--@StatusTone" role="status">@status</span>
+        }
     </div>
 
     @if (_notice is not null)
@@ -68,6 +71,19 @@
     private Guid _loadedEntryId;
 
     private bool IsQueued => Entry.Status == nameof(WaitlistStatus.Queued);
+
+    // A status with no resource shows no badge rather than the resource key in a pill.
+    private string? StatusLabel
+    {
+        get
+        {
+            if (IsQueued)
+                return Localizer["Waitlist.Position", Entry.Position];
+
+            var localized = Localizer[$"WaitlistStatus.{Entry.Status}"];
+            return localized.ResourceNotFound ? null : localized.Value;
+        }
+    }
 
     private string StatusTone => Entry.Status switch
     {

@@ -40,13 +40,13 @@ public sealed class LearningPathDetailTests : FlowOSTestContext
 
     // #6726 — the curriculum's state is the sheet's one badge, no longer a pill inside the hero's eyebrow.
     [Theory]
-    [InlineData("Draft", "wait")]
-    [InlineData("Published", "ok")]
-    [InlineData("Archived", "term")]
-    public void Status_IsTheOneBadge_ToneFollowingTheState(string status, string tone)
+    [InlineData("Draft", "Чернетка", "wait")]
+    [InlineData("Published", "Опубліковано", "ok")]
+    [InlineData("Archived", "В архіві", "term")]
+    public void Status_IsTheOneBadge_ShowsTheLocalizedLabel_ToneFollowingTheState(string status, string label, string tone)
     {
         var item = new LearningPathFeedItem(
-            new LearningPathListItemDto(PathId, "yoga", "Yoga", status, 1, null, DateTimeOffset.UtcNow), status, "1 step");
+            new LearningPathListItemDto(PathId, "yoga", "Yoga", status, 1, null, DateTimeOffset.UtcNow), label, "1 step");
         var cut = Render<LearningPathDetail>(p => p
             .Add(c => c.Path, item)
             .Add(c => c.TenantId, Guid.Empty)
@@ -54,7 +54,7 @@ public sealed class LearningPathDetailTests : FlowOSTestContext
 
         var badge = Assert.Single(cut.FindAll(".lpd-badge"));
         Assert.Contains($"lpd-badge--{tone}", badge.ClassList);
-        Assert.Equal(status, badge.TextContent.Trim());
+        Assert.Equal(label, badge.TextContent.Trim());
         Assert.Empty(cut.FindAll(".lpd-pill"));
     }
 
