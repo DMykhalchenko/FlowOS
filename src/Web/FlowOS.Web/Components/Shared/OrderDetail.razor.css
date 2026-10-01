@@ -47,16 +47,11 @@
     line-height: 1.15;
 }
 
-.ord-hero-sub {
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
 .ord-rows { display: flex; flex-direction: column; }
 
 .ord-row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 12px;
     padding: 13px 2px;
     position: relative;
@@ -76,8 +71,9 @@
 /* #6726 — the sheet grammar (DetailSheet/spec.md → The sheet grammar): a fact row is label LEFT in the caption tone
    (11px, uppercase, --sumi-3), value RIGHT (14px, --sumi). Copied per member, not shared (owner, 2026-10-01; #5176). */
 .ord-row-tx--label { flex: none; font-size: 11px; line-height: 18px; letter-spacing: .05em; text-transform: uppercase; color: var(--sumi-3); }
-.ord-row-rt--fact { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); text-align: right; overflow-wrap: anywhere; }
-.ord-row-rt { font-size: 14px; color: var(--sumi); white-space: nowrap; }
+/* A line item's amount hugs its right edge and lets the product name take the width. */
+.ord-row-tx:not(.ord-row-tx--label) + .ord-row-rt { flex: none; white-space: nowrap; }
+.ord-row-rt { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); text-align: right; overflow-wrap: anywhere; }
 
 /* ONE right-aligned wrapping badge row (grammar rule 5): 11px/600 pills, an inset outline in the badge's own
    colour, never filled. 4px above, 8px below, so a lone badge sits centred in its band. */

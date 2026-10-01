@@ -38,6 +38,26 @@ public sealed class LearningPathDetailTests : FlowOSTestContext
         Assert.EndsWith($"{routeBase}{PathId}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // #6726 — the curriculum's state is the sheet's one badge, no longer a pill inside the hero's eyebrow.
+    [Theory]
+    [InlineData("Draft", "wait")]
+    [InlineData("Published", "ok")]
+    [InlineData("Archived", "term")]
+    public void Status_IsTheOneBadge_ToneFollowingTheState(string status, string tone)
+    {
+        var item = new LearningPathFeedItem(
+            new LearningPathListItemDto(PathId, "yoga", "Yoga", status, 1, null, DateTimeOffset.UtcNow), status, "1 step");
+        var cut = Render<LearningPathDetail>(p => p
+            .Add(c => c.Path, item)
+            .Add(c => c.TenantId, Guid.Empty)
+            .Add(c => c.OwnerKind, PlanOwnerKind.Studio));
+
+        var badge = Assert.Single(cut.FindAll(".lpd-badge"));
+        Assert.Contains($"lpd-badge--{tone}", badge.ClassList);
+        Assert.Equal(status, badge.TextContent.Trim());
+        Assert.Empty(cut.FindAll(".lpd-pill"));
+    }
+
     private sealed class FakeLearningPathClient : ILearningPathClient
     {
         public Task<PublishedLearningPathDto?> GetPublishedAsync(TenantId tenantId, string slug, CancellationToken ct) => throw new NotSupportedException();

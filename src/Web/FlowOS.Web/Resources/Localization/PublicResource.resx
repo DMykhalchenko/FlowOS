@@ -2098,7 +2098,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Welcome {0}</value>
   </data>
   <data name="NewStudents.Greeted" xml:space="preserve">
-    <value>welcomed</value>
+    <value>Welcomed</value>
   </data>
   <data name="NewStudents.WelcomedSection" xml:space="preserve">
     <value>Welcomed</value>
@@ -4839,5 +4839,23 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.UnnamedParticipant" xml:space="preserve">
     <value>Participant without a name</value>
+  </data>
+  <data name="Membership.Fact.VisitsLeft" xml:space="preserve">
+    <value>Visits left</value>
+  </data>
+  <data name="WaitlistDetail.Fact.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="WaitlistDetail.Fact.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="SpaceDetail.Fact.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="SpaceDetail.Fact.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="SpaceDetail.Fact.Place" xml:space="preserve">
+    <value>Place</value>
   </data>
 </root>

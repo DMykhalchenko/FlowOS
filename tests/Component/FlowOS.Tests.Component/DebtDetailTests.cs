@@ -241,7 +241,9 @@ public sealed class DebtDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail(new FakeHostPaymentClient());
 
-        Assert.Equal(AdminText.Get("State.Debt.Unpaid"), Assert.Single(cut.FindAll(".dd-badge")).TextContent.Trim());
+        var badge = Assert.Single(cut.FindAll(".dd-badge"));
+        Assert.Equal(AdminText.Get("State.Debt.Unpaid"), badge.TextContent.Trim());
+        Assert.Contains("dd-badge--wait", badge.ClassList);
     }
 
     [Fact]
@@ -249,6 +251,8 @@ public sealed class DebtDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail(new FakeHostPaymentClient(), item: PartialDebtItem());
 
-        Assert.Equal(AdminText.Get("State.Debt.PartiallyPaid"), Assert.Single(cut.FindAll(".dd-badge")).TextContent.Trim());
+        var badge = Assert.Single(cut.FindAll(".dd-badge"));
+        Assert.Equal(AdminText.Get("State.Debt.PartiallyPaid"), badge.TextContent.Trim());
+        Assert.Contains("dd-badge--wait", badge.ClassList);
     }
 }

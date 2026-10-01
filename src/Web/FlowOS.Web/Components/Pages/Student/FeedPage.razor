@@ -1617,7 +1617,6 @@
             else if (_selectedMembership is { } membershipItem)
             {
                 <MembershipDetail Membership="membershipItem.Membership" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                                  ContextLine="@membershipItem.ContextLine"
                                   OnSuspended="MembershipSuspended" OnClose="ClearSelection" />
             }
             else if (_selectedOrder is { } orderItem)

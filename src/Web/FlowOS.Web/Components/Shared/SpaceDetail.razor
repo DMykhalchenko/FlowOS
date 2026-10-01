@@ -26,22 +26,29 @@
     <header class="spd-hero">
         <div class="spd-hero-ctx">@Slot.StudioName</div>
         <h1 class="spd-hero-title">@Slot.Title</h1>
-        <div class="spd-hero-sub">@Localizer["Spaces.Unclaimed"]</div>
     </header>
 
     <div class="spd-rows">
         <div class="spd-row">
-            <span class="spd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
-            <span class="spd-row-tx">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM")</span>
+            <span class="spd-row-tx">@Localizer["SpaceDetail.Fact.Date"]</span>
+            <span class="spd-row-rt">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM")</span>
+        </div>
+        <div class="spd-row">
+            <span class="spd-row-tx">@Localizer["SpaceDetail.Fact.Time"]</span>
             <span class="spd-row-rt">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm")–@StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
         </div>
         @if (!string.IsNullOrEmpty(Slot.Location))
         {
             <div class="spd-row">
-                <span class="spd-row-ic"><FlowIcon Name="room" Size="18" /></span>
-                <span class="spd-row-tx">@Slot.Location</span>
+                <span class="spd-row-tx">@Localizer["SpaceDetail.Fact.Place"]</span>
+                <span class="spd-row-rt">@Slot.Location</span>
             </div>
         }
+    </div>
+
+    @* #6726 — the sheet grammar: «Вільне» is the space's state, so it is the badge, not the hero's sub-line. *@
+    <div class="spd-badges">
+        <span class="spd-badge spd-badge--wait" role="status">@Localizer["Spaces.Unclaimed"]</span>
     </div>
 
     @if (_notice is not null)

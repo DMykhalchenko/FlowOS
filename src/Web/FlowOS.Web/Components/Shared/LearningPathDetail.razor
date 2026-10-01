@@ -28,13 +28,15 @@
 
 <div class="lpd-shell">
     <header class="lpd-hero">
-        <div class="lpd-hero-ctx">
-            @Localizer["LearningPath.RowKind"]
-            <span class="lpd-pill lpd-pill--@Path.Path.Status.ToLowerInvariant()">@Path.StatusLabel</span>
-        </div>
+        <div class="lpd-hero-ctx">@Localizer["LearningPath.RowKind"]</div>
         <h1 class="lpd-hero-title">@Path.Path.Title</h1>
         <div class="lpd-hero-sub">@Path.StepCountLabel</div>
     </header>
+
+    @* #6726 — the sheet grammar: the curriculum's state is the badge row (it was a pill inside the hero's eyebrow). *@
+    <div class="lpd-badges">
+        <span class="lpd-badge lpd-badge--@StatusTone" role="status">@Path.StatusLabel</span>
+    </div>
 
     @if (IsDraftWithNoSteps)
     {
@@ -67,6 +69,13 @@
 </div>
 
 @code {
+    private string StatusTone => Path.Path.Status switch
+    {
+        "Published" => "ok",
+        "Draft" => "wait",
+        _ => "term",
+    };
+
     private int _dockToken;
     private Guid _loadedId;
     private bool _loading;

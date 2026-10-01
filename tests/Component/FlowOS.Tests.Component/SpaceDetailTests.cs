@@ -111,6 +111,21 @@ public sealed class SpaceDetailTests : FlowOSTestContext
         Assert.False(dock.ContextActive);
     }
 
+    // #6726 — the sheet grammar: «Викладача не призначено» is the sheet's ONE badge (not the hero's sub-line), and the date
+    // and time are labelled facts.
+    [Fact]
+    public void Unclaimed_IsTheOneWaitBadge_AndDateAndTimeAreLabelledFacts()
+    {
+        var cut = RenderDetail(new FakeClaimScheduleClient());
+
+        var badge = Assert.Single(cut.FindAll(".spd-badge"));
+        Assert.Contains("spd-badge--wait", badge.ClassList);
+        Assert.Empty(cut.FindAll(".spd-hero-sub"));
+        Assert.Equal(2, cut.FindAll(".spd-row").Count);
+        Assert.Equal(2, cut.FindAll(".spd-row-tx").Count);
+        Assert.Empty(cut.FindAll(".spd-row-ic"));
+    }
+
     private static FeedEventItemDto Slot() => new(
         Guid.NewGuid(), "Morning Vinyasa", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
         "Studio A", InstructorDisplayName: string.Empty, CapacityTotal: 10, StudioTenantId: StudioTenantId);

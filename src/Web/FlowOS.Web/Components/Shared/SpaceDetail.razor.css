@@ -43,16 +43,11 @@
     line-height: 1.15;
 }
 
-.spd-hero-sub {
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
 .spd-rows { display: flex; flex-direction: column; }
 
 .spd-row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 12px;
     padding: 13px 2px;
     position: relative;
@@ -68,6 +63,15 @@
 
 .spd-row:last-child::after { display: none; }
 
-.spd-row-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
-.spd-row-tx { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); }
-.spd-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
+/* #6726 — the sheet grammar (DetailSheet/spec.md → The sheet grammar): a fact row is label LEFT in the caption tone
+   (11px, uppercase, --sumi-3), value RIGHT (14px, --sumi). Copied per member, not shared (owner, 2026-10-01; #5176). */
+.spd-row-tx { flex: none; font-size: 11px; line-height: 18px; letter-spacing: .05em; text-transform: uppercase; color: var(--sumi-3); }
+.spd-row-rt { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); text-align: right; overflow-wrap: anywhere; }
+
+/* ONE right-aligned wrapping badge row (grammar rule 5): 11px/600 pills, an inset outline in the badge's own
+   colour, never filled. 4px above, 8px below, so a lone badge sits centred in its band. */
+.spd-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; margin: 4px 0 8px; }
+.spd-badge { display: inline-flex; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: transparent; }
+.spd-badge--ok { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
+.spd-badge--wait { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
+.spd-badge--term { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }

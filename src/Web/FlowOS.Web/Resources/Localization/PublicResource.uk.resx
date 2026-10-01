@@ -2101,7 +2101,7 @@
     <value>Привітати {0}</value>
   </data>
   <data name="NewStudents.Greeted" xml:space="preserve">
-    <value>привітано</value>
+    <value>Привітано</value>
   </data>
   <data name="NewStudents.WelcomedSection" xml:space="preserve">
     <value>Привітані</value>
@@ -4842,5 +4842,23 @@
   </data>
   <data name="Detail.UnnamedParticipant" xml:space="preserve">
     <value>Учасник без імені</value>
+  </data>
+  <data name="Membership.Fact.VisitsLeft" xml:space="preserve">
+    <value>Залишилось візитів</value>
+  </data>
+  <data name="WaitlistDetail.Fact.Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="WaitlistDetail.Fact.Time" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="SpaceDetail.Fact.Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="SpaceDetail.Fact.Time" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="SpaceDetail.Fact.Place" xml:space="preserve">
+    <value>Місце</value>
   </data>
 </root>

@@ -1,0 +1,55 @@
+using Bunit;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Memberships;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #6726 — MembershipDetail follows the detail-sheet grammar (docs/ui/components/DetailSheet/spec.md): the membership's
+// state is the badge row, not the hero's context line; «Діє до» and the visits left are labelled facts.
+public sealed class MembershipDetailTests : FlowOSTestContext
+{
+    public MembershipDetailTests() => Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
+
+    private IRenderedComponent<MembershipDetail> RenderDetail(string status, int remaining)
+    {
+        return Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(
+                Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", status, remaining,
+                DateTimeOffset.UtcNow.AddDays(-20), DateTimeOffset.UtcNow.AddDays(10)))
+            .Add(c => c.TenantId, Guid.NewGuid()));
+    }
+
+    [Theory]
+    [InlineData("Active", "ok")]
+    [InlineData("Suspended", "wait")]
+    [InlineData("Expired", "term")]
+    public void Status_IsTheOneBadge_ToneFollowingTheState(string status, string tone)
+    {
+        var cut = RenderDetail(status, remaining: 3);
+
+        var badge = Assert.Single(cut.FindAll(".mbd-badge"));
+        Assert.Contains($"mbd-badge--{tone}", badge.ClassList);
+        Assert.Empty(cut.FindAll(".mbd-hero-sub"));
+    }
+
+    [Fact]
+    public void ASpentMembership_CarriesASecondBadge_AndAnActiveOneWithVisitsDoesNot()
+    {
+        var spent = RenderDetail("Active", remaining: 0);
+        var live = RenderDetail("Active", remaining: 3);
+
+        Assert.Equal(2, spent.FindAll(".mbd-badge").Count);
+        Assert.Contains("mbd-badge--wait", spent.FindAll(".mbd-badge")[1].ClassList);
+        Assert.Single(live.FindAll(".mbd-badge"));
+    }
+
+    [Fact]
+    public void VisitsLeft_IsAFact_OnlyWhileActive()
+    {
+        Assert.Equal(2, RenderDetail("Active", remaining: 3).FindAll(".mbd-row").Count);
+        Assert.Single(RenderDetail("Suspended", remaining: 3).FindAll(".mbd-row"));
+    }
+}
