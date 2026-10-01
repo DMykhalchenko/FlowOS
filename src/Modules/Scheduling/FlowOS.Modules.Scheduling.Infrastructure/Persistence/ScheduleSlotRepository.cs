@@ -120,6 +120,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
             .Where(s =>
                 s.TenantId != null &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
+                !s.ByInvitation &&
                 s.TimeRange.StartUtc >= from &&
                 s.TimeRange.StartUtc < to)
             .Select(s => s.TenantId!.Value)

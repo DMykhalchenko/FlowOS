@@ -154,14 +154,23 @@ public sealed class UpdateScheduleSlotHandler
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.
         slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall?.Name);
-        slot.UpdateDetails(command.Title, command.Discipline, hall?.Id, command.Capacity, command.PriceKopecks, hall?.Capacity, command.Description, hall?.Name);
-        slot.SetCoverImage(command.CoverImageUrl);
-
         // #3330 — same "only if named and changed" shape as the instructor reassignment above: an
         // ordinary save with no type change must not re-run the aggregate's Series/RecurrenceGroupId
         // guard for nothing.
-        if (command.EventType is { } eventType && slot.EventType != eventType)
-            slot.SetEventType(eventType);
+        var retypeTo = command.EventType is { } eventType && slot.EventType != eventType ? eventType : (ScheduleEventType?)null;
+
+        // #6765 — the type and the seat count are checked against each other (INV-SCH-006), and one edit
+        // may change both. Leaving Individual must retype BEFORE the seats grow; entering it must retype
+        // AFTER they shrink to one. Either fixed order would refuse one of the two legal edits.
+        var leavingIndividual = retypeTo is not null && slot.EventType == ScheduleEventType.Individual;
+        if (leavingIndividual)
+            slot.SetEventType(retypeTo!.Value);
+
+        slot.UpdateDetails(command.Title, command.Discipline, hall?.Id, command.Capacity, command.PriceKopecks, hall?.Capacity, command.Description, hall?.Name);
+        slot.SetCoverImage(command.CoverImageUrl);
+
+        if (retypeTo is not null && !leavingIndividual)
+            slot.SetEventType(retypeTo.Value);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

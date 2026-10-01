@@ -83,6 +83,7 @@ public sealed class SchedulingDbContext : DbContext
             // string sidesteps the append-only-enum renumbering trap entirely (AGENTS.md, #3087).
             b.Property(s => s.EventType).HasColumnName("event_type").HasConversion<string>().HasMaxLength(32);
             b.Property(s => s.IncludeInPublicFeed).HasColumnName("include_in_public_feed").HasDefaultValue(true);
+            b.Property(s => s.ByInvitation).HasColumnName("by_invitation").HasDefaultValue(false);
             // TRC-ICAL-FEED-001 (#4405) — LAST-MODIFIED/SEQUENCE source for the public iCal feed.
             b.Property(s => s.UpdatedAt).HasColumnName("updated_at");
             b.Property(s => s.Sequence).HasColumnName("sequence").HasDefaultValue(0);

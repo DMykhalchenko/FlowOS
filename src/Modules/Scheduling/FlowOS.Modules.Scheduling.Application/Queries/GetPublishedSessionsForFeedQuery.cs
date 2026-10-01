@@ -38,9 +38,10 @@ public sealed class GetPublishedSessionsForFeedHandler
         if (query.TenantIds.Count == 0)
             return [];
 
-        var slots = await _repository
+        // #6765 — a by-invitation session is in no public feed, whatever its IncludeInPublicFeed says.
+        IReadOnlyList<ScheduleSlot> slots = [.. (await _repository
             .GetPublishedForFeedByTenantIdsAsync(query.TenantIds, query.From, query.To, cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false)).Where(s => !s.ByInvitation)];
 
         if (slots.Count > MaxFeedSize)
         {

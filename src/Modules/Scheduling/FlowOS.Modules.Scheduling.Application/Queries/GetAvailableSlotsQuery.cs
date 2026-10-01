@@ -23,9 +23,10 @@ public sealed class GetAvailableSlotsHandler
         Func<Guid, Task<int>> getConfirmedCount,
         CancellationToken cancellationToken)
     {
-        var slots = await _repository
+        // #6765 — a by-invitation session is offered to nobody but the person it was created for.
+        var slots = (await _repository
             .GetBookingOpenByDateRangeAsync(query.TenantId, query.From, query.To, cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false)).Where(s => !s.ByInvitation).ToList();
 
         // #3635 — the roster is read ONCE per call and mapped in memory, not looked up per slot: a week of
         // classes is many slots over a handful of teachers, and a lookup per row would be the same query

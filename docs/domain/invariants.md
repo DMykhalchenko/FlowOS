@@ -274,6 +274,29 @@ This is a source of truth for:
 - Error Code: `schedule.hall_requires_tenant`, `schedule.venueless_slot_requires_practitioner_owner`,
   `schedule.slot_owner_required`
 
+### INV-SCH-006
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #6765 — a slot of type `Individual` has `Capacity` exactly 1. Enforced on `Create`, on
+  `UpdateDetails` (a second seat cannot be added) and on `SetEventType` (a group class cannot be retyped
+  into an individual one while it has more than one seat). An individual slot is never part of a series:
+  the existing `Series`/`RecurrenceGroupId` agreement already refuses it (`schedule.event_type_series_locked`).
+- Severity: Medium
+- Error Code: `schedule.individual_capacity_must_be_one`
+
+### INV-SCH-007
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #6765 — `ByInvitation` may be set only on an `Individual` slot, and only at creation; a
+  by-invitation slot cannot be retyped away from `Individual`. A by-invitation slot is returned by no
+  public reader — discovery (`GetPublicOpenSlots`), the studio's bookable list (`GetAvailableSlots`), the
+  public class calendar and booking calendar, the followed-teacher feed (`GetStudentFeed`), the public
+  iCal feed, the public studio directory's "has open classes" check — and is not announced to the
+  studio's Telegram groups. The readers are application-enforced: the aggregate holds the flag, each
+  public reader filters on it. The owner's and the instructor's own views still return it.
+- Severity: High (privacy — that two named people meet is not public)
+- Error Code: `schedule.by_invitation_requires_individual`
+
 ---
 
 ## Booking

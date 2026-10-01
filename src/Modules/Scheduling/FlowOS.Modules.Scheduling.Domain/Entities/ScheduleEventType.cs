@@ -10,5 +10,7 @@ public enum ScheduleEventType
 {
     Class,
     Series,
-    Masterclass
+    Masterclass,
+    // #6765 — a one-to-one session: exactly one seat (INV-SCH-006), never part of a series.
+    Individual
 }
