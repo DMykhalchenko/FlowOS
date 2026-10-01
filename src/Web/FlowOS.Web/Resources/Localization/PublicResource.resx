@@ -4717,12 +4717,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="VenuelessBooking.Free" xml:space="preserve">
     <value>Free</value>
   </data>
-  <data name="VenuelessBooking.Full" xml:space="preserve">
-    <value>No spots left</value>
-  </data>
-  <data name="VenuelessBooking.Remaining" xml:space="preserve">
-    <value>{0} spots left</value>
-  </data>
   <data name="Settings.Section.Bookings" xml:space="preserve">
     <value>Bookings</value>
   </data>

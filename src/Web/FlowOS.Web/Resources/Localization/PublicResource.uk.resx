@@ -4720,12 +4720,6 @@
   <data name="VenuelessBooking.Free" xml:space="preserve">
     <value>Безкоштовно</value>
   </data>
-  <data name="VenuelessBooking.Full" xml:space="preserve">
-    <value>Немає вільних місць</value>
-  </data>
-  <data name="VenuelessBooking.Remaining" xml:space="preserve">
-    <value>Вільно {0}</value>
-  </data>
   <data name="Settings.Section.Bookings" xml:space="preserve">
     <value>Бронювання</value>
   </data>
