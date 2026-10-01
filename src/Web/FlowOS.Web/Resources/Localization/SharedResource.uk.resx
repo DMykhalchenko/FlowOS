@@ -490,6 +490,12 @@
   <data name="Notifications.Type.InterestRequested.Templated" xml:space="preserve">
     <value>{Name} просить вас про заняття: {Window}</value>
   </data>
+  <data name="Notifications.Type.InterestAcknowledged" xml:space="preserve">
+    <value>Ваш запит на заняття прийнято</value>
+  </data>
+  <data name="Notifications.Type.InterestAcknowledged.Templated" xml:space="preserve">
+    <value>Ваш запит на заняття прийнято: {Name}</value>
+  </data>
   <data name="Notifications.Type.CollaborationRecommended" xml:space="preserve">
     <value>Вам рекомендують співпрацю</value>
   </data>
@@ -1206,6 +1212,15 @@
   </data>
   <data name="Email.interest.requested.Body.Templated" xml:space="preserve">
     <value>{Name} просить вас про заняття: {Window}. Відкрийте FlowOS, щоб побачити запит.</value>
+  </data>
+  <data name="Email.interest.acknowledged.Subject" xml:space="preserve">
+    <value>Ваш запит на заняття прийнято</value>
+  </data>
+  <data name="Email.interest.acknowledged.Body" xml:space="preserve">
+    <value>Викладач прийняв ваш запит на заняття. Відкрийте FlowOS, щоб побачити відповідь.</value>
+  </data>
+  <data name="Email.interest.acknowledged.Body.Templated" xml:space="preserve">
+    <value>Ваш запит на заняття прийнято: {Name}. Відкрийте FlowOS, щоб побачити відповідь.</value>
   </data>
   <data name="Email.collaboration.recommended.Subject" xml:space="preserve">
     <value>Вам рекомендують співпрацю</value>

@@ -83,6 +83,11 @@ public static class NotificationTaxonomy
         // studio) it shares.
         ["interest.requested"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #6796 — the practitioner accepted your session request. News about something you asked for, with no
+        // deadline and nothing lost by muting it (the answer is in your own «Інтерес» list either way), so
+        // Operational at Normal urgency — the same classification as the request it answers, directly above.
+        ["interest.acknowledged"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #6777 — a student recommends a studio to you (or a practitioner to your studio). A third party's
         // suggestion that grants nothing and asks for nothing by a deadline, so Operational (opt-out-able) at Normal
         // urgency — the same classification as interest.requested directly above, which it follows in shape.

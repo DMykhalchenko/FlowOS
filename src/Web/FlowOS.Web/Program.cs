@@ -621,6 +621,9 @@ builder.Services.AddScoped<IOutboxEventHandler, HostLeaseProposedNotificationHan
 // #6233 — SessionInterestRequested had ZERO consumers: a practitioner asked for a session was told nowhere.
 // InApp on the event; Email is the delayed fallback for a notification nobody read (owner ruling 2026-09-25).
 builder.Services.AddScoped<IOutboxEventHandler, SessionInterestRequestedNotificationHandler>();
+// #6796 — SessionInterestAcknowledged had ZERO consumers: the student whose proposal was accepted heard nothing. InApp
+// only — an answered request has no open question for a delayed Email to chase.
+builder.Services.AddScoped<IOutboxEventHandler, SessionInterestAcknowledgedNotificationHandler>();
 builder.Services.AddScoped<SessionInterestEmailFallbackSweeper>();
 builder.Services.AddHeartbeatWorker<SessionInterestEmailFallbackService>(
     "notifications-session-interest-email-fallback", SessionInterestEmailFallbackService.SweepInterval);

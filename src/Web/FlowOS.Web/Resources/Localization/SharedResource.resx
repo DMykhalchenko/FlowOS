@@ -490,6 +490,12 @@
   <data name="Notifications.Type.InterestRequested.Templated" xml:space="preserve">
     <value>{Name} asked you for a session on {Window}</value>
   </data>
+  <data name="Notifications.Type.InterestAcknowledged" xml:space="preserve">
+    <value>Your session request was accepted</value>
+  </data>
+  <data name="Notifications.Type.InterestAcknowledged.Templated" xml:space="preserve">
+    <value>{Name} accepted your session request</value>
+  </data>
   <data name="Notifications.Type.CollaborationRecommended" xml:space="preserve">
     <value>A collaboration was recommended to you</value>
   </data>
@@ -1206,6 +1212,15 @@
   </data>
   <data name="Email.interest.requested.Body.Templated" xml:space="preserve">
     <value>{Name} asked you for a session on {Window}. Open FlowOS to see the request.</value>
+  </data>
+  <data name="Email.interest.acknowledged.Subject" xml:space="preserve">
+    <value>Your session request was accepted</value>
+  </data>
+  <data name="Email.interest.acknowledged.Body" xml:space="preserve">
+    <value>The practitioner accepted your session request. Open FlowOS to see the answer.</value>
+  </data>
+  <data name="Email.interest.acknowledged.Body.Templated" xml:space="preserve">
+    <value>{Name} accepted your session request. Open FlowOS to see the answer.</value>
   </data>
   <data name="Email.collaboration.recommended.Subject" xml:space="preserve">
     <value>A collaboration was recommended to you</value>

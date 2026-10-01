@@ -31,6 +31,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [HostLeaseProposedNotificationHandler.TemplateKey] = "Notifications.Type.LeaseProposed",
             // #6233 — registered with the handler that dispatches it, for the reason every entry here states.
             [SessionInterestRequestedNotificationHandler.TemplateKey] = "Notifications.Type.InterestRequested",
+            // #6796 — registered with the handler that dispatches it, for the reason every entry here states.
+            [SessionInterestAcknowledgedNotificationHandler.TemplateKey] = "Notifications.Type.InterestAcknowledged",
             // #6777 — registered with the handler that dispatches it, for the reason every entry here states.
             [CollaborationRecommendedNotificationHandler.TemplateKey] = "Notifications.Type.CollaborationRecommended",
             ["booking.confirmed"] = "Notifications.Type.BookingConfirmed",
@@ -127,6 +129,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
         {
             ["booking.host_notified"] = ["Name", "ClassName"],
             [SessionInterestRequestedNotificationHandler.TemplateKey] = ["Name", "Window"],
+            [SessionInterestAcknowledgedNotificationHandler.TemplateKey] = ["Name"],
             [CollaborationRecommendedNotificationHandler.TemplateKey] = ["Name", "Subject"],
             ["booking.host_cancelled"] = ["Name", "ClassName"],
             [AttendanceHostRegisteredParticipantNotificationHandler.TemplateKey] = ["Name", "ClassName"],
