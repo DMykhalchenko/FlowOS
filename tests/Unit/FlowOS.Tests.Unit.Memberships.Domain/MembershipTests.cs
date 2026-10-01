@@ -500,4 +500,15 @@ public sealed class MembershipTests
             new DateTimeOffset(2026, 8, 20, 0, 0, 0, TimeSpan.Zero),
             new DateTimeOffset(2026, 8, 19, 0, 0, 0, TimeSpan.Zero)));
     }
+
+    // ── #6770 ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Create_WithoutAPlan_DoesNotCoverIndividualSessions() =>
+        Assert.False(Membership.Create(Tenant, Client, "Monthly", 8, Now.AddDays(-1), Future).CoversIndividualSessions);
+
+    [Fact]
+    public void Create_CopiesIndividualCoverageFromThePlanTerms() =>
+        Assert.True(Membership.Create(
+            Tenant, Client, "Monthly", 8, Now.AddDays(-1), Future, coversIndividualSessions: true).CoversIndividualSessions);
 }

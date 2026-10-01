@@ -112,7 +112,7 @@ public sealed class OrderOnMembershipPurchaseRequestedHandlerTests
         var purchase = MembershipPurchase.Request(plan, new MembershipClientId(_clientId), DateTimeOffset.UtcNow);
         var message = Message(purchase);
 
-        plan.UpdateDetails("Безліміт на місяць", 0, isUnlimited: true, validityDays: 30, priceKopecks: 999000);
+        plan.UpdateDetails("Безліміт на місяць", 0, isUnlimited: true, validityDays: 30, priceKopecks: 999000, coversIndividualSessions: false);
 
         var orders = OrderRepository();
         await Handler(orders).HandleAsync(message, CancellationToken.None);

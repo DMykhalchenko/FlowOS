@@ -10,9 +10,10 @@ public sealed record MembershipPlanDto(
     bool IsUnlimited,
     int ValidityDays,
     long PriceKopecks,
-    bool IsActive)
+    bool IsActive,
+    bool CoversIndividualSessions = false)
 {
     public static MembershipPlanDto From(MembershipPlan p) => new(
         p.Id.Value, p.Name, p.VisitCount, p.IsUnlimited,
-        p.ValidityDays, p.PriceKopecks, p.IsActive);
+        p.ValidityDays, p.PriceKopecks, p.IsActive, p.CoversIndividualSessions);
 }

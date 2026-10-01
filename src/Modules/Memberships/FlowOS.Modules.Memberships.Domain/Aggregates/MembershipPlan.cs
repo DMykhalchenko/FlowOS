@@ -75,6 +75,18 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// </summary>
     public bool IsActive { get; private set; }
 
+    /// <summary>
+    /// Whether a membership issued from this plan may pay for an INDIVIDUAL (one-to-one) session (#6770,
+    /// owner decision 4 on #6763). False means such a session is never drawn from it.
+    ///
+    /// <para>Defaults to false everywhere, and that default is the safe direction rather than a plausible
+    /// guess (contrast <see cref="ValidityDays"/>): a plan authored before this existed, or by a caller
+    /// that never heard of it, must not start covering one-to-one sessions the studio never priced into it.
+    /// Like the rest of the plan's terms it is COPIED onto the membership at issue time, so flipping it
+    /// later changes what the next buyer gets and never what someone already holds.</para>
+    /// </summary>
+    public bool CoversIndividualSessions { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
@@ -89,7 +101,8 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         int visitCount,
         bool isUnlimited,
         int validityDays,
-        long priceKopecks)
+        long priceKopecks,
+        bool coversIndividualSessions)
     {
         Id = id;
         TenantId = tenantId;
@@ -98,6 +111,7 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         IsUnlimited = isUnlimited;
         ValidityDays = validityDays;
         PriceKopecks = priceKopecks;
+        CoversIndividualSessions = coversIndividualSessions;
         IsActive = true;
     }
 
@@ -107,16 +121,17 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         int visitCount,
         bool isUnlimited,
         int validityDays,
-        long priceKopecks)
+        long priceKopecks,
+        bool coversIndividualSessions = false)
     {
         EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
 
         var plan = new MembershipPlan(
             MembershipPlanId.New(), tenantId, name.Trim(), isUnlimited ? 0 : visitCount,
-            isUnlimited, validityDays, priceKopecks);
+            isUnlimited, validityDays, priceKopecks, coversIndividualSessions);
         plan._events.Add(new MembershipPlanCreated(
             tenantId, plan.Id, plan.Name, plan.VisitCount, plan.IsUnlimited,
-            plan.ValidityDays, plan.PriceKopecks, DateTimeOffset.UtcNow));
+            plan.ValidityDays, plan.PriceKopecks, DateTimeOffset.UtcNow, plan.CoversIndividualSessions));
         return plan;
     }
 
@@ -129,7 +144,9 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// visits and window, copied at issue time; a plan is a template, not a live parent. Re-pricing next
     /// month's offer must not silently re-price what someone already bought.</para>
     /// </summary>
-    public void UpdateDetails(string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks)
+    public void UpdateDetails(
+        string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks,
+        bool coversIndividualSessions)
     {
         EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
 
@@ -138,9 +155,11 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         VisitCount = isUnlimited ? 0 : visitCount;
         ValidityDays = validityDays;
         PriceKopecks = priceKopecks;
+        CoversIndividualSessions = coversIndividualSessions;
 
         _events.Add(new MembershipPlanUpdated(
-            TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, DateTimeOffset.UtcNow));
+            TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, DateTimeOffset.UtcNow,
+            CoversIndividualSessions));
     }
 
     /// <summary>

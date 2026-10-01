@@ -59,7 +59,7 @@ public sealed class MembershipPurchaseTests
         var plan = Plan();
         var purchase = MembershipPurchase.Request(plan, Client, Now);
 
-        plan.UpdateDetails("12 занять", 12, false, 60, 999_000);
+        plan.UpdateDetails("12 занять", 12, false, 60, 999_000, coversIndividualSessions: false);
         plan.Deactivate();
 
         Assert.Equal("8 занять", purchase.PlanName);
@@ -237,5 +237,21 @@ public sealed class MembershipPurchaseTests
         Assert.Equal(1, (int)MembershipPurchaseStatus.Requested);
         Assert.Equal(2, (int)MembershipPurchaseStatus.Completed);
         Assert.Equal(3, (int)MembershipPurchaseStatus.Cancelled);
+    }
+
+    // ── #6770 ────────────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Request_SnapshotsIndividualCoverage_AndLaterPlanEditsDoNotMoveIt(bool covers)
+    {
+        var plan = MembershipPlan.Create(Tenant, "8 занять", 8, false, 30, 120_000, covers);
+
+        var purchase = MembershipPurchase.Request(plan, Client, Now);
+        plan.UpdateDetails("8 занять", 8, false, 30, 120_000, coversIndividualSessions: !covers);
+
+        Assert.Equal(covers, purchase.CoversIndividualSessions);
+        Assert.Equal(covers, Assert.Single(purchase.DomainEvents.OfType<MembershipPurchaseRequested>()).CoversIndividualSessions);
     }
 }
