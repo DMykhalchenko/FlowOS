@@ -155,7 +155,8 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
             // #3744 — the acquisition MOMENT, and it breaks the tie when two of this client's memberships
             // expire on the same day. The payment's own timestamp, not UtcNow: a redelivered or slowly
             // drained event must not order this purchase after one that was genuinely bought later.
-            purchasedAt: payload.OccurredAt);
+            purchasedAt: payload.OccurredAt,
+            coversIndividualSessions: purchase.CoversIndividualSessions);
 
         await _memberships.AddAsync(membership, cancellationToken).ConfigureAwait(false);
         purchase.Complete(membership.Id, DateTimeOffset.UtcNow);

@@ -426,10 +426,10 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<MembershipPlanDto>>([]);
 
-        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken) =>
+        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, bool coversIndividualSessions = false) =>
             Task.FromResult(new MembershipPlanDto(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
 
-        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken) =>
+        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, bool coversIndividualSessions = false) =>
             Task.FromResult(new MembershipPlanDto(planId, name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
 
         public Task<MembershipPlanDto> SetPlanActiveAsync(TenantId tenantId, Guid planId, bool isActive, CancellationToken cancellationToken) =>

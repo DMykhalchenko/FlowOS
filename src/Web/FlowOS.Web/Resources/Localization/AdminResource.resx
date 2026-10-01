@@ -1177,6 +1177,15 @@
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
     <value>Create plan</value>
   </data>
+  <data name="CreateMembershipPlan.CoversIndividual" xml:space="preserve">
+    <value>Individual sessions</value>
+  </data>
+  <data name="CreateMembershipPlan.CoversIndividualNo" xml:space="preserve">
+    <value>Not covered</value>
+  </data>
+  <data name="CreateMembershipPlan.CoversIndividualYes" xml:space="preserve">
+    <value>Covered</value>
+  </data>
   <data name="CreateMembershipPlan.Status" xml:space="preserve">
     <value>Status</value>
   </data>

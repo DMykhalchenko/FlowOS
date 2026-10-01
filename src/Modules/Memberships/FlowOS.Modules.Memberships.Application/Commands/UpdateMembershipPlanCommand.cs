@@ -12,7 +12,8 @@ public sealed record UpdateMembershipPlanCommand(
     int VisitCount,
     bool IsUnlimited,
     int ValidityDays,
-    long PriceKopecks);
+    long PriceKopecks,
+    bool CoversIndividualSessions);
 
 public sealed class UpdateMembershipPlanHandler
 {
@@ -25,7 +26,7 @@ public sealed class UpdateMembershipPlanHandler
             ?? throw new InvalidOperationException("membership.plan_not_found");
         plan.UpdateDetails(
             command.Name, command.VisitCount, command.IsUnlimited,
-            command.ValidityDays, command.PriceKopecks);
+            command.ValidityDays, command.PriceKopecks, command.CoversIndividualSessions);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipPlanDto.From(plan);
     }

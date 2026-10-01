@@ -43,6 +43,9 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     public int ValidityDays { get; private set; }
     public long PriceKopecks { get; private set; }
 
+    /// <inheritdoc cref="MembershipPlan.CoversIndividualSessions"/>
+    public bool CoversIndividualSessions { get; private set; }
+
     public MembershipPurchaseStatus Status { get; private set; }
     public DateTimeOffset RequestedAt { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
@@ -83,13 +86,14 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
             IsUnlimited = plan.IsUnlimited,
             ValidityDays = plan.ValidityDays,
             PriceKopecks = plan.PriceKopecks,
+            CoversIndividualSessions = plan.CoversIndividualSessions,
             Status = MembershipPurchaseStatus.Requested,
             RequestedAt = now,
         };
 
         purchase._events.Add(new MembershipPurchaseRequested(
             purchase.TenantId, purchase.Id, clientId, plan.Id, purchase.PlanName, purchase.VisitCount,
-            purchase.IsUnlimited, purchase.ValidityDays, purchase.PriceKopecks, now));
+            purchase.IsUnlimited, purchase.ValidityDays, purchase.PriceKopecks, now, purchase.CoversIndividualSessions));
         return purchase;
     }
 

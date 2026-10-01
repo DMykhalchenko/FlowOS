@@ -174,7 +174,7 @@ public sealed class MembershipPlanTests
     {
         var p = Plan();
 
-        p.UpdateDetails("12 занять", 12, false, 60, 160_000);
+        p.UpdateDetails("12 занять", 12, false, 60, 160_000, coversIndividualSessions: false);
 
         Assert.Equal("12 занять", p.Name);
         Assert.Equal(12, p.VisitCount);
@@ -190,7 +190,7 @@ public sealed class MembershipPlanTests
         var p = Plan();
         p.ClearDomainEvents();
 
-        p.UpdateDetails("12 занять", 12, false, 60, 160_000);
+        p.UpdateDetails("12 занять", 12, false, 60, 160_000, coversIndividualSessions: false);
 
         var evt = Assert.Single(p.DomainEvents.OfType<MembershipPlanUpdated>());
         Assert.Equal("12 занять", evt.Name);
@@ -205,7 +205,7 @@ public sealed class MembershipPlanTests
         var p = Plan();
         p.ClearDomainEvents();
 
-        Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("12 занять", 12, false, 60, 0));
+        Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("12 занять", 12, false, 60, 0, coversIndividualSessions: false));
 
         Assert.Empty(p.DomainEvents);
     }
@@ -216,11 +216,11 @@ public sealed class MembershipPlanTests
         var p = Plan();
 
         Assert.Equal("membership.plan_visits_invalid",
-            Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("x", 0, false, 30, 100)).Message);
+            Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("x", 0, false, 30, 100, coversIndividualSessions: false)).Message);
         Assert.Equal("membership.plan_duration_invalid",
-            Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("x", 8, false, 0, 100)).Message);
+            Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("x", 8, false, 0, 100, coversIndividualSessions: false)).Message);
         Assert.Equal("membership.plan_price_invalid",
-            Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("x", 8, false, 30, 0)).Message);
+            Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("x", 8, false, 30, 0, coversIndividualSessions: false)).Message);
     }
 
     [Fact]
@@ -228,7 +228,7 @@ public sealed class MembershipPlanTests
     {
         var p = Plan();
 
-        Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("12 занять", 12, false, 60, 0));
+        Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("12 занять", 12, false, 60, 0, coversIndividualSessions: false));
 
         Assert.Equal("8 занять", p.Name);
         Assert.Equal(8, p.VisitCount);
@@ -294,7 +294,7 @@ public sealed class MembershipPlanTests
         var p = Plan();
         p.Deactivate();
 
-        p.UpdateDetails("12 занять", 12, false, 60, 160_000);
+        p.UpdateDetails("12 занять", 12, false, 60, 160_000, coversIndividualSessions: false);
 
         Assert.Equal("12 занять", p.Name);
         Assert.False(p.IsActive);
@@ -328,9 +328,51 @@ public sealed class MembershipPlanTests
         var (from, until) = plan.ValidityWindowFrom(new DateOnly(2026, 8, 10));
         var membership = Membership.Create(Tenant, Client, plan.Name, plan.InitialVisits, from, until);
 
-        plan.UpdateDetails("8 занять", 4, false, 10, 999_000);
+        plan.UpdateDetails("8 занять", 4, false, 10, 999_000, coversIndividualSessions: false);
 
         Assert.Equal(8, membership.RemainingVisits);
         Assert.Equal(new DateOnly(2026, 9, 8), membership.ValidUntilDate);
+    }
+
+    // ── #6770 CoversIndividualSessions ───────────────────────────────────
+
+    [Fact]
+    public void Create_WithoutDeclaringIndividualCoverage_DoesNotCoverThem()
+    {
+        var p = Plan();
+
+        Assert.False(p.CoversIndividualSessions);
+        Assert.False(Assert.Single(p.DomainEvents.OfType<MembershipPlanCreated>()).CoversIndividualSessions);
+    }
+
+    [Fact]
+    public void Create_DeclaringIndividualCoverage_StoresItAndReportsItOnTheEvent()
+    {
+        var p = MembershipPlan.Create(Tenant, "8 занять", 8, false, 30, 120_000, coversIndividualSessions: true);
+
+        Assert.True(p.CoversIndividualSessions);
+        Assert.True(Assert.Single(p.DomainEvents.OfType<MembershipPlanCreated>()).CoversIndividualSessions);
+    }
+
+    [Fact]
+    public void UpdateDetails_ChangesIndividualCoverageAndReportsItOnTheEvent()
+    {
+        var p = Plan();
+        p.ClearDomainEvents();
+
+        p.UpdateDetails("8 занять", 8, false, 30, 120_000, coversIndividualSessions: true);
+
+        Assert.True(p.CoversIndividualSessions);
+        Assert.True(Assert.Single(p.DomainEvents.OfType<MembershipPlanUpdated>()).CoversIndividualSessions);
+    }
+
+    [Fact]
+    public void UpdateDetails_OmittingIndividualCoverage_RevertsToNotCovering()
+    {
+        var p = MembershipPlan.Create(Tenant, "8 занять", 8, false, 30, 120_000, coversIndividualSessions: true);
+
+        p.UpdateDetails("8 занять", 8, false, 30, 120_000, coversIndividualSessions: false);
+
+        Assert.False(p.CoversIndividualSessions);
     }
 }

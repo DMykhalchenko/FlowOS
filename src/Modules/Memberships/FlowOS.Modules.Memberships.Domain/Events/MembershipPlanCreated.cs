@@ -12,4 +12,5 @@ public sealed record MembershipPlanCreated(
     bool IsUnlimited,
     int ValidityDays,
     long PriceKopecks,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    bool CoversIndividualSessions = false);

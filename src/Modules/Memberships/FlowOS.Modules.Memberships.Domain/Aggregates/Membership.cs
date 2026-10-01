@@ -33,6 +33,14 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     /// </summary>
     public bool IsUnlimited { get; private set; }
 
+    /// <summary>
+    /// #6770 — copied from <see cref="MembershipPlan.CoversIndividualSessions"/> at issue time, like every
+    /// other term here: a membership holds no reference back to its plan, so what the plan says TODAY is
+    /// not what this one entitles. False for one issued with no plan (an admin-created membership), which
+    /// is the conservative reading.
+    /// </summary>
+    public bool CoversIndividualSessions { get; private set; }
+
     public MembershipStatus Status { get; private set; }
     public DateTimeOffset ValidFrom { get; private set; }
     public DateTimeOffset ValidUntil { get; private set; }
@@ -122,7 +130,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         bool isUnlimited,
         DateTimeOffset validFrom,
         DateTimeOffset validUntil,
-        DateTimeOffset purchasedAt)
+        DateTimeOffset purchasedAt,
+        bool coversIndividualSessions)
     {
         Id = id;
         TenantId = tenantId;
@@ -134,6 +143,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         ValidFrom = validFrom;
         ValidUntil = validUntil;
         PurchasedAt = purchasedAt;
+        CoversIndividualSessions = coversIndividualSessions;
     }
 
     public static Membership Create(
@@ -144,7 +154,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         DateTimeOffset validFrom,
         DateTimeOffset validUntil,
         bool isUnlimited = false,
-        DateTimeOffset? purchasedAt = null)
+        DateTimeOffset? purchasedAt = null,
+        bool coversIndividualSessions = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(planName);
 
@@ -171,7 +182,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         // acquisition ORDER, which is unobservable when two rows are created in the same millisecond.
         var membership = new Membership(
             MembershipId.New(), tenantId, clientId, planName, initialVisits, isUnlimited, validFrom, validUntil,
-            purchasedAt ?? DateTimeOffset.UtcNow);
+            purchasedAt ?? DateTimeOffset.UtcNow, coversIndividualSessions);
         membership._events.Add(new MembershipActivated(
             tenantId, membership.Id, clientId, planName, initialVisits, validFrom, validUntil, DateTimeOffset.UtcNow));
         return membership;

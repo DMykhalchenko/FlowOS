@@ -82,6 +82,12 @@
                                Type="number"
                                @bind-Value="_model.PriceText" />
 
+                <FlowSegmented Label="@Localizer["CreateMembershipPlan.CoversIndividual"]"
+                               Items="@CoversIndividualLabels"
+                               ActiveIndex="@(_coversIndividualSessions ? 1 : 0)"
+                               ActiveIndexChanged="OnCoversIndividualChanged"
+                               Filled="true" />
+
                 <FlowSegmented Label="@Localizer["CreateMembershipPlan.Status"]"
                                Items="@StatusLabels"
                                ActiveIndex="@(_isActive ? 0 : 1)"
@@ -108,6 +114,7 @@
     private TenantId? _tenantId;
     private bool _isUnlimited;
     private bool _isActive = true;
+    private bool _coversIndividualSessions;
     // Loaded-from-server status, so Save only calls SetPlanActiveAsync when it actually changed.
     private bool _loadedIsActive = true;
 
@@ -115,6 +122,7 @@
     private EditContext _editContext = default!;
 
     private string[] TypeLabels => [Localizer["CreateMembershipPlan.TypeByCount"], Localizer["CreateMembershipPlan.TypeUnlimited"]];
+    private string[] CoversIndividualLabels => [Localizer["CreateMembershipPlan.CoversIndividualNo"], Localizer["CreateMembershipPlan.CoversIndividualYes"]];
     private string[] StatusLabels => [Localizer["CreateMembershipPlan.StatusActive"], Localizer["CreateMembershipPlan.StatusWithdrawn"]];
 
     private string PanelTitle => IsEdit ? Localizer["EditMembershipPlan.Title"] : Localizer["CreateMembershipPlan.Title"];
@@ -122,6 +130,7 @@
     private string SaveLabel => IsEdit ? Localizer["EditMembershipPlan.Save"] : Localizer["CreateMembershipPlan.CreatePlan"];
 
     private void OnTypeChanged(int index) => _isUnlimited = index == 1;
+    private void OnCoversIndividualChanged(int index) => _coversIndividualSessions = index == 1;
     private void OnStatusChanged(int index) => _isActive = index == 0;
 
     private string MessageClass => _isSuccess
@@ -157,6 +166,7 @@
         _model.VisitsText = plan.VisitCount.ToString(CultureInfo.InvariantCulture);
         _model.ValidityDaysText = plan.ValidityDays.ToString(CultureInfo.InvariantCulture);
         _model.PriceText = Money.FromKopecks(plan.PriceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
+        _coversIndividualSessions = plan.CoversIndividualSessions;
         _isActive = plan.IsActive;
         _loadedIsActive = plan.IsActive;
     }
@@ -204,13 +214,13 @@
             if (IsEdit)
             {
                 await MembershipClient.UpdatePlanAsync(
-                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None);
+                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _coversIndividualSessions);
                 planId = PlanId;
             }
             else
             {
                 var created = await MembershipClient.CreatePlanAsync(
-                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None);
+                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _coversIndividualSessions);
                 planId = created.Id;
             }
 

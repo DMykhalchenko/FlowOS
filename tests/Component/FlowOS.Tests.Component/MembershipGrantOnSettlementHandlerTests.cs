@@ -59,6 +59,21 @@ public sealed class MembershipGrantOnSettlementHandlerTests
         Assert.Equal(Created(memberships).Id, purchase.MembershipId);
     }
 
+    // #6770 — the term travels plan → purchase → membership; a membership holds no reference back to its plan.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheGrantedMembership_CarriesTheIndividualCoverageThePurchaseSnapshotted(bool covers)
+    {
+        var purchase = Purchase(planName: "10 занять", visits: 10, isUnlimited: false, coversIndividualSessions: covers);
+        var memberships = MembershipRepository();
+
+        await AcceptedHandler(purchase, memberships)
+            .HandleAsync(AcceptedMessage(purchase, method: "cash"), CancellationToken.None);
+
+        Assert.Equal(covers, Created(memberships).CoversIndividualSessions);
+    }
+
     // A comp settles through the same Payment.Accept, and it GRANTS — deliberately, not incidentally. The
     // staff member decided this client is entitled; that nothing changed hands is the refund half's
     // business (a comp is owed back to nobody), not the grant half's. Pinned as a test because the opposite
@@ -208,9 +223,10 @@ public sealed class MembershipGrantOnSettlementHandlerTests
         string planName = "Безліміт на місяць",
         int visits = 0,
         bool isUnlimited = true,
-        int validityDays = 30)
+        int validityDays = 30,
+        bool coversIndividualSessions = false)
     {
-        var plan = MembershipPlan.Create(_tenant, planName, visits, isUnlimited, validityDays, priceKopecks: 180000);
+        var plan = MembershipPlan.Create(_tenant, planName, visits, isUnlimited, validityDays, priceKopecks: 180000, coversIndividualSessions);
         return MembershipPurchase.Request(plan, new MembershipClientId(_clientId), DateTimeOffset.UtcNow);
     }
 

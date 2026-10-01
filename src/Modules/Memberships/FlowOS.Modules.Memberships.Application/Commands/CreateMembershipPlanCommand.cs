@@ -16,7 +16,8 @@ public sealed record CreateMembershipPlanCommand(
     int VisitCount,
     bool IsUnlimited,
     int ValidityDays,
-    long PriceKopecks);
+    long PriceKopecks,
+    bool CoversIndividualSessions = false);
 
 public sealed class CreateMembershipPlanHandler
 {
@@ -27,7 +28,7 @@ public sealed class CreateMembershipPlanHandler
     {
         var plan = MembershipPlan.Create(
             command.TenantId, command.Name, command.VisitCount,
-            command.IsUnlimited, command.ValidityDays, command.PriceKopecks);
+            command.IsUnlimited, command.ValidityDays, command.PriceKopecks, command.CoversIndividualSessions);
         await _repository.AddAsync(plan, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipPlanDto.From(plan);

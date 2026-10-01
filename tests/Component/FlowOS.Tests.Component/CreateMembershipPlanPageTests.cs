@@ -49,6 +49,52 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Create_DefaultsToNotCoveringIndividualSessions()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("input[name=plan-name]").Change("8 visits");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.True(_client.CreateCalled));
+        Assert.False(_client.CreatedCoversIndividual);
+    }
+
+    [Fact]
+    public void Create_CoveredIndividualSessions_IsSentToTheClient()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("input[name=plan-name]").Change("8 visits");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        cut.FindAll("button").First(b => b.TextContent.Trim() == "Covered").Click();
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.True(_client.CreateCalled));
+        Assert.True(_client.CreatedCoversIndividual);
+    }
+
+    [Fact]
+    public void Edit_PreFillsIndividualCoverage_AndKeepsItOnSave()
+    {
+        var id = Guid.NewGuid();
+        _client.Plans = [new MembershipPlanDto(id, "8 visits a month", 8, false, 30, 120000, true, CoversIndividualSessions: true)];
+
+        var cut = RenderEditPage(Guid.NewGuid(), id);
+        cut.WaitForAssertion(() =>
+            Assert.Equal("8 visits a month", cut.Find("input[name=plan-name]").GetAttribute("value")));
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.True(_client.UpdateCalled));
+        Assert.True(_client.LastUpdateCoversIndividual);
+    }
+
+    [Fact]
     public void Create_Unlimited_HidesVisitsField_AndSendsZero()
     {
         var tenantId = Guid.NewGuid();
@@ -171,6 +217,9 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         public int CreatedValidityDays { get; private set; }
         public long CreatedPriceKopecks { get; private set; }
 
+        public bool CreatedCoversIndividual { get; private set; }
+        public bool LastUpdateCoversIndividual { get; private set; }
+
         public bool UpdateCalled { get; private set; }
         public Guid? LastUpdatePlanId { get; private set; }
         public string LastUpdateName { get; private set; } = string.Empty;
@@ -182,9 +231,10 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken ct)
             => Task.FromResult(Plans);
 
-        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct)
+        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, bool coversIndividualSessions = false)
         {
             CreateCalled = true;
+            CreatedCoversIndividual = coversIndividualSessions;
             CreatedName = name;
             CreatedVisitCount = visitCount;
             CreatedIsUnlimited = isUnlimited;
@@ -193,9 +243,10 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             return Task.FromResult(new MembershipPlanDto(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
         }
 
-        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct)
+        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, bool coversIndividualSessions = false)
         {
             UpdateCalled = true;
+            LastUpdateCoversIndividual = coversIndividualSessions;
             LastUpdatePlanId = planId;
             LastUpdateName = name;
             LastUpdateVisitCount = visitCount;

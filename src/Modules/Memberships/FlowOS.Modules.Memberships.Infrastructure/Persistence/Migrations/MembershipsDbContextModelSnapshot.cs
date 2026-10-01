@@ -92,6 +92,12 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
 
+                    b.Property<bool>("CoversIndividualSessions")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("covers_individual_sessions");
+
                     b.Property<bool>("IsUnlimited")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -144,6 +150,12 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<bool>("CoversIndividualSessions")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("covers_individual_sessions");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
@@ -205,6 +217,12 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
+
+                    b.Property<bool>("CoversIndividualSessions")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("covers_individual_sessions");
 
                     b.Property<bool>("IsUnlimited")
                         .HasColumnType("boolean")
