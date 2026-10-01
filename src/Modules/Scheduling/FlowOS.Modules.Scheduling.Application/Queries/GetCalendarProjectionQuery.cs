@@ -3,7 +3,10 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
-public sealed record GetCalendarProjectionQuery(TenantId TenantId, DateTimeOffset From, DateTimeOffset To);
+// #6765 — IncludeByInvitation is false for the public booking calendar (the default, so a new public
+// caller cannot leak one by omission) and true for the staff calendar, which must show the studio its own
+// by-invitation sessions.
+public sealed record GetCalendarProjectionQuery(TenantId TenantId, DateTimeOffset From, DateTimeOffset To, bool IncludeByInvitation = false);
 
 public sealed class GetCalendarProjectionHandler
 {
@@ -20,6 +23,7 @@ public sealed class GetCalendarProjectionHandler
             .ConfigureAwait(false);
 
         return slots
+            .Where(s => query.IncludeByInvitation || !s.ByInvitation)
             .GroupBy(s => s.TimeRange.StartUtc.Date)
             .OrderBy(g => g.Key)
             .Select(g => new CalendarDayDto(

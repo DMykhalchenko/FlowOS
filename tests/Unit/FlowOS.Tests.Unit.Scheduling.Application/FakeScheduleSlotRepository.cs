@@ -82,6 +82,7 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
             _store.Where(s =>
                 s.TenantId.HasValue && candidateTenantIds.Contains(s.TenantId.Value) &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
+                !s.ByInvitation &&
                 s.TimeRange.StartUtc >= from &&
                 s.TimeRange.StartUtc < to)
             .Select(s => s.TenantId!.Value)

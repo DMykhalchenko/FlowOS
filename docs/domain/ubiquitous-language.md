@@ -147,6 +147,16 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Must not be confused with: Class Type.
 - Example: "Slot Tuesday 18:00 has capacity 20."
 
+## Individual Session
+- Meaning: a one-to-one session — a Schedule Slot of type `Individual`, with exactly one seat (INV-SCH-006).
+  It is either **open** (nobody named: listed and bookable like any slot) or **by invitation** (the host
+  named the person it is for: absent from every public listing, feed and announcement, INV-SCH-007).
+- Context: Scheduling, Booking, Relationships (a student's session proposal may ask for one).
+- Related terms: Schedule Slot, Booking, Session-interest request.
+- Must not be confused with: a group Class that happens to have capacity 1 (still a public class), or a
+  Session-interest request (a signal — no slot exists yet).
+- Example: "Олена created an individual session for Марія on Thursday 18:00, by invitation."
+
 ## Booking
 - Meaning: reservation by client for a specific schedule slot.
 - Context: Booking.

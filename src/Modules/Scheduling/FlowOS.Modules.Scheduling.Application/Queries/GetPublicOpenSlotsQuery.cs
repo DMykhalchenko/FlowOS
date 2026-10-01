@@ -33,9 +33,11 @@ public sealed class GetPublicOpenSlotsHandler
         GetPublicOpenSlotsQuery query,
         CancellationToken cancellationToken)
     {
-        var slots = await _slots
+        // #6765 — a by-invitation session is not discoverable, including in the followed cells this
+        // handler also backs: following a teacher does not make their private sessions yours to see.
+        var slots = (await _slots
             .GetAllBookingOpenByDateRangeAsync(query.From, query.To, cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false)).Where(s => !s.ByInvitation).ToList();
 
         // A slot with no discipline matches no chosen discipline, so a hard filter drops it. That is the
         // honest reading of the rule, and it makes an un-disciplined slot invisible in discovery rather

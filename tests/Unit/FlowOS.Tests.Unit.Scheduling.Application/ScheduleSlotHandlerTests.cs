@@ -799,6 +799,31 @@ public sealed class ScheduleSlotHandlerTests
 
     // ── UpdateScheduleSlotHandler (#2173) ────────────────────────────────
 
+    // #6765 — one edit may change the type and the seat count together, and INV-SCH-006 ties the two. Both
+    // directions must pass through the handler, whichever mutator the aggregate would refuse on its own.
+    [Theory]
+    [InlineData(ScheduleEventType.Class, 10, ScheduleEventType.Individual, 1)]
+    [InlineData(ScheduleEventType.Individual, 1, ScheduleEventType.Class, 10)]
+    public async Task UpdateSlot_RetypeAndResizeInOneEdit_SucceedsBothWays(
+        ScheduleEventType from, int fromCapacity, ScheduleEventType to, int toCapacity)
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var start = Now.AddDays(1);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(start, start.AddHours(1)), fromCapacity, discipline: "Hatha", hallId: hall.Id, eventType: from);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
+
+        var dto = await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, start, start.AddHours(1), toCapacity, "Hatha", HallId: hall.Id, EventType: to),
+            CancellationToken.None);
+
+        Assert.Equal(to.ToString(), dto.EventType);
+        Assert.Equal(toCapacity, dto.Capacity);
+    }
+
     [Fact]
     public async Task UpdateSlot_ExistingSlot_AppliesTimeAndDetailChanges()
     {

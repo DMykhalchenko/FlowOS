@@ -778,7 +778,9 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Error Codes: `schedule.slot_conflict`, `schedule.instructor_unavailable`, `schedule.slot_owner_required`
   (DEC-109 — a venue-less/tenant-less slot must name a practitioner owner), `schedule.hall_requires_tenant`
   (a `HallId` was given with no `TenantId`), `schedule.venueless_slot_requires_practitioner_owner` (a
-  tenant-less slot's owner must be `Practitioner`, never `Studio`)
+  tenant-less slot's owner must be `Practitioner`, never `Studio`),
+  `schedule.individual_capacity_must_be_one` (INV-SCH-006 — an `Individual` slot has one seat),
+  `schedule.by_invitation_requires_individual` (INV-SCH-007 — `ByInvitation` is only for an `Individual` slot)
 
 ### RequestBooking
 - Owning Context: Booking

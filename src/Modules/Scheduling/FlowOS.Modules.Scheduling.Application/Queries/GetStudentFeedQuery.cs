@@ -36,9 +36,11 @@ public sealed class GetStudentFeedHandler
             return [];
 
         var instructorIds = instructors.Select(i => i.Id).ToList();
-        var slots = await _slots
+        // #6765 — following a teacher does not put their by-invitation sessions in your feed; the person
+        // one was created for reaches it through their own booking.
+        var slots = (await _slots
             .GetBookingOpenByInstructorIdsAsync(instructorIds, query.From, query.To, cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false)).Where(s => !s.ByInvitation).ToList();
 
         var instructorMap = instructors.ToDictionary(i => i.Id);
 

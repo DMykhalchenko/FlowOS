@@ -54,6 +54,10 @@ public sealed class GetPublicClassCalendarHandler
             if (slot.Status == ScheduleSlotStatus.Draft)
                 continue;
 
+            // #6765 — nor is a by-invitation session, whatever its status.
+            if (slot.ByInvitation)
+                continue;
+
             var booked = await getConfirmedCount(slot.Id.Value).ConfigureAwait(false);
             var status = slot.Status == ScheduleSlotStatus.Cancelled
                 ? PublicClassStatus.Cancelled
