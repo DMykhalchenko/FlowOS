@@ -169,13 +169,13 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".dtf-grid"));
         Assert.Empty(cut.FindAll(".dtf-cal-head"));
         Assert.DoesNotContain("type=\"time\"", cut.Markup);
-        // #3421/#3301 — the deterministic 24h select-pair, FlowTimeField's own markup.
-        Assert.Equal(2, cut.FindAll(".ftf-sel select").Count);
+        // #3421/#3301 — the deterministic 24h picker, FlowTimeField's own markup (#6827: one trigger).
+        Assert.Single(cut.FindAll(".ftf-trigger"));
+        Assert.Empty(cut.FindAll(".ftf select"));
     }
 
-    // #3943 — FlowTimeField.razor renders aria-label="@HourLabel"/"@MinuteLabel" verbatim, no fallback,
-    // so leaving them unset omits the attribute entirely: an unlabeled pair of comboboxes for a
-    // screen-reader user. FlowDateTimeField must pass its own localized hours/minutes labels down.
+    // #3943 — FlowTimeField's hour/minute halves carry aria-labels from HourLabel/MinuteLabel; FlowDateTimeField
+    // passes its own localized hours/minutes labels down so a screen-reader user never meets an unlabeled pair.
     [Fact]
     public void TimeOnlyMode_SelectsCarryAccessibleHourAndMinuteLabels()
     {
@@ -185,10 +185,10 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
             .Add(c => c.ValueExpression, () => _value));
 
-        var selects = cut.FindAll(".ftf-sel select");
-        Assert.False(string.IsNullOrWhiteSpace(selects[0].GetAttribute("aria-label")));
-        Assert.False(string.IsNullOrWhiteSpace(selects[1].GetAttribute("aria-label")));
-        Assert.NotEqual(selects[0].GetAttribute("aria-label"), selects[1].GetAttribute("aria-label"));
+        var halves = cut.FindAll(".ftf-half");
+        Assert.False(string.IsNullOrWhiteSpace(halves[0].GetAttribute("aria-label")));
+        Assert.False(string.IsNullOrWhiteSpace(halves[1].GetAttribute("aria-label")));
+        Assert.NotEqual(halves[0].GetAttribute("aria-label"), halves[1].GetAttribute("aria-label"));
     }
 
     // #3943 — the shared .dtf-invalid rule targets .dtf-native/.dtf-trigger, neither of which
@@ -200,7 +200,7 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TimeOnlyMode_InsideEditForm_InvalidField_TonesTheSelectsRose()
+    public void TimeOnlyMode_InsideEditForm_InvalidField_TonesTheTriggerRose()
     {
         var model = new TimeOnlyModel();
         var cut = Render<EditForm>(p => p
@@ -321,7 +321,7 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TimeOnlyMode_ChangingTheFlowTimeFieldSelects_KeepsTheDate_ChangesOnlyTheTime()
+    public void TimeOnlyMode_PickingFromTheFlowTimeFieldGrids_KeepsTheDate_ChangesOnlyTheTime()
     {
         string? captured = null;
         var cut = Render<FlowDateTimeField>(p => p
@@ -330,9 +330,9 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, v => captured = v))
             .Add(c => c.ValueExpression, () => _value));
 
-        var selects = cut.FindAll(".ftf-sel select");
-        selects[0].Change("09");
-        selects[1].Change("15");
+        cut.Find(".ftf-trigger").Click();
+        cut.FindAll(".ftf-cell").First(c => c.TextContent == "09").Click();
+        cut.FindAll(".ftf-cell").First(c => c.TextContent == "15").Click();
 
         Assert.Equal("2026-07-10T09:15", captured);
     }

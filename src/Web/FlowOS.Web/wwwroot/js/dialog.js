@@ -11,4 +11,7 @@ window.flowosDialog = {
     close(id) {
         document.getElementById(id)?.close();
     },
+    focus(id) {
+        document.getElementById(id)?.focus();
+    },
 };

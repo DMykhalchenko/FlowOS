@@ -2001,4 +2001,13 @@ Submitted: {SubmittedAt}</value>
   <data name="Picker.ColOutstanding" xml:space="preserve">
     <value>Outstanding</value>
   </data>
+  <data name="TimeField.Hour" xml:space="preserve">
+    <value>Hour</value>
+  </data>
+  <data name="TimeField.Minute" xml:space="preserve">
+    <value>Minute</value>
+  </data>
+  <data name="TimeField.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
 </root>
