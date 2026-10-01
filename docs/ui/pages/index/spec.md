@@ -470,7 +470,7 @@ This list supersedes the #5616 list above. The copy may **not** say:
 - online card payments, or an online membership purchase, without naming the paid tariff
 - **hourly** hall rental (a price per class)
 - Facebook or Instagram **replies** or an inbox (outbound notifications only)
-- that a confirmed session proposal becomes a class or a booking (the UI says it does not)
+- that a confirmed session proposal becomes a class or a booking **by itself** — confirming leads the practitioner into the create form, prefilled from the request (#6769), and nothing is scheduled until they save it. What may be said: a proposal the practitioner has answered shows the session it became on the student's «Інтерес» row, and the student is notified (#6796)
 - that a student enrols in a learning plan by themselves (the teacher or studio enrols them)
 - a Viber integration (a profile link field)
 - an "admin panel" or a "dashboard" (`/admin` is a redirect)
