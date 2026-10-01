@@ -1,6 +1,6 @@
 <!-- Mockup for docs/ui/pages/practitioner/find-space/spec.md — /practitioner/find-space
      Layout: PractitionerGateLayout. Tokens linked from radzen-theme.css (provenance).
-     States tabbed: Loading / No disciplines / Zero matches / Error / Results.
+     States tabbed: Loading / No disciplines / Zero matches / Error / Results / Recommended (#6771 — a pinned, pre-selected tile).
      Results rendered as tonal line-rows (canon target), not the current card-grid —
      see spec.md Discrepancies. Error state shown as a friendly canon panel, not the
      raw exception text the current page renders. -->
@@ -38,6 +38,17 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .disc-tag--earth { color: var(--earth-ink, #705325); }
 .disc-tag--metal { color: var(--metal-ink, #5b5750); }
 .disc-tag--water { color: var(--water-ink, #425669); }
+/* #6771 / canon #6778 — the pinned, pre-selected tile and its read-only recommendation line; reuses the row grammar, no new component. */
+.fsp-row--selected { background: var(--take-lo); border-radius: 6px; padding-left: 10px; padding-right: 10px; border-bottom-color: transparent; }
+.fsp-rec { margin-top: 8px; font-size: 13px; color: var(--sumi-2); }
+.fsp-rec-by { font-weight: 600; color: var(--sumi); }
+.fsp-rec-note { margin: 4px 0 0; padding-left: 10px; border-left: 2px solid var(--line-1); font-style: italic; }
+.fsp-rec-when { margin-top: 2px; font-size: 12px; color: var(--sumi-3); }
+.fsp-dock { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; justify-content: center; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line-1); }
+.fsp-key { min-height: 48px; min-width: 120px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line-1); background: transparent; color: var(--sumi); font: 600 15px var(--sans); cursor: pointer; }
+.fsp-key--primary { background: var(--sumi); color: var(--paper); border-color: var(--sumi); }
+.fsp-key:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.fsp-pin { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--sumi-3); margin-bottom: 4px; }
 </style>
 </head>
 <body>
@@ -47,6 +58,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="zero" aria-pressed="false" onclick="setView('zero')">Zero matches</button>
   <button data-state="error" aria-pressed="false" onclick="setView('error')">Error</button>
   <button data-state="ready" aria-pressed="true" onclick="setView('ready')">Ready</button>
+  <button data-state="recommended" aria-pressed="false" onclick="setView('recommended')">Recommended (#6771)</button>
 </div>
 <div class="theme-toggle">
   <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
@@ -92,6 +104,32 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <div class="fsp-row">
       <div class="fsp-row-name">Студія «Баланс»</div>
       <span class="disc-tag disc-tag--wood">Йога</span><span class="disc-tag disc-tag--earth">Пілатес</span>
+    </div>
+  </div>
+
+  <div data-view="recommended">
+    <p class="fsp-pin">Рекомендована · не за вашими дисциплінами</p>
+    <div class="fsp-row fsp-row--selected" role="button" aria-pressed="true" tabindex="0">
+      <div class="fsp-row-name">Студія «Тиша»</div>
+      <span class="disc-tag disc-tag--water">Цигун</span><span class="disc-tag disc-tag--metal">Тай-цзи</span>
+      <div class="fsp-rec">
+        <span class="fsp-rec-by">Олена Коваль рекомендує цю студію</span>
+        <p class="fsp-rec-note">Там чудова зала на ранок, як раз під ваші практики.</p>
+        <div class="fsp-rec-when">Надіслано 1 жовтня</div>
+      </div>
+    </div>
+    <div class="fsp-row">
+      <div class="fsp-row-name">Студія «Рух»</div>
+      <span class="disc-tag disc-tag--wood">Йога</span><span class="disc-tag disc-tag--fire">Бокс</span>
+    </div>
+    <div class="fsp-row">
+      <div class="fsp-row-name">Студія «Баланс»</div>
+      <span class="disc-tag disc-tag--wood">Йога</span><span class="disc-tag disc-tag--earth">Пілатес</span>
+    </div>
+    <div class="fsp-dock" role="toolbar" aria-label="Дії">
+      <button class="fsp-key">Назад</button>
+      <button class="fsp-key fsp-key--primary">Запросити співпрацю</button>
+      <button class="fsp-key">Відхилити</button>
     </div>
   </div>
 

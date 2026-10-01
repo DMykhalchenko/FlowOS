@@ -139,6 +139,86 @@ nothing about the item behind it changed" shape a body-handoff hand-off uses (`D
 *Body handoffs are not dock keys*), not the family's usual "item leaves the drum" success shape (there is
 no drum to leave — this is not a mutation of the *practitioner* row's own aggregate).
 
+## «Порадити» — a student recommends a studio and a practitioner to each other (#6771, canon #6778)
+
+**Mockup:** [`./mockup.html`](./mockup.html) — the first one this component has; frames 1–6 are this section, frame 7 is the open question below. **Domain:** `CollaborationRecommendation` (TRC-COLLAB-RECOMMEND-001, #6775): the recommender follows BOTH the studio and the practitioner, and a recommendation is a signal only — it never creates or alters a `StudioCollaboration`. **No new component, no new sheet and no new inbox**: everything below lands in this sheet, `FlowMasterDetail`'s one-sheet law, and the existing `FlowOS` field components. If a surface seems to need a new one, stop and raise it on #6771.
+
+### The recommender's side — an in-body step, the dock confirms
+
+**The key's word is «Порадити», not «Рекомендувати».** Measured in the mockup at 390px: with «Назад» · «Запросити» · a third key, «Рекомендувати» truncates to «Рекоменд…» — and a dock key is a short verb (#6659). «Порадити» fits. The sheet's own words stay «Рекомендація» / «Ваші рекомендації» (headings, not keys), and the notification says «рекомендує».
+
+**A key beside «Запросити», offered in the non-studio branch** (`else if (_actor is not null)`, the same branch as «Запросити» and «Зробити учнем») **when all four hold**:
+
+1. **the viewer's active facet is Student** (`ActiveFacetState.Active == AppFacet.Student`, never «does this account hold the Student role somewhere» — the same gate shape as «Зробити учнем» uses for Teacher). Owner ruling, 2026-10-01: a recommendation is a student's act, so the key is **absent in every other facet**. This is a **UI gate by owner decision, not a domain rule** — `RecommendCollaborationHandler` checks no facet, only the follow edges — so the implementer must not mistake it for one and must not add a facet check to the handler;
+2. the row is not the viewer's own (`CollaborationRecommendation.Recommend` refuses `recommender == practitioner`, `relationships.self_recommendation_forbidden` — excluded from the key, the same EDGE-001 shape as «Зробити учнем»);
+3. the viewer **follows this practitioner** (`_isFollowing`) — the aggregate's gate, so the key is not offered where the answer is always `relationships.recommendation_unavailable`;
+4. the viewer **follows at least one studio**.
+
+Facts 3 and 4 are **viewer state, not row data**: they come from one read when the sheet opens (`ICollaborationRecommendationClient`, a fresh `IServiceScopeFactory` scope per ADR-0014 — the same kind of read as `LoadStudentStateAsync`, which is the family's allowance for a per-viewer fact the feed row cannot carry). Until it returns the key is simply absent: nothing is reserved, so nothing shifts. The studio-follow list never travels on the feed row.
+
+Pressing the key reveals, in place (no second sheet), and relabels the SAME dock key from «Порадити» to **«Надіслати»** — the `AddEndKey`/«Запросити» shape:
+
+| field | component | rule |
+|---|---|---|
+| **Direction** | `OptionPicker`, not clearable, preselected to the first value | two values: **«Студію — цьому викладачу»** (`StudioToPractitioner`: the practitioner is told) and **«Цього викладача — студії»** (`PractitionerToStudio`: the studio's hosts are told). One label states who is recommended to whom; the picker is the only place the direction is chosen. |
+| **Studio** | `OptionPicker` over the viewer's followed studios | required — «Надіслати» stays disabled until one is chosen. The list is **not** filtered by existing recommendations or by an existing collaboration: filtering by a Dismissed one would make the studio vanish from the list, which discloses the dismissal (a dismissal must read as «already recommended» and nothing more); a collaboration or an invitation is not known to a student at all. The server refuses, and the refusal is a notice. |
+| **Note** | `FlowLineField`, optional | capped at `CollaborationRecommendation.MaxNoteLength` (500) — the aggregate's bound, not a UI invention. |
+
+**«Надіслати» is `Primary`, not `Danger`**: sending a signal commits nothing and is not destructive. A refusal renders in the existing `_notice` slot, as every other mutation on this sheet does, in the words `DomainErrorLocalizer` already carries:
+
+| code | reads as |
+|---|---|
+| `relationships.recommendation_unavailable` | «Не вдалося надіслати рекомендацію.» — **identical whichever of its causes fired** (no follow of either side, a block by the practitioner, a pending invitation, no such target): this sheet adds no branch that could tell them apart. |
+| `relationships.duplicate_recommendation` | «Ви вже рекомендували цю пару.» — for an Open row **and** for a Dismissed one. |
+| `relationships.too_many_open_recommendations` | «У вас уже забагато відкритих рекомендацій для цього адресата.» |
+| `relationships.already_collaborating` | «Ця студія і цей викладач уже співпрацюють.» |
+| `relationships.recommendation_note_too_long` | the 500 cap — unreachable through the field's own `MaxLength`, mapped anyway. |
+
+**Success closes the step**: the in-body step is removed, a transient «Рекомендацію надіслано.» shows in `_notice`, and the sheet's own «Ваші рекомендації» region (below) gains the new line. As with the session-interest step there is **no `OnResolved` callback into the feed row** — nothing about the `PractitionerFeedItemDto` this sheet rendered has changed.
+
+### «Ваші рекомендації» — the recommender's own status, inline, read-only
+
+A body region directly under the hero (after the relationship region where there is one), **absent entirely when the viewer has sent none about this practitioner** — the family's «a READ-ONLY region the dock has no action for» allowance. One line-row per recommendation: the recommended party, the direction, and one status word. No feed cell: a feed cell would be a new row kind, and the recipient has no list either — notification only.
+
+**The recommender is never told «dismissed».** The domain keeps `Dismissed` as the permanent per-recommender block, and the duplicate refusal already answers a blocked retry identically to an open one — a status word that said «Відхилено» would undo that. So the Web client maps the domain status to **what the recommender may know**, deriving the lapse from age so the three can never be told apart:
+
+| domain status | age | the recommender sees |
+|---|---|---|
+| Open **or Dismissed** | before `ExpiresAtUtc` (7 days) | «Надіслано \<date\>» |
+| Open **or Dismissed** (Dismissed never leaves that state) | past `ExpiresAtUtc` | «Термін минув» |
+| Expired | — | «Термін минув» |
+| Superseded | — | «Тепер співпрацюють» |
+
+(The mapping happens in the Web client, inside the Blazor Server process; the browser never receives the raw status.)
+
+### The recipient's side — notification only, the link lands on an existing surface
+
+There is **no inbox**. The recipient is told by notification (#6777) and the link lands on a surface that already exists:
+
+- **Direction B — the studio is told** («Цього викладача — студії»): the link opens **this sheet as the studio (Host) viewer**, where the invite key «Запросити» already is (#5544). When the recommendation is still **Open** and addressed to that studio, a read-only region appears directly under the hero — **«Рекомендація»**: the recommender's name (resolved at render time from their `PlatformActorId`, never a snapshot), their note as a quote, «Надіслано \<date\>». The dock gains **«Відхилити»** (secondary, not `Danger`: dismissing deletes nothing, takes no confirmation; any host of the studio may press it and it applies to the studio as a whole). No standing yet → the host's key is the existing «Запросити»; **acting on it needs no change here**, and the recommendation closes by itself when the collaboration appears (`Superseded`, #6776).
+- **Direction A — the practitioner is told** («Студію — цьому викладачу»): the link opens the practitioner's existing request-a-studio flow, which is **specified on its own page** — [`find-space`](../../pages/practitioner/find-space/spec.md) → *«Рекомендована студія»*.
+
+Both recipient surfaces **degrade to the plain surface**, with no region and no «Відхилити», when the recommendation is not Open or is not addressed to the viewer (a stale link, someone else's link): the page does not say why — a recommendation that lapsed, was dismissed or was superseded is not the recipient's concern, and a guessed id must reveal nothing (`relationships.recommendation_not_found` covers both a missing id and a foreign one).
+
+### Dock — what each viewer sees
+
+| viewer | idle | step open |
+|---|---|---|
+| Student facet, follows the practitioner and ≥1 studio | «Назад» · «Запросити» · **«Порадити»** | «Назад» · **«Надіслати»** |
+| Student facet, not following the practitioner or no studio | «Назад» · «Запросити» | — |
+| Teacher facet (or any other non-Student facet) | «Назад» · «Запросити» · «Зробити учнем» — **no «Порадити»**, so the dock never reaches four keys | — |
+| studio host, a recommendation Open for this studio | the host's status-gated keys · **«Відхилити»** | — |
+
+### What this section is NOT adding
+
+A `RecommendSheet`, a recommendation inbox or feed cell, a counter or badge on the row, a «Відхилено» status, a confirmation dialog on «Відхилити», a second place to choose the direction, a search for any studio (only studios the viewer follows are offered), and any change to `InviteCollaborationHandler`'s own rules.
+
+## Open (recommendations, #6771)
+
+- ~~**The dock reaches four keys for a teacher viewer.**~~ **Resolved (owner, 2026-10-01):** «Порадити» is offered to the **Student facet only**, so the teacher's dock keeps its three keys (mockup frame 7 shows it). Recorded as a UI gate, not a domain rule — see the key's first condition.
+- **Which glyph each new key takes.** Family law #5: `FlowIcon`'s closed registry. Left to the implementer to resolve against the live registry, as the «Запросити» key's own glyph was.
+- **The deep link that opens this sheet as the studio viewer** — whether a route that selects a «Викладачі» row already exists, or the link targets the feed with a selection parameter — is checked in #6780, not invented here.
+
 ## Open
 
 - **Studio hint is not offered by this entry point yet.** `RequestSessionInterestCommand.StudioHint` is
