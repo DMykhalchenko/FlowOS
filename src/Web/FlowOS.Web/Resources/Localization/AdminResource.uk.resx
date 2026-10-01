@@ -578,7 +578,10 @@
     <value>Клієнт</value>
   </data>
   <data name="Waitlist.Slot" xml:space="preserve">
-    <value>Слот</value>
+    <value>Подія</value>
+  </data>
+  <data name="Waitlist.JoinConfirm" xml:space="preserve">
+    <value>Записати</value>
   </data>
   <data name="Waitlist.LookingUp" xml:space="preserve">
     <value>Пошук...</value>

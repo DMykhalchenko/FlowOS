@@ -3,8 +3,9 @@
    /admin/bookings/new: that form creates a BOOKING, a different act — you join a waitlist precisely because
    a booking is impossible (the class is full). The retired page's own join form (client picker + slot
    picker) was moved into a bespoke `.pay-*` sheet by #2517; #2964 moves it into the detail-sheet family,
-   the create counterpart of WaitlistDetail: pickers in the detail-pane body, «Записати в чергу»/«Назад» on
-   the always-present dock, never an inline `.pay-sheet-acts` row (component-canon §6b, law 1/2). *@
+   the create counterpart of WaitlistDetail: pickers in the detail-pane body, «Записати»/«Назад» on
+   the always-present dock, never an inline `.pay-sheet-acts` row (component-canon §6b, law 1/2).
+   #6740 — no title: the «Записати в чергу» row that opens the sheet already names the act. *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Booking.Domain.ValueObjects
@@ -23,10 +24,6 @@
 @implements IDisposable
 
 <div class="jws-shell">
-    <header class="jws-hero">
-        <h1 class="jws-hero-title">@Localizer["Feed.WaitlistJoin"]</h1>
-    </header>
-
     <FlowClientPicker TenantId="TenantVo"
                       Selected="@_client"
                       SelectedChanged="@((ClientDto? c) => { _client = c; RefreshDock(); })"
@@ -75,7 +72,7 @@
         var keys = new List<DockKey>
         {
             DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
-            new(Localizer["Feed.WaitlistJoin"].Value, "check", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: CanJoin),
+            new(AdminLocalizer["Waitlist.JoinConfirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: CanJoin),
         };
 
         _dockToken = Dock.Enter(new DockContext(
