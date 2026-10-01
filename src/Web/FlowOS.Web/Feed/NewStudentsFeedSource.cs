@@ -38,6 +38,9 @@ internal sealed class NewStudentsFeedSource
         _scopeFactory = scopeFactory;
     }
 
+    internal static string StudentName(string? profileName, IStringLocalizer<PublicResource> localizer) =>
+        string.IsNullOrWhiteSpace(profileName) ? localizer["NewStudents.UnknownStudent"].Value : profileName;
+
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
         PlatformActorId teacherId, CancellationToken cancellationToken)
     {
@@ -74,9 +77,7 @@ internal sealed class NewStudentsFeedSource
                 .ConfigureAwait(false);
 
             // A student with no profile name reads «Невідомий учень», never a slice of their id (#6721, owner: a readable name everywhere).
-            var displayName = string.IsNullOrWhiteSpace(profile?.DisplayName)
-                ? _localizer["NewStudents.UnknownStudent"].Value
-                : profile.DisplayName;
+            var displayName = StudentName(profile?.DisplayName, _localizer);
             var primary = profile?.Disciplines.Count > 0 ? profile.Disciplines[0] : null;
 
             items.Add(new NewStudentFeedItem(
