@@ -129,3 +129,12 @@ Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-f
 - **The contact reach row** (phone · mail · CRM card) is controls, not facts, and is unchanged.
 - The waiting line, the QR, the «Прийняти вручну» disclosure and the method rows are inputs/state-in-flight, not facts: unchanged.
 
+## Owning studio (#6743, owner review 2026-10-01)
+
+A list that spans studios — a teacher's «Оплати» (#6293), which reads by payee across every studio they hotel at — has to say **whose payment a row is**. Where the list is one studio's own (the admin facet), the studio is constant and nothing is drawn: a label on every row says nothing.
+
+- **Source.** `PaymentDto.TenantId` (the aggregate's own `TenantId`) → `TeacherPaymentClient` resolves the **name once per distinct tenant** through `ITenantRepository` (the `RentChargeClient` pattern) → `HostPaymentView.StudioName` → `PaymentFeedItem.OwningStudioName`. The tenant-scoped reads leave it null. A tenant that cannot be named leaves it null too — never a GUID.
+- **Feed row.** The studio follows the amount on the row's detail line: «150,00 ₴ · Сакура». The eyebrow stays the payment's state (#2443/#4046 — a state word is not a name).
+- **This sheet.** A labelled fact row **«Студія»** (label left, name at the right edge) **first in the record rows**, above «Спосіб»/«Створено». Absent when `OwningStudioName` is null.
+- **Not covered:** debt and credit rows on the same list carry no studio yet — their DTOs have no tenant name. They need the same plumbing; a follow-up, not a silent omission.
+

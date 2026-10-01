@@ -208,7 +208,7 @@ public sealed class SlotDetailTests : FlowOSTestContext
             Assert.Contains("250 ₴", cut.Markup);
             Assert.DoesNotContain("UAH", cut.Markup);
         });
-        Assert.DoesNotContain("sld-hero-photo--empty", cut.Markup);
+        Assert.Contains("sld-where-img", cut.Markup);
     }
 
     [Fact]
@@ -217,10 +217,31 @@ public sealed class SlotDetailTests : FlowOSTestContext
         var cut = RenderWithHostDetail(hostDetail: null);
 
         // Positive control: the base rows (time + capacity) render regardless.
-        cut.WaitForAssertion(() => Assert.Contains("sld-fact", cut.Markup));
-        // The empty-state tile renders instead of a broken <img>, and no teacher/hall/price rows appear.
-        Assert.Contains("sld-hero-photo--empty", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Contains("sld-where-row", cut.Markup));
+        // #6743 — no image at all draws nothing (no broken <img>, no grey tile), and no teacher/hall/price rows appear.
+        Assert.DoesNotContain("sld-where-img", cut.Markup);
         Assert.DoesNotContain("<img", cut.Markup);
+        Assert.Empty(cut.FindAll(".sld-person"));
+        Assert.Empty(cut.FindAll(".sld-price"));
+        Assert.Equal("h1", cut.Find(".sld-where-title").TagName.ToLowerInvariant());   // no teacher row → the title is the heading
+    }
+
+    // #6743 — EventDetail's layout: the teacher row heads the sheet, the time is the LAST thing on its row (flush
+    // right), and there is no weekday name anywhere.
+    [Fact]
+    public void Layout_FollowsEventDetail_TeacherRow_TimeFlushRight_NoDayName()
+    {
+        var detail = new SlotHostDetailDto(Guid.NewGuid(), "Olena", "Зал «Сакура»", null, "/media/cover.jpg", 25000);
+        var cut = RenderWithHostDetail(detail);
+
+        cut.WaitForAssertion(() => Assert.Equal("Olena", cut.Find(".sld-person h1").TextContent.Trim()));
+        Assert.Equal("div", cut.Find(".sld-where-title").TagName.ToLowerInvariant());
+        Assert.Equal(new[] { "sld-where-date", "sld-where-time" },
+            cut.Find(".sld-where-when").Children.Select(e => e.ClassName!).ToArray());
+        Assert.Equal(new[] { "sld-where-row", "sld-where-row", "sld-where-row", "sld-where-row" },
+            cut.Find(".sld-where-tx").Children.Skip(1).Select(e => e.ClassName!).ToArray());
+        Assert.Contains("250 ₴", cut.Find(".sld-price-value").TextContent);
+        Assert.Empty(cut.FindAll(".sld-hero-sub"));
     }
 
     [Fact]
@@ -273,18 +294,18 @@ public sealed class SlotDetailTests : FlowOSTestContext
         var cut = RenderSlot(Slot("BookingOpen", includeInPublicFeed: true));
 
         cut.WaitForAssertion(() => Assert.Equal("Open", cut.Find(".sld-badges .sld-badge--ok").TextContent));
-        Assert.DoesNotContain("Open", cut.Find(".sld-hero-ctx").TextContent);
+        Assert.Empty(cut.FindAll(".sld-hero-ctx"));   // #6743 — no «Заняття» kind line, the status is not up there either
         Assert.Empty(cut.FindAll(".sld-badge[role=status]"));
     }
 
     [Fact]
-    public void EndedSlot_TimeStateKeepsFullInk_RecordStateGoesGrey()
+    public void EndedSlot_TimeStateIsOchre_RecordStateGoesGrey()
     {
         UseClient(unavailable: false);
         var cut = RenderSlot(PastSlot("BookingOpen"));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sld-badge--term")));
-        Assert.Equal("status", cut.Find(".sld-badge--term").GetAttribute("role"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sld-badge--ended")));   // #6743 — coloured, not neutral ink
+        Assert.Equal("status", cut.Find(".sld-badge--ended").GetAttribute("role"));
         Assert.Single(cut.FindAll(".sld-badge--grey"));
         Assert.Empty(cut.FindAll(".sld-badge--ok"));
     }

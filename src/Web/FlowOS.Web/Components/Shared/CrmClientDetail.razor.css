@@ -24,6 +24,17 @@
     font: 700 20px/1 var(--serif);
 }
 
+/* #6743 — status + membership badges, top-right of the head: one right-aligned column, never filled. */
+.cc-hero-side {
+    flex: none;
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    max-width: 45%;
+}
+
 .cc-hero-info {
     flex: 1;
     min-width: 0;
@@ -155,17 +166,6 @@
     bottom: 22%;
     width: 1px;
     background: var(--line-1);
-}
-
-/* Trust disclaimer */
-.cc-trust {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-5);
-    color: var(--sumi-3);
-    font: var(--text-xs)/1.3 var(--sans);
-    border-top: 1px solid var(--line);
 }
 
 /* Sections */
@@ -330,7 +330,8 @@
 
 /* ONE right-aligned wrapping badge row (sheet grammar, DetailSheet/spec.md rule 5): 11px/600 pills, an inset outline in the
    badge's own colour, never filled. Copied per member (owner, 2026-10-01; #5176). */
-.cc-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; margin: 4px 0 8px; }
 .cc-badge { display: inline-flex; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: transparent; }
 .cc-badge--ok { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
 .cc-badge--term { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }
+.cc-badge--plan { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cc-badge--none { color: var(--sumi-3); box-shadow: inset 0 0 0 1px var(--sumi-3); }

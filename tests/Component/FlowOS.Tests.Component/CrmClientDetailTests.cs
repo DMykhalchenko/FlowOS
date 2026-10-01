@@ -80,7 +80,7 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
     {
         var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false, memberships: [])));
 
-        Assert.Single(cut.FindAll(".cc-empty"));
+        Assert.Single(cut.FindAll(".cc-hero-side .cc-badge--none"));
     }
 
     // #5608 — the stats-strip chip used to restate the Абонемент section's own "has one" fact a
@@ -432,11 +432,62 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
     {
         var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard(status: status, isErased: false)));
 
-        var badge = Assert.Single(cut.FindAll(".cc-badge"));
+        var badge = Assert.Single(cut.FindAll(".cc-badge[role=status]"));
         Assert.Contains($"cc-badge--{tone}", badge.ClassList);
+        Assert.NotNull(badge.Closest(".cc-hero-side"));   // #6743 — top right of the head, not under it
         Assert.False(string.IsNullOrWhiteSpace(badge.TextContent));
         Assert.Empty(cut.FindAll(".cc-status"));
         Assert.Empty(cut.Find(".cc-hero-info").QuerySelectorAll(".cc-badge"));
+    }
+
+    // #6743 — the membership is a badge UNDER the status (one per usable membership, consumption order), and the
+    // «Членство» section is gone.
+    [Fact]
+    public void Membership_IsABadgeUnderTheStatus_AndTheSectionIsGone()
+    {
+        var card = MakeCard("Active", isErased: false, memberships:
+        [
+            Membership("Плюс", remainingVisits: 4, validUntil: new DateTimeOffset(new DateTime(2026, 12, 31), TimeSpan.Zero)),
+            Membership("Безліміт", remainingVisits: 0, validUntil: new DateTimeOffset(new DateTime(2027, 3, 1), TimeSpan.Zero), isUnlimited: true),
+        ]);
+
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, card));
+
+        var badges = cut.FindAll(".cc-hero-side .cc-badge").Select(b => b.TextContent.Trim()).ToArray();
+        Assert.Equal(3, badges.Length);
+        Assert.Equal(new[] { "Плюс", "Безліміт" }, badges.Skip(1).ToArray());   // status first, then the plans in order
+        Assert.DoesNotContain(cut.FindAll(".cc-section-label"), l => l.TextContent.Contains("Членство") || l.TextContent.Contains("Membership"));
+        Assert.Empty(cut.FindAll(".cc-empty"));
+    }
+
+    // #6743 — the visits detail sits under a collapse, closed until asked for.
+    [Fact]
+    public void Activity_IsCollapsedByDefault_AndOpensOnTheHeader()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false)));
+
+        var head = cut.Find(".fac-head");
+        Assert.Equal("false", head.GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll(".fac-body"));
+
+        head.Click();
+
+        Assert.Equal("true", cut.Find(".fac-head").GetAttribute("aria-expanded"));
+        Assert.NotEmpty(cut.Find(".fac-body").QuerySelectorAll(".cc-row"));
+    }
+
+    // #6743 — the sheet no longer carries the trust disclaimer, and the sessions stat reads «Візити».
+    [Fact]
+    public void NoTrustDisclaimer_AndTheVisitsStatIsNamedVisits()
+    {
+        InCulture("uk", () =>
+        {
+            var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false)));
+
+            Assert.Empty(cut.FindAll(".cc-trust"));
+            Assert.DoesNotContain("Довіра приватна", cut.Markup);
+            Assert.Equal("Візити", cut.FindAll(".cc-stat")[0].QuerySelector(".cc-stat-lbl")!.TextContent);
+        });
     }
 
     // #6738 — a client with a linked account and a photo shows their face; everyone else keeps the letter circle.

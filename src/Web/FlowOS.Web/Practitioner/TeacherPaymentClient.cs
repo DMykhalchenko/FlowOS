@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,7 +54,18 @@ public sealed class TeacherPaymentClient : ITeacherPaymentClient
         var handler = scope.ServiceProvider.GetRequiredService<GetPayeePaymentsInWindowQueryHandler>();
         var dtos = await handler.HandleAsync(
             new GetPayeePaymentsInWindowQuery(Payee(actorId), from, to), cancellationToken).ConfigureAwait(false);
-        return dtos.Select(ToView).ToList();
+
+        // #6743 — each row's owning studio, resolved once per distinct tenant (RentChargeClient's pattern): this read
+        // spans every studio the teacher hotels at, so the row has to say whose payment it is.
+        var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+        var studioNames = new Dictionary<Guid, string?>();
+        foreach (var tenantId in dtos.Where(d => d.TenantId is not null).Select(d => d.TenantId!.Value).Distinct())
+        {
+            var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+            studioNames[tenantId] = string.IsNullOrWhiteSpace(tenant?.Name) ? null : tenant.Name;
+        }
+
+        return dtos.Select(d => ToView(d) with { StudioName = d.TenantId is { } t ? studioNames.GetValueOrDefault(t) : null }).ToList();
     }
 
     public async Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(

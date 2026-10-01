@@ -286,9 +286,6 @@
   <data name="ClientDetail.ClientInactivated" xml:space="preserve">
     <value>Клієнта деактивовано.</value>
   </data>
-  <data name="ClientCard.SectionMembership" xml:space="preserve">
-    <value>Членство</value>
-  </data>
   <data name="ClientCard.SectionContact" xml:space="preserve">
     <value>Контакт</value>
   </data>
@@ -317,7 +314,7 @@
     <value>Нотатку збережено.</value>
   </data>
   <data name="ClientCard.StatBookings" xml:space="preserve">
-    <value>Сесії</value>
+    <value>Візити</value>
   </data>
   <data name="ClientCard.StatLastSeen" xml:space="preserve">
     <value>Останній візит</value>
@@ -338,16 +335,7 @@
     <value>Безліміт</value>
   </data>
   <data name="ClientCard.NoMembership" xml:space="preserve">
-    <value>Без членства</value>
-  </data>
-  <data name="ClientCard.MembershipNext" xml:space="preserve">
-    <value>Списується першим</value>
-  </data>
-  <data name="ClientCard.MembershipVisitsLeft" xml:space="preserve">
-    <value>Залишилося візитів: {0}</value>
-  </data>
-  <data name="ClientCard.MembershipValid" xml:space="preserve">
-    <value>Діє до</value>
+    <value>Без абонемента</value>
   </data>
   <data name="ClientCard.StatsAria" xml:space="preserve">
     <value>Статистика клієнта</value>
@@ -414,12 +402,6 @@
   </data>
   <data name="ClientCard.ActivityCancelled" xml:space="preserve">
     <value>Скасовано</value>
-  </data>
-  <data name="ClientCard.TrustPrivate" xml:space="preserve">
-    <value>Довіра приватна: без чисел і не показується клієнтам.</value>
-  </data>
-  <data name="ClientCard.TrustAria" xml:space="preserve">
-    <value>Примітка про конфіденційність довіри</value>
   </data>
   <data name="CreateClient.PageTitle" xml:space="preserve">
     <value>Новий клієнт</value>
@@ -3324,6 +3306,9 @@
   </data>
   <data name="Payments.RefundOwedOn" xml:space="preserve">
     <value>Потрібно повернути з</value>
+  </data>
+  <data name="Payments.StudioLabel" xml:space="preserve">
+    <value>Студія</value>
   </data>
   <data name="Payments.MethodLabel" xml:space="preserve">
     <value>Спосіб</value>

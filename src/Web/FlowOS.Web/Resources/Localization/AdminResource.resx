@@ -286,9 +286,6 @@
   <data name="ClientDetail.ClientInactivated" xml:space="preserve">
     <value>Client inactivated.</value>
   </data>
-  <data name="ClientCard.SectionMembership" xml:space="preserve">
-    <value>Membership</value>
-  </data>
   <data name="ClientCard.SectionContact" xml:space="preserve">
     <value>Contact</value>
   </data>
@@ -317,7 +314,7 @@
     <value>Note saved.</value>
   </data>
   <data name="ClientCard.StatBookings" xml:space="preserve">
-    <value>Sessions</value>
+    <value>Visits</value>
   </data>
   <data name="ClientCard.StatLastSeen" xml:space="preserve">
     <value>Last seen</value>
@@ -339,15 +336,6 @@
   </data>
   <data name="ClientCard.NoMembership" xml:space="preserve">
     <value>No membership</value>
-  </data>
-  <data name="ClientCard.MembershipNext" xml:space="preserve">
-    <value>Next in use</value>
-  </data>
-  <data name="ClientCard.MembershipVisitsLeft" xml:space="preserve">
-    <value>{0} visits left</value>
-  </data>
-  <data name="ClientCard.MembershipValid" xml:space="preserve">
-    <value>Valid until</value>
   </data>
   <data name="ClientCard.StatsAria" xml:space="preserve">
     <value>Client statistics</value>
@@ -414,12 +402,6 @@
   </data>
   <data name="ClientCard.ActivityCancelled" xml:space="preserve">
     <value>Cancelled</value>
-  </data>
-  <data name="ClientCard.TrustPrivate" xml:space="preserve">
-    <value>Trust is private — not shown to clients.</value>
-  </data>
-  <data name="ClientCard.TrustAria" xml:space="preserve">
-    <value>Trust privacy note</value>
   </data>
   <data name="CreateClient.PageTitle" xml:space="preserve">
     <value>New Client</value>
@@ -3324,6 +3306,9 @@
   </data>
   <data name="Payments.RefundOwedOn" xml:space="preserve">
     <value>Refund owed since</value>
+  </data>
+  <data name="Payments.StudioLabel" xml:space="preserve">
+    <value>Studio</value>
   </data>
   <data name="Payments.MethodLabel" xml:space="preserve">
     <value>Method</value>

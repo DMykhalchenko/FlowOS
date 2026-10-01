@@ -1899,15 +1899,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Slot.Capacity" xml:space="preserve">
     <value>Capacity</value>
   </data>
-  <data name="Slot.DetailKind" xml:space="preserve">
-    <value>Class</value>
-  </data>
-  <data name="Slot.FactTime" xml:space="preserve">
-    <value>Time</value>
-  </data>
-  <data name="Slot.FactInstructor" xml:space="preserve">
-    <value>Teacher</value>
-  </data>
   <data name="Slot.FactHall" xml:space="preserve">
     <value>Hall</value>
   </data>

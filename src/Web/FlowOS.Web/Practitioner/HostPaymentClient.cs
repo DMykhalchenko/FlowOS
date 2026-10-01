@@ -88,7 +88,11 @@ public sealed record HostPaymentView(
     // #6436 — the monobank invoice page of a checkout still in flight, so PaymentDetail can draw its QR again
     // where «Чек» lands. Resolved ONLY by GetAsync, and only while the row is Pending on monobank: a settled
     // invoice's page is not something to hand a client.
-    string? MonobankPageUrl = null);
+    string? MonobankPageUrl = null,
+    // #6743 — the owning studio's name, set ONLY by the payee-scoped read (TeacherPaymentClient): a teacher's list
+    // spans studios, so each row must say which one. Null on the tenant-scoped reads — every row there is the
+    // viewer's own studio, and a constant label on every row is noise.
+    string? StudioName = null);
 
 public interface IHostPaymentClient
 {

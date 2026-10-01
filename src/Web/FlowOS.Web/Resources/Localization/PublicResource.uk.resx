@@ -1902,15 +1902,6 @@
   <data name="Slot.Capacity" xml:space="preserve">
     <value>Місць</value>
   </data>
-  <data name="Slot.DetailKind" xml:space="preserve">
-    <value>Заняття</value>
-  </data>
-  <data name="Slot.FactTime" xml:space="preserve">
-    <value>Час</value>
-  </data>
-  <data name="Slot.FactInstructor" xml:space="preserve">
-    <value>Викладач</value>
-  </data>
   <data name="Slot.FactHall" xml:space="preserve">
     <value>Зал</value>
   </data>

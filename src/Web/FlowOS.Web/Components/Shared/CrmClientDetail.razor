@@ -1,8 +1,9 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* CrmClientCard detail panel — M2c (#1631).
    Shows: hero + stats + FlowPlate (Написати · Записати ▸ · Оплата ▸, #6433) +
-   Абонемент + Активність + Контакт + Нотатка sections + trust disclaimer.
-   Trust is NEVER shown (invariant: довіра never exposed on client card). *@
+   Контакт + Нотатка sections + a collapsed Активність. The head carries the status and the
+   membership badges at the top right (#6743). Trust is NEVER shown (invariant: довіра never
+   exposed on client card) — and, since #6743, the card no longer says so either. *@
 @using FlowOS.Web.CRM
 @using FlowOS.Modules.Booking.Application.Queries
 @inject IStringLocalizer<AdminResource> Localizer
@@ -25,13 +26,25 @@
         <div class="cc-hero-info">
             <span class="cc-name">@Card.FirstName @Card.LastName</span>
         </div>
-    </div>
-
-    @* #6726 — the sheet grammar: the client's status is ONE outlined badge under the hero, not a filled chip beside the
-       name. Only this read-only head follows the grammar; the sections below are headed lists, not fact rows (spec →
-       Sheet grammar). *@
-    <div class="cc-badges">
-        <span class="cc-badge cc-badge--@StatusTone" role="status">@StatusDisplay</span>
+        @* #6743 — the head's right-top column: the status badge, and UNDER it the client's membership(s) as badges
+           (owner review 2026-10-01 — the «Членство» section is gone). #6726's rule stands: ONE outlined badge per fact,
+           never filled. #3802 stands too — one badge per usable membership, in the module's consumption order, so the
+           FIRST is the one a booking draws from; never collapsed to one. «Без абонемента» is an answer the operator
+           needs (the client pays per class), not an absence. *@
+        <div class="cc-hero-side">
+            <span class="cc-badge cc-badge--@StatusTone" role="status">@StatusDisplay</span>
+            @if (Card.UsableMemberships.Count > 0)
+            {
+                @foreach (var membership in Card.UsableMemberships)
+                {
+                    <span class="cc-badge cc-badge--plan">@membership.PlanName</span>
+                }
+            }
+            else
+            {
+                <span class="cc-badge cc-badge--none">@Localizer["ClientCard.NoMembership"]</span>
+            }
+        </div>
     </div>
 
     @* Stats strip — visits · last seen · membership *@
@@ -86,59 +99,29 @@
         }
     </div>
 
-    @* Абонемент section *@
+    @* Активність — under a collapse (#6743): the visit count restates the «Візити» stat above and the recent bookings are
+       detail, so the section opens on demand (FlowAccordion, the canon's one collapse vocabulary: − / +). *@
     <div class="cc-section">
-        <span class="cc-section-label">@Localizer["ClientCard.SectionMembership"]</span>
-        @* #3802 — one row per usable membership, in the module's consumption order, so the FIRST is the one
-           a booking would actually draw from. Never collapsed to one and never summed: a client may hold
-           several at this studio, and the previous single row hid the rest while naming the wrong one. *@
-        @if (Card.UsableMemberships.Count > 0)
-        {
-            @for (var i = 0; i < Card.UsableMemberships.Count; i++)
+        <FlowAccordion Label="@Localizer["ClientCard.SectionActivity"]" @bind-Expanded="_activityOpen">
+            <div class="cc-row">
+                <FlowIcon Name="check" Size="16" />
+                <span class="cc-row-key">@Localizer["ClientCard.ActivityVisits"]</span>
+                <span class="cc-row-val">@Card.ConfirmedBookings</span>
+            </div>
+            @if (Card.RecentActivity.Count > 0)
             {
-                var membership = Card.UsableMemberships[i];
-                var isNext = i == 0;
-                <div class="cc-row">
-                    <span class="cc-row-key">@membership.PlanName</span>
-                    <span class="cc-row-val @(isNext ? "cc-row-val--ok" : "")">
-                        @(isNext && Card.UsableMemberships.Count > 1
-                            ? Localizer["ClientCard.MembershipNext"]
-                            : Localizer["ClientCard.MembershipVisitsLeft", membership.RemainingVisits])
-                    </span>
-                </div>
-                <div class="cc-row">
-                    <span class="cc-row-key">@Localizer["ClientCard.MembershipValid"]</span>
-                    <span class="cc-row-val">@membership.ValidUntil.ToString("dd MMM yyyy")</span>
-                </div>
+                <ul class="cc-activity-list" aria-label="@Localizer["ClientCard.ActivityListAria"]">
+                    @foreach (var b in Card.RecentActivity)
+                    {
+                        <li class="cc-activity-item cc-activity-item--@b.Status.ToLower()">
+                            <FlowIcon Name="@BookingStatusIcon(b.Status)" Size="14" />
+                            <span class="cc-activity-date">@StudioTime.ToDisplay(b.RequestedAtUtc).ToString("dd MMM")</span>
+                            <span class="cc-activity-status">@ActivityStatusDisplay(b.Status)</span>
+                        </li>
+                    }
+                </ul>
             }
-        }
-        else
-        {
-            <p class="cc-empty">@Localizer["ClientCard.NoMembership"]</p>
-        }
-    </div>
-
-    @* Активність section *@
-    <div class="cc-section">
-        <span class="cc-section-label">@Localizer["ClientCard.SectionActivity"]</span>
-        <div class="cc-row">
-            <FlowIcon Name="check" Size="16" />
-            <span class="cc-row-key">@Localizer["ClientCard.ActivityVisits"]</span>
-            <span class="cc-row-val">@Card.ConfirmedBookings</span>
-        </div>
-        @if (Card.RecentActivity.Count > 0)
-        {
-            <ul class="cc-activity-list" aria-label="@Localizer["ClientCard.ActivityListAria"]">
-                @foreach (var b in Card.RecentActivity)
-                {
-                    <li class="cc-activity-item cc-activity-item--@b.Status.ToLower()">
-                        <FlowIcon Name="@BookingStatusIcon(b.Status)" Size="14" />
-                        <span class="cc-activity-date">@StudioTime.ToDisplay(b.RequestedAtUtc).ToString("dd MMM")</span>
-                        <span class="cc-activity-status">@ActivityStatusDisplay(b.Status)</span>
-                    </li>
-                }
-            </ul>
-        }
+        </FlowAccordion>
     </div>
 
     @* Контакт section — #4789: email stays gated on verification (mailto: only when IsEmailConfirmed) and
@@ -230,14 +213,11 @@
         }
     </div>
 
-    @* Trust disclaimer — always last, never shows the score *@
-    <div class="cc-trust" role="note" aria-label="@Localizer["ClientCard.TrustAria"]">
-        <FlowIcon Name="trust" Size="14" />
-        <span>@Localizer["ClientCard.TrustPrivate"]</span>
-    </div>
 }
 
 @code {
+    private bool _activityOpen;
+
     [Parameter, EditorRequired] public ClientCardModel? Card { get; set; }
     [Parameter] public EventCallback OnMessageClick { get; set; }
     [Parameter] public EventCallback OnMembershipClick { get; set; }
