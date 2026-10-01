@@ -60,6 +60,27 @@ business owning on its own initiative; `Auto` recomputes from live `Options.Coun
 which is correct and sufficient for what this pass needed. Flagged here as a deliberate scope cut,
 not a silent gap.
 
+## Spacing ownership (#6723)
+
+Who owns the space around the control was unstated until #6723, so each call site decided for
+itself. The rule, measured against `FlowLineField` (the field every picker sits next to):
+
+- **Between options — the component's.** Inline's container is `.opt-inline` (app.css, global):
+  `gap: 8px` wrapped, or the 2px-gapped segmented plate for 2–3 options. A call site never spaces
+  chips itself. **The container class is `opt-inline`, the same one the page-local Тривалість row
+  uses** — #6723's root cause was the component rendering `op-inline` while every rule was written
+  for `.opt-inline`, so the Inline container computed `display: block; gap: normal` and chips sat
+  0px apart at every call site (measured: `/practitioners` «Місто» 5 chips, gap 0; `/admin/schedule/new`
+  «Тип події» 3 chips, gap 0, no segmented plate — while Тривалість on the same page measured 8px).
+- **Above a labelled field — the component's.** `.op-label` carries `padding-top: 18px`, the same
+  18px `FlowLineField`'s `.lf` reserves, so a picker and a line-field stacked in either order keep
+  one rhythm with no wrapper.
+- **Below, and above a label-less picker — the container's.** `.op-field` has no bottom margin and a
+  label-less picker has no top padding: the next field's own 18px, an `.op-row`'s `gap`, or the
+  surface's stack `gap` supplies it. A picker followed by something that is *not* a field (an action
+  row, a hint) is spaced by that neighbour's own margin, never by a margin on the picker — a
+  component-owned bottom margin would double inside every `.op-row` and stack gap that already has one.
+
 ## API
 
 | Parameter | Type | Default | Purpose |
