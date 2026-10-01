@@ -29,6 +29,7 @@
 @inject IPaymentProviderConnectionsClient Payments
 @inject IHostLeaseClient HostLeases
 @inject IBookingAdminClient BookingClient
+@inject FlowOS.Web.CRM.ICrmAdminClient CrmClient
 @inject FlowOS.Web.Practitioner.IHostPaymentClient PaymentClient
 @inject IPractitionerClient PractitionerClient
 @inject ActiveFacetRoles FacetRoles
@@ -365,7 +366,7 @@
                                     disabled="@(EffectiveCapacity <= 1)" @onclick="DecrementCapacity">−</button>
                             <span class="cs-stepper-value" name="slot-capacity">@(EffectiveCapacity?.ToString(CultureInfo.InvariantCulture) ?? "—")</span>
                             <button type="button" class="cs-stepper-btn" aria-label="@Shared["Common.Increase"]"
-                                    disabled="@(EffectiveCapacity >= SelectedHallCapacity)" @onclick="IncrementCapacity">+</button>
+                                    disabled="@(IsIndividual || EffectiveCapacity >= SelectedHallCapacity)" @onclick="IncrementCapacity">+</button>
                         </div>
                     </div>
                     @* Ціна — a UAH decimal; converted to raw kopecks via Money.FromUah on save (#2154).
@@ -417,11 +418,12 @@
                                           ShowSectionLabel="false"
                                           AddLabel="@Localizer["CreateSlot.AddParticipant"]"
                                           ShowSettlement="IsPriced"
+                                          MaxCount="@(IsIndividual ? 1 : null)"
                                           OnAdd="ToggleParticipantPicker"
                                           OnRemove="RemoveParticipant"
                                           OnSettlementChange="ChangeSettlement" />
 
-                        @if (_pickerOpen && _tenantId is not null)
+                        @if (_pickerOpen && _tenantId is not null && !(IsIndividual && _participants.Count >= 1))
                         {
                             <FlowClientPicker TenantId="@_tenantId.Value"
                                               Selected="null"
@@ -606,6 +608,7 @@
         Guid.TryParse(_selectedHallId, out var id) ? _halls.FirstOrDefault(h => h.Id == id)?.Capacity : null;
 
     private int? EffectiveCapacity =>
+        IsIndividual ? 1 :
         int.TryParse(_capacityOverride, out var over) && over > 0
             ? Math.Min(over, SelectedHallCapacity ?? over)
             : SelectedHallCapacity;
@@ -776,6 +779,8 @@
     // nothing could recover it. Deriving instead of overwriting makes a late-resolving facet self-heal.
     private string EffectiveType => _isHost ? _type : "class";
     private bool IsSeries => EffectiveType == "series";
+    // #6766 — a one-to-one session: one seat (INV-SCH-006), at most one named participant.
+    private bool IsIndividual => EffectiveType == "individual";
 
     // #3330 — maps the form's lowercase token to the persisted domain enum. "series" only ever reaches
     // here on an edit save of an already-series slot (the create path returns earlier, via CreateSlotSeriesAsync);
@@ -784,6 +789,7 @@
     {
         "series" => ScheduleEventType.Series,
         "masterclass" => ScheduleEventType.Masterclass,
+        "individual" => ScheduleEventType.Individual,
         _ => ScheduleEventType.Class,
     };
 
@@ -949,6 +955,7 @@
             new PickerOption<string>("class", Public["Feed.EventTypeClass"]),
             new PickerOption<string>("series", Public["Feed.EventTypeSeries"]),
             new PickerOption<string>("masterclass", Public["Feed.EventTypeMasterclass"]),
+            new PickerOption<string>("individual", Public["Feed.EventTypeIndividual"]),
         ];
         ResolveType();
         SetDefaultTimes();
@@ -982,7 +989,7 @@
         if (query.TryGetValue("type", out var raw))
         {
             var value = raw.ToString();
-            if (value is "series" or "masterclass" or "class")
+            if (value is "series" or "masterclass" or "class" or "individual")
                 _type = value;
         }
     }
@@ -1166,6 +1173,9 @@
         if (_tenantId is not null && !IsEdit && !_cloneLoaded && CloneSourceId is { } cloneSourceId)
             await LoadForCloneAsync(_tenantId.Value, cloneSourceId);
 
+        if (_tenantId is not null && !IsEdit && !_studentPrefillLoaded)
+            await LoadStudentPrefillAsync(_tenantId.Value);
+
         // #5871 — deliberately last: on create this runs with no instructor chosen yet (falls back to
         // the full taxonomy, below), on edit it already sees the loaded slot's _selectedInstructorId.
         if (_tenantId is not null && !_disciplinesLoaded)
@@ -1173,6 +1183,30 @@
             _disciplinesLoaded = true;
             await LoadDisciplinesAsync();
         }
+    }
+
+    private bool _studentPrefillLoaded;
+
+    // #6766 — /admin/schedule/new?student=<ClientId>: the CRM client the session is for, read from the URL the
+    // way ?date= is. A read only — the client is added as the one participant and nothing exists until Save.
+    // The read is tenant-scoped, so another tenant's id (or a stale one) yields no participant and the
+    // ordinary form: a link can never surface a foreign client.
+    private async Task LoadStudentPrefillAsync(TenantId tenantId)
+    {
+        _studentPrefillLoaded = true;
+        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        if (!query.TryGetValue("student", out var raw) || !Guid.TryParse(raw.ToString(), out var clientId))
+            return;
+
+        var client = await CrmClient.GetClientAsync(tenantId, clientId, CancellationToken.None);
+        if (client is null)
+            return;
+
+        AddParticipantFromClient(client);
+        _participantsExpanded = true;
+        _prefilled = true;
+        var name = $"{client.FirstName} {client.LastName}".Trim();
+        _calendarBadge = $"{Localizer["CreateSlot.FromRequest"]} · {name}";
     }
 
     // Edit prefill (#2173): load the slot's editable fields and seed the same fields the create form
@@ -1392,8 +1426,21 @@
         if (!DateOnly.TryParse(raw.ToString(), CultureInfo.InvariantCulture, out var date))
             return;
 
+        var originalStart = _model.Start;
         _model.Start = MoveToDate(_model.Start, date);
         _model.End = MoveToDate(_model.End, date);
+        // #6766 — ?time=HH:mm moves the start's time of day too, keeping the form's own duration, so a
+        // proposal's requested slot lands as asked instead of at "the next hour".
+        if (query.TryGetValue("time", out var rawTime)
+            && TimeOnly.TryParseExact(rawTime.ToString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+            && DateTimeOffset.TryParse(originalStart, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var oldStart)
+            && DateTimeOffset.TryParse(_model.End, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var movedEnd))
+        {
+            var newStart = new DateTimeOffset(date.Year, date.Month, date.Day, time.Hour, time.Minute, 0, TimeSpan.Zero);
+            var duration = movedEnd - new DateTimeOffset(date.Year, date.Month, date.Day, oldStart.Hour, oldStart.Minute, 0, TimeSpan.Zero);
+            _model.Start = newStart.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+            _model.End = (newStart + duration).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        }
         _prefilled = true;
         _calendarBadge = $"{Localizer["CreateSlot.FromCalendar"]} · {date.ToString("d MMM", new CultureInfo("uk-UA"))}";
     }
@@ -1694,7 +1741,8 @@
 
             var slot = await ScheduleClient.CreateSlotAsync(
                 _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
-                eventType: ToEventType(EffectiveType), openForBooking: openForBooking, createdByActorId: createdByActorId);
+                eventType: ToEventType(EffectiveType), openForBooking: openForBooking, createdByActorId: createdByActorId,
+                byInvitation: IsIndividual && _participants.Count == 1);
 
             // Web-host orchestration: book each picked participant into the new slot. Bookings are
             // independent — a failure (duplicate / class full) never rolls back the created slot; we

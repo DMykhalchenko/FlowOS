@@ -727,6 +727,9 @@
   <data name="CreateSlot.FromCalendar" xml:space="preserve">
     <value>з календаря</value>
   </data>
+  <data name="CreateSlot.FromRequest" xml:space="preserve">
+    <value>із запиту</value>
+  </data>
   <data name="CreateSlot.CloneBadge" xml:space="preserve">
     <value>копія · {0}</value>
   </data>
@@ -7230,6 +7233,18 @@
   </data>
   <data name="CreateVenuelessEvent.Capacity" xml:space="preserve">
     <value>Місткість</value>
+  </data>
+  <data name="CreateVenuelessEvent.EventType" xml:space="preserve">
+    <value>Тип події</value>
+  </data>
+  <data name="CreateVenuelessEvent.Student" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="CreateVenuelessEvent.FromRequest" xml:space="preserve">
+    <value>із запиту</value>
+  </data>
+  <data name="CreateVenuelessEvent.StudentNotBooked" xml:space="preserve">
+    <value>Подію створено, але записати учня не вдалося: {0}</value>
   </data>
   <data name="CreateVenuelessEvent.Price" xml:space="preserve">
     <value>Ціна</value>

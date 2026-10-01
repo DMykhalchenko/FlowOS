@@ -31,6 +31,8 @@ internal static class SeedProfile
         "demo-solo-teacher",
         "demo-teacher-students",
         "demo-studio-clients",
+        // Last: confirms the synthetic phone of every account the scenarios above (and the older ones) made.
+        "demo-synthetic-phones",
     ];
 
     public static IReadOnlyList<string> ScenariosFor(string? profile) => profile?.Trim().ToLowerInvariant() switch

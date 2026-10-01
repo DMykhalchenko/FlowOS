@@ -369,6 +369,20 @@ breakpoint decision above):
      spec states the size change as "shrinks the existing tile", not "from 312×175", to avoid asserting
      a premise this page never had.
 
+## Individual session — «Індивідуальне» (#6766)
+
+Second slice of #6763. The existing **Тип події** `OptionPicker` gains a fourth option, **«Індивідуальне»** (`PublicResource` `Feed.EventTypeIndividual`, the same vocabulary as the other three), value `individual`, mapped to `ScheduleEventType.Individual` (#6765). No new component.
+
+- **One seat.** Choosing it fixes **Місткість at 1**: the stepper reads «1» and both its keys are disabled (`EffectiveCapacity` returns 1 whatever the hall's number is — INV-SCH-006 is the domain's rule, this is the form agreeing with it).
+- **At most one participant.** Учасники stays in the form (create mode) but `FlowParticipants` takes a new `MaxCount` parameter (an existing component, one nullable parameter): at 1 the add-row disappears once a person is added. A group form is unaffected (`MaxCount` null).
+- **Named or open (owner decision 1).** Saving **with** a participant creates the slot **by invitation** (`ByInvitation: true`, INV-SCH-007 — absent from every public listing) and books that client through the existing `BookParticipantsAsync`. Saving **without** one creates an open one-seat slot, listed and bookable like any other. A group type never sets `ByInvitation`.
+- **Host only, like the other non-class types.** A Teacher-facet caller does not see the picker and is coerced to «Заняття» (`EffectiveType`); a teacher without a studio uses `/practitioner/events/new`.
+- **Series excluded.** Individual is never part of a recurrence group; the recurrence block is shown only for «Серія занять».
+
+### URL prefill — date, time, student
+
+`?date=YYYY-MM-DD` (existing), **`?time=HH:mm`** (new, moves Початок's time of day and keeps the form's duration) and **`?student=<ClientId>`** (new — the CRM client's id, owner ruling 2026-10-01; the resolution from a platform actor to a CRM client is the caller's, #6769). `?type=individual` preselects the type. The student is read tenant-scoped through `ICrmAdminClient.GetClientAsync`: an unknown or foreign id adds nobody and leaves the ordinary form. A successful prefill adds the client as the participant, expands Учасники, highlights Початок (`Prefilled`) and shows the panel badge «із запиту · <ім'я>» (the `ContextBadge` slot, same as «з календаря»). Nothing exists until Save.
+
 ## Discrepancies / backlog
 
 - ~~**Time-zone reasoning may diverge from the list page**~~ — **CONFIRMED and fixed** (#3058, then #3750). It was a real defect, and this line is worth keeping as a record of how it went: the discrepancy was written down here, correctly, complete with the observation that the form's own "studio time" copy contradicted the code — and then carried for two releases as "not confirmed from this spec pass alone", because nobody ran the one measurement that would have settled it. Opening a class and pressing save was all it took. **A spec that names a suspicion and stops is only as good as whoever measures it**; if a line like this appears again, the next step is a measurement, not another pass.

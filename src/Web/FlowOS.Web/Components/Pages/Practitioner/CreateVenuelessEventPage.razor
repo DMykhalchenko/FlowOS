@@ -13,6 +13,10 @@
 @using FlowOS.Web.Scheduling
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IScheduleAdminClient ScheduleClient
+@inject FlowOS.Web.Booking.IVenuelessBookingClient VenuelessBooking
+@inject FlowOS.Web.Student.IStudentClient StudentClient
+@inject IStringLocalizer<PublicResource> Public
+@using FlowOS.Modules.Scheduling.Domain.Entities
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
@@ -52,6 +56,17 @@
         @* Дисципліна sits outside the EditForm, same as /admin/schedule/new's own OptionPicker rows —
            its Required is enforced manually in CreateAsync (DisciplineRequired), matching that page's
            own "a select is validated by attempting save, never by an inert dock key" rule (#3650). *@
+        @* #6766 — the one choice this form gains: «Заняття» (the default) or «Індивідуальне». The same
+           OptionPicker the studio form's Тип uses, offering the two types a venue-less event can be (no
+           series, no masterclass here). Individual fixes the seat count at one. *@
+        <OptionPicker TValue="string"
+                      Label="@Localizer["CreateVenuelessEvent.EventType"]"
+                      Name="event-type"
+                      Options="_typeOptions"
+                      Required="true"
+                      @bind-Value="_type"
+                      @bind-Value:after="OnTypeChanged" />
+
         <OptionPicker TValue="string"
                       Label="@Localizer["CreateVenuelessEvent.Discipline"]"
                       Name="event-discipline"
@@ -114,10 +129,22 @@
                 }
             </div>
 
+            @* #6766 — the student a prefilled session is for. Read-only: there is no picker on this form (no new
+               component, owner ruling 2026-10-01) — the name arrives only through ?student=<ActorId>, and a
+               session saved with one is by invitation and books that student. *@
+            @if (IsIndividual && _studentActorId is not null)
+            {
+                <FlowLineField Label="@Localizer["CreateVenuelessEvent.Student"]"
+                               Name="event-student"
+                               Value="@_studentName"
+                               Disabled="true" />
+            }
+
             <FlowFieldRow>
                 <FlowLineField Label="@Localizer["CreateVenuelessEvent.Capacity"]"
                                Name="event-capacity"
                                Type="number"
+                               Disabled="@IsIndividual"
                                @bind-Value="_capacity" />
                 <FlowLineField Label="@Localizer["CreateVenuelessEvent.Price"]"
                                Name="event-price"
@@ -143,6 +170,32 @@
     private IReadOnlyList<PickerOption<string>> _disciplineOptions = [];
     private string? _selectedDiscipline;
     private string _capacity = "10";
+
+    // #6766 — "class" | "individual". Individual is one seat (INV-SCH-006): the capacity line shows 1 and is
+    // locked, and the typed number is parked in _capacityBeforeIndividual so switching back restores it.
+    private string _type = "class";
+    private string? _capacityBeforeIndividual;
+    private IReadOnlyList<PickerOption<string>> _typeOptions = [];
+    private bool IsIndividual => _type == "individual";
+
+    // #6766 — /practitioner/events/new?student=<PlatformActorId>: the student the session is for. The name is
+    // resolved for display only; the id is what books them on save.
+    private PlatformActorId? _studentActorId;
+    private string? _studentName;
+
+    private void OnTypeChanged()
+    {
+        if (IsIndividual)
+        {
+            _capacityBeforeIndividual = _capacity;
+            _capacity = "1";
+        }
+        else if (_capacityBeforeIndividual is not null)
+        {
+            _capacity = _capacityBeforeIndividual;
+            _capacityBeforeIndividual = null;
+        }
+    }
     private string? _price;
     private string? _description;
 
@@ -212,11 +265,22 @@
     protected override void OnInitialized()
     {
         _editContext = new EditContext(_model);
+        _typeOptions =
+        [
+            new PickerOption<string>("class", Public["Feed.EventTypeClass"]),
+            new PickerOption<string>("individual", Public["Feed.EventTypeIndividual"]),
+        ];
         SetDefaultTimes();
         ApplyCalendarPrefill();
+        ResolveType();
     }
 
-    protected override Task OnParametersSetAsync() => LoadAsync();
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+        if (!_studentPrefillLoaded)
+            await LoadStudentPrefillAsync();
+    }
 
     // #6506 — same re-entrancy guard as StudioSettingsBody's own OnAfterRenderAsync (#3583): _placesStarting
     // is set BEFORE the first await so a re-render arriving mid-import cannot start the module twice, which
@@ -444,9 +508,54 @@
             return;
 
         _prefilled = true;
-        _model.Start = date.ToDateTime(TimeOnly.FromDateTime(start.DateTime)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-        _model.End = date.ToDateTime(TimeOnly.FromDateTime(end.DateTime)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        var startTime = TimeOnly.FromDateTime(start.DateTime);
+        var endTime = TimeOnly.FromDateTime(end.DateTime);
+        // #6766 — ?time=HH:mm moves the start's time of day too, keeping the default length.
+        if (query.TryGetValue("time", out var rawTime)
+            && TimeOnly.TryParseExact(rawTime.ToString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+        {
+            endTime = time.Add(endTime - startTime);
+            startTime = time;
+        }
+        _model.Start = date.ToDateTime(startTime).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _model.End = date.ToDateTime(endTime).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
+
+    // ?type=individual picks the one-to-one session; a ?student= with no ?type= implies it, since a named
+    // person is the whole point of a one-seat session (#6766). Anything else stays «Заняття».
+    private void ResolveType()
+    {
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        var requested = query.TryGetValue("type", out var raw) ? raw.ToString() : null;
+        var wantsIndividual = requested == "individual" || (requested is null && query.ContainsKey("student"));
+        if (!wantsIndividual)
+            return;
+
+        _type = "individual";
+        OnTypeChanged();
+    }
+
+    private async Task LoadStudentPrefillAsync()
+    {
+        _studentPrefillLoaded = true;
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        if (!query.TryGetValue("student", out var raw) || !Guid.TryParse(raw.ToString(), out var actorGuid))
+            return;
+
+        var actorId = new PlatformActorId(actorGuid);
+        var profile = await StudentClient.GetOwnProfileAsync(actorId, CancellationToken.None);
+        // An actor with no student profile is not a student this form can name: no chip, no booking, and the
+        // session stays an ordinary open one-seat one — never a by-invitation slot nobody can see.
+        if (profile is null)
+            return;
+
+        _studentActorId = actorId;
+        _studentName = profile.DisplayName;
+        _prefilled = true;
+        _cloneBadge ??= $"{Localizer["CreateVenuelessEvent.FromRequest"]} · {profile.DisplayName}";
+    }
+
+    private bool _studentPrefillLoaded;
 
     // One hour, or the length of the class being duplicated (#6608).
     private TimeSpan _defaultDuration = TimeSpan.FromHours(1);
@@ -513,7 +622,7 @@
 
         try
         {
-            await ScheduleClient.CreateVenuelessSlotAsync(
+            var slot = await ScheduleClient.CreateVenuelessSlotAsync(
                 actorId.Value,
                 _model.Title.Trim(),
                 start,
@@ -524,7 +633,26 @@
                 _geoLocation,
                 priceKopecks,
                 string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
-                CancellationToken.None);
+                CancellationToken.None,
+                eventType: IsIndividual ? ScheduleEventType.Individual : ScheduleEventType.Class,
+                byInvitation: IsIndividual && _studentActorId is not null);
+
+            // #6766 — a named student is booked into the slot just created. A failure never rolls the slot
+            // back (the studio form's own rule): the practitioner stays here with the reason instead of
+            // being navigated away as if the student had a seat.
+            if (IsIndividual && _studentActorId is { } student)
+            {
+                try
+                {
+                    await VenuelessBooking.BookAsync(slot.Id, student, CancellationToken.None);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    _isSuccess = false;
+                    _message = Localizer["CreateVenuelessEvent.StudentNotBooked", DomainErrorLocalizer.Localize(ex.Message)];
+                    return;
+                }
+            }
 
             Navigation.NavigateTo("/calendar");
         }

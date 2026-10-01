@@ -51,6 +51,7 @@ the surface says which rows could not be settled rather than silently reverting 
 | `ShowSettlement` | `bool` | `false` (default) renders the row exactly as before. The caller sets it only when the class has a price — the component does not know the price and must not guess it. |
 | `SectionLabel` / `AddLabel` / `RemoveLabel` | `string?` | Overrides; each falls back to a localized default. |
 | `ShowSectionLabel` | `bool` | `true` (default) — renders the component's own `.fp-sec` "Учасники · N" heading exactly as before. **#5844** — `CreateSlotPage` sets this `false` when the section is hosted inside a `FlowAccordion` (`../FlowAccordion/spec.md`), whose own header already carries the "Учасники · N" label + live count, so the two headings never duplicate. |
+| `MaxCount` | `int?` | `null` (default) — unbounded, exactly as before. **#6766** — the most rows the list may hold; once `Participants.Count` reaches it the add-row is not rendered. `CreateSlotPage` passes `1` for an «Індивідуальне» session (one seat, INV-SCH-006). |
 | `OnAdd` | `EventCallback` | The add-row. |
 | `OnRemove` | `EventCallback<FlowParticipant>` | The row's `×`. |
 | `OnSettlementChange` | `EventCallback<(FlowParticipant, ParticipantSettlement)>` | Fired when the host picks a settlement. The component holds no state of its own; the caller owns the list. |

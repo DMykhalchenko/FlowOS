@@ -14,12 +14,16 @@ using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Geo;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
+using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -34,12 +38,16 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 {
     private readonly FakeScheduleAdminClient _scheduleClient = new();
     private readonly FakePractitionerClient _practitionerClient = new();
+    private readonly FakeStudentClient _studentClient = new();
+    private readonly FakeVenuelessBookingClient _bookingClient = new();
     private readonly Guid _actorId = Guid.NewGuid();
 
     public CreateVenuelessEventPageTests()
     {
         Services.AddSingleton<IScheduleAdminClient>(_scheduleClient);
         Services.AddSingleton<IPractitionerClient>(_practitionerClient);
+        Services.AddSingleton<IStudentClient>(_studentClient);
+        Services.AddSingleton<IVenuelessBookingClient>(_bookingClient);
 
         // #6566 — the page's map picker injects the Photon provider for reverse-geocoding a picked point.
         // A handler that answers 503 keeps every render off the network: ReverseAsync maps a non-success
@@ -371,6 +379,135 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         Assert.Contains("until", cut.Find(".etf-duration-hint").TextContent);
     }
 
+    // ── #6766 — «Індивідуальне»: one seat, an optional named student, a prefill from the URL.
+    private void SaveWithTitleAndPlace(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+        SetTitle(cut, "Індивідуальна практика");
+        cut.Find("[name=event-location]").Change("Парк Шевченка, головний вхід");
+        cut.Find("form").Submit();
+    }
+
+    [Fact]
+    public void ChoosingIndividual_LocksCapacityAtOne_AndSavesAnOpenOneSeatSession()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+
+        cut.FindAll(".op-field .opt-chip").First(c => c.TextContent.Contains("Individual")).Click();
+
+        var capacity = cut.Find("[name=event-capacity]");
+        Assert.True(capacity.HasAttribute("disabled"));
+        Assert.Equal("1", capacity.GetAttribute("value"));
+
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastEventType);
+            Assert.Equal(1, _scheduleClient.LastCapacity);
+            Assert.False(_scheduleClient.LastByInvitation);
+            Assert.Null(_bookingClient.LastActorId);
+        });
+    }
+
+    [Fact]
+    public void SwitchingBackToClass_RestoresTheTypedCapacity()
+    {
+        var cut = RenderPage();
+        cut.Find("[name=event-capacity]").Change("14");
+
+        cut.FindAll(".op-field .opt-chip").First(c => c.TextContent.Contains("Individual")).Click();
+        cut.FindAll(".op-field .opt-chip").First(c => c.TextContent.Contains("Class")).Click();
+
+        var capacity = cut.Find("[name=event-capacity]");
+        Assert.False(capacity.HasAttribute("disabled"));
+        Assert.Equal("14", capacity.GetAttribute("value"));
+    }
+
+    [Fact]
+    public void StudentPrefill_ShowsTheNamedStudent_AndTheRequestedTime_AsPrefilled()
+    {
+        var student = Guid.NewGuid();
+        _studentClient.Profile = new StudentProfileDto(Guid.NewGuid(), student, "Олена Коваль", "Active", [], false, null, DateTimeOffset.UtcNow);
+        var day = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(9));
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=individual&student={student}&date={day:yyyy-MM-dd}&time=18:30");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Олена Коваль", cut.Find("[name=event-student]").GetAttribute("value"));
+            Assert.Contains("Олена Коваль", cut.Find(".ctxbadge").TextContent);
+        });
+        Assert.Equal(day.Day.ToString(), cut.Find(".dtf-value").TextContent.Split(' ', StringSplitOptions.RemoveEmptyEntries).First(t => char.IsDigit(t[0])));
+        Assert.Equal("18:30", cut.Find("[name=event-start-h]").GetAttribute("value") is { } h
+            ? $"{h}:{cut.Find("[name=event-start-m]").GetAttribute("value")}" : null);
+    }
+
+    [Fact]
+    public void SavingWithANamedStudent_CreatesAByInvitationSlot_AndBooksThatStudent()
+    {
+        var student = Guid.NewGuid();
+        _studentClient.Profile = new StudentProfileDto(Guid.NewGuid(), student, "Олена Коваль", "Active", [], false, null, DateTimeOffset.UtcNow);
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?student={student}");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-student]")));
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastEventType);
+            Assert.True(_scheduleClient.LastByInvitation);
+            Assert.Equal(1, _scheduleClient.LastCapacity);
+            Assert.Equal(student, _bookingClient.LastActorId!.Value.Value);
+            Assert.Equal(_scheduleClient.LastSlotId, _bookingClient.LastSlotId);
+        });
+    }
+
+    [Fact]
+    public void WhenTheStudentCannotBeBooked_TheFormStaysAndSaysSo()
+    {
+        var student = Guid.NewGuid();
+        _studentClient.Profile = new StudentProfileDto(Guid.NewGuid(), student, "Олена Коваль", "Active", [], false, null, DateTimeOffset.UtcNow);
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        _bookingClient.Failure = new InvalidOperationException("booking.class_is_full");
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?student={student}");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-student]")));
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("could not be booked", cut.Find("[role=status]").TextContent);
+            Assert.DoesNotContain("/calendar", Services.GetRequiredService<NavigationManager>().Uri);
+        });
+    }
+
+    [Fact]
+    public void AnActorWithNoStudentProfile_IsNotNamed_AndTheSessionStaysOpen()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=individual&student={Guid.NewGuid()}");
+
+        var cut = RenderPage();
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("[name=event-student]"));
+            Assert.False(_scheduleClient.LastByInvitation);
+            Assert.Null(_bookingClient.LastActorId);
+        });
+    }
+
     // ── #6608 — «Дублювати»: /practitioner/events/new?from=<SlotId> opens this form filled from a class the
     // practitioner owns. The address AND its pin come along (a one-off class is usually repeated in the same
     // place); the date does not; and nothing exists until Save.
@@ -472,6 +609,41 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
             .AddChildContent<CreateVenuelessEventPage>());
     }
 
+    private sealed class FakeVenuelessBookingClient : IVenuelessBookingClient
+    {
+        public PlatformActorId? LastActorId { get; private set; }
+        public Guid LastSlotId { get; private set; }
+        public Exception? Failure { get; set; }
+
+        public Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, CancellationToken cancellationToken)
+        {
+            if (Failure is not null)
+                throw Failure;
+
+            LastActorId = actorId;
+            LastSlotId = slotId;
+            return Task.FromResult(new VenuelessBookingDto(Guid.NewGuid(), actorId.Value, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
+        }
+    }
+
+    private sealed class FakeStudentClient : IStudentClient
+    {
+        public StudentProfileDto? Profile { get; set; }
+
+        public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(Profile is { } p && p.ActorId == actorId.Value ? p : null);
+        public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<StudentProfileDto> SetTeacherContactDisclosureAsync(PlatformActorId actorId, TeacherContactDisclosureKind kind, string? rawValue, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
     private sealed class FakePractitionerClient : IPractitionerClient
     {
         public PractitionerProfileDto? OwnProfile { get; set; }
@@ -532,8 +704,11 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         public int LastCapacity { get; private set; }
         public long? LastPriceKopecks { get; private set; }
         public string? LastDescription { get; private set; }
+        public ScheduleEventType LastEventType { get; private set; }
+        public bool LastByInvitation { get; private set; }
+        public Guid LastSlotId { get; private set; }
 
-        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken)
+        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false)
         {
             CreateVenuelessCalled = true;
             LastCreatedByActorId = createdByActorId;
@@ -544,14 +719,17 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
             LastCapacity = capacity;
             LastPriceKopecks = priceKopecks;
             LastDescription = description;
-            return Task.FromResult(new ScheduleSlotDto(Guid.NewGuid(), title, startUtc, endUtc, capacity, "BookingOpen"));
+            LastEventType = eventType;
+            LastByInvitation = byInvitation;
+            LastSlotId = Guid.NewGuid();
+            return Task.FromResult(new ScheduleSlotDto(LastSlotId, title, startUtc, endUtc, capacity, "BookingOpen"));
         }
 
         public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null)
+        public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false)
             => throw new NotSupportedException();
         public Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => throw new NotSupportedException();

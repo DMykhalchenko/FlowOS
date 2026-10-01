@@ -19,6 +19,8 @@ public static class SeedPhones
 {
     private const string SyntheticCountryCode = "999";
 
+    internal const string SyntheticPrefix = "+" + SyntheticCountryCode;
+
     public static AccountPhoneKey For(string seedEmail)
     {
         if (string.IsNullOrWhiteSpace(seedEmail))

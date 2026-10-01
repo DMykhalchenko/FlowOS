@@ -727,6 +727,9 @@
   <data name="CreateSlot.FromCalendar" xml:space="preserve">
     <value>from calendar</value>
   </data>
+  <data name="CreateSlot.FromRequest" xml:space="preserve">
+    <value>from a request</value>
+  </data>
   <data name="CreateSlot.CloneBadge" xml:space="preserve">
     <value>copy · {0}</value>
   </data>
@@ -7230,6 +7233,18 @@
   </data>
   <data name="CreateVenuelessEvent.Capacity" xml:space="preserve">
     <value>Capacity</value>
+  </data>
+  <data name="CreateVenuelessEvent.EventType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="CreateVenuelessEvent.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="CreateVenuelessEvent.FromRequest" xml:space="preserve">
+    <value>from a request</value>
+  </data>
+  <data name="CreateVenuelessEvent.StudentNotBooked" xml:space="preserve">
+    <value>The session was created, but the student could not be booked: {0}</value>
   </data>
   <data name="CreateVenuelessEvent.Price" xml:space="preserve">
     <value>Price</value>

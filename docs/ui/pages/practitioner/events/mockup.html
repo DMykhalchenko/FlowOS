@@ -56,6 +56,8 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 2p
 
   <div class="flow-field" role="radiogroup" aria-label="Де проходить подія?" style="display:flex;gap:6px"><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">У студії</span><span style="padding:6px 14px;border-radius:9px;background:var(--take-lo);color:var(--take-ink)">Без студії</span></div>
 
+  <div class="flow-field" role="radiogroup" aria-label="Тип події" style="display:flex;gap:6px"><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">Заняття</span><span style="padding:6px 14px;border-radius:9px;background:var(--take-lo);color:var(--take-ink)">Індивідуальне</span></div>
+
   <div class="flow-field">
     <label>Дисципліна</label>
     <select><option>Хатха-йога</option></select>
@@ -79,8 +81,10 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 2p
     <span class="pin" aria-label="Переглянути / обрати на карті">&#x1F4CD;</span>
   </div>
 
+  <div class="flow-field"><label>Учень <span style="color:var(--sumi-3)">· із запиту</span></label><input value="Марта Дорошенко" readonly></div>
+
   <div class="flow-field-two">
-    <div class="flow-field"><label>Місткість</label><input value="10"></div>
+    <div class="flow-field"><label>Місткість</label><input value="1" disabled></div>
     <div class="flow-field"><label>Ціна (₴)</label><input value=""></div>
   </div>
 

@@ -51,6 +51,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 
   <h1 class="page-title">New slot</h1>
   <section class="flow-panel">
     <div class="flow-field" role="radiogroup" aria-label="Де проходить подія?" style="display:flex;gap:6px"><span style="padding:6px 14px;border-radius:9px;background:var(--take-lo);color:var(--take-ink)">У студії</span><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">Без студії</span></div>
+    <div class="flow-field" role="radiogroup" aria-label="Тип події" style="display:flex;gap:6px;flex-wrap:wrap"><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">Заняття</span><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">Серія занять</span><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">Майстер-клас</span><span style="padding:6px 14px;border-radius:9px;background:var(--take-lo);color:var(--take-ink)">Індивідуальне</span></div>
     <div class="flow-field"><label>Title</label><input value="Ashtanga — Morning flow"></div>
     <div class="flow-field-range-group">
       <div class="flow-field-range flow-field"><label>Start</label><input value="2026-07-02T07:00"></div>
@@ -59,7 +60,8 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 
     </div>
     <p class="flow-field-help">Times are studio time.</p>
     <div class="flow-field" data-view="invalid"><label>Capacity</label><input value="0"><div class="flow-error">Capacity must be a positive number.</div></div>
-    <div class="flow-field" data-view="ready"><label>Capacity</label><input value="12"></div>
+    <div class="flow-field" data-view="ready"><label>Capacity</label><input value="1" disabled><p class="flow-field-help">Індивідуальне: одне місце. Один учасник — або без імені, тоді сесія відкрита.</p></div>
+    <div class="flow-field" data-view="ready"><label>Учасники · 1 <span style="color:var(--sumi-3)">· із запиту</span></label><input value="Марта Дорошенко" readonly></div>
     <div class="flow-form-actions"><div class="flow-plate"><button class="flow-key flow-key-primary">+ Create slot</button></div></div>
   </section>
 </main>
