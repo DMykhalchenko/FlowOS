@@ -32,6 +32,55 @@
     margin: 0 0 8px;
 }
 
+/* #6720 — the phone-only filter toggle (spec.md → Filters collapse on a phone). A text key: no fill, no
+   border (§3). Hidden above 640px, where the bar is always open; under it the bar shows only when open. */
+.pd-filters-toggle {
+    display: none;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--take-ink);
+    font: 14px var(--sans);
+    text-align: left;
+    cursor: pointer;
+}
+
+.pd-filters-label {
+    flex-shrink: 0;
+}
+
+/* The active filters, as text, while the bar is collapsed. Takes the free width so the chevron sits at
+   the row's end; one line, ellipsis when it does not fit. */
+.pd-filters-sum {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sumi-2);
+    font-size: 13px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+    .pd-filters-toggle {
+        display: flex;
+    }
+
+    .pd-filterbar:not(.pd-filterbar--open) {
+        display: none;
+    }
+}
+
+.pd-filters-toggle:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
 /* #6716 — the city filter is an OptionPicker (component-canon §0a); this only gives it the same full
    line the name search and the discipline select take. */
 .pd-city {
@@ -330,6 +379,9 @@
     margin-top: 40px;
     padding-top: 24px;
     border-top: 1px solid var(--line-1);
+
+    /* #6720 — centred: a closing line under a centred ring, not a left-aligned row of the list. */
+    text-align: center;
 }
 
 .pd-forprac-text {

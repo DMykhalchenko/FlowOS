@@ -3623,13 +3623,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Privacy Policy</value>
   </data>
   <data name="Directory.PageTitle" xml:space="preserve">
-    <value>Instructors and studios — FlowOS</value>
+    <value>Instructors and learning spaces — FlowOS</value>
   </data>
   <data name="Directory.MetaDescription" xml:space="preserve">
-    <value>Browse instructors on FlowOS and find a teacher by discipline.</value>
+    <value>Instructors and learning spaces on FlowOS: find a teacher by discipline or a space in your city.</value>
   </data>
   <data name="Directory.Title" xml:space="preserve">
-    <value>Instructors and studios</value>
+    <value>Instructors and learning spaces</value>
   </data>
   <data name="Directory.SearchDisciplines" xml:space="preserve">
     <value>Search disciplines</value>
@@ -3688,8 +3688,20 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Directory.ForPractitioners.Action" xml:space="preserve">
     <value>Create a profile</value>
   </data>
-  <data name="Directory.Studios.Title" xml:space="preserve">
-    <value>Studios</value>
+  <data name="Directory.Feed.Spaces" xml:space="preserve">
+    <value>Learning spaces</value>
+  </data>
+  <data name="Directory.Filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Directory.Filters.Disciplines" xml:space="preserve">
+    <value>disciplines: {0}</value>
+  </data>
+  <data name="Directory.ForSpaces.Prompt" xml:space="preserve">
+    <value>Run a learning space? The catalog is open to new spaces.</value>
+  </data>
+  <data name="Directory.ForSpaces.Action" xml:space="preserve">
+    <value>Open a space</value>
   </data>
   <data name="Directory.Feed.Teachers" xml:space="preserve">
     <value>Instructors</value>
@@ -3701,13 +3713,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Switch feed</value>
   </data>
   <data name="Directory.Studios.Empty" xml:space="preserve">
-    <value>No studios have opened to the public yet.</value>
+    <value>No learning spaces have opened to the public yet.</value>
   </data>
   <data name="Directory.Studios.EmptyFiltered" xml:space="preserve">
-    <value>No studios match this filter.</value>
+    <value>No learning spaces match this filter.</value>
   </data>
   <data name="Directory.Studios.Error" xml:space="preserve">
-    <value>Could not load studios just now.</value>
+    <value>Could not load learning spaces just now.</value>
   </data>
   <data name="Directory.Count.One" xml:space="preserve">
     <value>{0} instructor</value>

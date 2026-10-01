@@ -10,7 +10,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Canon** | page-canon §8 (required states) · §8a *Content Hub hosted page* (the discovery graph this page is the entry to) · component-canon §2 (discipline/element colour) |
-| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977); entry by intent for #6675 (epic #6670); **two feeds switched by a `FlowRing` for #6706** — reverses #6675's rejection of a Studios tab |
+| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610; location filter spec-first for #3888; filter bar layout for #5488 (epic #4977); entry by intent for #6675 (epic #6670); **two feeds switched by a `FlowRing` for #6706** — reverses #6675's rejection of a Studios tab; **collapsible filter bar on phones, per-feed centred epilogue, «Навчальні простори» for #6720** |
 
 ## Purpose
 
@@ -195,13 +195,13 @@ what each feed adds is exactly what only it can use.
 **Structure (mobile-first, one column, `max-width: 640px`).** **No visible title or subtitle** (owner ruling 2026-09-30 — the ring is the first thing under the site
 header; the `h1` `Directory.Title` stays as `.sr-only` for SEO and screen readers, `Directory.Subtitle` is
 deleted) → the ring → the **active feed's own filter bar** → the active feed's rows / states → the supply-side epilogue
-(`.pd-forprac`, unchanged, rendered under either feed). Exactly one feed is on screen.
+(`.pd-forprac`, rendered under either feed; since #6720 its copy and intent follow the feed — *Per-feed epilogue* below). Exactly one feed is on screen.
 
 **The ring.** `FlowRing` (Variant `Feed`), two cells, `ActiveId` = the active feed, `OnActivate` navigates.
 With exactly two cells the component already renders the active cell plus one peek (`FlowRing.razor`, #2026),
 so this page adds no ring geometry and no adapter: `Items` are two `FlowRingItem`s with **no `Count`**
 (a total does not exist — *Paging*; a window-honest number on a navigation cell would promise one),
-labels `Directory.Feed.Teachers` / `Directory.Studios.Title` (reused — it already reads «Студії»), peek `aria-label` `Directory.Feed.Switch`, `AriaLabel` `Directory.Feed.AriaLabel`. It sits
+labels `Directory.Feed.Teachers` / `Directory.Feed.Spaces` (#6720 — «Навч. простори», the ring-cell form of «Навчальні простори»; see *Copy: «Навчальні простори»* below), peek `aria-label` `Directory.Feed.Switch`, `AriaLabel` `Directory.Feed.AriaLabel`. It sits
 **flush under the site header — no top padding on `.pd-shell`** (owner ruling 2026-10-01), the way the Стрічка ring sits under its top bar — in flow (not sticky — the list under it is short and the page has no shell
 chrome to share a sticky stack with).
 
@@ -453,6 +453,71 @@ navigation. The bespoke `.pd-chip`, `.pd-chip-check` and `.pd-location*` rules a
 sentence-case with 18px top padding (its form-field voice), so `.pd-city ::deep .op-label` gives it `.pd-field-label`'s
 treatment (10.5px uppercase, 4px below) — the three labels in the bar read as one family; the chips themselves stay untouched.
 
+## Collapsible filters, per-feed epilogue, «Навчальні простори» (#6720)
+
+Owner asks 2026-10-01, follow-up to #6706/#6716. Three changes, no new read.
+
+### Filters collapse on a phone
+
+Measured on the shipped page at 390px: ring, then name search + city chips + discipline select —
+the bar alone is ~half of the first screen, and the first row a visitor came for starts below the fold.
+On a phone the bar therefore sits behind **one toggle**.
+
+| Question | Decision |
+|---|---|
+| **Where it applies** | `max-width: 640px` only — the shell's own column width, below which the page is a phone. Above it the bar is always open and the toggle is not rendered to the eye or to assistive tech (`display: none`). Decided in CSS, not by the server: a server-rendered page does not know the viewport, and a JS probe would flash the bar open first. |
+| **Default** | **Collapsed**, on every load — including a load that arrives with filters already in the URL. The complaint is the space the bar takes, and an active filter is not hidden by collapsing it (next row). |
+| **State** | Component state (`_filtersOpen`), **not** the URL: it is how the page is being looked at, not what it lists — the same line the spec draws for the discipline picker's own search text (*Filter state lives in the URL*). It survives a filter change and a feed switch (same component instance), and resets on a fresh load. |
+| **The toggle** | One full-width text key above the bar (`.pd-filters-toggle`, §3 — no fill, no border), 44px tall: the `filter` icon, «Фільтри» / *Filters* (`Directory.Filters`), and a trailing chevron (down = collapsed, up = open). `aria-expanded` + `aria-controls` name the bar; the chevron and icon are decorative. |
+| **What a collapsed bar still shows** | The **active filters, as text, on the toggle itself** (`.pd-filters-sum`): in the bar's own order — the name search in «…», the city, then the discipline (its name when one is selected, «дисциплін: N» / *disciplines: N* — `Directory.Filters.Disciplines` — when several). Joined by « · », one line, ellipsis when it does not fit. Nothing when no filter is active. Under «Навч. простори» only the city is listed — `q`/`disciplines` are inert there (*Two feeds, one ring*) and a summary that named them would claim they narrow that feed. When the bar is open the summary is not shown: the controls say it themselves. |
+| **Clearing while collapsed** | Not offered on the toggle. The filtered-empty state already carries **Clear filter** in the result area (unchanged), which is the case where a collapsed filter would otherwise trap the visitor; in every other case the bar is one tap away. |
+| **No bar, no toggle** | Under «Навч. простори» with no listable locality the bar is empty, so the toggle is not rendered either. |
+
+**Not added:** a sheet for the filters, a sticky toggle, a filter-count badge, a remembered open state
+(`localStorage`), a desktop collapse.
+
+### Per-feed epilogue, centred
+
+The closing strip (*Supply-side entry*) stays one line of copy and one secondary key, last on the page —
+but it now **speaks to the supply side of the feed on screen**, and is **centred** (text and key,
+`text-align: center`): it is a closing line under a centred ring, not a left-aligned row of the list.
+
+| Feed | Prompt | Key | Destination |
+|---|---|---|---|
+| **Викладачі** | `Directory.ForPractitioners.Prompt` — unchanged | `Directory.ForPractitioners.Action` — «Створити профіль» | `/account/sign-in?mode=register&intent=teach` |
+| **Навч. простори** | `Directory.ForSpaces.Prompt` — «Маєте навчальний простір? Каталог відкритий для нових просторів.» / *Run a learning space? The catalog is open to new spaces.* | `Directory.ForSpaces.Action` — «Відкрити простір» / *Open a space* | `/account/sign-in?mode=register&intent=host` |
+
+`intent=host` is the door's existing contract (#6673, [`../account/sign-in/spec.md`](../account/sign-in/spec.md) →
+*Registration intent*: «Відкриємо ваш простір»); this page only emits it, exactly as it emits `teach`. Weight
+is unchanged — a `.pd-key`, never a filled primary — and so is the reasoning: under either feed the page's
+primary action is opening a row.
+
+### Copy: «Навчальні простори», not «Студії»
+
+Owner ruling 2026-10-01: the page's copy stops saying «студії». The feed, the page title, the empty and
+error states and the meta read **«Навчальні простори»** / *learning spaces*.
+
+| Key | uk | en |
+|---|---|---|
+| `Directory.Title` (sr-only `h1`, og/twitter title, and the «←» eyebrow on `/p/{slug}` and `/s/{slug}`) | Викладачі й навчальні простори | Instructors and learning spaces |
+| `Directory.PageTitle` | Викладачі й навчальні простори — FlowOS | Instructors and learning spaces — FlowOS |
+| `Directory.MetaDescription` | Викладачі й навчальні простори на FlowOS: знайдіть учителя за дисципліною або простір у своєму місті. | Instructors and learning spaces on FlowOS: find a teacher by discipline or a space in your city. |
+| `Directory.Feed.Spaces` (ring cell) | Навч. простори | Learning spaces |
+| `Directory.Studios.Empty` | Жоден навчальний простір ще не відкрився для публічного перегляду. | No learning spaces have opened to the public yet. |
+| `Directory.Studios.EmptyFiltered` | Немає навчальних просторів за цим фільтром. | No learning spaces match this filter. |
+| `Directory.Studios.Error` | Не вдалося завантажити навчальні простори. | Could not load learning spaces just now. |
+
+- **The ring cell reads «Навч. простори», not the full form.** `FlowRing`'s cell is a fixed 140px with a
+  `nowrap` active label and no ellipsis (component-canon §6a); «Навчальні простори» at 600 14px measures
+  140–163px across the system-sans fallbacks against a 124px content box. Same constraint, same answer
+  as «Навч. плани» on the Стрічка ring (`me/feed/spec.md`, #6265): the abbreviation is a layout
+  constraint of that one cell, not a second name — every other surface uses the full form.
+  `Directory.Studios.Title` is deleted; the ring has its own key.
+- **Copy only.** Resx **keys** (`Directory.Studios.*`), the `?feed=studios` URL value, CSS classes, the
+  `/s/{slug}` route and every domain/code name keep «studio» — the precedent #6265 set for «план навчання».
+  This spec keeps saying *Studios feed* where it describes the read; the visitor never reads that word.
+- **Scope is this page.** Other public surfaces that say «студія» (landing, `/s/{slug}`) are not renamed here.
+
 ## Location filter (#3888)
 
 Sits **above** `.pd-filter` on narrow widths, **beside** it from desktop up (*Filter bar* above) — the
@@ -588,7 +653,7 @@ note already names, not a copy-only change; until then the Studios section state
 ## Studios section (#3610)
 
 Since #6706 this is the **«Студії» feed** of the ring (*Two feeds, one ring*), not a section below the
-practitioner rows: no heading of its own (the ring cell, which reuses `Directory.Studios.Title`, names it), no new route and no
+practitioner rows: no heading of its own (the ring cell, `Directory.Feed.Spaces`, names it), no new route and no
 new nav-dock decision (this page's own archetype: an anonymous public discovery list, `page-canon.md` §8).
 Each feed owns its own loading/ready/empty/error state independently. The row shapes and states below are
 unchanged.
@@ -662,15 +727,15 @@ by `IInternalActorDirectory` (see `docs/architecture/authorization-model.md` →
 the catalog a visiting teacher judges the platform by is thinner still. The argument for a supply-side
 affordance is the stronger for it — the rows that remain are all real people.
 
-**Shape.** A single closing strip after BOTH sections: one line of copy and one secondary key. Not a
+**Shape.** A single closing strip after the active feed: one line of copy and one secondary key, centred, speaking to that feed's supply side since #6720 (*Per-feed epilogue, centred* above). Not a
 banner, not a sticky CTA, not a card, and not a new route.
 
 | Property | Value |
 |---|---|
-| Position | last child of `.pd-shell`, after the Studios section |
-| Destination | `/account/sign-in?mode=register&intent=teach` (`intent` added #6675; `source` dropped #6673) |
+| Position | last child of `.pd-shell`, after the active feed |
+| Destination | `/account/sign-in?mode=register&intent=teach` under Викладачі, `…&intent=host` under Навч. простори (#6720; `intent` added #6675; `source` dropped #6673) |
 | Weight | secondary key (`.pd-key`), never a filled primary |
-| Copy keys | `Directory.ForPractitioners.Prompt`, `Directory.ForPractitioners.Action` |
+| Copy keys | `Directory.ForPractitioners.Prompt`, `Directory.ForPractitioners.Action`; `Directory.ForSpaces.Prompt`, `Directory.ForSpaces.Action` (#6720) |
 
 **Why last, and why not sticky.** The page's primary action is opening a practitioner or studio row —
 that is the Purpose, verbatim, and a visitor looking for a teacher must not be pushed toward

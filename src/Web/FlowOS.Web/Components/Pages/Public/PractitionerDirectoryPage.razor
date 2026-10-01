@@ -58,7 +58,22 @@
        the locality chips already narrow both sections below. Plain flex-wrap, no breakpoint — the row
        shares itself whenever the two filters' real content fits, and wraps back to stacked whenever it
        doesn't (390px today; a longer locality list tomorrow), never squeezing either one. *@
-    <div class="pd-filterbar">
+    @* #6720 — on a phone the bar sits behind ONE toggle, collapsed by default (spec.md → Filters collapse
+       on a phone). The phone/desktop split is CSS (max-width: 640px): the server does not know the
+       viewport, so above it the toggle is display:none and the open class is simply ignored. While
+       collapsed the toggle names the active filters, so collapsing never hides that a filter is on. *@
+    @if (HasFilterBar)
+    {
+        <button type="button" class="pd-filters-toggle"
+                aria-expanded="@(_filtersOpen ? "true" : "false")" aria-controls="pd-filters"
+                @onclick="ToggleFilters">
+            <FlowIcon Name="filter" Size="16" />
+            <span class="pd-filters-label">@Localizer["Directory.Filters"]</span>
+            <span class="pd-filters-sum">@(_filtersOpen ? "" : FilterSummary)</span>
+            <FlowIcon Name="@(_filtersOpen ? "chevron-up" : "chevron-down")" Size="16" />
+        </button>
+    }
+    <div id="pd-filters" class="pd-filterbar @(_filtersOpen ? "pd-filterbar--open" : null)">
         @* #6675 — name search comes first and narrows the Practitioners section only; its label says so
            (spec.md → Entry by intent). Committed on change (Enter / blur), not per keystroke: every
            commit is a URL navigation, and a navigation per letter is a query per letter. *@
@@ -286,9 +301,19 @@
        `amp;intent` — it silently stops being a parameter at all, and the door routes nothing
        for a reason no screenshot can show. Caught by the href assertion in
        PractitionerDirectoryPageTests, not by looking at the page: the rendered link looked correct. *@
+    @* #6720 — the strip speaks to the supply side of the feed on screen: teach under Викладачі, host
+       under Навч. простори (spec.md → Per-feed epilogue, centred). Same door, same weight. *@
     <div class="pd-forprac">
-        <p class="pd-forprac-text">@Localizer["Directory.ForPractitioners.Prompt"]</p>
-        <a class="pd-key" href="/account/sign-in?mode=register&intent=teach">@Localizer["Directory.ForPractitioners.Action"]</a>
+        @if (IsStudiosFeed)
+        {
+            <p class="pd-forprac-text">@Localizer["Directory.ForSpaces.Prompt"]</p>
+            <a class="pd-key" href="/account/sign-in?mode=register&intent=host">@Localizer["Directory.ForSpaces.Action"]</a>
+        }
+        else
+        {
+            <p class="pd-forprac-text">@Localizer["Directory.ForPractitioners.Prompt"]</p>
+            <a class="pd-key" href="/account/sign-in?mode=register&intent=teach">@Localizer["Directory.ForPractitioners.Action"]</a>
+        }
     </div>
 </div>
 
@@ -375,6 +400,31 @@
 
     private bool HasFilter => _disciplines.Length > 0 || _locality is not null || _name is not null;
 
+    // #6720 — phone-only collapse of the filter bar. View state, not selection state, so it is not in the
+    // URL: it survives a filter change and a feed switch, and a fresh load starts collapsed.
+    private bool _filtersOpen;
+
+    // The Studios feed's bar is the city picker alone, so with no listable locality there is no bar to toggle.
+    private bool HasFilterBar => !IsStudiosFeed || _localities.Count > 0;
+
+    // What a collapsed bar still says: the filters that narrow the feed ON SCREEN, in the bar's own order.
+    // q/disciplines are inert under the Studios feed, so naming them there would claim they narrow it.
+    private string FilterSummary => string.Join(" · ", ActiveFilterValues());
+
+    private IEnumerable<string> ActiveFilterValues()
+    {
+        if (!IsStudiosFeed && _name is not null)
+            yield return $"«{_name}»";
+        if (_locality is not null)
+            yield return _locality;
+        if (!IsStudiosFeed && _disciplines.Length == 1)
+            yield return DisciplineDisplayName.Resolve(_disciplines[0], _taxonomy);
+        else if (!IsStudiosFeed && _disciplines.Length > 1)
+            yield return Localizer["Directory.Filters.Disciplines", _disciplines.Length];
+    }
+
+    private void ToggleFilters() => _filtersOpen = !_filtersOpen;
+
     // #6675 — "Try removing: name search, city, discipline": only the filters that are active, in the
     // order the bar shows them.
     private string ActiveFilterNames => string.Join(", ", ActiveFilterKeys().Select(k => Localizer[k].Value));
@@ -414,7 +464,7 @@
         _ringItems =
         [
             new FlowRingItem(FeedTeachers, Localizer["Directory.Feed.Teachers"]),
-            new FlowRingItem(FeedStudios, Localizer["Directory.Studios.Title"]),
+            new FlowRingItem(FeedStudios, Localizer["Directory.Feed.Spaces"]),
         ];
         _taxonomy = Taxonomy.GetAll();
         _disciplines = ParseDisciplines(DisciplinesQuery);
