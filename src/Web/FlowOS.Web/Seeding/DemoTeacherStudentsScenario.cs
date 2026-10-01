@@ -13,7 +13,8 @@ namespace FlowOS.Web.Seeding;
 // #6764 — what a student sends a teacher and what a teacher sends a student, in every state either can be
 // seen in. The teacher is the studio-less one from DemoSoloTeacherScenario: an inbox needs a person who
 // has no studio to read it through.
-//   · session-interest requests (#6232) — open, acknowledged, declined, withdrawn, each from its own
+//   · session-interest requests (#6232) — open, acknowledged, declined, withdrawn, in both formats
+//     (individual and group, #6768) and each from its own
 //     student, because the open-request limit is per student and practitioner and a single student cannot
 //     hold all four;
 //   · teacher → student invitations by contact (#6652) — pending, accepted (which draws the edge) and
@@ -51,29 +52,29 @@ internal sealed class DemoTeacherStudentsScenario : ISeedScenario
         var window = new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero).AddDays(5).AddHours(17);
 
         var request = services.GetRequiredService<RequestSessionInterestHandler>();
-        async Task<(PlatformActorId Student, SessionInterestRequestId Request)> SendAsync(string email, string note)
+        async Task<(PlatformActorId Student, SessionInterestRequestId Request)> SendAsync(string email, SessionFormat format, string note)
         {
             var student = await DemoPeople.CreateStudentAsync(services, email, faker.Name.FullName(), avatarFile: null, cancellationToken)
                 .ConfigureAwait(false);
             var id = await request
-                .HandleAsync(new RequestSessionInterestCommand(student, teacherId, window, note, StudioHint: null), cancellationToken)
+                .HandleAsync(new RequestSessionInterestCommand(student, teacherId, window, format, note, StudioHint: null), cancellationToken)
                 .ConfigureAwait(false);
             return (student, id);
         }
 
-        await SendAsync(OpenStudentEmail, "Чи можна додати вечірню групу? Зручно після шостої.").ConfigureAwait(false);
+        await SendAsync(OpenStudentEmail, SessionFormat.Individual, "Чи можна додати вечірню групу? Зручно після шостої.").ConfigureAwait(false);
 
-        var acknowledged = await SendAsync(AcknowledgedStudentEmail, "Хочу спробувати Yin вперше.").ConfigureAwait(false);
+        var acknowledged = await SendAsync(AcknowledgedStudentEmail, SessionFormat.Group, "Хочу спробувати Yin вперше.").ConfigureAwait(false);
         await services.GetRequiredService<AcknowledgeSessionInterestHandler>()
             .HandleAsync(new AcknowledgeSessionInterestCommand(teacherId, acknowledged.Request), cancellationToken)
             .ConfigureAwait(false);
 
-        var declined = await SendAsync(DeclinedStudentEmail, "Можливо, у суботу вранці?").ConfigureAwait(false);
+        var declined = await SendAsync(DeclinedStudentEmail, SessionFormat.Individual, "Можливо, у суботу вранці?").ConfigureAwait(false);
         await services.GetRequiredService<DeclineSessionInterestHandler>()
             .HandleAsync(new DeclineSessionInterestCommand(teacherId, declined.Request), cancellationToken)
             .ConfigureAwait(false);
 
-        var withdrawn = await SendAsync(WithdrawnStudentEmail, "Передумав(ла), дякую.").ConfigureAwait(false);
+        var withdrawn = await SendAsync(WithdrawnStudentEmail, SessionFormat.Group, "Передумав(ла), дякую.").ConfigureAwait(false);
         await services.GetRequiredService<WithdrawSessionInterestHandler>()
             .HandleAsync(new WithdrawSessionInterestCommand(withdrawn.Student, withdrawn.Request), cancellationToken)
             .ConfigureAwait(false);
