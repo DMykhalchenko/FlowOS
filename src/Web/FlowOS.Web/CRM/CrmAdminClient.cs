@@ -9,6 +9,7 @@ using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Profile;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
@@ -159,6 +160,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
         var isEmailConfirmed = false;
         bool? isPhoneVerified = null;
         var isTelegramConnected = false;
+        string? avatarRef = null;
         var phone = client.Phone;
         if (client.LinkedActorId is { } actorGuid)
         {
@@ -221,6 +223,23 @@ public sealed class CrmAdminClient : ICrmAdminClient
                 .FindActiveByActorIdAsync(tenantId, new PlatformActorId(actorGuid), cancellationToken)
                 .ConfigureAwait(false);
             isTelegramConnected = binding is not null;
+
+            // #6738 — the client's face, when they have an account and a photo. Decorative: a failed read leaves the
+            // letter circle rather than failing the whole card. An erased client keeps no face.
+            if (!client.IsErased)
+            {
+                try
+                {
+                    avatarRef = await sp.GetRequiredService<IPersonAvatarClient>()
+                        .GetAsync(new PlatformActorId(actorGuid), cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    sp.GetRequiredService<ILogger<CrmAdminClient>>()
+                        .LogWarning(ex, "CRM client card: avatar lookup failed for client {ClientId}; showing the letter circle", clientId);
+                }
+            }
         }
 
         return new ClientCardModel(
@@ -240,7 +259,8 @@ public sealed class CrmAdminClient : ICrmAdminClient
             counts.Confirmed,
             lastSeen,
             usableMemberships,
-            recentPage.Items);
+            recentPage.Items,
+            avatarRef);
     }
 
     public async Task<ClientDto> CreateClientAsync(

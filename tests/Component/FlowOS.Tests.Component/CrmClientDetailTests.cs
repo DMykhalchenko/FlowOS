@@ -439,6 +439,25 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.Empty(cut.Find(".cc-hero-info").QuerySelectorAll(".cc-badge"));
     }
 
+    // #6738 — a client with a linked account and a photo shows their face; everyone else keeps the letter circle.
+    [Fact]
+    public void ALinkedClientWithAPhoto_ShowsTheirFace_NotTheLetterCircle()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard(status: "Active", isErased: false) with { AvatarRef = "faces/maria.png" }));
+
+        Assert.Contains("/media/faces/maria.png", cut.Find(".cc-hero").InnerHtml);
+        Assert.Empty(cut.FindAll(".cc-avatar"));
+    }
+
+    [Fact]
+    public void AClientWithNoPhoto_KeepsTheLetterCircle()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard(status: "Active", isErased: false)));
+
+        Assert.Equal("М", cut.Find(".cc-avatar").TextContent.Trim());
+        Assert.DoesNotContain("/media/", cut.Find(".cc-hero").InnerHtml);
+    }
+
     private static ClientCardModel MakeCard(
         string status, bool isErased, IReadOnlyList<MembershipDto>? memberships = null,
         string? phone = null, bool isEmailConfirmed = false, bool? isPhoneVerified = null,

@@ -13,7 +13,15 @@
 {
     @* Hero *@
     <div class="cc-hero">
-        <span class="cc-avatar" aria-hidden="true">@_initial</span>
+        @* #6738 — the client's face when they have a linked account and a photo; the letter circle is the fallback. *@
+        @if (Card.AvatarRef is { } avatarRef)
+        {
+            <FlowAvatar FirstLetter="@_initial" ImageSrc="@($"/media/{avatarRef}")" Size="52" />
+        }
+        else
+        {
+            <span class="cc-avatar" aria-hidden="true">@_initial</span>
+        }
         <div class="cc-hero-info">
             <span class="cc-name">@Card.FirstName @Card.LastName</span>
         </div>

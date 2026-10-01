@@ -30,7 +30,10 @@ public sealed record ClientCardModel(
     // studio, and collapsing them hid the others from the operator entirely. `ActiveMembership` below is a
     // convenience for "the one a booking would draw next" — the FIRST of this list, never a separate pick.
     IReadOnlyList<MembershipDto> UsableMemberships,
-    IReadOnlyList<BookingDto> RecentActivity)
+    IReadOnlyList<BookingDto> RecentActivity,
+    // #6738 — the media ref of the client's face, resolved only when they have a linked account and a photo; null
+    // keeps the letter circle.
+    string? AvatarRef = null)
 {
     /// <summary>
     /// #3802 — the membership a booking would actually draw from next, or null when the client holds none
