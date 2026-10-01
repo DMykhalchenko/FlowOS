@@ -97,6 +97,10 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
   .auth-dock { position:static; transform:none; width:fit-content; margin:auto auto 0; }
   .auth-foot { position:static; transform:none; width:auto; margin:14px auto 0; }
 }
+/* #6724 — short viewport (keyboard open): the caption goes in flow so it can never sit on a field; the dock stays pinned. */
+@media (max-height: 600px) {
+  .auth-foot { position:static; transform:none; width:auto; margin:14px auto 0; }
+}
 </style>
 </head>
 <body>
