@@ -48,6 +48,14 @@ public sealed class PractitionerDetailRecommendationTests : FlowOSTestContext
             Sent.Add((direction, studio, note));
             return Task.CompletedTask;
         }
+
+        public Task<RecipientRecommendation?> GetForRecipientAsync(
+            CollaborationRecommendationId recommendationId, PlatformActorId viewer, CancellationToken cancellationToken)
+            => Task.FromResult<RecipientRecommendation?>(null);
+
+        public Task DismissAsync(
+            CollaborationRecommendationId recommendationId, PlatformActorId viewer, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 
     private static RecommendationViewerState OneStudio() =>

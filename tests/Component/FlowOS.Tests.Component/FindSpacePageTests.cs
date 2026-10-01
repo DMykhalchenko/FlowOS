@@ -11,6 +11,9 @@ using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Relationships;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -342,6 +345,169 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal("/s/my-studio-slug", cut.Find(".fsp-tile-name").GetAttribute("href")));
+    }
+
+    // #6780 — direction A, the practitioner is told (canon: find-space spec → «Рекомендована студія»). The recommended
+    // studio is first, already selected, carries the recommender's line, and the dock gains «Відхилити».
+    private sealed class RecordingRecommendationClient(RecipientRecommendation? found, Exception? refuseDismiss = null)
+        : ICollaborationRecommendationClient
+    {
+        public List<CollaborationRecommendationId> Dismissed { get; } = [];
+
+        public Task<RecommendationViewerState> GetViewerStateAsync(
+            PlatformActorId viewer, PlatformActorId practitioner, CancellationToken cancellationToken)
+            => Task.FromResult(RecommendationViewerState.Empty);
+
+        public Task RecommendAsync(
+            PlatformActorId recommender, RecommendationDirection direction, PlatformActorId practitioner,
+            TenantId studio, string? note, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task<RecipientRecommendation?> GetForRecipientAsync(
+            CollaborationRecommendationId recommendationId, PlatformActorId viewer, CancellationToken cancellationToken)
+            => Task.FromResult(found);
+
+        public Task DismissAsync(
+            CollaborationRecommendationId recommendationId, PlatformActorId viewer, CancellationToken cancellationToken)
+        {
+            if (refuseDismiss is not null)
+                return Task.FromException(refuseDismiss);
+            Dismissed.Add(recommendationId);
+            return Task.CompletedTask;
+        }
+    }
+
+    private static RecipientRecommendation ARecommendedStudio(Guid studioId, string name = "Тиша") => new(
+        CollaborationRecommendationId.New(), RecommendationDirection.StudioToPractitioner, studioId, name, "Анна",
+        "Вам би тут сподобалось", new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero));
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderRecommended(
+        RecordingRecommendationClient recommendations, IReadOnlyList<SpaceSearchResultDto> search)
+    {
+        Services.AddSingleton<IPractitionerClient>(PractitionerClientWithYoga());
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = search });
+        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
+        Services.AddScoped<ICollaborationRecommendationClient>(_ => recommendations);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/find-space?recommendation={Guid.NewGuid()}");
+        return RenderPage();
+    }
+
+    [Fact]
+    public void ARecommendedStudio_ThatIsNotASearchResult_IsPinnedFirst_Selected_WithTheRecommendersLine()
+    {
+        var recommended = Guid.NewGuid();
+        var cut = RenderRecommended(
+            new RecordingRecommendationClient(ARecommendedStudio(recommended)),
+            [new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"])]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fsp-tile").Count));
+        var first = cut.FindAll(".fsp-tile")[0];
+        Assert.Contains("Тиша", first.TextContent);
+        Assert.Contains("fsp-tile--selected", first.ClassName);
+        Assert.Equal("Анна recommends this studio", first.QuerySelector(".fsp-rec-from")!.TextContent.Trim());
+        Assert.Equal("Вам би тут сподобалось", first.QuerySelector(".fsp-rec-note")!.TextContent);
+        Assert.DoesNotContain("fsp-tile--selected", cut.FindAll(".fsp-tile")[1].ClassName);
+    }
+
+    [Fact]
+    public void ARecommendedStudio_ThatIsAlsoASearchResult_IsMovedFirst_NotShownTwice()
+    {
+        var recommended = Guid.NewGuid();
+        var cut = RenderRecommended(
+            new RecordingRecommendationClient(ARecommendedStudio(recommended)),
+            [
+                new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"]),
+                new SpaceSearchResultDto(recommended, "Тиша", "tysha", ["Yoga"]),
+            ]);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fsp-tile").Count));
+        Assert.Contains("Тиша", cut.FindAll(".fsp-tile")[0].TextContent);
+        Assert.Single(cut.FindAll(".fsp-rec-from"));
+    }
+
+    [Fact]
+    public void WithTheRecommendationSelected_TheDockOffersRequestAndAnUndangerousDismiss()
+    {
+        var cut = RenderRecommended(
+            new RecordingRecommendationClient(ARecommendedStudio(Guid.NewGuid())), []);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        var keys = dock.Current!.Keys!;
+        Assert.Single(keys, k => k.Label == "Request collaboration");
+        var dismiss = Assert.Single(keys, k => k.Label == "Dismiss");
+        Assert.Equal(DockKeyKind.Default, dismiss.Kind);
+    }
+
+    [Fact]
+    public async Task Dismiss_RemovesThePinnedTile_TheLine_AndTheKey_AndSaysSo()
+    {
+        var recommended = Guid.NewGuid();
+        var recommendations = new RecordingRecommendationClient(ARecommendedStudio(recommended));
+        var cut = RenderRecommended(recommendations, [new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"])]);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(dock.Current!.Keys!, k => k.Label == "Dismiss"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Dismiss").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(recommendations.Dismissed));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
+        Assert.Empty(cut.FindAll(".fsp-rec-from"));
+        Assert.DoesNotContain("Тиша", cut.Markup);
+        Assert.Equal("Recommendation dismissed.", cut.Find("[role=status]").TextContent);
+        Assert.Null(dock.Current);
+    }
+
+    [Fact]
+    public async Task Dismiss_OfAStudioThatIsAlsoASearchResult_KeepsItAsAnOrdinaryTile()
+    {
+        var recommended = Guid.NewGuid();
+        var recommendations = new RecordingRecommendationClient(ARecommendedStudio(recommended));
+        var cut = RenderRecommended(recommendations, [new SpaceSearchResultDto(recommended, "Тиша", "tysha", ["Yoga"])]);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(dock.Current!.Keys!, k => k.Label == "Dismiss"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Dismiss").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fsp-rec-from")));
+        Assert.Single(cut.FindAll(".fsp-tile"));
+        Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Dismiss");
+    }
+
+    [Fact]
+    public void ARecommendationThatIsNotTheViewers_IsThePlainPage_NoPinNoLineNoDismiss()
+    {
+        var cut = RenderRecommended(
+            new RecordingRecommendationClient(found: null),
+            [new SpaceSearchResultDto(Guid.NewGuid(), "Інша студія", "inshа", ["Yoga"])]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
+        Assert.Empty(cut.FindAll(".fsp-rec-from"));
+        Assert.DoesNotContain("fsp-tile--selected", cut.Find(".fsp-tile").ClassName);
+        Assert.Null(Services.GetRequiredService<ShellDockState>().Current);
+    }
+
+    [Fact]
+    public void ARecommendedStudio_IsPinnedEvenWhenThePractitionerHasNoDisciplinesYet()
+    {
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient
+        {
+            Profile = new PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
+                [], [], null, null, DateTimeOffset.UtcNow),
+        });
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient());
+        Services.AddSingleton<ICollaborationClient>(new CapturingCollaborationClient());
+        Services.AddScoped<ICollaborationRecommendationClient>(
+            _ => new RecordingRecommendationClient(ARecommendedStudio(Guid.NewGuid())));
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/find-space?recommendation={Guid.NewGuid()}");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-tile")));
+        Assert.Contains("Тиша", cut.Find(".fsp-tile").TextContent);
     }
 
     private static FakePractitionerClient PractitionerClientWithYoga(Guid? actorId = null, Guid? profileId = null) => new()

@@ -112,6 +112,35 @@
         </div>
     </header>
 
+    @* #6780 — direction B, the studio is told: a read-only region, present only while the recommendation named by the
+       link is Open and addressed to this viewer (a stale or foreign link degrades to the plain sheet and says
+       nothing). The name is resolved now, never a snapshot. «Відхилити» lives on the dock. Canon: spec.md →
+       "The recipient's side". *@
+    @if (IsStudio && (_recipientRecommendation is not null || _recipientNotice is not null))
+    {
+        <section class="prd-recipient-rec" aria-label="@Localizer["Feed.Practitioner.RecipientRecommendation"]">
+            @if (_recipientRecommendation is { } rec)
+            {
+                <h2 class="prd-own-recs-heading">@Localizer["Feed.Practitioner.RecipientRecommendation"]</h2>
+                <p class="prd-recipient-rec-from">
+                    @(rec.RecommenderName is { } who
+                        ? Localizer["Feed.Practitioner.RecipientRecommendation.From", who].Value
+                        : Localizer["Feed.Practitioner.RecipientRecommendation.FromUnnamed"].Value)
+                </p>
+                @if (!string.IsNullOrWhiteSpace(rec.Note))
+                {
+                    <blockquote class="prd-recipient-rec-note">@rec.Note</blockquote>
+                }
+                <span class="prd-recipient-rec-when">@Localizer["Feed.Practitioner.OwnRecommendation.Sent", StudioTime.ToDisplay(rec.RecommendedAtUtc).ToString("d MMMM")]</span>
+            }
+            @if (_recipientNotice is not null)
+            {
+                <p class="@(_recipientNoticeIsSuccess ? "flow-inline-message flow-inline-message-success" : "flow-inline-message flow-inline-message-error")"
+                   role="@(_recipientNoticeIsSuccess ? "status" : "alert")">@_recipientNotice</p>
+            }
+        </section>
+    }
+
     @* #6292 — the entry point to RequestSessionInterestCommand: pressing «Запросити на заняття» on the
        dock reveals this in-body step (family law #1 — input lives in the body, the dock confirms),
        never a second sheet. Non-studio viewer only — a studio does not send this kind of request.
@@ -425,6 +454,11 @@
     // RecommendCollaborationHandler checks the follow edges and no facet, and must not grow one.
     [Parameter] public bool ViewerIsStudent { get; set; }
 
+    // #6780 — the recommendation a notification link named, for the studio viewer (direction B). Set by FeedPage
+    // from `?recommendation=` only when the link opened THIS sheet; resolved here for the viewer and ignored
+    // unless it is Open, addressed to them, and about this very practitioner.
+    [Parameter] public Guid? RecommendationId { get; set; }
+
     private bool IsStudio => StudioTenantId.HasValue;
 
     // #5318 — `.prd-hero-ctx` carries no nowrap/overflow/clamp (unlike FlowCard's `.fc-studio`), so this
@@ -516,6 +550,9 @@
     private bool _recommendNoticeIsSuccess;
     private IReadOnlyList<RecommendableStudio> _recommendStudios = [];
     private IReadOnlyList<OwnRecommendationRow> _ownRecommendations = [];
+    private RecipientRecommendation? _recipientRecommendation;
+    private string? _recipientNotice;
+    private bool _recipientNoticeIsSuccess;
 
     private IReadOnlyList<PickerOption<string>> _recommendDirectionOptions =>
     [
@@ -570,6 +607,8 @@
         _recommendNotice = null;
         _recommendStudios = [];
         _ownRecommendations = [];
+        _recipientRecommendation = null;
+        _recipientNotice = null;
         BuildFace();
         await ResolveIdentityAsync();
         if (!IsStudio)
@@ -583,8 +622,33 @@
         else
         {
             await LoadUnlinkedInstructorsAsync();
+            await LoadRecipientRecommendationAsync();
         }
         RefreshDock();
+    }
+
+    // #6780 — one read when the sheet opens from a recommendation link. Anything but an Open recommendation that is
+    // addressed to this viewer AND about this practitioner leaves the region and the key absent: the sheet does not
+    // say why, and a guessed id reveals nothing. A failed read degrades the same way.
+    private async Task LoadRecipientRecommendationAsync()
+    {
+        if (RecommendationId is not { } id || _actor is null)
+            return;
+
+        try
+        {
+            var found = await Recommendations.GetForRecipientAsync(
+                new CollaborationRecommendationId(id), _actor.Value, CancellationToken.None);
+            if (found is not null && found.Direction == RecommendationDirection.PractitionerToStudio
+                && found.StudioId == StudioTenantId!.Value.Value)
+            {
+                _recipientRecommendation = found;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading recommendation {RecommendationId} for practitioner {ActorId} failed", id, Practitioner.ActorId);
+        }
     }
 
     // #4953 — the idempotency gate GetStudentsForTeacherHandler exists for: without it, «Зробити
@@ -726,6 +790,16 @@
                             Localizer["Feed.Practitioner.InviteAgain"].Value,
                             "add", EventCallback.Factory.Create(this, InviteAsync), DockKeyKind.Primary, Enabled: !_busy));
                     break;
+            }
+
+            // #6780 — «Відхилити»: secondary, not Danger (it deletes nothing, takes no confirmation). Offered only
+            // while the recommendation the link named is Open and addressed to this viewer (keys = the guards);
+            // any host of the studio may press it and it applies to the studio as a whole.
+            if (_recipientRecommendation is not null)
+            {
+                keys.Add(new DockKey(
+                    Localizer["Feed.Practitioner.RecipientRecommendation.Dismiss"].Value, "close",
+                    EventCallback.Factory.Create(this, DismissRecommendationAsync), DockKeyKind.Default, Enabled: !_busy));
             }
         }
         else if (_actor is not null && _askingRecommend)
@@ -1128,6 +1202,42 @@
             Logger.LogError(ex, "Recommending a collaboration for practitioner {ActorId} failed", Practitioner.ActorId);
             _recommendNoticeIsSuccess = false;
             _recommendNotice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // #6780 — one press, no confirmation. A refusal (a repeat, or the recommendation closing meanwhile) removes the
+    // region too: the recipient's state is "nothing to answer" either way, and the sheet says only that.
+    private async Task DismissRecommendationAsync()
+    {
+        if (_actor is null || _busy || _recipientRecommendation is not { } rec)
+            return;
+
+        _busy = true;
+        _recipientNotice = null;
+        RefreshDock();
+
+        try
+        {
+            await Recommendations.DismissAsync(rec.Id, _actor.Value, CancellationToken.None);
+            _recipientRecommendation = null;
+            _recipientNoticeIsSuccess = true;
+            _recipientNotice = Localizer["Feed.Practitioner.RecipientRecommendation.Dismissed"];
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _recipientRecommendation = null;
+            _recipientNoticeIsSuccess = false;
+            _recipientNotice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Dismissing recommendation {RecommendationId} failed", rec.Id.Value);
+            _recipientNoticeIsSuccess = false;
+            _recipientNotice = Shared["Common.UnexpectedError"];
         }
 
         _busy = false;

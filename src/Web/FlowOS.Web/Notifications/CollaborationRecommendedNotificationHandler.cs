@@ -132,14 +132,14 @@ public sealed class CollaborationRecommendedNotificationHandler : IOutboxEventHa
         {
             // The practitioner is the recipient; the recommended party is the studio.
             subject = (await _tenants.FindAsync(new TenantId(payload.StudioId), cancellationToken).ConfigureAwait(false))?.Name;
-            targetRoute = CollaborationRecommendationRoutes.ForPractitionerRecipient;
+            targetRoute = CollaborationRecommendationRoutes.ForPractitionerRecipient(payload.RecommendationId.Value);
         }
         else
         {
             // The studio's hosts are the recipients; the recommended party is the practitioner.
             var practitioner = await _practitioners.FindByActorAsync(practitionerId, cancellationToken).ConfigureAwait(false);
             subject = practitioner?.DisplayName;
-            targetRoute = CollaborationRecommendationRoutes.ForStudioRecipient(practitioner?.Slug.Value);
+            targetRoute = CollaborationRecommendationRoutes.ForStudioRecipient(payload.PractitionerId.Value, payload.RecommendationId.Value);
         }
 
         var parameters = new Dictionary<string, string>

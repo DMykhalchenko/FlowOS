@@ -217,7 +217,7 @@ A `RecommendSheet`, a recommendation inbox or feed cell, a counter or badge on t
 
 - ~~**The dock reaches four keys for a teacher viewer.**~~ **Resolved (owner, 2026-10-01):** «Порадити» is offered to the **Student facet only**, so the teacher's dock keeps its three keys (mockup frame 7 shows it). Recorded as a UI gate, not a domain rule — see the key's first condition.
 - ~~**Which glyph each new key takes.**~~ **Resolved (#6779):** «Порадити» takes `share` — the closest word in `FlowIcon`'s closed registry for passing a suggestion on, and not `add`, which «Запросити» beside it already wears (two adjacent keys with one glyph read as one action). «Надіслати» takes `check`, the confirm glyph «Запросити» → «Надіслати» already uses (family law #5).
-- **The deep link that opens this sheet as the studio viewer** — whether a route that selects a «Викладачі» row already exists, or the link targets the feed with a selection parameter — is checked in #6780, not invented here.
+- ~~**The deep link that opens this sheet as the studio viewer.**~~ **Resolved (#6780):** `/me/feed?group=practitioners&item=<practitioner actor id>&recommendation=<id>`. `?group=` also switches a Host to the studio facet, `?item=` is the feed's existing one-row deep link (extended to «Практики», whose row id is the practitioner's actor id), and `recommendation` is read only when that link opened this sheet. **Limit, shared with every `?item=` link:** «Практики» lists practitioners matching the studio's welcomed disciplines, so a recommended practitioner outside them is not a row and the link opens the plain feed — the recommendation is then simply not shown; carrying it past the discipline filter is a feed-source change, not made here.
 
 ## Open
 

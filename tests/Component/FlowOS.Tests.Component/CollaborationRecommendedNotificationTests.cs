@@ -94,27 +94,32 @@ public sealed class CollaborationRecommendedNotificationTests
     {
         var h = Build();
 
-        await h.Handler.HandleAsync(AMessage(ARecommendation(RecommendationDirection.StudioToPractitioner, "Great fit")), CancellationToken.None);
+        var recommendation = ARecommendation(RecommendationDirection.StudioToPractitioner, "Great fit");
+
+        await h.Handler.HandleAsync(AMessage(recommendation), CancellationToken.None);
 
         var p = Assert.Single(h.Written).Parameters;
         Assert.Equal("Anna", p["Name"]);
         Assert.Equal("Синтез", p["Subject"]);
         Assert.Equal("Great fit", p["Note"]);
-        Assert.Equal("/practitioner/collaborations", p[NotificationParameterKeys.TargetRoute]);
+        Assert.Equal($"/practitioner/find-space?recommendation={recommendation.Id.Value}", p[NotificationParameterKeys.TargetRoute]);
         Assert.Equal(p[NotificationParameterKeys.TargetRoute], NotificationTarget.Resolve(CollaborationRecommendedNotificationHandler.TemplateKey, p[NotificationParameterKeys.TargetRoute]));
     }
 
     [Fact]
-    public async Task PractitionerToStudio_NamesThePractitioner_AndLinksToTheirPublicPage()
+    public async Task PractitionerToStudio_NamesThePractitioner_AndLinksToTheirSheetInThePractitionersCell()
     {
         var h = Build(hosts: [HostOne]);
+        var recommendation = ARecommendation(RecommendationDirection.PractitionerToStudio);
 
-        await h.Handler.HandleAsync(AMessage(ARecommendation(RecommendationDirection.PractitionerToStudio)), CancellationToken.None);
+        await h.Handler.HandleAsync(AMessage(recommendation), CancellationToken.None);
 
         var p = Assert.Single(h.Written).Parameters;
         Assert.Equal("Anna", p["Name"]);
         Assert.Equal("Ірина Коваль", p["Subject"]);
-        Assert.StartsWith("/p/", p[NotificationParameterKeys.TargetRoute]);
+        Assert.Equal(
+            $"/me/feed?group=practitioners&item={Practitioner.Value}&recommendation={recommendation.Id.Value}",
+            p[NotificationParameterKeys.TargetRoute]);
     }
 
     [Fact]

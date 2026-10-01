@@ -2262,6 +2262,21 @@
   <data name="Feed.Practitioner.OwnRecommendation.Collaborating" xml:space="preserve">
     <value>Тепер співпрацюють</value>
   </data>
+  <data name="Feed.Practitioner.RecipientRecommendation" xml:space="preserve">
+    <value>Рекомендація</value>
+  </data>
+  <data name="Feed.Practitioner.RecipientRecommendation.From" xml:space="preserve">
+    <value>{0} рекомендує цього викладача вашій студії</value>
+  </data>
+  <data name="Feed.Practitioner.RecipientRecommendation.FromUnnamed" xml:space="preserve">
+    <value>Хтось рекомендує цього викладача вашій студії</value>
+  </data>
+  <data name="Feed.Practitioner.RecipientRecommendation.Dismiss" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="Feed.Practitioner.RecipientRecommendation.Dismissed" xml:space="preserve">
+    <value>Рекомендацію відхилено.</value>
+  </data>
   <data name="Feed.Practitioner.RequestNoteLabel" xml:space="preserve">
     <value>Примітка (необов'язково)</value>
   </data>

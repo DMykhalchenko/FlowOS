@@ -2259,6 +2259,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Practitioner.OwnRecommendation.Collaborating" xml:space="preserve">
     <value>Now collaborating</value>
   </data>
+  <data name="Feed.Practitioner.RecipientRecommendation" xml:space="preserve">
+    <value>Recommendation</value>
+  </data>
+  <data name="Feed.Practitioner.RecipientRecommendation.From" xml:space="preserve">
+    <value>{0} recommends this practitioner to your studio</value>
+  </data>
+  <data name="Feed.Practitioner.RecipientRecommendation.FromUnnamed" xml:space="preserve">
+    <value>Someone recommends this practitioner to your studio</value>
+  </data>
+  <data name="Feed.Practitioner.RecipientRecommendation.Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="Feed.Practitioner.RecipientRecommendation.Dismissed" xml:space="preserve">
+    <value>Recommendation dismissed.</value>
+  </data>
   <data name="Feed.Practitioner.RequestNoteLabel" xml:space="preserve">
     <value>Note (optional)</value>
   </data>

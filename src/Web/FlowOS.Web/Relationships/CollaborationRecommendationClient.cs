@@ -72,4 +72,40 @@ public sealed class CollaborationRecommendationClient : ICollaborationRecommenda
             .HandleAsync(new RecommendCollaborationCommand(recommender, direction, practitioner, studio, note), cancellationToken)
             .ConfigureAwait(false);
     }
+
+    public async Task<RecipientRecommendation?> GetForRecipientAsync(
+        CollaborationRecommendationId recommendationId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var found = await sp.GetRequiredService<GetRecommendationForRecipientHandler>()
+            .HandleAsync(new GetRecommendationForRecipientQuery(recommendationId, viewer), cancellationToken).ConfigureAwait(false);
+        if (found is null)
+            return null;
+
+        // Sequential: the repositories may share one scoped context (#2953).
+        var recommender = await sp.GetRequiredService<IStudentProfileRepository>()
+            .FindByActorAsync(found.RecommenderId, cancellationToken).ConfigureAwait(false);
+        var studio = await sp.GetRequiredService<ITenantRepository>()
+            .FindAsync(new TenantId(found.StudioId), cancellationToken).ConfigureAwait(false);
+
+        return new RecipientRecommendation(
+            found.Id,
+            found.Direction,
+            found.StudioId,
+            studio?.Name,
+            string.IsNullOrWhiteSpace(recommender?.DisplayName) ? null : recommender.DisplayName,
+            found.Note,
+            found.RecommendedAtUtc);
+    }
+
+    public async Task DismissAsync(
+        CollaborationRecommendationId recommendationId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<DismissCollaborationRecommendationHandler>()
+            .HandleAsync(new DismissCollaborationRecommendationCommand(recommendationId, viewer), cancellationToken)
+            .ConfigureAwait(false);
+    }
 }
