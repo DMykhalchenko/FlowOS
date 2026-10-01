@@ -511,6 +511,104 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-slot-teacher"));
     }
 
+    // #6746 — the card's header is EventDetail's people pair: a teacher row with the person's face and a studio
+    // row with the studio's squircle mark, each one 44px slot. Both ride the public slot read.
+    [Fact]
+    public void PeopleRows_DrawTheTeacherFaceAndTheStudioLogo()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
+            InstructorName: "Ada Lovelace", InstructorAvatarUrl: "/media/ada-face", StudioLogoUrl: "/media/studio-mark");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".bk-person").Count));
+        Assert.Contains("/media/ada-face", cut.Find(".bk-person:not(.bk-person--sub)").InnerHtml, StringComparison.Ordinal);
+        Assert.Equal("/media/studio-mark", cut.Find(".bk-person--sub .bk-face-img").GetAttribute("src"));
+        Assert.Empty(cut.FindAll(".bk-face-initial"));
+    }
+
+    // No photo and no logo is the ordinary case for a young studio: both rows still render, each falling back
+    // to the initial — a complete rendering, never a placeholder picture or a missing row.
+    [Fact]
+    public void PeopleRows_FallBackToTheInitial_WhenThereIsNoPhotoOrLogo()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
+            InstructorName: "Ada Lovelace");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".bk-person").Count));
+        Assert.Equal("D", cut.Find(".bk-person--sub .bk-face-initial").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".bk-face-img"));
+        Assert.Contains("A", cut.Find(".bk-person:not(.bk-person--sub)").TextContent, StringComparison.Ordinal);
+    }
+
+    // #6746 — the fill is the feed card's idiom: six dots plus the exact booked-of-capacity ratio. One booking
+    // of twelve lights the first dot (ceil, not round), and no «Spots available» label list is left.
+    [Fact]
+    public void Fill_IsSixDotsAndTheRatio_NotALabelledLine()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            12, 11, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".bk-dot").Count));
+        Assert.Single(cut.FindAll(".bk-dot--on"));
+        Assert.Contains("1", cut.Find(".bk-cap-label").TextContent, StringComparison.Ordinal);
+        Assert.Contains("12", cut.Find(".bk-cap-label").TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".bk-cap-full"));
+        Assert.Empty(cut.FindAll(".bk-spots"));
+        Assert.Empty(cut.FindAll(".bk-spots-urgent"));
+    }
+
+    // A full class is the «Заповнено» tag in place of the dots — never a row of six lit ones.
+    [Fact]
+    public void Fill_ForAFullClass_IsTheFullTagInsteadOfTheDots()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            12, 0, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-cap-full")));
+        Assert.Empty(cut.FindAll(".bk-dot"));
+        Assert.Contains("12", cut.Find(".bk-cap-label").TextContent, StringComparison.Ordinal);
+    }
+
+    // #6746 — price and fill share ONE line, the amount carrying the weight; no «Price:» label.
+    [Fact]
+    public void Price_SharesTheFactsLineWithTheFill_WithoutALabel()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-facts .bk-fact-price")));
+        Assert.Contains("350", cut.Find(".bk-facts .bk-fact-price").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Price:", cut.Markup, StringComparison.Ordinal);
+    }
+
+    // #6746 (owner, 2026-10-01) — a start and a DURATION, never a start–end range; 90 minutes reads as hours
+    // with the minutes in brackets, the way EventDetail states it.
+    [Fact]
+    public void Time_IsAStartAndADuration_NeverARange()
+    {
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", start, start.AddMinutes(90),
+            12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".bk-fact-row").Count));
+        Assert.Single(cut.FindAll(".bk-when-time"));
+        Assert.Contains("90", cut.Find(".bk-dur").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("–", string.Concat(cut.FindAll(".bk-fact-row").Select(r => r.TextContent)), StringComparison.Ordinal);
+    }
+
     // #5445 — the cover reached only this page's og:image, so a link shared into a messenger rendered a
     // photograph the page it opened did not contain. Asserted on the anonymous state because that is the
     // first thing a visitor arriving from a shared link actually sees.
@@ -902,7 +1000,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var cut = RenderReady(trialPolicy: null, hasMembership: true);
 
         Assert.Contains("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
-        Assert.Empty(cut.FindAll(".bk-pay-price"));
+        Assert.Empty(cut.FindAll(".bk-fact-price"));
         Assert.Empty(cut.FindAll(".bk-pay-options"));
         Assert.Empty(cut.FindAll(".bk-pay-required"));
     }
@@ -915,7 +1013,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var cut = RenderReady(trialPolicy: null, hasMembership: false);
 
         Assert.DoesNotContain("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
-        Assert.NotEmpty(cut.FindAll(".bk-pay-price"));
+        Assert.NotEmpty(cut.FindAll(".bk-fact-price"));
         Assert.NotEmpty(cut.FindAll(".bk-pay-options"));
     }
 
@@ -959,7 +1057,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var cut = RenderReady(trialPolicy: null, providerConnected: false);
 
-        Assert.NotEmpty(cut.FindAll(".bk-pay-price"));
+        Assert.NotEmpty(cut.FindAll(".bk-fact-price"));
         Assert.Contains("350 ₴", cut.Markup);
         Assert.Empty(cut.FindAll(".bk-pay-options"));
         Assert.Contains("pay in person", cut.Find(".bk-pay-required").TextContent, StringComparison.OrdinalIgnoreCase);
