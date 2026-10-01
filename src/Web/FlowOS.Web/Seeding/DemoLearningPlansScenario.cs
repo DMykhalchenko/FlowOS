@@ -40,6 +40,7 @@ internal sealed class DemoLearningPlansScenario : ISeedScenario
         if (await tenants.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is { } existing)
         {
             var existingId = new TenantId(existing.Id.Value);
+            await DemoPeople.EnsureStudioAddressAsync(services, TenantSlug, DemoPeople.KyivPodil, cancellationToken).ConfigureAwait(false);
             var existingInstructor = await DemoPeople.EnsureHostOnRosterAsync(services, existingId, HostEmail, SeedImages.TeacherAvatars[2], cancellationToken)
                 .ConfigureAwait(false);
             await DemoPeople.TopUpStudioClassesAsync(services, existingId, existingInstructor, Classes, cancellationToken)
@@ -57,6 +58,7 @@ internal sealed class DemoLearningPlansScenario : ISeedScenario
             services, HostEmail, faker.Name.FullName(), ["Hatha"], tenantId, avatarFile: null, galleryFiles: [], cancellationToken)
             .ConfigureAwait(false);
 
+        await DemoPeople.EnsureStudioAddressAsync(services, TenantSlug, DemoPeople.KyivPodil, cancellationToken).ConfigureAwait(false);
         var instructor = await DemoPeople.EnsureHostOnRosterAsync(services, tenantId, HostEmail, SeedImages.TeacherAvatars[2], cancellationToken)
             .ConfigureAwait(false);
         await DemoPeople.TopUpStudioClassesAsync(services, tenantId, instructor, Classes, cancellationToken).ConfigureAwait(false);
