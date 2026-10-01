@@ -1908,4 +1908,67 @@ Submitted: {SubmittedAt}</value>
   <data name="EventMode.SoloLocked" xml:space="preserve">
     <value>classes only</value>
   </data>
+  <data name="Picker.SlotLabel" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Picker.SlotsLoading" xml:space="preserve">
+    <value>Loading events…</value>
+  </data>
+  <data name="Picker.SlotsEmpty" xml:space="preserve">
+    <value>No upcoming events.</value>
+  </data>
+  <data name="Picker.ProductLabel" xml:space="preserve">
+    <value>Add product</value>
+  </data>
+  <data name="Picker.ProductHelp" xml:space="preserve">
+    <value>Available catalog products.</value>
+  </data>
+  <data name="Picker.ProductsLoading" xml:space="preserve">
+    <value>Loading products…</value>
+  </data>
+  <data name="Picker.ProductsEmpty" xml:space="preserve">
+    <value>No available products.</value>
+  </data>
+  <data name="Picker.ClassLabel" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Picker.ClassesLoading" xml:space="preserve">
+    <value>Loading classes…</value>
+  </data>
+  <data name="Picker.ClassesEmpty" xml:space="preserve">
+    <value>No classes in this window.</value>
+  </data>
+  <data name="Picker.OrderLabel" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Picker.OrdersLoading" xml:space="preserve">
+    <value>Loading orders…</value>
+  </data>
+  <data name="Picker.OrdersEmpty" xml:space="preserve">
+    <value>No unsettled orders for this client.</value>
+  </data>
+  <data name="Picker.ColProduct" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="Picker.ColCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Picker.ColPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Picker.ColClass" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Picker.ColWhen" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Picker.ColHall" xml:space="preserve">
+    <value>Hall</value>
+  </data>
+  <data name="Picker.ColOrder" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Picker.ColOutstanding" xml:space="preserve">
+    <value>Outstanding</value>
+  </data>
 </root>

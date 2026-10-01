@@ -1881,4 +1881,67 @@ Email: {Email}
   <data name="EventMode.SoloLocked" xml:space="preserve">
     <value>лише заняття</value>
   </data>
+  <data name="Picker.SlotLabel" xml:space="preserve">
+    <value>Подія</value>
+  </data>
+  <data name="Picker.SlotsLoading" xml:space="preserve">
+    <value>Завантаження подій…</value>
+  </data>
+  <data name="Picker.SlotsEmpty" xml:space="preserve">
+    <value>Немає найближчих подій.</value>
+  </data>
+  <data name="Picker.ProductLabel" xml:space="preserve">
+    <value>Додати товар</value>
+  </data>
+  <data name="Picker.ProductHelp" xml:space="preserve">
+    <value>Доступні товари з каталогу.</value>
+  </data>
+  <data name="Picker.ProductsLoading" xml:space="preserve">
+    <value>Завантаження товарів…</value>
+  </data>
+  <data name="Picker.ProductsEmpty" xml:space="preserve">
+    <value>Немає доступних товарів.</value>
+  </data>
+  <data name="Picker.ClassLabel" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Picker.ClassesLoading" xml:space="preserve">
+    <value>Завантаження занять…</value>
+  </data>
+  <data name="Picker.ClassesEmpty" xml:space="preserve">
+    <value>Немає занять у цьому періоді.</value>
+  </data>
+  <data name="Picker.OrderLabel" xml:space="preserve">
+    <value>Замовлення</value>
+  </data>
+  <data name="Picker.OrdersLoading" xml:space="preserve">
+    <value>Завантаження замовлень…</value>
+  </data>
+  <data name="Picker.OrdersEmpty" xml:space="preserve">
+    <value>У цього клієнта немає неоплачених замовлень.</value>
+  </data>
+  <data name="Picker.ColProduct" xml:space="preserve">
+    <value>Товар</value>
+  </data>
+  <data name="Picker.ColCategory" xml:space="preserve">
+    <value>Категорія</value>
+  </data>
+  <data name="Picker.ColPrice" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="Picker.ColClass" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Picker.ColWhen" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Picker.ColHall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="Picker.ColOrder" xml:space="preserve">
+    <value>Замовлення</value>
+  </data>
+  <data name="Picker.ColOutstanding" xml:space="preserve">
+    <value>До сплати</value>
+  </data>
 </root>

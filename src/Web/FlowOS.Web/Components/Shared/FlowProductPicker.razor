@@ -7,36 +7,37 @@
 @using FlowOS.Modules.Shop.Application.Queries
 @using FlowOS.Web.Shop
 @inject IShopAdminClient ShopClient
+@inject Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 
 <FlowEntityPicker T="ProductDto"
                   RootClass="flow-product-picker"
                   AutoLoad="@(TenantId != default)"
-                  Help="Available catalog products."
-                  Label="@Label"
+                  Help="@Shared["Picker.ProductHelp"]"
+                  Label="@(Label ?? Shared["Picker.ProductLabel"])"
                   Load="@LoadProductsAsync"
                   Columns="@DisplayColumns"
                   OnSelect="@OnProductAddedAsync"
-                  ActionText="Add"
+                  ActionText="@Shared["Common.Add"]"
                   ActionIcon="add"
-                  LoadingText="Loading products…"
-                  EmptyText="No products."
-                  EmptyMessage="No available products." />
+                  LoadingText="@Shared["Picker.ProductsLoading"]"
+                  EmptyText="@Shared["Picker.ProductsEmpty"]"
+                  EmptyMessage="@Shared["Picker.ProductsEmpty"]" />
 
 @code {
     [Parameter, EditorRequired] public TenantId TenantId { get; set; }
 
     [Parameter] public EventCallback<ProductDto> OnAdd { get; set; }
 
-    [Parameter] public string Label { get; set; } = "Add product";
+    [Parameter] public string? Label { get; set; }
 
     private IReadOnlyList<FlowDataGridColumn<ProductDto>> DisplayColumns => _columns ??= BuildColumns();
     private IReadOnlyList<FlowDataGridColumn<ProductDto>>? _columns;
 
     private IReadOnlyList<FlowDataGridColumn<ProductDto>> BuildColumns() =>
     [
-        new() { Header = "Product", Value = p => p.Name },
-        new() { Header = "Category", Value = p => p.Category },
-        new() { Header = "Price", Value = p => Money.FromKopecks(p.PriceKopecks).ToDisplay() }
+        new() { Header = Shared["Picker.ColProduct"], Value = p => p.Name },
+        new() { Header = Shared["Picker.ColCategory"], Value = p => p.Category },
+        new() { Header = Shared["Picker.ColPrice"], Value = p => Money.FromKopecks(p.PriceKopecks).ToDisplay() }
     ];
 
     private async Task<IReadOnlyList<ProductDto>> LoadProductsAsync(string? query)

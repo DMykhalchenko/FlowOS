@@ -9,21 +9,22 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @inject IClassCheckoutClient ClassCheckoutClient
+@inject Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <FlowEntityPicker T="CheckoutableOccurrenceDto"
                   RootClass="flow-class-checkout-picker"
                   AutoLoad="@(TenantId != default)"
                   Help="@Help"
-                  Label="@Label"
+                  Label="@(Label ?? Shared["Picker.ClassLabel"])"
                   Load="@LoadOccurrencesAsync"
                   Columns="@DisplayColumns"
                   Selected="@Selected"
                   OnSelect="@OnSelectedAsync"
                   OnClear="@OnClearedAsync"
-                  LoadingText="@LoadingText"
-                  EmptyText="@EmptyText"
-                  EmptyMessage="@EmptyText">
+                  LoadingText="@(LoadingText ?? Shared["Picker.ClassesLoading"])"
+                  EmptyText="@(EmptyText ?? Shared["Picker.ClassesEmpty"])"
+                  EmptyMessage="@(EmptyText ?? Shared["Picker.ClassesEmpty"])">
     <SelectedTemplate Context="occurrence">
         <span>
             @occurrence.Title <span class="flow-muted">· @FormatWhen(occurrence)</span>
@@ -46,22 +47,22 @@
 
     [Parameter] public EventCallback<CheckoutableOccurrenceDto?> SelectedChanged { get; set; }
 
-    [Parameter] public string Label { get; set; } = "Class";
+    [Parameter] public string? Label { get; set; }
 
     [Parameter] public string? Help { get; set; }
 
-    [Parameter] public string LoadingText { get; set; } = "Loading classes…";
+    [Parameter] public string? LoadingText { get; set; }
 
-    [Parameter] public string EmptyText { get; set; } = "No classes in this window.";
+    [Parameter] public string? EmptyText { get; set; }
 
     private IReadOnlyList<FlowDataGridColumn<CheckoutableOccurrenceDto>> DisplayColumns => _columns ??= BuildColumns();
     private IReadOnlyList<FlowDataGridColumn<CheckoutableOccurrenceDto>>? _columns;
 
     private IReadOnlyList<FlowDataGridColumn<CheckoutableOccurrenceDto>> BuildColumns() =>
     [
-        new() { Header = "Class", Value = o => o.Title },
-        new() { Header = "When", Value = o => FormatWhen(o) },
-        new() { Header = "Hall", Value = o => string.IsNullOrWhiteSpace(o.HallName) ? "—" : o.HallName },
+        new() { Header = Shared["Picker.ColClass"], Value = o => o.Title },
+        new() { Header = Shared["Picker.ColWhen"], Value = o => FormatWhen(o) },
+        new() { Header = Shared["Picker.ColHall"], Value = o => string.IsNullOrWhiteSpace(o.HallName) ? "—" : o.HallName },
     ];
 
     private async Task<IReadOnlyList<CheckoutableOccurrenceDto>> LoadOccurrencesAsync(string? query)

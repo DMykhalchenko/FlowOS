@@ -6,20 +6,19 @@
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Scheduling
 @inject IScheduleAdminClient ScheduleClient
+@inject Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <FlowEntityPicker T="ScheduleSlotDto"
                   RootClass="flow-slot-picker"
                   AutoLoad="@(TenantId != default)"
-                  Label="@Label"
+                  Label="@(Label ?? Shared["Picker.SlotLabel"])"
                   Load="@LoadSlotsAsync"
-                  Columns="@DisplayColumns"
                   Selected="@Selected"
                   OnSelect="@OnSlotSelectedAsync"
                   OnClear="@OnClearedAsync"
-                  LoadingText="Loading slots…"
-                  EmptyText="No upcoming slots."
-                  EmptyMessage="No upcoming open slots.">
+                  LoadingText="@Shared["Picker.SlotsLoading"]"
+                  EmptyMessage="@Shared["Picker.SlotsEmpty"]">
     <SelectedTemplate Context="slot">
         <span>@slot.Title <span class="flow-muted">· @FormatWhen(slot)</span></span>
     </SelectedTemplate>
@@ -38,17 +37,7 @@
 
     [Parameter] public EventCallback<ScheduleSlotDto?> SelectedChanged { get; set; }
 
-    [Parameter] public string Label { get; set; } = "Slot";
-
-    private IReadOnlyList<FlowDataGridColumn<ScheduleSlotDto>> DisplayColumns => _columns ??= BuildColumns();
-    private IReadOnlyList<FlowDataGridColumn<ScheduleSlotDto>>? _columns;
-
-    private IReadOnlyList<FlowDataGridColumn<ScheduleSlotDto>> BuildColumns() =>
-    [
-        new() { Header = "Class", Value = s => s.Title },
-        new() { Header = "When", Value = s => FormatWhen(s) },
-        new() { Header = "Capacity", Value = s => s.Capacity.ToString() }
-    ];
+    [Parameter] public string? Label { get; set; }
 
     private async Task<IReadOnlyList<ScheduleSlotDto>> LoadSlotsAsync(string? query)
     {
