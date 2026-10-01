@@ -32,6 +32,25 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         new(OptionalStepId, 2, "Homework", IsRequired: false),
     ];
 
+    // #6726 — the status pill left the hero's eyebrow; it is the sheet's one badge, at the grammar's metrics.
+    [Theory]
+    [InlineData("Active", "ok")]
+    [InlineData("Completed", "ok")]
+    [InlineData("Withdrawn", "term")]
+    public void Status_IsTheOneBadge_ToneFollowingTheState(string status, string tone)
+    {
+        var progress = new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), status,
+            DateTimeOffset.UtcNow, null, []);
+        RegisterClients(new FakeLearningPathClient([]), new FakeEnrollmentClient(progress));
+
+        var cut = Render<EnrollmentDetail>(p => p.Add(c => c.Enrollment, Item(status)));
+
+        var badge = Assert.Single(cut.FindAll(".end-badge"));
+        Assert.Contains($"end-badge--{tone}", badge.ClassList);
+        Assert.Empty(cut.FindAll(".end-pill"));
+        Assert.DoesNotContain(badge.TextContent.Trim(), cut.Find(".end-hero-ctx").TextContent);
+    }
+
     [Fact]
     public void PendingStep_RendersAnEnabledCheckbox_CompletedStep_RendersADisabledOne()
     {

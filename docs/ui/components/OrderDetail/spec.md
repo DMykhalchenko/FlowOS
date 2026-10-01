@@ -31,3 +31,4 @@ Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-f
 - **«Оформлено» is a labelled fact** — caption-tone label, «d MMMM, HH:mm» right-aligned. It replaces the clock-icon row that split the date and the time across two columns.
 - **Line items are not facts.** «Назва ×N» left, the line total right, no icon and no caption label — the name is its own label (grammar rule 2 would uppercase a product name). They sit under the badge row.
 - The dock («Скасувати», Danger, only while cancellable) is unchanged.
+- **Alignment.** Fact rows align their label and value on the text **baseline** (a label is 11px, a value 14px — centring them would float the smaller one). A line item's amount hugs the right edge and lets the product name take the remaining width, so a long name wraps instead of squeezing the amount.

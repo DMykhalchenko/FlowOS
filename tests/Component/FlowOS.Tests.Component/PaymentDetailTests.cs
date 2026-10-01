@@ -597,6 +597,25 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Equal("Vinyasa drop-in", cut.Find(".pd-hero-sub").TextContent.Trim());
     }
 
+    [Theory]
+    [InlineData("Accepted", "ok")]
+    [InlineData("RefundOwed", "wait")]
+    [InlineData("Failed", "term")]
+    [InlineData("Refunded", "term")]
+    [InlineData("Expired", "term")]
+    public void EveryState_ShowsOneBadge_ToneFollowingTheState(string status, string tone)
+    {
+        var item = new PaymentFeedItem(new PaymentDto(
+            Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
+            "Vinyasa drop-in", status, DateTimeOffset.UtcNow,
+            null, null, null, "Daria Koval", null, null, null, null, null, "Charge"));
+        var cut = RenderDetail(new FakePaymentClient(), item: item);
+
+        var badge = Assert.Single(cut.FindAll(".pd-badge"));
+        Assert.Contains($"pd-badge--{tone}", badge.ClassList);
+        Assert.Equal(AdminText.Get($"State.Payment.{status}"), badge.TextContent.Trim());
+    }
+
     [Fact]
     public void Completed_ShowsOneOkBadge()
     {

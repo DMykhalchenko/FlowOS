@@ -5,6 +5,7 @@
 | **Type** | `MembershipDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/MembershipDetail.razor` |
 | **Canon** | **[The detail-sheet family](../DetailSheet/spec.md)** — the law it obeys, and the table naming its dock keys and the aggregate guards behind them · component-canon §6b |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done (#2621) |
 
 ## What it is
@@ -22,3 +23,13 @@ day. It is not converted through a timezone the way a class time is (#3058) — 
 be converted; a membership boundary is a calendar label that was never in any zone, so a conversion can
 only move it. The `ToLocalTime()` this replaced was a no-op on the UTC server and one day EARLIER anywhere
 west of it — invisible exactly where anyone was looking.
+
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The hero is **whose it is** (ctx = the client) and **which plan** (title); it no longer has a sub-line.
+
+- **The state is ONE badge** — `MembershipStatus.*`: «Активний» (**ok**) · «Призупинено» (**wait**) · «Термін дії минув» (**term**). A **spent** membership (Active with no visits left) is still Active and in date, so it carries a second badge, «Візитів не лишилось» (**wait**): nothing in «Активний» reveals it can no longer be used.
+- **Facts** are labelled rows: «Діє до» (a date, rendered not converted — #3066) and «Залишилось візитів» (only while Active).
+- **Why the sub-line went.** It carried the feed's `ContextLine` — «Ім'я · 3 візити лишилось» — which repeated the client's name the eyebrow already shows and mixed a state into the hero. The `ContextLine` parameter was removed; the sheet derives everything from `Membership`.
+- The reason field («Призупинити») is the transition's input, a form line, and is unchanged.
+

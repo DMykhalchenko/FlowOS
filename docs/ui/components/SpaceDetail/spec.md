@@ -50,3 +50,11 @@ There is no loading or error *load* state — the item is fully known from the f
 
 - **The claim next-move is threaded through a concrete-type field** (`FeedEventItemDto.StudioTenantId`, read via an `is FeedEventItemDto` cast) rather than a formal `IFeedItem` next-move member. That contract gap is real and pending ADR-level work — see `pages/me/feed/spec.md` → Discrepancies. #2429 folded the *rendering* onto the shared vocabulary without inventing the missing abstraction.
 - The group is sourced by `SpacesFeedSource`, aggregating `GetUnclaimedOpenSlotsQuery` per active collaboration, guarded per tenant so one studio's failure does not blank the rest.
+
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The hero is the studio (ctx) and the class (title); «Викладача не призначено» was the hero's sub-line and is now the sheet's one **wait** badge.
+
+- **Facts** are labelled rows: «Дата», «Час» (start–end) and «Місце» (only when the slot has a location). The leading icons are gone — a row has a label or an icon, never both.
+- No action row exists on this sheet, so there is nothing to carry an icon.
+

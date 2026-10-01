@@ -16,9 +16,9 @@
     --paper:#e8ddc8; --sumi:#2a2620; --sumi-2:#5a5047; --sumi-3:#897e6c;
     --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
     --take-ink:#4b6132; --ouchre-ink:#b8923c; --serif:"Iowan Old Style",Georgia,serif;
-  }
+   }
   .dark{ --paper:#181712; --sumi:#ebe2cf; --sumi-2:#c9bfa9; --sumi-3:#9a917f;
-    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16); --take-ink:#8fae63; --ouchre-ink:#c9a552; }
+    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16); --take-ink:#8fae63; --ouchre-ink:#c9a552;  }
   *{box-sizing:border-box}
   body{margin:0;background:#cfc4ad;color:#2a2620;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
     display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:32px 16px}
@@ -44,6 +44,14 @@
   .key{min-height:48px;flex:1;border-radius:10px;border:1px solid var(--line-1);background:transparent;
     color:var(--sumi);font-size:15px;font-weight:600}
   .key.primary{background:var(--sumi);color:var(--paper);border-color:var(--sumi)}
+
+  /* #6726 — the sheet grammar (DetailSheet/spec.md): the state is ONE outlined badge under the last fact, never hero
+     text; a plain fact is label left in the caption tone, value right at body size. */
+  .badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;margin:4px 0 8px}
+  .b{font-size:11px;font-weight:600;line-height:1;padding:3px 9px;border-radius:999px;white-space:nowrap;background:transparent}
+  .b.ok{color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take-ink)}
+  .b.wait{color:var(--ouchre-ink);box-shadow:inset 0 0 0 1px var(--ouchre-ink)}
+  .b.term{color:var(--sumi);box-shadow:inset 0 0 0 1px var(--sumi)}
 </style>
 </head>
 <body>
@@ -51,9 +59,10 @@
 <div class="frame">
   <p class="cap">1 · Чернетка, без кроків — hint replaces the row, «Редагувати» is the only mutation</p>
   <div class="sheet">
-    <div class="ctx">План навчання <span class="pill draft">Чернетка</span></div>
+    <div class="ctx">План навчання</div>
     <div class="focus">Йога для початківців</div>
     <div class="sub">0 кроків</div>
+    <div class="badges"><span class="b wait" role="status">Чернетка</span></div>
     <div class="empty">Ще ніхто не записався</div>
     <div class="note">Додайте хоча б один крок, щоб опублікувати.</div>
     <div class="dock">
@@ -66,9 +75,10 @@
 <div class="frame">
   <p class="cap">2 · Опубліковано — read-only progress section, no dock action of its own</p>
   <div class="sheet">
-    <div class="ctx">План навчання <span class="pill live">Опубліковано</span></div>
+    <div class="ctx">План навчання</div>
     <div class="focus">Аштанга: перший рік</div>
     <div class="sub">6 кроків</div>
+    <div class="badges"><span class="b ok" role="status">Опубліковано</span></div>
     <div class="rows">
       <div class="lr"><span class="name">Марія К. · Активний</span><span class="frac">4/6</span></div>
       <div class="lr"><span class="name">Олег П. · Завершено</span><span class="frac">6/6</span></div>
@@ -84,9 +94,10 @@
 <div class="frame dark">
   <p class="cap">3 · dark · Архів — same two-key dock, nothing terminal-special about it</p>
   <div class="sheet">
-    <div class="ctx">План навчання <span class="pill">Архів</span></div>
+    <div class="ctx">План навчання</div>
     <div class="focus">Медитація: основи</div>
     <div class="sub">4 кроки</div>
+    <div class="badges"><span class="b term" role="status">Архів</span></div>
     <div class="rows">
       <div class="lr"><span class="name">Соломія Л. · Завершено</span><span class="frac">4/4</span></div>
     </div>

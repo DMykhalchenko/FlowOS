@@ -69,3 +69,12 @@ No loading or error state for the **hero** — the item is fully known from the 
 
 - **Welcomed state is not persisted.** `FeedPage.WelcomeStudent` only adds to an in-memory `HashSet<Guid>`; a refresh (or a group switch and back) loses the greeting and the student reappears in the "new" bucket. Pre-dates #2417 and is tracked in the feed page spec's own Discrepancies section — not this component's bug (it renders whatever `IsWelcomed` it is handed), but the reason the "already greeted" dock state is rarely seen in practice.
 - **«Привітати» does not yet send anything.** It is a local mark, not a message to the student — the greeting channel (notification / Telegram) is not wired. The dock key is honest about what it does today; when a real greeting exists, this spec and the key's confirmation state must be revisited together.
+
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The hero's sub-line now **always** says when the student arrived (`RelativeDateFormatter.RelativeDay`); it used to be replaced by «привітано» once the student was greeted, so the arrival was lost exactly when the sheet had something else to say.
+
+- **«Привітано» is the sheet's one badge** (**ok**), drawn only once the student is greeted — no badge row until there is a state to show.
+- **Facts** («Знайомі з», «Канал») were already label-left / value-right; they take the caption-tone label and the body-size value.
+- «Заняття разом» and the «Записати на план» step are lists and an input, not facts: unchanged. The sibling #6548 (contact reach) is merged and did not touch these rows.
+

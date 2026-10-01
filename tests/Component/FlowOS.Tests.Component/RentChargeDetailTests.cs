@@ -135,6 +135,7 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakeRentChargeClient(), item: Item(status: "Waived", reason: "пов’язана особа"));
 
         Assert.Equal("пов’язана особа", cut.Find(".rc-row-rt").TextContent.Trim());
+        Assert.Equal("Причина", cut.Find(".rc-row-tx").TextContent.Trim());
     }
 
     [Fact]
