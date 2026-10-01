@@ -204,11 +204,133 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-cta")));
 
-        // ".pub-session-meta" renders "<d MMM, HH:mm> · <studio>"; the CTA carries the date-time half.
-        var whenAndWhere = cut.Find(".pub-session-meta").TextContent;
-        var when = whenAndWhere.Split('·')[0].Trim();
+        // #6745 — ".pub-session-when" is the row's lead fact, the same d MMM, HH:mm string the CTA names.
+        var when = cut.Find(".pub-session-when").TextContent.Trim();
         Assert.NotEmpty(when);
         Assert.Contains(when, cut.Find(".pub-cta-key").TextContent);
+    }
+
+    private static readonly TrialClassPolicyResult FreeTrial = new(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null);
+    private static readonly TrialClassPolicyResult DiscountedTrial = new(Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 10000);
+
+    private void AddSession(string? studioSlug, TrialClassPolicyResult? trial, int dayOffset, long? priceKopecks = 35000) =>
+        _schedule.Sessions.Add(new PublicPractitionerSessionDto(
+            Guid.NewGuid(), studioSlug, studioSlug is null ? null : $"Studio {studioSlug}", "Hatha",
+            DateTimeOffset.UtcNow.AddDays(dayOffset), DateTimeOffset.UtcNow.AddDays(dayOffset).AddHours(1),
+            trial, priceKopecks));
+
+    private IRenderedComponent<PractitionerPublicProfilePage> RenderSessions()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-session-row")));
+        return cut;
+    }
+
+    // #6745 — the offer is said once on the heading line, never per row, when every studio agrees.
+    [Fact]
+    public void Sessions_WithTheSameOfferAtEveryStudio_ShowOneHeadingBadgeAndNoRowPills()
+    {
+        AddSession("synteza", FreeTrial, 1);
+        AddSession("synteza", FreeTrial, 2);
+        AddSession("prostir", FreeTrial, 3);
+
+        var cut = RenderSessions();
+
+        Assert.Single(cut.FindAll(".pub-sessions-head .pub-sessions-trial"));
+        Assert.Empty(cut.FindAll(".pub-session-trial"));
+    }
+
+    // #6745 — a studio-less row (#6676) carries no offer and must not veto the heading badge.
+    [Fact]
+    public void Sessions_WithAStudioLessRowAmongOfferingStudios_StillShowOneHeadingBadge()
+    {
+        AddSession("synteza", DiscountedTrial, 1);
+        AddSession(null, null, 2, priceKopecks: null);
+
+        var cut = RenderSessions();
+
+        Assert.Single(cut.FindAll(".pub-sessions-trial"));
+        Assert.Empty(cut.FindAll(".pub-session-trial"));
+    }
+
+    // #6745 — a heading badge would promise a deal on rows that have none, so a mixed list drops it
+    // and marks only the rows that do have an offer.
+    [Fact]
+    public void Sessions_WithAnOfferingAndANonOfferingStudio_HaveNoHeadingBadgeAndMarkOnlyTheOfferingRow()
+    {
+        AddSession("synteza", FreeTrial, 1);
+        AddSession("prostir", null, 2);
+        AddSession(null, null, 3, priceKopecks: null);
+
+        var cut = RenderSessions();
+
+        Assert.Empty(cut.FindAll(".pub-sessions-trial"));
+        Assert.Single(cut.FindAll(".pub-session-trial"));
+    }
+
+    [Fact]
+    public void Sessions_WithDifferentOffersAcrossStudios_HaveNoHeadingBadgeAndMarkBothRows()
+    {
+        AddSession("synteza", FreeTrial, 1);
+        AddSession("prostir", DiscountedTrial, 2);
+
+        var cut = RenderSessions();
+
+        Assert.Empty(cut.FindAll(".pub-sessions-trial"));
+        Assert.Equal(2, cut.FindAll(".pub-session-trial").Count);
+    }
+
+    [Fact]
+    public void Sessions_WithNoOfferAnywhere_ShowNoTrialMarkAtAll()
+    {
+        AddSession("synteza", null, 1);
+        AddSession(null, null, 2, priceKopecks: null);
+
+        var cut = RenderSessions();
+
+        Assert.Empty(cut.FindAll(".pub-sessions-trial"));
+        Assert.Empty(cut.FindAll(".pub-session-trial"));
+    }
+
+    // #6745 — the heading is computed over the whole fetched list, so «show more» cannot change it.
+    [Fact]
+    public void Sessions_HeadingBadgeDoesNotChangeWhenShowMoreRevealsADifferingRow()
+    {
+        for (var i = 1; i <= 5; i++)
+        {
+            AddSession("synteza", FreeTrial, i);
+        }
+
+        AddSession("prostir", null, 6);
+
+        var cut = RenderSessions();
+
+        Assert.Empty(cut.FindAll(".pub-sessions-trial"));
+        Assert.Equal(5, cut.FindAll(".pub-session-trial").Count);
+
+        cut.Find(".pub-sessions-more").Click();
+
+        Assert.Empty(cut.FindAll(".pub-sessions-trial"));
+        Assert.Equal(5, cut.FindAll(".pub-session-trial").Count);
+    }
+
+    // #6745 — when and how much lead the row: both sit on its first line.
+    [Fact]
+    public void SessionRow_LeadsWithTimeAndPrice()
+    {
+        AddSession("synteza", null, 1);
+        AddSession(null, null, 2, priceKopecks: null);
+
+        var cut = RenderSessions();
+
+        var rows = cut.FindAll(".pub-session-row");
+        Assert.All(rows, r =>
+        {
+            Assert.NotEmpty(r.QuerySelectorAll(".pub-session-top .pub-session-when"));
+            Assert.NotEmpty(r.QuerySelectorAll(".pub-session-top .pub-session-price"));
+        });
+        Assert.Contains("Hatha", cut.Find(".pub-session-meta").TextContent);
     }
 
     [Fact]

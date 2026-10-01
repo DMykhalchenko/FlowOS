@@ -260,15 +260,37 @@
 
 .pub-session-info {
     flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
 }
 
-.pub-session-title,
 .pub-studio-title {
     flex: 1 1 auto;
     font-size: 14px;
+}
+
+/* #6745 — the heading line carries the one trial badge, right-aligned; the h2 keeps its own padding. */
+.pub-sessions-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-right: 16px;
+}
+
+/* #6745 — when and how much lead the row; title · studio are the secondary line. */
+.pub-session-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.pub-session-when {
+    font-size: 15px;
+    font-weight: 600;
 }
 
 .pub-session-meta {
@@ -276,10 +298,10 @@
     color: var(--sumi-3, #6a6153);
 }
 
-/* #5030 — the price, same weight/place as StudioClassesPage's .cls-price: it is what decides whether
-   the visitor reads on, and a free class says so quietly rather than showing nothing. */
+/* #5030 — the price, same place as StudioClassesPage's .cls-price; #6745 raises it to the row's lead
+   weight beside the time, because the two are what a visitor chooses by. A free class says so quietly. */
 .pub-session-price {
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--sumi, #2a2620);
 }
@@ -289,21 +311,24 @@
     color: var(--sumi-3, #6a6153);
 }
 
-/* #4903 — the session's studio's trial-class offer. Outlined pill (never filled), same visual
-   language as BookingPage's .bk-trial-badge. This row is per-session, deliberately unlike
-   StudioClassesPage's own mark, which #5594 relocated to a single list-level line — #5594 is
-   scoped to the studio surfaces only (practitioners/spec.md rules the mark out of a practitioner's
-   own directory row entirely; this page's per-session row was not in scope either way). */
+/* #4903 — the studio's trial-class offer. Outlined pill (never filled), same visual language as
+   BookingPage's .bk-trial-badge. #6745 — shown ONCE on the heading line (.pub-sessions-trial); the
+   per-row .pub-session-trial survives only for a mixed-studio list, on rows that have an offer. */
+.pub-sessions-trial,
 .pub-session-trial {
     display: inline-block;
-    align-self: flex-start;
-    margin-top: 2px;
     font-size: 11px;
     font-weight: 600;
     padding: 2px 9px;
     border-radius: 999px;
     color: var(--take-ink);
     box-shadow: inset 0 0 0 1px var(--take);
+    white-space: nowrap;
+}
+
+.pub-session-trial {
+    align-self: flex-start;
+    margin-top: 2px;
 }
 
 .pub-session-chevron,

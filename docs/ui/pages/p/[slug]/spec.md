@@ -386,6 +386,66 @@ available, `--ouchre` filling up, `--sumi-3` full/closed. A full session shows t
 `ClassCard` full state (opacity .5, disabled book button) and offers waitlist
 where the booking flow supports it.
 
+### Session row — time and price lead; one trial badge on the heading (#6745)
+
+Owner review 2026-10-01 (`/p/demo-vykladach`, staging): the «Заняття» region read as a wall of identical
+rows — five identical «Перше заняття зі знижкою» pills, and the two facts a visitor chooses by (when,
+how much) sat in the dimmest line of the row under a title that repeats. Three decisions, each answering
+one of the issue's open questions:
+
+**1. Row hierarchy — when and how much lead.** Mobile-first, two lines:
+
+| | left | right |
+|---|---|---|
+| line 1 (primary, 15px / 600) | `d MMM, HH:mm` | price (`PublicPriceDisplay.Format`, «Безкоштовно» when null or zero) |
+| line 2 (secondary, 13px / 12px dim) | class title · studio label («Без студії» when studio-less) | chevron `›` |
+
+The price keeps its #5030 contract (never blank; free is quiet, `--sumi-3`, paid is `--sumi`). The title
+is no longer the largest text in the row — it is the same on most rows of a one-class teacher, so it
+cannot be the thing that separates them.
+
+**2. The sticky CTA still matches by eye.** The CTA label's time and the row's line 1 are the same
+`d MMM, HH:mm` string from the same call (`StudioTime.ToDisplay(StartUtc).ToString("d MMM, HH:mm")`),
+and it is now the first text of the row rather than the middle of a dim meta line, so the match gets
+easier, not harder (#5495's rule kept; the format is deliberately **not** changed).
+
+**3. One trial badge, on the heading line.** The outlined pill (`.pub-sessions-trial`, same copy keys
+and visual as before) is rendered once, right-aligned on the same line as the «Заняття» section label.
+The per-row pill (`.pub-session-trial`) is removed — except in the mixed case below.
+
+**What the single badge says when sessions mix studios (open question 1).** The trial mark is a
+per-studio fact (#4903), so the heading may only claim what is true of every row it sits above. Each
+session has an *offer*: `Discounted`, `Free`, or `None` (no enabled policy). **Studio-less rows (#6676)
+carry no mark and take no part in the comparison** — they say nothing either way. Over the studio-backed
+sessions of the **full fetched list** (not just the visible five, so «Показати ще» never changes the
+heading):
+
+| Studio-backed sessions' offers | Heading badge | Rows |
+|---|---|---|
+| all the same offer, not `None` | that offer, once | no pill |
+| all `None`, or no studio-backed session | none | no pill |
+| **mixed** (Discounted/Free/None in any combination) | **none** | a small pill **only on rows whose offer is not `None`** |
+
+Rejected: "show it when *any* does" (the heading would then promise a deal on rows that have none — the
+reliability-signal posture this page refuses, *Public vs private*) and "show it only when *every* row
+shares one offer, else nothing" (a teacher at two studios, one with a deal, would lose a true fact the
+visitor is choosing by). The mixed fallback is the issue's third candidate, applied only where the
+first cannot be said honestly.
+
+**Thumbnail (option 3) — decided: dropped.** The mockup shows both variants (class image, studio logo)
+next to the chosen row. Neither ships, for these reasons: (a) neither field is on
+`PublicPractitionerSessionDto` or carried by `GetUpcomingClassesByInstructorAsync`, so it would widen
+`GetPublicOpenSlots` and the DTO for a decoration; (b) the demo seed gives no studio a logo and most
+classes have no image, so the real row would be the **fallback** — an empty or initial-letter tile on
+nearly every row, which is the same identical-rows problem the owner review is about, now with weight
+that competes with time and price; (c) a studio-less row has neither a logo nor a studio to take one
+from. Revisit only when class imagery is a ratified, populated field; the fallback then has to be
+specified (class image → studio logo → no tile, never a placeholder glyph).
+
+**Scope (open question 4).** This page only. `/s/{Slug}/classes` and the studio home's Розклад keep their
+own treatment (their trial mark was already moved to a single list-level line by #5594); carrying this
+row hierarchy there is a separate decision.
+
 ### Sessions cap — display cap, not query cap (#5496)
 
 Owner ruling, 2026-09-09: *«стоит ограничить количество показываемых занятий, остальное под скролл»*.

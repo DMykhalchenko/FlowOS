@@ -441,9 +441,9 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         });
     }
 
-    // #4903 — the session's studio's trial-class offer mark, on the session row (spec § Trial offer mark).
+    // #4903 — the session's studio's trial-class offer mark, once on the heading line (spec § Session row, #6745).
     [Fact]
-    public void PractitionerProfile_WithATrialOfferingSessionStudio_ShowsTheTrialMarkOnTheRow()
+    public void PractitionerProfile_WithATrialOfferingSessionStudio_ShowsTheTrialMarkOnTheHeading()
     {
         var profile = Profile();
         Services.AddSingleton<IPractitionerClient>(PractitionerReturning(profile));
@@ -467,7 +467,8 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Single(cut.FindAll(".pub-session-trial"));
+            Assert.Single(cut.FindAll(".pub-sessions-head .pub-sessions-trial"));
+            Assert.Empty(cut.FindAll(".pub-session-trial"));
             Assert.Contains("First class free", cut.Markup);
         });
     }
