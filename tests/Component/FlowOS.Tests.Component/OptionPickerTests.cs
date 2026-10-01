@@ -92,4 +92,77 @@ public sealed class OptionPickerTests : FlowOSTestContext
         Assert.DoesNotContain("opt-chip", add.ClassList);
         Assert.Null(add.GetAttribute("role"));
     }
+
+    // #6727 (owner ruling 2026-10-01) — 2–3 radios speak the Segment language: the container carries
+    // opt-seg and the moving line, the selected option no check glyph (the line is the non-colour cue).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void OptionPicker_TwoOrThreeRadios_RenderAsSegment(int count)
+    {
+        var options = ThreeOptions.Take(count).ToList();
+
+        var cut = Render<OptionPicker<Guid?>>(p => p
+            .Add(x => x.Options, options)
+            .Add(x => x.Required, true)
+            .Add(x => x.Value, options[1].Value));
+
+        var group = cut.Find("[role=radiogroup]");
+        Assert.Contains("opt-seg", group.ClassList);
+        Assert.Single(group.QuerySelectorAll(".opt-seg-line"));
+
+        var radios = group.QuerySelectorAll("[role=radio]");
+        Assert.Equal(count, radios.Length);
+        Assert.Equal("true", radios[1].GetAttribute("aria-checked"));
+        Assert.Contains("opt-chip--sel", radios[1].ClassList);
+        Assert.Null(group.QuerySelector("svg"));
+    }
+
+    // The Clearable radio is one of the radios on screen: three options plus it are four, so chips.
+    [Fact]
+    public void OptionPicker_FourRadios_StayChips()
+    {
+        var cut = Render<OptionPicker<Guid?>>(p => p
+            .Add(x => x.Options, ThreeOptions)
+            .Add(x => x.Clearable, true)
+            .Add(x => x.Value, ThreeOptions[0].Value));
+
+        var group = cut.Find("[role=radiogroup]");
+        Assert.DoesNotContain("opt-seg", group.ClassList);
+        Assert.Empty(group.QuerySelectorAll(".opt-seg-line"));
+        Assert.NotNull(group.QuerySelector(".opt-chip--sel svg"));
+    }
+
+    [Fact]
+    public void OptionPicker_Segment_ArrowKeyMovesAndCommitsTheSelection()
+    {
+        Guid? picked = null;
+
+        var cut = Render<OptionPicker<Guid?>>(p => p
+            .Add(x => x.Options, ThreeOptions)
+            .Add(x => x.Required, true)
+            .Add(x => x.Value, ThreeOptions[0].Value)
+            .Add(x => x.ValueChanged, (Guid? v) => picked = v));
+
+        cut.Find("[role=radiogroup].opt-seg").KeyDown("ArrowRight");
+
+        Assert.Equal(ThreeOptions[1].Value, picked);
+    }
+
+    // The same tie as OptionPicker_InlineContainerClass_HasARuleInAppCss, for the class that switches
+    // the language: a renamed class would silently fall back to chips with a stray line element.
+    [Fact]
+    public void OptionPicker_SegmentClass_HasARuleInAppCss()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
+        {
+            dir = Path.GetDirectoryName(dir);
+        }
+
+        var css = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+
+        Assert.Contains("\n.opt-inline.opt-seg {", css);
+        Assert.Contains("\n.opt-seg-line {", css);
+    }
 }
