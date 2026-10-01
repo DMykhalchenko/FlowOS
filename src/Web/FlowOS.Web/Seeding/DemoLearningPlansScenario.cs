@@ -28,8 +28,12 @@ internal sealed class DemoLearningPlansScenario : ISeedScenario
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         var tenants = services.GetRequiredService<ITenantRepository>();
-        if (await tenants.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is not null)
+        if (await tenants.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is { } existing)
+        {
+            await DemoPeople.EnsureHostOnRosterAsync(services, new TenantId(existing.Id.Value), HostEmail, SeedImages.TeacherAvatars[2], cancellationToken)
+                .ConfigureAwait(false);
             return;
+        }
 
         var tenantId = TenantId.New();
         await StudioProvisioning.CreateStudioAsync(
@@ -39,6 +43,9 @@ internal sealed class DemoLearningPlansScenario : ISeedScenario
         var faker = new Faker("uk") { Random = new Randomizer(20261003) };
         await DemoPeople.CreatePractitionerAsync(
             services, HostEmail, faker.Name.FullName(), ["Hatha"], tenantId, avatarFile: null, galleryFiles: [], cancellationToken)
+            .ConfigureAwait(false);
+
+        await DemoPeople.EnsureHostOnRosterAsync(services, tenantId, HostEmail, SeedImages.TeacherAvatars[2], cancellationToken)
             .ConfigureAwait(false);
 
         var owner = PlanOwner.Studio(tenantId);
