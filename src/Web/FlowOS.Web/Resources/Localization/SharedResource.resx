@@ -490,6 +490,12 @@
   <data name="Notifications.Type.InterestRequested.Templated" xml:space="preserve">
     <value>{Name} asked you for a session on {Window}</value>
   </data>
+  <data name="Notifications.Type.CollaborationRecommended" xml:space="preserve">
+    <value>A collaboration was recommended to you</value>
+  </data>
+  <data name="Notifications.Type.CollaborationRecommended.Templated" xml:space="preserve">
+    <value>{Name} recommends {Subject} for hosting sessions</value>
+  </data>
   <data name="Notifications.Channel.Email" xml:space="preserve">
     <value>Email</value>
   </data>
@@ -1200,6 +1206,15 @@
   </data>
   <data name="Email.interest.requested.Body.Templated" xml:space="preserve">
     <value>{Name} asked you for a session on {Window}. Open FlowOS to see the request.</value>
+  </data>
+  <data name="Email.collaboration.recommended.Subject" xml:space="preserve">
+    <value>A collaboration was recommended to you</value>
+  </data>
+  <data name="Email.collaboration.recommended.Body" xml:space="preserve">
+    <value>Someone suggested you consider a collaboration on FlowOS. Consider it and propose a collaboration.</value>
+  </data>
+  <data name="Email.collaboration.recommended.Body.Templated" xml:space="preserve">
+    <value>{Name} recommends {Subject} for hosting sessions. Consider it and propose a collaboration.</value>
   </data>
   <data name="Email.booking.confirmed.Subject" xml:space="preserve">
     <value>Your booking is confirmed</value>

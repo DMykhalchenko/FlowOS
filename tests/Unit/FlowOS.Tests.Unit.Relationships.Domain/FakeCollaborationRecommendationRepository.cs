@@ -49,6 +49,13 @@ internal sealed class FakeCollaborationRecommendationRepository : ICollaboration
         => Task.FromResult<IReadOnlyList<CollaborationRecommendation>>(
             [.. _rows.Where(r => r.Status == RecommendationStatus.Open && r.ExpiresAtUtc <= now).OrderBy(r => r.RecommendedAtUtc).Take(batchSize)]);
 
+    public Task<IReadOnlyList<CollaborationRecommendation>> GetOpenRecommendedBetweenAsync(
+        DateTimeOffset recommendedFromUtc, DateTimeOffset recommendedToUtc, int batchSize, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<CollaborationRecommendation>>([.. _rows
+            .Where(r => r.Status == RecommendationStatus.Open && r.RecommendedAtUtc >= recommendedFromUtc && r.RecommendedAtUtc < recommendedToUtc)
+            .OrderBy(r => r.RecommendedAtUtc)
+            .Take(batchSize)]);
+
     public Task AddAsync(CollaborationRecommendation recommendation, CancellationToken cancellationToken)
     {
         _rows.Add(recommendation);
