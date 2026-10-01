@@ -23,6 +23,7 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @inject IScheduleAdminClient ScheduleClient
+@inject ISignUpListClient SignUps
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
@@ -88,10 +89,22 @@
                     <div class="sld-where-value">@_hostDetail!.HallName</div>
                 </div>
             }
-            <div class="sld-where-row">
-                <span class="sld-where-label">@Localizer["Slot.Capacity"]</span>
-                <div class="sld-where-value">@Slot.Capacity</div>
-            </div>
+            @if (IsIndividual)
+            {
+                @* #6767 — one seat: «Учасник» and the participant's name («Вільно» when nobody holds it, «—» when the
+                   read failed — an unknown is not a free seat), never the capacity. *@
+                <div class="sld-where-row">
+                    <span class="sld-where-label">@Localizer["Detail.FactParticipant"]</span>
+                    <div class="sld-where-value">@IndividualParticipantText</div>
+                </div>
+            }
+            else
+            {
+                <div class="sld-where-row">
+                    <span class="sld-where-label">@Localizer["Slot.Capacity"]</span>
+                    <div class="sld-where-value">@Slot.Capacity</div>
+                </div>
+            }
         </div>
     </div>
 
@@ -156,6 +169,9 @@
     [Parameter] public EventCallback OnChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
+    [CascadingParameter]
+    private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationStateTask { get; set; }
+
     private bool _busy;
     private bool _askingReason;
     private string _reasonCode = string.Empty;
@@ -171,6 +187,16 @@
     // alongside _isUnavailable below. Null while loading or when the slot resolves nothing extra (the
     // markup above tolerates null throughout — every field it reads is nullable on the DTO too).
     private SlotHostDetailDto? _hostDetail;
+
+    // #6767 — the one participant of an individual session, read through the same ISignUpListClient (and so the
+    // same gate) EventDetail uses. Loaded only for an individual slot, so a group class pays no extra query.
+    // _participantKnown is false while loading and when the read was refused or failed.
+    private bool _participantKnown;
+    private string? _participantName;
+    private bool IsIndividual => Slot.EventType == nameof(ScheduleEventType.Individual);
+    private string IndividualParticipantText => !_participantKnown
+        ? "—"
+        : _participantName ?? Localizer["Detail.SeatFree"].Value;
 
     // #5025 — held locally rather than read off Slot on every render: the toggle's own success is what
     // flips the key's label, and the host's reload that refreshes the DTO arrives afterwards (or, for a
@@ -222,6 +248,8 @@
         _reasonCode = string.Empty;
         _isUnavailable = false;
         _hostDetail = null;
+        _participantKnown = false;
+        _participantName = null;
         _includeInPublicFeed = Slot.IncludeInPublicFeed;
         RefreshDock();
 
@@ -239,12 +267,41 @@
         // #5233 — fetched alongside the conflict check under the same generation guard: both are
         // per-selection loads on the one SlotDetail instance FeedPage reuses across rows.
         var hostDetailTask = ScheduleClient.GetSlotHostDetailAsync(tenantId, Slot.Id, CancellationToken.None);
-        await Task.WhenAll(unavailableTask, hostDetailTask);
+        var participantTask = IsIndividual ? LoadParticipantAsync() : Task.FromResult<(bool Known, string? Name)>((false, null));
+        await Task.WhenAll(unavailableTask, hostDetailTask, participantTask);
         if (gen != _gen) return;
 
         _isUnavailable = unavailableTask.Result;
         _hostDetail = hostDetailTask.Result;
+        (_participantKnown, _participantName) = participantTask.Result;
         StateHasChanged();
+    }
+
+    // #6767 — null from the client is a REFUSAL, not an empty list (SignUpListClient.GetAsync), and a thrown read is
+    // an unknown: both leave the row at «—» rather than claiming the seat is free.
+    private async Task<(bool Known, string? Name)> LoadParticipantAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return (false, null);
+
+        try
+        {
+            var viewer = (await AuthenticationStateTask).User;
+            var view = await SignUps.GetAsync(Slot.Id, viewer, CancellationToken.None);
+            if (view is null)
+                return (false, null);
+
+            if (view.SignedUp.Count == 0)
+                return (true, null);
+
+            var name = view.SignedUp[0].DisplayName;
+            return (true, string.IsNullOrWhiteSpace(name) ? Localizer["Detail.UnnamedParticipant"].Value : name);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the participant of individual slot {SlotId}", Slot.Id);
+            return (false, null);
+        }
     }
 
     private void RefreshDock()

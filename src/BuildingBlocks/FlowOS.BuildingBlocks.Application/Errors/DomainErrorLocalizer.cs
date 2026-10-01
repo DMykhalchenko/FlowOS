@@ -73,6 +73,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Booking.NotFound] = "Запис не знайдено.",
         [DomainErrorCodes.Booking.DuplicateWaitlistEntry] = "Ви вже в черзі на це заняття.",
         [DomainErrorCodes.Booking.SlotNotAtCapacity] = "Заняття ще не заповнене — просто запишіться на нього.",
+        [DomainErrorCodes.Booking.WaitlistNotOfferedForIndividual] = "На індивідуальне заняття черги немає — у ньому одне місце.",
         [DomainErrorCodes.Booking.WaitlistEntryNotFound] = "Запис у черзі не знайдено.",
         [DomainErrorCodes.Booking.InvalidWaitlistTransition] = "Із цим місцем у черзі зараз не можна виконати цю дію.",
 
@@ -335,6 +336,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Booking.NotFound] = "Booking not found.",
         [DomainErrorCodes.Booking.DuplicateWaitlistEntry] = "You are already on the waitlist for this class.",
         [DomainErrorCodes.Booking.SlotNotAtCapacity] = "The class is not full — book a spot directly.",
+        [DomainErrorCodes.Booking.WaitlistNotOfferedForIndividual] = "An individual session has no waitlist — it has a single seat.",
         [DomainErrorCodes.Booking.WaitlistEntryNotFound] = "Waitlist entry not found.",
         [DomainErrorCodes.Booking.InvalidWaitlistTransition] = "Invalid operation on waitlist entry.",
 

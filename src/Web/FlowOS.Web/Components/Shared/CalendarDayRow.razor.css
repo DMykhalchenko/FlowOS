@@ -71,6 +71,19 @@
     white-space: nowrap;
 }
 
+.cdr-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    flex: 0 0 auto;
+}
+
+.cdr-type {
+    font-size: 11px;
+    color: var(--sumi);
+}
+
 .cdr-time {
     font: 600 13px var(--num);
     color: var(--sumi-2);

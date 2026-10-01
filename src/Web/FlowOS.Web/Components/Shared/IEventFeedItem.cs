@@ -98,4 +98,10 @@ public interface IEventFeedItem : IFeedItem
     // names are not bounded. Defaults null: every other projection keeps its byte-identical row, and a
     // projection that owns this slot resolves the localized word upstream (its feed source), never here.
     string? StatusSuffix => null;
+
+    // #6767 — whether the row is a one-to-one session. It has one seat, so the capacity block (dots,
+    // «N з M», «Заповнено») says nothing and FlowCard draws the type label in its place; CalendarDayRow
+    // appends the same label to its detail line. Defaults false: only the slot-shaped projections, which
+    // know the slot's ScheduleEventType, override it.
+    bool IsIndividual => false;
 }

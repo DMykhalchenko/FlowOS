@@ -494,6 +494,16 @@ Once the class's act occurrence is **sealed**, the detail describes what happene
 - **No dock change.** The dock already withholds every booking key once a class has begun, and the time-state line «Заняття відбулося» already says why.
 - **An empty list is an answer.** For a teacher, «Присутні · 0» with a quiet «Ніхто не прийшов» line; that is distinct from a refusal, which renders nothing. A class that ended but is **not yet sealed** keeps its ordinary state: until the host or the timeout seals it, attendance is not settled, and a count taken then could still change.
 
+## An individual session (#6767, TRC-INDIVIDUAL-001)
+
+An `Individual` slot has **one seat** (INV-SCH-006), so everything in this sheet that measures *how full* a class is says nothing about it. `EventDetailViewModel.EventType` (from `EventDetailDto.EventType`) switches three things; every other row, the dock and the pay flow are untouched.
+
+- **The fill row is replaced by «Учасник».** In the place block's fourth row, the label «Записані»/«Присутні» becomes **«Учасник»** and the six dots, «N з M» and «Заповнено» are **not drawn**. The value is one of two words: **«Вільно»** (nobody holds the seat, `--sumi`) or **«Зайнято»** (`--sumi`). For the audience that already sees the sign-up list (`_canSeeSignUps` — host of the tenant, the class's teacher) the value is **the participant's name** instead of «Зайнято», through the same `EnrolledNames` path as a group class. **This fact does not widen that gate**: everyone else reads «Зайнято», never a name. A class that has happened keeps «Учасник» and the same two words — the attendance count of #6364 is a group figure and is not drawn for one seat.
+- **No waitlist key.** The dock offers «Стати в чергу» only on a full class; an individual slot that is taken offers **no booking key at all** (the row above already says why — «Зайнято»). It is the same shape as the «class has begun» and «you run this class» cases: the key is withheld because the aggregate refuses, and the aggregate does refuse — `WaitlistEntry.Join` throws `booking.waitlist_not_offered_for_individual`, resolved from `SlotStartLookup` / `EventDetailDto.EventType` at the host and never taken from a request body, so neither the sheet nor `POST /bookings/waitlist` can queue for one.
+- **The sign-up list's «У черзі» section is never drawn** for an individual slot (it can only be empty); the «Записалися» section stays, as the one participant with the host's own controls.
+
+**Mockup:** [`./mockup.html`](./mockup.html) → *Individual — free · taken · host*.
+
 ## Accessibility
 
 Hero is an `<h1>`; capacity meter is `role="progressbar"` with `aria-valuenow/max`; sheets are `role="dialog"` with `aria-label`; the booked banner and notices are `role="status"`, errors `role="alert"`. Follow toggles expose `aria-pressed`.

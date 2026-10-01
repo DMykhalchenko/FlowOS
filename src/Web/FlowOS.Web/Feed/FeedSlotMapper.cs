@@ -87,7 +87,8 @@ internal static class FeedSlotMapper
                     InstructorPhotoUrl: face,
                     Location: Place(s.HallId, hallNames, city),
                     AttendedCount: attended,
-                    DisciplineElement: element);
+                    DisciplineElement: element,
+                    IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));
             })
             .ToList();
     }

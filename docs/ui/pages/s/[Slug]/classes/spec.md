@@ -145,6 +145,14 @@ ratio, and no dots. The dots are the glanceable channel, the ratio the exact one
 always present**. The component carries its own scoped CSS because `FlowCard`'s and `EventDetail`'s
 are scoped to them (#5176). It exposes the whole fact in one `aria-label` («Записані: 1 з 12»).
 
+**An individual session (#6767, TRC-INDIVIDUAL-001).** One seat has no «how full», so for a slot whose
+`EventType` is `Individual` `FlowFillDots` is told (`Individual`) and draws **one word — «Індивідуальне»**
+(`ffd-individual`, 11px/400, `--sumi`) — in place of the six dots and the ratio; once the seat is taken it
+draws the «Заповнено» chip alone, **no ratio** («1 з 1» says nothing a chip does not). The book affordance beside it is
+unchanged while the seat is free and **withheld once it is taken** (there is no waitlist to offer). **A by-invitation session is not on this page at all** — `GetPublicClassCalendarQuery`
+drops it before the card exists, in every status, and the same holds for `/discover` and the public
+practitioner page (`GetPublicOpenSlotsQuery`). **Mockup:** *Individual session* card in `./mockup.html`.
+
 What this retires on this page: the «N вільних місць» / «Лишилось N» / «Немає місць · черга»
 copy of the *Capacity / status states* table above — the dots, the ratio and the chip say the same
 thing in one shape. The **Cancelled** and **Started** rows of that table are unchanged and keep their

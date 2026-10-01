@@ -34,6 +34,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .cdr-title { font-size:var(--text-md); font-weight:700; margin:1px 0; color:var(--sumi); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cdr-detail { font-size:12px; color:var(--sumi-2); }
 .cdr-time { font:600 13px var(--num); color:var(--sumi-2); flex:0 0 auto; text-align:right; }
+.cdr-side { display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex:0 0 auto; }
+.cdr-type { font-size:11px; color:var(--sumi); }
 .note { max-width:460px; margin:0 auto; padding:0 16px; font-size:11px; color:var(--sumi-3); }
 </style>
 </head>
@@ -90,6 +92,16 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="cdr-detail">Зал 1</div>
     </div>
     <span class="cdr-time">08:00</span>
+  </div>
+
+  <p class="eb">Individual session (#6767) — «Індивідуальне» under the time</p>
+  <div class="cdr" role="button" tabindex="0">
+    <div class="cdr-av cdr-av--water">М</div>
+    <div class="cdr-body">
+      <div class="cdr-title">Марія Лис</div>
+      <div class="cdr-detail">Зал 2 · Практика 1:1</div>
+    </div>
+    <div class="cdr-side"><span class="cdr-time">17:00</span><span class="cdr-type">Індивідуальне</span></div>
   </div>
 </div>
 

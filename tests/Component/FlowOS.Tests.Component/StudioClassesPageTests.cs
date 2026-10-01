@@ -148,6 +148,30 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{FullId}");
     }
 
+    // #6767 — one seat has no meter: an open individual session says so and still books; a TAKEN one shows the full
+    // chip and withholds the book link (no waitlist exists to offer). The group "Full" test above is the control —
+    // the same booked == capacity numbers keep the link there, so the withholding is the event type's doing.
+    [Fact]
+    public void IndividualSession_Open_ShowsTheTypeWord_NoDots_AndKeepsTheBookLink()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 1, booked: 0, PublicClassStatus.Open) with { EventType = "Individual" });
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-individual")));
+        Assert.Empty(cut.FindAll(".ffd-dot"));
+        Assert.Empty(cut.FindAll(".ffd-ratio"));
+        Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
+    }
+
+    [Fact]
+    public void IndividualSession_Taken_ShowsFull_AndWithholdsTheBookLink()
+    {
+        var cut = RenderPage(Slot(FullId, capacity: 1, booked: 1, PublicClassStatus.Open) with { EventType = "Individual" });
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-full")));
+        Assert.Empty(cut.FindAll(".ffd-ratio"));
+        Assert.Empty(cut.FindAll("a.cls-book-btn"));
+    }
+
     [Fact]
     public void Cancelled_IsInert_NoBookLink()
     {

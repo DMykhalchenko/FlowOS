@@ -26,4 +26,7 @@ public sealed record FeedSlotDto(
     // are different subjects (component-canon §6/§7) and were being conflated: this DTO never carried
     // the slot's own discipline, so every row fed by it fell to FlowCard's stable-hash colour fallback
     // instead of a real one. Null when the slot has no discipline set.
-    string? Discipline = null);
+    string? Discipline = null,
+    // #6767 — the slot's ScheduleEventType name, so a feed row can mark an individual session. A string
+    // (as ScheduleSlotDto.EventType is) so no consumer needs Scheduling.Domain for the comparison.
+    string EventType = "Class");

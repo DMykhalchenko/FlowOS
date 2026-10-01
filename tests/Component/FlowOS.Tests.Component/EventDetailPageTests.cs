@@ -1148,6 +1148,130 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<FlowOS.Modules.Booking.Application.Queries.BookingDto>>([]);
     }
 
+    // ── #6767 — an individual session has ONE seat ───────────────────────────────────────────────
+    // The fill row is «Учасник»: «Вільно» / «Зайнято» (the participant's NAME only for the audience that already
+    // sees the sign-up list), never dots or «N з M»; a taken seat offers no waitlist, and no booking, key.
+    // Asserted in Ukrainian — the surface's own language — and each against the group control above/below it.
+
+    private static void InUkrainian(Action body)
+    {
+        var previous = (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.CurrentUICulture);
+        var uk = new System.Globalization.CultureInfo("uk");
+        System.Globalization.CultureInfo.CurrentCulture = uk;
+        System.Globalization.CultureInfo.CurrentUICulture = uk;
+        try
+        {
+            body();
+        }
+        finally
+        {
+            (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.CurrentUICulture) = previous;
+        }
+    }
+
+    private static string ParticipantRowValue(AngleSharp.Dom.IElement row)
+        => row.QuerySelector(".ev-cap")!.TextContent.Trim();
+
+    [Fact]
+    public void IndividualSession_TakenSeat_SaysTaken_NoDots_AndOffersNeitherWaitlistNorBook()
+    {
+        InUkrainian(() =>
+        {
+            var id = Guid.NewGuid();
+            UseClient(new EventDetailViewModel(id, "Практика 1:1", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 1, 1, "BookingOpen", null, null, EventType: "Individual"));
+
+            var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+            var dock = Services.GetRequiredService<ShellDockState>();
+            cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+            var row = cut.Find(".ev-where-row--fill");
+            Assert.Equal("Учасник", row.QuerySelector(".ev-where-label")!.TextContent.Trim());
+            Assert.Equal("Зайнято", ParticipantRowValue(row));
+            Assert.Empty(cut.FindAll(".ev-dot"));
+            Assert.Empty(cut.FindAll(".ev-cap-full"));
+            Assert.DoesNotContain("з 1", row.TextContent);
+            Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Стати в чергу" or "Записатися");
+        });
+    }
+
+    [Fact]
+    public void IndividualSession_FreeSeat_SaysFree_AndStillOffersBook()
+    {
+        InUkrainian(() =>
+        {
+            var id = Guid.NewGuid();
+            UseClient(new EventDetailViewModel(id, "Практика 1:1", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 1, 0, "BookingOpen", null, null, EventType: "Individual"));
+
+            var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+            var dock = Services.GetRequiredService<ShellDockState>();
+            cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+            Assert.Equal("Вільно", ParticipantRowValue(cut.Find(".ev-where-row--fill")));
+            Assert.Empty(cut.FindAll(".ev-dot"));
+            Assert.Contains(dock.Current!.Keys!, k => k.Label == "Записатися");
+        });
+    }
+
+    // The control for the two above: the SAME one-seat numbers on a GROUP class keep the meter and the label.
+    [Fact]
+    public void GroupClass_WithOneSeat_KeepsItsMeter_NotTheParticipantRow()
+    {
+        InUkrainian(() =>
+        {
+            var id = Guid.NewGuid();
+            UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Марія", null, 1, 1, "BookingOpen", null, null));
+
+            var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+            var dock = Services.GetRequiredService<ShellDockState>();
+            cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+            Assert.Equal("Записані", cut.Find(".ev-where-row--fill .ev-where-label").TextContent.Trim());
+            Assert.Single(cut.FindAll(".ev-cap-full"));
+            Assert.Contains(dock.Current!.Keys!, k => k.Label == "Стати в чергу");
+        });
+    }
+
+    [Fact]
+    public void IndividualSession_HostOfTheTenant_SeesTheParticipantByName()
+    {
+        InUkrainian(() =>
+        {
+            var id = Guid.NewGuid();
+            var tenantId = Guid.NewGuid();
+            UseClient(new EventDetailViewModel(id, "Практика 1:1", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 1, 1, "BookingOpen", null, null, EventType: "Individual"));
+            UseSignUpsView(new FlowOS.Web.Scheduling.SignUpListView([Person("Марія Лис")], []));
+
+            ActivateHostFacet();
+            var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+                .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+                .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+            cut.WaitForAssertion(() => Assert.Equal("Марія Лис", ParticipantRowValue(cut.Find(".ev-where-row--fill"))));
+            Assert.Empty(cut.FindAll(".ev-dot"));
+        });
+    }
+
+    // Only the audience that already sees the sign-up list may read a name: an ordinary student viewing a taken
+    // seat reads «Зайнято» even when a list is available to the fake — the gate, not the data, decides.
+    [Fact]
+    public void IndividualSession_AStudentViewing_DoesNotSeeTheParticipantsName()
+    {
+        InUkrainian(() =>
+        {
+            var id = Guid.NewGuid();
+            var tenantId = Guid.NewGuid();
+            UseClient(new EventDetailViewModel(id, "Практика 1:1", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 1, 1, "BookingOpen", null, null, EventType: "Individual"));
+            UseSignUpsView(new FlowOS.Web.Scheduling.SignUpListView([Person("Марія Лис")], []));
+
+            var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+                .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+                .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+            cut.WaitForAssertion(() => Assert.Equal("Зайнято", ParticipantRowValue(cut.Find(".ev-where-row--fill"))));
+            Assert.DoesNotContain("Марія Лис", cut.Markup);
+        });
+    }
+
     [Fact]
     public void Full_PutsWaitlistKeyOnDock_NotBook()
     {

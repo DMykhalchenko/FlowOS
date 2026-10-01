@@ -71,7 +71,8 @@ public sealed class GetPublicClassCalendarHandler
                 slot.InstructorId?.Value,
                 slot.Discipline,
                 slot.HallId is { } hallId && namesByHallId.TryGetValue(hallId.Value, out var hallName) ? hallName : null,
-                slot.HallId?.Value));
+                slot.HallId?.Value,
+                EventType: slot.EventType.ToString()));
         }
 
         return result;
@@ -131,4 +132,6 @@ public sealed record PublicClassSlot(
     // EventDetail's teacher row reads. Never filled by this handler: the photo lives in the platform user
     // store, which the Scheduling module does not reference — the Web-layer PublicScheduleClient resolves
     // it in one batch per window. Null = no linked actor or no photo; the view then draws the initial.
-    string? TeacherAvatarRef = null);
+    string? TeacherAvatarRef = null,
+    // #6767 — ScheduleEventType name; the public classes page draws «Індивідуальне» in place of the fill dots.
+    string EventType = "Class");

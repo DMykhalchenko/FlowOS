@@ -33,6 +33,31 @@ public sealed class WaitlistEntryTests
         Assert.Equal("booking.duplicate_waitlist_entry", ex.Message);
     }
 
+    // #6767 — an individual session has one seat and the practitioner chooses who takes it: no queue.
+    [Fact]
+    public void Join_OnAnIndividualSlot_IsRefused_EvenWhenTheSeatIsTaken()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, slotIsIndividual: true));
+
+        Assert.Equal("booking.waitlist_not_offered_for_individual", ex.Message);
+    }
+
+    // The individual refusal must outrank «not at capacity»: otherwise an individual slot with a free seat
+    // would answer "just book it" to a queue request, which is true but is not why the queue is refused.
+    [Fact]
+    public void Join_OnAnIndividualSlot_NamesTheIndividualRule_NotTheCapacityOne()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: false, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, slotIsIndividual: true));
+
+        Assert.Equal("booking.waitlist_not_offered_for_individual", ex.Message);
+    }
+
     [Fact]
     public void Join_Valid_CreatesQueuedEntryWithEvent()
     {

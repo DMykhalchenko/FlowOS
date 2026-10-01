@@ -85,6 +85,8 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // and for the same reason as tenantBookingClosed above: only a self-service caller resolving the acting
     // user's FlowOSUser.EmailConfirmed passes the real fact; a host/staff caller managing the queue keeps
     // working unchanged.
+    // #6767 — `slotIsIndividual` trails and defaults false like tenantBookingClosed: the host resolves it from
+    // Scheduling (Booking cannot reference it) via SlotStartLookup, so every production caller passes the real fact.
     // #6379 — `bookerIsSlotInstructor` is REQUIRED, positionally, with no default — the same shape #3006
     // gives Booking.Create's own copy of this fact, for the same reason: a default would let every existing
     // caller compile unchanged and silently opt out, which is exactly how a class's own instructor could
@@ -94,7 +96,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool tenantBookingClosed = false,
         bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false,
-        bool bookerHasVerifiedPhone = false)
+        bool bookerHasVerifiedPhone = false, bool slotIsIndividual = false)
     {
         if (tenantBookingClosed)
             throw new InvalidOperationException("tenant.booking_not_open");
@@ -114,6 +116,12 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         // queueing for a seat is the same act as taking one, one aggregate over, so the class's own
         // instructor is refused here exactly as they already are there.
         SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
+
+        // #6767 — an individual session has ONE seat and the practitioner decides who takes it, so a queue
+        // for it has no meaning; refused before the capacity check because a booked individual slot is
+        // always "at capacity" and would otherwise be the one place the queue was accepted.
+        if (slotIsIndividual)
+            throw new InvalidOperationException("booking.waitlist_not_offered_for_individual");
 
         if (!slotAtCapacity)
             throw new InvalidOperationException("booking.slot_not_at_capacity");

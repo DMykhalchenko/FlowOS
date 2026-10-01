@@ -53,7 +53,9 @@ public sealed record PublicSlotDetail(
     // «/media/{ref}» paths. Both are already public (the studio's front door and /p/{slug} draw them), so the
     // booking card widens no disclosure. Null → the row falls back to the initial; never a placeholder image.
     string? InstructorAvatarUrl = null,
-    string? StudioLogoUrl = null);
+    string? StudioLogoUrl = null,
+    // #6767 — ScheduleEventType name; BookingPage's fill row says «Індивідуальне» for a one-seat session.
+    string EventType = "Class");
 
 // #3794 — the only reason BookingPage needs to tell apart from every other "nothing to book" case
 // (missing slot, wrong tenant, booking-gate not yet open, cancelled — all deliberately collapsed by
@@ -267,6 +269,13 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         if (slot is null)
             return new PublicSlotLookup(null, AlreadyStarted: false);
 
+        // #6767 — a by-invitation session is offered to nobody on a public surface: the list queries already drop
+        // it (GetPublicOpenSlots / GetPublicClassCalendar), and a direct visit to /s/{slug}/book/{slotId} must
+        // refuse the same way — folded into the one "nothing to book" answer like every other unbookable case,
+        // so a guessed or forwarded link neither shows the session nor confirms it exists.
+        if (slot.ByInvitation)
+            return new PublicSlotLookup(null, AlreadyStarted: false);
+
         // #3794 — the one reason worth naming: a still-open slot whose start time has passed. Anything
         // else unbookable about it (cancelled, full is checked below, not yet released) stays folded into
         // the same NotFound message #3745 already settled on.
@@ -319,7 +328,8 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         }
 
         var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
-            instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}");
+            instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}",
+            slot.EventType.ToString());
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 

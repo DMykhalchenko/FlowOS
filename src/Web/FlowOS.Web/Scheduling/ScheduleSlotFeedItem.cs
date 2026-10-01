@@ -32,6 +32,9 @@ public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot, string StatusLab
     // #4046 / DEC-081 — StudioName carries the slot's STATE, not a name.
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
+    // #6767 — one seat, one participant: FlowCard marks the session instead of drawing a fill indicator.
+    bool IEventFeedItem.IsIndividual => Slot.EventType == nameof(Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
+
     int IEventFeedItem.CapacityTotal => Slot.Capacity;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

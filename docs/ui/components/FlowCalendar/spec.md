@@ -57,6 +57,16 @@ Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month togg
 - **The week list is a GRID ITEM, so it must carry `min-width: 0` (#3589).** `.fcal-shell` lays the week list out in a `1fr` track, and a grid item's *automatic minimum size* is its **min-content** — which a `FlowFeedItem` row makes large, because `.fc-title` / `.fc-studio` are `white-space: nowrap` and `overflow: hidden` clips at paint time without shrinking min-content. Measured at 390px: the row's min-content is **369px**, the `1fr` track resolved to **380.203px** inside a **334px** shell, and `main.flow-content`'s `overflow-x: auto` turned the excess into a **horizontal drag on mobile** — the whole app is one mobile-width column (`page-canon` §1), so that is always a defect. With `min-width: 0` the track is the shell's width and the title **ellipsises**, which is what the card was always designed to do when space is tight and how the same card behaves in the feed at the same width. **The feed is immune for a structural reason, not by luck:** `.fd` is a flex item of a *column* flex parent, where the automatic minimum applies to the vertical axis and the width is stretched — the bug needs a grid track. Month mode and the day panel were measured in the same run and neither overflows (the panel is a full-width fixed sheet, not a track-constrained item). Guarded live by `claims.js` `no-surface-scrolls-horizontally`.
 - **Fallback without scroll-driven animation (#3316).** A browser without `animation-timeline: view()` support (or `prefers-reduced-motion`) cannot run the opacity fade above — since #2382 dropped rotateX/scale, that opacity ladder is the ONLY depth cue, so disabling the animation used to disable focus entirely (every row rendered identically, contradicting the same «зараз» law this fallback exists to preserve *without motion*). The row nearest «зараз» is now marked in markup (`data-fcal-week-now`, computed the same "nearest either side of now" rule as the feed's own `data-fd-now`), and the fallback CSS uses it to keep exactly one row lit while the rest recede statically — the fallback drops the motion, not the law.
 
+## An individual session in the calendar (#6767)
+
+`IEventFeedItem.IsIndividual` is read in three places, one per surface the calendar draws; no new component:
+
+- **Month day-cell spine** — a spine is a coloured line whose colour carries the feed *kind*. An individual session's spine is the **same colour and a SHORT dash** (`fcal-line--individual`, 8px wide against the standard 60%/22px) — the **length** is the type channel, so the mark survives to a reader who cannot tell the colours apart (§9: colour is never the only signal). The stack order, the 3-line cap and the «+N» overflow are unchanged.
+- **Month day-panel row** — `CalendarDayRow` gets `TypeLabel="Індивідуальне"` (its spec).
+- **Week row** — a `FlowCard`, which draws «Індивідуальне» in place of its capacity block (FlowFeedItem spec → *An individual session has no meter*).
+
+**Mockup:** the pages/calendar mockup carries the short spine; [`./mockup.html`](./mockup.html) the labelled rows.
+
 ## Composition
 
 - **Composes:** [`CalendarDayRow`](../CalendarDayRow/spec.md) (Month day-panel rows, #6495), `FlowFeedItem` (week rows), `FlowIcon` squircle type-icons (mini-menu), `FlowSegmented` (Week/Month toggle).

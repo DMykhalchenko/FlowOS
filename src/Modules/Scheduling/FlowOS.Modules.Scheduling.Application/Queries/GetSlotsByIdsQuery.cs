@@ -25,7 +25,7 @@ public sealed class GetSlotsByIdsQueryHandler
             .Select(s => new FeedSlotDto(
                 s.Id.Value, s.Title, s.TimeRange.StartUtc, s.TimeRange.EndUtc, s.TenantId?.Value,
                 InstructorDisplayName: string.Empty, s.Capacity, s.HallId?.Value,
-                Discipline: s.Discipline))
+                Discipline: s.Discipline, EventType: s.EventType.ToString()))
             .ToList();
     }
 }

@@ -83,6 +83,22 @@ public sealed class JoinWaitlistHandlerTests
         Assert.Equal("booking.instructor_cannot_book_own_class", ex.Message);
     }
 
+    // #6767 — pins the WIRING of SlotIsIndividual, as #3067/#4350/#6379 do for their facts: a handler that
+    // dropped the field would leave the domain test green while the boundary still queued an individual slot.
+    [Fact]
+    public async Task Join_WhenTheSlotIsIndividual_IsRefused()
+    {
+        var handler = HandlerOver(confirmedForSlot: 1);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 1,
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false,
+                SlotIsIndividual: true),
+            CancellationToken.None));
+
+        Assert.Equal("booking.waitlist_not_offered_for_individual", ex.Message);
+    }
+
     private static JoinWaitlistHandler HandlerOver(int confirmedForSlot)
     {
         var bookings = new FakeBookingRepository();
