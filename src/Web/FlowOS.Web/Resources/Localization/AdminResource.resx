@@ -533,7 +533,7 @@
     <value>Client</value>
   </data>
   <data name="CreateBooking.Slot" xml:space="preserve">
-    <value>Slot</value>
+    <value>Event</value>
   </data>
   <data name="CreateBooking.Availability" xml:space="preserve">
     <value>Availability</value>

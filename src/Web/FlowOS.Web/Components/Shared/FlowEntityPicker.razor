@@ -102,7 +102,7 @@
 
     [Parameter, EditorRequired] public string RootClass { get; set; } = string.Empty;
 
-    [Parameter, EditorRequired] public IReadOnlyList<FlowDataGridColumn<T>> Columns { get; set; } = [];
+    [Parameter] public IReadOnlyList<FlowDataGridColumn<T>> Columns { get; set; } = [];
 
     [Parameter] public RenderFragment<T>? SelectedTemplate { get; set; }
 

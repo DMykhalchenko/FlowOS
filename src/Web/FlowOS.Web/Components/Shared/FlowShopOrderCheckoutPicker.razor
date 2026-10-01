@@ -7,20 +7,21 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Payments
 @inject IShopOrderCheckoutClient ShopOrderCheckoutClient
+@inject Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource> Shared
 
 <FlowEntityPicker T="CheckoutableShopOrderDto"
                   RootClass="flow-shop-order-checkout-picker"
                   AutoLoad="@(TenantId != default && ClientId != default)"
                   Help="@Help"
-                  Label="@Label"
+                  Label="@(Label ?? Shared["Picker.OrderLabel"])"
                   Load="@LoadOrdersAsync"
                   Columns="@DisplayColumns"
                   Selected="@Selected"
                   OnSelect="@OnSelectedAsync"
                   OnClear="@OnClearedAsync"
-                  LoadingText="@LoadingText"
-                  EmptyText="@EmptyText"
-                  EmptyMessage="@EmptyText">
+                  LoadingText="@(LoadingText ?? Shared["Picker.OrdersLoading"])"
+                  EmptyText="@(EmptyText ?? Shared["Picker.OrdersEmpty"])"
+                  EmptyMessage="@(EmptyText ?? Shared["Picker.OrdersEmpty"])">
     <SelectedTemplate Context="order">
         <span>
             @order.Description <span class="flow-muted">· @FormatOutstanding(order)</span>
@@ -37,21 +38,21 @@
 
     [Parameter] public EventCallback<CheckoutableShopOrderDto?> SelectedChanged { get; set; }
 
-    [Parameter] public string Label { get; set; } = "Order";
+    [Parameter] public string? Label { get; set; }
 
     [Parameter] public string? Help { get; set; }
 
-    [Parameter] public string LoadingText { get; set; } = "Loading orders…";
+    [Parameter] public string? LoadingText { get; set; }
 
-    [Parameter] public string EmptyText { get; set; } = "No unsettled orders for this client.";
+    [Parameter] public string? EmptyText { get; set; }
 
     private IReadOnlyList<FlowDataGridColumn<CheckoutableShopOrderDto>> DisplayColumns => _columns ??= BuildColumns();
     private IReadOnlyList<FlowDataGridColumn<CheckoutableShopOrderDto>>? _columns;
 
     private IReadOnlyList<FlowDataGridColumn<CheckoutableShopOrderDto>> BuildColumns() =>
     [
-        new() { Header = "Order", Value = o => o.Description },
-        new() { Header = "Outstanding", Value = o => FormatOutstanding(o) },
+        new() { Header = Shared["Picker.ColOrder"], Value = o => o.Description },
+        new() { Header = Shared["Picker.ColOutstanding"], Value = o => FormatOutstanding(o) },
     ];
 
     private async Task<IReadOnlyList<CheckoutableShopOrderDto>> LoadOrdersAsync(string? query)
