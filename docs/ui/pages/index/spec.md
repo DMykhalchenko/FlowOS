@@ -383,6 +383,11 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
   offset 2px.
 - **Not changed here:** the H1 triptych (owner-approved, #4002), the lede and the promise line, and
   the footer. The content diet is #6674.
+- **The footer's «Створити свою практику» carries `intent=teach` (#6670).** #6672 left the footer
+  alone, so its register link stayed the one door on the page with no intent, and the door it
+  opened said nothing about a practice. Its label names the teacher's action, so it takes the
+  hero primary's destination (`/account/sign-in?mode=register&intent=teach`). No visual change.
+  «Увійти» beside it is a sign-in, not a registration, and carries none.
 
 Keys removed with this change: `Home.LookingForTeacher`, `Home.BrowsePractitioners` (their only
 caller was the #3599 line). `Home.CreateYourPractice` and `Home.SignIn` stay, because the footer
