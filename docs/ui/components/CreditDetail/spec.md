@@ -40,6 +40,14 @@ Credit rows are **merged into the same list** as payment/debt/rent-charge rows, 
 - **Next-move note** — a plain-text line: if the difference has already been returned to the client (cash at the studio, a transfer), record it with the key below; applying it to a future order, or keeping it and recording why, are named as options with no button.
 - **Error** — a localized domain error under the note (`flow-inline-message-error`) when the record is refused.
 
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) as read for [Money sheets](../DetailSheet/spec.md#money-sheets--the-amount-stays-the-hero-6726): the credit amount stays the hero.
+
+- **The breakdown is two labelled facts**, not one sentence — **Нараховано** and **Отримано**, each with its amount at the right. The old single line «Нараховано N / отримано M» had no value column to align to.
+- **The state is ONE badge**, «Переплата» (`State.Credit.Overpayment`), **wait** tone — an overpayment is money owed back and not yet recorded as returned — under the last fact row, above the next-move note.
+- The next-move note and the error are prose, unchanged.
+
 ## Dock
 
 | State | The dock offers |

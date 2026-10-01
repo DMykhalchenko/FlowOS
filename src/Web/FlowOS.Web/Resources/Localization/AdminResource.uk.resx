@@ -3460,8 +3460,17 @@
   <data name="Payments.SettledOfTotal" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>
-  <data name="Payments.CreditAccruedVsSettled" xml:space="preserve">
-    <value>Нараховано {0} / отримано {1}</value>
+  <data name="Payments.CreditAccrued" xml:space="preserve">
+    <value>Нараховано</value>
+  </data>
+  <data name="Payments.CreditReceived" xml:space="preserve">
+    <value>Отримано</value>
+  </data>
+  <data name="Order.Fact.Placed" xml:space="preserve">
+    <value>Оформлено</value>
+  </data>
+  <data name="RentCharge.ReasonFact" xml:space="preserve">
+    <value>Причина</value>
   </data>
   <data name="Payments.CreditManualNote" xml:space="preserve">
     <value>Студія отримала більше, ніж належало за цим замовленням. Якщо різницю вже повернено клієнтові (готівкою в студії або переказом), запишіть це — переплата зникне з обліку. Зарахувати її як передоплату за наступне замовлення або залишити й записати причину тут поки не можна.</value>

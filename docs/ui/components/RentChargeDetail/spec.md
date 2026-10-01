@@ -42,6 +42,14 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 - **Terminal outcome line** — when the charge is already `Settled`/`Waived`/`Cancelled`: the outcome word plus, for Waived/Cancelled, the recorded reason (its sentence where it is a known domain code, otherwise exactly as typed — resolved with `DomainErrorLocalizer.TryLocalize`, never `Localize`, whose unmapped fallback is «Error: <text>»; #6329).
 - **Error** — a localized domain error under the body (`flow-inline-message-error`) when a transition is refused.
 
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) as read for [Money sheets](../DetailSheet/spec.md#money-sheets--the-amount-stays-the-hero-6726): the amount owed stays the hero.
+
+- **The state is ONE badge**: «До сплати» (**wait**) · «Оплачено» (**ok**) · «Списано» · «Скасовано» (**term**). The outcome used to be a prose row; it is now the badge, so a terminal charge with no reason has **no fact row at all** — no empty band.
+- **The reason is a labelled fact** — **Причина** left, the typed reason (or the sentence of a known domain code) right — drawn only when the charge carries one (Waived/Cancelled). The badge row sits under it, or directly under the hero when there is no reason.
+- The waive-reason field (the sheet's one body input) is a form line, not a fact row, and is unchanged; it appears only on a Due charge.
+
 ## Dock
 
 | State | The dock offers |

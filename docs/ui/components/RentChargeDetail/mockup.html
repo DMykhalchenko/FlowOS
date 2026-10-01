@@ -20,6 +20,7 @@
     --take:#5e7a3f; --take-glow:rgba(94,122,63,.22); --fire:#a5482f;
     --ouchre:#a8873e;
     --serif:"Iowan Old Style",Georgia,serif; --num:"Iowan Old Style",Georgia,serif;
+    --take-ink:#4b6132; --ouchre-ink:#8a521f;
   }
   .dark{
     --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
@@ -27,6 +28,7 @@
     --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);
     --take:#8fae63; --take-glow:rgba(143,174,99,.25); --fire:#cf6a4b;
     --ouchre:#c9a552;
+    --take-ink:#a0bf72; --ouchre-ink:#d9a05f;
   }
   *{box-sizing:border-box}
   body{margin:0;background:#cfc4ad;color:#2a2620;
@@ -73,6 +75,20 @@
   .key.off{color:var(--sumi-4);text-shadow:none}
   .key i{font-style:normal;font-size:15px}
   .note{font-size:12px;color:#5a5346;margin:10px 2px 0}
+
+  /* #6726 — the sheet grammar (DetailSheet/spec.md): a fact is label left in the caption tone, value right at body
+     size; the state is ONE outlined badge under the last fact, never hero text. */
+  .rows{display:flex;flex-direction:column}
+  .rrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:13px 2px;position:relative}
+  .rrow::after{content:'';position:absolute;left:2px;right:2px;bottom:0;height:1px;background:var(--line)}
+  .rrow:last-child::after{display:none}
+  .rrow-tx{flex:none;font-size:11px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;color:var(--sumi-3)}
+  .rrow-rt{flex:1;min-width:0;font-size:14px;color:var(--sumi);text-align:right}
+  .badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;margin:4px 0 8px}
+  .b{font-size:11px;font-weight:600;line-height:1;padding:3px 9px;border-radius:999px;white-space:nowrap;background:transparent}
+  .b.ok{color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take-ink)}
+  .b.wait{color:var(--ouchre-ink);box-shadow:inset 0 0 0 1px var(--ouchre-ink)}
+  .b.term{color:var(--sumi);box-shadow:inset 0 0 0 1px var(--sumi)}
 </style>
 </head>
 <body>
@@ -101,6 +117,7 @@
         <h1 class="hero-title">600,00 ₴</h1>
         <div class="hero-sub">Оренда приміщення</div>
       </div>
+      <div class="badges"><span class="b wait" role="status">До сплати</span></div>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
@@ -123,6 +140,7 @@
         <h1 class="hero-title">600,00 ₴</h1>
         <div class="hero-sub">Оренда приміщення</div>
       </div>
+      <div class="badges"><span class="b wait" role="status">До сплати</span></div>
       <div class="field">
         <label>Причина списання</label>
         <input placeholder="напр., перший місяць у подарунок" value="">
@@ -135,6 +153,45 @@
     </div>
   </div>
   <p class="note">«Списати» stays disabled until the reason is non-blank — <code>rent_charge.reason_code_required</code> refuses a blank one at the domain, so the key waits on its own required input, the same law <code>DebtDetail</code>'s method radiogroup follows.</p>
+</div>
+
+<div class="frame">
+  <p class="cap"> 4 · terminal · Waived with a typed reason (#6726)</p>
+  <div class="shell">
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Марта Дорошенко</div>
+        <h1 class="hero-title">600,00 ₴</h1>
+        <div class="hero-sub">Оренда приміщення</div>
+      </div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Причина</span><span class="rrow-rt">пов’язана особа</span></div>
+      </div>
+      <div class="badges"><span class="b term" role="status">Списано</span></div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+    </div>
+  </div>
+  <p class="note">A terminal charge keeps the grammar: the outcome is the badge (full ink — it is over), the typed reason is a labelled fact above it. «Назад» is the only key.</p>
+</div>
+
+<div class="frame dark">
+  <p class="cap"> 5 · dark · terminal · Settled, no reason (#6726)</p>
+  <div class="shell">
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Ірина Левченко</div>
+        <h1 class="hero-title">600,00 ₴</h1>
+        <div class="hero-sub">Оренда приміщення</div>
+      </div>
+      <div class="badges"><span class="b ok" role="status">Оплачено</span></div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+    </div>
+  </div>
+  <p class="note">No reason, so no fact row at all — the badge sits directly under the hero and no empty band is drawn.</p>
 </div>
 
 </body>

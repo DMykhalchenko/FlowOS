@@ -71,6 +71,14 @@ The first draft of this spec put «Записати» on a partially settled ord
 
 A debt row with a settlement attempt already in flight never reaches this sheet at all — the feed drops it (#3638, above) — so `checkout_still_open` here is specifically that race: an online attempt starting in the moment between this row loading and «Записати» being pressed. `order_already_recorded` is the same race one step further along: a second desk session, or an online attempt that completed, settling the order first.
 
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) as read for [Money sheets](../DetailSheet/spec.md#money-sheets--the-amount-stays-the-hero-6726): the **outstanding** amount stays the hero.
+
+- **The state is ONE badge**, under the last fact row and above the method rows: «Не оплачено» (nothing settled yet) or «Оплачено частково» — the same two words the feed row's eyebrow uses (`State.Debt.Unpaid` / `State.Debt.PartiallyPaid`), tone **wait** in both: a debt is by definition waiting on a payment.
+- **«Уже сплачено» is a labelled fact** — label left, «N ₴ з M ₴» right — and still appears only when something has been settled.
+- The method radiogroup is the record action's input and is unchanged.
+
 ## What this sheet deliberately does not offer
 
 - **No «списати» (comp) key.** Waiving a charge is a decision with its own record (`RecordComp`, #3416) and its own place — the moment the host adds the participant. Offering it here as a second waiver path would make the same act reachable from two surfaces with different context, and a waiver made from a money list has no participant in front of it to justify it.

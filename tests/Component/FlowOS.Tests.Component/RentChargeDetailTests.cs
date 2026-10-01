@@ -147,6 +147,27 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         Assert.Equal("Викладач із таким іменем уже є в списку.", cut.Find(".rc-row-rt").TextContent.Trim());
     }
 
+    // #6726 — the sheet grammar: the charge's state is ONE outlined badge; the row that remains is the reason alone.
+    [Theory]
+    [InlineData("Due", "wait")]
+    [InlineData("Settled", "ok")]
+    [InlineData("Waived", "term")]
+    [InlineData("Cancelled", "term")]
+    public void ShowsOneBadge_ToneFollowingTheOutcome(string status, string tone)
+    {
+        var cut = RenderDetail(new FakeRentChargeClient(), item: Item(status: status));
+
+        Assert.Contains($"rc-badge--{tone}", Assert.Single(cut.FindAll(".rc-badge")).ClassList);
+    }
+
+    [Fact]
+    public void Terminal_WithNoReason_DrawsNoFactRow()
+    {
+        var cut = RenderDetail(new FakeRentChargeClient(), item: Item(status: "Settled"));
+
+        Assert.Empty(cut.FindAll(".rc-row"));
+    }
+
     private static RentChargeFeedItem Item(string status = "Due", string? reason = null) => new(new RentChargeDto(
         Guid.NewGuid(), TenantGuid, LandlordName: string.Empty, PayerKind: "Practitioner",
         PayerId: Guid.NewGuid(), PayerDisplayName: "Марта Дорошенко", OccurrenceRef: $"slot-{Guid.NewGuid():N}",

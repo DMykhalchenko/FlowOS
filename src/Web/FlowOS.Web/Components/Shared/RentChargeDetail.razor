@@ -28,19 +28,23 @@
         <div class="rc-hero-sub">@AdminLocalizer["RentCharge.Subline"]</div>
     </header>
 
-    @if (!IsDue)
+    @if (!IsDue && ReasonLabel is not null)
     {
         <div class="rc-rows">
             <div class="rc-row">
-                <span class="rc-row-tx">@OutcomeLabel</span>
-                @if (ReasonLabel is not null)
-                {
-                    <span class="rc-row-rt">@ReasonLabel</span>
-                }
+                <span class="rc-row-tx">@AdminLocalizer["RentCharge.ReasonFact"]</span>
+                <span class="rc-row-rt">@ReasonLabel</span>
             </div>
         </div>
     }
-    else if (_waiving)
+
+    @* #6726 — the sheet grammar: the charge's state (due / paid / waived / cancelled) is ONE outlined badge, not a row of
+       prose. The outcome used to be the row's text; now the row is the reason alone, labelled, and only when there is one. *@
+    <div class="rc-badges">
+        <span class="rc-badge rc-badge--@OutcomeTone" role="status">@OutcomeLabel</span>
+    </div>
+
+    @if (IsDue && _waiving)
     {
         <div class="rc-field">
             <label class="rc-label" for="rent-charge-waive-reason">@AdminLocalizer["RentCharge.WaiveReasonLabel"]</label>
@@ -81,8 +85,16 @@
         ? RentChargeStateFormatter.PayerFallback()
         : Charge.Charge.PayerDisplayName;
 
+    private string OutcomeTone => Charge.Charge.Status switch
+    {
+        "Due" => "wait",
+        "Settled" => "ok",
+        _ => "term",
+    };
+
     private string OutcomeLabel => Charge.Charge.Status switch
     {
+        "Due" => AdminLocalizer["RentCharges.StatusDue"].Value,
         "Settled" => AdminLocalizer["RentCharge.OutcomeSettled"].Value,
         "Waived" => AdminLocalizer["RentCharge.OutcomeWaived"].Value,
         "Cancelled" => AdminLocalizer["RentCharge.OutcomeCancelled"].Value,

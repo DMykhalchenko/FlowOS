@@ -141,6 +141,12 @@
         }
     </div>
 
+    @* #6726 — the sheet grammar (DetailSheet/spec.md): the payment's state is ONE outlined badge under the last
+       fact row, never hero text. The hero keeps the amount as the focus (spec → Content). *@
+    <div class="pd-badges">
+        <span class="pd-badge pd-badge--@StatusTone" role="status">@PaymentStatusFormatter.Localize(Payment.Payment.Status)</span>
+    </div>
+
     @* Settled (#2479): the history half of the cell. There is nothing to accept, so there is no method to
        choose and no dock key — the rows above are the record of what happened. A key that acts on state
        which no longer applies is exactly what the detail-sheet family law forbids (component-canon §6b). *@
@@ -271,6 +277,14 @@
     // it. Superseding DEC-069/#3415's read-only shape, now that RefundPaymentHandler has somewhere to be
     // called from.
     private bool IsRefundOwed => string.Equals(Payment.Payment.Status, "RefundOwed", StringComparison.OrdinalIgnoreCase);
+
+    // Good → ok, waiting on someone → wait, over with nothing further to do (failed, abandoned, refunded) → term.
+    private string StatusTone => Payment.Payment.Status switch
+    {
+        "Completed" or "Accepted" => "ok",
+        "Failed" or "Refunded" or "Expired" => "term",
+        _ => "wait",
+    };
 
     private string? MethodLabel => PaymentRecordFormatter.Method(Payment.Payment.AcceptedMethod, Payment.Payment.Provider);
     private string? RefundReasonLabel => PaymentRecordFormatter.RefundReason(Payment.Payment.RefundReason);

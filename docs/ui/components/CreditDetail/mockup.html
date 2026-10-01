@@ -26,6 +26,7 @@
     --take:#5e7a3f; --take-glow:rgba(94,122,63,.22); --fire:#a5482f;
     --ouchre:#a8873e; --credit:#3f6f7a; --credit-glow:rgba(63,111,122,.22);
     --serif:"Iowan Old Style",Georgia,serif; --num:"Iowan Old Style",Georgia,serif;
+    --take-ink:#4b6132; --ouchre-ink:#8a521f;
   }
   .dark{
     --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
@@ -33,6 +34,7 @@
     --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);
     --take:#8fae63; --take-glow:rgba(143,174,99,.25); --fire:#cf6a4b;
     --ouchre:#c9a552; --credit:#7fb8c4; --credit-glow:rgba(127,184,196,.25);
+    --take-ink:#a0bf72; --ouchre-ink:#d9a05f;
   }
   *{box-sizing:border-box}
   body{margin:0;background:#cfc4ad;color:#2a2620;
@@ -70,10 +72,6 @@
   .hero-title{font-family:var(--num);font-size:32px;font-weight:700;line-height:1.1;margin:0;color:var(--credit)}
   .hero-sub{font-size:13px;color:var(--sumi-2)}
 
-  .partial{display:flex;justify-content:space-between;align-items:baseline;padding:11px 4px;
-    font-size:12.5px;color:var(--sumi-2);position:relative}
-  .partial::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:1px;background:var(--line)}
-  .partial b{font-family:var(--num);font-weight:700;color:var(--sumi)}
 
   .manual{margin-top:16px;font-size:12.5px;color:var(--sumi-2);line-height:1.6}
   .manual ul{margin:8px 0 0;padding-left:18px}
@@ -84,6 +82,20 @@
   .key{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 22px;font-size:12px;color:var(--sumi-2)}
   .key i{font-style:normal;font-size:15px}
   .note{font-size:12px;color:#5a5346;margin:10px 2px 0}
+
+  /* #6726 — the sheet grammar (DetailSheet/spec.md): a fact is label left in the caption tone, value right at body
+     size; the state is ONE outlined badge under the last fact, never hero text. */
+  .rows{display:flex;flex-direction:column}
+  .rrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:13px 2px;position:relative}
+  .rrow::after{content:'';position:absolute;left:2px;right:2px;bottom:0;height:1px;background:var(--line)}
+  .rrow:last-child::after{display:none}
+  .rrow-tx{flex:none;font-size:11px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;color:var(--sumi-3)}
+  .rrow-rt{flex:1;min-width:0;font-size:14px;color:var(--sumi);text-align:right}
+  .badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;margin:4px 0 8px}
+  .b{font-size:11px;font-weight:600;line-height:1;padding:3px 9px;border-radius:999px;white-space:nowrap;background:transparent}
+  .b.ok{color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take-ink)}
+  .b.wait{color:var(--ouchre-ink);box-shadow:inset 0 0 0 1px var(--ouchre-ink)}
+  .b.term{color:var(--sumi);box-shadow:inset 0 0 0 1px var(--sumi)}
 </style>
 </head>
 <body>
@@ -115,7 +127,11 @@
         <h1 class="hero-title">300,00 ₴</h1>
         <div class="hero-sub">Абонемент 8 занять</div>
       </div>
-      <div class="partial"><span>Нараховано / отримано</span><b>900,00 ₴ / 1 200,00 ₴</b></div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Нараховано</span><span class="rrow-rt">900,00 ₴</span></div>
+        <div class="rrow"><span class="rrow-tx">Отримано</span><span class="rrow-rt">1 200,00 ₴</span></div>
+      </div>
+      <div class="badges"><span class="b wait" role="status">Переплата</span></div>
       <div class="manual">
         Студія отримала більше, ніж належало за цим замовленням. Якщо різницю вже повернено клієнту
         (готівкою в студії або переказом) — запишіть це: сума переплати зникне з обліку.
@@ -145,7 +161,11 @@
         <h1 class="hero-title">300,00 ₴</h1>
         <div class="hero-sub">Абонемент 8 занять</div>
       </div>
-      <div class="partial"><span>Нараховано / отримано</span><b>900,00 ₴ / 1 200,00 ₴</b></div>
+      <div class="rows">
+        <div class="rrow"><span class="rrow-tx">Нараховано</span><span class="rrow-rt">900,00 ₴</span></div>
+        <div class="rrow"><span class="rrow-tx">Отримано</span><span class="rrow-rt">1 200,00 ₴</span></div>
+      </div>
+      <div class="badges"><span class="b wait" role="status">Переплата</span></div>
       <div class="manual">
         Студія отримала більше, ніж належало за цим замовленням. Якщо різницю вже повернено клієнту
         (готівкою в студії або переказом) — запишіть це: сума переплати зникне з обліку.

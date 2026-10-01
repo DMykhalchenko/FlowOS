@@ -16,6 +16,7 @@
 @inject IShopAdminClient ShopClient
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<OrderDetail> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -25,20 +26,26 @@
     <header class="ord-hero">
         <div class="ord-hero-ctx">@ClientName</div>
         <h1 class="ord-hero-title">@AdminMoneyDisplay.Format(Order.TotalKopecks)</h1>
-        <div class="ord-hero-sub">@StatusLabel</div>
     </header>
 
+    @* #6726 — the sheet grammar (DetailSheet/spec.md): the order's state is ONE outlined badge, not hero text; the placed-at
+       time is a labelled fact. The line items are what was bought, not facts about the order, so they keep the item-name ·
+       amount row without an icon or a caption label. *@
     <div class="ord-rows">
         <div class="ord-row">
-            <span class="ord-row-ic"><FlowIcon Name="clock" Size="18" /></span>
-            <span class="ord-row-tx">@StudioTime.ToDisplay(Order.PlacedAt).ToString("dddd, d MMMM")</span>
-            <span class="ord-row-rt">@StudioTime.ToDisplay(Order.PlacedAt).ToString("HH:mm")</span>
+            <span class="ord-row-tx ord-row-tx--label">@AdminLocalizer["Order.Fact.Placed"]</span>
+            <span class="ord-row-rt--fact">@StudioTime.ToDisplay(Order.PlacedAt).ToString("d MMMM, HH:mm")</span>
         </div>
+    </div>
 
+    <div class="ord-badges">
+        <span class="ord-badge ord-badge--@StatusTone" role="status">@StatusLabel</span>
+    </div>
+
+    <div class="ord-rows">
         @foreach (var item in Order.LineItems)
         {
             <div class="ord-row">
-                <span class="ord-row-ic"><FlowIcon Name="cart" Size="18" /></span>
                 <span class="ord-row-tx">@item.ProductName ×@item.Quantity</span>
                 <span class="ord-row-rt">@AdminMoneyDisplay.Format(item.LineTotalKopecks)</span>
             </div>
@@ -65,6 +72,13 @@
     private bool _busy;
     private string? _notice;
     private Guid _loadedOrderId;
+
+    private string StatusTone => Order.Status switch
+    {
+        "Confirmed" => "ok",
+        "Cancelled" => "term",
+        _ => "wait",
+    };
 
     protected override void OnParametersSet()
     {
