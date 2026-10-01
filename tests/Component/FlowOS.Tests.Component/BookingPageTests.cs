@@ -275,6 +275,21 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
     }
 
+    // #6747 — the HTML autofocus attribute is inert on a form drawn after document load, so the page focuses
+    // the field itself once the circuit is interactive — and again for each phase the visitor moves to.
+    [Fact]
+    public async Task GuestForm_FocusesTheActivePhasesField_AfterRender()
+    {
+        var (cut, _) = RenderGuestForm();
+
+        cut.WaitForAssertion(() => Assert.Single(JSInterop.Invocations["Blazor._internal.domWrapper.focus"]));
+
+        await SubmitPhoneAsync(cut, "+380671237001");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
+        cut.WaitForAssertion(() => Assert.Equal(2, JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count));
+    }
+
     // #6230 — no account holds the number: only NOW do name, email and the checkbox (default ON, #6211)
     // appear, and no code has been sent yet.
     [Fact]

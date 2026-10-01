@@ -153,8 +153,8 @@ else if (_state == BookState.SignInRequired)
             @* #6230 — Phase 1, the phone ALONE: which fields follow depends on whether this number already
                has an account, so nothing else is asked until that is known (flowos-ops#2085). *@
             <div class="bk-guest-form">
-                <FlowLineField Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel"
-                               Autocomplete="tel" Required="true" autofocus="autofocus" @bind-Value="_guestPhone" />
+                <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel"
+                               Autocomplete="tel" Required="true" @bind-Value="_guestPhone" />
 
                 <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
                     @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.Continue"])
@@ -172,8 +172,8 @@ else if (_state == BookState.SignInRequired)
                account — that visitor is signed in, not registered (spec §2b). *@
             <div class="bk-guest-form">
                 <p class="bk-pay-prompt">@_guestPhone</p>
-                <FlowLineField Label="@Localizer["Booking.Guest.FullName"]" Name="fullname" Type="text"
-                               Autocomplete="name" Required="true" MaxLength="200" autofocus="autofocus" @bind-Value="_guestFullName" />
+                <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.FullName"]" Name="fullname" Type="text"
+                               Autocomplete="name" Required="true" MaxLength="200" @bind-Value="_guestFullName" />
                 <FlowLineField Label="@Localizer["Booking.Guest.Email"]" Name="email" Type="email"
                                Autocomplete="email" @bind-Value="_guestEmail" />
 
@@ -205,9 +205,9 @@ else if (_state == BookState.SignInRequired)
                 <input type="hidden" name="Email" value="@_guestEmail" />
 
                 <p class="bk-pay-prompt">@CodeSentPrompt</p>
-                <FlowLineField Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"
+                <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"
                                Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
-                               autofocus="autofocus" @bind-Value="_guestCode" />
+                               @bind-Value="_guestCode" />
 
                 <button type="submit" class="bk-confirm-btn">@Localizer["Booking.Guest.Confirm"]</button>
                 <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
@@ -218,9 +218,9 @@ else if (_state == BookState.SignInRequired)
             @* Phase 2, checkbox OFF — no account, no cookie: stays fully interactive. *@
             <div class="bk-guest-form">
                 <p class="bk-pay-prompt">@Localizer["Booking.Guest.CodeSentTo", _guestPhone ?? string.Empty]</p>
-                <FlowLineField Label="@Localizer["Booking.Guest.Code"]" Name="code" Type="text"
+                <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Code"]" Name="code" Type="text"
                                Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
-                               autofocus="autofocus" @bind-Value="_guestCode" />
+                               @bind-Value="_guestCode" />
 
                 <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="VerifyAndBookGuestAsync">
                     @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.Confirm"])
@@ -623,6 +623,8 @@ else
     private string? _guestEmail;
     private bool _guestRegister = true;
     private GuestStep _guestStep = GuestStep.Phone;
+    private FlowLineField? _guestField;
+    private GuestStep? _guestFocusedStep;
     private FlowOS.Web.Booking.PublicBookingPhoneStanding? _guestStanding;
     private string? _guestCode;
     private bool _guestSending;
@@ -1060,12 +1062,21 @@ else
         _state = BookState.Ready;
     }
 
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             _interactive = true;
             StateHasChanged();
+        }
+
+        // The HTML autofocus attribute is inert here — honoured only at document load, and this form is drawn
+        // by in-app navigation or a phase swap (#6747). Once per phase; preventScroll keeps the slot card in
+        // view, so on a phone the visitor still reads the event first and the keyboard rises beneath it.
+        if (_interactive && _state == BookState.SignInRequired && _guestField is not null && _guestFocusedStep != _guestStep)
+        {
+            _guestFocusedStep = _guestStep;
+            await _guestField.FocusAsync(preventScroll: true);
         }
     }
 
