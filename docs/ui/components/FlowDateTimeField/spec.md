@@ -25,7 +25,7 @@
 |---|---|---|
 | `Label` / `Placeholder` / `Name` | `string?` | Standard field wiring. |
 | `Min` | `string?` | Native `min` — the earliest selectable instant. |
-| `Prefilled` | `bool` | Renders the field as already carrying a value (`.dtf-prefilled`). |
+| `Prefilled` | `bool` | Renders the field as already carrying a value (`.dtf-prefilled`): a `--take-lo` wash with 12px of air above and below, bleeding 8px past the text column on both sides, 8px radius (#6727 — it used to sit flush between the rows around it). |
 | `Disabled` | `bool` | |
 | `Value` / `ValueChanged` | `string?` | The native `datetime-local` string. |
 | `TimeOnlyMode` | `bool` | #2732 — the caller has already fixed the DATE half of `Value` (e.g. a calendar day-click) and only the time is still the person's to set. **Renders [`FlowTimeField`](../FlowTimeField/spec.md) — the guaranteed-24h select-pair — on every form factor (#3943)**, replacing both the mobile native `<input type="time">` and the desktop calendar+time popup this mode used to show. The bound value's date component is untouched either way — only `HH:mm` changes. |
