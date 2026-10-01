@@ -122,4 +122,9 @@ public sealed record PublicClassSlot(
     // alongside InstructorName: `Hall.Create`/`Update` enforce no per-tenant name uniqueness, so two
     // distinct halls sharing a display name would otherwise merge under one filter chip and match
     // slots from both rooms.
-    Guid? HallId = null);
+    Guid? HallId = null,
+    // #6749 — the teacher's photo as an opaque media ref (FlowOSUser.AvatarRef), the same value
+    // EventDetail's teacher row reads. Never filled by this handler: the photo lives in the platform user
+    // store, which the Scheduling module does not reference — the Web-layer PublicScheduleClient resolves
+    // it in one batch per window. Null = no linked actor or no photo; the view then draws the initial.
+    string? TeacherAvatarRef = null);

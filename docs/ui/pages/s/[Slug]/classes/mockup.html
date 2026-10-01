@@ -17,7 +17,7 @@ body { margin:0; font-family: var(--sans); }
 .state-panel { display:none; }
 .state-panel.is-active { display:block; }
 .studio-header { display:flex; align-items:center; gap:14px; margin-bottom:28px; }
-.studio-avatar { width:48px; height:48px; border-radius:50%; background:var(--take-lo); color:var(--take); display:grid; place-items:center; font-weight:600; font-family:var(--serif); }
+.studio-avatar { width:56px; height:56px; border-radius:26%; /* #6749 — a place is a squircle (component-canon §6), as /s/{Slug}'s .sh-mark */ background:var(--take-lo); color:var(--take); display:grid; place-items:center; font-weight:600; font-family:var(--serif); }
 .studio-name { font-family:var(--serif); font-size:var(--text-xl); margin:0; }
 .studio-sub { color:var(--sumi-3); font-size:var(--text-sm); margin:2px 0 0; }
 /* #3522 — the header's secondary link row: the existing GBP link and the new directions
@@ -47,6 +47,25 @@ body { margin:0; font-family: var(--sans); }
 .cls-card-footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px; row-gap:4px; margin-top:2px; }
 .cls-card-footer .cls-book-link { margin-left:auto; }
 .cls-time { color:var(--sumi-2); font-size:11px; font-weight:600; letter-spacing:.04em; }
+/* #6749 — the focus line: start + duration left, price right. Time and price are the two numbers a
+   visitor decides on, so they lead the card (spec.md → Card anatomy). */
+.cls-focus { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.cls-focus-time { font-size:15px; font-weight:600; color:var(--sumi); font-variant-numeric:tabular-nums; }
+.cls-focus-dur { font-weight:400; color:var(--sumi-2); }
+.cls-focus .cls-price { font-size:15px; font-weight:600; margin:0; }
+.cls-focus .cls-price--free { font-weight:400; }
+/* #6749 — teacher byline: a 24px CIRCLE face (person) beside the name; the cover stays the 72px
+   rounded square (place) — two different shapes and sizes, never two competing pictures. */
+.cls-card-teacher { display:flex; align-items:center; gap:8px; }
+.cls-face { width:24px; height:24px; border-radius:50%; background:var(--paper-1); border:1px solid var(--line-1); display:grid; place-items:center; font-size:11px; font-weight:600; color:var(--sumi-2); flex:none; }
+/* #6749 — FlowFillDots: six dots + exact ratio «N з M»; «Заповнено» chip and no dots when full. */
+.fill { display:inline-flex; align-items:center; gap:3px; }
+.fill-dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-4); }
+.fill-dot.on { background:var(--take); }
+.fill-ratio { margin-left:5px; font-size:13px; font-weight:600; color:var(--sumi); font-variant-numeric:tabular-nums; }
+.fill-full { font:600 11px/1 var(--sans); color:var(--ouchre-ink); background:var(--ouchre-lo); padding:2px 6px; border-radius:4px; }
+.wk-slot .fill-ratio { font-size:10px; margin-left:3px; }
+.wk-slot .fill-dot { width:5px; height:5px; }
 .cls-spots { font-size:var(--text-xs); color:var(--sumi-2); }
 .cls-spots--urgent { color:var(--ouchre-ink, var(--ouchre)); }
 /* #3391 — the price the visitor needs BEFORE opening the booking flow. Priced = the money amount;
@@ -120,28 +139,28 @@ body { margin:0; font-family: var(--sans); }
           <div class="cls-card cls-card--urgent">
             <div class="cls-card-cover">cover<br>photo</div>
             <div class="cls-card-body">
-              <div class="cls-time">18:00 – 19:00</div>
+              <div class="cls-focus"><span class="cls-focus-time">18:00 <span class="cls-focus-dur">· 1 год</span></span><span class="cls-price">888 ₴</span></div>
               <div class="cls-card-title">Vinyasa Flow</div>
-              <div class="cls-card-teacher">Ada Lovelace</div>
-              <div class="cls-card-footer"><span class="cls-price">888 ₴</span><span class="cls-spots cls-spots--urgent">Only 2 spots left</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              <div class="cls-card-teacher"><span class="cls-face">A</span>Ada Lovelace</div>
+              <div class="cls-card-footer"><span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span></span><span class="fill-ratio">10 з 12</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
             </div>
           </div>
           <!-- #5445 — no cover on the slot and none on its hall: the card renders with NO image column
                and no gap where one would have been, exactly as it does today -->
           <div class="cls-card">
             <div class="cls-card-body">
-              <div class="cls-time">19:30 – 20:15</div>
+              <div class="cls-focus"><span class="cls-focus-time">19:30 <span class="cls-focus-dur">· 45 хв</span></span><span class="cls-price cls-price--free">Безкоштовно</span></div>
               <div class="cls-card-title">Restorative</div>
-              <div class="cls-card-footer"><span class="cls-price cls-price--free">Free</span><span class="cls-spots">6 of 10 available</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              <div class="cls-card-footer"><span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span><span class="fill-dot"></span><span class="fill-dot"></span></span><span class="fill-ratio">4 з 10</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
             </div>
           </div>
           <!-- #5445 — cancelled: inert, priceless AND imageless, even though this slot does have a
                cover. Same rule that already drops the price -->
           <div class="cls-card cls-card--cancelled">
             <div class="cls-card-body">
-              <div class="cls-time">20:30 – 21:30</div>
+              <div class="cls-focus"><span class="cls-focus-time">20:30 <span class="cls-focus-dur">· 1 год</span></span></div>
               <div class="cls-card-title">Hatha (evening)</div>
-              <div class="cls-card-teacher">Grace Hopper</div>
+              <div class="cls-card-teacher"><span class="cls-face">G</span>Grace Hopper</div>
               <div class="cls-card-footer"><span class="cls-spots">Cancelled</span></div>
             </div>
           </div>
@@ -153,10 +172,10 @@ body { margin:0; font-family: var(--sans); }
           <div class="cls-card">
             <div class="cls-card-cover">cover<br>photo</div>
             <div class="cls-card-body">
-              <div class="cls-time">09:00 – 10:00</div>
+              <div class="cls-focus"><span class="cls-focus-time">09:00 <span class="cls-focus-dur">· 1 год</span></span><span class="cls-price">450 ₴</span></div>
               <div class="cls-card-title">Pilates Basics</div>
-              <div class="cls-card-teacher">Ada Lovelace</div>
-              <div class="cls-card-footer"><span class="cls-price">450 ₴</span><span class="cls-spots">8 of 12 available</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              <div class="cls-card-teacher"><span class="cls-face">A</span>Ada Lovelace</div>
+              <div class="cls-card-footer"><span class="fill" role="img" aria-label="Записані: 12 з 12"><span class="fill-full">Заповнено</span><span class="fill-ratio">12 з 12</span></span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
             </div>
           </div>
         </div>
@@ -194,9 +213,9 @@ body { margin:0; font-family: var(--sans); }
       </div>
       <div class="wk-grid">
         <div><div class="wk-col-h">Mon<br>2</div></div>
-        <div><div class="wk-col-h">Tue<br>3</div><div class="wk-slot"><strong>Vinyasa</strong> 18:00<br><span class="cls-price">888 ₴</span><span class="cls-spots cls-spots--urgent">Only 2</span></div></div>
+        <div><div class="wk-col-h">Tue<br>3</div><div class="wk-slot"><strong>Vinyasa</strong> 18:00<br><span class="cls-price">888 ₴</span> <span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span></span><span class="fill-ratio">10 з 12</span></div></div>
         <div><div class="wk-col-h">Wed<br>4</div></div>
-        <div><div class="wk-col-h">Thu<br>5</div><div class="wk-slot"><strong>Pilates</strong> 09:00<br><span class="cls-price">450 ₴</span><span class="cls-spots">8 of 12</span></div></div>
+        <div><div class="wk-col-h">Thu<br>5</div><div class="wk-slot"><strong>Pilates</strong> 09:00<br><span class="cls-price">450 ₴</span> <span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span><span class="fill-dot"></span><span class="fill-dot"></span></span><span class="fill-ratio">4 з 12</span></div></div>
         <div><div class="wk-col-h">Fri<br>6</div></div>
         <div><div class="wk-col-h">Sat<br>7</div><div class="wk-slot" style="opacity:.6;"><strong style="text-decoration:line-through;">Restorative</strong> 10:00<br><span class="cls-spots">Cancelled</span></div></div>
         <div><div class="wk-col-h">Sun<br>8</div></div>

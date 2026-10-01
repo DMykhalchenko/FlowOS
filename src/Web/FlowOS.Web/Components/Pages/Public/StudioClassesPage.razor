@@ -598,6 +598,19 @@ else
     // composed here at the render boundary, as this page's sibling surfaces already do for avatars.
     private string? StudioLogoUrl => _nap?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
 
+    // #6749 — start + duration, never the end time. Same wording as EventDetail's duration row (#6611): «год»
+    // never «г» (which reads «рік»), hours as a decimal with the minutes in brackets, just «45 хв» under an hour.
+    private string DurationText(PublicClassSlot slot)
+    {
+        var minutes = Math.Max(0, (int)Math.Round((slot.EndUtc - slot.StartUtc).TotalMinutes));
+        return minutes < 60
+            ? Localizer["Detail.DurationMin", minutes].Value
+            : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
+    }
+
+    private static string TeacherInitial(PublicClassSlot slot)
+        => string.IsNullOrWhiteSpace(slot.InstructorName) ? "?" : char.ToUpperInvariant(slot.InstructorName.Trim()[0]).ToString();
+
     private string StudioInitials => string.Concat(
         (StudioName ?? "?")
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -767,13 +780,24 @@ else
                 <img class="cls-card-cover" src="@slot.ImageUrl" alt="" loading="lazy" decoding="async" />
             }
             <div class="cls-card-body">
-                <div class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(slot.EndUtc).ToString("HH:mm")</div>
+                @* #6749 — the focus line: start + duration, the price at the right edge. The two numbers a
+                   visitor decides on lead the card; the end time is not printed (the duration says it). *@
+                <div class="cls-card-focus">
+                    <span class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")<span class="cls-card-dur"> · @DurationText(slot)</span></span>
+                    @Price(slot)
+                </div>
                 <div class="cls-card-title">@slot.Title</div>
                 @* #3635 — who teaches. Rendered only when the projection can name them: a class with no
                    instructor, or one whose roster entry is gone, shows nothing rather than a placeholder. *@
                 @if (!string.IsNullOrWhiteSpace(slot.InstructorName))
                 {
-                    <div class="cls-card-teacher">@slot.InstructorName</div>
+                    @* #6749 — a 24px circular face (photo, else the initial) before the name: circle = person,
+                       against the cover's rounded square = a place, so the two never read as rival pictures. *@
+                    <div class="cls-card-teacher">
+                        <span class="cls-teacher-face" aria-hidden="true"><FlowAvatar FirstLetter="@TeacherInitial(slot)" Size="24" CorePortion="1"
+                            ImageSrc="@(string.IsNullOrEmpty(slot.TeacherAvatarRef) ? null : $"/media/{slot.TeacherAvatarRef}")" /></span>
+                        <span>@slot.InstructorName</span>
+                    </div>
                 }
                 @* #5446 — the studio's own class blurb; absent renders nothing, no placeholder. *@
                 @if (!string.IsNullOrWhiteSpace(slot.Description))
@@ -788,7 +812,7 @@ else
                         </button>
                     }
                 }
-                <div class="cls-card-footer">@Price(slot)@Capacity(slot)</div>
+                <div class="cls-card-footer">@Capacity(slot)</div>
             </div>
         </div>
     </text>;
@@ -805,7 +829,7 @@ else
             <span class="cls-week-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
             <span class="cls-week-title">@slot.Title</span>
             @Price(slot)
-            @Capacity(slot)
+            @Capacity(slot, compact: true)
         </div>
     </text>;
 
@@ -843,13 +867,10 @@ else
     // #3747 — a slot that has already started is checked next: its remaining-capacity number is no longer
     // actionable either way, and offering a book link an anonymous visitor then has to sign in just to
     // learn is worse than the host feed's own copy for the exact same fact (SlotsFeedSource.StatusKey).
-    private RenderFragment Capacity(PublicClassSlot slot) => @<text>
+    private RenderFragment Capacity(PublicClassSlot slot, bool compact = false) => @<text>
         @{
             var cancelled = slot.Status == PublicClassStatus.Cancelled;
             var started = !cancelled && Started(slot);
-            var available = Available(slot);
-            var full = !cancelled && !started && available == 0;
-            var fillingUp = !cancelled && !started && available > 0 && available <= FillingUpThreshold;
             var bookingOpen = _nap?.IsBookingOpen ?? true;
         }
         @if (cancelled)
@@ -860,25 +881,11 @@ else
         {
             <span class="cls-spots">@Localizer["SlotStatus.BookingClosed"]</span>
         }
-        else if (full)
-        {
-            <span class="cls-spots cls-spots--full">@Localizer["StudioClasses.FullJoinWaitlist"]</span>
-            @if (bookingOpen)
-            {
-                <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
-            }
-        }
-        else if (fillingUp)
-        {
-            <span class="cls-spots cls-spots--urgent">@(available == 1 ? Localizer["StudioClasses.SpotLeftSingular", available] : Localizer["StudioClasses.SpotsLeftPlural", available])</span>
-            @if (bookingOpen)
-            {
-                <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
-            }
-        }
         else
         {
-            <span class="cls-spots">@Localizer["StudioClasses.SpotsAvailable", available, slot.Capacity]</span>
+            @* #6749 — spots left, filling up and full are ONE shape now: FlowFillDots owns the full tag, the
+               ratio carries "how few are left". The full card still books — the booking route owns the waitlist. *@
+            <FlowFillDots Booked="@slot.BookedCount" Capacity="@slot.Capacity" Compact="@compact" />
             @if (bookingOpen)
             {
                 <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>

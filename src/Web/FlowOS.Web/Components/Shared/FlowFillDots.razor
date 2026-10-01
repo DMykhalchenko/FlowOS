@@ -1,0 +1,45 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowFillDots — the one public-surface fill indicator (#6749, shared with the EventDetail/FlowCard idiom).
+   Six dots plus the exact ratio «N з M»; a full class draws the «Заповнено» tag instead of the dots and
+   keeps the ratio. Reading is booked-of-capacity everywhere (pages/s/[Slug]/classes/spec.md → Card
+   anatomy). Dots are the glanceable channel, the ratio the exact one (#3342) — both are always present.
+   Carries its own scoped CSS because FlowCard's and EventDetail's are scoped to them (#5176). *@
+@using Microsoft.Extensions.Localization
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+<span class="ffd @(Compact ? "ffd--compact" : null)" role="img" aria-label="@AriaLabelText">
+    @if (IsFull)
+    {
+        <span class="ffd-full">@Localizer["Feed.Full"]</span>
+    }
+    else
+    {
+        @for (var d = 0; d < DotCount; d++)
+        {
+            <span class="ffd-dot @(d < FilledDots ? "ffd-dot--on" : null)"></span>
+        }
+    }
+    <span class="ffd-ratio">@Ratio</span>
+</span>
+
+@code {
+    private const int DotCount = 6;
+
+    [Parameter] public int Booked { get; set; }
+    [Parameter] public int Capacity { get; set; }
+
+    /// The week cell is ~130px wide: smaller dots and ratio, same indicator.
+    [Parameter] public bool Compact { get; set; }
+
+    private string Ratio => Localizer["Detail.EnrolledOfCapacity", Booked, Capacity].Value;
+
+    private string AriaLabelText => $"{Localizer["Detail.FactEnrolled"].Value}: {Ratio}";
+
+    private bool IsFull => Capacity > 0 && Booked >= Capacity;
+
+    // ceil, not round (FlowCard.FilledDots, #3342): the first booking lights the first dot, and the sixth
+    // stays dark because a full class is the «Заповнено» tag, never a row of six.
+    private int FilledDots => Capacity <= 0 || Booked <= 0
+        ? 0
+        : Math.Clamp((int)Math.Ceiling(DotCount * (double)Booked / Capacity), 1, DotCount - 1);
+}

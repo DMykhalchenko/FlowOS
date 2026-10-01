@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* FlowFillDots — same shape as EventDetail's .ev-cap-row (spec: pages/s/[Slug]/classes → Card anatomy). */
+.ffd { display: inline-flex; align-items: center; gap: 3px; }
+
+.ffd-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sumi-4);
+}
+
+.ffd-dot--on { background: var(--take); }
+
+.ffd-full {
+    font: 600 var(--text-xs, 11px)/1 var(--sans);
+    color: var(--ouchre-ink);
+    background: var(--ouchre-lo);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.ffd-ratio {
+    margin-left: 5px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ffd--compact .ffd-dot { width: 5px; height: 5px; }
+.ffd--compact .ffd-ratio { margin-left: 3px; font-size: 10px; }
+.ffd--compact .ffd-full { font-size: 9px; padding: 2px 4px; }
