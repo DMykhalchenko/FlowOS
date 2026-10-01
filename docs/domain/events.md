@@ -474,7 +474,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Classification: Domain Event
 - Description: The practitioner acknowledged an Open request. Acknowledging creates nothing; the session that answers it is linked afterwards (`SessionInterestLinked`).
 - Producer Context: Relationships
-- Consumer Contexts: none yet (the student's notification is #6796)
+- Consumer Contexts: Notifications — `SessionInterestAcknowledgedNotificationHandler` (Web, #6796) writes an InApp notification to the student (`actor:<PlatformActorId>`, filed under `TenantId.Platform`, template `interest.acknowledged`); no Email fallback — an answered request has nothing left to chase
 - Required Data: SessionInterestRequestId, StudentId, PractitionerId, OccurredAtUtc
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: raised once — every transition is legal only from Open

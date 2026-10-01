@@ -65,6 +65,10 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // to name; the static Body is what that falls back to. Note is optional and is not a required key.
         [SessionInterestRequestedNotificationHandler.TemplateKey] = ["Name", "Window"],
 
+        // #6796 — who accepted, resolved at request time by SessionInterestAcknowledgedNotificationHandler. Name is
+        // absent exactly when the practitioner has no profile to name; the static Body is what that falls back to.
+        [SessionInterestAcknowledgedNotificationHandler.TemplateKey] = ["Name"],
+
         // #6777 — who recommends and whom, resolved at request time by CollaborationRecommendedNotificationHandler.
         // Either is absent exactly when it no longer resolves to a name; the static Body is what that falls back to.
         // Note is optional and is not a required key.
