@@ -20,7 +20,8 @@
 }
 
 <div class="lf @(_showPassword ? "lf-revealed" : "") @(invalid ? "lf-invalid" : "") @(Trailing is not null ? "lf-has-trailing" : "")">
-    <input id="@_id"
+    <input @ref="_input"
+           id="@_id"
            type="@InputType"
            name="@Name"
            value="@CurrentValue"
@@ -125,6 +126,11 @@
     // Value / ValueChanged / ValueExpression / AdditionalAttributes are inherited from InputBase<string?>.
 
     private readonly string _id = $"lf-{Guid.NewGuid():N}";
+    private ElementReference _input;
+
+    /// <summary>Focuses the input. The HTML <c>autofocus</c> attribute is honoured only at document load,
+    /// so a field drawn later (in-app navigation, a phase swap) needs this call after render (#6747).</summary>
+    public ValueTask FocusAsync(bool preventScroll = false) => _input.FocusAsync(preventScroll);
     private bool _showPassword;
 
     // #4847 — null until the user types; falls back to the bound value's length (handles a field that
