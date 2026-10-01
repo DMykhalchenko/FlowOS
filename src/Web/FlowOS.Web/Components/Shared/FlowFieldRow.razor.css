@@ -2,8 +2,11 @@
 /* Two fields flush, split by a single vertical hairline; the left field carries the divider on its
    right edge. Each field keeps its own bottom hairline (from the global .flow-field). Collapses to a
    single column on narrow screens, dropping the vertical divider. */
+/* #6723 — 12px above: the row's vertical divider otherwise grows straight out of the previous field's
+   underline, and a filled line-field's floating label sits 11px under that line. */
 .flow-field-two {
     display: flex;
+    margin-top: 12px;
 }
 
 .flow-field-two ::deep .flow-field {
@@ -36,6 +39,13 @@
     padding-left: 16px;
 }
 
+/* #5792, lifted here by #6723 — `.lf-label` is `position: absolute; left: 0`, measured from `.lf`'s
+   PADDING edge, so it never picks up the 16px above and sat flush against the divider, 16px left of
+   its own input. CreateSlotPage fixed this for its one row; every other two-up of line-fields had it. */
+.flow-field-two ::deep .lf:last-child .lf-label {
+    left: 16px;
+}
+
 /* Datetime two-up — the §4a event form pairs Початок/Кінець (#2196). FlowDateTimeField (.dtf) self-labels
    and self-validates, so it drops into the same divider law as .flow-field / .lf. */
 .flow-field-two ::deep .dtf {
@@ -60,6 +70,7 @@
 @media (max-width: 639px) {
     .flow-field-two:has(.dtf) {
         flex-direction: column;
+        margin-top: 0;
     }
 
     .flow-field-two:has(.dtf) ::deep .dtf:first-child {

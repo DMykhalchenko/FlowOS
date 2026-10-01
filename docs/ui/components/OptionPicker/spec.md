@@ -85,6 +85,9 @@ itself. The rule, measured against `FlowLineField` (the field every picker sits 
   caption — not the chips, not the next field — carries the 12px, because the next field's floating
   label sits 2px into its own box (measured on the event edit form: caption → «Адреса» label 12px
   across a hairline, caption → «Місткість» label 2px).
+- **A link on the control holds the right edge (#6723).** Static's «Змінити» is pushed to the row's
+  right edge (`margin-left: auto`), where Sheet's chevron sits; the same law covers a caption link
+  under a chip row («змінити вручну»).
 
 ## API
 

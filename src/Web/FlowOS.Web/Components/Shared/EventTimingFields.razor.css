@@ -25,6 +25,12 @@
     color: var(--sumi-3);
 }
 
+/* #6723 — a link that acts ON the control («змінити вручну») sits at the row's right edge, apart from
+   the value it follows — the same edge the Sheet trigger's chevron and the date field's icon hold. */
+.etf-duration-hint .flow-btn-link {
+    margin-left: auto;
+}
+
 /* Below 640px FlowFieldRow stacks the row; the second child still carries its 16px left padding, which
    reads as an unexplained indent once the divider is gone. */
 @media (max-width: 639px) {
