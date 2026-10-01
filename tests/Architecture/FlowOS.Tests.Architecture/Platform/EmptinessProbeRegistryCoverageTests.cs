@@ -90,6 +90,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Practitioner.Domain.Mastery.MasteryOccurrenceCredit"] = "Practitioner.MasteryOccurrenceCredit",
         ["FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustLedger"] = "Practitioner.TrustLedger",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.FollowBlock"] = "Relationships.FollowBlock",
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.CollaborationRecommendation"] = "Relationships.CollaborationRecommendation",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.FollowEdge"] = "Relationships.FollowEdge",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest"] = "Relationships.SessionInterestRequest",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherStudentInvitation"] = "Relationships.TeacherStudentInvitation",
@@ -108,12 +109,6 @@ public sealed class EmptinessProbeRegistryCoverageTests
     // there is no more "not yet probed; follow-up" work outstanding as of #6078.
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
-        // TRC-COLLAB-RECOMMEND-001 (#6775) — the aggregate exists but has no table yet: its mapping, migration and
-        // emptiness probe land together in #6776, and this row is removed there. A probe over a DbSet that does
-        // not exist would be a probe of nothing.
-        ["FlowOS.Modules.Relationships.Domain.Aggregates.CollaborationRecommendation"] =
-            "no persistence until #6776, which adds the mapping and its emptiness probe — remove this row there",
-
         // Attendance — TrustSubjectRef-carrying rows ARE probed by AttendanceOccurrenceEmptinessProbe
         // (occurrence_parts.subject, occurrence_issued_signals.signaller/subject,
         // occurrence_composed_ledger_edges.from_subject/to_subject); invisible to THIS scan because the

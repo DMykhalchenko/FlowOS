@@ -36,6 +36,9 @@ internal sealed class FakeCollaborationRecommendationRepository : ICollaboration
     public Task<IReadOnlyList<CollaborationRecommendation>> GetForRecommenderAsync(PlatformActorId recommender, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<CollaborationRecommendation>>([.. _rows.Where(r => r.RecommenderId == recommender)]);
 
+    public Task<IReadOnlyList<CollaborationRecommendation>> GetTrackedForRecommenderAsync(PlatformActorId recommender, CancellationToken cancellationToken)
+        => GetForRecommenderAsync(recommender, cancellationToken);
+
     public Task<IReadOnlyList<CollaborationRecommendation>> GetOpenForPairAsync(
         Guid studioId, PlatformActorId practitioner, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<CollaborationRecommendation>>(

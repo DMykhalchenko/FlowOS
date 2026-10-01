@@ -6,7 +6,7 @@ using FlowOS.Modules.Relationships.Domain.ValueObjects;
 namespace FlowOS.Modules.Relationships.Application.Queries;
 
 // TRC-COLLAB-RECOMMEND-001 (#6775). Every read is scoped to an actor or to a (studio, practitioner) pair — the
-// platform-scoped equivalent of tenant isolation. Implemented in #6776.
+// platform-scoped equivalent of tenant isolation. Implemented by EfCollaborationRecommendationRepository (#6776).
 public interface ICollaborationRecommendationRepository
 {
     Task<CollaborationRecommendation?> FindAsync(CollaborationRecommendationId id, CancellationToken cancellationToken);
@@ -23,6 +23,9 @@ public interface ICollaborationRecommendationRepository
         PlatformActorId recommender, RecommendationDirection direction, Guid recipientId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<CollaborationRecommendation>> GetForRecommenderAsync(PlatformActorId recommender, CancellationToken cancellationToken);
+
+    // Every row the recommender wrote, in any status. Tracked — account erasure anonymises them (#6776).
+    Task<IReadOnlyList<CollaborationRecommendation>> GetTrackedForRecommenderAsync(PlatformActorId recommender, CancellationToken cancellationToken);
 
     // Both directions: a pair that becomes a collaboration closes everything open about it. Tracked.
     Task<IReadOnlyList<CollaborationRecommendation>> GetOpenForPairAsync(

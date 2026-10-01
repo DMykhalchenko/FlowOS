@@ -144,4 +144,31 @@ public sealed class CollaborationRecommendationTests
         Assert.Equal(RecommendationStatus.Dismissed, recommendation.Status);
         Assert.Empty(recommendation.DomainEvents);
     }
+
+    [Fact]
+    public void AnonymiseRecommender_ReplacesTheRecommenderWithAFreshId_ClearsTheNote_AndKeepsTheRest()
+    {
+        var recommendation = Open();
+
+        recommendation.AnonymiseRecommender();
+
+        Assert.NotEqual(Recommender, recommendation.RecommenderId);
+        Assert.NotEqual(default, recommendation.RecommenderId);
+        Assert.Null(recommendation.Note);
+        Assert.Equal(RecommendationStatus.Open, recommendation.Status);
+        Assert.Equal(Practitioner, recommendation.PractitionerId);
+        Assert.Equal(Studio.Value, recommendation.StudioId);
+    }
+
+    [Fact]
+    public void AnonymiseRecommender_GivesTwoRowsDistinctIds_SoTheDedupIndexCannotCollide()
+    {
+        var first = Open();
+        var second = Open();
+
+        first.AnonymiseRecommender();
+        second.AnonymiseRecommender();
+
+        Assert.NotEqual(first.RecommenderId, second.RecommenderId);
+    }
 }
