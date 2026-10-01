@@ -55,7 +55,10 @@ public sealed record CreateScheduleSlotCommand(
     // keeps resolving its location from the hall's name (see the handler); these carry the practitioner's
     // own typed address instead, since there is no hall to name one for them.
     string? Location = null,
-    GeoCoordinates? GeoLocation = null);
+    GeoCoordinates? GeoLocation = null,
+    // #6765 — the host named the person an Individual session is for: the slot stays out of every public
+    // listing (ScheduleSlot.ByInvitation, INV-SCH-007).
+    bool ByInvitation = false);
 
 public sealed class CreateScheduleSlotHandler
 {
@@ -133,7 +136,8 @@ public sealed class CreateScheduleSlotHandler
             eventType: command.EventType,
             location: command.Location ?? hall?.Name,
             ownedBy: owner,
-            geoLocation: command.GeoLocation);
+            geoLocation: command.GeoLocation,
+            byInvitation: command.ByInvitation);
 
         if (command.OpenForBooking)
             slot.OpenBooking();

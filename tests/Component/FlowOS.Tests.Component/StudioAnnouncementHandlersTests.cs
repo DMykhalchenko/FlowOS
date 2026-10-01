@@ -514,6 +514,47 @@ public sealed class StudioAnnouncementHandlersTests
     }
 
     // A draft class has no clients to tell, and a class that has already started has no seat worth taking.
+    private static ScheduleSlot AnOpenByInvitationSlot(TenantId tenantId)
+    {
+        var slot = ScheduleSlot.Create(
+            tenantId, "Індивідуальне", AFutureRange, capacity: 1, discipline: "yoga", HallId.New(), null,
+            eventType: ScheduleEventType.Individual, byInvitation: true);
+        slot.OpenBooking();
+        return slot;
+    }
+
+    // #6765 — a by-invitation session concerns two people, so the studio's group hears nothing about it.
+    // The slot is open and in the future, so only the by-invitation guard can be what suppresses it.
+    [Fact]
+    public async Task ByInvitationSlot_IsNeverAnnounced()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenByInvitationSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = new BookingOpenedStudioAnnouncementHandler(
+            FanOut(tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender),
+            NullLogger<BookingOpenedStudioAnnouncementHandler>.Instance);
+
+        await handler.HandleAsync(AnOutboxRowFor(new BookingOpened(tenantId, slot.Id, Now, 1)), CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
+
+    // The one seat of a by-invitation session being freed is not «a place opened» for the room.
+    [Fact]
+    public async Task FreedSeat_OnAByInvitationSlot_AnnouncesNothing()
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenByInvitationSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var handler = FreedSeatHandler(
+            tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender, confirmedAfterCancellation: 0);
+
+        await handler.HandleAsync(ACancellationOf(tenantId, slot, BookingId.New()), CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+    }
+
     // Both guards live in the fan-out; this asserts the freed-seat consumer actually goes through it.
     [Fact]
     public async Task FreedSeat_OnADraftClass_AnnouncesNothing()

@@ -93,7 +93,7 @@ internal static class ScheduleEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
-            var calendar = await handler.HandleAsync(new GetCalendarProjectionQuery(tenantId, from, to), ct);
+            var calendar = await handler.HandleAsync(new GetCalendarProjectionQuery(tenantId, from, to, IncludeByInvitation: true), ct);
             return Results.Ok(calendar);
         });
 

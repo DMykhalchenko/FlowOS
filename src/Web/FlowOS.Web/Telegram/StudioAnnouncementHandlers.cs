@@ -89,6 +89,15 @@ public sealed class StudioAnnouncementFanOut
             return;
         }
 
+        // #6765 — a by-invitation session concerns two people; the studio's group is not told it was
+        // scheduled, changed or cancelled.
+        if (slot.ByInvitation)
+        {
+            _logger.LogDebug(
+                "Slot {SlotId} is by invitation; announcement {TemplateKey} suppressed", slotId.Value, templateKey);
+            return;
+        }
+
         // A DRAFT class has not been published to anyone: announcing it would tell a studio's clients
         // about a class they cannot book and the studio never opened. This is also why ClassScheduled
         // hangs on BookingOpened rather than ScheduleCreated — see that handler. A cancellation answers

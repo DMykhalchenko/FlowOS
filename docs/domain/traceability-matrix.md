@@ -58,7 +58,7 @@ Primary chain:
 
 ### TRC-004
 - Workflow: Scheduling Lifecycle
-- Invariants: INV-SCH-001, INV-SCH-002, INV-X-001
+- Invariants: INV-SCH-001, INV-SCH-002, INV-SCH-006, INV-SCH-007 (readers application-enforced), INV-X-001
 - Commands / Queries: CreateSchedule, CreateScheduleSlot, AssignInstructorToSlot, OpenBookingForSlot, GetSchedule
 - Events: ScheduleCreated, ScheduleUpdated, InstructorAssigned, BookingOpened, ClassCancelled
 - Test Focus: slot validity, cancellation/open booking consistency

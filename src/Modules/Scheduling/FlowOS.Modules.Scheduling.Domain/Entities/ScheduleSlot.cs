@@ -67,6 +67,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // Settable only via SetIncludeInPublicFeed — never a constructor parameter, so every existing
     // creation site keeps its default without having to state an opinion on a feed it may not even use.
     public bool IncludeInPublicFeed { get; private set; }
+    // #6765 — the host named the one person this individual session is for. Such a slot is in no public
+    // listing, no public feed and no studio announcement: that two named people meet is nobody else's
+    // business. Decided at creation and only for an Individual slot (INV-SCH-007); an individual slot
+    // without it is an ordinary open one-seat slot. Who the person is lives with their booking — Scheduling
+    // holds no reference to them.
+    public bool ByInvitation { get; private set; }
     // TRC-ICAL-FEED-001 (#4405) — the iCal feed's LAST-MODIFIED/SEQUENCE fields need a per-slot change
     // marker that nothing on this aggregate previously tracked. Stamped by every mutator via Touch();
     // not a domain command in its own right, so it carries no dedicated event.
@@ -97,7 +103,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         string? coverImageUrl,
         ScheduleEventType eventType,
         GeoCoordinates? geoLocation,
-        string? location)
+        string? location,
+        bool byInvitation)
     {
         Id = id;
         TenantId = tenantId;
@@ -117,6 +124,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         CoverImageUrl = coverImageUrl;
         EventType = eventType;
         IncludeInPublicFeed = true;
+        ByInvitation = byInvitation;
         UpdatedAt = DateTimeOffset.UtcNow;
         Sequence = 0;
     }
@@ -173,12 +181,13 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         SlotOwner? ownedBy = null,
         // DEC-109/#4952 — the optional GPS point for a venue-less slot. Independent of `location` (the
         // display string) — see the GeoLocation property comment.
-        GeoCoordinates? geoLocation = null)
+        GeoCoordinates? geoLocation = null,
+        bool byInvitation = false)
     {
         if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("schedule.slot_start_in_past");
 
-        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation);
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation, byInvitation);
     }
 
     // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
@@ -203,7 +212,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         string? location = null,
         SlotOwner? ownedBy = null,
         GeoCoordinates? geoLocation = null)
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation);
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation, byInvitation: false);
 
     private static ScheduleSlot CreateCore(
         TenantId? tenantId,
@@ -221,7 +230,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         ScheduleEventType eventType,
         string? location,
         SlotOwner? ownedBy,
-        GeoCoordinates? geoLocation)
+        GeoCoordinates? geoLocation,
+        bool byInvitation)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -254,6 +264,11 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // #3330 — Series must always agree with RecurrenceGroupId; the two are not independent facts
         // about the same slot, so a caller cannot claim one without the other.
         EnsureEventTypeAgreesWithRecurrence(eventType, recurrenceGroupId);
+        EnsureIndividualHasOneSeat(eventType, capacity);
+
+        // INV-SCH-007
+        if (byInvitation && eventType != ScheduleEventType.Individual)
+            throw new InvalidOperationException("schedule.by_invitation_requires_individual");
 
         var normalizedDiscipline = discipline.Trim();
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
@@ -293,7 +308,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (!resolvedOwner.IsCoherentWith(tenantId))
             throw new InvalidOperationException("schedule.slot_owner_tenant_mismatch");
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim());
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation);
         slot.AddDomainEvent(new ScheduleCreated(
             tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner));
 
@@ -438,6 +453,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (hallCapacity.HasValue && capacity > hallCapacity.Value)
             throw new InvalidOperationException("schedule.slot_capacity_exceeds_hall");
 
+        EnsureIndividualHasOneSeat(EventType, capacity);
+
         if (priceKopecks < 0)
             throw new InvalidOperationException("schedule.price_negative");
 
@@ -486,8 +503,21 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     {
         EnsureNotCancelled();
         EnsureEventTypeAgreesWithRecurrence(eventType, RecurrenceGroupId);
+        EnsureIndividualHasOneSeat(eventType, Capacity);
+
+        // INV-SCH-007 — the flag is fixed at creation, so the type it depends on is fixed with it.
+        if (ByInvitation && eventType != ScheduleEventType.Individual)
+            throw new InvalidOperationException("schedule.by_invitation_requires_individual");
+
         EventType = eventType;
         Touch();
+    }
+
+    // INV-SCH-006
+    private static void EnsureIndividualHasOneSeat(ScheduleEventType eventType, int capacity)
+    {
+        if (eventType == ScheduleEventType.Individual && capacity != 1)
+            throw new InvalidOperationException("schedule.individual_capacity_must_be_one");
     }
 
     private static void EnsureEventTypeAgreesWithRecurrence(ScheduleEventType eventType, Guid? recurrenceGroupId)

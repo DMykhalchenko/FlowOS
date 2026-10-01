@@ -31,7 +31,8 @@ public sealed record ScheduleSlotDto(
     Guid? InstructorActorId = null,
     // #6314 — the class's stated price, so the «Бронювання» detail sheet can show what the booking is for
     // without a second slot read. Null = no price set, 0 = free (ScheduleSlot.PriceKopecks' own meaning).
-    long? PriceKopecks = null)
+    long? PriceKopecks = null,
+    bool ByInvitation = false)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -47,5 +48,6 @@ public sealed record ScheduleSlotDto(
         slot.UpdatedAt,
         slot.Sequence,
         slot.IncludeInPublicFeed,
-        PriceKopecks: slot.PriceKopecks);
+        PriceKopecks: slot.PriceKopecks,
+        ByInvitation: slot.ByInvitation);
 }

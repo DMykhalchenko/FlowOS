@@ -1114,4 +1114,105 @@ public sealed class ScheduleSlotTests
 
         Assert.False(owner.IsCoherentWith(null));
     }
+
+    // ── #6765 — Individual sessions and by-invitation slots (INV-SCH-006, INV-SCH-007) ──
+
+    [Fact]
+    public void Create_Individual_WithOneSeat_Succeeds()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "1:1", ValidRange(), 1, "Hatha", Space,
+            eventType: ScheduleEventType.Individual);
+
+        Assert.Equal(ScheduleEventType.Individual, slot.EventType);
+        Assert.False(slot.ByInvitation);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(8)]
+    public void Create_Individual_WithMoreThanOneSeat_Throws(int capacity)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(TenantId.New(), "1:1", ValidRange(), capacity, "Hatha", Space,
+                eventType: ScheduleEventType.Individual));
+
+        Assert.Equal("schedule.individual_capacity_must_be_one", ex.Message);
+    }
+
+    [Fact]
+    public void Create_Individual_InsideASeries_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(TenantId.New(), "1:1", ValidRange(), 1, "Hatha", Space,
+                recurrenceGroupId: Guid.NewGuid(), eventType: ScheduleEventType.Individual));
+
+        Assert.Equal("schedule.event_type_series_locked", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_OnIndividual_RefusesASecondSeat()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "1:1", ValidRange(), 1, "Hatha", Space,
+            eventType: ScheduleEventType.Individual);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            slot.UpdateDetails("1:1", "Hatha", Space, 2, null, null));
+
+        Assert.Equal("schedule.individual_capacity_must_be_one", ex.Message);
+        Assert.Equal(1, slot.Capacity);
+    }
+
+    [Fact]
+    public void SetEventType_ToIndividual_OnAGroupClass_Throws()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.SetEventType(ScheduleEventType.Individual));
+
+        Assert.Equal("schedule.individual_capacity_must_be_one", ex.Message);
+        Assert.Equal(ScheduleEventType.Class, slot.EventType);
+    }
+
+    [Fact]
+    public void SetEventType_ToIndividual_OnAOneSeatClass_Succeeds()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 1, "Hatha", Space);
+
+        slot.SetEventType(ScheduleEventType.Individual);
+
+        Assert.Equal(ScheduleEventType.Individual, slot.EventType);
+    }
+
+    [Fact]
+    public void Create_ByInvitation_OnIndividual_SetsTheFlag()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "1:1", ValidRange(), 1, "Hatha", Space,
+            eventType: ScheduleEventType.Individual, byInvitation: true);
+
+        Assert.True(slot.ByInvitation);
+    }
+
+    [Theory]
+    [InlineData(ScheduleEventType.Class)]
+    [InlineData(ScheduleEventType.Masterclass)]
+    public void Create_ByInvitation_OnAGroupType_Throws(ScheduleEventType eventType)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 1, "Hatha", Space,
+                eventType: eventType, byInvitation: true));
+
+        Assert.Equal("schedule.by_invitation_requires_individual", ex.Message);
+    }
+
+    [Fact]
+    public void SetEventType_AwayFromIndividual_OnAByInvitationSlot_Throws()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "1:1", ValidRange(), 1, "Hatha", Space,
+            eventType: ScheduleEventType.Individual, byInvitation: true);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.SetEventType(ScheduleEventType.Class));
+
+        Assert.Equal("schedule.by_invitation_requires_individual", ex.Message);
+        Assert.Equal(ScheduleEventType.Individual, slot.EventType);
+    }
 }
