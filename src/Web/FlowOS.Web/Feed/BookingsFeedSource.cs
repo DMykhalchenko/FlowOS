@@ -61,7 +61,7 @@ internal sealed class BookingsFeedSource
 
     private string ContextLine(TenantBookingView b)
     {
-        var who = b.ClientDisplayName ?? _localizer["Achievement.UnknownClient"].Value;
+        var who = string.IsNullOrWhiteSpace(b.ClientDisplayName) ? _localizer["Achievement.UnknownClient"].Value : b.ClientDisplayName;
         return $"{who} · {LocalizeStatus(b.Status)}";
     }
 

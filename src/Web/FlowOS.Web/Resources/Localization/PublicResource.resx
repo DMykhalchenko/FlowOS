@@ -4837,4 +4837,7 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ProfileSocial.ViewPublic" xml:space="preserve">
     <value>View publicly</value>
   </data>
+  <data name="Detail.UnnamedParticipant" xml:space="preserve">
+    <value>Participant without a name</value>
+  </data>
 </root>

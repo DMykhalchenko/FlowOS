@@ -49,7 +49,7 @@ internal sealed class MembershipsFeedSource
     // operator reading only the status would be misled.
     private string ContextLine(TenantMembershipView m)
     {
-        var who = m.ClientDisplayName ?? _localizer["Achievement.UnknownClient"].Value;
+        var who = string.IsNullOrWhiteSpace(m.ClientDisplayName) ? _localizer["Achievement.UnknownClient"].Value : m.ClientDisplayName;
 
         if (m.Status != nameof(Modules.Memberships.Domain.Aggregates.MembershipStatus.Active))
             return $"{who} · {LocalizeStatus(m.Status)}";

@@ -97,6 +97,18 @@ public sealed class MembershipsFeedSourceTests
         Assert.Null(item.InstructorPhotoUrl);
     }
 
+    // #6726 — a client whose name is blank (not just null) reads «Невідомий клієнт», never an empty slot before the status.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task GetAsync_ABlankClientName_FallsBackToTheUnknownClientLabel(string name)
+    {
+        var item = Assert.Single(await Source(View(name, "8 visits", "Active", 3, DateTimeOffset.UtcNow.AddDays(10)))
+            .GetAsync(TenantId, DateTimeOffset.UtcNow.AddDays(-90), DateTimeOffset.UtcNow.AddDays(90), CancellationToken.None));
+
+        Assert.StartsWith(Localizer()["Achievement.UnknownClient"].Value, item.StudioName);
+    }
+
     private static TenantMembershipView View(string client, string plan, string status, int visits, DateTimeOffset validUntil, Guid? clientActorId = null) =>
         new(Guid.NewGuid(), Guid.NewGuid(), client, plan, status, visits, validUntil.AddDays(-30), validUntil, clientActorId);
 

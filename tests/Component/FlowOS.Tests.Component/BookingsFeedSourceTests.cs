@@ -113,6 +113,19 @@ public sealed class BookingsFeedSourceTests
         Assert.Equal("avatars/marko.webp", item.InstructorPhotoUrl);
     }
 
+    // #6726 — a client whose name is blank (not just null) reads «Невідомий клієнт», never an empty slot before the status.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task GetAsync_ABlankClientName_FallsBackToTheUnknownClientLabel(string? name)
+    {
+        var item = Assert.Single(await Source(View(name, "Hatha", "Confirmed"))
+            .GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.StartsWith(Localizer()["Achievement.UnknownClient"].Value, item.StudioName);
+    }
+
     private static TenantBookingView View(string? client, string? classTitle, string status, DateTimeOffset? classStart = null, Guid? clientActorId = null) =>
         new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), client, classTitle,
             classStart ?? DateTimeOffset.UtcNow.AddDays(2), status, DateTimeOffset.UtcNow.AddDays(-1), ClassEndUtc: null, ClientActorId: clientActorId);

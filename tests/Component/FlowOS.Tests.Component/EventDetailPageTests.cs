@@ -1929,6 +1929,49 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("Present · 2", cut.Markup);
     }
 
+    private string Unnamed() => Services
+        .GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>()["Detail.UnnamedParticipant"].Value;
+
+    // #6726 — a participant whose name is blank renders the localized fallback, never an empty line next to the avatar's «?».
+    [Fact]
+    public void SealedClass_ABlankAttendeeName_RendersTheFallback()
+    {
+        var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(2,
+        [
+            new(Guid.NewGuid(), "Ігор Мельник", null),
+            new(Guid.NewGuid(), "  ", null),
+        ]));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-name").Count));
+        Assert.Equal(
+            ["Ігор Мельник", Unnamed()],
+            cut.FindAll(".ev-signup-name").Select(n => n.TextContent.Trim()).ToList());
+    }
+
+    [Fact]
+    public void BookedStudent_WithABlankName_SeesTheFallbackOnTheirOwnRow()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid())
+        {
+            MyParticipant = new FlowOS.Web.Scheduling.MyParticipantView("", null),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var row = Assert.Single(cut.WaitForElements(".ev-signup-row"));
+        Assert.Equal(Unnamed(), row.QuerySelector(".ev-signup-name")!.TextContent.Trim());
+    }
+
     [Fact]
     public void SealedClass_AViewerWhoDidNotTeachIt_SeesTheCountButNoNames()
     {
