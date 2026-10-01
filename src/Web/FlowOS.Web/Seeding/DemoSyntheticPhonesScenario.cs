@@ -30,7 +30,7 @@ internal sealed class DemoSyntheticPhonesScenario : ISeedScenario
 
         foreach (var user in unconfirmed)
         {
-            user.PhoneNumberConfirmed = true;
+            user.PhoneNumberConfirmed = SeedPhones.IsSynthetic(user.PhoneNumber);
             var result = await userManager.UpdateAsync(user).ConfigureAwait(false);
             if (!result.Succeeded)
                 throw new InvalidOperationException(

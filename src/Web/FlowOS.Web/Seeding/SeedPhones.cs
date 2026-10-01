@@ -21,6 +21,11 @@ public static class SeedPhones
 
     internal const string SyntheticPrefix = "+" + SyntheticCountryCode;
 
+    // A seed may confirm only a number it invented — the guard (PhoneIdentityWritesAskTheConflictLookupTests)
+    // reads "SeedPhones." in a confirmation write as the proof of that, so confirm through this check.
+    public static bool IsSynthetic(string? phoneNumber) =>
+        phoneNumber is not null && phoneNumber.StartsWith(SyntheticPrefix, StringComparison.Ordinal);
+
     public static AccountPhoneKey For(string seedEmail)
     {
         if (string.IsNullOrWhiteSpace(seedEmail))
