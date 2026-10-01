@@ -77,6 +77,9 @@ internal static class EmailLetterMoodMap
         // #6233 — a student asks for a session at a time; the letter's point is the CTA back to answer it,
         // so ВІКНО for the same reason the lease offer directly above is.
         [SessionInterestRequestedNotificationHandler.TemplateKey] = EmailLetterMood.Window,
+        // #6777 — a suggestion to consider a collaboration; the letter's point is the CTA back to act on it, so
+        // ВІКНО for the same reason the session-interest letter directly above is.
+        [CollaborationRecommendedNotificationHandler.TemplateKey] = EmailLetterMood.Window,
         // #5623 — a class you're booked on is coming up; the letter's whole point is its CTA back to the
         // class. ВІКНО, same as the class-closed and waitlist-promoted reminders above.
         ["booking.reminder.upcoming"] = EmailLetterMood.Window,

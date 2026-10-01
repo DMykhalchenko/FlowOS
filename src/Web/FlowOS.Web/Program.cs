@@ -433,6 +433,7 @@ builder.Services.AddSingleton<
     Microsoft.Extensions.Options.IValidateOptions<FlowOS.Web.Pricing.PricingCatalogueOptions>,
     FlowOS.Web.Pricing.PricingCatalogueOptionsValidator>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostResolver, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
+builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostLister, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
 // The interval is resolved from options, not from a literal here: ClassLifecycleOptions.PollInterval is
 // configurable, and a staleness threshold derived from the default would be wrong wherever it is overridden.
@@ -620,6 +621,14 @@ builder.Services.AddScoped<IOutboxEventHandler, SessionInterestRequestedNotifica
 builder.Services.AddScoped<SessionInterestEmailFallbackSweeper>();
 builder.Services.AddHeartbeatWorker<SessionInterestEmailFallbackService>(
     "notifications-session-interest-email-fallback", SessionInterestEmailFallbackService.SweepInterval);
+// #6777 — CollaborationRecommended had ZERO consumers: the person a recommendation is addressed to heard nothing, and
+// there is deliberately no inbox. InApp on the event to the practitioner or to every host of the studio; Email is the
+// delayed fallback for a card nobody opened while the recommendation is still Open (the session-interest shape).
+builder.Services.AddScoped<CollaborationRecommendationAddressingResolver>();
+builder.Services.AddScoped<IOutboxEventHandler, CollaborationRecommendedNotificationHandler>();
+builder.Services.AddScoped<CollaborationRecommendationEmailFallbackSweeper>();
+builder.Services.AddHeartbeatWorker<CollaborationRecommendationEmailFallbackService>(
+    "notifications-collaboration-recommendation-email-fallback", CollaborationRecommendationEmailFallbackService.SweepInterval);
 // #3250 — audit trail for trial-policy create/change (money-adjacent governance), the first consumer of
 // TrialClassPolicySet.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPolicyAuditHandler>();

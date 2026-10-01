@@ -78,6 +78,16 @@ public sealed class EfCollaborationRecommendationRepository : ICollaborationReco
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<CollaborationRecommendation>> GetOpenRecommendedBetweenAsync(
+        DateTimeOffset recommendedFromUtc, DateTimeOffset recommendedToUtc, int batchSize, CancellationToken cancellationToken)
+        => await _db.CollaborationRecommendations.AsNoTracking()
+            .Where(r => r.Status == RecommendationStatus.Open
+                && r.RecommendedAtUtc >= recommendedFromUtc && r.RecommendedAtUtc < recommendedToUtc)
+            .OrderBy(r => r.RecommendedAtUtc)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(CollaborationRecommendation recommendation, CancellationToken cancellationToken)
     {
         _db.CollaborationRecommendations.Add(recommendation);

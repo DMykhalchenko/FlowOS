@@ -490,6 +490,12 @@
   <data name="Notifications.Type.InterestRequested.Templated" xml:space="preserve">
     <value>{Name} просить вас про заняття: {Window}</value>
   </data>
+  <data name="Notifications.Type.CollaborationRecommended" xml:space="preserve">
+    <value>Вам рекомендують співпрацю</value>
+  </data>
+  <data name="Notifications.Type.CollaborationRecommended.Templated" xml:space="preserve">
+    <value>{Name} рекомендує {Subject} для проведення занять</value>
+  </data>
   <data name="Notifications.Channel.Email" xml:space="preserve">
     <value>Email</value>
   </data>
@@ -1200,6 +1206,15 @@
   </data>
   <data name="Email.interest.requested.Body.Templated" xml:space="preserve">
     <value>{Name} просить вас про заняття: {Window}. Відкрийте FlowOS, щоб побачити запит.</value>
+  </data>
+  <data name="Email.collaboration.recommended.Subject" xml:space="preserve">
+    <value>Вам рекомендують співпрацю</value>
+  </data>
+  <data name="Email.collaboration.recommended.Body" xml:space="preserve">
+    <value>Вам порадили розглянути співпрацю через FlowOS. Розгляньте таку можливість і запропонуйте співпрацю.</value>
+  </data>
+  <data name="Email.collaboration.recommended.Body.Templated" xml:space="preserve">
+    <value>{Name} рекомендує {Subject} для проведення занять. Розгляньте таку можливість і запропонуйте співпрацю.</value>
   </data>
   <data name="Email.booking.confirmed.Subject" xml:space="preserve">
     <value>Бронювання підтверджено</value>
