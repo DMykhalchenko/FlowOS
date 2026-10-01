@@ -176,3 +176,11 @@ holds affirmative proof of that channel — an unverified channel stays exactly 
   not `ITelegramConnectClient.GetAsync`, which mints a fresh one-time invite code as a side effect on every
   call when not connected; a card view must never issue Telegram invite codes as a side effect of being
   opened). CRM's own domain/commands are untouched.
+
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) **for the head only** — the decision this sheet needed (the issue: «a form is not a fact row, so the grammar may apply only to the read-only part»).
+
+- **Applies:** the client's **status** («Активний» / «Неактивний» / «Заблокований») was a filled chip beside the name; it is now the sheet's **one outlined badge**, under the hero (**ok** Active, **term** otherwise).
+- **Does not apply, and why:** the stats strip (a figure and its caption, a dashboard shape), the `FlowPlate` quick actions (controls), and the sections «Абонемент» / «Активність» / «Контакт» / «Нотатка». The sections are *headed lists*: the left cell of a membership row is a plan name (content, not a caption label), activity is a list of bookings, and contact rows are controls that keep their icon (grammar rule 3). Turning those into caption-label fact rows would uppercase a plan name and erase the section structure the sheet is built on.
+

@@ -37,6 +37,14 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 - **Note** — the student's free text (`MaxNoteLength` 500), rendered verbatim as a quoted body line when present; omitted entirely when null, never rendered as an empty quote box.
 - **Error** — a localized domain error under the body (`flow-inline-message-error`) when the transition is refused; the dock re-enables.
 
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The hero is the counterparty alone (the student, or for the student's own sheet the practitioner); it no longer has an eyebrow or a sub-line.
+
+- **The state is ONE badge**: on the practitioner's sheet «Очікує вашої відповіді» (**wait**); on the student's, the request's own status — «Очікує відповіді» (**wait**) · «Підтверджено» (**ok**) · «Відхилено», «Відкликано», «Строк минув» (**term**).
+- **Facts** are labelled rows: **Бажаний час** (the instant, on the studio's clock) and **Студія** (the hint — only when it resolves; it stays context, never a scope). The studio hint used to be a muted sentence («Бажана студія: …»); that string is retired.
+- The student's note (a quote) and the decision sentence (acknowledge / decline-ask) are prose, unchanged.
+
 ## Dock
 
 | State (Side="Practitioner") | The dock offers |

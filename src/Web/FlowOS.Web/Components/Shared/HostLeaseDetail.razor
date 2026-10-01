@@ -96,6 +96,12 @@
         }
     </div>
 
+    @* #6726 — the sheet grammar: the lease's state is ONE outlined badge under the record rows, not something the rows imply.
+       The dated «Завершено» / «Строк минув» row stays: it says WHEN, the badge says WHAT STATE now. *@
+    <div class="hld-badges">
+        <span class="hld-badge hld-badge--@StatusTone" role="status">@HostLeaseStateFormatter.StatusLabel(Lease, NowUtc)</span>
+    </div>
+
     @if (_ending && !IsTerminal && !IsGrantee)
     {
         <div class="hld-field">
@@ -265,6 +271,15 @@
     // Same boundary as HostLeaseStateFormatter.StatusLabel and HostLease.AuthorisesAt: the window's end is
     // exclusive, so the lease is expired AT EffectiveToUtc, not a second after it.
     private bool IsExpired => IsActive && NowUtc >= Lease.EffectiveToUtc;
+
+    // Proposed → waiting on the grantee; Active and in its window → good; everything over (expired, ended, declined,
+    // withdrawn) → full ink.
+    private string StatusTone => Lease.Status switch
+    {
+        "Proposed" => "wait",
+        "Active" when !IsExpired => "ok",
+        _ => "term",
+    };
 
     // A lease that was never accepted authorised nothing, and a free one raises no charges by design
     // (DEC-096 — the absence of a charge IS the record of a free grant): either way the charges cannot say

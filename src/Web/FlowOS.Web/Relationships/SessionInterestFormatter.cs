@@ -30,7 +30,4 @@ internal static class SessionInterestFormatter
     // renders a class's start, because the time is the whole content of the ask.
     public static string Window(DateTimeOffset startsAt, StudioTime studioTime) =>
         studioTime.ToDisplay(startsAt).ToString("d MMMM, HH:mm", CultureInfo.CurrentCulture);
-
-    public static string StudioHint(string studioName) =>
-        string.Format(CultureInfo.CurrentCulture, AdminText.Get("SessionInterest.StudioHint"), studioName);
 }

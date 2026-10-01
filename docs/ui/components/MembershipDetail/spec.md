@@ -33,3 +33,4 @@ Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-f
 - **Why the sub-line went.** It carried the feed's `ContextLine` — «Ім'я · 3 візити лишилось» — which repeated the client's name the eyebrow already shows and mixed a state into the hero. The `ContextLine` parameter was removed; the sheet derives everything from `Membership`.
 - The reason field («Призупинити») is the transition's input, a form line, and is unchanged.
 
+- **Unlimited memberships (#6736).** A membership with no visit cap stores `RemainingVisits = 0` by construction, so «0» is not «none left». `TenantMembershipView.IsUnlimited` (from `MembershipDto`) carries the distinction: the fact reads **Візити — Безліміт**, the «Візитів не лишилось» badge is never drawn, and the feed row reads «Безліміт» instead of «Візитів не лишилось».

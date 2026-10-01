@@ -36,8 +36,9 @@
         @if (IsActive)
         {
             <div class="mbd-row">
-                <span class="mbd-row-tx">@Localizer["Membership.Fact.VisitsLeft"]</span>
-                <span class="mbd-row-rt">@Membership.RemainingVisits</span>
+                @* RemainingVisits is 0 by construction for an unlimited membership (#6736): it is «Безліміт», never «0». *@
+                <span class="mbd-row-tx">@Localizer[Membership.IsUnlimited ? "Membership.Fact.Visits" : "Membership.Fact.VisitsLeft"]</span>
+                <span class="mbd-row-rt">@(Membership.IsUnlimited ? Localizer["Membership.Unlimited"].Value : Membership.RemainingVisits.ToString())</span>
             </div>
         }
     </div>
@@ -84,7 +85,7 @@
     private Guid _loadedId;
 
     private bool IsActive => Membership.Status == nameof(MembershipStatus.Active);
-    private bool IsSpent => IsActive && Membership.RemainingVisits <= 0;
+    private bool IsSpent => IsActive && !Membership.IsUnlimited && Membership.RemainingVisits <= 0;
 
     private string StatusTone => Membership.Status switch
     {

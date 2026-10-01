@@ -20,3 +20,7 @@ Restating it here is exactly what this spec refuses to do: eleven copies of one 
 - **#6621** — «Активувати»: an Inactive client can be reactivated from the dock (the mirror of «Деактивувати», same slot, no confirmation). See the family spec's `ClientDetail` row.
 
 - **#5245** — a fifth body quick action, «На навчання» (`OnEnrolClick` → `EnrolSheet`), joins the four #4797/#4805 established. See [the family spec](../DetailSheet/spec.md) → *Body handoffs are not dock keys* and → *Create-form members* for what it does and why it may live in the body.
+
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) **through the component it hosts, and not in its own markup — decided, not omitted.** `ClientDetail` is a wrapper: the record the operator reads is [`CrmClientDetail`](../CrmClientDetail/spec.md), which follows the grammar for its head (the status badge); what `ClientDetail` itself adds is the invite link, the inactivation confirm and — in edit mode — an **edit form** (§4a: flat line-fields, actions on the dock). A form's rows are inputs, so there is no read-only fact to caption and no state to badge; applying the grammar to them would turn inputs into labels.

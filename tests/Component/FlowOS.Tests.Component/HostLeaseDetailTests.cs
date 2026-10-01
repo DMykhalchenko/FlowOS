@@ -507,6 +507,33 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         Assert.True(Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).Enabled);
     }
 
+    // #6726 — the sheet grammar: the lease's state is ONE outlined badge under the record rows.
+    [Theory]
+    [InlineData("Proposed", "wait")]
+    [InlineData("Active", "ok")]
+    [InlineData("Declined", "term")]
+    [InlineData("Withdrawn", "term")]
+    [InlineData("Ended", "term")]
+    public void State_IsTheOneBadge_ToneFollowingTheState(string status, string tone)
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item(status));
+
+        var badge = Assert.Single(cut.FindAll(".hld-badge"));
+        Assert.Contains($"hld-badge--{tone}", badge.ClassList);
+        Assert.Equal(FlowOS.Web.Localization.AdminText.Get($"State.HostLease.{status}"), badge.TextContent.Trim());
+    }
+
+    [Fact]
+    public void AnActiveLeasePastItsWindow_ReadsExpired_InFullInk()
+    {
+        var lease = Item("Active");
+        var cut = RenderDetail(new FakeHostLeaseClient(), lease, nowUtc: lease.EffectiveToUtc.AddDays(1));
+
+        var badge = Assert.Single(cut.FindAll(".hld-badge"));
+        Assert.Contains("hld-badge--term", badge.ClassList);
+        Assert.Equal(FlowOS.Web.Localization.AdminText.Get("State.HostLease.Expired"), badge.TextContent.Trim());
+    }
+
     // #5953 — the sheet takes the DTO plus the cell's captured clock, not either side's feed-item wrapper:
     // one lease is read by two cells whose row records differ, and a sheet typed on one could serve one side.
     private IRenderedComponent<HostLeaseDetail> RenderDetail(

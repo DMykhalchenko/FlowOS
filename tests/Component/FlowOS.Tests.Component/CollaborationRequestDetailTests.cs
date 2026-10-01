@@ -27,9 +27,14 @@ public sealed class CollaborationRequestDetailTests : FlowOSTestContext
 
         // The SAME strings the row states — read out of CollaborationRequestFormatter on both surfaces,
         // so the cell and the sheet one tap apart cannot say one fact in two languages.
-        Assert.Equal("очікує відповіді", cut.Find(".crd-hero-ctx").TextContent.Trim());
+        // #6726 — the state is the sheet's one badge (capitalized: it stands alone), the send date a labelled fact.
+        Assert.Equal("Очікує відповіді", Assert.Single(cut.FindAll(".crd-badge")).TextContent.Trim());
+        Assert.Contains("crd-badge--wait", cut.Find(".crd-badge").ClassList);
         Assert.Equal("Синтез", cut.Find(".crd-hero-title").TextContent.Trim());
-        Assert.Contains("Запит надіслано", cut.Find(".crd-hero-sub").TextContent);
+        Assert.Empty(cut.FindAll(".crd-hero-ctx"));
+        Assert.Empty(cut.FindAll(".crd-hero-sub"));
+        Assert.Equal("Надіслано", cut.Find(".crd-row-tx").TextContent.Trim());
+        Assert.False(string.IsNullOrWhiteSpace(cut.Find(".crd-row-rt").TextContent));
     }
 
     [Fact]

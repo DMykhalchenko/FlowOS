@@ -97,6 +97,19 @@ public sealed class MembershipsFeedSourceTests
         Assert.Null(item.InstructorPhotoUrl);
     }
 
+    // #6736 — an unlimited membership stores 0 visits by construction; its row says «Безліміт», never «spent».
+    [Fact]
+    public async Task GetAsync_AnUnlimitedMembership_ReadsUnlimited_NotSpent()
+    {
+        var unlimited = View("Daria Koval", "Monthly", "Active", visits: 0, validUntil: Now.AddDays(20)) with { IsUnlimited = true };
+
+        var item = Assert.Single(await Source(unlimited).GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Contains(Localizer()["Membership.Unlimited"].Value, item.StudioName);
+        Assert.DoesNotContain(Localizer()["Membership.Spent"].Value, item.StudioName);
+        Assert.False(((FlowOS.Web.Memberships.MembershipFeedItem)item).IsSpent);
+    }
+
     private static TenantMembershipView View(string client, string plan, string status, int visits, DateTimeOffset validUntil, Guid? clientActorId = null) =>
         new(Guid.NewGuid(), Guid.NewGuid(), client, plan, status, visits, validUntil.AddDays(-30), validUntil, clientActorId);
 

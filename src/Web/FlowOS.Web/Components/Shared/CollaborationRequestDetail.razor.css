@@ -28,14 +28,6 @@
     background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
 }
 
-.crd-hero-ctx {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
-}
-
 /* FOCUS = the studio, and the sub-line is when the request went out: the only thing an unanswered request
    has to say is who has not replied, and for how long. */
 .crd-hero-title {
@@ -47,14 +39,26 @@
     line-height: 1.15;
 }
 
-.crd-hero-sub {
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
 .crd-note {
     margin: 0;
     font-size: 12px;
     line-height: 1.45;
     color: var(--sumi-3);
 }
+
+/* #6726 — the sheet grammar (DetailSheet/spec.md → The sheet grammar): a fact row is label LEFT in the caption tone
+   (11px, uppercase, --sumi-3), value RIGHT (14px, --sumi). Copied per member, not shared (owner, 2026-10-01; #5176). */
+.crd-row { display: flex; align-items: baseline; gap: 12px; padding: 13px 2px; position: relative; font-size: 14px; }
+.crd-row::after { content: ''; position: absolute; left: 2px; right: 2px; bottom: 0; height: 1px; background: var(--line); }
+.crd-row:last-child::after { display: none; }
+.crd-row-tx { flex: none; font-size: 11px; line-height: 18px; letter-spacing: .05em; text-transform: uppercase; color: var(--sumi-3); }
+.crd-row-rt { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); text-align: right; overflow-wrap: anywhere; }
+.crd-rows { display: flex; flex-direction: column; }
+
+/* ONE right-aligned wrapping badge row (grammar rule 5): 11px/600 pills, an inset outline in the badge's own
+   colour, never filled. 4px above, 8px below, so a lone badge sits centred in its band. */
+.crd-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; margin: 4px 0 8px; }
+.crd-badge { display: inline-flex; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: transparent; }
+.crd-badge--ok { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
+.crd-badge--wait { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
+.crd-badge--term { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }

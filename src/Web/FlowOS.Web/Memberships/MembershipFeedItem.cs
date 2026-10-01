@@ -15,7 +15,7 @@ public sealed record MembershipFeedItem(TenantMembershipView Membership, string 
     // A membership with no visits left cannot be used — and nothing in its STATUS says so: it is not
     // expired (the date has not passed) and not suspended. An operator reading only the status would be
     // misled, so the row says it (#2529).
-    public bool IsSpent => IsActive && Membership.RemainingVisits <= 0;
+    public bool IsSpent => IsActive && !Membership.IsUnlimited && Membership.RemainingVisits <= 0;
 
     Guid IFeedItem.Id => Membership.MembershipId;
     string IFeedItem.Title => Membership.PlanName;

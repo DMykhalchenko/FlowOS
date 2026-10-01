@@ -63,6 +63,15 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 - **Terminal outcome** — carried by the record rows above (the terminal row, with the end reason as its sub-line). It was a separate paragraph under the rows until #6315, which put the same fact on the sheet twice once the record rows existed.
 - **Error** — a localized domain error under the body (`flow-inline-message-error`) when a transition is refused; the dock re-enables.
 
+## Sheet grammar (#6726)
+
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The hero is unchanged: the hall (ctx), the counterparty (title — a link when they have a public page, #6328) and the window (sub).
+
+- **The state is ONE badge**, under the record rows and above the end-reason field / use block: «Пропозиція» (**wait**) · «Діє» (**ok**) · «Строк минув», «Завершено», «Відхилено», «Відкликано» (**term**), from `HostLeaseStateFormatter.StatusLabel`. Expiry is a read (DEC-098), so an Active lease past its window reads «Строк минув» in full ink.
+- **The record rows are labelled facts** — Ціна · Запропоновано · Прийнято, plus the dated terminal row («Завершено» with its reason as the row's sub-line, or «Строк минув» with the window's last day). The dated row says *when*; the badge says *what state now*. The use-block rows (Занять · Нараховано · shares) take the same label tone.
+- **The classes list keeps its icon rows** — each opens a class, so it is a control, not a fact (grammar rule 3).
+- The end-reason field is a form line and is unchanged.
+
 ## Dock
 
 | State | The dock offers |
