@@ -188,8 +188,7 @@
     }
 }
 
-@media (min-width: 768px) {
-    .ins-confirm h3 {
+.ins-confirm h3 {
     margin: 0 0 8px;
     font-family: var(--serif);
     font-size: 16px;

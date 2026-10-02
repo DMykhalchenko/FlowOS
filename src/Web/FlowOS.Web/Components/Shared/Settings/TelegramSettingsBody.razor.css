@@ -192,12 +192,9 @@
     cursor: default;
 }
 
-/* Revoke confirm — a native <dialog>, promoted with showModal() (js/dialog.js). Component-canon
-   §4/§10: names the resource (title) and the consequence (body), never window.confirm.
-   Phone modals are bottom sheets, centered dialogs only from tablet up — the same
-   mobile-first-then-centre breakpoint FlowUpload's .fu-sheet crop step already establishes. */
-@media (min-width: 768px) {
-    .tsb-confirm h3 {
+/* Revoke confirm — a FlowSheet (component-canon §4d, #6831): the shell is the shared sheet's; only the content
+   is styled here. Names the resource (title) and the consequence (body), never window.confirm. */
+.tsb-confirm h3 {
     margin: 0 0 8px;
     font-family: var(--serif);
     font-size: 16px;

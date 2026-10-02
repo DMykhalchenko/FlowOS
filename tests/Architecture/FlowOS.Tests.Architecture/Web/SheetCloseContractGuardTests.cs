@@ -76,6 +76,23 @@ public sealed class SheetCloseContractGuardTests
         Assert.True(offenders.Count == 0, "Retired × styles survive in: " + string.Join(", ", offenders));
     }
 
+    // Stripping a sheet's shell rules out of a scoped stylesheet by pattern left two files with an unclosed
+    // `@media {` — and a stylesheet that does not close swallows every rule after it in the bundle, on every
+    // page, with no error anywhere (#6831: the 390px layout lost all its component styles).
+    [Fact]
+    public void EveryScopedStylesheet_HasBalancedBraces()
+    {
+        var offenders = Directory.EnumerateFiles(WebRoot, "*.css", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                        && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Select(f => (File: f, Text: Regex.Replace(File.ReadAllText(f), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline)))
+            .Where(x => x.Text.Count(c => c == '{') != x.Text.Count(c => c == '}'))
+            .Select(x => Path.GetRelativePath(WebRoot, x.File))
+            .ToList();
+
+        Assert.True(offenders.Count == 0, "Unbalanced braces in: " + string.Join(", ", offenders));
+    }
+
     private static string FindRepoRoot()
     {
         var current = AppContext.BaseDirectory;
