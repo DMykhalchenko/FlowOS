@@ -476,6 +476,30 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.NotEmpty(cut.Find(".fac-body").QuerySelectorAll(".cc-row"));
     }
 
+    // #6890 — both empty stats-strip chips are the one dash; the word «Ніколи» is gone.
+    [Fact]
+    public void AClientWhoNeverVisited_ShowsTheSameDashAsNoMembership()
+    {
+        InCulture("uk", () =>
+        {
+            var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false)));
+
+            var values = cut.FindAll(".cc-stat .cc-stat-val").Select(v => v.TextContent.Trim()).ToArray();
+            Assert.Equal("—", values[1]);
+            Assert.Equal(values[1], values[2]);
+            Assert.DoesNotContain("Ніколи", cut.Markup);
+        });
+    }
+
+    // #6890 — the accordion's own rule is dropped inside the flush section (the block above owns the divider).
+    [Fact]
+    public void ActivitySection_IsTheFlushFoldVariant()
+    {
+        var cut = Render<CrmClientDetail>(p => p.Add(c => c.Card, MakeCard("Active", isErased: false)));
+
+        Assert.NotNull(cut.Find(".cc-section--fold .fac"));
+    }
+
     // #6743 — the sheet no longer carries the trust disclaimer, and the sessions stat reads «Візити».
     [Fact]
     public void NoTrustDisclaimer_AndTheVisitsStatIsNamedVisits()
