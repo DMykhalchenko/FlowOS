@@ -11,6 +11,9 @@
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | washi-done — widened from "forgot password" to "cannot get in" (DEC-120, #5225) |
 
+
+> **DEC-158 (ratified 2026-10-02, #6913) — auth confirm keys are in the flow.** The confirm key is an `AuthSubmit` **inside each step's form**, directly under its field (email, phone, code) — no `AuthDock`. The dock's other two keys are plain links under the form: the **method toggle** (entry steps only) and **back**. `enterkeyhint` is `go` on email/phone and `done` on the code. Layout contract: [`../sign-in/spec.md`](../sign-in/spec.md) → *Layout*. Prose below that describes `AuthDock` keys for this page is the pre-DEC-158 shape.
+
 ## Purpose
 
 **The one door for "I cannot get in", holding two paths** (owner ruling 2026-09-06, DEC-120 ruling 3).

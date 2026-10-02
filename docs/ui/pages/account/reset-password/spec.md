@@ -11,6 +11,9 @@
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | scaffolded — spec pending → this pass |
 
+
+> **DEC-158 (ratified 2026-10-02, #6913) — auth confirm keys are in the flow.** The confirm key is an `AuthSubmit` **inside the form**, under the new password — no `AuthDock`; **back** is a plain link. The form asks for the new password **once**: the field's eye toggle shows what was typed, so «Confirm password» is gone. `/account/reset-password` still compares a `ConfirmPassword` if a stale tab sends one, and no longer requires it. Layout contract: [`../sign-in/spec.md`](../sign-in/spec.md) → *Layout*. Prose below that describes `AuthDock` keys for this page is the pre-DEC-158 shape.
+
 ## Purpose
 
 Landing page for the emailed password-reset link (`?Email=&Token=`); sets a new password and hands back to [`../sign-in/spec.md`](../sign-in/spec.md).

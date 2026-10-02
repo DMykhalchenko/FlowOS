@@ -68,6 +68,6 @@ public sealed class SignInIntentLineTests : FlowOSTestContext
     {
         var cut = RenderAt<SecureYourAccountPage>($"/account/secure-your-account{query}");
 
-        Assert.Equal(expected, cut.Find(".adk-confirm").GetAttribute("href"));
+        Assert.Equal(expected, cut.Find("a.auth-submit").GetAttribute("href"));
     }
 }

@@ -8074,6 +8074,12 @@ broken one (#4788).
      reset, complete-phone-signup and secure-your-account; the name gate merges into the code step; the
      confirm-password field and the Telegram `secure-your-account` password screen leave the registration path.
      Each lands as its own PR with its own spec change; this DEC records the direction.
+     **Slice 2 (same issue) shipped ruling 3's key and confirm-password halves:** forgot, reset, complete-phone-signup,
+     complete-facebook-signup and secure-your-account use the shared `AuthSubmit`; reset and secure-your-account ask
+     for the new password once (the handlers skip the comparison when no confirmation is posted). **Not shipped, and
+     why:** merging the name into the door's code step — the door cannot tell a new number from a known one (#5249), so
+     a name field there would have to appear for everyone; and the Telegram path's `secure-your-account` screen itself
+     stays (only its second password field went). Both are open questions for the owner.
 - Consequences: `SignInPage.razor` / `.css`, `AccountLayout.razor.css` (reserve), spec + mockup change in the
   same PR; tests that located the dock key by `.adk-confirm` are updated to the new button.
 - Risks if Accepted as read: the sign-in page no longer matches the nav-dock's visual language; the other
