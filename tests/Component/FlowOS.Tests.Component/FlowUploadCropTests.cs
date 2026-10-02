@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Bunit;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components.Forms;
@@ -29,7 +30,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
 
         Pick(cut);
 
-        Assert.Empty(cut.FindAll(".fu-sheet"));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
         Assert.Equal(1, uploaded);
     }
 
@@ -51,40 +52,52 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
 
         Pick(cut);
 
-        Assert.Single(cut.FindAll(".fu-sheet"));
+        Assert.Single(cut.FindAll(".fsh-sheet"));
         Assert.Equal(0, cropped);
         Assert.Equal(0, uploaded);
     }
 
-    // #4146 — the element, not the styling. A `z-index` only orders siblings within the stacking context
-    // it is written in, so the old `<div class="fu-sheet">` at `z-index: 40` was re-based to 2 inside
-    // `.pf-hero` (position: sticky) on the avatar surface and painted UNDER the nav-dock: both crop keys
-    // visible and neither tappable. A <dialog> promoted with `showModal()` lives in the top layer, which
-    // no ancestor can re-base — so the tag IS the fix, and a refactor back to a div is the regression.
-    //
-    // Read this test's limit honestly: bUnit has no layout and no top layer, so it can prove the element
-    // is a <dialog> and NOTHING about reachability. The claim that the confirm key is hit-testable over
-    // the dock is a live one (`.claude/skills/verify/scripts/crop-claims.js` → `crop-keys-are-hittable`), because
-    // only a real browser can answer it.
+    // §4d (#6851) — the crop step is the shared FlowSheet, not a native <dialog>: a dialog's top layer
+    // covers the dock, so it could not carry the dock's «Закрити». bUnit has no layout, so this proves the
+    // contract's structure — a FlowSheet panel, no Cancel of its own — and the live half (the dock key and
+    // the confirm key are hit-testable) stays in `.claude/skills/verify/scripts/crop-claims.js`.
     [Fact]
-    public void TheCropSheet_IsADialog_NotAPlainDiv()
+    public void TheCropSheet_IsAFlowSheet_WithNoCancelOfItsOwn()
     {
         var cut = RenderWithCrop(_ => { });
         Pick(cut);
 
-        Assert.Equal("DIALOG", cut.Find(".fu-sheet").TagName.ToUpperInvariant());
+        Assert.Equal("SECTION", cut.Find(".fsh-sheet").TagName.ToUpperInvariant());
+        Assert.Empty(cut.FindAll(".fu-ghost"));
+        Assert.Single(cut.FindAll(".fu-crop-acts button"));
     }
 
     [Fact]
-    public void Cancelling_ClosesTheEditor_AndDeliversNothing()
+    public async Task TheDockCloseKey_ClosesTheEditor_AndDeliversNothing()
+    {
+        var cropped = 0;
+        var cut = RenderWithCrop(_ => cropped++);
+        Pick(cut);
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+        Assert.True(dock.SheetActive);
+
+        await cut.InvokeAsync(dock.CloseTopSheetAsync);
+
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+        Assert.False(dock.SheetActive);
+        Assert.Equal(0, cropped);
+    }
+
+    [Fact]
+    public void Escape_ClosesTheEditor_AndDeliversNothing()
     {
         var cropped = 0;
         var cut = RenderWithCrop(_ => cropped++);
         Pick(cut);
 
-        cut.Find(".fu-ghost").Click();
+        cut.Find(".fsh-sheet").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
 
-        Assert.Empty(cut.FindAll(".fu-sheet"));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
         Assert.Equal(0, cropped);
     }
 
@@ -101,7 +114,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         Assert.NotNull(received);
         Assert.Equal(Convert.FromBase64String(CroppedBase64), received!.Bytes);
         Assert.NotEqual("the original picked bytes", System.Text.Encoding.UTF8.GetString(received.Bytes));
-        Assert.Empty(cut.FindAll(".fu-sheet"));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
     }
 
     // MaxBytes moved to the cropped output on purpose (spec §7). Checking the pick would turn away a big
@@ -146,7 +159,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         Pick(cut);
         cut.Find(".fu-crop-acts .fu-trigger").Click();
 
-        Assert.Empty(cut.FindAll(".fu-sheet"));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
         Assert.Null(received);
     }
 
@@ -286,8 +299,6 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         // The browser half is stubbed: the canvas is the browser's job, and a bUnit DOM has none. What is
         // under test is the CONTRACT — what the control does with what the browser hands back.
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
-        // #4146 — the sheet is a top-layer <dialog>; the component promotes it before painting.
-        JSInterop.Setup<bool>("flowosCrop.promote", _ => true).SetResult(true);
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(CroppedBase64);
     }
 

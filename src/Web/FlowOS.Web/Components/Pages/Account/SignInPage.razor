@@ -21,6 +21,8 @@
 @inject IPublicScheduleClient PublicSchedule
 @inject StudioTime StudioTime
 @inject ILogger<SignInPage> Logger
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 @inject FlowOS.Web.Platform.SupportContactResolver SupportContact
 
 <PageTitle>@PageTitle — FlowOS</PageTitle>
@@ -149,9 +151,19 @@
            flight, and opening the reserve list from here abandons it silently. *@
         @if (!_codePhase)
         {
-            <button type="button" class="adk" @onclick="ToggleSheet" aria-label="@Localizer["Auth.Social"]">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                <span>@Localizer["Auth.Social"]</span>
+            @* §4d (#6851) — while the sheet is up this key is the contract's «Закрити», the way the shell dock's
+               «Меню» becomes it under the launcher; the sheet also closes by swipe-down, Escape and the scrim. *@
+            <button type="button" class="adk" @onclick="ToggleSheet" aria-label="@(_sheetOpen ? Shared["Common.Close"] : Localizer["Auth.Social"])">
+                @if (_sheetOpen)
+                {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    <span>@Shared["Common.Close"]</span>
+                }
+                else
+                {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span>@Localizer["Auth.Social"]</span>
+                }
             </button>
         }
 
@@ -166,7 +178,7 @@
     @if (_sheetOpen)
     {
         <div class="auth-scrim" @onclick="CloseSheet" aria-hidden="true"></div>
-        <div class="auth-sheet" role="dialog" aria-modal="true" aria-label="@Localizer["Auth.Social"]">
+        <div class="auth-sheet" role="dialog" aria-modal="true" aria-label="@Localizer["Auth.Social"]" tabindex="-1" @ref="_sheetEl" @onkeydown="OnSheetKeyDown">
             <div class="auth-sheet-grip" aria-hidden="true"></div>
             <p class="auth-sheet-title">@Localizer["Auth.SocialSheetTitle"]</p>
 
@@ -563,6 +575,52 @@
         _sheetOpen = !_sheetOpen;
         if (!_sheetOpen)
             _sheetDetail = SheetDetail.List;
+    }
+
+    // §4d (#6851) — this sheet lives on the auth layout, which has no shell dock host, so FlowSheet cannot
+    // draw it; it takes the same close means by the same module instead: swipe-down (sheet-swipe.js), Escape
+    // while it holds focus, the scrim, and the dock key above.
+    private ElementReference _sheetEl;
+    private IJSObjectReference? _swipe;
+    private DotNetObjectReference<SignInPage>? _self;
+    private bool _swipeBound;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_sheetOpen && !_swipeBound)
+        {
+            _swipeBound = true;
+            _swipe ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
+            _self ??= DotNetObjectReference.Create(this);
+            await _sheetEl.FocusAsync();
+            await _swipe.InvokeVoidAsync("attach", _sheetEl, _self);
+        }
+        else if (!_sheetOpen && _swipeBound)
+        {
+            _swipeBound = false;
+        }
+    }
+
+    [JSInvokable]
+    public Task SwipeClose() => InvokeAsync(() =>
+    {
+        CloseSheet();
+        StateHasChanged();
+    });
+
+    private void OnSheetKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            CloseSheet();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _self?.Dispose();
+        if (_swipe is null)
+            return;
+        await JsInteropTeardown.DisposeQuietlyAsync(() => _swipe.DisposeAsync());
     }
 
     private void CloseSheet()

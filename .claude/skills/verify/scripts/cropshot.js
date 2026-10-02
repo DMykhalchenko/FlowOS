@@ -56,7 +56,7 @@ async function main() {
   // Assert the editor actually opened. A screenshot of a page where nothing happened looks like a page
   // where nothing was supposed to happen — the verification has to state which one it is.
   const opened = await send('Runtime.evaluate', {
-    expression: `!!document.querySelector('.fu-sheet') && !!document.querySelector('.fu-crop-img')?.getAttribute('src')`,
+    expression: `!!document.querySelector('.fsh-sheet') && !!document.querySelector('.fu-crop-img')?.getAttribute('src')`,
     returnByValue: true });
   if (!opened?.result?.value) {
     await shoot('NO-EDITOR');
@@ -82,7 +82,7 @@ async function main() {
   await sleep(5000);
 
   const after = await send('Runtime.evaluate', { expression: `JSON.stringify({
-    sheet: !!document.querySelector('.fu-sheet'),
+    sheet: !!document.querySelector('.fsh-sheet'),
     img: document.querySelector('.pf-av-up image')?.getAttribute('href') || '',
     alert: document.querySelector('[role=alert]')?.textContent?.trim() || ''
   })`, returnByValue: true });

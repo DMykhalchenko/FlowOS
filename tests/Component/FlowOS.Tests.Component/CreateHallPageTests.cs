@@ -23,8 +23,6 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         // PractitionerProfilePageAvatarUploadTests). What is under test is what the PAGE does with
         // what the crop returns.
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
-        // #4146 — the sheet is a top-layer <dialog>; the component promotes it before painting.
-        JSInterop.Setup<bool>("flowosCrop.promote", _ => true).SetResult(true);
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
     }
 
@@ -66,7 +64,7 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
         cut.FindComponent<InputFile>().UploadFiles(
             InputFileContent.CreateFromText("the original picked bytes", "photo.jpg", contentType: "image/jpeg"));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fu-sheet")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fsh-sheet")));
         cut.Find(".fu-crop-acts .fu-trigger").Click();
     }
 

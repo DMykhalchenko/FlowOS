@@ -66,7 +66,7 @@ public sealed class SheetCloseContractGuardTests
     [Fact]
     public void TheRetiredSheetCloseClasses_AreGoneFromStylesheets()
     {
-        var retired = new[] { ".op-sheet-close", ".ftf-sheet-close", ".amp-close", ".fp-close", ".fcal-panel-close" };
+        var retired = new[] { ".op-sheet-close", ".ftf-sheet-close", ".amp-close", ".fp-close", ".fcal-panel-close", ".fu-ghost", ".fp-settle-scrim" };
         var offenders = Directory.EnumerateFiles(WebRoot, "*.css", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             .Where(f => retired.Any(c => File.ReadAllText(f).Contains(c, StringComparison.Ordinal)))
@@ -91,6 +91,33 @@ public sealed class SheetCloseContractGuardTests
             .ToList();
 
         Assert.True(offenders.Count == 0, "Unbalanced braces in: " + string.Join(", ", offenders));
+    }
+
+    // #6851 — the surfaces #6831 left behind. Each was a sheet with its own exit; a regression to a
+    // native <dialog> or a hand-drawn scrim brings the per-sheet exit back without tripping the × scan above,
+    // because that scan only reads what sits inside a FlowSheet.
+    [Theory]
+    [InlineData("Components/Shared/FlowUpload.razor")]
+    [InlineData("Components/Shared/FlowParticipants.razor")]
+    public void TheMigratedSurfaces_AreFlowSheets_NotTheirOwnDialogOrScrim(string relative)
+    {
+        var text = File.ReadAllText(Path.Combine(WebRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
+
+        Assert.Contains("<FlowSheet", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("<dialog", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("-scrim", text, StringComparison.Ordinal);
+    }
+
+    // The sign-in screen has no shell dock host, so its social sheet cannot be a FlowSheet; it takes the same
+    // close means by the same swipe module instead. The test pins that it still does.
+    [Fact]
+    public void TheSignInSheet_SwipesAndHandlesEscape_ThroughTheSharedModule()
+    {
+        var text = File.ReadAllText(Path.Combine(WebRoot, "Components", "Pages", "Account", "SignInPage.razor"));
+
+        Assert.Contains("sheet-swipe.js", text, StringComparison.Ordinal);
+        Assert.Contains("\"Escape\"", text, StringComparison.Ordinal);
+        Assert.Contains("Common.Close", text, StringComparison.Ordinal);
     }
 
     private static string FindRepoRoot()

@@ -31,14 +31,14 @@ async function uploadOne(send, filePath) {
   await send('DOM.setFileInputFiles', { files: [filePath], nodeId: node.nodeId });
   await sleep(2500);
 
-  const opened = await evaluate(send, `!!document.querySelector('.fu-sheet') && !!document.querySelector('.fu-crop-img')?.getAttribute('src')`);
+  const opened = await evaluate(send, `!!document.querySelector('.fsh-sheet') && !!document.querySelector('.fu-crop-img')?.getAttribute('src')`);
   if (opened !== true) throw new Error('pick did not open a painted crop editor');
 
   const ok = await clickSelector(send, '.fu-crop-acts .fu-trigger');
   if (!ok) throw new Error('no confirm key in the crop editor');
   await sleep(3000);
 
-  const sheetGone = await evaluate(send, `!document.querySelector('.fu-sheet')`);
+  const sheetGone = await evaluate(send, `!document.querySelector('.fsh-sheet')`);
   if (sheetGone !== true) throw new Error('crop sheet stayed open after confirm');
 }
 

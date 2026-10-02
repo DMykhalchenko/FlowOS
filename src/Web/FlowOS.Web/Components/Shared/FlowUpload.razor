@@ -59,12 +59,11 @@
        the cropped bytes come back. *@
     @if (_cropping)
     {
-        @* #4146 — a native <dialog>, promoted with showModal() in OnAfterRenderAsync. It is the TOP
-           LAYER that makes this reachable, not the z-index: on the avatar the control renders inside
-           `.pf-hero` (position: sticky; z-index: 2), which re-based the old fixed div's z-index 40 and
-           painted the whole sheet under the nav-dock. `role`/`aria-modal` are gone because a modal
-           <dialog> carries both natively. *@
-        <dialog class="fu-sheet" id="@_sheetId" aria-label="@CropText">
+        @* §4d (#6851) — the crop step is a FlowSheet: swipe-down, the dock's «Закрити», Escape and a scrim
+           tap close it, and it carries no Cancel of its own. It replaced a native modal dialog (#4146), whose
+           top layer covers the dock and so could not show the dock key. The shared host draws the panel
+           at the shell root, below the dock, whatever stacking context the avatar's `.pf-hero` is in. *@
+        <FlowSheet Label="@CropText" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
             @* #3072 — the stage IS the destination frame: the photo moves BEHIND it. Nothing is drawn on
                top of the photo, because the person is positioning it, not selecting a region of it. *@
             <div class="fu-crop" id="@_stageId" data-aspect="@CropAspect">
@@ -82,12 +81,11 @@
                        min="0" max="100" value="0" step="1" aria-label="@ZoomText" />
             </div>
             <div class="fu-crop-acts">
-                <button type="button" class="fu-ghost" @onclick="CancelCrop">@CancelText</button>
                 <button type="button" class="fu-trigger" @onclick="ConfirmCropAsync" disabled="@_applying">
                     <span class="fu-label">@ConfirmText</span>
                 </button>
             </div>
-        </dialog>
+        </FlowSheet>
     }
 
     @if (!string.IsNullOrWhiteSpace(Error))
@@ -163,12 +161,10 @@
     }
 
     [Parameter] public string? ConfirmLabel { get; set; }
-    [Parameter] public string? CancelLabel { get; set; }
     [Parameter] public string? CropLabel { get; set; }
     [Parameter] public string? ZoomLabel { get; set; }
 
     private string ConfirmText => ConfirmLabel ?? Loc["Common.Crop.Confirm"];
-    private string CancelText => CancelLabel ?? Loc["Common.Cancel"];
     private string CropText => CropLabel ?? Loc["Common.Crop.Title"];
     private string ZoomText => ZoomLabel ?? Loc["Common.Crop.Zoom"];
 
@@ -184,7 +180,6 @@
         _ => null
     };
 
-    private readonly string _sheetId = $"fud-{Guid.NewGuid():N}";
     private readonly string _stageId = $"fus-{Guid.NewGuid():N}";
     private readonly string _zoomId = $"fuz-{Guid.NewGuid():N}";
     private bool _cropping;
@@ -233,36 +228,25 @@
         await OnUpload.InvokeAsync(e);
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    // Runs once the shared host has drawn the panel — the stage is in the DOM and has a box by then, which
+    // `flowosCrop.begin` needs to place the photo.
+    private async Task PaintCropAsync()
     {
-        // Painting must wait for the stage to exist in the DOM, so it happens after the render that shows
-        // it — not inside the pick handler, where the element is still nothing.
-        if (_cropping && !_painted)
+        var began = await JS.InvokeAsync<bool>("flowosCrop.begin", _inputId, _stageId);
+        if (!began)
         {
-            _painted = true;
-            // #4146 — promote BEFORE painting: the stage measures its own box to place the photo, and a
-            // dialog that is not yet in the top layer has no box at all (`display: none` until it opens),
-            // so `begin` would divide by a zero-sized frame.
-            await JS.InvokeAsync<bool>("flowosCrop.promote", _sheetId);
-            var began = await JS.InvokeAsync<bool>("flowosCrop.begin", _inputId, _stageId);
-            if (!began)
-            {
-                // An empty stage with working buttons is worse than no crop step: the person would frame
-                // nothing and press confirm. Fall back to closed rather than show it.
-                _cropping = false;
-                _painted = false;
-                StateHasChanged();
-            }
+            // An empty stage with working buttons is worse than no crop step: the person would frame
+            // nothing and press confirm. Fall back to closed rather than show it.
+            _cropping = false;
+            StateHasChanged();
         }
     }
 
-    private bool _painted;
-
-    private void CancelCrop()
+    private Task CancelCropAsync()
     {
         _cropping = false;
-        _painted = false;
         // No upload, no callback — cancelling must leave exactly the state that existed before the pick.
+        return Task.CompletedTask;
     }
 
     private async Task ConfirmCropAsync()
@@ -281,7 +265,6 @@
             if (base64 == "error")
             {
                 _cropping = false;
-                _painted = false;
                 await OnUnsupported.InvokeAsync();
                 return;
             }
@@ -304,13 +287,11 @@
             if (bytes.LongLength > MaxBytes)
             {
                 _cropping = false;
-                _painted = false;
                 await OnTooLarge.InvokeAsync(bytes.LongLength);
                 return;
             }
 
             _cropping = false;
-            _painted = false;
             await OnCropped.InvokeAsync(new CroppedImage(bytes, _pickedType, _pickedName));
         }
         finally

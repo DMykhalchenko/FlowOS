@@ -8,8 +8,9 @@
    #3416 — when the caller sets ShowSettlement (a PRICED class), the detail line carries a second
    segment: the settlement marker. It is text with a dashed underline, never a pill (§0 forbids the box)
    and never a trailing button (the row already has one control, the ×). Picking opens the option list,
-   which CSS renders as a bottom sheet on narrow and inline on wide — one DOM, one CSS breakpoint,
-   never a C# width branch (§9). *@
+   which is a FlowSheet (§4d, #6851) — a bottom sheet on a phone, the centred dialog from 640px, closed by
+   swipe-down, the dock's «Закрити», Escape and the scrim. It used to render inline on wide; that needed a
+   second mechanism, and §4d wants one. *@
 @inject IStringLocalizer<PublicResource> Localizer
 
 @* No root class on purpose (#5181): `.fp` is FlowPlate's own scoped rule, so it never applied here. *@
@@ -56,8 +57,7 @@
 
         @if (ShowSettlement && _openFor == participant.Id)
         {
-            <div class="fp-settle-scrim" @onclick="CloseSettlement"></div>
-            <div class="fp-settle" role="group" aria-label="@Localizer["Participants.Settlement.Title"]">
+            <FlowSheet Label="@Localizer["Participants.Settlement.Title"]" OnClose="CloseSettlementAsync">
                 <div class="fp-settle-head">
                     <span class="fp-settle-title">@Localizer["Participants.Settlement.Title"]</span>
                     <span class="fp-settle-who">@participant.Name</span>
@@ -81,7 +81,7 @@
                         </span>
                     </button>
                 }
-            </div>
+            </FlowSheet>
         }
     }
 
@@ -140,7 +140,11 @@
     private void ToggleSettlement(FlowParticipant participant) =>
         _openFor = _openFor == participant.Id ? null : participant.Id;
 
-    private void CloseSettlement() => _openFor = null;
+    private Task CloseSettlementAsync()
+    {
+        _openFor = null;
+        return Task.CompletedTask;
+    }
 
     private async Task PickSettlement(FlowParticipant participant, ParticipantSettlement settlement)
     {

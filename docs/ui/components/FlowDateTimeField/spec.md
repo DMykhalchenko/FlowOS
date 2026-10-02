@@ -34,7 +34,7 @@
 
 ## States
 
-`default` · `focus` · `invalid` (`.dtf-invalid`) · `disabled` · `prefilled`. The popup closes on an **outside click** (a transparent full-screen `.dtf-backdrop` under the popup) or **Escape**. #2826 replaced the old `@onfocusout` close: on a mouse click, focus-out fired on the trigger *before* the day/nav `@onclick` landed, so the first click only closed the popup and selected nothing — the desktop picker needed 2-3 clicks. The backdrop leaves every inside interaction (days, month nav, the time input, Done) untouched.
+`default` · `focus` · `invalid` (`.dtf-invalid`) · `disabled` · `prefilled`. The popup closes on an **outside click** (a transparent full-screen `.dtf-backdrop` under the popup) or **Escape**. #2826 replaced the old `@onfocusout` close: on a mouse click, focus-out fired on the trigger *before* the day/nav `@onclick` landed, so the first click only closed the popup and selected nothing — the desktop picker needed 2-3 clicks. The backdrop leaves every inside interaction (days, month nav, the time input, Done) untouched. **It is a popover anchored under its field, not a sheet (component-canon §4d, #6851):** no dock key, no dimmed page, no swipe — outside click and Escape are its whole dismissal, and it carries no ×. The time-only mode is the opposite case: it renders `FlowTimeField`, which IS a `FlowSheet`.
 
 **`empty` (#6608).** A value the caller **clears** (a duplicated class opens with no date) empties the control too: `_date` is reset,
 so the trigger shows its `Placeholder` in the `dtf-value--empty` style instead of the date it last held. Before this the control only

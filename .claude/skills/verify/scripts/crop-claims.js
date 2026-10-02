@@ -150,13 +150,15 @@ async function main() {
   const hit = JSON.parse(await evalJs(`(() => {
     const at = el => { if (!el) return null; const b = el.getBoundingClientRect();
       const t = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
-      return { inSheet: !!(t && t.closest('.fu-sheet')), tag: t ? t.tagName : null,
+      return { inSheet: !!(t && t.closest('.fsh-sheet, .dock-wrap')), tag: t ? t.tagName : null,
                cls: t ? String(t.className || '') : null, w: b.width, h: b.height }; };
     const dock = document.querySelector('.dock-wrap');
     const d = dock ? dock.getBoundingClientRect() : null;
     return JSON.stringify({
       confirm: at(document.querySelector('.fu-crop-acts .fu-trigger')),
-      cancel: at(document.querySelector('.fu-crop-acts .fu-ghost')),
+      // §4d (#6851): the exit is the dock's «Закрити» now, not a ghost key in the sheet — and it is the key the
+      // old native dialog's top layer used to cover.
+      cancel: at([...document.querySelectorAll('.dock-wrap button, .dock-wrap a')].find(b => /Закрити/.test(b.textContent))),
       dock: d ? { w: d.width, h: d.height } : null,
     });
   })()`));

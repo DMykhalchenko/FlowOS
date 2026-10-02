@@ -88,23 +88,21 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
      `wwwroot/js/app.js`; the chrome is a scoped `.razor.css`.
    - **On a phone the editor is a bottom sheet, not a dialog** (§1), with the confirm key in the thumb
      zone — cropping is a two-handed gesture and the decision that follows it must not be at the top.
-   - **It is a native `<dialog>` promoted with `showModal()`, and that is not a stylistic choice (#4146).**
-     The sheet used to be a `<div>` at `position: fixed; z-index: 40` — correct-looking, and reachable only
-     by luck, because a `z-index` is meaningless outside the stacking context it is written in. On the
-     avatar the control sits inside `.pf-hero`, which is `position: sticky; z-index: 2` for its own good
-     reasons (#3949), so the whole sheet was re-based to **2** and painted under the nav-dock at 30/31.
-     Measured at 390px before the fix: `elementFromPoint` at the centre of BOTH crop keys returned the
-     dock, with 100% of the confirm key's box inside it — so avatar cropping could be neither confirmed
-     **nor cancelled**, on the one surface `CropShape` was written for. `showModal()` puts the element in
-     the **top layer**, which is outside every stacking context by construction, so no caller can trap it
-     and no future caller has to know this rule. **Do not "fix" a trapped overlay by raising its
-     `z-index`** — it cannot work, and it reads as though it did (`component-canon.md` §6b says the same
-     thing one floor up, about a sheet nested in a detail sheet).
-     Two consequences the markup must carry: the UA's own `<dialog>` chrome is reset in the scoped CSS
-     (`margin`/`padding`/`border`/`max-width`/`max-height`), and the native **Escape** `cancel` event is
-     suppressed — the dialog's open state lives in C# (`_cropping`), and a key that closed the element
-     without telling the component would leave a rendered sheet nobody can see. Escape therefore does
-     what it did before this change: nothing. The exits are Cancel and Confirm.
+   - **It is a `FlowSheet` (component-canon §4d, #6851) — and that is not a stylistic choice either.**
+     It was a native `<dialog>` promoted with `showModal()` (#4146), which fixed a real defect: as a `<div>`
+     at `z-index: 40` the sheet was re-based to **2** inside the avatar's `.pf-hero` (`position: sticky;
+     z-index: 2`) and painted under the nav-dock — `elementFromPoint` at the centre of BOTH crop keys
+     returned the dock, so cropping could be neither confirmed nor cancelled. The top layer cured it, and
+     cost the thing §4d needs: a modal `<dialog>` covers the dock, so it could not carry the dock's
+     «Закрити», and Escape had to be suppressed so the element could not close behind `_cropping`'s back.
+     `FlowSheet` is drawn by the shell-root host, **below the dock, outside every caller's stacking
+     context**, so the trap #4146 fixed cannot recur and the sheet closes by the same means as every other:
+     swipe-down, the dock key, Escape and (from 640px) the scrim. **Do not "fix" a trapped overlay by raising
+     its `z-index`** — it cannot work, and it reads as though it did (`component-canon.md` §6b says the same
+     thing one floor up). The sheet has **one body key — the confirm**; the ghost «Скасувати» is gone
+     (§4d forbids a body close key), and `CancelLabel` with it. The photo is painted from the sheet's
+     `OnOpened`, once the host has drawn the stage, because the stage must have a box for `flowosCrop.begin`
+     to place the photo.
    - **The zoom control is a canon §2 slider, not a tinted native range (#3418).** Line track
      (`--line-1`) + take fill + take handle, the shape `.ven-slider` already implements — with a 4px rail
      inside a 44px touch target (§1/§6), so the WebKit thumb carries an explicit `margin-top` to sit
