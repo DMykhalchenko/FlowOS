@@ -2510,6 +2510,9 @@ input[type="number"] {
 
 /* Expanded: one grid, equal columns, so every key is the same width on every line. */
 [data-key-row][data-state="grouped"][data-expanded="true"] {
+    /* key-row-fit.js overwrites this inline with the measured column count; 1 is the no-script fallback.
+       Declared here, not only as a var() fallback, so the token guard sees it defined. */
+    --fkr-cols: 1;
     display: grid;
-    grid-template-columns: repeat(var(--fkr-cols, 1), 1fr);
+    grid-template-columns: repeat(var(--fkr-cols), 1fr);
 }
