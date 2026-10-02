@@ -74,15 +74,12 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
    sheet instead of sitting beside the field. Removed deliberately, not overlooked. */
 .auth-dock button svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 /* DEC-156 (#6882) — the ways in, on the door. Flat rows (lines not boxes, §0): the .auth-prov shape, a
-   hairline between rows. The passkey row leads and is the only one in the take colour. */
-.auth-ways-prompt { margin:4px 0 8px; font-size:13px; color:var(--sumi-3); }
+   hairline between rows. The passkey is not a row: it is the first branch of the dock's one «Sign in» key (DEC-157). */
 .auth-ways { display:flex; flex-direction:column; }
 .auth-way { position:relative; display:flex; align-items:center; gap:11px; width:100%; min-height:48px; padding:12px 6px; border:none; background:transparent; color:var(--sumi); font:500 13.5px var(--sans); text-align:left; cursor:pointer; }
 .auth-way + .auth-way::before { content:''; position:absolute; top:0; left:6px; right:6px; height:1px; background:var(--line-soft, var(--line-1)); }
 .auth-way:hover { color:var(--sumi-2); }
 .auth-way svg { width:18px; height:18px; flex-shrink:0; }
-.auth-way--lead { color:var(--take); font-weight:600; }
-.auth-way-hint { margin:0 0 6px 35px; font-size:12px; color:var(--sumi-3); }
 /* Privacy caption floats just above the dock. */
 .auth-foot { position:fixed; left:50%; transform:translateX(-50%); bottom:88px; width:min(400px,calc(100% - 32px)); text-align:center; font-size:10px; color:var(--sumi-4); }
 .banner { border-radius:var(--r-md); padding:12px 14px; font-size:var(--text-sm); margin-bottom:16px; border:1px solid; }
@@ -139,12 +136,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
       <div class="state-panel is-active" data-state="ready">
         <h1 class="page-title">Sign in</h1>
         <div class="flow-field"><label>Phone number</label><input type="tel" placeholder="+380 50 123 45 67"></div>
-        <p class="auth-ways-prompt">Registered with email, Google or Telegram? Use the ways below.</p>
         <div class="auth-ways">
-          <!-- DEC-156 — the lead. Revealed by script only where WebAuthn exists; a tap starts it, nothing
-               starts it on load (DEC-130 B stays rejected). Label: Face ID on Apple, "Fingerprint or PIN" elsewhere. -->
-          <button type="button" class="auth-way auth-way--lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg><span>Face ID</span></button>
-          <p class="auth-way-hint">Don't have one yet? Set it up after signing in, under Security.</p>
           <button type="button" class="auth-way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 6 10-6"/></svg><span>Continue with email</span></button>
           <button type="button" class="auth-way"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#26A5E4"/></svg><span>Continue with Telegram</span></button>
           <button type="button" class="auth-way"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#4285F4"/></svg><span>Continue with Google</span></button>
@@ -165,8 +157,12 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
             </button>
           </div>
         </div>
+        <!-- DEC-157 — the dock has ONE key, «Sign in», whatever channel is behind it. Which gate it opens is
+             decided by the door, not by the label: a passkey on this device (Face ID / fingerprint / PIN) when
+             this browser has used one, otherwise the phone number (SMS, or Telegram where SMS is not
+             configured). The rows above are the alternative identity providers. -->
         <div class="auth-dock">
-          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>SMS</span></button>
+          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Sign in</span></button>
         </div>
         <p class="auth-foot">By continuing, you accept the Terms and Privacy Policy</p>
       </div>
@@ -182,12 +178,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
         <h1 class="page-title">Sign in</h1>
         <p class="auth-context">Sign in to book <b>&laquo;Ранкова йога&raquo;</b> &mdash; Thursday, 11 September, 19:00 &middot; Prana Lviv</p>
         <div class="flow-field"><label>Phone number</label><input type="tel" placeholder="+380 50 123 45 67"></div>
-        <p class="auth-ways-prompt">Registered with email, Google or Telegram? Use the ways below.</p>
         <div class="auth-ways">
-          <!-- DEC-156 — the lead. Revealed by script only where WebAuthn exists; a tap starts it, nothing
-               starts it on load (DEC-130 B stays rejected). Label: Face ID on Apple, "Fingerprint or PIN" elsewhere. -->
-          <button type="button" class="auth-way auth-way--lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg><span>Face ID</span></button>
-          <p class="auth-way-hint">Don't have one yet? Set it up after signing in, under Security.</p>
           <button type="button" class="auth-way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 6 10-6"/></svg><span>Continue with email</span></button>
           <button type="button" class="auth-way"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#26A5E4"/></svg><span>Continue with Telegram</span></button>
           <button type="button" class="auth-way"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#4285F4"/></svg><span>Continue with Google</span></button>
@@ -206,7 +197,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
           </div>
         </div>
         <div class="auth-dock">
-          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>SMS</span></button>
+          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Sign in</span></button>
         </div>
         <p class="auth-foot">By continuing, you accept the Terms and Privacy Policy</p>
       </div>
@@ -256,12 +247,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
         <h1 class="page-title">Sign in</h1>
         <div class="banner banner--error" role="alert">That doesn't look like a phone number we can send to.</div>
         <div class="flow-field"><label>Phone number</label><input type="tel" value="+380 50 123 45 6"></div>
-        <p class="auth-ways-prompt">Registered with email, Google or Telegram? Use the ways below.</p>
         <div class="auth-ways">
-          <!-- DEC-156 — the lead. Revealed by script only where WebAuthn exists; a tap starts it, nothing
-               starts it on load (DEC-130 B stays rejected). Label: Face ID on Apple, "Fingerprint or PIN" elsewhere. -->
-          <button type="button" class="auth-way auth-way--lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg><span>Face ID</span></button>
-          <p class="auth-way-hint">Don't have one yet? Set it up after signing in, under Security.</p>
           <button type="button" class="auth-way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 6 10-6"/></svg><span>Continue with email</span></button>
           <button type="button" class="auth-way"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#26A5E4"/></svg><span>Continue with Telegram</span></button>
           <button type="button" class="auth-way"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#4285F4"/></svg><span>Continue with Google</span></button>
@@ -277,7 +263,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
           </div>
         </div>
         <div class="auth-dock">
-          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Next</span></button>
+          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Sign in</span></button>
         </div>
         <p class="auth-foot">By continuing, you accept the Terms and Privacy Policy</p>
       </div>

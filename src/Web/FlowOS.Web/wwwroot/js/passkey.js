@@ -186,7 +186,45 @@
         }).catch(function () { /* see above */ });
     }
 
+    // DEC-157 — the door's one «Вхід» key. Wherever WebAuthn exists and nothing was TYPED in the number field
+    // during this visit, it starts the ceremony (owner: make signing in as simple as possible — passkey first,
+    // on every device that can, whether or not this browser has used one); in every other case it does nothing here and the
+    // form submits the phone path as always. "Typed" is an input event, not a non-empty value: the field is
+    // prefilled from auth-phone-memory.js for a returning person, and that prefill is exactly who the passkey
+    // is for. A cancelled or refused ceremony sends nothing (an SMS costs money and the person has not asked
+    // for one): the number field takes focus and the next press is the phone path.
+    function onDoorKey(event) {
+        var key = event.target instanceof Element ? event.target.closest('[data-passkey-key]') : null;
+        if (!key || !supported()) return false;
+
+        var form = document.querySelector('form#af');
+        var field = form ? form.querySelector('input[name="PhoneNumber"]') : null;
+        if (field && (field.getAttribute('data-typed') || field.getAttribute('data-passkey-declined'))) return false;
+        // A rejected attempt comes back as ?phone=…&error=… with the number the person JUST entered prefilled by
+        // the server: that is typing, not memory, and the retry is theirs to make by number.
+        if (/[?&](phone|error)=/.test(w.location.search)) return false;
+
+        event.preventDefault();
+        if (key.getAttribute('data-busy')) return true;
+        key.setAttribute('data-busy', 'true');
+        // The page's conditional request is still pending; two live ceremonies on one page are browser-defined
+        // (one may reject the other), so the modal one starts from a clean slate.
+        if (conditionalAbort) conditionalAbort.abort();
+        function declined() {
+            key.removeAttribute('data-busy');
+            if (field) { field.setAttribute('data-passkey-declined', 'true'); field.focus(); }
+        }
+        assert(undefined, undefined, key.getAttribute('data-return-url')).then(function (ok) {
+            // A successful sign-in navigates away; if the navigation is blocked the key must not stay dead.
+            key.removeAttribute('data-busy');
+            if (!ok) declined();
+        }).catch(declined);
+        return true;
+    }
+
     function onClick(event) {
+        if (onDoorKey(event)) return;
+
         var trigger = event.target instanceof Element ? event.target.closest('[data-passkey]') : null;
         if (!trigger) return;
 
@@ -215,26 +253,6 @@
         }
     }
 
-    // DEC-156 — the door's lead row names the ACTION the person will do. On an iPhone or iPad that is Face ID;
-    // everywhere else (an Android phone, a Mac's Touch ID, a PC's Hello) the honest word is the generic
-    // fingerprint-or-PIN the markup already carries. Applied only to a row that supplies a Face ID label, so
-    // every other `data-passkey` control keeps its own text.
-    function labelForPlatform() {
-        // iPadOS 13+ reports a Macintosh user agent, so an iPad is told apart from a Mac by its touch points.
-        var nav = w.navigator;
-        var apple = /iPhone|iPad|iPod/.test(nav.userAgent || '')
-            || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
-        if (!apple) return;
-        document.querySelectorAll('[data-label-face-id]').forEach(function (el) {
-            var label = el.querySelector('[data-passkey-label]');
-            var wanted = el.getAttribute('data-label-face-id');
-            // Guarded on a change: revealTriggers runs from the MutationObserver below, and writing
-            // textContent is itself a childList mutation — an unconditional write re-fires the observer
-            // forever and freezes the page (found with a stubbed WebAuthn on the dev server, #6882).
-            if (label && label.textContent !== wanted) label.textContent = wanted;
-        });
-    }
-
     // Hidden wherever WebAuthn is absent rather than shown-and-broken: a control that cannot work is
     // worse than an absent one, and this is the only place that can tell the difference.
     function revealTriggers() {
@@ -242,9 +260,12 @@
         document.querySelectorAll('[data-passkey-optional]').forEach(function (el) {
             el.removeAttribute('hidden');
         });
-        labelForPlatform();
     }
 
+    document.addEventListener('input', function (event) {
+        var t = event.target;
+        if (t instanceof Element && t.matches('form#af input[name="PhoneNumber"]')) t.setAttribute('data-typed', 'true');
+    });
     document.addEventListener('click', onClick);
     document.addEventListener('DOMContentLoaded', function () { revealTriggers(); startConditional(); });
     // Blazor's enhanced navigation swaps the DOM without a new document, so DOMContentLoaded fires once

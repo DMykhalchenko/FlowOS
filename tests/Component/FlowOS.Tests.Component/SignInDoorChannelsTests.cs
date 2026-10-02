@@ -49,9 +49,8 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         // The lit key submits THAT form, not some other one — the two are separable and were.
         var confirm = cut.Find(".adk-confirm");
         Assert.Equal("af", confirm.GetAttribute("form"));
-        // Exact text, not Contains: "SMS" alone is the whole label, matching the one-word precedent
-        // DEC-122 set for "Telegram" (#5618).
-        Assert.Equal("SMS", confirm.QuerySelector("span")!.TextContent.Trim());
+        // DEC-157 — the key is «Вхід» whatever channel is behind it; the channel is the FORM's action.
+        Assert.Equal("Sign in", confirm.QuerySelector("span")!.TextContent.Trim());
     }
 
     // DEC-152 ruling 2 — the symmetric application of DEC-122 ruling 7's own reasoning to the
@@ -68,7 +67,7 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
 
         var confirm = cut.Find(".adk-confirm");
         Assert.Equal("af", confirm.GetAttribute("form"));
-        Assert.Equal("Telegram", confirm.QuerySelector("span")!.TextContent.Trim());
+        Assert.Equal("Sign in", confirm.QuerySelector("span")!.TextContent.Trim());
 
         // And the door still has exactly one branch — the fallback must not leave the primary key
         // pointed at SMS while showing a Telegram label, or vice versa.
