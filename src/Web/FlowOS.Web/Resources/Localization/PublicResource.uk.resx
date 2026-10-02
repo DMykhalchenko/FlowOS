@@ -64,6 +64,9 @@
   <data name="SignIn.Title" xml:space="preserve">
     <value>Вхід</value>
   </data>
+  <data name="SignIn.DoorKey" xml:space="preserve">
+    <value>Вхід</value>
+  </data>
   <data name="SignIn.ContinueWithEmail" xml:space="preserve">
     <value>Продовжити з email</value>
   </data>
@@ -96,12 +99,6 @@
   </data>
   <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
     <value>Вхід через Google недоступний на цій інсталяції.</value>
-  </data>
-  <data name="SignIn.ConfirmInTelegram" xml:space="preserve">
-    <value>Telegram</value>
-  </data>
-  <data name="SignIn.ConfirmBySms" xml:space="preserve">
-    <value>SMS</value>
   </data>
   <data name="SignIn.SendSmsInstead" xml:space="preserve">
     <value>Надіслати код у SMS</value>
@@ -4458,18 +4455,6 @@
   </data>
   <data name="Workspace.ExtraPractitioners" xml:space="preserve">
     <value>Викладачі</value>
-  </data>
-  <data name="SignIn.WaysPrompt" xml:space="preserve">
-    <value>Реєструвалися через email, Google чи Telegram? Скористайтеся способами нижче.</value>
-  </data>
-  <data name="SignIn.PasskeyFaceId" xml:space="preserve">
-    <value>Face ID</value>
-  </data>
-  <data name="SignIn.PasskeyBiometric" xml:space="preserve">
-    <value>Відбиток або PIN</value>
-  </data>
-  <data name="SignIn.PasskeyHint" xml:space="preserve">
-    <value>Ще немає? Налаштуєте після входу — у Безпеці.</value>
   </data>
   <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
     <value>Увійти ключем доступу</value>

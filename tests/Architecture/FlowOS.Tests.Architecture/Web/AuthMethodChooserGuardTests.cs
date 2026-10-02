@@ -40,7 +40,7 @@ public sealed class AuthMethodChooserGuardTests
     public void AuthScreen_ShowsItsWaysOnTheDoor_AndKeepsOnlyEmailInTheSheet()
     {
         // DEC-156 (#6882) reversed #1518's deferral: the grid key «Інші способи» read as settings and people
-        // could not find the buttons, so the ways in are rows on the door (`auth-ways`), the passkey first.
+        // could not find the buttons, so the ways in are rows on the door (`auth-ways`); DEC-157 made the passkey the first branch of the dock key, not a row.
         // The bottom sheet survives for the one thing that needs two inputs — the email detail.
         Assert.Contains("auth-ways", SignIn);
         Assert.Contains("auth-sheet", SignIn);
