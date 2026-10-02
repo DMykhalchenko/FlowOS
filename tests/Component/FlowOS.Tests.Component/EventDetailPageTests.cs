@@ -4519,10 +4519,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("M", studioRow.QuerySelector(".ev-face--sq")!.TextContent);
     }
 
-    // #6611 — the Enrolled fact names people (never faces) for the audience that already sees the sign-up list,
-    // and only them: the host of this tenant gets the names, a stranger (test above) gets the count alone.
+    // #6842 — the enrolled people are listed in ONE place, the sign-up list: the fill row stays the indicator, even
+    // for the host who sees the list, so a name is never printed twice.
     [Fact]
-    public void Facts_NameTheEnrolled_ForTheHostWhoAlreadySeesTheSignUpList_AndNeverDrawFaces()
+    public void Facts_DoNotRepeatTheEnrolledNames_ForTheHostWhoSeesTheSignUpList()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -4535,7 +4535,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        cut.WaitForAssertion(() => Assert.Equal("Олена Коваль, Остап Ткач", cut.Find(".ev-enrolled-names").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Markup));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(cut.Markup, "Олена Коваль"));
+        Assert.Empty(cut.Find(".ev-cap").QuerySelectorAll("span:not(.ev-dot):not(.ev-cap-ratio):not(.ev-cap-label):not(.ev-cap-full)"));
         Assert.Empty(cut.FindAll(".ev-facts img"));
     }
 
@@ -4586,7 +4588,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("250", group.Children[0].TextContent);
         Assert.NotEmpty(group.QuerySelectorAll("fieldset.ev-pay"));                    // …and the pay choice is in the same group
         Assert.Empty(cut.FindAll(".ev-where-tx .ev-row--price"));                      // never beside the picture
-        Assert.Empty(cut.FindAll(".ev-enrolled-names"));                               // a stranger sees the figure alone
     }
 
     // #6611 — under an hour the duration is just minutes; on the hour, «1 h (60 min)».
