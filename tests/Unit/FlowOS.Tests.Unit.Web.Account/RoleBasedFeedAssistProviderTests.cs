@@ -109,7 +109,7 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.Null(set);
     }
 
-    // #6296 — «Запити» and «Оренда залів» fold into «Студії». Both sub-views' bound FeedGroup carries the
+    // #6296 — «Запити» and «Оренда приміщень» fold into «Студії». Both sub-views' bound FeedGroup carries the
     // PARENT's id (StudioRelationsId), never their own former id — the same shape the «Вільні»/ScheduleId
     // arm above already established for #6295's fold — so both role arms must key on the parent id, not
     // the (now retired) CollaborationRequestsId/LeasedHallsId consts.

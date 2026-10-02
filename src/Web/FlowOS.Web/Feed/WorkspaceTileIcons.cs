@@ -57,7 +57,7 @@ public static class WorkspaceTileIcons
         // lucide: key-round
         [FeedGroupPolicy.HostLeasesId] = "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>",
         // lucide: door-open — a hall a venue has opened to you (#6296: «Студії» merges this with the
-        // request-sent glyph below; door-open wins because the merged cell defaults to «Оренда залів»,
+        // request-sent glyph below; door-open wins because the merged cell defaults to «Оренда приміщень»,
         // the leases sub-view).
         [FeedGroupPolicy.StudioRelationsId] = "<path d=\"M13 4h3a2 2 0 0 1 2 2v14\"/><path d=\"M2 20h3\"/><path d=\"M13 20h9\"/><path d=\"M10 12v.01\"/><path d=\"M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z\"/>",
         // The "lucide: crown" glyph that used to live here (ProUpgradeId) moved to FlowIcon's "crown"

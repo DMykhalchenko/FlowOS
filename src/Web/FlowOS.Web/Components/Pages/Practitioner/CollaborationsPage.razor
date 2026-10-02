@@ -39,10 +39,10 @@
                 <FlowIcon Name="add" Size="16" />@Localizer["Collaborations.Invite"]
             </a>
         }
-        @* #6498 — the «Розрахунки» (rent-charges) and «Оренда залів» (host-leases) links that used to sit
+        @* #6498 — the «Розрахунки» (rent-charges) and «Оренда приміщень» (host-leases) links that used to sit
            here are GONE, not merely hidden: both now live as persistent assist rows inside the Teacher's
-           «Студії» feed cell («Оренда залів» sub-view, `FeedPage.razor`) — see docs/ui/pages/me/feed/spec.md
-           → «Оренда залів» sub-view. The owner reopened #2325's page-vs-feed split for exactly these two
+           «Студії» feed cell («Оренда приміщень» sub-view, `FeedPage.razor`) — see docs/ui/pages/me/feed/spec.md
+           → «Оренда приміщень» sub-view. The owner reopened #2325's page-vs-feed split for exactly these two
            (team chat, 2026-09-28: «не пойму почему эти кнопки не в фіді 'студії' у вчителя»), and naming the
            feed cell as the one surface removes the duplicate entry point rather than adding a second one
            beside it (#2907's "name the surface, skip the redirect hop", applied to the whole link this time,

@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* HostLeaseDetail — the detail sheet for one host lease (#4646, canon docs/ui/components/HostLeaseDetail),
    read from EITHER end: the landlord's «Оренда» cell (Side=Landlord, the default) and the grantee's
-   «Оренда залів» cell (Side=Grantee, #5953). One sheet rather than two, because §6b's family law gives a
+   «Оренда приміщень» cell (Side=Grantee, #5953). One sheet rather than two, because §6b's family law gives a
    detail per item KIND and a lease is one kind — what differs is which party is reading it, and therefore
    which of the aggregate's own transitions are reachable. Which keys appear is asked of the DOMAIN in both
    modes (RequireProposed, and the handlers' own GranteeActorId check), never restated here. A sibling of RentChargeDetail, deliberately not that component:

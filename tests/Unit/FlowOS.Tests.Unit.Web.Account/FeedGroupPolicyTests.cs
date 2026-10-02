@@ -236,12 +236,12 @@ public sealed class FeedGroupPolicyTests
         // order moved, and only because #4953 gave the trio a real caller.
         // #5655 +1 «Запити» — appended at the TAIL of TeacherRankOrder, so it lands at the tail of
         // «Люди» (its section) and moves nothing: People's best rank is still «Учні» at 2.
-        // #5953 +1 «Оренда залів» — appended at the tail of TeacherRankOrder too. Originally filed under
+        // #5953 +1 «Оренда приміщень» — appended at the tail of TeacherRankOrder too. Originally filed under
         // «Графік» (SectionClasses, where «Оренда» files: a hall is where classes happen); #6296 below
         // re-files it under «Люди» once it merges with «Запити».
         // #5243 +1 «Шляхи» — inserted directly after «Зміст» in TeacherRankOrder (its nearest neighbour by
         // subject), which is a WORSE rank than «Заняття»'s other cells but still better than the appended
-        // «Оренда залів», so within «Графік» it lands here, last before «Оренда залів».
+        // «Оренда приміщень», so within «Графік» it lands here, last before «Оренда приміщень».
         // #6269 −1 «Заняття» (folded into «Розклад» as «Чернетки»/«Усі», §6a-subview), 16 → 15.
         // #6268 −1 «Черга» (folded into «Бронювання» as a sub-view, §6a-subview), 15 → 14.
         // #6299 −4 «Клієнти»/«Замовлення»/«Товари»/«Абонементи» (Host only now: studio business, not a
@@ -249,9 +249,9 @@ public sealed class FeedGroupPolicyTests
         // #6295 −1 «Простори» (folded into «Розклад» as «Вільні», §6a-subview — #6273 Q3), 10 → 9. Every
         // section keeps its best cell, so the units and their sides do not move: «Фінанси» is «Оплати»
         // alone, «Люди» keeps «Учні» at rank 2, and «Графік»'s best cell is still «Розклад» at rank 1.
-        // #6296 −1 «Студії» merges «Запити» and «Оренда залів» into one entry (owner ruling on #6273 Q4,
+        // #6296 −1 «Студії» merges «Запити» and «Оренда приміщень» into one entry (owner ruling on #6273 Q4,
         // 2026-09-26), 9 → 8. It takes the tail rank «Запити» held in TeacherRankOrder, so «Люди» is
-        // unaffected (still best-ranked by «Учні» at 2); «Графік» loses «Оренда залів» entirely, since
+        // unaffected (still best-ranked by «Учні» at 2); «Графік» loses «Оренда приміщень» entirely, since
         // the merged cell now files under «Люди» rather than «Графік» (component-canon §6a-subview note
         // on this fold — both sub-views ask "who might I work with").
         Assert.Equal(8, groups.Count);
@@ -284,7 +284,7 @@ public sealed class FeedGroupPolicyTests
         // (the booking path since #5160/DEC-119, the manual named-exception path since this issue).
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.NewStudentsId);
         // «Студії» (#6296) merges «Запити» (#5655, the requests THEY sent — only they may withdraw,
-        // RequireInitiator, DEC-129) and «Оренда залів» (#5953). AllowsCreate is false: neither
+        // RequireInitiator, DEC-129) and «Оренда приміщень» (#5953). AllowsCreate is false: neither
         // sub-view has a create trigger — sending a request needs the find-space SEARCH surface, and
         // proposing a lease is the landlord's act.
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.StudioRelationsId);
@@ -319,7 +319,7 @@ public sealed class FeedGroupPolicyTests
         // FlowAccountMenu), so it no longer resolves at all.
         // «Запити» (#5655) is TEACHER-only, the mirror of «Оренда»'s host-only rule: a request sent TO a
         // studio is answered on its instructor roster (DEC-129), not in its feed — so the host count is
-        // unchanged by that issue. #6296 merges it with «Оренда залів» into «Студії», still TEACHER only.
+        // unchanged by that issue. #6296 merges it with «Оренда приміщень» into «Студії», still TEACHER only.
         Assert.DoesNotContain(FeedGroupPolicy.CollaborationRequestsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.StudioRelationsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, ids);
@@ -426,7 +426,7 @@ public sealed class FeedGroupPolicyTests
         // #4908 dropped «Учні» (no writer then) to 21; #4953 restores it (both writers reachable now —
         // FeedGroupPolicy.cs), back to 22, the pre-#4908 count.
         // #5655 +1 «Запити» (Teacher descriptor), 22 → 23.
-        // #5953 +1 «Оренда залів» (Teacher descriptor — the grantee's end of «Оренда», which stays
+        // #5953 +1 «Оренда приміщень» (Teacher descriptor — the grantee's end of «Оренда», which stays
         // Host-only), 23 → 24. Both ends of one aggregate resolve here only because this test asks for
         // every facet at once; no real actor wears Teacher and Host together.
         // #5243 +1 «Шляхи» (both Teacher and Host descriptor, one data source — resolved once, same as
@@ -439,7 +439,7 @@ public sealed class FeedGroupPolicyTests
         // #6269 folds «Заняття» into both «Розклад» cells as sub-views, 23 → 22.
         // #6268 folds «Черга» into «Бронювання» as a sub-view, 22 → 21.
         // #6295 folds «Простори» (Teacher descriptor) into «Розклад» as a sub-view, 21 → 20.
-        // #6296 merges «Запити» and «Оренда залів» (both Teacher descriptors, added separately at 23/24
+        // #6296 merges «Запити» and «Оренда приміщень» (both Teacher descriptors, added separately at 23/24
         // above) into one «Студії» descriptor, 20 → 19.
         // #6490 retires «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu), 19 → 18.
         Assert.Equal(18, ids.Count);
@@ -633,9 +633,9 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal((FeedGroupPolicy.ScheduleId, FeedGroupPolicy.ViewSpaces), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.SpacesId, null));
     }
 
-    // #6296 — «Запити» and «Оренда залів» fold into «Студії» as sub-views (component-canon §6a-subview,
+    // #6296 — «Запити» and «Оренда приміщень» fold into «Студії» as sub-views (component-canon §6a-subview,
     // the same-JOB basis rather than Абонементи's same-subject one). Default first, per the operator's
-    // next-move: «Оренда залів» carries the accept/decline action and the only badge of the two.
+    // next-move: «Оренда приміщень» carries the accept/decline action and the only badge of the two.
     [Fact]
     public void Resolve_TeacherStudioRelations_CarriesLeasesAndSentSubViews()
     {

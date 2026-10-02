@@ -25,7 +25,7 @@ public sealed class WorkspaceTileIconsTests
         Assert.Contains("<path d=\"M12 5v16\"/>", markup);
     }
 
-    // #6296 — «Студії» merges «Запити»/«Оренда залів» into one workspace tile. Guards against exactly
+    // #6296 — «Студії» merges «Запити»/«Оренда приміщень» into one workspace tile. Guards against exactly
     // the class of gap this file exists for: a new/renamed tile id silently falling back to the dot.
     [Fact]
     public void For_StudioRelations_ReturnsRealGlyph_NotFallbackDot()

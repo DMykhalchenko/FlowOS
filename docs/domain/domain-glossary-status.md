@@ -117,8 +117,8 @@ This document complements `ubiquitous-language.md` and highlights terms that sti
 - Owner: Leasing
 - Related Contexts: Leasing, Scheduling, Practitioner
 - Current Definition Snapshot: the thing a `HostLease` grants — one hall or the whole venue — named «приміщення» in every Ukrainian string of the lease flow (owner ruling 2026-10-02, #6843). «Зал» stays only where it means a hall of a studio as a place with its own name (`Hall`, `HallId`); identifiers are not renamed.
-- Open Risk: low (wording pass across docs/ui and resx is split to a follow-up; the feed sub-view «Оренда залів», ratified in #6296, still carries the old word until the owner rules on it)
-- Next Action: rename the remaining lease-flow strings and specs
+- Open Risk: low (the feed sub-view, ratified in #6296 as «Оренда залів», is renamed «Оренда приміщень» by #6857 on the strength of the 2026-10-02 flow-wide ruling — #6857 states that ruling covers the sub-view; confirm with the owner if it was meant narrower)
+- Next Action: none — the lease-flow wording pass landed in #6857
 
 ### Class
 - Status: Provisional

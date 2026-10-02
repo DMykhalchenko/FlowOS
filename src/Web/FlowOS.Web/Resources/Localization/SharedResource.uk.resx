@@ -482,7 +482,7 @@
     <value>Запрошення до співпраці</value>
   </data>
   <data name="Notifications.Type.LeaseProposed" xml:space="preserve">
-    <value>Пропозиції залів</value>
+    <value>Пропозиції приміщень</value>
   </data>
   <data name="Notifications.Type.InterestRequested" xml:space="preserve">
     <value>Хтось просить вас про заняття</value>
@@ -1196,13 +1196,13 @@
     <value>Студія запросила вас викладати в неї через FlowOS. Відкрийте FlowOS, щоб прийняти чи відхилити запрошення.</value>
   </data>
   <data name="Email.lease.proposed.Subject" xml:space="preserve">
-    <value>Вам пропонують зал</value>
+    <value>Вам пропонують приміщення</value>
   </data>
   <data name="Email.lease.proposed.Body" xml:space="preserve">
-    <value>Студія пропонує вам зал для ваших занять через FlowOS. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
+    <value>Студія пропонує вам приміщення для ваших занять через FlowOS. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
   </data>
   <data name="Email.lease.proposed.Body.Templated" xml:space="preserve">
-    <value>Студія «{Name}» пропонує вам зал на період {Window}. Оренда: {Price}. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
+    <value>Студія «{Name}» пропонує вам приміщення на період {Window}. Оренда: {Price}. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
   </data>
   <data name="Email.interest.requested.Subject" xml:space="preserve">
     <value>Вас просять про заняття</value>

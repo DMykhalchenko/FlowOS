@@ -4985,10 +4985,10 @@
     <value>waived</value>
   </data>
   <data name="HostLeases.PageTitle" xml:space="preserve">
-    <value>Hall leases</value>
+    <value>Space leases</value>
   </data>
   <data name="HostLeases.Title" xml:space="preserve">
-    <value>Hall leases</value>
+    <value>Space leases</value>
   </data>
   <data name="HostLeases.Loading" xml:space="preserve">
     <value>Loading…</value>
@@ -4997,7 +4997,7 @@
     <value>No offers</value>
   </data>
   <data name="HostLeases.EmptyHint" xml:space="preserve">
-    <value>Halls that studios offer you for a period will appear here.</value>
+    <value>Spaces that studios offer you for a period will appear here.</value>
   </data>
   <data name="HostLeases.Accept" xml:space="preserve">
     <value>Accept</value>

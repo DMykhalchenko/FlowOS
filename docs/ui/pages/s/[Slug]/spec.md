@@ -572,7 +572,7 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    >
    > **Told apart by text, not by chrome.** A renter's row is the same flat §6d link row, 36px
    > `FlowAvatar` and 44px tap target as an own teacher's, and differs in exactly one thing: the second
-   > line reads **«Орендує зал»** (`StudioHome.TeacherRentsHall`). No badge, no second heading, no tint
+   > line reads **«Орендує приміщення»** (`StudioHome.TeacherRentsHall`). No badge, no second heading, no tint
    > — the visitor is told whose room this is by reading it, and a chip would turn a rental into a
    > rank. Each renter links to their `/p/{slug}`. A renter whose practitioner profile is not `Active`
    > is **not listed**: the profile is where the public name comes from, and this page names only what
@@ -584,7 +584,7 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > them to the schedule's instructor filter, or shows them on `/admin/*` or the studio's staff
    > feed (DEC-094/#6678).
    >
-   > **Public vs private still holds.** The row names a person and a fact — «орендує зал» — that the
+   > **Public vs private still holds.** The row names a person and a fact — «орендує приміщення» — that the
    > studio itself publishes by listing them. It carries **no rate, no window dates, no lease status
    > and no Довіра** (DEC-035): rent terms are the studio's and the teacher's business, not a visitor's.
 

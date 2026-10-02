@@ -3239,7 +3239,7 @@
     <value>Боргів з оренди немає</value>
   </data>
   <data name="RentCharges.EmptyHint" xml:space="preserve">
-    <value>Тут з’являться нарахування оренди від залів, де ви викладаєте.</value>
+    <value>Тут з’являться нарахування оренди від приміщень, де ви викладаєте.</value>
   </data>
   <data name="RentCharges.LandlordFallback" xml:space="preserve">
     <value>Студія</value>
@@ -4985,10 +4985,10 @@
     <value>прощено</value>
   </data>
   <data name="HostLeases.PageTitle" xml:space="preserve">
-    <value>Оренда залів</value>
+    <value>Оренда приміщень</value>
   </data>
   <data name="HostLeases.Title" xml:space="preserve">
-    <value>Оренда залів</value>
+    <value>Оренда приміщень</value>
   </data>
   <data name="HostLeases.Loading" xml:space="preserve">
     <value>Завантаження…</value>
@@ -4997,7 +4997,7 @@
     <value>Пропозицій немає</value>
   </data>
   <data name="HostLeases.EmptyHint" xml:space="preserve">
-    <value>Тут з’являться зали, які студії пропонують вам на певний період.</value>
+    <value>Тут з’являться приміщення, які студії пропонують вам на певний період.</value>
   </data>
   <data name="HostLeases.Accept" xml:space="preserve">
     <value>Прийняти</value>

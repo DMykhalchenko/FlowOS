@@ -6,7 +6,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #5953 — /practitioner/host-leases is folded: the grantee's leases are the «Оренда залів» feed cell, and
+// #5953 — /practitioner/host-leases is folded: the grantee's leases are the «Оренда приміщень» feed cell, and
 // this route survives only as a redirect (page-canon §6, the ProductListPage shape). What the page used to
 // do is now covered where it lives: the grantee's dock keys and their actor check in HostLeaseDetailTests
 // (Side=Grantee), the row's own projection in LeasedHallFeedItemTests, the cell's read in
