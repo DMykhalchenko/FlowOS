@@ -146,6 +146,39 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.DoesNotContain("–", cut.Find(".fef").TextContent);
     }
 
+    // #6888 — «Адреса» is a fact row under «Записані»: a link with the geo icon, the standalone place line is gone;
+    // «Ціна» is the last row on its own line.
+    [Fact]
+    public void Address_IsAFactRowUnderTheFill_AsALinkWithTheGeoIcon_AndPriceComesLast()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1)) with { Location = "Парк Шевченка, Київ", PriceKopecks = 15000 };
+
+        var cut = RenderPage(signedIn: true);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fef-addr")));
+        var rows = cut.FindAll(".fef > .fef-row");
+        Assert.Equal(5, rows.Count);   // start, duration, fill, address, price
+        Assert.Contains("fef-row--fill", rows[2].ClassName);
+        Assert.Contains("fef-row--addr", rows[3].ClassName);
+        Assert.NotNull(rows[4].QuerySelector(".fef-price"));
+        var link = cut.Find("a.fef-addr");
+        Assert.Contains("google.com/maps", link.GetAttribute("href"));
+        Assert.Contains("Парк Шевченка", link.TextContent);
+        Assert.NotEmpty(link.QuerySelectorAll("svg"));
+        Assert.Empty(cut.FindAll(".vlb-row"));
+    }
+
+    [Fact]
+    public void NoAddress_RendersNoAddressRow()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, DateTimeOffset.UtcNow.AddDays(1));
+
+        var cut = RenderPage(signedIn: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fef")));
+        Assert.Empty(cut.FindAll(".fef-addr"));
+    }
+
     [Fact]
     public void PartlyBooked_ShowsSixDotsAndTheRatio()
     {

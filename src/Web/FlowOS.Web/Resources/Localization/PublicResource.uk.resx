@@ -4855,6 +4855,12 @@
   <data name="Detail.FactDuration" xml:space="preserve">
     <value>Тривалість</value>
   </data>
+  <data name="Detail.FactAddress" xml:space="preserve">
+    <value>Адреса</value>
+  </data>
+  <data name="Detail.FactPrice" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Записані</value>
   </data>

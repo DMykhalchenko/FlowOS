@@ -41,6 +41,8 @@ h1.ev-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 4px
 .vlb-dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-4); } .vlb-dot.on { background:var(--take); }
 .vlb-ratio { margin-left:5px; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
 .vlb-full { font:600 11px/1 var(--sans); color:var(--ouchre-ink); background:var(--ouchre-lo); padding:2px 6px; border-radius:4px; }
+.vlb-addr { display:inline-flex; align-items:flex-start; justify-content:flex-end; gap:5px; min-width:0; font-size:13px; color:var(--take-ink); text-align:right; text-decoration:none; }
+.vlb-addr svg { flex:none; margin-top:2px; }
 .vlb-price { font-size:20px; font-weight:600; color:var(--take-ink); }
 /* Lit primary key — content-sized + centered, tone + line, no solid fill (component-canon §4):
    full-width single-action buttons are forbidden (FullWidthButtonGuardTests). Same shape
@@ -79,9 +81,10 @@ h1.ev-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 4px
       <div class="vlb-fact"><span class="vlb-label">Тривалість</span><div class="vlb-dur">1 год (60 хв)</div></div>
       <!-- #6825 — «Записані» is the third row of the same group: label left, dots + «N з M» on ONE line, the price at the right of the row. The place line follows the group. -->
       <div class="vlb-fact vlb-fact--fill"><span class="vlb-label">Записані</span>
-        <span class="vlb-fill"><i class="vlb-dot on"></i><i class="vlb-dot on"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><span class="vlb-ratio">5 з 12</span></span>
-        <span class="vlb-price">Безкоштовно</span></div>
-      <div class="ev-row"><span class="dot"></span> Парк Шевченка, головний вхід</div>
+        <span class="vlb-fill"><i class="vlb-dot on"></i><i class="vlb-dot on"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><span class="vlb-ratio">5 з 12</span></span></div>
+      <!-- #6888 — «Адреса» is a fact row under «Записані»: value right-aligned, a link with the location-pin icon; «Ціна» is the last row on its own line. -->
+      <div class="vlb-fact"><span class="vlb-label">Адреса</span><a class="vlb-addr" href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Парк Шевченка, головний вхід, Київ</span></a></div>
+      <div class="vlb-fact"><span class="vlb-label">Ціна</span><span class="vlb-price">Безкоштовно</span></div>
     </div>
     <button class="ev-btn">Записатися</button>
     <p class="ev-teacher" style="margin:16px 0 0">Full class: the dots become the «Заповнено» tag (<span class="vlb-full">Заповнено</span> 12 з 12), the button is gone. No teacher: the first row is absent, the title leads.</p>

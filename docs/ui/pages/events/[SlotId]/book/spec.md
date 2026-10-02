@@ -33,7 +33,7 @@ page's route mirrors it for the same reason — there is no slug segment to key 
 
 A single centred card (no `FlowMasterDetail`, no dock — this is a standalone public page, not a
 detail drilled into from a feed), told in `EventDetail`'s language (*Event card follows EventDetail*
-below): **title → people pair → «Початок» / «Тривалість» / «Записані» (one group, price at the right of the fill row, #6825) → place** + one primary
+below): **title → people pair → «Початок» / «Тривалість» / «Записані» / «Адреса» / «Ціна» (one group of label/value rows, #6825/#6888)** + one primary
 confirm button. The fields are the ones `EventDetail`'s own body already renders, via
 `IEventDetailClient.GetAsync`'s venue-less-safe read (#6523 Part 1). No pay-timing step (see
 *Deliberately not decided* below).
@@ -62,9 +62,12 @@ card, this card and `EventDetail`. What differs from the studio card, and nothin
   (one booking lights the first dot; the sixth stays dark until full). The old bar and «Вільних місць» text are
   retired, and with them the separate «Заповнено» panel under the card: the tag in the fill is the one statement
   that the class is full.
-- **The amount at the right of the fill row** (20px/600); a free class says «Безкоштовно» in the same slot. No amount
-  label. The place row follows the group as a row of its own (the typed address, #6538) — it used to sit between «Тривалість»
-  and the fill, breaking the run of label/value rows (#6825).
+- **«Адреса» is a fact row under «Записані» (#6888, owner 2026-10-02).** Label «Адреса» at the left, the value right-aligned
+  as a **link with the `location-pin` icon** (the maps deep link for the typed address, `StudioDirections.BuildAddressUrl`;
+  `Location`, else the hall name when that is all there is). It replaces the standalone pin-and-text line that sat below the
+  group, so the place reads like every other fact. No address → no row. A long address wraps in the value column.
+- **«Ціна» is the last row, on its own line (#6888)** — 20px/600; a free class says «Безкоштовно». It no longer shares the
+  «Записані» row («0 з 10  111 ₴» read as one value). Order: Початок, Тривалість, Записані, Адреса, Ціна.
 
 ## Behaviour
 

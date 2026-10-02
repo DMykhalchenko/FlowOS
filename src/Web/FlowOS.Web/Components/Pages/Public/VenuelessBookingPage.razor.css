@@ -92,14 +92,6 @@
         color: var(--sumi-2, #4a4335);
     }
 
-    .vlb-row {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-size: 14px;
-        color: var(--sumi-2, #4a4335);
-    }
-
     /* Lit primary key — content-sized + centered (not full-width), tone + line, no solid fill
        (component-canon §4 / control-language) — same shape BookingPage.razor.css's own
        .bk-confirm-btn already establishes for a public page's single confirm action. */

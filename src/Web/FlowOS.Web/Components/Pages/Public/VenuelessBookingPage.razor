@@ -71,15 +71,8 @@
                 @* #6825 — «Початок» / «Тривалість» / «Записані» are one consecutive group (FlowEventFacts, shared with
                    the booking card and EventDetail); the place line follows it. *@
                 <FlowEventFacts StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc" Booked="@_model.Booked" Capacity="@_model.Capacity"
+                                Address="@PlaceText" AddressUrl="@FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(PlaceText)"
                                 PriceFree="@(_model.PriceKopecks == 0)" Price="@FactPrice" />
-                @if (!string.IsNullOrWhiteSpace(_model.Location))
-                {
-                    <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.Location</div>
-                }
-                else if (!string.IsNullOrWhiteSpace(_model.HallName))
-                {
-                    <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.HallName</div>
-                }
             </div>
 
             @if (!string.IsNullOrWhiteSpace(_message))
@@ -104,6 +97,10 @@
 </div>
 
 @code {
+    // #6888 — the typed address (#6538), else the hall name when that is all there is: the «Адреса» fact row's value.
+    private string? PlaceText => !string.IsNullOrWhiteSpace(_model?.Location) ? _model!.Location
+        : !string.IsNullOrWhiteSpace(_model?.HallName) ? _model!.HallName : null;
+
     [Parameter]
     public Guid SlotId { get; set; }
 
