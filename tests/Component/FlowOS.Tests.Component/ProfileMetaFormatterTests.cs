@@ -75,18 +75,6 @@ public sealed class ProfileMetaFormatterTests
         Assert.Contains(expected, primary);
     }
 
-    // #2818 — Discover's PractitionerDetail renders the owner-declared experience via YearsOfPractice,
-    // which MUST read identically to the unified hero's practice-time (same key, one plural rule).
-    [Theory]
-    [InlineData(1, "практикує 1 рік")]
-    [InlineData(3, "практикує 3 роки")]
-    [InlineData(8, "практикує 8 років")]
-    public void YearsOfPractice_ReadsIdenticallyToTheHeroPracticeTime(int years, string expected)
-    {
-        using var _ = Culture("uk");
-        Assert.Equal(expected, ProfileMetaFormatter.YearsOfPractice(new StubLocalizer(), years));
-    }
-
     [Fact]
     public void Practitioner_Primary_IsLocationPracticeAndConductedCount()
     {
@@ -153,7 +141,7 @@ public sealed class ProfileMetaFormatterTests
 
     // #4498 — Plural was made public so a surface other than the profile hero (the trust ledger's act
     // count and act-history label) can reuse the one Slavic three-form rule instead of adding a second
-    // copy. This guards the public entry point directly, independent of Build/YearsOfPractice/ClassCount.
+    // copy. This guards the public entry point directly, independent of Build.
     [Theory]
     [InlineData(1, "1 тест")]
     [InlineData(3, "3 тести")]

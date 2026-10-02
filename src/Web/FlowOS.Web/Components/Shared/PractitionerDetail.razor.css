@@ -34,8 +34,6 @@
     min-width: 0;
 }
 
-/* Wraps rather than truncates: city and the conducted tally are both identity facts, and on a narrow
-   phone the second one dropping to its own line reads better than either being cut. */
 .prd-hero-meta {
     display: flex;
     flex-wrap: wrap;
@@ -51,11 +49,11 @@
     background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
 }
 
-/* The person IS the subject here, so the name takes the serif focus and the practices are the eyebrow —
+/* The person IS the subject here, so the name takes the serif focus and the practices sit under the city —
    the inverse of an event detail, where the class is the subject and the teacher the context. */
 .prd-hero-ctx {
-    /* #6839 — ONE line, one coloured word per discipline, 10px (the pub-ak caption step, one under the 11px
-       it was). A fixed one-line height with overflow:hidden is the whole "fit" mechanism: a word that does
+    /* #6891 — under the city, plain ink. #6839 — ONE line, one word per discipline, 10px (the pub-ak caption
+       step). A fixed one-line height with overflow:hidden is the whole "fit" mechanism: a word that does
        not fit wraps to a second line the box has no room for, so it is clipped as a unit — between whole
        disciplines, never mid-word — and its separator (the leading «·» of the word itself) goes with it, so
        no trailing «·» is ever left behind. No «+N»: the full list is behind «Переглянути». */
@@ -85,15 +83,6 @@
     margin: 0 .5em;
     color: var(--sumi-3);
 }
-
-/* The -ink twins, not the base tones: the base tones measure 2.01–3.01:1 as text on light paper, the twins
-   are the AA scale in both themes (DisciplineChips spec, #3595). A discipline with no element binding has no
-   data-element value and keeps the neutral --sumi-2 above. */
-.prd-disc[data-element="wood"]  { color: var(--wood-ink); }
-.prd-disc[data-element="fire"]  { color: var(--fire-ink); }
-.prd-disc[data-element="earth"] { color: var(--earth-ink); }
-.prd-disc[data-element="metal"] { color: var(--metal-ink); }
-.prd-disc[data-element="water"] { color: var(--water-ink); }
 
 .prd-hero-title {
     font-family: var(--serif);
@@ -192,6 +181,21 @@
     line-height: 1.5;
     color: var(--sumi-2);
     white-space: pre-wrap;
+}
+
+/* #6891 — the placeholder for a missing bio: a fact in the quiet ink, not an apology. */
+.prd-bio-empty {
+    color: var(--sumi-3);
+    white-space: normal;
+}
+
+/* #6891 — the hero's own fading hairline, drawn between the blocks below it (spec.md → "Dividers"):
+   one rule, three places. A flex item with no margin, so the shell's gap is the space on both sides. */
+.prd-divider {
+    height: 1px;
+    margin: 0;
+    border: 0;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
 }
 
 .prd-studios-heading {

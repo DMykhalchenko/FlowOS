@@ -53,51 +53,30 @@
                     Size="64" />
 
         <div class="prd-hero-id">
-            @* #6839 — one line, one coloured word per discipline, cut between whole words (spec.md → "Disciplines
-               in the hero"). No wrapping, no «+N»: the full list is on the profile behind «Переглянути». *@
-            @if (Practitioner.Disciplines.Count > 0)
-            {
-                <div class="prd-hero-ctx">
-                    @for (var i = 0; i < Practitioner.Disciplines.Count; i++)
-                    {
-                        <span class="prd-disc" data-element="@DisciplineElementKey(i)">@Practitioner.Disciplines[i]</span>
-                    }
-                </div>
-            }
             <h1 class="prd-hero-title">@Practitioner.DisplayName</h1>
 
-            <div class="prd-hero-meta">
-                @if (!string.IsNullOrEmpty(Practitioner.City))
-                {
+            @if (!string.IsNullOrEmpty(Practitioner.City))
+            {
+                <div class="prd-hero-meta">
                     <span class="prd-hero-sub">
                         <FlowIcon Name="location-pin" Size="12" />
                         @Practitioner.City
                     </span>
-                }
+                </div>
+            }
 
-                @* #2818 — owner-declared «N років практики», the years since the practitioner's stated
-                   start. Omitted below a full year (same rule as the unified hero) and when undeclared —
-                   a reputation surface may omit but must not understate. *@
-                @if (Practitioner.PracticeSinceYear is int sinceYear && DateTimeOffset.UtcNow.Year - sinceYear is var practiceYears && practiceYears >= 1)
-                {
-                    <span class="prd-hero-sub">
-                        <FlowIcon Name="clock" Size="12" />
-                        @ProfileMetaFormatter.YearsOfPractice(Localizer, practiceYears)
-                    </span>
-                }
-
-                @* Absent below one, never «0 занять». A teacher who has not taught THROUGH THIS PLATFORM
-                   is not a teacher who has taught none, and this is a reputation surface — it may omit,
-                   it may not understate. The projection already collapses absent-or-zero to null so one
-                   place decides what "nothing to say" means. *@
-                @if (Practitioner.ConductedClasses is int conducted)
-                {
-                    <span class="prd-hero-sub">
-                        <FlowIcon Name="attendance" Size="12" />
-                        @ProfileMetaFormatter.ClassCount(Localizer, conducted)
-                    </span>
-                }
-            </div>
+            @* #6891 — under the city, one line of plain-ink words, cut between whole words (spec.md →
+               "Disciplines in the hero"). No wrapping, no «+N»: the full list is on the profile behind
+               «Переглянути». *@
+            @if (Practitioner.Disciplines.Count > 0)
+            {
+                <div class="prd-hero-ctx">
+                    @foreach (var discipline in Practitioner.Disciplines)
+                    {
+                        <span class="prd-disc">@discipline</span>
+                    }
+                </div>
+            }
         </div>
     </header>
 
@@ -291,7 +270,13 @@
         </section>
     }
 
-    @if (!string.IsNullOrWhiteSpace(Practitioner.Bio))
+    @* #6891 — the practice block is never dropped: an empty bio shows a placeholder, so the divider rhythm below does
+       not change with the data. Every block after the hero is divided from the next (spec.md → "Dividers"). *@
+    @if (string.IsNullOrWhiteSpace(Practitioner.Bio))
+    {
+        <p class="prd-bio prd-bio-empty">@Localizer["Feed.Practitioner.BioPlaceholder"]</p>
+    }
+    else
     {
         <p class="prd-bio">@Practitioner.Bio</p>
     }
@@ -302,6 +287,7 @@
        non-studio viewer's, unchanged (spec.md → "The key group"). *@
     @if (ShowProfileKey || ShowFollowKey)
     {
+        <hr class="prd-divider" aria-hidden="true" />
         @if (ShowProfileKey && ShowFollowKey)
         {
             <div class="prd-keys-wrap">
@@ -322,6 +308,7 @@
 
     @if (Practitioner.Studios.Count > 0)
     {
+        <hr class="prd-divider" aria-hidden="true" />
         <section class="prd-studios" aria-label="@Localizer["PractitionerPublic.ActionStudios"]">
             <h2 class="prd-studios-heading">@Localizer["PractitionerPublic.ActionStudios"]</h2>
             <ul class="prd-studio-list">
@@ -443,18 +430,6 @@
     [Parameter] public Guid? RecommendationId { get; set; }
 
     private bool IsStudio => StudioTenantId.HasValue;
-
-    // #6839 — the element a discipline is bound to, as the lowercase key the stylesheet colours by. Only the
-    // five known elements colour a word; unbound, unknown or absent falls through to "" and the neutral ink —
-    // the same posture BuildFace takes for the avatar aura: no element rather than a guessed one.
-    private static readonly HashSet<string> KnownElements = ["wood", "fire", "earth", "metal", "water"];
-
-    private string DisciplineElementKey(int index) =>
-        index < Practitioner.DisciplineElements.Count
-        && Practitioner.DisciplineElements[index]?.ToLowerInvariant() is { } key
-        && KnownElements.Contains(key)
-            ? key
-            : "";
 
     private bool ShowProfileKey => !string.IsNullOrEmpty(Practitioner.Slug);
 

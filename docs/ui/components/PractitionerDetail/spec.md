@@ -22,17 +22,11 @@ The family spec governs how this sheet *behaves*. What it *shows* is its own, be
 | element | source | rule |
 |---|---|---|
 | **Avatar** | `AvatarRef` (person, not role — #2681) | `FlowAvatar` with the aura/initials fallback. One face across the product. |
-| **Disciplines** | `Disciplines` + `DisciplineElements` | the eyebrow line (`.prd-hero-ctx`): ONE line, one word per discipline in its element colour, what does not fit is not shown (#6839 — *Disciplines in the hero*, below) |
 | **Name** | `DisplayName` | the essence line, unchanged |
-| **City** | `City` | the existing location-pin line, unchanged |
-| **Conducted classes** | sealed attendance occurrences | **omitted entirely when zero** — see below |
-| **Years of practice** | `PracticeSinceYear` (owner-declared) | «N років практики» via `ProfileMetaFormatter.YearsOfPractice`, computed from the declared start year; **omitted below one year and when undeclared** — owner-stated, never derived (#2818, shipped) |
+| **City** | `City` | the existing location-pin line, directly under the name |
+| **Disciplines** | `Disciplines` | **under the city** (`.prd-hero-ctx`): ONE line of plain text in one ink, what does not fit is not shown (#6891 — *Disciplines in the hero*, below) |
 
-### Two rules that look like polish and are not
-
-**A zero is not a fact worth stating.** «Провів 0 занять» on a teacher who has simply not taught *through this platform yet* reads as a verdict on them, and it would be shown to nearly everyone: on staging, 9 of 554 slots are in the past. So the stat is **absent** below one, exactly as `ProfileMetaFormatter` already suppresses practice-years below one. A reputation surface may omit; it may not understate.
-
-**The count is cross-tenant, and that is deliberate.** `GetConductedClassCountQuery` partitions strictly by trust subject, never by the studio it happened in (#1753) — a practitioner's tally belongs to the person. This is the **opposite** of the Telegram Mini App's commitments read, which is tenant-scoped on purpose (#3052), and the two are not in conflict: *"what has this person taught"* is a reputation question, *"what did you book"* is a privacy one.
+**The hero is three lines: name, city, disciplines (#6891).** The «практикує N років» and «N занять» lines are gone from this sheet — owner request, 2026-10-02. Neither was withdrawn as a fact: the own-profile hero still states both (`ProfileHeroClient`, `ProfileSocial.PracticeYears` / `ProfileSocial.Classes`), and the practitioner still declares `PracticeSinceYear` in settings. They stop being shown *here* only, so the Discover sheet answers "who is this?" with a name, a place and a craft and nothing that reads as a score.
 
 ### Where the data comes from — and where it must not
 
@@ -40,22 +34,20 @@ Everything above arrives **on the feed row**, through `PractitionerDiscoveryFeed
 
 So a new hero field is added to the **projection**, never by calling a client from the sheet. `ProfileHeroClient` assembles a near-identical set for the *own-profile* hero and is deliberately **not** reused here: reusing it would put a fetch inside a sheet the family forbids from fetching.
 
-## Disciplines in the hero (#6839, supersedes the #5318 count cap)
+## Disciplines in the hero (#6839 one line, #6891 plain ink under the city; supersedes the #5318 count cap)
 
-Owner request + rulings (2026-10-02, #6839): the discipline line is **smaller**, and each discipline is **coloured by the element it is bound to** — wood / fire / earth / metal / water, the §7 aura hues (component-canon §6 *element-tinted*), not the uniform eyebrow ink.
+Owner request (2026-10-02, #6891), **superseding #6839's element colouring**: the disciplines lose their element colour — **plain text, one ink** — and move from above the name to **under the city**. The one-line cut and the 10px size of #6839 are unchanged.
 
-- **One line of «·»-separated words, one word per discipline** (ruling b). Each word is a `<span class="prd-disc" data-element="…">`; the separator is the *leading* «·» of every word after the first.
+- **One line of «·»-separated words, one word per discipline** (ruling b). Each word is a `<span class="prd-disc">`; the separator is the *leading* «·» of every word after the first.
 - **Only what fits that one line is shown; nothing wraps** (ruling c). The line is a one-line-high box (`height: 1.5em; overflow: hidden`) of wrapping words: a word that does not fit wraps to a second line the box has no room for and is clipped **as a unit**. So the cut always falls **between whole disciplines, never mid-word**, and — because the separator belongs to the word that follows it — **never leaves a trailing «·»**. There is no «ще N» / «+N» marker (none was asked for). The full list is reachable on the full profile («Переглянути»).
 - **The separate `prd-disciplines` paragraph is gone.** It existed only to repeat the disciplines the eyebrow had truncated; with nothing truncated-and-lost-in-place it has no reason to exist. The count cap `DisciplineSelectionLimit.Max` no longer applies to this line (the box is the bound — the #5318 wall of text, ~40 disciplines wrapping over eight lines, cannot recur: a second line is clipped).
-- **Size:** 10px / 600 / `.06em` uppercase — the `pub-ak` caption step, one under the 11px it was.
-- **Colour — existing tokens, not new colours.** `--wood-ink` / `--fire-ink` / `--earth-ink` / `--metal-ink` / `--water-ink`, the `-ink` twins, **not** the base tones: the base tones measure 2.01–3.01:1 as text on light paper, the twins are the AA scale in both themes (DisciplineChips spec, #3595; the dark-theme ink rule of #6704). A discipline **with no element binding** — a missing entry, a null, or a value that is not one of the five — carries no `data-element` and keeps the neutral `--sumi-2`, the same "no element rather than a guessed one" posture `BuildFace` takes for the avatar aura. Contrast measured on the real sheet background in both themes — see the PR.
-- **Data:** `PractitionerFeedItemDto.DisciplineElements`, index-for-index with `Disciplines`, read off `PractitionerProfileDto.Disciplines[i].Element` in `PractitionerDiscoveryFeedSource` and `FollowedPeopleFeedSource`. The sheet still does not fetch.
+- **Size:** 10px / 600 / `.06em` uppercase — the `pub-ak` caption step. Sits under the city line, in the identity block's own 4px rhythm.
+- **Colour — one ink, `--sumi-2`.** No `data-element`, no element tokens: the element colouring is gone from this surface (#6891). The separator «·» stays `--sumi-3`. `DisciplineElements` had no other consumer once this sheet stopped reading it (checked: only `PractitionerDiscoveryFeedSource`, `FollowedPeopleFeedSource` and this sheet touched it), so the **data path is removed** — the DTO field and both feed-source assignments — rather than left carrying a value nothing reads. The avatar's aura still comes from `Element` (the face, not this line) and is untouched.
+- **Data:** `PractitionerFeedItemDto.Disciplines`. The sheet still does not fetch.
 
-## Years of practice — shipped (#2818, owner-declared)
+## Years of practice and conducted classes — not shown here (#6891)
 
-Owner ruling (2026-07-20/21, #2818): it comes from an **owner-editable profile field**, never derived from platform history — a teacher with twenty years who registered last month is not a beginner. The field is `PractitionerProfile.PracticeSince` (a `PracticeSince` value object holding the start year, lower-bounded at 1900; the "not in the future" bound is enforced on `SetPracticeSince(year, now)`). The practitioner edits it in the «Основне» settings body (`ProfileBioEditBody`, alongside bio — city moved to settings' «Особисті дані» by #5602); it flows through `PractitionerProfileDto.PracticeSinceYear` → `PractitionerFeedItemDto.PracticeSinceYear` on the projection (never a client-call from the sheet), and the hero renders «N років практики» from the years since it, suppressed below one and when undeclared.
-
-**One source, not two.** The derived form previously shipped on the OWN-profile hero: `ProfileHeroClient` set `PracticeYears` from `WholeYearsSince(profile.CreatedAtUtc)`, which understated a teacher who practised before joining (at fourteen months it said «1 рік» for someone with twenty years). That source is **replaced** here too — `ProfileHeroClient` now reads `PracticeSinceYear` — so a person shows the same practice-years on Discover and on their own profile. (The student hero's `WholeYearsSince(CreatedAtUtc)` is a different fact — «member since» — and is unchanged.)
+The sheet no longer renders either (owner request, 2026-10-02; see *The hero*). History kept because the own-profile hero still depends on it: `PractitionerProfile.PracticeSince` is owner-declared (#2818, ruling 2026-07-20/21 — a teacher with twenty years who registered last month is not a beginner), edited in the «Основне» settings body, and `ProfileHeroClient` reads `PracticeSinceYear` for «N років практики» on the person's own profile. The localized plural strings (`ProfileSocial.PracticeYears`, `ProfileSocial.Classes`) are that hero's and stay. `PractitionerFeedItemDto.ConductedClasses` / `PracticeSinceYear` are no longer read by this sheet; dropping them from the projection (and the per-page conducted-count batch behind `ConductedClasses`) is a follow-up, not made here.
 
 ## «Запросити» — the invite carries the host's own identity (#5544)
 
@@ -304,11 +296,11 @@ they actually teach — found nothing, on a profile that already carries all of 
 this section is the same content, reusing its wording and visual pattern (not its fetch — the family's
 "no fetch" law, below, still holds), for the signed-in student's in-feed sheet.
 
-Order, each block absent entirely (no empty heading) when its data is: bio → **key group** («Переглянути» · «Стежити», #6839 — *The key group*, below) → where they teach. **#6839 removed three blocks from this sheet**: the full-discipline paragraph (the hero's one line replaces it), the social links and the gallery — all three stay on the public `/p/{slug}` page, which has its own page and is untouched. The bounded classes list (next section) stays last, unchanged in position.
+Order, **every block divided from the next** (#6891 — *Dividers*, below): hero → **practice block** (the bio, or its placeholder) → **key group** («Переглянути» · «Стежити», #6839 — *The key group*, below) → «Студії» (where they teach). Keys and «Студії» are absent entirely (no empty heading) when their data is; the practice block is not — see below. **#6839 removed three blocks from this sheet**: the full-discipline paragraph (the hero's one line replaces it), the social links and the gallery — all three stay on the public `/p/{slug}` page, which has its own page and is untouched. The bounded classes list (next section) stays last, unchanged in position.
 
 | element | source | rule |
 |---|---|---|
-| **Bio** | `Bio` | a single paragraph, same copy and styling family as `pub-bio` on the public page. Absent when blank. |
+| **Practice block** | `Bio` | a single paragraph, same copy and styling family as `pub-bio` on the public page. **Never dropped (#6891):** when `Bio` is blank the block shows a placeholder line in the quiet ink (`--sumi-3`), so the divider rhythm does not change with the data and a visitor sees that the description is *missing*, not that the sheet is broken. Placeholder copy — uk **«Опис практики ще не додано»**, en **«No practice description yet»** (`Feed.Practitioner.BioPlaceholder`); it states a fact and does not apologise (the same posture as `Feed.Practitioner.NoClasses`). |
 | **Where they teach** | roster linkage (`IStudioInstructorRepository.GetByLinkedActorIdsAsync`, DEC-032 consent) | the same data the feed ROW's own sub-line already reads (`Feed.Practitioner.NowTeachesAt`) — not a second, parallel "active collaboration" read. One **identity chip** per studio, linking to `/s/{TenantSlug}`: the studio's own logo (`Tenant.LogoRef`, a squircle `FlowAvatar` at 24px — squircle = place, component-canon §6; the name's initial when no logo is set) beside its name. Chips wrap inline, the same compact link shape as the social links above (no fill, no border, a tonal plane on hover only — §0), not one full-width bulleted row per studio (#6337). Absent when the practitioner has no linked roster entry anywhere. |
 | **Link to full profile** | `Slug` | **Moved by #6839 into the key group** (*The key group*, below) — it is no longer in the hero. Its words stay #6420's: visible «Переглянути» (`Feed.Practitioner.ViewProfile`), never icon-only; to `/p/{Slug}`; present whenever the profile has a slug. History: #6337 icon-only → #6420 visible words → #6659 small text link on the hero's meta line → #6839 a key of the group. Applies identically on the anonymous `/p/{slug}` context (`PractitionerPublicProfilePage`), which keeps its own plate. |
 
@@ -363,3 +355,15 @@ Owner rulings (2026-10-02): the two keys **move out of the hero entirely** — o
 - **Not adding:** a second place for either key (the hero has none now), a «Галерея»/social substitute, an overflow ladder ([`FlowKeyRow`](../FlowKeyRow/spec.md) is for runs of N equal keys; two keys never overflow a 300px plate).
 
 **#6835 reconciled:** the social row is gone from this sheet, so the key-row overflow contract applies only to the surfaces that still render one (`/p/{slug}`, `/s/{slug}`).
+
+## Dividers — every block is divided from the next (#6891)
+
+Owner request (2026-10-02). The blocks below the hero read as one run of text and keys; each is now separated from the next by a rule, **in this order**: hero → *(rule)* → practice block → *(rule)* → key group → *(rule)* → «Студії».
+
+- **No new rule.** The vocabulary is the sheet's own: the hero already ends in a fading hairline (`linear-gradient(90deg, var(--line-1) 0 70%, transparent)`), so *that* is the first rule — after the hero, before the practice block — and the two inner rules are the same hairline, drawn as `.prd-divider` (`aria-hidden`, 1px, same gradient). One rule, three places; not a second line style.
+- **A rule sits only between two blocks that both exist.** The practice block always exists (placeholder above), so the rule before the key group and the rule before «Студії» are each drawn exactly when their following block is — never a rule at the end of the run and never two in a row. The conditional regions that sit between hero and practice block (a recipient recommendation, an in-body step, the studio's relationship, «Ваші рекомендації») keep their place and are not themselves bounded by rules; they are state, not a fixed block of the sheet.
+- **Spacing:** the shell's 16px gap above and below the rule — the same rhythm the hero's rule already has, so the three read as equal.
+
+## Open — social-network buttons beside the keys (#6891)
+
+The owner suggests combining the action keys with the practitioner's social-network buttons. **What exists:** `SocialLinks` is on `PractitionerProfileDto` and still travels on `PractitionerFeedItemDto` (the issue's "none appear in the DTO" does not hold — they are there, undrawn since #6839). **What is decided here:** nothing is added. #6839's owner ruling removed the social row from this sheet and moved the keys into their own plate; reversing that is a design decision with a shape question (one plate of N equal keys → [`FlowKeyRow`](../FlowKeyRow/spec.md)'s overflow ladder, not the two-key plate) that this issue does not settle. **Follow-up, pending the owner's word** on whether the links return at all; until then the key group stays «Переглянути» · «Стежити».

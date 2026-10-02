@@ -2274,6 +2274,9 @@
   <data name="Practitioner.NoStudio" xml:space="preserve">
     <value>Без студії</value>
   </data>
+  <data name="Feed.Practitioner.BioPlaceholder" xml:space="preserve">
+    <value>Опис практики ще не додано</value>
+  </data>
   <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
     <value>Поки без занять</value>
   </data>
