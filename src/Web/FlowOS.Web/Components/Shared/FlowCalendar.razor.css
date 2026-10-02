@@ -323,7 +323,9 @@
         background: var(--paper-1);
         border-radius: 18px 18px 0 0;
         box-shadow: 0 -12px 32px -12px rgba(0, 0, 0, .4);
-        padding-bottom: calc(var(--dock-h) + 14px);
+        /* Reserves the dock AND the fade's roll-off ramp, like every resting-content body (#3315): the
+           pill alone left the last row under the ramp's tone (#6906). */
+        padding-bottom: calc(var(--dock-fade-h) + 14px);
         animation: fcal-sheet-in .2s ease;
     }
 
