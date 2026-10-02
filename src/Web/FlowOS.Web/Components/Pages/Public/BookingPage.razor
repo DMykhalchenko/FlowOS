@@ -1069,6 +1069,18 @@ else
         var payment = await EventDetail.GetBookingPaymentStateAsync(SlotId, booking, CancellationToken.None);
         if (payment is not { OwesPayment: true }) return false;
 
+        // Workaround: opening a checkout WRITES a Pending payment, and this page is prerendered before its
+        // circuit starts, so OnParametersSetAsync runs twice. The prerender pass drew the pay button, then
+        // the circuit's pass found that Pending row, took it for a return from the provider and replaced the
+        // button with «платіж обробляється» — the seat booked, no way left to pay (#6903). Only the
+        // interactive pass may open the checkout; the prerender shows the loading state in its place.
+        // Remove when the page stops prerendering.
+        if (!RendererInfo.IsInteractive)
+        {
+            _state = BookState.Loading;
+            return true;
+        }
+
         var baseUrl = Nav.BaseUri.TrimEnd('/');
         try
         {
