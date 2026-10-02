@@ -36,6 +36,11 @@ public static class StudioDirections
             ? $"{street}, {locality}"
             : street;
 
-        return DirectionsBase + Uri.EscapeDataString(destination);
+        return BuildAddressUrl(destination);
     }
+
+    // #6888 — the same deep link for a bare address string (a venue-less event's typed address), so the walk-in
+    // card's «Адреса» link and a studio's route link are built by one rule.
+    public static string? BuildAddressUrl(string? address) =>
+        string.IsNullOrWhiteSpace(address) ? null : DirectionsBase + Uri.EscapeDataString(address.Trim());
 }

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* FlowEventFacts — the public event card's fact group (#6825). Label at the left in the caption tone, value at
-   the right edge; the fill row also carries the price after the fill. Carries its own scoped CSS because the
+   the right edge; «Адреса» and «Ціна» follow as rows of their own (#6888). Carries its own scoped CSS because the
    three consumers' stylesheets are scoped to them (#5176). */
 .fef { display: flex; flex-direction: column; }
 
@@ -52,6 +52,36 @@
     font-size: 13px;
     font-weight: 600;
     color: var(--sumi, #2a2620);
+}
+
+.fef-row--addr { align-items: flex-start; }
+
+/* #6888 — the address wraps inside the value column (min-width: 0) so a long one never widens the row at 390px. */
+.fef-addr {
+    display: inline-flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 5px;
+    min-width: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--take-ink, #4b6132);
+    text-align: right;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.fef-addr ::deep svg { flex: none; margin-top: 2px; }
+
+@media (hover: hover) {
+    a.fef-addr:hover { text-decoration: underline; }
+}
+
+a.fef-addr:focus-visible {
+    outline: 2px solid var(--take, #6e8c4a);
+    outline-offset: 2px;
+    border-radius: 4px;
 }
 
 .fef-price {

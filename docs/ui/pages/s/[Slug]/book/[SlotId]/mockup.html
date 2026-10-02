@@ -39,6 +39,8 @@ body { margin:0; font-family: var(--sans); }
 .bk-slot-teacher-link { color:var(--take-ink, #4b6132); text-decoration:none; }
 /* #3522 — the Get-directions deep link, in every state the card renders in. --take marks it as the
    one actionable thing in an otherwise informational card; no key, no script, no CSP change. */
+.bk-slot-aux { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; }
+.bk-trial-badge { margin-left:auto; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; color:var(--take-ink); box-shadow:inset 0 0 0 1px var(--take); }
 .bk-slot-directions { display:inline-block; color:var(--take); font-size:13px; text-decoration:none; margin-top:6px; }
 /* #6746 — the card follows EventDetail (docs/ui/components/EventDetail/spec.md, #6611/#6668/#6712): a PEOPLE PAIR
    header (teacher row, studio row mirrored), then «Початок» / «Тривалість», then ONE facts line — fill (six dots +
@@ -123,10 +125,13 @@ body { margin:0; font-family: var(--sans); }
         <strong>Vinyasa Flow</strong>
         <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
         <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
-        <div class="bk-fact-row bk-fact-row--fill"><span class="bk-fact-label">Записані</span><span class="bk-fill"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></span><span class="bk-fact-price">350 ₴</span></div>
-        <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
+        <div class="bk-fact-row bk-fact-row--fill"><span class="bk-fact-label">Записані</span><span class="bk-fill"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></span></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Ціна</span><span class="bk-fact-price">350 ₴</span></div>
+        <!-- #6888 — one line under the price: route link left, trial badge (Ready only) right at its natural width. -->
+        <div class="bk-slot-aux"><a class="bk-slot-directions" href="#">Прокласти маршрут</a><span class="bk-trial-badge">Знижка на перше заняття</span></div>
         <!-- #6767 — an individual session: «Учасник» + one word, no dots, no «N з M» (shown here beside the group fill for comparison). -->
-        <div class="bk-fact-row bk-fact-row--fill"><span class="bk-fact-label">Учасник</span><span class="bk-fill bk-cap-label">Вільно</span><span class="bk-fact-price">600 ₴</span></div>
+        <div class="bk-fact-row bk-fact-row--fill"><span class="bk-fact-label">Учасник</span><span class="bk-fill bk-cap-label">Вільно</span></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Ціна</span><span class="bk-fact-price">600 ₴</span></div>
       </div>
       <div class="bk-guest-form">
         <label class="field">Phone number<input type="tel" placeholder="+380…"></label>

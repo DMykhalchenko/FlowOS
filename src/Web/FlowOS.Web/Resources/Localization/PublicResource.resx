@@ -4852,6 +4852,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.FactDuration" xml:space="preserve">
     <value>Duration</value>
   </data>
+  <data name="Detail.FactAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Detail.FactPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Enrolled</value>
   </data>

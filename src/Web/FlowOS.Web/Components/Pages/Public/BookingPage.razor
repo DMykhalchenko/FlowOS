@@ -130,8 +130,8 @@ else if (_state == BookState.SignInRequired)
             @SlotPeople
             <div class="bk-slot-title">@Slot.Title</div>
             @SlotFacts
+            @SlotAux(false)
             @DescriptionBlock
-            @DirectionsAction
         </div>
 
         @if (_guestErrorKey is not null)
@@ -352,16 +352,13 @@ else
             @SlotPeople
             <div class="bk-slot-title">@Slot.Title</div>
             @SlotFacts
-            @DescriptionBlock
-            @DirectionsAction
-            @* #3269 — free-trial offer for an eligible newcomer; outlined badge, mirrors EventDetail (#3259).
+            @* #6888 — one line under the price: the route link at the left, the trial offer badge at the right.
+               #3269 — the badge: free-trial offer for an eligible newcomer — free-trial offer for an eligible newcomer; outlined badge, mirrors EventDetail (#3259).
                #3767 — a Discounted-mode trial gets its own wording: "free trial" is false the moment the
                policy is Discounted, and pairing that label with the correct (discounted) price below would
                still read as a contradiction. *@
-            @if (_trial.TrialApplies)
-            {
-                <span class="bk-trial-badge">@(_trial.IsDiscounted ? Localizer["Detail.DiscountedTrialBadge"] : Localizer["Detail.TrialBadge"])</span>
-            }
+            @SlotAux(_trial.TrialApplies)
+            @DescriptionBlock
         </div>
 
         @* #4022 — a usable membership settles the class before any pay-timing question is worth asking:
@@ -556,6 +553,21 @@ else
     private RenderFragment? FactPrice => !IsPriced
         ? @<text>@Localizer["StudioClasses.Free"]</text>
         : _hasMembership ? null : @<text>@PriceDisplay</text>;
+
+    // #6888 — the line directly under the price: «Прокласти маршрут» left, the trial badge (Ready only) right at its
+    // natural width; each degrades alone, and with neither nothing renders.
+    private RenderFragment SlotAux(bool showBadge) => @<text>
+        @if (DirectionsUrl is not null || showBadge)
+        {
+            <div class="bk-slot-aux">
+                @DirectionsAction
+                @if (showBadge)
+                {
+                    <span class="bk-trial-badge">@(_trial.IsDiscounted ? Localizer["Detail.DiscountedTrialBadge"] : Localizer["Detail.TrialBadge"])</span>
+                }
+            </div>
+        }
+    </text>;
 
     private RenderFragment DirectionsAction => @<text>
         @if (DirectionsUrl is { } url)

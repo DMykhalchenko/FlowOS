@@ -596,18 +596,21 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains("12", cut.Find(".ffd-ratio").TextContent, StringComparison.Ordinal);
     }
 
-    // #6746 — price and fill share ONE line, the amount carrying the weight; no «Price:» label.
+    // #6888 — the price is a row of its own, the LAST of the group, labelled «Price»; it no longer shares the fill row.
     [Fact]
-    public void Price_SharesTheFactsLineWithTheFill_WithoutALabel()
+    public void Price_IsItsOwnLastRow_NotOnTheFillRow()
     {
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fef-row--fill .fef-price")));
-        Assert.Contains("350", cut.Find(".fef-row--fill .fef-price").TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("Price:", cut.Markup, StringComparison.Ordinal);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fef-price")));
+        Assert.Empty(cut.FindAll(".fef-row--fill .fef-price"));
+        var last = cut.FindAll(".fef > .fef-row").Last();
+        Assert.Equal("Price", last.QuerySelector(".fef-label")!.TextContent.Trim());
+        Assert.Contains("350", last.QuerySelector(".fef-price")!.TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".fef-addr"));   // the studio card's place is the route link, not an address row
     }
 
     // #6746 (owner, 2026-10-01) — a start and a DURATION, never a start–end range; 90 minutes reads as hours
@@ -621,7 +624,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fef-row").Count));
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fef-row").Count));   // start, duration, fill, price
         Assert.Single(cut.FindAll(".fef-when-time"));
         Assert.Contains("90", cut.Find(".fef-dur").TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("–", string.Concat(cut.FindAll(".fef-row").Select(r => r.TextContent)), StringComparison.Ordinal);
@@ -630,7 +633,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     // #6825 — «Початок» / «Тривалість» / «Записані» are one consecutive group, and the fill is ONE row: the label at
     // the left, the dots and «N з M» after it on the same line (never the label above its value).
     [Fact]
-    public void FactGroup_IsThreeConsecutiveRows_AndTheFillIsOneLine()
+    public void FactGroup_IsConsecutiveRows_AndTheFillIsOneLine()
     {
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
@@ -638,11 +641,11 @@ public sealed class BookingPageTests : FlowOSTestContext
             Description: "A slow flow.");
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: Nap);
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fef > .fef-row").Count));
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fef > .fef-row").Count));
         var fill = cut.Find(".fef-row--fill");
         Assert.Equal("Enrolled", fill.QuerySelector(".fef-label")!.TextContent.Trim());
         Assert.NotNull(fill.QuerySelector(".fef-fill .ffd .ffd-ratio"));
-        Assert.Contains("350", fill.QuerySelector(".fef-price")!.TextContent, StringComparison.Ordinal);   // the price stays at the right of the fill row
+        Assert.Null(fill.QuerySelector(".fef-price"));   // #6888 — the price has its own row
         Assert.Empty(cut.FindAll(".bk-cap, .bk-cap-row, .bk-facts"));
 
         // The group is not interrupted: nothing from the card sits between its rows, and everything else follows it.
@@ -650,8 +653,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         var order = card.Children.Select(e => e.ClassName!.Split(' ')[0]).ToList();
         var group = order.IndexOf("fef");
         Assert.True(group >= 0);
-        Assert.True(group < order.IndexOf("bk-slot-desc"));
-        Assert.True(order.IndexOf("bk-slot-desc") < order.IndexOf("bk-slot-directions"));
+        Assert.True(group < order.IndexOf("bk-slot-aux"));
+        Assert.True(order.IndexOf("bk-slot-aux") < order.IndexOf("bk-slot-desc"));   // #6888 — the directions line sits under the price, the description follows
     }
 
     // #6825 — the directions link comes AFTER the fact group, in the pre-booking state and the confirmed ones alike,
@@ -666,7 +669,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         var (withAddress, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: Nap);
         withAddress.WaitForAssertion(() => Assert.Single(withAddress.FindAll(".bk-slot-directions")));
         var children = withAddress.Find(".bk-slot-card").Children.Select(e => e.ClassName!.Split(' ')[0]).ToList();
-        Assert.True(children.IndexOf("fef") < children.IndexOf("bk-slot-directions"));
+        Assert.True(children.IndexOf("fef") < children.IndexOf("bk-slot-aux"));
+        Assert.Single(withAddress.FindAll(".bk-slot-aux > .bk-slot-directions"));
     }
 
     [Fact]
@@ -1052,6 +1056,19 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         Assert.Contains(cut.FindAll(".bk-trial-badge"), b => b.TextContent.Trim() == "Discounted first class");
         Assert.DoesNotContain(cut.FindAll(".bk-trial-badge"), b => b.TextContent.Trim() == "Free trial");
+    }
+
+    // #6888 — the badge sits on the line directly under the price, after the route link (CSS right-aligns it at its natural width).
+    [Fact]
+    public void TrialBadge_SitsOnTheAuxLine_UnderThePrice()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks, DateTimeOffset.UtcNow);
+
+        var cut = RenderReady(policy);
+
+        var children = cut.Find(".bk-slot-card").Children.Select(e => e.ClassName!.Split(' ')[0]).ToList();
+        Assert.True(children.IndexOf("fef") < children.IndexOf("bk-slot-aux"));
+        Assert.Single(cut.FindAll(".bk-slot-aux > .bk-trial-badge"));
     }
 
     // Control: no trial policy at all — the page must still show the class's own full price, unchanged

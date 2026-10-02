@@ -215,6 +215,20 @@
        global `a` rule's --take: measured 3.6:1 on the public paper at 13px, under AA (#3393). The green
        is what separates it from the --sumi-3 studio line above and marks it as the one thing in this
        card you can act on — it just has to be the text-safe green. */
+    /* #6888 — the line under the price: route link left, trial badge right at its natural width. The badge's
+       margin-left:auto keeps it right when the link is absent; the link stays left when the badge is. */
+    .bk-slot-aux {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px 12px;
+    }
+
+    .bk-slot-aux .bk-trial-badge {
+        margin: 0 0 0 auto;
+    }
+
     .bk-slot-directions {
         display: inline-flex;
         align-items: center;
