@@ -358,8 +358,30 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > real component today. This page's own Gallery region below is therefore the first PUBLIC surface
    > that renders the canonical drum; `/p/{slug}` migrating onto it is a separate, pre-existing gap this
    > task did not create and does not fix.
-5. **Розклад** — the nearest booking-open slots: discipline · teacher, hall · free places, when,
-   and a «Записатись» affordance per row. Each row leads to `/s/{Slug}/book/{SlotId}`.
+5. **Розклад** — the nearest booking-open slots, drawn as **the classes-list card** (`PublicClassCard`, #6825).
+
+   > **#6825 — owner rulings 2026-10-02 (supersede the row grammar, field-order and seats notes below, kept for the
+   > history).** A staging screenshot showed this region as one run of free text per slot («Сьогодні · 18:00  Хатха-йога · демо
+   > 350 ₴», then the teacher, then «Місце: 11 / 12» as plain text — no dots, no label/value row). It is a fourth public
+   > event presentation beside the booking card, `EventDetail` / the studio-less booking card and the classes list, and it
+   > now shares the classes list's card instead of a third shape: **ONE component, `PublicClassCard`**
+   > (`docs/ui/components/PublicClassCard/spec.md`), consumed by `/s/{Slug}/classes` and this region — focus line
+   > (start · duration at the left, the price at the right), title, the teacher (the slot's own name, #6793), and a footer
+   > of the shared `FlowFillDots` («N з M», filling-up warms at ≤2 open) and «Записатися». The card carries the time and
+   > not the date, so the cards sit in **groups under a studio-day label** (`Сьогодні` / `Завтра` / `4 жовтня`). The old
+   > `pub-fd-*` free-text row, its «Місце: N / M» / «залишилось місць: N» seats strings and the `.pub-fd-seats--urgent`
+   > tone are gone from this region (the `pub-fd-*` rows remain for Абонементи). **Gated (#3745)** is unchanged in meaning:
+   > while `Tenant.BookingOpensAtUtc` is in the future the card renders without «Записатися» (no `/book/{SlotId}` href) and
+   > the honest «Простір відкривається <дата>» line follows the list. This region still reads `AvailableSlotDto` (no
+   > `PublicClassSlot`, no description, no status): the card's model is built from it with `Status = Open`, and a full class
+   > still never reaches the list (`GetAvailableSlotsHandler` drops `Available <= 0`).
+   >
+   > **Audit (#6825): the free-text fill is gone from every public page.** The only consumer of the
+   > `StudioClasses.SpotsAvailable` / `SpotLeftSingular` / `SpotsLeftPlural` / `FullJoinWaitlist` strings was this region's
+   > old row; they are deleted with it. Every other public surface states the fill as `FlowFillDots` (classes list, this
+   > region) or as the `FlowEventFacts` row (booking cards, `EventDetail`). The one remaining text count on a public page is
+   > `/p/{slug}`'s past-event row «N з M» (`ProfileSocial.RowPresentOfCapacity` — attendance of a class that has happened,
+   > not a fill; deliberately untouched) and the hall chips' «N місць» (a room's capacity, not a fill).
 
    > **Field order (#5725) — converges on `classes/spec.md` → *Card field order*.** This region
    > renders the same shared order at its own (narrower) subset of fields: **time → title →

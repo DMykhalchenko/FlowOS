@@ -395,9 +395,6 @@ else
     private DateOnly? _selectedDay;
     private string[] _viewLabels = [];
 
-    // #5446 — agenda cards whose description the visitor has expanded past the 2-line clamp.
-    private readonly HashSet<Guid> _expandedDescriptions = [];
-
     // #2846 — the agenda discovery window: the next 30 days. Week/month load their own visible period.
     private const int AgendaWindowDays = 30;
 
@@ -409,11 +406,6 @@ else
     // smaller square than FlowCalendar's own 56px admin cell (7 columns, no responsive line-count tier),
     // so a single fixed cap is used rather than FlowCalendar's DesktopMaxLines/MobileMaxLines split.
     private const int MonthMaxLines = 3;
-
-    // #5446 — a description at or under this length never shows the expand toggle, even if it happens to
-    // wrap past the 2-line clamp at a narrow width: this is a length check, not a live layout measurement
-    // (no client-side script on this static page).
-    private const int DescriptionExcerptThreshold = 140;
 
     // #5253 — STUDIO today, not the server process's today. This page places every slot on its studio
     // day (SlotDay below, #3058) but used to anchor the week/month grid and the «сьогодні/завтра»
@@ -598,19 +590,6 @@ else
     // composed here at the render boundary, as this page's sibling surfaces already do for avatars.
     private string? StudioLogoUrl => _nap?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
 
-    // #6749 — start + duration, never the end time. Same wording as EventDetail's duration row (#6611): «год»
-    // never «г» (which reads «рік»), hours as a decimal with the minutes in brackets, just «45 хв» under an hour.
-    private string DurationText(PublicClassSlot slot)
-    {
-        var minutes = Math.Max(0, (int)Math.Round((slot.EndUtc - slot.StartUtc).TotalMinutes));
-        return minutes < 60
-            ? Localizer["Detail.DurationMin", minutes].Value
-            : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
-    }
-
-    private static string TeacherInitial(PublicClassSlot slot)
-        => string.IsNullOrWhiteSpace(slot.InstructorName) ? "?" : char.ToUpperInvariant(slot.InstructorName.Trim()[0]).ToString();
-
     private string StudioInitials => string.Concat(
         (StudioName ?? "?")
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -762,95 +741,17 @@ else
     //    in the agenda card, the week row and the month tap-day panel (canon § Capacity states). ──
 
     private RenderFragment AgendaCard(PublicClassSlot slot) => @<text>
-        @{
-            var cancelled = slot.Status == PublicClassStatus.Cancelled;
-            var available = Available(slot);
-            var urgent = !cancelled && !Started(slot) && available <= FillingUpThreshold;
-        }
-        <div class="cls-card @(cancelled ? "cls-card--cancelled" : urgent ? "cls-card--urgent" : "")">
-            @* #5445 — the cover the projection has carried since #3884 and no card ever rendered (it reached
-               only og:image, so a shared link showed a photo the page itself did not contain). A leading
-               thumbnail, not a band: this page is scanned, and a 16:9 row would turn a six-class day into
-               six screens — the full width belongs on the booking page one navigation later (canon
-               § Cover image). alt="" because the title beside it already names the class. A slot with no
-               image, and a cancelled slot whatever its image, render nothing at all here: no placeholder
-               tile, no empty frame, no reserved column. *@
-            @if (!cancelled && !string.IsNullOrWhiteSpace(slot.ImageUrl))
-            {
-                <img class="cls-card-cover" src="@slot.ImageUrl" alt="" loading="lazy" decoding="async" />
-            }
-            <div class="cls-card-body">
-                @* #6749 — the focus line: start + duration, the price at the right edge. The two numbers a
-                   visitor decides on lead the card; the end time is not printed (the duration says it). *@
-                <div class="cls-card-focus">
-                    <span class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")<span class="cls-card-dur"> · @DurationText(slot)</span></span>
-                    @Price(slot)
-                </div>
-                <div class="cls-card-title">@slot.Title</div>
-                @* #3635 — who teaches. Rendered only when the projection can name them: a class with no
-                   instructor, or one whose roster entry is gone, shows nothing rather than a placeholder. *@
-                @if (!string.IsNullOrWhiteSpace(slot.InstructorName))
-                {
-                    @* #6749 — a 24px circular face (photo, else the initial) before the name: circle = person,
-                       against the cover's rounded square = a place, so the two never read as rival pictures. *@
-                    <div class="cls-card-teacher">
-                        <span class="cls-teacher-face" aria-hidden="true"><FlowAvatar FirstLetter="@TeacherInitial(slot)" Size="24" CorePortion="1"
-                            ImageSrc="@(string.IsNullOrEmpty(slot.TeacherAvatarRef) ? null : $"/media/{slot.TeacherAvatarRef}")" /></span>
-                        <span>@slot.InstructorName</span>
-                    </div>
-                }
-                @* #5446 — the studio's own class blurb; absent renders nothing, no placeholder. *@
-                @if (!string.IsNullOrWhiteSpace(slot.Description))
-                {
-                    var expanded = _expandedDescriptions.Contains(slot.Id);
-                    var showToggle = slot.Description.Length > DescriptionExcerptThreshold;
-                    <div class="cls-card-desc @(expanded ? "cls-card-desc--expanded" : "")">@slot.Description</div>
-                    @if (showToggle)
-                    {
-                        <button type="button" class="cls-desc-toggle" @onclick="() => ToggleDescription(slot.Id)">
-                            @(expanded ? Localizer["StudioClasses.ShowLess"] : Localizer["StudioClasses.ShowMore"])
-                        </button>
-                    }
-                }
-                <div class="cls-card-footer">@Capacity(slot)</div>
-            </div>
-        </div>
+        <PublicClassCard @key="slot.Id" Slot="@slot" Slug="@Slug" BookingOpen="@(_nap?.IsBookingOpen ?? true)" />
     </text>;
-
-    private void ToggleDescription(Guid slotId)
-    {
-        if (!_expandedDescriptions.Add(slotId))
-            _expandedDescriptions.Remove(slotId);
-    }
 
     private RenderFragment WeekRow(PublicClassSlot slot) => @<text>
         @{ var wCancelled = slot.Status == PublicClassStatus.Cancelled; }
         <div class="cls-week-row @(wCancelled ? "cls-week-row--cancelled" : "")">
             <span class="cls-week-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
             <span class="cls-week-title">@slot.Title</span>
-            @Price(slot)
-            @Capacity(slot, compact: true)
+            <PublicClassPrice Slot="@slot" />
+            <PublicClassCapacity Slot="@slot" Slug="@Slug" BookingOpen="@(_nap?.IsBookingOpen ?? true)" Compact="true" />
         </div>
-    </text>;
-
-    // The price, shown in the same place in every view (#3391 — before #3391 it existed only one navigation
-    // later, on /s/{slug}/book/{id}, so a 888 ₴ class and a free one rendered as the same card). A price of 0
-    // and NO price at all are one state — BookingPaymentFlowResolver keys off `PriceKopecks is > 0`, so an
-    // unpriced slot is booked with no payment (#2981) — and both say «Безкоштовно» rather than showing a
-    // blank, because on a discovery surface an absent price reads as "I don't know if this costs money", the
-    // exact ambiguity this card exists to settle (canon § Price). A cancelled slot has nothing to buy.
-    private RenderFragment Price(PublicClassSlot slot) => @<text>
-        @if (slot.Status != PublicClassStatus.Cancelled)
-        {
-            @if (slot.PriceKopecks is { } kopecks && kopecks > 0)
-            {
-                <span class="cls-price">@PublicPriceDisplay.Format(kopecks)</span>
-            }
-            else
-            {
-                <span class="cls-price cls-price--free">@Localizer["StudioClasses.Free"]</span>
-            }
-        }
     </text>;
 
     // #5594 — Discounted always carries a positive DiscountedPriceKopecks (TenantTrialPolicy's own
@@ -859,39 +760,4 @@ else
     private string TrialSummary() => _trial.Mode == TrialPricingMode.Discounted
         ? Localizer["StudioClasses.TrialOfferDiscountedPrice", PublicPriceDisplay.Format(_trial.DiscountedPriceKopecks!.Value)].Value
         : Localizer["StudioClasses.TrialOfferFree"].Value;
-
-    // The one capacity affordance reused by every view: cancelled is inert (no book link); full still links
-    // to the book route (which owns the waitlist branch); filling-up and open link to book.
-    // #3745 — the launch gate: while the tenant is not accepting bookings, no state renders a book link at
-    // all (the server refuses the route regardless, but a live key that goes nowhere is still a lie).
-    // #3747 — a slot that has already started is checked next: its remaining-capacity number is no longer
-    // actionable either way, and offering a book link an anonymous visitor then has to sign in just to
-    // learn is worse than the host feed's own copy for the exact same fact (SlotsFeedSource.StatusKey).
-    private RenderFragment Capacity(PublicClassSlot slot, bool compact = false) => @<text>
-        @{
-            var cancelled = slot.Status == PublicClassStatus.Cancelled;
-            var started = !cancelled && Started(slot);
-            var bookingOpen = _nap?.IsBookingOpen ?? true;
-        }
-        @if (cancelled)
-        {
-            <span class="cls-spots cls-spots--cancelled">@Localizer["StudioClasses.Cancelled"]</span>
-        }
-        else if (started)
-        {
-            <span class="cls-spots">@Localizer["SlotStatus.BookingClosed"]</span>
-        }
-        else
-        {
-            @* #6749 — spots left, filling up and full are ONE shape now: FlowFillDots owns the full tag, the
-               ratio carries "how few are left". The full card still books — the booking route owns the waitlist. *@
-            var individual = slot.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
-            <FlowFillDots Booked="@slot.BookedCount" Capacity="@slot.Capacity" Compact="@compact" Individual="@individual" />
-            @* #6767 — a taken individual seat has no queue to join, so the book link would lead to a dead end. *@
-            @if (bookingOpen && !(individual && slot.BookedCount >= slot.Capacity))
-            {
-                <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
-            }
-        }
-    </text>;
 }

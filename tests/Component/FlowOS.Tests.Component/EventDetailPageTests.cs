@@ -94,7 +94,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal("Олена", cut.Find(".ev-hero-title").TextContent.Trim());
         Assert.Contains("Ранкова Hatha", cut.Markup);
         Assert.Contains("My Studio", cut.Markup);
-        Assert.Equal(3, cut.FindAll(".ev-dot--on").Count);   // 4/8 → ceil(6 × 4/8) = 3 of six dots lit (the feed card's rule)
+        Assert.Equal(3, cut.FindAll(".ffd-dot--on").Count);   // 4/8 → ceil(6 × 4/8) = 3 of six dots lit (the feed card's rule)
         // «Записатися» is a contextual-dock key, not page markup.
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -999,7 +999,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => pick.Click());
 
         cut.WaitForAssertion(() => Assert.True(fakeClient.GetAsyncCallCount >= 2, "AddParticipantFromClient must re-fetch the model (LoadAsync), not just notify the parent"));
-        cut.WaitForAssertion(() => Assert.Equal("5 of 8", cut.Find(".ev-cap-label").TextContent.Trim())); // #6611: the fill figure IS the enrolled count
+        cut.WaitForAssertion(() => Assert.Equal("5 of 8", cut.Find(".ffd-ratio").TextContent.Trim())); // #6611: the fill figure IS the enrolled count
     }
 
     // #6245 — the picker's no-match state offers inline create-new-person. Creating one must book
@@ -1172,7 +1172,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     private static string ParticipantRowValue(AngleSharp.Dom.IElement row)
-        => row.QuerySelector(".ev-cap")!.TextContent.Trim();
+        => row.QuerySelector(".fef-fill")!.TextContent.Trim();
 
     [Fact]
     public void IndividualSession_TakenSeat_SaysTaken_NoDots_AndOffersNeitherWaitlistNorBook()
@@ -1186,11 +1186,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-            var row = cut.Find(".ev-where-row--fill");
-            Assert.Equal("Учасник", row.QuerySelector(".ev-where-label")!.TextContent.Trim());
+            var row = cut.Find(".fef-row--fill");
+            Assert.Equal("Учасник", row.QuerySelector(".fef-label")!.TextContent.Trim());
             Assert.Equal("Зайнято", ParticipantRowValue(row));
-            Assert.Empty(cut.FindAll(".ev-dot"));
-            Assert.Empty(cut.FindAll(".ev-cap-full"));
+            Assert.Empty(cut.FindAll(".ffd-dot"));
+            Assert.Empty(cut.FindAll(".ffd-full"));
             Assert.DoesNotContain("з 1", row.TextContent);
             Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Стати в чергу" or "Записатися");
         });
@@ -1208,8 +1208,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-            Assert.Equal("Вільно", ParticipantRowValue(cut.Find(".ev-where-row--fill")));
-            Assert.Empty(cut.FindAll(".ev-dot"));
+            Assert.Equal("Вільно", ParticipantRowValue(cut.Find(".fef-row--fill")));
+            Assert.Empty(cut.FindAll(".ffd-dot"));
             Assert.Contains(dock.Current!.Keys!, k => k.Label == "Записатися");
         });
     }
@@ -1227,8 +1227,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-            Assert.Equal("Записані", cut.Find(".ev-where-row--fill .ev-where-label").TextContent.Trim());
-            Assert.Single(cut.FindAll(".ev-cap-full"));
+            Assert.Equal("Записані", cut.Find(".fef-row--fill .fef-label").TextContent.Trim());
+            Assert.Single(cut.FindAll(".ffd-full"));
             Assert.Contains(dock.Current!.Keys!, k => k.Label == "Стати в чергу");
         });
     }
@@ -1248,8 +1248,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
                 .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-            cut.WaitForAssertion(() => Assert.Equal("Марія Лис", ParticipantRowValue(cut.Find(".ev-where-row--fill"))));
-            Assert.Empty(cut.FindAll(".ev-dot"));
+            cut.WaitForAssertion(() => Assert.Equal("Марія Лис", ParticipantRowValue(cut.Find(".fef-row--fill"))));
+            Assert.Empty(cut.FindAll(".ffd-dot"));
         });
     }
 
@@ -1269,7 +1269,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
                 .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-            cut.WaitForAssertion(() => Assert.Equal("Зайнято", ParticipantRowValue(cut.Find(".ev-where-row--fill"))));
+            cut.WaitForAssertion(() => Assert.Equal("Зайнято", ParticipantRowValue(cut.Find(".fef-row--fill"))));
             Assert.DoesNotContain("Марія Лис", cut.Markup);
         });
     }
@@ -1286,8 +1286,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
-        Assert.Single(cut.FindAll(".ev-cap-full"));   // a full class draws the «Full» tag, not six dots
-        Assert.Empty(cut.FindAll(".ev-dot"));
+        Assert.Single(cut.FindAll(".ffd-full"));   // a full class draws the «Full» tag, not six dots
+        Assert.Empty(cut.FindAll(".ffd-dot"));
     }
 
     // Owner review 2026-09-30 — the pay-timing choice is ON SCREEN from the start, not behind the first tap of
@@ -2088,9 +2088,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ]));
 
         // #6611 — the figure is «N of M», captioned «Present» once the class is sealed.
-        cut.WaitForAssertion(() => Assert.Equal("2 of 8", cut.Find(".ev-cap-label").TextContent.Trim()));
-        Assert.Contains("Present", cut.Find(".ev-cap-row").GetAttribute("aria-label"));   // no visible caption; assistive tech still hears it
-        Assert.Empty(cut.FindAll(".ev-cap .ev-fc"));
+        cut.WaitForAssertion(() => Assert.Equal("2 of 8", cut.Find(".ffd-ratio").TextContent.Trim()));
+        Assert.Contains("Present", cut.Find(".ffd").GetAttribute("aria-label"));   // no visible caption; assistive tech still hears it
+        Assert.Empty(cut.FindAll(".fef-fill .ev-fc"));
         Assert.DoesNotContain("of 8 available", cut.Markup);
         var names = cut.FindAll(".ev-signup-name").Select(n => n.TextContent).ToList();
         Assert.Equal(["Ігор Мельник", "Олена Коваль"], names);
@@ -2147,7 +2147,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // count alone, never as «nobody came», which would be a false statement about the class.
         var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(5, null));
 
-        cut.WaitForAssertion(() => Assert.Equal("5 of 8", cut.Find(".ev-cap-label").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("5 of 8", cut.Find(".ffd-ratio").TextContent.Trim()));
         Assert.Empty(cut.FindAll(".ev-signup-name"));
         Assert.DoesNotContain("Nobody came", cut.Markup);
     }
@@ -2158,7 +2158,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(0, []));
 
         cut.WaitForAssertion(() => Assert.Contains("Nobody came", cut.Markup));
-        Assert.Equal("0 of 8", cut.Find(".ev-cap-label").TextContent.Trim());
+        Assert.Equal("0 of 8", cut.Find(".ffd-ratio").TextContent.Trim());
     }
 
     [Fact]
@@ -2166,9 +2166,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(3, []), start: DateTimeOffset.UtcNow.AddHours(24));
 
-        cut.WaitForAssertion(() => Assert.Equal("4 of 8", cut.Find(".ev-cap-label").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("4 of 8", cut.Find(".ffd-ratio").TextContent.Trim()));
         Assert.Equal(0, _pastClient!.Calls);
-        Assert.DoesNotContain("Present", cut.Find(".ev-cap-row").GetAttribute("aria-label")); // booked, not attendance
+        Assert.DoesNotContain("Present", cut.Find(".ffd").GetAttribute("aria-label")); // booked, not attendance
     }
 
     // ── «Хто записався» (#3111) ──────────────────────────────────────────────
@@ -2754,12 +2754,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.Contains("ev-skel--facts", cut.Markup);
         Assert.Contains("ev-skel--where", cut.Markup);
-        Assert.DoesNotContain("ev-dot", cut.Markup); // real content not yet rendered
+        Assert.DoesNotContain("ffd-dot", cut.Markup); // real content not yet rendered
 
         await cut.InvokeAsync(() => tcs.SetResult(
             new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null)));
 
-        cut.WaitForAssertion(() => Assert.Contains("ev-cap-row", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("ffd-ratio", cut.Markup));
         Assert.DoesNotContain("ev-skel--facts", cut.Markup);
     }
 
@@ -4537,7 +4537,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Markup));
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(cut.Markup, "Олена Коваль"));
-        Assert.Empty(cut.Find(".ev-cap").QuerySelectorAll("span:not(.ev-dot):not(.ev-cap-ratio):not(.ev-cap-label):not(.ev-cap-full)"));
+        Assert.Empty(cut.Find(".fef-fill").QuerySelectorAll("span:not(.ffd):not(.ffd-dot):not(.ffd-ratio):not(.ffd-full)"));
         Assert.Empty(cut.FindAll(".ev-facts img"));
     }
 
@@ -4555,16 +4555,16 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
         var text = cut.Find(".ev-where-tx");
-        Assert.Equal(new[] { "ev-where-head", "ev-where-row", "ev-where-row", "ev-where-row" },
+        Assert.Equal(new[] { "ev-where-head", "fef" },
             text.Children.Select(e => e.ClassName!.Split(' ')[0]).ToArray());
         Assert.Equal("Ранкова Hatha", text.QuerySelector(".ev-where-head .ev-where-title")!.TextContent.Trim());   // the title is on the head row (#6705)
-        Assert.Equal(new[] { "Starts", "Duration", "Enrolled" }, text.QuerySelectorAll(".ev-where-label").Select(l => l.TextContent.Trim()).ToArray());   // #6712 — labelled rows
-        Assert.Matches(@"^\d{2}:\d{2}$", text.QuerySelector(".ev-where-time")!.TextContent.Trim());
+        Assert.Equal(new[] { "Starts", "Duration", "Enrolled" }, text.QuerySelectorAll(".fef-label").Select(l => l.TextContent.Trim()).ToArray());   // #6712 — labelled rows
+        Assert.Matches(@"^\d{2}:\d{2}$", text.QuerySelector(".fef-when-time")!.TextContent.Trim());
         Assert.Empty(text.QuerySelectorAll(".ev-where-day"));   // #6743 — the weekday name is not printed
-        Assert.Equal(new[] { "ev-where-date", "ev-where-time" },   // the time is the last thing on the row: flush right
-            text.QuerySelector(".ev-where-when")!.Children.Select(e => e.ClassName!).ToArray());
-        Assert.Contains("1.5 h (90 min)", text.QuerySelector(".ev-where-dur")!.TextContent);
-        Assert.Equal("4 of 8", text.QuerySelector(".ev-cap-label")!.TextContent.Trim());   // the fill is IN this column
+        Assert.Equal(new[] { "fef-when-date", "fef-when-time" },   // the time is the last thing on the row: flush right
+            text.QuerySelector(".fef-when")!.Children.Select(e => e.ClassName!).ToArray());
+        Assert.Contains("1.5 h (90 min)", text.QuerySelector(".fef-dur")!.TextContent);
+        Assert.Equal("4 of 8", text.QuerySelector(".ffd-ratio")!.TextContent.Trim());   // the fill is IN this column
         Assert.DoesNotContain("Sakura Hall", cut.Find(".ev-shell").TextContent);
         Assert.Empty(cut.FindAll(".ev-where-place"));
         Assert.Empty(cut.FindAll(".ev-facts"));                                            // the fill-and-price line is gone
@@ -4603,7 +4603,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
-        Assert.Equal(expected, cut.Find(".ev-where-dur").TextContent.Trim());
+        Assert.Equal(expected, cut.Find(".fef-dur").TextContent.Trim());
     }
 
     // Owner review 2026-09-30 — the studio is the quieter row under the teacher; both follow keys are labels.
@@ -4707,7 +4707,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        cut.WaitForElement(".ev-cap-row");
+        cut.WaitForElement(".ffd");
         Assert.Empty(cut.FindAll(".ev-signup-row"));
     }
 

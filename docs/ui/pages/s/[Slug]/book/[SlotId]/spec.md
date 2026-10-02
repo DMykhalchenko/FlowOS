@@ -66,7 +66,7 @@ the CONSEQUENCE of asking the right owner and getting back "no rail", which the 
 
 ## Component inventory
 
-Slot summary card (`bk-slot-card` — cover · **people pair** · title · **start + duration** · **directions** · **fill + price line** — see *Event card follows EventDetail* below) reused across all render states with a `--confirmed` modifier for the success state.
+Slot summary card (`bk-slot-card` — cover · **people pair** · title · **fact group** (start · duration · fill, price at its right) · description · **directions** — see *Event card follows EventDetail* below) reused across all render states with a `--confirmed` modifier for the success state.
 
 **Cover band (#5445).** The card opens with a full-bleed 16:9 photograph — `PublicSlotDetail.ImageUrl`,
 the slot's own cover else its hall's photo (`GetAvailableSlotsHandler.ImageUrl`, #3884) — clipped to the
@@ -119,9 +119,10 @@ Read: **new** `PublicSlotDetail.InstructorName` and `PublicSlotDetail.Instructor
 **Event card follows EventDetail (#6746, owner review 2026-10-01).** The booking card told the class in a different
 language from `EventDetail` — a cover band, then a flat stack of text lines («Ціна: 350 ₴», «Вільних місць: 11 з 12»,
 «18:00 – 19:00»). `EventDetail` is the canon for how an event is told (`docs/ui/components/EventDetail/spec.md`,
-#6611/#6668/#6700/#6712), so the card follows it, in one order: **cover → people pair → title → «Початок» /
-«Тривалість» → description → directions → facts line → (Ready only) trial badge**. The markup stays in
-`BookingPage.razor` (see *Shared component or own markup* below), fragments defined once and rendered by every state.
+#6611/#6668/#6700/#6712), so the card follows it, in one order: **cover → people pair → title → «Початок» / «Тривалість» / «Записані» (one consecutive group, #6825) → description →
+directions → (Ready only) trial badge**. The group is the shared **`FlowEventFacts`** (`docs/ui/components/FlowEventFacts/spec.md`),
+the same markup and CSS `EventDetail` and the studio-less booking card use; the rest of the card stays in `BookingPage.razor`,
+fragments defined once and rendered by every state.
 
 - **People pair.** The teacher row is `[44px face] name / «Викладач»`; the studio row is its MIRROR — `[44px squircle
   mark]` on the right, text right-aligned, name 14px (at most two lines), caption «Студія». The face is the person's own
@@ -140,7 +141,8 @@ language from `EventDetail` — a cover band, then a flat stack of text lines (�
   EventDetail. Rendered in **every** state the card renders in (SignInRequired, Ready, GuestConfirmed, Success, Returned,
   PayRedirect). The JSON-LD `Event` keeps its `endDate` — structured data, not copy.
 - **Fill: booked of capacity, one indicator.** Six dots plus the exact ratio — «1 з 12» — and «Заповнено» in place of the dots
-  once full; the label «Записані» sits above it. *Answer to the open question:* a public visitor gets the **same reading
+  once full; the label «Записані» is the row's label at the left, the indicator on the **same line** (#6825 — it used to sit
+  above its value). *Answer to the open question:* a public visitor gets the **same reading
   EventDetail and the feed card give** (booked-of-capacity), because the point of the change is one fact in one
   presentation, and the dots can only agree with a number that counts the same thing they do (ceil, not round: one booking
   lights the first dot; the sixth stays dark until full). The old «Вільних місць: 11 з 12» is retired with its keys
@@ -153,17 +155,23 @@ language from `EventDetail` — a cover band, then a flat stack of text lines (�
   visitor never does). **A by-invitation session cannot be opened here at all:** `GetSlotAsync` answers it with the
   one «nothing to book» result every other unbookable case folds into (#3745), so a guessed or forwarded
   `/s/{slug}/book/{slotId}` neither shows the session nor confirms it exists. **Mockup:** *Individual* card in `./mockup.html`.
-- **Fill and price on one line, the amount carrying the weight.** `.bk-facts`: fill at the left, the amount at the right
-  (20px/600, `EventDetail`'s `.ev-row-tx`) — no «Ціна:» label. A free class says «Безкоштовно» in the same slot. A
+- **Fill row, the amount at its right (#6825).** One row of the group: «Записані» at the left, the dots and «N з M» after it,
+  the amount at the right edge (20px/600, `EventDetail`'s `.ev-row-tx`) — no «Ціна:» label. A free class says «Безкоштовно» in the same slot. A
   membership-covered class (#4022) shows no amount (the coverage statement below says why). Only the pre-booking states
   (SignInRequired, Ready) carry the line; a confirmed card states the booking, not the seats left, exactly as before. The
   pay step (`.bk-pay-step`) therefore holds only the **controls** — the choice, the prepay rule or the pay-in-person note —
   and renders only when one of them exists; its own price paragraph (`.bk-pay-price`) is gone.
-- **Shared component or own markup.** Own markup, in the same shape. `EventDetail`'s CSS is scoped, so borrowed `ev-*` class
-  names get no rules here (#5176), and a shared component would have to carry this page's states — cover, description,
-  directions, trial badge, the guest form beneath — without a second consumer to prove the seam. The cost is a second copy of
-  ~60 lines of CSS under the `bk-` prefix; the duplicated *strings* are shared (`Detail.*`), which is where drift would
-  actually hurt. Extract when a third surface needs the shape.
+- **Shared component (#6825).** The fact group is `FlowEventFacts` — the third surface that needed the shape, which is the
+  trigger the earlier version of this paragraph named («extract when a third surface needs the shape»). `EventDetail`,
+  this card and the studio-less booking card consume it; no per-page copy of the markup or CSS remains. The card's own
+  fragments (cover, people pair, description, directions, trial badge, the guest form) stay here.
+- **Directions after the group (#6825, owner 2026-10-02).** «Прокласти маршрут» used to sit between «Тривалість» and the fill,
+  breaking a run of same-kind label/value rows; it now follows the whole group (and the description), left-aligned, in every
+  state the card renders in (SignInRequired, Ready, GuestConfirmed, Success, Returned, PayRedirect). Presence rule, URL
+  construction and the 44px touch target are unchanged. `EventDetail` carries no directions link, so there is nothing to keep
+  aligned there. The confirmed states render only «Початок» / «Тривалість» in the group (a confirmed card states the booking,
+  not the seats left). **Description placement is an open point the owner has not ruled on:** it is placed after the group
+  (before directions) so the group stays unbroken — flag it in review if it should sit elsewhere.
 - **Privacy.** The page is read by anonymous visitors. The teacher's face and the studio's mark are already public — the
   studio's front door (`/s/{Slug}`) draws the linked teachers' faces and the studio mark, and `/p/{Slug}` the person's own —
   so the card widens no disclosure.

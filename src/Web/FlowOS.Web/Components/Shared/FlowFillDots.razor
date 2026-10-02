@@ -49,11 +49,14 @@
     /// The week cell is ~130px wide: smaller dots and ratio, same indicator.
     [Parameter] public bool Compact { get; set; }
 
+    /// The fact label the aria-label leads with — «Записані» by default, «Присутні» once a class is sealed.
+    [Parameter] public string? Label { get; set; }
+
     private string Ratio => Localizer["Detail.EnrolledOfCapacity", Booked, Capacity].Value;
 
     private string AriaLabelText => Individual
         ? Localizer[IsFull ? "Feed.Full" : "Feed.EventTypeIndividual"].Value
-        : $"{Localizer["Detail.FactEnrolled"].Value}: {Ratio}";
+        : $"{Label ?? Localizer["Detail.FactEnrolled"].Value}: {Ratio}";
 
     private bool IsFull => Capacity > 0 && Booked >= Capacity;
 

@@ -49,7 +49,8 @@ public sealed class GetAvailableSlotsHandler
                     slot.Capacity, available, InstructorName(slot.InstructorId, namesById),
                     ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
                     slot.PriceKopecks,
-                    slot.Owner.Kind == SlotOwnerKind.Practitioner ? slot.Owner.Id : null));
+                    slot.Owner.Kind == SlotOwnerKind.Practitioner ? slot.Owner.Id : null,
+                    slot.EventType.ToString()));
         }
 
         return result;
@@ -113,4 +114,7 @@ public sealed record AvailableSlotDto(
     // HostLease), null for a studio-owned slot. A rented class has no roster instructor, so InstructorName is
     // null for it; the caller that may reach Practitioner names the teacher from this. Scheduling cannot —
     // it does not reference Practitioner — so it carries the opaque id and nothing more.
-    Guid? PractitionerOwnerId = null);
+    Guid? PractitionerOwnerId = null,
+    // #6825 — ScheduleEventType name, so the studio-home schedule draws the same card the classes list does and a
+    // one-to-one session keeps its #6767 reading (no dots, no «N з M») instead of six dots and «1 з 1».
+    string EventType = "Class");

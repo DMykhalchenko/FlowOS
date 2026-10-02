@@ -78,39 +78,6 @@
     margin-bottom: 2px;
 }
 
-.ev-where-when {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    column-gap: 6px;
-    font-size: 14px;
-    color: var(--sumi);
-    font-variant-numeric: tabular-nums;
-}
-
-.ev-where-time { font-weight: 600; }
-.ev-where-date { font-size: 12px; color: var(--sumi-3); }
-.ev-where-dur { font-size: 13px; color: var(--sumi-2); }
-
-/* #6712 — rows 2–4: label at the left (the caption tone of «Вартість»), value right-aligned. */
-.ev-where-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--space-3);
-}
-.ev-where-row--fill { align-items: flex-start; }
-.ev-where-label {
-    flex: none;
-    font-size: 11px;
-    line-height: 18px;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
-}
-.ev-where-row .ev-where-when,
-.ev-where-row .ev-where-dur { justify-content: flex-end; text-align: right; }
-
 /* time-state badge (#3081; #6692: in the price-head badge column, under the discount badge — or, with no price
    row, here in the place block, right-aligned): outlined pill, never filled, so it reads as a
    status and not a button. Ended = ochre (#6743 — the one coloured label on a greyed group); in progress = --take,
@@ -415,34 +382,6 @@ a.ev-hero-studio:focus-visible,
     border-top: 1px solid var(--line-1);
     margin: var(--space-3) 0 var(--space-2);
 }
-
-.ev-cap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-
-/* Revision 3 — the fill is the feed card's idiom (FlowCard's .fc-dot / .fc-cap-full, #3342): six dots plus the
-   exact ratio, or the «Заповнено» tag once full. FlowCard's CSS is scoped to it (a borrowed class name gets the
-   name and none of the rules, #5176), so the same shape is carried here under EventDetail's own prefix. */
-.ev-cap-row { display: flex; align-items: center; gap: 3px; }
-
-.ev-dot {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--sumi-4);
-}
-
-.ev-dot--on { background: var(--take); }
-
-.ev-cap-full {
-    font: 600 var(--text-xs, 11px)/1 var(--sans);
-    color: var(--ouchre-ink);
-    background: var(--ouchre-lo);
-    padding: 2px 6px;
-    border-radius: 4px;
-}
-
-.ev-cap-ratio { display: inline-flex; align-items: baseline; gap: 5px; margin-left: 5px; white-space: nowrap; }
-.ev-cap-label { font-size: 13px; font-weight: 600; color: var(--sumi); font-variant-numeric: tabular-nums; }
 
 /* the hairline that separates header / event information / booking section */
 .ev-sdiv { border: 0; border-top: 1px solid var(--line-1); margin: 0; }

@@ -197,50 +197,13 @@
                     </div>
                 }
                 @* #6712 — rows 2–4 are labelled: the label at the left, the value right-aligned (owner review 2026-10-01). *@
-                <div class="ev-where-row">
-                    <span class="ev-where-label">@Localizer["Detail.FactStart"]</span>
-                    <div class="ev-where-when">
-                        <span class="ev-where-date">@StudioTime.ToDisplay(_model.StartUtc).ToString("d MMM")</span>
-                        <span class="ev-where-time">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")</span>
-                    </div>
-                </div>
-                <div class="ev-where-row">
-                    <span class="ev-where-label">@Localizer["Detail.FactDuration"]</span>
-                    <div class="ev-where-dur">@DurationText</div>
-                </div>
-                <div class="ev-where-row ev-where-row--fill">
-                @if (_model.IsIndividual)
-                {
-                    @* #6767 — one seat: «Учасник» and the one participant (or «Вільно»/«Зайнято»), never dots or «N з M». *@
-                    <span class="ev-where-label">@Localizer["Detail.FactParticipant"]</span>
-                    <div class="ev-cap">
-                        <span class="ev-cap-label">@IndividualSeatText</span>
-                    </div>
-                }
-                else
-                {
-                    <span class="ev-where-label">@(_past is not null ? Localizer["Detail.FactPresent"] : Localizer["Detail.FactEnrolled"])</span>
-                <div class="ev-cap">
-                    @* #6712 — the label «Записані»/«Присутні» is visible now (the row carries it); the aria-label still says the whole fact. *@
-                    <div class="ev-cap-row" role="img" aria-label="@((_past is not null ? Localizer["Detail.FactPresent"].Value : Localizer["Detail.FactEnrolled"].Value) + ": " + Localizer["Detail.EnrolledOfCapacity", _past?.PresentCount ?? _model.Booked, _model.Capacity])">
-                        @if (IsFull)
-                        {
-                            <span class="ev-cap-full">@Localizer["Feed.Full"]</span>
-                        }
-                        else
-                        {
-                            @for (var d = 0; d < 6; d++)
-                            {
-                                <span class="ev-dot @(d < FilledDots ? "ev-dot--on" : "")"></span>
-                            }
-                        }
-                        <span class="ev-cap-ratio">
-                            <span class="ev-cap-label">@Localizer["Detail.EnrolledOfCapacity", _past?.PresentCount ?? _model.Booked, _model.Capacity]</span>
-                        </span>
-                    </div>
-                </div>
-                }
-                </div>
+                @* #6825 — the fact group is FlowEventFacts, shared with the public booking cards: «Початок» /
+                   «Тривалість» / «Записані» («Присутні» once sealed) as three consecutive rows. The price stays in its
+                   own section below (owner ruling 2026-10-02 (a)). *@
+                <FlowEventFacts StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
+                                Booked="@(_past?.PresentCount ?? _model.Booked)" Capacity="@_model.Capacity"
+                                FillLabel="@(_past is not null ? Localizer["Detail.FactPresent"].Value : null)"
+                                Individual="@_model.IsIndividual" IndividualText="@IndividualSeatText" />
                 @* #6692 — the time-state badge (#3081) lives in the price-head badge column under the discount badge;
                    only a class with NO price row keeps it here, right-aligned. *@
                 @if (TimeStateShown && _model.PriceKopecks is null)
@@ -1374,39 +1337,12 @@
         return "?";
     }
 
-    // #6611 — the duration fact replaces the explicit end time (owner ruling 2026-09-29). The unit is «год»,
-    // never «г» (which reads as «рік»): hours as a decimal with the minutes in brackets — «1,5 год (90 хв)» —
-    // and just «45 хв» under an hour.
-    private string DurationText
-    {
-        get
-        {
-            var minutes = Math.Max(0, (int)Math.Round((_model!.EndUtc - _model.StartUtc).TotalMinutes));
-            return minutes < 60
-                ? Localizer["Detail.DurationMin", minutes].Value
-                : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
-        }
-    }
-
     // The empty-list state hides the «Хто записався» heading: a heading over a divider and a placeholder is
     // the two-line sentence the owner asked to drop (#6611).
     private bool SignUpsKnownEmpty => _signUpsLoaded && _signUps is { SignedUp.Count: 0, Waitlisted.Count: 0 };
 
     // CSP forbids inline style= (#602) — the meter width is a bucketed class (0..100 by 10) the CSS
     // hooks onto it.
-    // The feed card's own rule (FlowCard.FilledDots, #3342): ceil, not round, so the first booking lights the first
-    // dot and a class with someone in it never reads as one nobody has booked; the sixth dot stays dark until the
-    // class is full, because that state is the «Заповнено» tag, never a row of six.
-    private int FilledDots
-    {
-        get
-        {
-            if (_model is null || _model.Capacity <= 0) return 0;
-            var filled = _past?.PresentCount ?? _model.Booked;
-            return filled <= 0 ? 0 : Math.Clamp((int)Math.Ceiling(6.0 * filled / _model.Capacity), 1, 5);
-        }
-    }
-
     // #6767 — the participant row of an individual session. The NAME only for the audience that already sees the
     // sign-up list (_canSeeSignUps — the same gate that loads it; this does not widen who may read a class's
     // clients); everyone else gets the seat's state in two words. It holds for a class that has happened too —
@@ -1421,8 +1357,6 @@
             return _model is { Booked: > 0 } ? Localizer["Detail.SeatTaken"].Value : Localizer["Detail.SeatFree"].Value;
         }
     }
-
-    private bool IsFull => _model is { Capacity: > 0 } m && (_past?.PresentCount ?? m.Booked) >= m.Capacity;
 
     private Guid _loadedSlot;
     private int _gen;

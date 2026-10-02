@@ -102,12 +102,15 @@ public sealed class BookingPageTests : FlowOSTestContext
     // #3794 — the only services a component's @inject properties strictly need registered are the ones
     // resolved by DI at construction; a NotFound/AlreadyStarted/redirect render never calls any of the
     // Ready-state handlers, so NotSupportedException-throwing fakes are enough to prove they're never hit.
+    private static readonly StudioNapProfile Nap = new("Demo Studio", "Khreshchatyk 1", "Kyiv", null, null);
+
     private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderWithLookup(
         PublicSlotLookup lookup, ClaimsPrincipal user, string? startUri = null,
         IEventDetailClient? eventDetail = null, IPaymentProviderConnectionsClient? payments = null,
-        IClientRepository? clientRepository = null, IBookingRepository? bookingLookup = null)
+        IClientRepository? clientRepository = null, IBookingRepository? bookingLookup = null,
+        StudioNapProfile? napProfile = null)
     {
-        Services.AddSingleton<IPublicScheduleClient>(new FixedLookupScheduleClient(lookup));
+        Services.AddSingleton<IPublicScheduleClient>(new FixedLookupScheduleClient(lookup, napProfile));
         Services.AddScoped<IEventDetailClient>(_ => eventDetail ?? new NoResumeEventDetailClient());
         Services.AddSingleton(payments ?? new ConnectedOptionalPayments());
         Services.AddScoped<ITenantStatusQuery>(_ => Substitute.For<ITenantStatusQuery>());
@@ -202,7 +205,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
-    private sealed class FixedLookupScheduleClient(PublicSlotLookup lookup) : IPublicScheduleClient
+    private sealed class FixedLookupScheduleClient(PublicSlotLookup lookup, StudioNapProfile? nap = null) : IPublicScheduleClient
     {
         public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
@@ -216,7 +219,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             => Task.FromResult(lookup);
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
-            => Task.FromResult<StudioNapProfile?>(null);
+            => Task.FromResult(nap);
 
         public Task<string?> GetStudioFeedSubscribeUrlAsync(
             string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
@@ -570,11 +573,11 @@ public sealed class BookingPageTests : FlowOSTestContext
             12, 11, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
-        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".bk-dot").Count));
-        Assert.Single(cut.FindAll(".bk-dot--on"));
-        Assert.Contains("1", cut.Find(".bk-cap-label").TextContent, StringComparison.Ordinal);
-        Assert.Contains("12", cut.Find(".bk-cap-label").TextContent, StringComparison.Ordinal);
-        Assert.Empty(cut.FindAll(".bk-cap-full"));
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".ffd-dot").Count));
+        Assert.Single(cut.FindAll(".ffd-dot--on"));
+        Assert.Contains("1", cut.Find(".ffd-ratio").TextContent, StringComparison.Ordinal);
+        Assert.Contains("12", cut.Find(".ffd-ratio").TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".ffd-full"));
         Assert.Empty(cut.FindAll(".bk-spots"));
         Assert.Empty(cut.FindAll(".bk-spots-urgent"));
     }
@@ -588,9 +591,9 @@ public sealed class BookingPageTests : FlowOSTestContext
             12, 0, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-cap-full")));
-        Assert.Empty(cut.FindAll(".bk-dot"));
-        Assert.Contains("12", cut.Find(".bk-cap-label").TextContent, StringComparison.Ordinal);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-full")));
+        Assert.Empty(cut.FindAll(".ffd-dot"));
+        Assert.Contains("12", cut.Find(".ffd-ratio").TextContent, StringComparison.Ordinal);
     }
 
     // #6746 — price and fill share ONE line, the amount carrying the weight; no «Price:» label.
@@ -602,8 +605,8 @@ public sealed class BookingPageTests : FlowOSTestContext
             12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-facts .bk-fact-price")));
-        Assert.Contains("350", cut.Find(".bk-facts .bk-fact-price").TextContent, StringComparison.Ordinal);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fef-row--fill .fef-price")));
+        Assert.Contains("350", cut.Find(".fef-row--fill .fef-price").TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("Price:", cut.Markup, StringComparison.Ordinal);
     }
 
@@ -618,10 +621,64 @@ public sealed class BookingPageTests : FlowOSTestContext
             12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".bk-fact-row").Count));
-        Assert.Single(cut.FindAll(".bk-when-time"));
-        Assert.Contains("90", cut.Find(".bk-dur").TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("–", string.Concat(cut.FindAll(".bk-fact-row").Select(r => r.TextContent)), StringComparison.Ordinal);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fef-row").Count));
+        Assert.Single(cut.FindAll(".fef-when-time"));
+        Assert.Contains("90", cut.Find(".fef-dur").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("–", string.Concat(cut.FindAll(".fef-row").Select(r => r.TextContent)), StringComparison.Ordinal);
+    }
+
+    // #6825 — «Початок» / «Тривалість» / «Записані» are one consecutive group, and the fill is ONE row: the label at
+    // the left, the dots and «N з M» after it on the same line (never the label above its value).
+    [Fact]
+    public void FactGroup_IsThreeConsecutiveRows_AndTheFillIsOneLine()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            12, 11, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline,
+            Description: "A slow flow.");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: Nap);
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fef > .fef-row").Count));
+        var fill = cut.Find(".fef-row--fill");
+        Assert.Equal("Enrolled", fill.QuerySelector(".fef-label")!.TextContent.Trim());
+        Assert.NotNull(fill.QuerySelector(".fef-fill .ffd .ffd-ratio"));
+        Assert.Contains("350", fill.QuerySelector(".fef-price")!.TextContent, StringComparison.Ordinal);   // the price stays at the right of the fill row
+        Assert.Empty(cut.FindAll(".bk-cap, .bk-cap-row, .bk-facts"));
+
+        // The group is not interrupted: nothing from the card sits between its rows, and everything else follows it.
+        var card = cut.Find(".bk-slot-card");
+        var order = card.Children.Select(e => e.ClassName!.Split(' ')[0]).ToList();
+        var group = order.IndexOf("fef");
+        Assert.True(group >= 0);
+        Assert.True(group < order.IndexOf("bk-slot-desc"));
+        Assert.True(order.IndexOf("bk-slot-desc") < order.IndexOf("bk-slot-directions"));
+    }
+
+    // #6825 — the directions link comes AFTER the fact group, in the pre-booking state and the confirmed ones alike,
+    // and is still absent when the studio has no usable address.
+    [Fact]
+    public void Directions_FollowTheFactGroup_AndAreAbsentWithoutAnAddress()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+
+        var (withAddress, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: Nap);
+        withAddress.WaitForAssertion(() => Assert.Single(withAddress.FindAll(".bk-slot-directions")));
+        var children = withAddress.Find(".bk-slot-card").Children.Select(e => e.ClassName!.Split(' ')[0]).ToList();
+        Assert.True(children.IndexOf("fef") < children.IndexOf("bk-slot-directions"));
+    }
+
+    [Fact]
+    public void Directions_AreAbsent_WhenTheStudioHasNoUsableAddress()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            12, 6, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: new StudioNapProfile("Demo Studio", null, null, null, null));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fef")));
+        Assert.Empty(cut.FindAll(".bk-slot-directions"));
     }
 
     // #5445 — the cover reached only this page's og:image, so a link shared into a messenger rendered a
@@ -1017,7 +1074,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var cut = RenderReady(trialPolicy: null, hasMembership: true);
 
         Assert.Contains("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
-        Assert.Empty(cut.FindAll(".bk-fact-price"));
+        Assert.Empty(cut.FindAll(".fef-price"));
         Assert.Empty(cut.FindAll(".bk-pay-options"));
         Assert.Empty(cut.FindAll(".bk-pay-required"));
     }
@@ -1068,7 +1125,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         var cut = RenderReady(trialPolicy: null, hasMembership: false);
 
         Assert.DoesNotContain("Your active membership covers this class", cut.Markup, StringComparison.Ordinal);
-        Assert.NotEmpty(cut.FindAll(".bk-fact-price"));
+        Assert.NotEmpty(cut.FindAll(".fef-price"));
         Assert.NotEmpty(cut.FindAll(".bk-pay-options"));
     }
 
@@ -1112,7 +1169,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         var cut = RenderReady(trialPolicy: null, providerConnected: false);
 
-        Assert.NotEmpty(cut.FindAll(".bk-fact-price"));
+        Assert.NotEmpty(cut.FindAll(".fef-price"));
         Assert.Contains("350 ₴", cut.Markup);
         Assert.Empty(cut.FindAll(".bk-pay-options"));
         Assert.Contains("pay in person", cut.Find(".bk-pay-required").TextContent, StringComparison.OrdinalIgnoreCase);

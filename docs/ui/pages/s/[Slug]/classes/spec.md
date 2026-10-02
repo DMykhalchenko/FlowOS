@@ -116,6 +116,13 @@ inside any row's own order, and is unaffected by this section.
 
 ## Card anatomy after the owner review (#6749, 2026-10-01)
 
+> **#6825 — the card is a shared component now.** The agenda card (and the month tap-day panel's) is `PublicClassCard`
+> (`docs/ui/components/PublicClassCard/spec.md`), with its price and capacity parts `PublicClassPrice` / `PublicClassCapacity`
+> also rendered by the week row; the studio-home «Розклад» draws the same card (`pages/s/[Slug]/spec.md`). Markup and `cls-*`
+> class names are unchanged. **This card already satisfies the ruling that the fill is dots + «N з M» on ONE line** (the
+> footer; owner 2026-10-02 checked it against the new rule and keeps it) — it is the *compact* shape, while the booking cards and
+> `EventDetail` use the full label/value rows (`FlowEventFacts`), so there are two shapes, not three.
+
 Owner review of `/s/demo-stand/classes`, same pass as #6745 (practitioner page rows) and #6746
 (booking-page event card). The card is brought to the `EventDetail` language
 ([`EventDetail/spec.md`](../../../../components/EventDetail/spec.md) → *Place block*, *Fill*). Four

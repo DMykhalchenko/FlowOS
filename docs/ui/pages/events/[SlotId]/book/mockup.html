@@ -36,8 +36,8 @@ h1.ev-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 4px
 .vlb-label { font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--sumi-3); }
 .vlb-when { font-size:14px; font-variant-numeric:tabular-nums; } .vlb-when b { font-weight:600; } .vlb-when span { font-size:12px; color:var(--sumi-3); }
 .vlb-dur { font-size:13px; color:var(--sumi-2); }
-.vlb-facts { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin:4px 0 24px; }
-.vlb-fillrow { display:flex; align-items:center; gap:3px; }
+.vlb-fact--fill { align-items:center; }
+.vlb-fill { margin-left:auto; display:inline-flex; align-items:center; gap:3px; }
 .vlb-dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-4); } .vlb-dot.on { background:var(--take); }
 .vlb-ratio { margin-left:5px; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
 .vlb-full { font:600 11px/1 var(--sans); color:var(--ouchre-ink); background:var(--ouchre-lo); padding:2px 6px; border-radius:4px; }
@@ -77,12 +77,11 @@ h1.ev-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 4px
       <h1 class="vlb-title">Ранкова практика в парку</h1>
       <div class="vlb-fact"><span class="vlb-label">Початок</span><div class="vlb-when"><span>4 жовт.</span> <b>08:00</b></div></div>
       <div class="vlb-fact"><span class="vlb-label">Тривалість</span><div class="vlb-dur">1 год (60 хв)</div></div>
+      <!-- #6825 — «Записані» is the third row of the same group: label left, dots + «N з M» on ONE line, the price at the right of the row. The place line follows the group. -->
+      <div class="vlb-fact vlb-fact--fill"><span class="vlb-label">Записані</span>
+        <span class="vlb-fill"><i class="vlb-dot on"></i><i class="vlb-dot on"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><span class="vlb-ratio">5 з 12</span></span>
+        <span class="vlb-price">Безкоштовно</span></div>
       <div class="ev-row"><span class="dot"></span> Парк Шевченка, головний вхід</div>
-      <div class="vlb-facts">
-        <div><span class="vlb-label">Записані</span>
-          <div class="vlb-fillrow"><i class="vlb-dot on"></i><i class="vlb-dot on"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><i class="vlb-dot"></i><span class="vlb-ratio">5 з 12</span></div></div>
-        <span class="vlb-price">Безкоштовно</span>
-      </div>
     </div>
     <button class="ev-btn">Записатися</button>
     <p class="ev-teacher" style="margin:16px 0 0">Full class: the dots become the «Заповнено» tag (<span class="vlb-full">Заповнено</span> 12 з 12), the button is gone. No teacher: the first row is absent, the title leads.</p>

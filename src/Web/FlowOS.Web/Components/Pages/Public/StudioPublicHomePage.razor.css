@@ -536,3 +536,23 @@ a.sh-teacher:focus-visible {
         grid-column: 1;
     }
 }
+
+/* #6825 — the schedule's cards: PublicClassCard's own column, with the studio day above each group (the card
+   carries the time, not the date). */
+.sh-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sh-day-label {
+    margin: 16px 0 8px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-2, #574f43);
+}
+
+.sh-day-label:first-of-type { margin-top: 0; }
