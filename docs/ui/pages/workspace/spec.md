@@ -84,7 +84,7 @@ never by `if (IsMobile)`:**
 4. a **downward swipe** that starts while the sheet's own scroll is at the top (≥60px of travel,
    dominantly vertical). A swipe that starts mid-scroll is the sheet's own scroll, not a close.
 
-There is **no ✕ on the sheet** (owner ruling 2026-09-27, #6392). It sat in the top-right corner and
+There is **no ✕ on the sheet** (owner ruling 2026-09-27, #6392); this is now the contract for **every** sheet, stated once in component-canon §4d (#6831), and the swipe module is the shared `sheet-swipe.js`. It sat in the top-right corner and
 repeated the lit dock key directly below it, which already reads «Закрити» with ✕. The owner's «или
 смахиванием или крестиком» is met by that key and the swipe. The ✕'s 40px band above the grid went
 with it: the grid now starts 16px below the grab handle (narrow), or 24px below the window's top edge,

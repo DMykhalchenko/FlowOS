@@ -6,6 +6,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject FlowOS.Web.Components.ShellDockState Dock
 @implements IAsyncDisposable
 
 @* FlowCalendar — the consolidated calendar (component-canon §5 · §4a, TRC-CALENDAR-001).
@@ -151,10 +152,6 @@
                 <div class="fcal-panel-hdr">
                     <div class="fcal-panel-hdr-sub">@Localizer["Calendar.DayMenuSub"]</div>
                     <span class="fcal-panel-date">@_panelDay.Date.ToString("d MMMM")</span>
-                    <button type="button"
-                            class="fcal-panel-close"
-                            @onclick="ClosePanel"
-                            aria-label="@Localizer["Calendar.DayClose"]">×</button>
                 </div>
 
                 <div class="fcal-panel-body">
@@ -513,6 +510,11 @@
             });
         }
         _self?.Dispose();
+        _sheetSelf?.Dispose();
+        if (_dockSheetToken != 0)
+            Dock.CloseSheet(_dockSheetToken);
+        if (_sheetSwipe is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(async () => await _sheetSwipe.DisposeAsync());
     }
 
     private async Task PagePrev()
@@ -635,6 +637,8 @@
             _focusPanelOnRender = false;
             await _panelRef.FocusAsync();
         }
+
+        await SyncSheetCloseAsync();
     }
 
     private bool IsOutsideBounds(DateOnly day) =>
@@ -669,6 +673,44 @@
         RangeTo = next.To;
         await OnRangeChanged.InvokeAsync(next);
     }
+
+    // component-canon §4d (#6831): a user-opened day panel closes by swipe-down and the dock's «Закрити» —
+    // no × of its own. The panel stays in flow (§5), so it uses the shared mechanism without FlowSheet's
+    // overlay chrome. The default today-focus is not a sheet and takes neither.
+    private int _dockSheetToken;
+    private IJSObjectReference? _sheetSwipe;
+    private DotNetObjectReference<FlowCalendar<TItem>>? _sheetSelf;
+
+    private async Task SyncSheetCloseAsync()
+    {
+        var want = _mode == CalendarMode.Month && _panelDay is not null && _panelUserOpened;
+        if (want && _dockSheetToken == 0)
+        {
+            _dockSheetToken = Dock.OpenSheet(CloseFromSheet);
+            _sheetSwipe ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
+            _sheetSelf = DotNetObjectReference.Create(this);
+            await _sheetSwipe.InvokeVoidAsync("attach", _panelRef, _sheetSelf);
+        }
+        else if (!want && _dockSheetToken != 0)
+        {
+            Dock.CloseSheet(_dockSheetToken);
+            _dockSheetToken = 0;
+            _sheetSelf?.Dispose();
+            _sheetSelf = null;
+        }
+    }
+
+    // Not an @onclick, so nothing re-renders the panel away for us: the dock key and the swipe both land here.
+    private Task CloseFromSheet() => InvokeAsync(() =>
+    {
+        ClosePanel();
+        StateHasChanged();
+    });
+
+    // Called by js/sheet-swipe.js once per recognised downward swipe on the panel.
+    [JSInvokable]
+    public Task SwipeClose() => CloseFromSheet();
 
     private async Task ToggleDay(DayCell cell)
     {
