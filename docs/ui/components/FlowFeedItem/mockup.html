@@ -60,6 +60,8 @@ h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;font-weight:700;letter-spacin
 .fc-cap-individual{font:var(--text-xs)/1 var(--sans);color:var(--sumi)}
 .fc-right{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:0 8px}
 .fc-rtime{font:700 calc(var(--text-base)*var(--k))/1 var(--sans);color:var(--sumi)}
+.fc-status{font:600 calc(var(--text-xs)*var(--k))/1 var(--sans);color:var(--sumi);white-space:nowrap}
+.fc-status.pos{color:var(--take)}.fc-status.warn{color:#9a5a1d}
 .fc-rwhen{font:calc(var(--text-xs)*var(--k))/1 var(--sans);color:var(--sumi)}
 .fc-open{flex-shrink:0;width:44px;align-self:stretch;display:grid;place-items:center;color:var(--sumi)}
 .fc-open.hot{color:var(--take)}
@@ -144,6 +146,23 @@ h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;font-weight:700;letter-spacin
 <p class="sub" style="margin-top:10px">#6100 — the ambient field (soft radial wash behind each row) now
   reads as a depth/focus signal: quiet and tight to the avatar at d3/d4, distinctly richer and spread
   further at the «зараз» focus row — grown outward from the avatar, not just brightened in place.</p>
+
+<h2>Person-focus with a status mark — Бронювання (#6845)</h2>
+<p class="sub">Eyebrow = the <b>event</b> (small), essence = the <b>client's name</b> (large); the right column reads <b>status → time</b>. Coloured text, never a fill. Three states plus a long name.</p>
+<div class="phone">
+  <div class="fc water"><div class="fc-av-slot"><div class="fc-av el water">А</div></div>
+    <div class="fc-body"><div class="fc-studio">Хатха-йога · демо</div><div class="fc-title">Анна Коваленко</div></div>
+    <div class="fc-right"><span class="fc-status pos">Підтверджено</span><span class="fc-rtime">10:00</span></div><div class="fc-open">›</div></div>
+  <div class="fc fire"><div class="fc-av-slot"><div class="fc-av el fire">О</div></div>
+    <div class="fc-body"><div class="fc-studio">Power</div><div class="fc-title">Олег Кравець</div></div>
+    <div class="fc-right"><span class="fc-status">Запитано</span><span class="fc-rtime">19:30</span></div><div class="fc-open">›</div></div>
+  <div class="fc wood"><div class="fc-av-slot"><div class="fc-av el wood">d</div></div>
+    <div class="fc-body"><div class="fc-studio">Хатха-йога · демо</div><div class="fc-title">d.mykhalchenko</div></div>
+    <div class="fc-right"><span class="fc-status warn">Скасовано</span><span class="fc-rtime">18:00</span></div><div class="fc-open">›</div></div>
+  <div class="fc water"><div class="fc-av-slot"><div class="fc-av el water">М</div></div>
+    <div class="fc-body"><div class="fc-studio">Ранкова практика для початківців і тих, хто повертається</div><div class="fc-title">Марія Олександрівна Лозова-Кравченко</div></div>
+    <div class="fc-right"><span class="fc-status pos">Підтверджено</span><span class="fc-rtime">07:30</span></div><div class="fc-open">›</div></div>
+</div>
 
 <h2>Element auras — colour is the only element signal (focus size)</h2>
 <div class="phone gallery">

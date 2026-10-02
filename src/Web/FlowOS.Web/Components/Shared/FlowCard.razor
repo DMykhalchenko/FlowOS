@@ -69,14 +69,8 @@
         @* A row whose item has no time shows none — it does not invent one (#2512). The shop catalogue is
            the first such projection: a product carries no timestamp at all, and "03:39" on a T-shirt is a
            fabrication, not a formatting detail. *@
-        @if (Item.HasTime)
-        {
-            <span class="fc-rtime">@_startTime</span>
-            @if (!string.IsNullOrEmpty(_relativeDay))
-            {
-                <span class="fc-rwhen">@_relativeDay</span>
-            }
-        }
+        @* #6845 — the status mark sits ABOVE the time in every cell that sets it (owner ruling 2026-10-02,
+           one right-column order everywhere): status · time · then the marks below. *@
         @if (!string.IsNullOrEmpty(Item.StatusSuffix))
         {
             @* #6108 — a STATUS-axis cell's settled mark. NOT the eyebrow (#5948's HideEyebrow drops that
@@ -87,7 +81,15 @@
                fixed-width, never truncated by an unrelated field's length, and free for this row kind:
                EnrollmentFeedItem carries no capacity and no past-mark (canon §6c — a status EXISTS, it
                does not occur and conclude), so nothing below already occupies it. *@
-            <span class="fc-status-label">@Item.StatusSuffix</span>
+            <span class="fc-status-label@(StatusToneClass)">@Item.StatusSuffix</span>
+        }
+        @if (Item.HasTime)
+        {
+            <span class="fc-rtime">@_startTime</span>
+            @if (!string.IsNullOrEmpty(_relativeDay))
+            {
+                <span class="fc-rwhen">@_relativeDay</span>
+            }
         }
         @* #3081 / canon §6c — a class that has ENDED gets the completed mark INSTEAD of the occupancy,
            never beside it: capacity answers "can I still get in", a question a finished class does not
@@ -231,6 +233,13 @@
     private string _avElement = "neutral";
     private string _startTime = string.Empty;
     private string _relativeDay = string.Empty;
+
+    private string StatusToneClass => Item.StatusTone switch
+    {
+        FeedStatusTone.Positive => " fc-status-label--positive",
+        FeedStatusTone.Warning => " fc-status-label--warning",
+        _ => string.Empty,
+    };
     private string _capAriaLabel = string.Empty;
     private string _capRatio = string.Empty;
     private int _filledDots;

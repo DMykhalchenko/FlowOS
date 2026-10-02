@@ -227,6 +227,12 @@
     white-space: nowrap;
 }
 
+/* #6845 — coloured TEXT, never a fill (owner ruling): the same semantic inks as the past-mark and the
+   payment mark, which is why they stay AA under a receded row (§6a-ink exemption). Neutral is the
+   unchanged default above. */
+.fc-status-label--positive { color: var(--take-ink); }
+.fc-status-label--warning { color: var(--ouchre-ink); }
+
 /* #5622 — the payment mark. Paid mirrors fc-past-label--present's positive tone, Awaiting mirrors
    fc-past-label--missed's warning tone (same §6a-ink exemption: semantic ink stays semantic under a
    receded row). Membership/Refunded are neutral FACTS, not warnings — --sumi, same reasoning as
