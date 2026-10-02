@@ -143,84 +143,86 @@
                 </div>
 
                 <div class="fcal-panel-body">
-                    @* #6495 — the day-panel lists that day's classes as CalendarDayRow (§6 light
-                       interactive sibling — photo+name/hall+discipline/time, no depth ladder); selecting
-                       one opens its EventDetail via OnItemSelected (#2245 — was a type-menu → typed feed).
-                       Week-mode below keeps FlowCard unchanged. *@
-                    @if (_panelDay.Items.Count == 0)
+                    @* #6834 — while the proposal step is open the panel is an editing surface: the header stays
+                       (which day), the body is ONLY the form; its Save/Cancel live on the dock. *@
+                    @if (ProposeStep is not null && !PanelDayIsPast && _proposeDay == _panelDay.Date)
                     {
-                        @* An empty day is not a dead end — the role assist row below always offers a
-                           next step (§6a), so the empty state is just a quiet note. *@
-                        <p class="fcal-panel-empty-msg">@Localizer["Calendar.DayEmpty"]</p>
+                        @ProposeStep((_panelDay.Date, EventCallback.Factory.Create<bool>(this, OnProposeDone)))
                     }
                     else
                     {
-                        @foreach (var item in _panelDay.Items)
+                        @* #6495 — the day-panel lists that day's classes as CalendarDayRow (§6 light
+                           interactive sibling — photo+name/hall+discipline/time, no depth ladder); selecting
+                           one opens its EventDetail via OnItemSelected (#2245 — was a type-menu → typed feed).
+                           Week-mode below keeps FlowCard unchanged. *@
+                        @if (_panelDay.Items.Count == 0)
                         {
-                            var it = item;
-                            <CalendarDayRow Element="@it.AccentElement"
-                                            HasDiscipline="@it.HasDiscipline"
-                                            Initial="@RowInitial(it)"
-                                            AvatarRef="@it.InstructorPhotoUrl"
-                                            Eyebrow="@(HideDayEyebrow ? null : it.StudioName)"
-                                            Title="@RowEssence(it)"
-                                            Detail="@RowDetail(it)"
-                                            Time="@RowTime(it)"
-                                            TypeLabel="@(it.IsIndividual ? Localizer["Feed.EventTypeIndividual"].Value : null)"
-                                            OnOpen="@(() => SelectItem(it))" />
+                            @* An empty day is not a dead end — the role assist row below always offers a
+                               next step (§6a), so the empty state is just a quiet note. *@
+                            <p class="fcal-panel-empty-msg">@Localizer["Calendar.DayEmpty"]</p>
                         }
-                    }
-
-                    @* Role-specific assist — the last menu item(s) (§5), on the SHARED AssistRow row-law
-                       (#2906): the calendar is the grid projection of the feed, so its create-trigger uses
-                       the very component the feed's create affordance does — one vocabulary, not a
-                       calendar-local copy. Consumer (student) jumps to discovery. Creator (teacher/host)
-                       gets the SAME single «Додати подію» row the feed offers (#3304), launching the create
-                       form pre-dated to this day (?date=), with the event type chosen inside it. *@
-                    @* #3234 — the create rows are pre-dated to THIS day (?date=), so they are offered only when
-                       the day is not in the past: a calendar «Заняття/Серія/Майстер-клас» on a past date would
-                       schedule a class that already happened. Originally CALENDAR AFFORDANCE only (owner ruling
-                       2026-07-22, when #2836 still allowed backdating elsewhere) — superseded 2026-07-28 (#3351):
-                       the domain itself now refuses a past start on create (schedule.slot_start_in_past), so
-                       this UI-level restriction is no longer the only thing standing between a creator and a
-                       backdated class; it now matches the domain rather than substituting for it. *@
-                    @if (Role == CalendarRole.Creator)
-                    {
-                        @* Only when the day is not past — a creator on a past day gets NO create rows (and not
-                           the consumer's «Знайти» either), matching the domain's own future-start guard (#3351). *@
-                        @if (!PanelDayIsPast)
+                        else
                         {
-                            <AssistRow Icon="plus"
-                                       Title="@Localizer["Feed.AddEvent"]"
-                                       Detail="@Localizer["Calendar.AddEventHint"]"
-                                       OnClick="OpenCreate" />
-                        }
-                    }
-                    else
-                    {
-                        <AssistRow Icon="search"
-                                   Title="@Localizer["Calendar.FindClass"]"
-                                   Detail="@Localizer["Calendar.FindClassHint"]"
-                                   OnClick="OpenFind" />
-                        @* #6667 — the student's second assist: the same session-interest signal a practitioner card
-                           sends, pre-dated to this day. Offered only when the host supplies the step and the day is
-                           not past (the aggregate refuses a past window, so the row would only lead to a refusal). *@
-                        @if (ProposeStep is not null && !PanelDayIsPast)
-                        {
-                            @if (_proposeDay == _panelDay.Date)
+                            @foreach (var item in _panelDay.Items)
                             {
-                                @ProposeStep((_panelDay.Date, EventCallback.Factory.Create<bool>(this, OnProposeDone)))
+                                var it = item;
+                                <CalendarDayRow Element="@it.AccentElement"
+                                                HasDiscipline="@it.HasDiscipline"
+                                                Initial="@RowInitial(it)"
+                                                AvatarRef="@it.InstructorPhotoUrl"
+                                                Eyebrow="@(HideDayEyebrow ? null : it.StudioName)"
+                                                Title="@RowEssence(it)"
+                                                Detail="@RowDetail(it)"
+                                                Time="@RowTime(it)"
+                                                TypeLabel="@(it.IsIndividual ? Localizer["Feed.EventTypeIndividual"].Value : null)"
+                                                OnOpen="@(() => SelectItem(it))" />
                             }
-                            else
+                        }
+
+                        @* Role-specific assist — the last menu item(s) (§5), on the SHARED AssistRow row-law
+                           (#2906): the calendar is the grid projection of the feed, so its create-trigger uses
+                           the very component the feed's create affordance does — one vocabulary, not a
+                           calendar-local copy. Consumer (student) jumps to discovery. Creator (teacher/host)
+                           gets the SAME single «Додати подію» row the feed offers (#3304), launching the create
+                           form pre-dated to this day (?date=), with the event type chosen inside it. *@
+                        @* #3234 — the create rows are pre-dated to THIS day (?date=), so they are offered only when
+                           the day is not in the past: a calendar «Заняття/Серія/Майстер-клас» on a past date would
+                           schedule a class that already happened. Originally CALENDAR AFFORDANCE only (owner ruling
+                           2026-07-22, when #2836 still allowed backdating elsewhere) — superseded 2026-07-28 (#3351):
+                           the domain itself now refuses a past start on create (schedule.slot_start_in_past), so
+                           this UI-level restriction is no longer the only thing standing between a creator and a
+                           backdated class; it now matches the domain rather than substituting for it. *@
+                        @if (Role == CalendarRole.Creator)
+                        {
+                            @* Only when the day is not past — a creator on a past day gets NO create rows (and not
+                               the consumer's «Знайти» either), matching the domain's own future-start guard (#3351). *@
+                            @if (!PanelDayIsPast)
+                            {
+                                <AssistRow Icon="plus"
+                                           Title="@Localizer["Feed.AddEvent"]"
+                                           Detail="@Localizer["Calendar.AddEventHint"]"
+                                           OnClick="OpenCreate" />
+                            }
+                        }
+                        else
+                        {
+                            <AssistRow Icon="search"
+                                       Title="@Localizer["Calendar.FindClass"]"
+                                       Detail="@Localizer["Calendar.FindClassHint"]"
+                                       OnClick="OpenFind" />
+                            @* #6667 — the student's second assist: the same session-interest signal a practitioner card
+                               sends, pre-dated to this day. Offered only when the host supplies the step and the day is
+                               not past (the aggregate refuses a past window, so the row would only lead to a refusal). *@
+                            @if (ProposeStep is not null && !PanelDayIsPast)
                             {
                                 <AssistRow Icon="schedule"
                                            Title="@Localizer["Calendar.Propose"]"
                                            Detail="@Localizer["Calendar.ProposeHint"]"
                                            OnClick="OpenPropose" />
-                            }
-                            @if (_proposeSentDay == _panelDay.Date)
-                            {
-                                <p class="flow-inline-message flow-inline-message-success" role="status">@Localizer["Feed.Practitioner.RequestSent"]</p>
+                                @if (_proposeSentDay == _panelDay.Date)
+                                {
+                                    <p class="flow-inline-message flow-inline-message-success" role="status">@Localizer["Feed.Practitioner.RequestSent"]</p>
+                                }
                             }
                         }
                     }

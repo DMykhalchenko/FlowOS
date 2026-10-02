@@ -14,6 +14,8 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<CalendarSessionProposal> Logger
 @inject TimeProvider Clock
+@inject FlowOS.Web.Components.ShellDockState Dock
+@implements IDisposable
 
 @* #6667 — the calendar's entry into RequestSessionInterestCommand (the day-panel step of FlowCalendar's
    ProposeStep). A SIGNAL, not a booking: no slot is created. The day is the selected calendar cell and is
@@ -37,12 +39,13 @@
                       Label="@Localizer["Calendar.ProposePractitioner"]"
                       Options="_options"
                       Clearable="false"
-                      @bind-Value="_practitionerId" />
+                      @bind-Value="_practitionerId"
+                      @bind-Value:after="RefreshDock" />
         <FlowDateTimeField Name="propose-time"
                            Label="@AdminLocalizer["CreateSlot.Start"]"
                            TimeOnlyMode="true"
                            @bind-Value="_window"
-                           @bind-Value:after="StateHasChanged" />
+                           @bind-Value:after="RefreshDock" />
         <OptionPicker TValue="SessionFormat"
                       Name="propose-format"
                       Label="@AdminLocalizer["SessionInterest.Fact.Format"]"
@@ -54,14 +57,6 @@
                        Placeholder="@Localizer["Feed.Practitioner.RequestNotePlaceholder"]"
                        MaxLength="SessionInterestRequest.MaxNoteLength"
                        @bind-Value="_note" />
-        <div class="csp-actions">
-            <button type="button" class="flow-btn-publish" disabled="@(_busy || !CanSend)" @onclick="SendAsync">
-                @Localizer["Feed.Practitioner.SendRequest"]
-            </button>
-            <button type="button" class="flow-btn-link" disabled="@_busy" @onclick="CancelAsync">
-                @Shared["Common.Cancel"]
-            </button>
-        </div>
     }
 
     @if (_error is not null)
@@ -92,6 +87,8 @@
     private string? _error;
     private string? _window;
     private string? _note;
+    private int _dockToken;
+    private bool _closing;
     private Guid _practitionerId;
     private SessionFormat _format = SessionInterestRequest.DefaultFormat;
     private readonly IReadOnlyList<PickerOption<SessionFormat>> _formatOptions = SessionInterestFormatter.FormatOptions();
@@ -105,6 +102,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        RefreshDock();
         _window = string.Create(CultureInfo.InvariantCulture, $"{Day:yyyy-MM-dd}T{DefaultTime}");
         try
         {
@@ -120,7 +118,32 @@
         _options = [.. _practitioners.Select(p => new PickerOption<Guid>(p.ActorId.Value, p.DisplayName))];
         _practitionerId = _practitioners.Count == 1 ? _practitioners[0].ActorId.Value : Guid.Empty;
         _loading = false;
+        RefreshDock();
     }
+
+    // #6834 — Cancel and Send are dock keys, not in-form buttons. Every Enter() supersedes the last, and
+    // Dispose Exit()s only this step's own token, so the nav keys return after sent, cancel, day change,
+    // closing the panel and navigation (ShellDockState.ExitIfForeign) alike.
+    private void RefreshDock()
+    {
+        // Once the host has been told it is over, a late refresh (the send's own finally) would re-Enter a dock
+        // the unmounting step is about to Exit — and the Exit would lose to it, leaving stale keys.
+        if (_closing)
+            return;
+
+        var keys = new List<DockKey>
+        {
+            new(Shared["Common.Cancel"].Value, "close", EventCallback.Factory.Create(this, CancelAsync), Enabled: !_busy),
+        };
+        if (!_loading && _practitioners.Count > 0)
+            keys.Add(new DockKey(Localizer["Feed.Practitioner.SendRequest"].Value, "check", EventCallback.Factory.Create(this, SendAsync), DockKeyKind.Primary, Enabled: !_busy && CanSend));
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
 
     private async Task SendAsync()
     {
@@ -129,11 +152,13 @@
 
         _busy = true;
         _error = null;
+        RefreshDock();
         try
         {
             StudioTime.TryParseWallClock(_window, out var windowUtc);
             await SessionInterest.RequestAsync(
                 Actor, new PlatformActorId(_practitionerId), windowUtc, _format, _note, null, CancellationToken.None);
+            _closing = true;
             await OnDone.InvokeAsync(true);
         }
         catch (InvalidOperationException ex)
@@ -150,8 +175,13 @@
         finally
         {
             _busy = false;
+            RefreshDock();
         }
     }
 
-    private Task CancelAsync() => OnDone.InvokeAsync(false);
+    private Task CancelAsync()
+    {
+        _closing = true;
+        return OnDone.InvokeAsync(false);
+    }
 }

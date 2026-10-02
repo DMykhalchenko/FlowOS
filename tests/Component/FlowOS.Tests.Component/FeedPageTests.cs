@@ -297,9 +297,9 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Single(marked);
         Assert.Contains(TimeAxisFeedStore.NowTitle, marked[0].TextContent);
 
-        // Descending («зараз» axis): the marked row sits below the future half and above the past week.
+        // Ascending, nearest first (#6833): the marked row sits after the past row and before the far future.
         var rows = cut.FindAll(".fd-item");
-        Assert.Equal(1, rows.ToList().FindIndex(r => r.HasAttribute("data-fd-now")));
+        Assert.Equal(2, rows.ToList().FindIndex(r => r.HasAttribute("data-fd-now")));
     }
 
     // #2283 — on load the drum centres «зараз» through a scoped JS module (the scroll container is
@@ -690,10 +690,10 @@ public sealed class FeedPageTests : FlowOSTestContext
         });
     }
 
-    // TRC-FEED-PROJECTION-001 / #1947 — Актуальне must load a week ± window (page-canon.md §6), not
-    // a forward-only range, so recent past events remain visible alongside upcoming ones.
+    // #6833 (owner ruling 2026-10-02, superseding #1947's week ± window) — Актуальне loads the NEAREST
+    // events only: «зараз» to a week ahead, no past half.
     [Fact]
-    public void ActualGroup_LoadsWeekPlusMinusWindow_NotForwardOnly()
+    public void ActualGroup_LoadsInProgressLookbackToWeekAhead_WithNoPastHalf()
     {
         var store = new WindowCapturingFeedStore();
         Services.AddScoped<IActiveFeedStore>(_ => store);
@@ -714,15 +714,15 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(store.CapturedFrom));
 
         var span = store.CapturedTo!.Value - store.CapturedFrom!.Value;
-        Assert.True(store.CapturedFrom!.Value <= beforeLoad, "window must start in the past, not at now");
-        Assert.InRange(span.TotalDays, 13, 15); // ~7 days back + ~7 days forward
+        Assert.True(store.CapturedFrom!.Value >= beforeLoad.AddHours(-12.1), "window must open at most the in-progress lookback back");
+        Assert.InRange(span.TotalDays, 7.4, 7.6); // 12h in-progress lookback + 7 days ahead
     }
 
     // #2061 (b3) — Актуальне is the «зараз» time-axis: future commitments ABOVE «зараз», the past week
     // BELOW → the «в календар» terminus. Descending FeedTime lays that out top→bottom regardless of the
     // loader's own order. (Forward-only lenses stay ascending — covered by the drum's nearest-first.)
     [Fact]
-    public void ActualGroup_OrdersDescending_FutureAboveZarazPastBelow()
+    public void ActualGroup_OrdersNearestFirst_FarthestLast()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new ShuffledActualFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -738,7 +738,7 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fd .fc-title").Count));
         var titles = cut.FindAll(".fd .fc-title").Select(e => e.TextContent).ToList();
-        Assert.Equal(["Future", "Soon", "Past"], titles); // descending StartUtc, top→bottom
+        Assert.Equal(["Past", "Soon", "Future"], titles); // ascending: nearest first (#6833)
     }
 
     // #2171 — an empty creator feed suppresses the toolbar, so it must still surface a create affordance.

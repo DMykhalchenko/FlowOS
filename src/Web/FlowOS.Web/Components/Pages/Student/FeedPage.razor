@@ -2341,7 +2341,11 @@
             await OpenRequestedItemIfAnyAsync(items);
             if (generation != _loadGeneration)
                 return;
-            _items = _active.Role is FeedRole.NewStudents or FeedRole.Achievements || _active.Id == FeedGroupPolicy.ActualId
+            // #6833 — Актуальне is nearest-first (owner ruling): what is running or pending a reflection, then
+            //   what is soonest, the farthest last.
+            _items = _active.Id == FeedGroupPolicy.ActualId
+                ? [.. items.OrderBy(i => i.FeedTime)]
+                : _active.Role is FeedRole.NewStudents or FeedRole.Achievements
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
                 : _active.Role == FeedRole.Payments
                     // #2479 — the same «зараз» axis Актуальне carries, with STATUS playing the part
