@@ -298,6 +298,15 @@
                 @* «Практики» (#2543) is the SAME cell seen by a studio: people, not events, and the same
                    PractitionerDetail. Only the dock's next-move differs (Стежити vs Запросити), which is
                    exactly what a contextual dock is for. One branch, not two. *@
+                @* #6844 — a POPULATED «Практики» cell says how to widen it: the filter is the studio's own
+                   welcomed disciplines, and a host who sees only their existing collaborators otherwise has
+                   no way to learn why. The empty state's card comes from the assist provider. *@
+                @if (_active.Role == FeedRole.Practitioners)
+                {
+                    <AssistRow Icon="search"
+                               Title="@Localizer["FeedAssist.Practitioners.WidenTitle"]"
+                               Href="@RoleBasedFeedAssistProvider.Routes.StudioDisciplines" />
+                }
                 var rows = Visible.OfType<PractitionerFeedItemDto>().Cast<IEventFeedItem>().ToList();
                 if (rows.Count == 0 && PeriodNarrowed)
                 {
@@ -1368,6 +1377,11 @@
                    in a comment: FeedAssistRoutingGuardTests reads the file as text). It is the cell's
                    only path there (AllowsCreate is false), so excluding it would have left the normal
                    state a dead end. *@
+                @* #6844 — find-space stays reachable once a request is in flight; the empty state's card comes
+                   from the assist provider, which this populated branch never reaches. *@
+                <AssistRow Icon="studio-collaboration"
+                           Title="@Localizer["FeedAssist.Practitioner.JoinTitle"]"
+                           Href="@RoleBasedFeedAssistProvider.Routes.FindSpace" />
                 <div class="fd-ct">
                     @if (Visible.Count == 0)
                     {

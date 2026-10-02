@@ -2316,6 +2316,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Practitioner.ShowMoreClasses" xml:space="preserve">
     <value>{0} more</value>
   </data>
+  <data name="FeedAssist.Practitioners.WidenTitle" xml:space="preserve">
+    <value>More teachers — add your studio's disciplines</value>
+  </data>
   <data name="FeedAssist.Practitioners.EmptyTitle" xml:space="preserve">
     <value>Nobody teaches your practices yet</value>
   </data>
