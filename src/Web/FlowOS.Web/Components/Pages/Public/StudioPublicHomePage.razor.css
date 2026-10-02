@@ -134,14 +134,9 @@
     line-height: 1.15;
 }
 
-.sh-where,
-.sh-tel {
+.sh-where {
     margin: 0;
     opacity: 0.8;
-}
-
-.sh-map {
-    margin-inline-start: 0.5rem;
 }
 
 /* #5499 — Соцмережі. Same visual law `/p/{slug}`'s pub-plate social keys ratified (#5514, owner ruling
@@ -153,6 +148,9 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    /* #6926 — `.sh-hero` centres its text, not its children: without this a row narrower than the hero sat flush left,
+       which is exactly what a studio with ONE network showed. */
+    align-self: center;
     width: 100%;
     max-width: 300px;
     margin-top: 0.25rem;
@@ -164,7 +162,15 @@
     .sh-social { max-width: 420px; }
 }
 
-.sh-social-key {
+/* #6926 — one network is one key, not a 300px rule with a lone glyph floating in the middle: the row shrinks to the
+   key's own width and the centring above puts it under the hero. Two or more keys keep the equal-width row. */
+.sh-social:not(:has(.sh-social-key + .sh-social-key)) {
+    width: auto;
+    min-width: 96px;
+}
+
+.sh-social-key,
+.sh-act-key {
     flex: 1 1 0;
     min-width: 64px;
     /* 44px is the FLOOR, not a target — layout-ergonomics.md's touch minimum, same reasoning
@@ -183,30 +189,48 @@
 }
 
 @media (hover: hover) {
-    .sh-social-key:hover { background: var(--take-lo); }
+    .sh-social-key:hover,
+    .sh-act-key:hover { background: var(--take-lo); }
 }
-.sh-social-key:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.sh-social-key:focus-visible,
+.sh-act-key:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 /* «розділені лініями» — a hairline BETWEEN keys, never around the row: `+` so the first key has none,
    `border-left` rather than a gap so the divider is the boundary itself. Same accepted trade the
    practitioner page's own rule takes for a wrapped second row's first key. */
-.sh-social-key + .sh-social-key {
+.sh-social-key + .sh-social-key,
+.sh-act-key + .sh-act-key {
     border-left: 1px solid var(--line);
 }
 
-/* The primary action sits in the thumb zone on mobile and never hides. Single action on this
-   page, so it is component-canon §3's one primary action — take-coloured, NORMAL weight, no
-   fill, no glow, no underline — never the full-width/padded/bordered button geometry §4 also
-   forbids for a solo CTA (#5449). Centred, generously sized/padded for a comfortable tap target,
-   but plain inline text, not a boxed button. */
-.sh-cta {
-    display: inline-block;
+/* #6926 — the hero's action group: map · call · the primary CTA, one row of keys in the Соцмережі row's visual law
+   (glyph over caption, equal width, hairline between, none around). The CTA key is the page's one primary action, so it
+   alone takes the take ink (component-canon §3, NORMAL weight, no fill) — the map and the call stay the muted key tone.
+   Centred and bounded: a three-key row at hero width, never a full-width bar (§4). The captions are the sentence-length
+   «Записатися на заняття», so a key may wrap its caption to two lines instead of clipping it. */
+.sh-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-self: center;
-    padding: 0.6rem 0.5rem;
+    width: 100%;
+    max-width: 420px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.sh-act-key {
+    min-width: 96px;
+    /* top-aligned, not centred: a caption that wraps to two lines must not push its glyph off the others' line. */
+    justify-content: flex-start;
+    padding: 9px 8px 8px;
     text-align: center;
-    font-size: 1.0625rem;
-    font-weight: 400;
-    text-decoration: none;
+    line-height: 1.15;
+    font-size: 11px;
+}
+
+.sh-act-key.sh-cta {
+    color: var(--take-ink, #4b6132);
 }
 
 .sh-section {
@@ -218,6 +242,16 @@
 .sh-section-title {
     margin: 0;
     font-size: 1.125rem;
+}
+
+/* #6926 — the heading line: the title at the start and, when the studio runs a trial offer, its badge at the end. Wraps
+   under the title on a narrow card rather than squeezing either. */
+.sh-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
 }
 
 /* #5447 — Про студію. Body text and not a row: it is a paragraph a person wrote, so it gets reading
@@ -372,7 +406,7 @@ a.pub-fd-row:focus-visible {
 .sh-trial-line {
     display: inline-block;
     width: fit-content;
-    margin: 0 0 0.75rem;
+    margin: 0;
     font-size: 0.75rem;
     font-weight: 600;
     padding: 4px 12px;
@@ -507,13 +541,12 @@ a.sh-teacher:focus-visible {
     }
 
     .sh-hero,
-    .sh-cta {
+    .sh-actions {
         grid-column: 1 / -1;
     }
 
-    /* Grid items stretch by default — keep the solo CTA a plain centred inline link, not a
-       full-width grid cell reading as a button (#5449). */
-    .sh-cta {
+    /* Grid items stretch by default — keep the action group its bounded width, centred, never a full-width bar (#5449). */
+    .sh-actions {
         justify-self: center;
     }
 

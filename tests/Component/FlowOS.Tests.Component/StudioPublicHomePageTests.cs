@@ -26,11 +26,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         bool isBookingOpen = true, DateTimeOffset? bookingOpensAtUtc = null,
         StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, string? logoRef = null,
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
-        StudioPublicTeacher[]? rentingTeachers = null,
+        StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
         params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
@@ -70,7 +70,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         {
             var cta = cut.Find("a.sh-cta");
             Assert.Equal($"/s/{Slug}/classes", cta.GetAttribute("href"));
-            Assert.Equal("View schedule", cta.TextContent);
+            Assert.Equal("View schedule", cta.TextContent.Trim());
         });
     }
 
@@ -148,7 +148,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var cta = cut.Find("a.sh-cta");
-            Assert.Equal("Book a class", cta.TextContent);
+            Assert.Equal("Book a class", cta.TextContent.Trim());
             Assert.Single(cut.FindAll($"a[href='/s/{Slug}/book/{slotId}']"));
             Assert.Empty(cut.FindAll(".sh-booking-opens-at"));
         });
@@ -611,14 +611,70 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // ── #6926 — the hero's action group and the trial badge's place ──
+
+    [Fact]
+    public void MapCallAndTheCta_AreOneGroupOfKeys_InThatOrder()
+    {
+        var cut = RenderPage(telephone: "+380671857885", mapUrl: "https://maps.example/studio", slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var keys = cut.FindAll(".sh-actions > a.sh-act-key");
+            Assert.Equal(3, keys.Count);
+            Assert.Equal("https://maps.example/studio", keys[0].GetAttribute("href"));
+            Assert.Equal("tel:+380671857885", keys[1].GetAttribute("href"));
+            Assert.Equal($"/s/{Slug}/classes", keys[2].GetAttribute("href"));
+            Assert.Empty(cut.FindAll(".sh-where a"));
+        });
+    }
+
+    [Fact]
+    public void WithNeitherMapNorPhone_TheGroupIsTheCtaAlone_NotAnEmptyKey()
+    {
+        var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var keys = cut.FindAll(".sh-actions > a.sh-act-key");
+            Assert.Single(keys);
+            Assert.Contains("sh-cta", keys[0].ClassList);
+            Assert.Empty(cut.FindAll("a.sh-map, a.sh-tel"));
+        });
+    }
+
+    [Fact]
+    public void TheTrialBadge_SharesTheScheduleHeadingsLine()
+    {
+        var cut = RenderPage(
+            trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
+            slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var head = cut.Find(".sh-section-head");
+            Assert.NotNull(head.QuerySelector("h2.sh-section-title"));
+            Assert.NotNull(head.QuerySelector(".sh-trial-line"));
+        });
+    }
+
+    [Fact]
+    public void NoUpcomingSlots_ShowsNoTrialBadge_EvenWithAnOffer()
+    {
+        var cut = RenderPage(trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null));
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".sh-section-head h2")));
+        Assert.Empty(cut.FindAll(".sh-trial-line"));
+    }
+
     private sealed class FakeStudioPublicHomeClient(
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
-        StudioPublicTeacher[]? rentingTeachers = null) : IStudioPublicHomeClient
+        StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
-                "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null,
+                "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
                 RentingTeachers: rentingTeachers));
     }

@@ -93,7 +93,7 @@ Top → bottom on the agenda card (left → right within the footer line) — **
 *Card anatomy* note: the time/duration, fill and price are the `FlowEventFacts` rows that follow the description, and the footer is the
 book affordance alone:**
 
-1. **Cover image** (§ Cover image) — a leading 72×72 thumbnail, agenda card only. Purely visual;
+1. **Cover image** (§ Cover image) — a 96×72 (4:3) thumbnail leading the card's head row (photo · title · teacher, #6926), agenda card only. Purely visual;
    never competes with the text column for reading order.
 2. **Time and price — the focus line** (#6749, owner review 2026-10-01): the start time **and the
    duration** on the left («18:00 · 1 год»), the price at the right edge of the same line. This is the
@@ -186,14 +186,14 @@ same states and are untouched.
 | Title | yes | yes | — | = agenda card |
 | Fill | `FlowFillDots`, ratio | **`FlowFillDots`, ratio at 10px**; the chip when full | — | = agenda card |
 | Teacher face | yes (24px) | **no** (as the teacher name was never shown here) | — | = agenda card |
-| Cover | leading 72px | no | — | = agenda card |
+| Cover | leading 96×72 | no | — | = agenda card |
 
 The week cell keeps the two facts that decide (time, price) and the shared fill indicator, and drops
 what needs width (duration, teacher, cover). The month's tap-day panel renders the **agenda** card, so
 it needs no separate answer — it gets everything the list card has.
 
 **4. Cover and teacher face do not compete.** They are different sizes, shapes and jobs: the **cover**
-stays the leading 72×72 rounded-square photograph (a *place/class* picture, `object-fit: cover`); the
+stays the leading 96×72 rounded-rectangle photograph (#6926) (a *place/class* picture, `object-fit: cover`); the
 **teacher face** is a small 24px **circle** inline on the teacher line (a *person*, component-canon
 §6) — the shared `FlowAvatar` with `CorePortion="1"`: below its icon threshold the avatar's default
 core is 0.30 of the radius, a speck on which neither a photo nor an initial is legible (measured live
@@ -277,7 +277,7 @@ exactly one place: the page's `og:image`/`twitter:image`. So a link to this sche
 messenger rendered a photograph **the page itself did not contain**. Measured on prod 2026-09-09: not
 one `img` element on any card, in any view.
 
-**The agenda card carries it as a leading 72×72 thumbnail, not a band.** The size follows the
+**The agenda card carries it as a leading 96×72 (4:3) thumbnail in its head row, not a band (#6926; it was 72×72 beside the whole text column).** The size follows the
 surface's job. This page is *scanned* — a visitor reads down a day looking for a class and a time —
 and a full-width 16:9 band per row turns a six-class day into six screens, which costs the visitor
 the side-by-side comparison the list exists to give them. The conversion surface one navigation later
@@ -288,7 +288,7 @@ the field's.
 
 | State | Condition | Rendering |
 |---|---|---|
-| **Photo** | `ImageUrl is not null` **and** not `Cancelled` | leading 72×72 thumbnail in the card's own row, `object-fit: cover` (a photograph, croppable — unlike the studio logo above, which is authored artwork and gets `contain`), 10px radius inside the card's 12px, `loading="lazy"` + `decoding="async"` |
+| **Photo** | `ImageUrl is not null` **and** not `Cancelled` | leading 96×72 (4:3) thumbnail in the card's head row (beside title and teacher; the facts sit below at full width), `object-fit: cover` (a photograph, croppable — unlike the studio logo above, which is authored artwork and gets `contain`), 10px radius inside the card's 12px, `loading="lazy"` + `decoding="async"` |
 | **None** | `ImageUrl is null` | **nothing** — no placeholder tile, no empty frame, no reserved column; the card renders exactly as it does today |
 | **Cancelled** | `Status == Cancelled` | no image, whatever `ImageUrl` holds — the same inert-card rule that already drops the price |
 
@@ -300,7 +300,7 @@ would render a column of identical grey squares, and a page that looks broken is
 with no photography. Same shape of reasoning as the empty-week rule below — an absent thing is best
 shown by not being there.
 
-**A fixed box, so nothing moves.** The 72×72 is reserved by CSS before the image resolves, so a slow
+**A fixed box, so nothing moves.** The 96×72 is reserved by CSS before the image resolves, so a slow
 photo cannot shift the title beside it — the rule `.cls-map`'s aspect box already follows for the
 lazy embed.
 

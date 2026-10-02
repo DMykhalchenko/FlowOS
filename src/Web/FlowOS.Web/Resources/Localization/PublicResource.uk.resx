@@ -3853,6 +3853,12 @@
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Зателефонувати</value>
   </data>
+  <data name="StudioHome.MapKey" xml:space="preserve">
+    <value>Мапа</value>
+  </data>
+  <data name="StudioHome.ActionsAria" xml:space="preserve">
+    <value>Дії студії</value>
+  </data>
   <data name="StudioHome.SocialAria" xml:space="preserve">
     <value>Соцмережі</value>
   </data>
