@@ -416,14 +416,6 @@ a.ev-hero-studio:focus-visible,
     margin: var(--space-3) 0 var(--space-2);
 }
 
-.ev-enrolled-names {
-    font-size: 12px;
-    color: var(--sumi-2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .ev-cap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 
 /* Revision 3 — the fill is the feed card's idiom (FlowCard's .fc-dot / .fc-cap-full, #3342): six dots plus the

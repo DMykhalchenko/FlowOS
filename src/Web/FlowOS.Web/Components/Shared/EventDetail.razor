@@ -238,12 +238,6 @@
                             <span class="ev-cap-label">@Localizer["Detail.EnrolledOfCapacity", _past?.PresentCount ?? _model.Booked, _model.Capacity]</span>
                         </span>
                     </div>
-                    @* Names, never faces (owner ruling 2026-09-29), and only for the audience that already sees the
-                       sign-up list — this fact does not widen that gate. Everyone else sees the figure alone. *@
-                    @if (EnrolledNames is { Length: > 0 } names)
-                    {
-                        <span class="ev-enrolled-names">@names</span>
-                    }
                 </div>
                 }
                 </div>
@@ -1398,22 +1392,6 @@
     // the two-line sentence the owner asked to drop (#6611).
     private bool SignUpsKnownEmpty => _signUpsLoaded && _signUps is { SignedUp.Count: 0, Waitlisted.Count: 0 };
 
-    // #6611 — the enrolled people by NAME, never by face. Only when the sign-up list is already ours to see
-    // (_canSeeSignUps, the same gate that loads it): this fact must not widen who may read a class's clients.
-    private const int EnrolledNamesShown = 3;
-
-    private string? EnrolledNames
-    {
-        get
-        {
-            if (!_canSeeSignUps || _signUps is not { SignedUp.Count: > 0 } list || _past is not null)
-                return null;
-
-            var shown = string.Join(", ", list.SignedUp.Take(EnrolledNamesShown).Select(e => Named(e.DisplayName)));
-            return list.SignedUp.Count > EnrolledNamesShown ? $"{shown} +{list.SignedUp.Count - EnrolledNamesShown}" : shown;
-        }
-    }
-
     // CSP forbids inline style= (#602) — the meter width is a bucketed class (0..100 by 10) the CSS
     // hooks onto it.
     // The feed card's own rule (FlowCard.FilledDots, #3342): ceil, not round, so the first booking lights the first
@@ -1431,8 +1409,8 @@
 
     // #6767 — the participant row of an individual session. The NAME only for the audience that already sees the
     // sign-up list (_canSeeSignUps — the same gate that loads it; this does not widen who may read a class's
-    // clients); everyone else gets the seat's state in two words. Unlike EnrolledNames it also holds for a class
-    // that has happened — the attendance count of #6364 is a group figure and is not drawn for one seat.
+    // clients); everyone else gets the seat's state in two words. It holds for a class that has happened too —
+    // the attendance count of #6364 is a group figure and is not drawn for one seat.
     private string IndividualSeatText
     {
         get
