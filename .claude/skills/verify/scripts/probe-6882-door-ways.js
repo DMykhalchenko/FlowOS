@@ -7,8 +7,8 @@
 //   2. the passkey row leads when WebAuthn exists and is `hidden` otherwise; its label is «Face ID» only
 //      under an iPhone user agent, «Відбиток або PIN»/«Fingerprint or PIN» elsewhere
 //   3. scrolled to the end, the last row clears the dock (nothing is stranded under it)
-//   4. a REAL click on the email row opens the sheet (fields present, dock = Close + confirm), and the
-//      Close key closes it
+//   4. a REAL click on the email row opens the sheet (fields present, dock = ONE confirm key — §4d, no dock
+//      «Закрити»), and a REAL tap on the scrim outside the sheet closes it
 //
 // Usage: node probe-6882-door-ways.js <cdpPort> <baseUrl> <outDir>
 const path = require('path');
@@ -93,16 +93,18 @@ const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleW
         confirmForm: (document.querySelector('.adk-confirm')||{}).getAttribute?.('form'),
         listInSheet: document.querySelectorAll('.auth-sheet .auth-prov').length
       })`));
-      if (open.email && open.pass && open.dockKeys === 2 && open.confirmForm === 'af-email' && open.listInSheet === 0)
-        ok(`sheet ${tag} — email fields present, dock=Close+confirm posting af-email, no list in the sheet`);
+      if (open.email && open.pass && open.dockKeys === 1 && open.confirmForm === 'af-email' && open.listInSheet === 0)
+        ok(`sheet ${tag} — email fields present, dock=one confirm key posting af-email, no list in the sheet`);
       else fail(`sheet ${tag} — ${JSON.stringify(open)}`);
       await shoot(`6882-sheet-${vp.label}-${theme}.png`);
 
-      await clickSelector(send, '.auth-dock .adk:not(.adk-confirm)');
+      // A real tap on the scrim, at the top-left of the viewport — well above the sheet, which is anchored to the bottom.
+      for (const type of ['mousePressed', 'mouseReleased'])
+        await send('Input.dispatchMouseEvent', { type, x: 12, y: 12, button: 'left', clickCount: 1 });
       await sleep(500);
-      const closed = await evaluate(send, `!document.querySelector('.auth-sheet') && document.querySelectorAll('.auth-dock .adk').length === 1`);
-      if (closed === true) ok(`close ${tag} — sheet gone, dock back to one key`);
-      else fail(`close ${tag} — sheet still open or dock not restored`);
+      const closed = await evaluate(send, `!document.querySelector('.auth-sheet') && !document.querySelector('.auth-scrim') && document.querySelectorAll('.auth-dock .adk').length === 1`);
+      if (closed === true) ok(`close ${tag} — a tap on the scrim closed the sheet, dock still one key`);
+      else fail(`close ${tag} — sheet still open after a scrim tap`);
     }
   }
 

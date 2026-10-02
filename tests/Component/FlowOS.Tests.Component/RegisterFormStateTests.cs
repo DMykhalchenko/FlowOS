@@ -57,18 +57,20 @@ public sealed class RegisterFormStateTests : FlowOSTestContext
         var cut = Render<SignInPage>();
 
         // DEC-156 — one key: confirm. The «Інші способи» key went with the list it opened; the ways in are
-        // rows on the door. It is Close + confirm only while the email sheet is up.
+        // rows on the door, and the email sheet closes by swipe / scrim / Escape (§4d), never a dock key.
         Assert.Single(cut.FindAll(".adk"));
         Assert.Single(cut.FindAll(".adk-confirm"));
     }
 
     [Fact]
-    public void WhileTheEmailSheetIsUp_TheDockIsCloseAndConfirm()
+    public void WhileTheEmailSheetIsUp_TheDockStaysOneConfirmKeyAndHasNoCloseKey()
     {
         Navigate("/account/sign-in?error=phone_held_by_another_sign_in");
         var cut = Render<SignInPage>();
 
-        Assert.Equal(2, cut.FindAll(".adk").Count);
+        // §4d (#6831): a sheet has no dock «Закрити» — it closes by swipe, the scrim and Escape.
+        Assert.Single(cut.FindAll(".adk"));
+        Assert.NotNull(cut.Find(".auth-scrim"));
         Assert.Single(cut.FindAll(".adk-confirm"));
         Assert.Equal("af-email", cut.Find(".adk-confirm").GetAttribute("form"));
     }

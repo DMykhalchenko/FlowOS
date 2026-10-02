@@ -117,7 +117,10 @@ public sealed class SheetCloseContractGuardTests
 
         Assert.Contains("sheet-swipe.js", text, StringComparison.Ordinal);
         Assert.Contains("\"Escape\"", text, StringComparison.Ordinal);
-        Assert.Contains("Common.Close", text, StringComparison.Ordinal);
+        // §4d (owner ruling 2026-10-02): no dock «Закрити». The key this used to pin was the «інші способи»
+        // toggle that OPENED the sheet; DEC-156 removed it, and the scrim is what closes the sheet now.
+        Assert.DoesNotContain("Common.Close", text, StringComparison.Ordinal);
+        Assert.Contains("auth-scrim", text, StringComparison.Ordinal);
     }
 
     private static string FindRepoRoot()

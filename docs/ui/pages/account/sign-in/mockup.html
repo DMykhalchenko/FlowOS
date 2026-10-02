@@ -239,14 +239,13 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
 
       <!-- DEC-156 — the sheet no longer lists the ways in (they are on the door); it holds only the email
            detail, opened by the door's «Continue with email» row, whose confirm posts /account/login.
-           The dock is Close + confirm here (§4d). -->
+           The dock keeps its one confirm key here: a sheet has no dock «Закрити» (§4d, #6831) — it closes by swipe, scrim, Escape. -->
       <div class="state-panel" data-state="sheet">
         <h1 class="page-title">Sign in</h1>
         <div class="flow-field"><label>Email</label><input type="email" placeholder="you@example.com"></div>
         <div class="flow-field"><label>Password</label><input type="password"></div>
         <div class="pw-forgot"><a class="flow-link" href="#">Forgot password?</a></div>
         <div class="auth-dock">
-          <button><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button>
           <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Sign in</span></button>
         </div>
       </div>

@@ -229,17 +229,10 @@
         @* DEC-121 — two keys, not three: the Вхід/Реєстрація toggle is gone because the door no longer
            has two modes to switch between. On the code step even the sheet key goes: a code is in
            flight, and opening the reserve list from here abandons it silently. *@
-        @* DEC-156 — the «Інші способи» key is gone with the list it opened. While the email sheet is up this
-           key is the contract's «Закрити» (§4d, #6851), the way the shell dock's «Меню» becomes it under the
-           launcher; the sheet also closes by swipe-down, Escape and the scrim. *@
-        @if (_sheetOpen)
-        {
-            <button type="button" class="adk" @onclick="CloseSheet" aria-label="@Shared["Common.Close"]">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                <span>@Shared["Common.Close"]</span>
-            </button>
-        }
-
+        @* DEC-156 — the «Інші способи» key is gone with the list it opened, and it was the only dock key a sheet
+           was allowed (§4d, #6831: «the control that OPENED its sheet»). The email sheet therefore has NO
+           dock «Закрити»: it closes by swipe-down, a tap on the scrim and Escape, and the dock keeps its one
+           key — confirm, which posts whichever form is on screen. *@
         <button type="submit" form="@ConfirmFormId" class="adk adk-confirm">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             <span>@ConfirmLabel</span>
