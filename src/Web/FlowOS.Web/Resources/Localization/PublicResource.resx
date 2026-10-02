@@ -1087,10 +1087,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Enter the code we sent you.</value>
   </data>
   <data name="Booking.Guest.Error.OtpUnavailable" xml:space="preserve">
-    <value>We can't send a verification code right now. Please try again later.</value>
+    <value>We can't send a verification code right now. You can still book another way:</value>
   </data>
   <data name="Booking.Guest.Error.OtpSendFailed" xml:space="preserve">
-    <value>The code could not be sent. Please try again.</value>
+    <value>The code could not be sent. Try again, or book another way:</value>
   </data>
   <data name="Booking.Guest.Error.OtpNotFound" xml:space="preserve">
     <value>Request a new code.</value>
