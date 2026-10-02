@@ -149,7 +149,7 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         (FeedRole.CollaborationRequests, FeedGroupPolicy.StudioRelationsId) => new FeedAssistSet(
             [PractitionerJoinStudio]),
 
-        // #5953, folded into «Студії» by #6296 — «Оренда залів» is empty for most practitioners most of the
+        // #5953, folded into «Студії» by #6296 — «Оренда приміщень» is empty for most practitioners most of the
         // time, and the move from there is NOT "propose a lease": a practitioner may not self-grant
         // (DEC-032), and a studio can only offer a hall to someone it already collaborates with
         // (GetLeaseCandidatesAsync narrows the picker to Active collaborations). So the honest first step

@@ -8,7 +8,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #5953 — «Оренда залів», the grantee's end of the same aggregate «Оренда» reads from the studio's. The
+// #5953 — «Оренда приміщень», the grantee's end of the same aggregate «Оренда» reads from the studio's. The
 // two facts worth pinning here are the ones a copy of HostLeasesFeedSource would have got wrong: the read
 // is keyed on the ACTOR (no tenant anywhere in the call), and the cell carries EVERY status rather than
 // only the unanswered offers — a practitioner needs the grants they hold as much as the offers they owe an

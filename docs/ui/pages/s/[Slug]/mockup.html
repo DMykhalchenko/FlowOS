@@ -154,9 +154,9 @@ function schedCard(time,dur,price,title,teacher,on,ratio,urgent){const dots=[0,1
 function schedDay(label,cards){return `<div class="sh-day">${label}</div><div class="sh-cards">${cards}</div>`;}
 function schedRow(av,el,t,d,when){return `<div class="row"><div class="acc person">${av}<span class="au" style="background:radial-gradient(circle, rgba(var(${el}),.32), transparent 72%)"></span></div><div class="tx"><b>${t}</b><s>${d}</s></div><div class="rt">${when}<br><span class="bk">Записатись</span></div></div>`;}
 /* #6793 — a teacher who RENTS the hall (a live HostLease). Same flat link row as an own teacher, told
-   apart by the second line alone: «Орендує зал» in place of the disciplines. No badge, no second list,
+   apart by the second line alone: «Орендує приміщення» in place of the disciplines. No badge, no second list,
    no tint — the visitor learns whose room this is by reading, not by decoding a chip. */
-function renterRow(t){return linkRow('people',t,'Орендує зал');}
+function renterRow(t){return linkRow('people',t,'Орендує приміщення');}
 function teachersEmpty(){return `<div class="eb">Викладачі</div><div class="about">Викладачів ще не опубліковано</div>`;}
 function linkRow(ic,t,d){return `<div class="row"><div class="acc type">${I[ic]}</div><div class="tx"><b>${t}</b><s>${d}</s></div><span class="ch">›</span></div>`;}
 /* #3730 — Абонементи. Same §6d flat row as Розклад; the accent is a TYPE squircle, never a person

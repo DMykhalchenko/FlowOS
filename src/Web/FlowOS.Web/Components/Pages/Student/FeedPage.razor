@@ -1221,7 +1221,7 @@
             }
             else if (_active?.Role == FeedRole.LeasedHalls)
             {
-                @* «Оренда залів» (#5953) — the leases studios have offered or granted to THIS practitioner,
+                @* «Оренда приміщень» (#5953) — the leases studios have offered or granted to THIS practitioner,
                    folding the retired /practitioner/host-leases page. The mirror of «Оренда» above: there a
                    studio reads whom it offered a hall to, here a practitioner reads whose hall they were
                    offered, and this is the side that can answer.
@@ -2581,7 +2581,7 @@
         if (_tabs.Count == 0)
             return;
 
-        // #5953 — the actor travels too: «Оренда залів» counts what THIS practitioner owes an answer to,
+        // #5953 — the actor travels too: «Оренда приміщень» counts what THIS practitioner owes an answer to,
         // across every venue, and a reader with no tenant must still get that number.
         if (_actorId is not { } countActor)
             return;
@@ -2885,7 +2885,7 @@
         return MarkOpenedReadAsync(item.Lease.Id);
     }
 
-    // Accept/Decline both make the lease non-Proposed, and the row STAYS in the cell — «Оренда залів»
+    // Accept/Decline both make the lease non-Proposed, and the row STAYS in the cell — «Оренда приміщень»
     // carries every status, and a practitioner who just accepted must see the grant they now hold. So the
     // row is REPLACED with the state the sheet read back (never a state invented here) and the next
     // ordering pass moves it below «зараз» on its own, exactly as a withdrawn lease does in «Оренда».

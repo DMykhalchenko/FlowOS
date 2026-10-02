@@ -15,6 +15,6 @@ public enum HostLeaseSide
     // written for (#4646).
     Landlord,
 
-    // The practitioner the hall was offered to — «Оренда залів» (teacher facet).
+    // The practitioner the hall was offered to — «Оренда приміщень» (teacher facet).
     Grantee,
 }

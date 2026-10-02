@@ -4,7 +4,7 @@ using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Leasing;
 
-// #5953 — one host lease as a row in the GRANTEE's «Оренда залів» cell. The same aggregate
+// #5953 — one host lease as a row in the GRANTEE's «Оренда приміщень» cell. The same aggregate
 // HostLeaseFeedItem projects, read from the other end, and its own record rather than a flag on that one
 // because the two rows name different subjects: there the essence is the grantee (the studio is looking at
 // people it has offered space to), here it is the STUDIO (the practitioner is looking at venues that have

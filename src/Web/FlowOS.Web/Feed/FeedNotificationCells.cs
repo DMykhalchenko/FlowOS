@@ -13,7 +13,7 @@ namespace FlowOS.Web.Feed;
 // same answer the bell page acts on — so the badge and the card agree about where a notification belongs.
 public static class FeedNotificationCells
 {
-    // «Оренда залів» (a sub-view of «Студії» since #6296) is read across every venue that offered the
+    // «Оренда приміщень» (a sub-view of «Студії» since #6296) is read across every venue that offered the
     // practitioner a hall (actor-scoped), and its notification is written under the OFFERING studio's
     // tenant, never the reader's. Every other counted cell lists one studio's rows, so a notification
     // from another tenant does not belong to it. The set names the PARENT cell id, since CellOf resolves

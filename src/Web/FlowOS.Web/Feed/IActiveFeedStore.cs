@@ -37,7 +37,7 @@ public interface IActiveFeedStore
     // The default returns nothing, so a store that does not count renders no badges rather than
     // forcing every test double to answer a question it has no opinion about.
     // #5953 — the ACTOR comes first and the tenant is optional, because the counted set is no longer all
-    // tenant-scoped: «Оренда залів» counts the offers awaiting this practitioner's own answer, across
+    // tenant-scoped: «Оренда приміщень» counts the offers awaiting this practitioner's own answer, across
     // every venue, and a tenantless facet therefore no longer means "nothing to count".
     Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
         PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds)

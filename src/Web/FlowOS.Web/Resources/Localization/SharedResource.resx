@@ -482,7 +482,7 @@
     <value>Collaboration invites</value>
   </data>
   <data name="Notifications.Type.LeaseProposed" xml:space="preserve">
-    <value>Hall lease offers</value>
+    <value>Space lease offers</value>
   </data>
   <data name="Notifications.Type.InterestRequested" xml:space="preserve">
     <value>Someone asked you for a session</value>
@@ -1196,13 +1196,13 @@
     <value>A studio has invited you to teach with them on FlowOS. Open FlowOS to accept or decline.</value>
   </data>
   <data name="Email.lease.proposed.Subject" xml:space="preserve">
-    <value>A studio is offering you a hall</value>
+    <value>A studio is offering you a space</value>
   </data>
   <data name="Email.lease.proposed.Body" xml:space="preserve">
-    <value>A studio is offering you a hall for your own classes on FlowOS. Open FlowOS to accept or decline the offer.</value>
+    <value>A studio is offering you a space for your own classes on FlowOS. Open FlowOS to accept or decline the offer.</value>
   </data>
   <data name="Email.lease.proposed.Body.Templated" xml:space="preserve">
-    <value>{Name} is offering you a hall for {Window}. Rent: {Price}. Open FlowOS to accept or decline the offer.</value>
+    <value>{Name} is offering you a space for {Window}. Rent: {Price}. Open FlowOS to accept or decline the offer.</value>
   </data>
   <data name="Email.interest.requested.Subject" xml:space="preserve">
     <value>Someone asked you for a session</value>

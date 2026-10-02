@@ -147,7 +147,7 @@ internal static class EmailLetterMoodMap
         ["telegram.waitlist.promoted"] = [new("DeadlineAt", Kind: EmailLetterFactKind.Deadline)],
 
         // #5953 — the offer's terms, re-presented as rows: its `.Body.Templated` reads as a sentence
-        // («Студія «Sakura» пропонує вам зал на період … Оренда: …»), which is exactly what a fact block
+        // («Студія «Sakura» пропонує вам приміщення на період … Оренда: …»), which is exactly what a fact block
         // is for. The window is the ВІКНО archetype's accent-inked value, the same role DeadlineAt plays
         // above; the rate is a Numeric row, as every money row is.
         // `Name` is deliberately NOT a row: the studio is the SUBJECT of the sentence above, and

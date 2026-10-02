@@ -46,7 +46,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(parameters);
 
         // TeacherRankOrder: 19 cells (includes «Учні»/new-students restored by #4953, «Запити» appended
-        // by #5655 — the requests this practitioner sent to studios — «Оренда залів» appended by #5953,
+        // by #5655 — the requests this practitioner sent to studios — «Оренда приміщень» appended by #5953,
         // the halls studios have offered THEM — «Шляхи» inserted after «Сторінки» by #5243. #5246 had
         // also inserted «Навчання» here — a teacher is always also a student underneath — but #6136
         // removed it (and «Досліджуй») from the Teacher/Host tile sets, owner ruling: those two are
@@ -57,7 +57,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only (studio business): 16 → 12.
         // #6295 folded «Простори» into «Розклад» as a sub-view (§6a-subview): 12 → 11.
-        // #6296 merged «Запити»/«Оренда залів» into one «Студії» tile (§6a-subview): 11 → 10.
+        // #6296 merged «Запити»/«Оренда приміщень» into one «Студії» tile (§6a-subview): 11 → 10.
         // «Обране» left the Teacher grid (owner, 2026-09-30): 10 → 9.
         Assert.Equal(9, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
@@ -182,7 +182,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6299 made the four studio-business cells Host-only: 16 → 12.
         // #6295 folded «Простори» into «Розклад» as a sub-view: 12 → 11.
-        // #6296 merged «Запити»/«Оренда залів» into one «Студії» tile: 11 → 10.
+        // #6296 merged «Запити»/«Оренда приміщень» into one «Студії» tile: 11 → 10.
         // «Обране» left the grid (owner, 2026-09-30): 10 → 9.
         Assert.Equal(9, rows.Sum(r => r.Length));
         // «Оплати» closes the last row so the phone shows two full lines of four.
@@ -339,7 +339,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         await cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher));
 
         // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only, then #6295 folded «Простори»
-        // into «Розклад» as a sub-view, then #6296 merged «Запити»/«Оренда залів» into «Студії»:
+        // into «Розклад» as a sub-view, then #6296 merged «Запити»/«Оренда приміщень» into «Студії»:
         // Teacher has 9 (10 before «Обране» left the grid, 2026-09-30).
         cut.WaitForAssertion(() => Assert.Equal(9, TileHrefs(cut).Count), Liveness);
         Assert.Equal(2, gated.CallCount);

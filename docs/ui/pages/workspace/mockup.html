@@ -218,8 +218,8 @@ const ICONS = {
   // FlowIcon's "crown" case for FlowAccountMenu's own «Розблокувати Pro» row, outside this mockup's scope.
   disciplines:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>', // lucide: graduation-cap
 };
-// #6296 — «Запити»/«Оренда залів» merge into one «Студії» tile; door-open (the leases glyph) wins
-// because the merged cell defaults to «Оренда залів».
+// #6296 — «Запити»/«Оренда приміщень» merge into one «Студії» tile; door-open (the leases glyph) wins
+// because the merged cell defaults to «Оренда приміщень».
 ICONS['studio-relations'] = ICONS.leases;
 ICONS['public-practitioners'] = ICONS.practitioners; // #6696 — the Student's tile to the public directory
 const LABEL = {
@@ -237,7 +237,7 @@ const LABEL = {
 // (→ Бронювання, #6268) or «Види абонементів» (→ Абонементи, #6267) are cells any more — each is a
 // sub-view of its new parent (component-canon §6a-subview) — so the mockup shows the target and it
 // is also the live state. Nor is «Простори» (→
-// «Вільні» sub-view of «Розклад», Teacher only, #6295). «Запити»/«Оренда залів» merge into «Студії»
+// «Вільні» sub-view of «Розклад», Teacher only, #6295). «Запити»/«Оренда приміщень» merge into «Студії»
 // (#6296) for the same reason. «Pro» (#3183) is gone entirely — moved to FlowAccountMenu, #6490 (kept
 // by #6518).
 const ROWS = {

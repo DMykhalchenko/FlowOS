@@ -361,7 +361,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("learning-paths", () => _platformLearningPaths.GetAsync(actorId, CancellationToken.None))));
                     break;
                 // «Навчання» (#5246) — the student's own mirror of «Шляхи» above, read from the other end:
-                // cross-tenant, ACTOR-scoped with no tenant guard, «Запити»/«Оренда залів»'s reason — a
+                // cross-tenant, ACTOR-scoped with no tenant guard, «Запити»/«Оренда приміщень»'s reason — a
                 // dependent teacher with no tenant of their own still wears the student facet and still
                 // has enrollments to show. Window params unused: an enrollment carries EnrolledAt/
                 // CompletedAt but no instant that means "this happens now" (docs/ui/pages/me/feed/spec.md

@@ -390,7 +390,7 @@ else
             .Select(w => char.ToUpperInvariant(w[0])));
 
     // #6793 — one row for an own teacher and for a renter alike; a renter differs by the second line alone
-    // («Орендує зал»), never by a badge or a second list (spec → region 7).
+    // («Орендує приміщення»), never by a badge or a second list (spec → region 7).
     // A studio may employ someone with no FlowOS profile, or one that isn't published
     // yet. Inventing a dead link for them would be worse than no link, so an unlinked
     // or undiscoverable teacher stays a plain row (#3728).

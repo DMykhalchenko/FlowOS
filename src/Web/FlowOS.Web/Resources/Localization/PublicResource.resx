@@ -3857,7 +3857,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Teachers have not been published yet.</value>
   </data>
   <data name="StudioHome.TeacherRentsHall" xml:space="preserve">
-    <value>Rents a hall here</value>
+    <value>Rents a space here</value>
   </data>
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Call</value>
@@ -4229,7 +4229,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Requests</value>
   </data>
   <data name="Feed.GroupLeasedHalls" xml:space="preserve">
-    <value>Hall leases</value>
+    <value>Space leases</value>
   </data>
   <data name="Feed.GroupStudioRelations" xml:space="preserve">
     <value>Studios</value>
@@ -4241,10 +4241,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>No leases offered yet.</value>
   </data>
   <data name="Feed.HostLeasesPropose" xml:space="preserve">
-    <value>Offer a hall</value>
+    <value>Offer a space</value>
   </data>
   <data name="Feed.HostLeasesProposeHint" xml:space="preserve">
-    <value>Offer hall time to a practitioner</value>
+    <value>Offer time in a space to a practitioner</value>
   </data>
   <data name="HostOnboarding.PageTitle" xml:space="preserve">
     <value>Set up your studio</value>
@@ -4568,7 +4568,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Plans</value>
   </data>
   <data name="Feed.ViewStudioRelationsLeases" xml:space="preserve">
-    <value>Hall leases</value>
+    <value>Space leases</value>
   </data>
   <data name="Feed.ViewStudioRelationsSent" xml:space="preserve">
     <value>Requests</value>

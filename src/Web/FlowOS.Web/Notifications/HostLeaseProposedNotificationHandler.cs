@@ -27,7 +27,7 @@ namespace FlowOS.Web.Notifications;
 ///
 /// <para><b>Two channels, and each answers a different question.</b> <c>InApp</c> is the notification
 /// centre, whose delivery IS display — it needs no binding, cannot rest <c>Requested</c> forever, and is
-/// what puts the offer in front of someone already in the product, beside the «Оренда залів» badge.
+/// what puts the offer in front of someone already in the product, beside the «Оренда приміщень» badge.
 /// <c>Email</c> is what reaches a practitioner who is not in the product at all, which is the actual
 /// defect: the offer was invisible until they happened to look. The nearest precedent, the mirror event
 /// «collaboration.invited» (a studio inviting a practitioner), sends Email for exactly that reason.
@@ -148,7 +148,7 @@ public sealed class HostLeaseProposedNotificationHandler : IOutboxEventHandler
             // Where the answer is given — the cell, resolved by NotificationTarget from this stored value
             // rather than from the template key (#4139's mechanism, used here because the destination is a
             // feed group and the key alone would have to hardcode it in the resolver's switch).
-            // #6296 — «Оренда залів» is now a sub-view of «Студії»; this names that surface directly
+            // #6296 — «Оренда приміщень» is now a sub-view of «Студії»; this names that surface directly
             // rather than the retired ?group=leased-halls alias (which still resolves permanently to the
             // same place, so a row written before this change keeps working unchanged).
             [NotificationParameterKeys.TargetRoute] = $"/me/feed?group={FeedGroupPolicy.StudioRelationsId}&view={FeedGroupPolicy.ViewLeases}",

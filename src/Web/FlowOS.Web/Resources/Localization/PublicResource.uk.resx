@@ -3860,7 +3860,7 @@
     <value>Викладачів ще не опубліковано.</value>
   </data>
   <data name="StudioHome.TeacherRentsHall" xml:space="preserve">
-    <value>Орендує зал</value>
+    <value>Орендує приміщення</value>
   </data>
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Зателефонувати</value>
@@ -4232,7 +4232,7 @@
     <value>Запити</value>
   </data>
   <data name="Feed.GroupLeasedHalls" xml:space="preserve">
-    <value>Оренда залів</value>
+    <value>Оренда приміщень</value>
   </data>
   <data name="Feed.GroupStudioRelations" xml:space="preserve">
     <value>Студії</value>
@@ -4241,13 +4241,13 @@
     <value>Оренда</value>
   </data>
   <data name="Feed.HostLeasesEmpty" xml:space="preserve">
-    <value>Ви ще не пропонували залів.</value>
+    <value>Ви ще не пропонували приміщень.</value>
   </data>
   <data name="Feed.HostLeasesPropose" xml:space="preserve">
-    <value>Запропонувати зал</value>
+    <value>Запропонувати приміщення</value>
   </data>
   <data name="Feed.HostLeasesProposeHint" xml:space="preserve">
-    <value>Запропонувати практикові час у залі</value>
+    <value>Запропонувати практикові час у приміщенні</value>
   </data>
   <data name="HostOnboarding.PageTitle" xml:space="preserve">
     <value>Налаштування студії</value>
@@ -4571,7 +4571,7 @@
     <value>Види</value>
   </data>
   <data name="Feed.ViewStudioRelationsLeases" xml:space="preserve">
-    <value>Оренда залів</value>
+    <value>Оренда приміщень</value>
   </data>
   <data name="Feed.ViewStudioRelationsSent" xml:space="preserve">
     <value>Запити</value>

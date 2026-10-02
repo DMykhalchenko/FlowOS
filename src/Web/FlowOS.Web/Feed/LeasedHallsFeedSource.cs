@@ -6,7 +6,7 @@ using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Feed;
 
-// «Оренда залів» (#5953) — the host leases studios have offered or granted to THIS practitioner, folding
+// «Оренда приміщень» (#5953) — the host leases studios have offered or granted to THIS practitioner, folding
 // the retired /practitioner/host-leases page. The mirror of HostLeasesFeedSource, keyed on the ACTOR: a
 // practitioner leasing from three studios is the normal case (DEC-098), and the party that must answer an
 // offer may hold no tenant at all.

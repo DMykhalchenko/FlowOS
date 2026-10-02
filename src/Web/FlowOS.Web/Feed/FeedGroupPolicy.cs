@@ -44,9 +44,9 @@ public static class FeedGroupPolicy
     public const string HostLeasesId = "host-leases";
     // Retired as a cell by #6296 — now the «Запити» sub-view of «Студії». Kept only as an alias key.
     public const string CollaborationRequestsId = "collaboration-requests";
-    // Retired as a cell by #6296 — now the «Оренда залів» sub-view of «Студії». Kept only as an alias key.
+    // Retired as a cell by #6296 — now the «Оренда приміщень» sub-view of «Студії». Kept only as an alias key.
     public const string LeasedHallsId = "leased-halls";
-    // «Студії» (#6296) — the merged parent: «Оренда залів» (offers awaiting this practitioner's answer)
+    // «Студії» (#6296) — the merged parent: «Оренда приміщень» (offers awaiting this practitioner's answer)
     // and «Запити» (this practitioner's own unanswered requests), a same-JOB sub-view split rather than
     // Абонементи's same-subject one (component-canon §6a-subview).
     public const string StudioRelationsId = "studio-relations";
@@ -91,7 +91,7 @@ public static class FeedGroupPolicy
         // #6295 (#6273 Q3, owner ruling 2026-09-26: «Це може бути фільтр») — «Простори» was Teacher-only,
         // never a Host cell, so a single parent, unlike #6269's two-facet SlotsId above.
         [SpacesId] = [(ScheduleId, ViewSpaces)],
-        // #6296 (#6273 Q4, owner ruling 2026-09-26) — «Запити» and «Оренда залів» merge into «Студії».
+        // #6296 (#6273 Q4, owner ruling 2026-09-26) — «Запити» and «Оренда приміщень» merge into «Студії».
         [CollaborationRequestsId] = [(StudioRelationsId, ViewSent)],
         [LeasedHallsId] = [(StudioRelationsId, ViewLeases)],
     };
@@ -174,7 +174,7 @@ public static class FeedGroupPolicy
         [NewStudentsId] = SectionPeople,
         [PractitionersId] = SectionPeople,
         [NotificationsId] = SectionPeople,
-        // #6296 (merges #5655's «Запити» and #5953's «Оренда залів») — the studio-side mirror «Практики»
+        // #6296 (merges #5655's «Запити» and #5953's «Оренда приміщень») — the studio-side mirror «Практики»
         // sits here, and both sub-views ask the same question from the other end (which studios might I
         // work with), so the merged cell belongs beside it rather than in «Заняття»: even the lease
         // sub-view is about a relationship, not (yet) a class or a named hall to file it under.
@@ -294,7 +294,7 @@ public static class FeedGroupPolicy
             groups.Add(new FeedGroupDescriptor(NewStudentsId, "Feed.GroupNewStudents", AllowsCreate: false, FeedRole.NewStudents));
 
             // «Студії» (#6296, epic #6263 Principle B, owner ruling on #6273 Q4, 2026-09-26) — merges
-            // «Запити» (#5655) and «Оренда залів» (#5953): both are a permission being asked for, asked
+            // «Запити» (#5655) and «Оренда приміщень» (#5953): both are a permission being asked for, asked
             // for from opposite sides of two DIFFERENT aggregates (Practitioner.StudioCollaboration vs
             // Leasing.HostLease) — a same-JOB sub-view split, not the same-subject split «Абонементи»
             // uses (component-canon §6a-subview). TEACHER ONLY, for both sub-views' original reasons: a
@@ -302,7 +302,7 @@ public static class FeedGroupPolicy
             // DEC-129) and only the sender may withdraw it (StudioCollaboration.Withdraw → RequireInitiator);
             // a Host facet already has «Оренда» for the leases it grants, and holding both ends of one
             // negotiation in one ring leaves the reader unable to tell which side of it they are on.
-            // Default sub-view is «Оренда залів» (leases): it carries the operational next-move
+            // Default sub-view is «Оренда приміщень» (leases): it carries the operational next-move
             // (accept/decline) and the only badge of the two; «Запити» is withdraw-only, waiting on
             // someone else. AllowsCreate is false on both — neither side has a create trigger: sending a
             // request needs the find-space SEARCH surface (the cell's assist card, not a create sheet),
@@ -643,7 +643,7 @@ public static class FeedGroupPolicy
         Last: [ActualId, ContentId, LearningPathsId]);
 
     // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); #6295 folded
-    // «Простори» into «Розклад» as its «Вільні» sub-view, and #6296 merged «Запити»/«Оренда залів» into
+    // «Простори» into «Розклад» as its «Вільні» sub-view, and #6296 merged «Запити»/«Оренда приміщень» into
     // one «Студії» tile, so neither is a tile of its own here anymore. #6298 finalised this set: the
     // Teacher Features it waited on have landed. «Досягнення» (Pro-only) stays unnamed, so it is appended
     // to the business flow, until #6274 replaces it.

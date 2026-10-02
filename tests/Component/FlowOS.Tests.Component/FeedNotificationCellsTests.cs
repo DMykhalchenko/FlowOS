@@ -103,7 +103,7 @@ public sealed class FeedNotificationCellsTests
         Assert.Empty(FeedNotificationCells.Counts([FeedGroupPolicy.PaymentsId], unread, tenantId: null));
     }
 
-    // «Оренда залів» (a sub-view of «Студії» since #6296) is the practitioner's across every venue, and the
+    // «Оренда приміщень» (a sub-view of «Студії» since #6296) is the practitioner's across every venue, and the
     // offer is written under the OFFERING studio's tenant — so it counts whatever tenant the reader stands
     // in, including none. The badge rolls up onto the PARENT cell id.
     [Fact]
