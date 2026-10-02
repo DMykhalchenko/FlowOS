@@ -44,16 +44,22 @@ body { margin:0; font-family: var(--sans); }
 .cls-card-cover { flex:0 0 72px; width:72px; height:72px; border-radius:10px; background:var(--paper-1); border:1px solid var(--line-1); display:grid; place-items:center; font-size:9px; color:var(--sumi-3); text-align:center; line-height:1.2; }
 .cls-card-title { font-family:var(--serif); font-size:16px; font-weight:600; line-height:1.3; }
 .cls-card-teacher { font-size:13px; color:var(--sumi-2); }
-.cls-card-footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px; row-gap:4px; margin-top:2px; }
+.cls-card-footer { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; row-gap:4px; margin-top:2px; }
 .cls-card-footer .cls-book-link { margin-left:auto; }
 .cls-time { color:var(--sumi-2); font-size:11px; font-weight:600; letter-spacing:.04em; }
-/* #6749 — the focus line: start + duration left, price right. Time and price are the two numbers a
-   visitor decides on, so they lead the card (spec.md → Card anatomy). */
-.cls-focus { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
-.cls-focus-time { font-size:15px; font-weight:600; color:var(--sumi); font-variant-numeric:tabular-nums; }
-.cls-focus-dur { font-weight:400; color:var(--sumi-2); }
-.cls-focus .cls-price { font-size:15px; font-weight:600; margin:0; }
-.cls-focus .cls-price--free { font-weight:400; }
+/* #6910 — the fact rows are FlowEventFacts, the booking card's own group (components/FlowEventFacts): label left, value
+   right, Початок · Тривалість · Записані · Ціна in that order. The old focus line (time left, price right) is gone. */
+.fef { display:flex; flex-direction:column; }
+.fef-row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.fef-row--fill { align-items:center; }
+.fef-label { flex:none; font-size:11px; line-height:18px; letter-spacing:.05em; text-transform:uppercase; color:var(--sumi-3); }
+.fef-when { display:flex; align-items:baseline; justify-content:flex-end; column-gap:6px; font-size:14px; font-variant-numeric:tabular-nums; }
+.fef-when b { font-weight:600; } .fef-when span { font-size:12px; color:var(--sumi-3); }
+.fef-dur { font-size:13px; color:var(--sumi-2); text-align:right; }
+.fef-fill { margin-left:auto; display:inline-flex; align-items:center; }
+.fef-individual { font-size:13px; font-weight:600; }
+.fef-price { flex:none; font-size:20px; line-height:1.1; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
+.fef-price--free { color:var(--take-ink); }
 /* #6749 — teacher byline: a 24px CIRCLE face (person) beside the name; the cover stays the 72px
    rounded square (place) — two different shapes and sizes, never two competing pictures. */
 .cls-card-teacher { display:flex; align-items:center; gap:8px; }
@@ -140,28 +146,28 @@ body { margin:0; font-family: var(--sans); }
           <div class="cls-card cls-card--urgent">
             <div class="cls-card-cover">cover<br>photo</div>
             <div class="cls-card-body">
-              <div class="cls-focus"><span class="cls-focus-time">18:00 <span class="cls-focus-dur">· 1 год</span></span><span class="cls-price">888 ₴</span></div>
               <div class="cls-card-title">Vinyasa Flow</div>
               <div class="cls-card-teacher"><span class="cls-face">A</span>Ada Lovelace</div>
-              <div class="cls-card-footer"><span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span></span><span class="fill-ratio">10 з 12</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>2 жовт.</span><b>18:00</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Записані</span><span class="fef-fill"><span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span><span class="fill-ratio">10 з 12</span></span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price">888 ₴</span></div></div>
+              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
             </div>
           </div>
           <!-- #5445 — no cover on the slot and none on its hall: the card renders with NO image column
                and no gap where one would have been, exactly as it does today -->
           <div class="cls-card">
             <div class="cls-card-body">
-              <div class="cls-focus"><span class="cls-focus-time">19:30 <span class="cls-focus-dur">· 45 хв</span></span><span class="cls-price cls-price--free">Безкоштовно</span></div>
               <div class="cls-card-title">Restorative</div>
-              <div class="cls-card-footer"><span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span><span class="fill-dot"></span><span class="fill-dot"></span></span><span class="fill-ratio">4 з 10</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>2 жовт.</span><b>19:30</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">45 хв</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Записані</span><span class="fef-fill"><span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span><span class="fill-dot"></span><span class="fill-dot"></span><span class="fill-ratio">4 з 10</span></span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price fef-price--free">Безкоштовно</span></div></div>
+              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
             </div>
           </div>
           <!-- #5445 — cancelled: inert, priceless AND imageless, even though this slot does have a
                cover. Same rule that already drops the price -->
           <div class="cls-card cls-card--cancelled">
             <div class="cls-card-body">
-              <div class="cls-focus"><span class="cls-focus-time">20:30 <span class="cls-focus-dur">· 1 год</span></span></div>
               <div class="cls-card-title">Hatha (evening)</div>
               <div class="cls-card-teacher"><span class="cls-face">G</span>Grace Hopper</div>
+              <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>2 жовт.</span><b>20:30</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div></div>
               <div class="cls-card-footer"><span class="cls-spots">Cancelled</span></div>
             </div>
           </div>
@@ -173,19 +179,19 @@ body { margin:0; font-family: var(--sans); }
           <div class="cls-card">
             <div class="cls-card-cover">cover<br>photo</div>
             <div class="cls-card-body">
-              <div class="cls-focus"><span class="cls-focus-time">09:00 <span class="cls-focus-dur">· 1 год</span></span><span class="cls-price">450 ₴</span></div>
               <div class="cls-card-title">Pilates Basics</div>
               <div class="cls-card-teacher"><span class="cls-face">A</span>Ada Lovelace</div>
-              <div class="cls-card-footer"><span class="fill" role="img" aria-label="Записані: 12 з 12"><span class="fill-full">Заповнено</span><span class="fill-ratio">12 з 12</span></span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>3 жовт.</span><b>09:00</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Записані</span><span class="fef-fill"><span class="fill" role="img" aria-label="Записані: 12 з 12"><span class="fill-full">Заповнено</span><span class="fill-ratio">12 з 12</span></span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price">450 ₴</span></div></div>
+              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
             </div>
           </div>
           <div class="cls-card">
             <div class="cls-card-cover">cover<br>photo</div>
             <div class="cls-card-body">
-              <div class="cls-focus"><span class="cls-focus-time">17:00 <span class="cls-focus-dur">· 1 год</span></span><span class="cls-price">600 ₴</span></div>
               <div class="cls-card-title">Практика 1:1 (#6767 — individual session)</div>
               <div class="cls-card-teacher"><span class="cls-face">M</span>Марія Лис</div>
-              <div class="cls-card-footer"><span class="fill" role="img" aria-label="Індивідуальне"><span class="fill-individual">Індивідуальне</span></span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>3 жовт.</span><b>17:00</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Учасник</span><span class="fef-fill"><span class="fef-individual">Вільно</span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price">600 ₴</span></div></div>
+              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
             </div>
           </div>
         </div>

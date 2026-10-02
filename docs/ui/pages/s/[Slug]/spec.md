@@ -371,9 +371,9 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > 350 ₴», then the teacher, then «Місце: 11 / 12» as plain text — no dots, no label/value row). It is a fourth public
    > event presentation beside the booking card, `EventDetail` / the studio-less booking card and the classes list, and it
    > now shares the classes list's card instead of a third shape: **ONE component, `PublicClassCard`**
-   > (`docs/ui/components/PublicClassCard/spec.md`), consumed by `/s/{Slug}/classes` and this region — focus line
-   > (start · duration at the left, the price at the right), title, the teacher (the slot's own name, #6793), and a footer
-   > of the shared `FlowFillDots` («N з M», filling-up warms at ≤2 open) and «Записатися». The card carries the time and
+   > (`docs/ui/components/PublicClassCard/spec.md`), consumed by `/s/{Slug}/classes` and this region — title, the
+   > teacher (the slot's own name, #6793), the shared `FlowEventFacts` rows (Початок · Тривалість · Записані — dots and «N з M», filling-up
+   > warms the card at ≤2 open — · Ціна, #6910; the focus-line/footer-fill shape of #6825 is superseded) and «Записатися». The card carries the time and
    > not the date, so the cards sit in **groups under a studio-day label** (`Сьогодні` / `Завтра` / `4 жовтня`). The old
    > `pub-fd-*` free-text row, its «Місце: N / M» / «залишилось місць: N» seats strings and the `.pub-fd-seats--urgent`
    > tone are gone from this region (the `pub-fd-*` rows remain for Абонементи). **Gated (#3745)** is unchanged in meaning:

@@ -156,7 +156,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(Slot(OpenId, capacity: 1, booked: 0, PublicClassStatus.Open) with { EventType = "Individual" });
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-individual")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-individual")));
         Assert.Empty(cut.FindAll(".ffd-dot"));
         Assert.Empty(cut.FindAll(".ffd-ratio"));
         Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
@@ -167,7 +167,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(Slot(FullId, capacity: 1, booked: 1, PublicClassStatus.Open) with { EventType = "Individual" });
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-full")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-individual")));
         Assert.Empty(cut.FindAll(".ffd-ratio"));
         Assert.Empty(cut.FindAll("a.cls-book-btn"));
     }
@@ -320,9 +320,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-price")));
         Assert.Contains("888 ₴", cut.Markup);
-        Assert.Empty(cut.FindAll(".cls-price--free"));
+        Assert.Empty(cut.FindAll(".fef-price--free"));
     }
 
     [Fact]
@@ -330,7 +330,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 0));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price--free")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-price--free")));
         Assert.DoesNotContain("₴", cut.Markup);
     }
 
@@ -342,7 +342,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: null));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price--free")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-price--free")));
     }
 
     // #5445 — the cover the projection has carried since #3884 and no card rendered: it reached only
@@ -390,38 +390,50 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var cut = RenderPage(Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, priceKopecks: 88_800));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
-        Assert.Empty(cut.FindAll(".cls-price"));
+        Assert.Empty(cut.FindAll(".fef-price"));
     }
 
-    // #6749 — the canon moved the price up to the focus line (beside the start time); the footer now reads
-    // the fill indicator, then concludes with the book affordance (spec § Card anatomy).
+    // #6910 — the card states its facts as the booking card does (FlowEventFacts): Початок, Тривалість, Записані, Ціна,
+    // in that order, and its footer is the book affordance alone (spec § Card anatomy).
     [Fact]
-    public void CardFooter_ReadsFillThenBookAffordance_AndThePriceLeadsInTheFocusLine()
+    public void Card_StatesTheFactsInTheBookingCardOrder_AndTheFooterIsTheBookAffordanceAlone()
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-footer")));
-        var classes = cut.Find(".cls-card-footer").Children.Select(c => c.GetAttribute("class") ?? "").ToArray();
-        Assert.Equal(2, classes.Length);
-        Assert.Contains("ffd", classes[0]);
-        Assert.Contains("cls-book-btn", classes[1]);
-        Assert.Empty(cut.Find(".cls-card-footer").QuerySelectorAll(".cls-price"));
+        var footer = cut.Find(".cls-card-footer").Children.Select(c => c.GetAttribute("class") ?? "").ToArray();
+        Assert.Single(footer);
+        Assert.Contains("cls-book-btn", footer[0]);
 
-        var focus = cut.Find(".cls-card-focus").Children.Select(c => c.GetAttribute("class") ?? "").ToArray();
-        Assert.Contains("cls-card-time", focus[0]);
-        Assert.Contains("cls-price", focus[1]);
+        var rows = cut.FindAll(".cls-card .fef-row");
+        Assert.Equal(4, rows.Count);
+        Assert.NotNull(rows[0].QuerySelector(".fef-when"));
+        Assert.NotNull(rows[1].QuerySelector(".fef-dur"));
+        Assert.NotNull(rows[2].QuerySelector(".ffd"));
+        Assert.NotNull(rows[3].QuerySelector(".fef-price"));
+    }
+
+    // #6910 — a started class keeps its start and duration but states «Запис закрито» in place of seats left and a book link.
+    [Fact]
+    public void StartedClass_KeepsStartAndDuration_AndDropsTheFillRow()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open) with { StartUtc = DateTimeOffset.UtcNow.AddMinutes(-30), EndUtc = DateTimeOffset.UtcNow.AddMinutes(30) });
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-dur")));
+        Assert.Empty(cut.FindAll(".cls-card .ffd"));
+        Assert.Single(cut.FindAll(".cls-card-footer .cls-spots"));
+        Assert.Empty(cut.FindAll("a.cls-book-btn"));
     }
 
     // #6749 — start + duration, never a start–end range.
     [Fact]
-    public void FocusLine_ShowsStartAndDuration_NotAnEndTime()
+    public void FactRows_ShowStartAndDuration_NotAnEndTime()
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-time")));
-        var time = cut.Find(".cls-card-time").TextContent;
-        Assert.DoesNotContain("–", time);
-        Assert.Equal("1 h (60 min)", cut.Find(".cls-card-dur").TextContent.Replace("·", "").Trim());
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-when-time")));
+        Assert.DoesNotContain("–", cut.Find(".cls-card .fef-when").TextContent);
+        Assert.Equal("1 h (60 min)", cut.Find(".cls-card .fef-dur").TextContent.Trim());
     }
 
     // #6749 — the teacher leads with a face: the photo when the read carries one, the initial otherwise.
@@ -513,7 +525,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             TrialClassPolicyResult.Disabled,
             Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card .fef-price")));
         Assert.Empty(cut.FindAll(".cls-trial-line"));
     }
 
@@ -817,7 +829,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains(cut.FindAll(".cls-month-panel a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
         // The tap-day panel renders the agenda card, so it carries the price too (#3391) — the month CELLS
         // show density lines only, which is why this is the month view's one price assertion.
-        Assert.Single(cut.FindAll(".cls-month-panel .cls-price"));
+        Assert.Single(cut.FindAll(".cls-month-panel .fef-price"));
         // ...and the full (non-compact) fill indicator, the same one the list card draws (#6749).
         Assert.Single(cut.FindAll(".cls-month-panel .ffd"));
         Assert.Empty(cut.FindAll(".cls-month-panel .ffd--compact"));

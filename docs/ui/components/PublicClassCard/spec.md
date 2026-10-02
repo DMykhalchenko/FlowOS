@@ -7,13 +7,19 @@
 | **Canon** | [`../../pages/s/[Slug]/classes/spec.md`](../../pages/s/[Slug]/classes/spec.md) → *Card anatomy*, *Capacity / status states* |
 | **Vocabulary** | *(read-only display primitive)* |
 | **Mockup** | [`../../pages/s/[Slug]/classes/mockup.html`](../../pages/s/[Slug]/classes/mockup.html) — the card IS that mockup's card; the studio-home placement is in [`../../pages/s/[Slug]/mockup.html`](../../pages/s/[Slug]/mockup.html) |
-| **Status** | **ratified** (#6825, owner 2026-10-02: «reuse components») |
+| **Status** | **ratified** (#6825, owner 2026-10-02: «reuse components»); fact rows #6910 |
 
 The classes-list card, extracted from `StudioClassesPage` unchanged in markup and class names (`cls-card*`) so the studio-home
-«Розклад» draws the very same card instead of a free-text row. **This is the compact shape** of a public event, next to the full
-shape (`FlowEventFacts`, on the booking cards and `EventDetail`): focus line (start · duration at the left, the price at the right),
-title, the teacher, the description (classes page only — the studio-home read carries none), and a footer of `FlowFillDots`
-(«N з M», «Заповнено» in place of the dots once full) and «Записатися». The fill is dots + the ratio on one line, as everywhere.
+«Розклад» draws the very same card instead of a free-text row. **It states its facts the way the booking card does (#6910):** title, the teacher, the description (classes page only — the
+studio-home read carries none), then the shared `FlowEventFacts` group — **Початок · Тривалість · Записані · Ціна** as label-left /
+value-right rows, the fill on one line (dots + «N з M», «Заповнено» in place of the dots once full) and the price last — and a footer
+that is «Записатися» alone, at the right. A user moving from the list to the booking card sees the same event with the same facts in
+the same order, not a differently-structured one. This replaces the compact focus-line shape (time left / price right, fill in the
+footer) of #6749/#6825; the cover thumbnail and the card's own box are unchanged.
+
+A **cancelled** card keeps the start and duration rows (struck with the card), drops the fill and price rows, and its footer says
+«Скасовано»; a **started** one keeps start, duration and price, drops the fill row, and its footer says «Запис закрито». An individual
+session (#6767) passes `Individual` to the group: the «Учасник» row with «Вільно»/«Зайнято», no dots, no ratio, and no book link once taken.
 
 ## API
 

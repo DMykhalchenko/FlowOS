@@ -314,8 +314,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     {
         var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available)]);
 
-        cut.WaitForAssertion(() => Assert.Equal(ratio, cut.Find(".cls-card-footer .ffd-ratio").TextContent.Trim()));
-        Assert.Equal(6, cut.FindAll(".cls-card-footer .ffd-dot").Count);
+        cut.WaitForAssertion(() => Assert.Equal(ratio, cut.Find(".cls-card .fef-fill .ffd-ratio").TextContent.Trim()));
+        Assert.Equal(6, cut.FindAll(".cls-card .fef-fill .ffd-dot").Count);
         Assert.Empty(cut.FindAll(".pub-fd-seats"));
     }
 
@@ -338,15 +338,15 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var individual = Slot(Guid.NewGuid()) with { EventType = "Individual" };
         var cut = RenderPage(slots: [individual]);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card-footer .ffd-individual")));
-        Assert.Empty(cut.FindAll(".cls-card-footer .ffd-dot"));
-        Assert.Empty(cut.FindAll(".cls-card-footer .ffd-ratio"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card .fef-individual")));
+        Assert.Empty(cut.FindAll(".cls-card .ffd-dot"));
+        Assert.Empty(cut.FindAll(".cls-card .ffd-ratio"));
     }
 
-    // #5725 — time precedes title, the card's scan key within an already chronological list; the day sits above
-    // the group because the card carries the time and not the date (#6825).
+    // #6910 — title, then the fact rows, as on the booking card; the day sits above the group because the card's
+    // start row carries the time and not the weekday (#6825).
     [Fact]
-    public void ScheduleCard_RendersTimeBeforeTitle_UnderADayLabel()
+    public void ScheduleCard_RendersTitleBeforeTheFactRows_UnderADayLabel()
     {
         var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
 
@@ -354,8 +354,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         {
             var card = cut.Find(".cls-card");
             Assert.True(
-                card.InnerHtml.IndexOf("cls-card-time", StringComparison.Ordinal)
-                < card.InnerHtml.IndexOf("cls-card-title", StringComparison.Ordinal));
+                card.InnerHtml.IndexOf("cls-card-title", StringComparison.Ordinal)
+                < card.InnerHtml.IndexOf("fef-row", StringComparison.Ordinal));
             Assert.Single(cut.FindAll(".sh-day-label"));
         });
     }
@@ -370,8 +370,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         {
             var card = cut.Find(".cls-card");
             Assert.True(
-                card.InnerHtml.IndexOf("cls-card-time", StringComparison.Ordinal)
-                < card.InnerHtml.IndexOf("cls-card-title", StringComparison.Ordinal));
+                card.InnerHtml.IndexOf("cls-card-title", StringComparison.Ordinal)
+                < card.InnerHtml.IndexOf("fef-row", StringComparison.Ordinal));
             Assert.Empty(cut.FindAll(".cls-book-btn"));
         });
     }

@@ -89,7 +89,9 @@ no stated reason) without anyone having to contradict a rule. This section is th
 the one order both this page's agenda card and the Розклад region converge on (see that spec's own
 §5).
 
-Top → bottom on the agenda card (left → right within the footer line):
+Top → bottom on the agenda card (left → right within the footer line) — **since #6910 items 2 and 6 are read through the
+*Card anatomy* note: the time/duration, fill and price are the `FlowEventFacts` rows that follow the description, and the footer is the
+book affordance alone:**
 
 1. **Cover image** (§ Cover image) — a leading 72×72 thumbnail, agenda card only. Purely visual;
    never competes with the text column for reading order.
@@ -120,8 +122,16 @@ inside any row's own order, and is unaffected by this section.
 > (`docs/ui/components/PublicClassCard/spec.md`), with its price and capacity parts `PublicClassPrice` / `PublicClassCapacity`
 > also rendered by the week row; the studio-home «Розклад» draws the same card (`pages/s/[Slug]/spec.md`). Markup and `cls-*`
 > class names are unchanged. **This card already satisfies the ruling that the fill is dots + «N з M» on ONE line** (the
-> footer; owner 2026-10-02 checked it against the new rule and keeps it) — it is the *compact* shape, while the booking cards and
-> `EventDetail` use the full label/value rows (`FlowEventFacts`), so there are two shapes, not three.
+> footer; owner 2026-10-02 checked it against the new rule and keeps it) — it was the *compact* shape, while the booking cards and
+> `EventDetail` use the full label/value rows (`FlowEventFacts`).
+>
+> **#6910 — one shape, not two.** The card now draws the booking card's own fact group: after the title, the teacher and the
+> description it renders `FlowEventFacts` — **Початок · Тривалість · Записані · Ціна**, label left / value right, the fill on one line,
+> the price last — and its footer is «Записатися» alone (right-aligned). The **focus line** (start · duration left, price right) and the
+> footer fill described in *Card field order* and decisions 1–2 below are **superseded** for the agenda card and the month tap-day
+> panel; the copy, the individual-session reading and the fill rules they state are unchanged, only their placement moved into the rows.
+> The week cell keeps its compact line (table below). Cancelled: start and duration rows only, footer «Скасовано». Started: no fill row,
+> footer «Запис закрито». Mockup: `./mockup.html` (the cards are the mockup's).
 
 Owner review of `/s/demo-stand/classes`, same pass as #6745 (practitioner page rows) and #6746
 (booking-page event card). The card is brought to the `EventDetail` language
