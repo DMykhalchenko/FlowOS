@@ -2,41 +2,33 @@ using System.Text.RegularExpressions;
 
 namespace FlowOS.Tests.Architecture.Web;
 
-// #6724 — App.razor sets interactive-widget=resizes-content, so with the on-screen keyboard open the
-// layout viewport shrinks and every bottom-anchored element rides up with it. The auth dock is pinned
-// on purpose (it is the confirm key, and AccountLayout reserves its footprint as scroll padding); the
-// consent caption is a SECOND fixed element with no reserve, and on a short viewport it was drawn on
-// the phone field. Measured live: 360px wide, ?intent=teach, 320px tall → caption on the field.
-//
-// The guard holds both halves: the caption IS fixed by default (so the rule below is not vacuous — a
-// refactor that made it static everywhere would retire the dock-adjacent layout), and a short-viewport
-// media block takes it back into flow.
+// #6724 found that the consent caption, a SECOND fixed element beside the auth dock, was drawn on the phone
+// field when the on-screen keyboard shrank the viewport. DEC-158 (#6913) removed the cause rather than guarding
+// the symptom: the sign-in page renders no dock, its confirm key is in the form flow, and the caption is in flow
+// after the content at every width. The guard now holds that contract so a fixed caption cannot come back.
 public sealed class AuthCaptionKeyboardGuardTests
 {
     private static string SignInCss => File.ReadAllText(Path.Combine(
         FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", "SignInPage.razor.css"));
 
+    private static string SignInRazor => File.ReadAllText(Path.Combine(
+        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", "SignInPage.razor"));
+
     [Fact]
-    public void AuthFoot_IsFixedAboveTheDockByDefault()
+    public void AuthFoot_IsInFlow_AtEveryWidth()
     {
         var rule = Regex.Match(SignInCss, @"(?m)^\.auth-foot\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
 
         Assert.False(string.IsNullOrWhiteSpace(rule), ".auth-foot base rule not found.");
-        Assert.Matches(@"position\s*:\s*fixed", rule);
+        Assert.DoesNotMatch(@"position\s*:\s*(fixed|sticky)", rule);
+        Assert.DoesNotMatch(@"(?m)^\s*\.auth-foot\s*\{[^}]*position\s*:\s*fixed", SignInCss);
     }
 
     [Fact]
-    public void AuthFoot_LeavesItsFixedSlot_OnAShortViewport()
+    public void SignInPage_RendersNoDock_AndKeepsItsConfirmKeyInTheForm()
     {
-        var block = Regex.Match(
-            SignInCss,
-            @"@media\s*\(\s*max-height\s*:\s*\d+px\s*\)\s*\{\s*\.auth-foot\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
-
-        Assert.False(
-            string.IsNullOrWhiteSpace(block),
-            "SignInPage.razor.css must take .auth-foot out of fixed positioning in a (max-height: …) media "
-            + "block — the keyboard-open viewport is short, and a fixed caption lands on the field (#6724).");
-        Assert.Matches(@"position\s*:\s*static", block);
+        Assert.DoesNotContain("<AuthDock", SignInRazor);
+        Assert.Contains("class=\"auth-submit\"", SignInRazor);
     }
 
     private static string FindRepoRoot()

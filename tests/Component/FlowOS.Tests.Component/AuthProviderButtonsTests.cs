@@ -101,18 +101,31 @@ public sealed class AuthProviderButtonsTests : FlowOSTestContext
         Assert.DoesNotContain("Реєструвалися", cut.Markup);
     }
 
-    // DEC-157 — the dock has exactly one key, labelled «Вхід» whatever channel is behind it, and it carries
-    // the hook passkey.js uses to start the ceremony where this browser has a passkey.
+    // DEC-157/158 — the door has exactly one key, in the flow under the number and labelled «Вхід» whatever
+    // channel is behind it, and it carries the hook passkey.js uses to start the ceremony where this browser
+    // has a passkey.
     [Fact]
-    public void SignIn_DockHasOneKey_SignIn_MarkedForThePasskeyBranch()
+    public void SignIn_DoorHasOneKey_SignIn_MarkedForThePasskeyBranch()
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = Render<SignInPage>();
 
-        var keys = cut.FindAll(".auth-dock button");
+        var keys = cut.FindAll("form#af .auth-submit");
         var key = Assert.Single(keys);
         Assert.Equal("Sign in", key.QuerySelector("span")!.TextContent.Trim());
         Assert.Equal("true", key.GetAttribute("data-passkey-key"));
+    }
+
+    // DEC-158 (#6913) — the soft keyboard's return key says what it does: «Go» on the number, so Enter on the
+    // phone keypad is the same action as the key under it.
+    [Fact]
+    public void SignIn_NumberFieldAsksTheKeyboardForAGoKey()
+    {
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = Render<SignInPage>();
+
+        Assert.Equal("go", cut.Find("form#af input[name=PhoneNumber]").GetAttribute("enterkeyhint"));
     }
 }

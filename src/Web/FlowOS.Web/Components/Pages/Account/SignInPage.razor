@@ -29,7 +29,7 @@
 
 <PageTitle>@PageTitle — FlowOS</PageTitle>
 
-<div class="auth-view@(_sheetOpen ? " auth-view--sheet" : null)">
+<div class="auth-view@(_sheetOpen ? " auth-view--sheet" : null)" data-inflow-submit="true">
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
         <div class="auth-error" role="alert">@ErrorMessage</div>
@@ -102,7 +102,13 @@
                            MaxLength="6"
                            Required="true"
                            autofocus="autofocus"
-                           inputmode="numeric" />
+                           inputmode="numeric"
+                           enterkeyhint="done" />
+            @* DEC-158 — the key is in the flow, directly under the field it concludes. *@
+            <button type="submit" class="auth-submit">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                <span>@Shared["Common.SignIn"]</span>
+            </button>
         }
         else
         {
@@ -128,7 +134,17 @@
                            Autocomplete="tel webauthn"
                            Required="true"
                            autofocus="autofocus"
+                           enterkeyhint="go"
                            Value="@_phoneNumber" />
+
+            @* DEC-158 (#6913) — the door's ONE key is an ordinary button directly under the number, not a fixed
+               pill at the bottom of the screen: users did not find the pill, and where the browser ignores
+               interactive-widget (older iOS Safari) it sat under the on-screen keyboard. A key in the flow
+               scrolls with its field, so the keyboard cannot cover it. DEC-157 still decides what it opens. *@
+            <button type="submit" class="auth-submit" data-passkey-key="true" data-return-url="@_effectiveReturnUrl">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                <span>@Localizer["SignIn.DoorKey"]</span>
+            </button>
 
             @* DEC-152 removed the .auth-alt quiet link that used to live here: SMS is now the door's
                PRIMARY branch (FormAction below), so it needs no alternative beside itself. Telegram
@@ -205,19 +221,6 @@
         <AuthLangTheme />
     </div>
 
-    <AuthDock>
-        @* DEC-121 — two keys, not three: the Вхід/Реєстрація toggle is gone because the door no longer
-           has two modes to switch between. On the code step even the sheet key goes: a code is in
-           flight, and opening the reserve list from here abandons it silently. *@
-        @* DEC-156 — the «Інші способи» key is gone with the list it opened, and it was the only dock key a sheet
-           was allowed (§4d, #6831: «the control that OPENED its sheet»). The email sheet therefore has NO
-           dock «Закрити»: it closes by swipe-down, a tap on the scrim and Escape, and the dock keeps its one
-           key — confirm, which posts whichever form is on screen. *@
-        <button type="submit" form="@ConfirmFormId" class="adk adk-confirm" data-passkey-key="@(_codePhase || _sheetOpen ? null : "true")" data-return-url="@_effectiveReturnUrl">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            <span>@ConfirmLabel</span>
-        </button>
-    </AuthDock>
 
     <p class="auth-foot">@ConsentFooterMarkup</p>
 
@@ -235,13 +238,19 @@
                                Type="email"
                                Autocomplete="email"
                                Required="true"
+                               enterkeyhint="next"
                                Value="@_email" />
                 <FlowLineField Label="@Shared["Common.Password"]"
                                Name="Password"
                                Type="password"
                                Autocomplete="current-password"
-                               Required="true" />
+                               Required="true"
+                               enterkeyhint="go" />
                 <div class="pw-forgot"><a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a></div>
+                <button type="submit" class="auth-submit">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    <span>@Shared["Common.SignIn"]</span>
+                </button>
             </form>
         </div>
     }
@@ -354,17 +363,6 @@
         : SmsChannel.IsConfigured
             ? "/account/sign-in/phone"
             : "/account/telegram-signin/start";
-
-    // The confirm key submits whichever form is on screen: the door's, or the sheet's email detail.
-    private string ConfirmFormId => _sheetOpen ? "af-email" : "af";
-    // DEC-157 — the key is «Вхід» whatever is behind it. It used to name its channel («SMS» / «Telegram»), which
-    // made a person choose a transport before they had decided to sign in; which gate it opens is the door's
-    // business (passkey on this browser, else FormAction), and it still says nothing about sign-in vs
-    // registration, which the door genuinely does not know until step two.
-    // The code step and the email sheet keep the shared «Увійти»; the door's own key is «Вхід» (owner wording).
-    private string ConfirmLabel => _codePhase || _sheetOpen
-        ? Shared["Common.SignIn"].Value
-        : Localizer["SignIn.DoorKey"].Value;
 
     // #3540 — this sentence used to be flat text asserting acceptance of two documents that existed
     // nowhere in the product and that it did not even link to. A single resx string cannot carry an
