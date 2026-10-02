@@ -1087,10 +1087,10 @@
     <value>Введіть код, який ми надіслали.</value>
   </data>
   <data name="Booking.Guest.Error.OtpUnavailable" xml:space="preserve">
-    <value>Зараз ми не можемо надіслати код підтвердження. Спробуйте пізніше.</value>
+    <value>Зараз ми не можемо надіслати код підтвердження. Забронювати можна й іншим способом:</value>
   </data>
   <data name="Booking.Guest.Error.OtpSendFailed" xml:space="preserve">
-    <value>Не вдалося надіслати код. Спробуйте ще раз.</value>
+    <value>Не вдалося надіслати код. Спробуйте ще раз або забронюйте іншим способом:</value>
   </data>
   <data name="Booking.Guest.Error.OtpNotFound" xml:space="preserve">
     <value>Запросіть новий код.</value>

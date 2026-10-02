@@ -617,9 +617,16 @@ else
     // #6230 — the two standing refusals point at the sign-in page carrying their own error code, which
     // is what makes /account/sign-in open its email sheet (#5523) or state the merge; this booking stays
     // the returnUrl either way.
-    private string? GuestRefusalSignInUrl => _guestErrorKey is "phone_held_by_another_sign_in" or "phone_split_across_accounts"
-        ? $"{SignInUrl}&error={Uri.EscapeDataString(_guestErrorKey)}"
-        : null;
+    // #6911 — a code that cannot be sent (provider unconfigured or failing) is not a dead end: the sign-in
+    // door carries the other ways in (passkey, email, Google, Facebook), so the refusal names it with this
+    // booking as the returnUrl instead of leaving only «try later».
+    private string? GuestRefusalSignInUrl => _guestErrorKey switch
+    {
+        "phone_held_by_another_sign_in" or "phone_split_across_accounts"
+            => $"{SignInUrl}&error={Uri.EscapeDataString(_guestErrorKey)}",
+        "auth.sms_provider_not_configured" or "auth.phone_otp_send_failed" => SignInUrl,
+        _ => null,
+    };
 
     private string CodeSentPrompt => _guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn
         ? Localizer["Booking.Guest.SignInCodeSentTo", _guestPhone ?? string.Empty]

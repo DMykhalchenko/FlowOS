@@ -428,6 +428,22 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name=Code]"));
     }
 
+    // #6911 — a code that cannot be sent must leave the visitor a way forward: the refusal carries a link
+    // to the sign-in door (other ways in) with this booking as the returnUrl.
+    [Theory]
+    [InlineData("auth.sms_provider_not_configured")]
+    [InlineData("auth.phone_otp_send_failed")]
+    public void OtpSendRefusal_OffersTheSignInDoorWithThisBookingAsReturnUrl(string refusal)
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=&guestError={Uri.EscapeDataString(refusal)}");
+
+        var href = cut.WaitForElement(".bk-error-box a").GetAttribute("href");
+        Assert.StartsWith("/account/sign-in?returnUrl=", href, StringComparison.Ordinal);
+        Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
+    }
+
     private static PublicSlotDetail BookableDetail() => new(
         SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
         10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
