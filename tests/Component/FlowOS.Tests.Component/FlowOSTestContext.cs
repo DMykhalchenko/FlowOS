@@ -332,7 +332,7 @@ public abstract class FlowOSTestContext : BunitContext
         // EventDetail injects IRescheduleClient for the «Перенести» step (#2847).
         Services.AddScoped<FlowOS.Web.Booking.IRescheduleClient, NullRescheduleClient>();
 
-        // EventDetail injects IBookingAdminClient for the «Додати учасника» pre-class add step (#6125).
+        // EventDetail injects IBookingAdminClient for the «Додати запис» pre-class add step (#6125).
         Services.AddScoped<FlowOS.Web.Booking.IBookingAdminClient, NullBookingAdminClient>();
 
         // EventDetail injects ICrmAdminClient for the «Додати гостя без даних» visitor door (#6365).

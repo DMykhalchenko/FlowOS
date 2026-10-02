@@ -75,7 +75,7 @@ const errorText = send => evaluate(send, `document.querySelector('.ev-phone-erro
   await sleep(1500);
   console.log('cookie banner:', await clickWhere(send, byText('/Відхилити необов/')));
   await sleep(600);
-  console.log('add participant:', await clickWhere(send, byText('/Додати учасника/')));
+  console.log('add participant:', await clickWhere(send, byText('/Додати запис/')));
   await sleep(800);
   console.log('phone line:', await clickWhere(send, `() => document.querySelector('.ev-phone-line')`));
   await sleep(1500);

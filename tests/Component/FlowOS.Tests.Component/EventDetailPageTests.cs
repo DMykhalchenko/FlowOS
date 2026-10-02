@@ -595,7 +595,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-public-link"));
     }
 
-    // ── #6125 — the pre-class «Додати учасника» key. Same ownership + not-yet-begun gates as «Редагувати»
+    // ── #6125 — the pre-class «Додати запис» key. Same ownership + not-yet-begun gates as «Редагувати»
     // directly above, so the two tests mirror HostOfThisTenant_SeesEditKeyOnDock_AndNoHeroFollow /
     // HostOfThisTenant_OnBegunClass_SeesNeitherEditKeyNorStudioFollow.
     [Fact]
@@ -612,7 +612,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add participant");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add booking");
     }
 
     [Fact]
@@ -632,7 +632,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Add participant");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Add booking");
     }
 
     // Opening the key renders an add-participant STEP in this component's own body (component-canon §6b —
@@ -659,8 +659,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add participant"));
-        var key = dock.Current!.Keys!.Single(k => k.Label == "Add participant");
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add booking"));
+        var key = dock.Current!.Keys!.Single(k => k.Label == "Add booking");
         await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
 
         // Never a sheet — a step in the same body, alongside the roster/reschedule/pay steps (§6b).
@@ -706,7 +706,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private async Task OpenPhoneAddAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        await PressDockKeyAsync(cut, "Add participant");
+        await PressDockKeyAsync(cut, "Add booking");
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-phone-line")));
         await cut.InvokeAsync(() => cut.Find(".ev-phone-line").Click());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='pa-phone']")));
@@ -866,7 +866,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private async Task OpenVisitorAddAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        await PressDockKeyAsync(cut, "Add participant");
+        await PressDockKeyAsync(cut, "Add booking");
         cut.WaitForAssertion(() => Assert.True(cut.FindAll(".ev-phone-line").Count >= 2));
         // The phone door renders first (#6362); this door is the second line, below it.
         await cut.InvokeAsync(() => cut.FindAll(".ev-phone-line")[1].Click());
@@ -987,8 +987,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add participant"));
-        var key = dock.Current!.Keys!.Single(k => k.Label == "Add participant");
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add booking"));
+        var key = dock.Current!.Keys!.Single(k => k.Label == "Add booking");
         await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
 
         var picker = cut.WaitForElement(".flow-client-picker");
@@ -1027,8 +1027,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add participant"));
-        var key = dock.Current!.Keys!.Single(k => k.Label == "Add participant");
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add booking"));
+        var key = dock.Current!.Keys!.Single(k => k.Label == "Add booking");
         await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
 
         var picker = cut.WaitForElement(".flow-client-picker");
@@ -2436,7 +2436,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         string title, DateTimeOffset startUtc, int available = 5) =>
         new(Guid.NewGuid(), title, startUtc, startUtc.AddHours(1), 10, available);
 
-    // The dock key's whole ownership + timing gate, mirrored from the «Редагувати»/«Додати учасника»
+    // The dock key's whole ownership + timing gate, mirrored from the «Редагувати»/«Додати запис»
     // tests three groups up — same reasoning: host-only, future-only, and (the one new condition)
     // at least one confirmed sign-up to move.
     [Fact]
@@ -2454,7 +2454,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Transfer participants"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Transfer bookings"));
     }
 
     [Fact]
@@ -2473,7 +2473,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Transfer participants");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Transfer bookings");
     }
 
     [Fact]
@@ -2492,11 +2492,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Transfer participants");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Transfer bookings");
     }
 
     // A student (or a non-active-facet host — the same #2762 gate every other host key here obeys) must
-    // never see the key at all, matching «Редагувати»/«Додати учасника».
+    // never see the key at all, matching «Редагувати»/«Додати запис».
     [Fact]
     public void Transfer_KeyIsAbsent_ForAnOrdinaryStudent()
     {
@@ -2509,7 +2509,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Transfer participants");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Transfer bookings");
     }
 
     // The core wiring: selecting rows via their checkboxes, confirming the selection, picking a target
@@ -2543,8 +2543,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Transfer participants"));
-        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Transfer participants").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Transfer bookings"));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Transfer bookings").OnClick.InvokeAsync());
 
         // Selection mode: two checkboxes checked (Олена + Остап), Марина left unchecked. Each row is
         // re-found right before its own Change() — checking one re-renders the dock (RefreshDock), which
@@ -3339,7 +3339,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
         Assert.Contains("No booking", cut.Markup);
         Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
-        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant"));
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Add booking"));
     }
 
     // The picker: it must not offer someone the occurrence already holds a part for. The aggregate would
@@ -3361,8 +3361,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextCandidates.Add(new(newcomerActorId, "Оксана Лисенко"));
 
         var cut = OpenConductSheet(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant")));
-        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click());
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add booking")));
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add booking")).Click());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
         await cut.InvokeAsync(() => cut.Find("input.ev-walkin-field").Input("лис"));
@@ -3866,8 +3866,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
         await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Run the class").OnClick.InvokeAsync());
 
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant")));
-        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click());
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add booking")));
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add booking")).Click());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
         await cut.InvokeAsync(() => cut.Find("input.ev-walkin-field").Input("лис"));
 
@@ -3886,8 +3886,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [], []);
 
         var cut = OpenConductSheet(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add a participant")));
-        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add a participant")).Click());
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add booking")));
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add booking")).Click());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
 
         await cut.InvokeAsync(() => cut.Find("input.ev-walkin-field").Input("л"));
