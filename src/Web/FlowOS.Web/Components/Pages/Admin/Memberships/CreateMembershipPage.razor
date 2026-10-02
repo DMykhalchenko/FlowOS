@@ -58,88 +58,58 @@
             </div>
         }
 
-        @* Client picker is a create-only concern: an existing membership's client is fixed. *@
-        @if (!IsEdit)
-        {
-            @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0). *@
-            <section aria-label="@Localizer["CreateMembership.SelectClientAria"]">
-                <h2>@Localizer["CreateMembership.SelectClient"]</h2>
-                <div class="flow-search-row">
-                    <FlowLineField Label="@Localizer["CreateMembership.Search"]"
-                                   Name="membership-client-search"
-                                   Value="@_clientSearch"
-                                   ValueExpression="@(() => _clientSearch)"
-                                   ValueChanged="@(v => _clientSearch = v ?? string.Empty)" />
-                    <FlowButton Text="@(_isSearchingClients ? Shared["Common.Searching"] : Shared["Common.Search"])"
-                                Icon="search"
-                                Style="FlowButtonStyle.Secondary"
-                                Disabled="@_isSearchingClients"
-                                Click="@SearchClientsAsync" />
+        @* §4a flat line-field form (#2197) — one panel title, no inner section headings (#6847). The client
+           is picked with the shared FlowClientPicker like every other client-selecting surface; it is a
+           create-only concern, an existing membership's client is fixed. The validity dates are a calendar
+           span (Membership.Create normalises both ends to midnight), so they are DateOnlyMode. *@
+        <FlowForm>
+            @if (!IsEdit)
+            {
+                <FlowClientPicker TenantId="@_tenantId!.Value"
+                                  Selected="@_selectedClient"
+                                  SelectedChanged="@(c => _selectedClient = c)"
+                                  Label="@Localizer["CreateMembership.SelectClient"]" />
+            }
+            <FlowLineField Label="@Localizer["CreateMembership.PlanName"]"
+                           Name="membership-plan-name"
+                           Value="@_planName"
+                           ValueExpression="@(() => _planName)"
+                           ValueChanged="@(v => _planName = v ?? string.Empty)" />
+            <FlowSegmented Label="@Localizer["CreateMembership.Kind"]"
+                           Items="@KindLabels"
+                           ActiveIndex="@(_isUnlimited ? 1 : 0)"
+                           ActiveIndexChanged="OnKindChanged"
+                           Filled="true" />
+            @if (!_isUnlimited)
+            {
+                <FlowLineField Label="@Localizer["CreateMembership.VisitCount"]"
+                               Name="membership-visits"
+                               Type="number"
+                               Value="@_visitsText"
+                               ValueExpression="@(() => _visitsText)"
+                               ValueChanged="@(v => _visitsText = v ?? string.Empty)" />
+            }
+            <div class="flow-field-range-group">
+                <div class="flow-field-range">
+                    <FlowDateTimeField Name="membership-valid-from"
+                                       DateOnlyMode="true"
+                                       Min="@_minDateTime"
+                                       Label="@Localizer["CreateMembership.ValidFrom"]"
+                                       Value="@_validFromText"
+                                       ValueChanged="@(v => _validFromText = v ?? string.Empty)"
+                                       ValueExpression="@(() => _validFromText)" />
+                    <span class="flow-field-range-arrow" aria-hidden="true">
+                        <FlowIcon Name="chevron-right" Size="18" />
+                    </span>
+                    <FlowDateTimeField Name="membership-valid-until"
+                                       DateOnlyMode="true"
+                                       Label="@Localizer["CreateMembership.ValidUntil"]"
+                                       Value="@_validUntilText"
+                                       ValueChanged="@(v => _validUntilText = v ?? string.Empty)"
+                                       ValueExpression="@(() => _validUntilText)" />
                 </div>
-
-                @if (_selectedClient is not null)
-                {
-                    <p class="flow-inline-message flow-inline-message-success" role="status">
-                        @Localizer["CreateMembership.SelectedClient", _selectedClient.FirstName, _selectedClient.LastName]
-                    </p>
-                }
-
-                @if (_clientResults.Count > 0)
-                {
-                    <FlowDataGrid TItem="ClientDto"
-                                  Items="@_clientResults"
-                                  Columns="@ClientColumns"
-                                  AllowPaging="false"
-                                  EmptyText="@Localizer["CreateMembership.NoClientsFound"]" />
-                }
-            </section>
-        }
-
-        <section aria-label="@Localizer["CreateMembership.CreateAria"]">
-            <h2>@Localizer["CreateMembership.Details"]</h2>
-            @* §4a flat line-field form (#2197): boxed FlowField/FlowInput → FlowLineField; the Тип
-               segmented and the validity datetime pickers carry their own §4a labels now. *@
-            <FlowForm>
-                <FlowLineField Label="@Localizer["CreateMembership.PlanName"]"
-                               Name="membership-plan-name"
-                               Value="@_planName"
-                               ValueExpression="@(() => _planName)"
-                               ValueChanged="@(v => _planName = v ?? string.Empty)" />
-                <FlowSegmented Label="@Localizer["CreateMembership.Kind"]"
-                               Items="@KindLabels"
-                               ActiveIndex="@(_isUnlimited ? 1 : 0)"
-                               ActiveIndexChanged="OnKindChanged"
-                               Filled="true" />
-                @if (!_isUnlimited)
-                {
-                    <FlowLineField Label="@Localizer["CreateMembership.VisitCount"]"
-                                   Name="membership-visits"
-                                   Type="number"
-                                   Value="@_visitsText"
-                                   ValueExpression="@(() => _visitsText)"
-                                   ValueChanged="@(v => _visitsText = v ?? string.Empty)" />
-                }
-                <div class="flow-field-range-group">
-                    <div class="flow-field-range">
-                        <FlowDateTimeField Name="membership-valid-from"
-                                           Min="@_minDateTime"
-                                           Label="@Localizer["CreateMembership.ValidFrom"]"
-                                           Value="@_validFromText"
-                                           ValueChanged="@(v => _validFromText = v ?? string.Empty)"
-                                           ValueExpression="@(() => _validFromText)" />
-                        <span class="flow-field-range-arrow" aria-hidden="true">
-                            <FlowIcon Name="chevron-right" Size="18" />
-                        </span>
-                        <FlowDateTimeField Name="membership-valid-until"
-                                           Label="@Localizer["CreateMembership.ValidUntil"]"
-                                           Value="@_validUntilText"
-                                           ValueChanged="@(v => _validUntilText = v ?? string.Empty)"
-                                           ValueExpression="@(() => _validUntilText)" />
-                    </div>
-                    <p class="flow-field-help">@Localizer["CreateMembership.StudioTime"]</p>
-                </div>
-            </FlowForm>
-        </section>
+            </div>
+        </FlowForm>
     }
 </FlowCreatePanel>
 
@@ -154,9 +124,7 @@
     private bool _editLoaded;
     private bool _suspendConfirmOpen;
 
-    private List<ClientDto> _clientResults = [];
     private ClientDto? _selectedClient;
-    private string _clientSearch = string.Empty;
     private string _planName = string.Empty;
     private string _visitsText = string.Empty;
     private bool _isUnlimited;
@@ -164,17 +132,12 @@
     private string _validUntilText = string.Empty;
     private string? _message;
     private bool _isSuccess;
-    private bool _isSearchingClients;
     private bool _isSaving;
     private TenantId? _tenantId;
-    private const int ClientSearchPageSize = 10;
     private static readonly string _minDateTime =
         DateTimeOffset.UtcNow.Date.ToString("yyyy-MM-dd'T'00:00", CultureInfo.InvariantCulture);
 
     private CreateMembershipState State { get; set; } = CreateMembershipState.Ready;
-
-    private IReadOnlyList<FlowDataGridColumn<ClientDto>> ClientColumns => _clientColumns ??= BuildClientColumns();
-    private IReadOnlyList<FlowDataGridColumn<ClientDto>>? _clientColumns;
 
     private string PanelTitle => IsEdit ? Localizer["EditMembership.Title"] : Localizer["CreateMembership.Title"];
     private string? PanelSubtitle => IsEdit ? Localizer["EditMembership.Subtitle"].Value : null;
@@ -271,60 +234,9 @@
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
             out value);
 
-    private IReadOnlyList<FlowDataGridColumn<ClientDto>> BuildClientColumns() =>
-    [
-        new() { Header = Localizer["CreateMembership.ColName"], Value = c => $"{c.FirstName} {c.LastName}" },
-        new() { Header = Localizer["CreateMembership.ColEmail"], Value = c => c.Email },
-        new() { Header = Localizer["CreateMembership.ColStatus"], Value = c => c.Status, Template = c => @<span class="@BadgeClass(c.Status)">@c.Status</span> },
-        new()
-        {
-            Header = string.Empty,
-            Template = c => @<FlowButton Text="@Localizer["CreateMembership.SelectButton"]"
-                                         Icon="check"
-                                         Style="FlowButtonStyle.Secondary"
-                                         Click="@(() => SelectClient(c))" />
-        }
-    ];
-
-    private async Task SearchClientsAsync(MouseEventArgs _)
-    {
-        if (_tenantId is null) return;
-
-        _isSearchingClients = true;
-        _message = null;
-
-        try
-        {
-            var result = await CrmClient.SearchClientsAsync(
-                _tenantId.Value,
-                string.IsNullOrWhiteSpace(_clientSearch) ? null : _clientSearch,
-                1,
-                ClientSearchPageSize,
-                CancellationToken.None);
-
-            _clientResults = [.. result.Items];
-        }
-        catch (InvalidOperationException ex)
-        {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Searching clients failed for tenant {TenantId}", _tenantId);
-            _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
-        }
-        finally
-        {
-            _isSearchingClients = false;
-        }
-    }
-
     private Task SelectClient(ClientDto client)
     {
         _selectedClient = client;
-        _clientSearch = $"{client.FirstName} {client.LastName}";
         return Task.CompletedTask;
     }
 
@@ -435,9 +347,6 @@
             ? tenantId
             : null;
     }
-
-    private static string BadgeClass(string status) =>
-        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
 
     private enum CreateMembershipState
     {
