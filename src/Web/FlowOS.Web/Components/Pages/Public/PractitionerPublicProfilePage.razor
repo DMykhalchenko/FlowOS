@@ -118,13 +118,14 @@ else
            unbuilt). A key that would just re-navigate to content already on this page is not a second
            affordance worth keeping. *@
         <div class="pub-plate-wrap">
-            <FlowPlate Class="pub-plate" Role="toolbar" AriaLabel="@Localizer["PractitionerPublic.ActionsAria"]">
+            <FlowPlate Class="pub-plate" Role="toolbar" AriaLabel="@Localizer["PractitionerPublic.ActionsAria"]" id="pub-plate-keys" data-key-row>
                 @if (_canFollow)
                 {
                     <button class="pub-ak" disabled="@_followBusy" @onclick="ToggleFollowAsync"
+                            data-key data-key-pinned aria-label="@FollowCaption"
                             aria-pressed="@(_isFollowing ? "true" : "false")">
-                        <FlowIcon Name="@(_isFollowing ? "check" : "plus")" Size="18" />
-                        <span>@(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"] : Localizer["PractitionerPublic.ActionFollow"])</span>
+                        <FlowIcon Name="@(_isFollowing ? "check" : "plus")" Size="18" Decorative="true" />
+                        <span class="fkr-cap">@FollowCaption</span>
                     </button>
                 }
                 @* Соцмережі (#5514) — the practitioner's own accounts, HERE and not as a region of their
@@ -147,15 +148,16 @@ else
                 @foreach (var social in Profile.SocialLinks ?? [])
                 {
                     var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
-                    <a class="pub-ak pub-ak-social" href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                    <a class="pub-ak pub-ak-social" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
                        aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Profile.DisplayName, networkLabel]">
                         <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
-                        <span>@networkLabel</span>
+                        <span class="fkr-cap">@networkLabel</span>
                     </a>
                 }
-                <button class="pub-ak pub-ak-prim" @onclick="ShareAsync">
-                    <FlowIcon Name="@(_justCopied ? "check" : "share")" Size="18" />
-                    <span>@(_justCopied ? Localizer["PractitionerPublic.ActionShareCopied"] : Localizer["PractitionerPublic.ActionShare"])</span>
+                <FlowKeyRowToggle ControlsId="pub-plate-keys" />
+                <button class="pub-ak pub-ak-prim" @onclick="ShareAsync" data-key data-key-pinned aria-label="@ShareCaption">
+                    <FlowIcon Name="@(_justCopied ? "check" : "share")" Size="18" Decorative="true" />
+                    <span class="fkr-cap">@ShareCaption</span>
                 </button>
             </FlowPlate>
             @if (_followError is not null)
@@ -336,6 +338,11 @@ else
 }
 
 @code {
+    // #6835 — the plate's pinned keys keep their name when the overflow ladder hides their caption, so the
+    // caption string is the aria-label too (components/FlowKeyRow/spec.md, state 2).
+    private string FollowCaption => _isFollowing ? Localizer["PractitionerPublic.ActionFollowing"] : Localizer["PractitionerPublic.ActionFollow"];
+    private string ShareCaption => _justCopied ? Localizer["PractitionerPublic.ActionShareCopied"] : Localizer["PractitionerPublic.ActionShare"];
+
     [Parameter] public string Slug { get; set; } = "";
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }

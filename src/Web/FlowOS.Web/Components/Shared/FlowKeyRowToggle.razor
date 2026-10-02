@@ -1,0 +1,45 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #6835 — the toggle key of a key row (component-canon §3b, components/FlowKeyRow/spec.md), and the
+   place the row's one measurement is started from: it renders inside the row, so its own
+   ElementReference leads key-row-fit.js to the `[data-key-row]` ancestor. It carries `hidden` until
+   the script finds keys that do not fit — in the full and icon-only states it is absent from layout
+   and from the accessibility tree. Name, count and expanded flag are written by the script (it knows
+   how many keys are folded); the two label templates come from here so the script holds no copy.
+   It is styled by the shared `.fkr-toggle` rule in app.css, NOT by the surface's key class: a surface's
+   scoped `.pub-ak` carries that page's scope id and does not reach an element a child component
+   renders (#3002's lesson). *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IStringLocalizer<PublicResource> Localizer
+
+<button type="button" @ref="_ref" class="fkr-toggle" data-key data-key-toggle hidden
+        aria-expanded="false" aria-controls="@ControlsId"
+        data-label-more="@Localizer["KeyRow.More"]" data-label-less="@Localizer["KeyRow.Less"]">
+    <FlowIcon Name="more" Size="18" Decorative="true" />
+</button>
+
+@code {
+    private ElementReference _ref;
+    private IJSObjectReference? _module;
+
+    /// <summary>Id of the row whose keys fold — `aria-controls`.</summary>
+    [Parameter, EditorRequired] public string ControlsId { get; set; } = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _module ??= await JS.InvokeAsync<IJSObjectReference>(
+            "import", $"./js/key-row-fit.js?v={FlowOS.Web.AssetVersion.Current}");
+        await _module.InvokeVoidAsync("observe", _ref);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null) return;
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+        {
+            await _module.InvokeVoidAsync("unobserve", _ref);
+            await _module.DisposeAsync();
+        });
+    }
+}

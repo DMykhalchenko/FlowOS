@@ -3886,6 +3886,12 @@
   <data name="PractitionerPublic.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (відкриється в новій вкладці)</value>
   </data>
+  <data name="KeyRow.More" xml:space="preserve">
+    <value>Ще {0}</value>
+  </data>
+  <data name="KeyRow.Less" xml:space="preserve">
+    <value>Сховати</value>
+  </data>
   <data name="SocialNetwork.Instagram" xml:space="preserve">
     <value>Instagram</value>
   </data>

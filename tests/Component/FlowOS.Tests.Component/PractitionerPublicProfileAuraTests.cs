@@ -482,6 +482,51 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         });
     }
 
+    // #6835, canon §3b — the markup contract the overflow script measures. Follow and Share are PINNED
+    // (never fold) and keep their name when the script hides their caption; social keys are the
+    // hideable run; the toggle is in the DOM but `hidden` until the script finds keys that do not fit.
+    [Fact]
+    public void ThePlate_IsAKeyRow_PinnedActionsKeepTheirName_AndTheToggleStartsHidden()
+    {
+        _client.Profile = MakeProfile("slug", "Hatha", "earth") with
+        {
+            SocialLinks =
+            [
+                new SocialLinkDto("Instagram", "https://instagram.com/daria"),
+                new SocialLinkDto("Telegram", "https://t.me/daria"),
+            ]
+        };
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var plate = cut.Find(".pub-plate");
+            Assert.True(plate.HasAttribute("data-key-row"));
+
+            var share = plate.QuerySelector(".pub-ak-prim")!;
+            Assert.True(share.HasAttribute("data-key-pinned"));
+            Assert.False(string.IsNullOrWhiteSpace(share.GetAttribute("aria-label")));
+            Assert.Equal(share.GetAttribute("aria-label"), share.QuerySelector(".fkr-cap")!.TextContent.Trim());
+
+            var socials = plate.QuerySelectorAll(".pub-ak-social");
+            Assert.Equal(2, socials.Length);
+            Assert.All(socials, k =>
+            {
+                Assert.True(k.HasAttribute("data-key"));
+                Assert.False(k.HasAttribute("data-key-pinned"));
+                Assert.NotNull(k.QuerySelector(".fkr-cap"));
+            });
+
+            var toggle = plate.QuerySelector("[data-key-toggle]")!;
+            Assert.True(toggle.HasAttribute("hidden"));
+            Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
+            Assert.Equal("pub-plate-keys", toggle.GetAttribute("aria-controls"));
+            Assert.Equal("pub-plate-keys", plate.Id);
+            Assert.Contains("{0}", toggle.GetAttribute("data-label-more"));
+        });
+    }
+
     // The control for the assertion above: the same page, the same render path, nothing configured — so
     // "renders two keys" cannot be an artefact of the keys rendering unconditionally. The positive half
     // is in the same read: Share must still be there, or an empty result would pass for a plate that

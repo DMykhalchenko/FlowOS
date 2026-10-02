@@ -2449,3 +2449,67 @@ input[type="number"] {
     -moz-appearance: textfield;
     appearance: textfield;
 }
+
+/* #6835, component-canon §3b — key-row overflow ladder: full → icon-only → grouped. State is written
+   by key-row-fit.js as attributes on the row; this is the whole of the CSS for it, so a surface adds
+   no rule of its own. Before the script runs the row has no data-state and renders as it always did. */
+[data-key-row][data-state="full"],
+[data-key-row][data-state="icons"] {
+    flex-wrap: nowrap;
+}
+
+[data-key-row][data-captions="off"] .fkr-cap {
+    display: none;
+}
+
+[data-key-row][data-captions="off"] > [data-key] {
+    min-width: 44px;
+}
+
+/* Collapsed keys leave layout; a hidden toggle is absent from the accessibility tree too. `!important`
+   because the surfaces' own key classes set `display`, which beats the UA's [hidden] rule. */
+[data-key-row] > [data-key-folded],
+[data-key-row] > .fkr-toggle[hidden] {
+    display: none !important;
+}
+
+/* The first key of every line carries no hairline: the script knows which key starts a line, which
+   a `:first-child` rule never could. `!important` over the surfaces' scoped `+` divider rules. */
+[data-key-row][data-state="grouped"] > [data-line-start] {
+    border-left: 0 !important;
+}
+
+/* The overflow toggle — one key shape for every surface, self-styled (see FlowKeyRowToggle.razor). Same
+   geometry as the surfaces' own keys: equal share of the line, 44px floor, hairline on its left. */
+.fkr-toggle {
+    flex: 1 1 0;
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 6px;
+    background: none;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    cursor: pointer;
+    color: var(--take-ink, var(--take));
+    font: inherit;
+    transition: background .1s ease;
+}
+
+@media (hover: hover) {
+    .fkr-toggle:hover { background: var(--take-lo); }
+}
+
+.fkr-toggle:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+/* Expanded: one grid, equal columns, so every key is the same width on every line. */
+[data-key-row][data-state="grouped"][data-expanded="true"] {
+    display: grid;
+    grid-template-columns: repeat(var(--fkr-cols, 1), 1fr);
+}

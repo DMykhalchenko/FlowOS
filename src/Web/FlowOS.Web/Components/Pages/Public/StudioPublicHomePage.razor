@@ -148,16 +148,17 @@ else
                when the studio has set none — same posture as every other optional region on this page. *@
             @if (_home.SocialLinksOrEmpty.Count > 0)
             {
-                <div class="sh-social" role="list" aria-label="@Localizer["StudioHome.SocialAria"]">
+                <div class="sh-social" id="sh-social-keys" role="group" aria-label="@Localizer["StudioHome.SocialAria"]" data-key-row>
                     @foreach (var social in _home.SocialLinksOrEmpty)
                     {
                         var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
-                        <a class="sh-social-key" role="listitem" href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                        <a class="sh-social-key" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
                            aria-label="@Localizer["StudioHome.SocialLinkAria", _home.Name, networkLabel]">
                             <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
-                            <span>@networkLabel</span>
+                            <span class="fkr-cap">@networkLabel</span>
                         </a>
                     }
+                    <FlowKeyRowToggle ControlsId="sh-social-keys" />
                 </div>
             }
         </header>

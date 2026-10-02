@@ -4,7 +4,7 @@
    and vertical hairlines between inline children are added by the children themselves via ::before.
    Example: the auth 3-button row, the provider list inside «Соцмережі». *@
 
-<div class="fp @Class" role="@Role" aria-label="@AriaLabel">
+<div class="fp @Class" role="@Role" aria-label="@AriaLabel" @attributes="Attributes">
     @ChildContent
 </div>
 
@@ -13,4 +13,5 @@
     [Parameter] public string? Class { get; set; }
     [Parameter] public string? Role { get; set; }
     [Parameter] public string? AriaLabel { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
 }

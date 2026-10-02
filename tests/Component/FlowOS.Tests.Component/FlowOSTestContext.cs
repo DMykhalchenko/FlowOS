@@ -136,6 +136,13 @@ public abstract class FlowOSTestContext : BunitContext
         optOverflow.SetupVoid("observe", _ => true).SetVoidResult();
         optOverflow.SetupVoid("unobserve", _ => true).SetVoidResult();
 
+        // #6835 — FlowKeyRowToggle starts the key-row overflow measurement from its first render
+        // (component-canon §3b). Registered here for the same reason as opt-overflow.js: the public
+        // profile and studio pages that carry a social row render across this suite.
+        var keyRowFit = JSInterop.SetupModule($"./js/key-row-fit.js?v={FlowOS.Web.AssetVersion.Current}");
+        keyRowFit.SetupVoid("observe", _ => true).SetVoidResult();
+        keyRowFit.SetupVoid("unobserve", _ => true).SetVoidResult();
+
         // flowosDialog (dialog.js) — a plain global <script>, not an ES module, so it is a top-level
         // JSInterop setup rather than a module handle. OptionPicker's Sheet mode calls show/close on it.
         JSInterop.SetupVoid("flowosDialog.show", _ => true);
