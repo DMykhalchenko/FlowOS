@@ -819,7 +819,7 @@ Owner ruling 2026-09-14, #5619.
 - **Accepting routes to Security settings; it does not duplicate the WebAuthn ceremony.**
   `/me/settings?active=security` — the same route+query `MainLayout`'s account-key gate already lands
   people on. `SecuritySettingsBody` owns passkey registration in full; a second ceremony here would be
-  the same "second visual language for the same action" the `secure-your-account` spec already declined.
+  the same "second visual language for the same action" the (since retired, DEC-159) `secure-your-account` spec had declined.
 - **Bottom-anchored means ABOVE the dock, never over it** — the same law as §12/§13. `z-index: 38`, one
   below `InstallPrompt`'s `39`: not expected to coincide with `InstallPrompt` in practice (it needs ≥2
   in-app navigations before it is even eligible; this banner's entire premise is the earliest possible

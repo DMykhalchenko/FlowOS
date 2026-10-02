@@ -8084,3 +8084,20 @@ broken one (#4788).
   same PR; tests that located the dock key by `.adk-confirm` are updated to the new button.
 - Risks if Accepted as read: the sign-in page no longer matches the nav-dock's visual language; the other
   auth pages keep the dock until their own slices land, so the funnel is briefly mixed.
+
+## DEC-159
+- Title: The Telegram registration no longer lands on «secure your account» — the screen and route are retired
+- Status: **Ratified 2026-10-02 (#6913)** — the owner answered «да, убери» to the question whether to drop the
+  Telegram path's `secure-your-account` screen, and confirmed it means that screen only, not Telegram as a way in.
+- Priority: P3
+- Owner: Danylo (instruction 2026-10-02)
+- Amends: #5138 (the nudge that followed a Telegram registration); the Telegram branch of #6673's intent routing.
+- Does not touch: Telegram as a sign-in / registration channel (DEC-117/122/152), the number as the account key and its
+  recovery (DEC-116/120), the Security settings' password / Google / Meta rows.
+- Decision: after a Telegram registration the completion endpoint redirects to the first screen of the door's intent
+  (`teach` → `/activate`, `host` → `/onboarding/host`), else «Актуальне», exactly as the other channels do.
+  `/account/secure-your-account` and `SecureYourAccountPage` are deleted; its sitemap row goes with it.
+- Consequences: `TelegramSignInEndpoints.cs`, `SecureYourAccountPage.razor` (deleted), `docs/ui/sitemap.md`, the
+  sign-in / telegram-signin-waiting specs, and the tests that named the screen are updated in the same PR.
+- Risks if Accepted as read: a Telegram-registered account has no password / Google / Meta until the person adds one in
+  Security settings; if the Telegram account is lost, the number (SMS) is the way back, as DEC-120 already provides.

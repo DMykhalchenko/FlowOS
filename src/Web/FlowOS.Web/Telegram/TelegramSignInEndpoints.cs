@@ -289,18 +289,19 @@ internal static class TelegramSignInEndpoints
             RegistrationIntentCookie.MarkNewAccount(ctx);
         await signInManager.SignInAsync(user, isPersistent: true).ConfigureAwait(false);
 
-        // #5138 — a freshly registered account has no way to prove itself if this Telegram account is
-        // ever lost: no password, no linked Google/Meta. An ordinary returning sign-in already has (or
-        // has already been offered and skipped) a way and goes straight home («Актуальне», #6368).
+        // DEC-159 (#6913) — the «secure your account» screen (#5138) is retired: a person who just registered
+        // through Telegram goes straight on, like any other sign-in. Their way back in after a lost Telegram account
+        // is the number (DEC-116/120), and a password, Google or Meta is offered in Security settings, not as a wall.
         //
-        // #6673 — a new account's intent is spent here and handed to secure-your-account as its parsed value,
-        // so the page's skip key continues where the door promised; the page maps it through the same allow-list.
+        // #6673 — a new account's intent is spent here: it routes the first screen through the same allow-list the
+        // other channels use; anything else, or nothing, is «Актуальне» as for a returning sign-in.
         if (!row.IsNewAccountRegistration)
             return Results.Redirect(FacetRoutes.Feed);
 
         return Results.Redirect(RegistrationIntentCookie.Take(ctx) is { } intent
-            ? $"/account/secure-your-account?{RegistrationIntentCookie.QueryKey}={RegistrationIntentCookie.ToQueryValue(intent)}"
-            : "/account/secure-your-account");
+            && RegistrationIntentCookie.FirstScreen(intent) is { } screen
+                ? screen
+                : FacetRoutes.Feed);
     }
 
     private static string Base64Url(byte[] bytes) =>
