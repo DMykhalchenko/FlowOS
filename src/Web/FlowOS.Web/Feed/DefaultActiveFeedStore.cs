@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -607,18 +608,28 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // Each tracked lens is guarded: a failing follow query (e.g. a missing edges table) must not
         // take Актуальне down with it — your own commitments still render.
         var trackedFrom = from < DateTimeOffset.UtcNow ? DateTimeOffset.UtcNow : from;
+        var nearestOnly = FeedWindowPolicy.StartsAtNow(from);
         var trackedTeachers = await SafeLoadAsync("actual:followed-teachers", () => _student.GetAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
         var trackedStudios = await SafeLoadAsync("actual:followed-studios", () => FollowedStudiosAsync(actorId, tenantId, trackedFrom, to)).ConfigureAwait(false);
         // Generalized actor-follow leg (#2188, FollowEdge) — additive to the student→teacher/studio legs
         // above; MergeActual dedups by slot so a followee reachable via both edges never double-renders.
         var trackedFollowed = await SafeLoadAsync("actual:followed-actors", () => FollowedActorsIntentAsync(actorId, tenantId, trackedFrom, to)).ConfigureAwait(false);
-        var merged = SafeMerge("actual:merge",
-            () => MergeActual(commitments, [.. trackedTeachers, .. trackedStudios, .. trackedFollowed]),
-            commitments);
+        // #6833 — the feed (not the calendar) shows a repeated tracked class once, as its next occurrence.
+        // Own commitments are never folded, and a tracked row the student has booked keeps its own slot.
+        IReadOnlyList<IEventFeedItem> tracked = [.. trackedTeachers, .. trackedStudios, .. trackedFollowed];
+        if (nearestOnly)
+        {
+            var bookedSlots = commitments.Where(c => c.BookingId.HasValue).Select(c => c.Id).ToHashSet();
+            tracked = SafeMerge("actual:series-collapse", () => FeedSeriesCollapse.Collapse(tracked, bookedSlots), tracked);
+        }
+        var merged = SafeMerge("actual:merge", () => MergeActual(commitments, tracked), commitments);
 
         // The door to the trust form (#2601). Guarded like every other leg: if the reflection read fails,
         // the feed still renders — a missing question is better than a blank feed.
-        var reflections = await SafeLoadAsync("actual:reflections", () => _reflections.GetAsync(actorId, from, to)).ConfigureAwait(false);
+        // #6833 — the feed's window has no past half, but a pending reflection is an open action sealed up to
+        // 48h ago: it keeps its own lookback instead of being cut with the past.
+        var reflectionFrom = nearestOnly ? from - ActOccurrence.ReflectionWindow : from;
+        var reflections = await SafeLoadAsync("actual:reflections", () => _reflections.GetAsync(actorId, reflectionFrom, to)).ConfigureAwait(false);
         return await EnrichBookedCountsAsync(
             SafeMerge("actual:reflections-merge", () => MergeReflections(merged, reflections), merged)).ConfigureAwait(false);
     }

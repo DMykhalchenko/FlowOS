@@ -93,7 +93,7 @@ public sealed class FeedHeaderSearchTests : FlowOSTestContext
     [Fact]
     public void Windows_FollowEachCellsOwnAxis()
     {
-        Assert.Equal((Now.AddDays(-7), Now.AddDays(7)), FeedWindowPolicy.For(Group(FeedGroupPolicy.ActualId, FeedRole.Student), Now));
+        Assert.Equal((Now, Now.AddDays(7)), FeedWindowPolicy.For(Group(FeedGroupPolicy.ActualId, FeedRole.Student), Now));
         Assert.Equal((Now.AddDays(-90), Now), FeedWindowPolicy.For(Group("payments", FeedRole.Payments), Now));
         Assert.Equal((Now.AddDays(-365), Now), FeedWindowPolicy.For(Group("clients", FeedRole.Clients), Now));
         Assert.Equal((Now.AddDays(-90), Now.AddDays(90)), FeedWindowPolicy.For(Group("slots", FeedRole.Slots), Now));

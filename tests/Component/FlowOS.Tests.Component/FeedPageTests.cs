@@ -690,10 +690,10 @@ public sealed class FeedPageTests : FlowOSTestContext
         });
     }
 
-    // TRC-FEED-PROJECTION-001 / #1947 — Актуальне must load a week ± window (page-canon.md §6), not
-    // a forward-only range, so recent past events remain visible alongside upcoming ones.
+    // #6833 (owner ruling 2026-10-02, superseding #1947's week ± window) — Актуальне loads the NEAREST
+    // events only: «зараз» to a week ahead, no past half.
     [Fact]
-    public void ActualGroup_LoadsWeekPlusMinusWindow_NotForwardOnly()
+    public void ActualGroup_LoadsNowToWeekAhead_WithNoPastHalf()
     {
         var store = new WindowCapturingFeedStore();
         Services.AddScoped<IActiveFeedStore>(_ => store);
@@ -714,8 +714,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(store.CapturedFrom));
 
         var span = store.CapturedTo!.Value - store.CapturedFrom!.Value;
-        Assert.True(store.CapturedFrom!.Value <= beforeLoad, "window must start in the past, not at now");
-        Assert.InRange(span.TotalDays, 13, 15); // ~7 days back + ~7 days forward
+        Assert.True(store.CapturedFrom!.Value >= beforeLoad, "window must start at now, with no past half");
+        Assert.InRange(span.TotalDays, 6.9, 7.1);
     }
 
     // #2061 (b3) — Актуальне is the «зараз» time-axis: future commitments ABOVE «зараз», the past week

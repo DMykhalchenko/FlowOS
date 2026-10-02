@@ -20,11 +20,21 @@ public static class FeedWindowPolicy
     // it is a span, not a page counter. Older relationships are outside the span you asked for.
     public const int ClientsWindowDays = 365;
 
+    public const int ActualForwardDays = 7;
+
+    // «Актуальне»'s loader is shared with the calendar, which asks it for ANY span — past months included —
+    // and must keep every row. The feed's nearest-only rules (the series fold, the reflection lookback) belong
+    // to the feed's window alone, and the loader can only recognise that window by its start: «зараз», within
+    // the seconds between FeedPage taking `now` and the store reading its own clock.
+    public static bool StartsAtNow(DateTimeOffset from) =>
+        Math.Abs((from - DateTimeOffset.UtcNow).TotalSeconds) < 30;
+
     public static (DateTimeOffset From, DateTimeOffset To) For(FeedGroup group, DateTimeOffset now)
     {
         // Актуальне is week ± per page-canon.md §6; the other cells are lenses with their own axis.
+        // #6833 (owner ruling 2026-10-02): the NEAREST events only — «зараз» forward, no past half.
         if (group.Id == FeedGroupPolicy.ActualId)
-            return (now.AddDays(-7), now.AddDays(7));
+            return (now, now.AddDays(ActualForwardDays));
 
         return group.Role switch
         {
