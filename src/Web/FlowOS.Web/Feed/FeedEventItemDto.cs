@@ -33,7 +33,9 @@ public sealed record FeedEventItemDto(
     // already uses for its own kind-specific data.
     TenantId? StudioTenantId = null,
     // #6767 — see IEventFeedItem.IsIndividual.
-    bool IsIndividual = false) : IEventFeedItem
+    bool IsIndividual = false,
+    // #6833 — see IEventFeedItem.SeriesMore.
+    int SeriesMore = 0) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

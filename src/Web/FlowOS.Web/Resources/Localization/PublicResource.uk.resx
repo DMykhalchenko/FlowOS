@@ -1989,6 +1989,9 @@
   <data name="Feed.AddEvent" xml:space="preserve">
     <value>Додати подію</value>
   </data>
+  <data name="Feed.SeriesMore" xml:space="preserve">
+    <value>ще {0}</value>
+  </data>
   <data name="Feed.Booked" xml:space="preserve">
     <value>У вас є запис</value>
   </data>

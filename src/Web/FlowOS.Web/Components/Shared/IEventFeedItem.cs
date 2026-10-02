@@ -104,4 +104,10 @@ public interface IEventFeedItem : IFeedItem
     // appends the same label to its detail line. Defaults false: only the slot-shaped projections, which
     // know the slot's ScheduleEventType, override it.
     bool IsIndividual => false;
+
+    // #6833 — how many FURTHER occurrences of this row's series «Актуальне» folded away. The cell shows a
+    // repeated tracked class once, as its next occurrence, and says so with «ще N» instead of listing
+    // every repeat. Defaults 0 (nothing folded, nothing drawn): only the three tracked-slot projections
+    // that FeedSeriesCollapse can fold carry it.
+    int SeriesMore => 0;
 }

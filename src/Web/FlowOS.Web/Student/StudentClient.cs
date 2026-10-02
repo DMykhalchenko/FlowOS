@@ -40,7 +40,9 @@ public sealed record StudentFeedItemDto(
     string? InstructorPhotoUrl = null,
     string? Location = null,
     Guid? BookingId = null,
-    string? DisciplineElement = null) : IEventFeedItem
+    string? DisciplineElement = null,
+    // #6833 — see IEventFeedItem.SeriesMore.
+    int SeriesMore = 0) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
