@@ -86,10 +86,6 @@
         @if (Item.HasTime)
         {
             <span class="fc-rtime">@_startTime</span>
-            @if (!string.IsNullOrEmpty(_relativeDay))
-            {
-                <span class="fc-rwhen">@_relativeDay</span>
-            }
         }
         @* #3081 / canon §6c — a class that has ENDED gets the completed mark INSTEAD of the occupancy,
            never beside it: capacity answers "can I still get in", a question a finished class does not
@@ -232,7 +228,6 @@
     private string _elementClass = "fc-card--default";
     private string _avElement = "neutral";
     private string _startTime = string.Empty;
-    private string _relativeDay = string.Empty;
 
     private string StatusToneClass => Item.StatusTone switch
     {
@@ -253,7 +248,7 @@
 
     // #3334 — a living-stream row never wears the past-mark (§6c is timeline-facet only): the drum whose
     // opacity ladder the mark routes around is gone here, so a finished class reads as ordinary and ages
-    // out. Only the mark is gated; the row's own time (fc-rtime/fc-rwhen) still says when.
+    // out. Only the mark is gated; the row's own time (fc-rtime) still says when.
     // #5597 / canon §6c — three gates, in this order: the row's SUBJECT must be an event in time (a
     // payment or a client relationship is not one, whatever its timestamp says), that event must have
     // ENDED, and the facet must not be a living stream. The subject gate defaults to false, so a
@@ -355,12 +350,10 @@
         {
             var s = StudioTime.ToDisplay(Item.StartUtc);
             _startTime = s.ToString("HH:mm");
-            _relativeDay = RelativeDay(s.Date);
         }
         else
         {
             _startTime = string.Empty;
-            _relativeDay = string.Empty;
         }
 
         if (Item.CapacityBooked.HasValue && Item.CapacityTotal > 0 && !Item.IsIndividual)
@@ -411,27 +404,6 @@
         var h = 0;
         foreach (var c in key) h = unchecked(h * 31 + c) & 0x7fffffff;
         return Elements[h % Elements.Length];
-    }
-
-    // Localized relative day (#2016 — was hardcoded Ukrainian, leaked under the EN locale). The weekday
-    // name uses the current UI culture rather than a fixed uk-UA.
-    // Outside the ±week the relative words cover, fall back to an ABSOLUTE date — never to nothing.
-    // This returned string.Empty for anything older than yesterday, which was invisible while every feed
-    // was a ±7-day or forward-looking lens. The 90-day BACKWARD cells broke it: «Оплати» (#2479) and
-    // «Досягнення» (#2506) render rows a month old as a bare "03:03" with no day at all — three unlocks
-    // from yesterday, nine days ago and a month ago all read as if they happened this morning. Caught by
-    // live verification (#2506); a unit test asserting "a row renders" could not see it.
-    private string RelativeDay(DateTime date)
-    {
-        var diff = (date - StudioTime.Today).Days;
-        return diff switch
-        {
-            -1 => Localizer["Feed.RelYesterday"].Value,
-             0 => Localizer["Feed.RelToday"].Value,
-             1 => Localizer["Feed.RelTomorrow"].Value,
-            >= 2 and <= 6 => date.ToString("ddd", System.Globalization.CultureInfo.CurrentUICulture),
-            _ => date.ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture),
-        };
     }
 
     private async Task HandleOpen() => await OnOpen.InvokeAsync();
