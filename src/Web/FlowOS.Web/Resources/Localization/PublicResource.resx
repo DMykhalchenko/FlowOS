@@ -2620,18 +2620,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.RescheduleNoSlots" xml:space="preserve">
     <value>No other open classes to move to right now.</value>
   </data>
-  <data name="Detail.TransferParticipants" xml:space="preserve">
-    <value>Transfer bookings</value>
-  </data>
-  <data name="Detail.TransferCancelSelection" xml:space="preserve">
-    <value>Cancel selection</value>
-  </data>
-  <data name="Detail.TransferConfirmSelection" xml:space="preserve">
-    <value>Transfer ({0})</value>
-  </data>
-  <data name="Detail.TransferSelectParticipant" xml:space="preserve">
-    <value>Select {0} for transfer</value>
-  </data>
   <data name="Detail.TransferStepAria" xml:space="preserve">
     <value>Choose a class to move the selected bookings to</value>
   </data>
@@ -2883,6 +2871,15 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.SignUpCall" xml:space="preserve">
     <value>Call {0}</value>
+  </data>
+  <data name="Detail.SignUpCallAction" xml:space="preserve">
+    <value>Call</value>
+  </data>
+  <data name="Detail.SignUpMailAction" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Detail.TransferRow" xml:space="preserve">
+    <value>Transfer booking</value>
   </data>
   <data name="Detail.SignUpMail" xml:space="preserve">
     <value>Email {0}</value>

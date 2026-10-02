@@ -2623,18 +2623,6 @@
   <data name="Detail.RescheduleNoSlots" xml:space="preserve">
     <value>Наразі немає інших відкритих занять для перенесення.</value>
   </data>
-  <data name="Detail.TransferParticipants" xml:space="preserve">
-    <value>Перенести записи</value>
-  </data>
-  <data name="Detail.TransferCancelSelection" xml:space="preserve">
-    <value>Скасувати вибір</value>
-  </data>
-  <data name="Detail.TransferConfirmSelection" xml:space="preserve">
-    <value>Перенести ({0})</value>
-  </data>
-  <data name="Detail.TransferSelectParticipant" xml:space="preserve">
-    <value>Обрати {0} для перенесення</value>
-  </data>
   <data name="Detail.TransferStepAria" xml:space="preserve">
     <value>Оберіть заняття, на яке перенести обрані записи</value>
   </data>
@@ -2886,6 +2874,15 @@
   </data>
   <data name="Detail.SignUpCall" xml:space="preserve">
     <value>Зателефонувати: {0}</value>
+  </data>
+  <data name="Detail.SignUpCallAction" xml:space="preserve">
+    <value>Зателефонувати</value>
+  </data>
+  <data name="Detail.SignUpMailAction" xml:space="preserve">
+    <value>Написати</value>
+  </data>
+  <data name="Detail.TransferRow" xml:space="preserve">
+    <value>Перенести запис</value>
   </data>
   <data name="Detail.SignUpMail" xml:space="preserve">
     <value>Написати: {0}</value>
