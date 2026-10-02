@@ -54,11 +54,11 @@ Unchanged from #3421, so no caller changes.
 - **Empty `Value`:** the trigger shows `—:—` in `--sumi-3`, never `00:00`, so "not set" stays distinguishable
   from midnight. The dash is `--sumi-3`, not `--sumi-4`: the control is enabled, the dash is real text, and
   `--sumi-4` fails the ink-contrast guard (#3571).
-- **Open:** a native `<dialog>` (`showModal()` via `flowosDialog`) — bottom sheet below 640px, centred dialog from
-  640px up, one CSS breakpoint and never a C# form-factor branch (§9). It is the same idiom as `OptionPicker`'s
-  Sheet, so focus trap, Esc and backdrop come from the browser. The sheet header shows the working time as two
-  tappable halves `HH` `:` `MM` (the active one toned `--take`) and a close button; tapping a half jumps to its
-  step.
+- **Open:** a sheet — bottom sheet below 640px, centred dialog from 640px up, one CSS breakpoint and never a C#
+  form-factor branch (§9). It is the same idiom as `OptionPicker`'s Sheet and obeys component-canon §4d: **no
+  ×**; it closes by swipe-down and the dock's «Закрити» key (from 640px also Escape and a backdrop click). The
+  sheet header shows the working time as two tappable halves `HH` `:` `MM` (the active one toned `--take`);
+  tapping a half jumps to its step.
 - **Step 1 — hour grid:** 24 cells `00–23`, 6 columns × 4 rows, each ≥44px. The current hour is marked selected.
   Picking an hour sets it and advances to the minute step.
 - **Step 2 — minute grid:** the cells `MinuteStep` yields (step 5 → 12 cells, 6 × 2). The current minute is marked.
