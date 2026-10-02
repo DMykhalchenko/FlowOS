@@ -73,6 +73,7 @@ The gate is **skipped entirely** when the host has already recorded this partici
 
 - One row per trust edge (**teacher, space/host — never student↔student**, §8a/DEC-042); a teacher or host reflecting on a participant gets a **student** row — the participant's own display name and «про цю людину», never the studio name or the host wording (#6853); each edge has an independent **Strengthened/Weakened** toggle pair. Clicking the active direction again clears it to neutral.
 - Saving (`OnSave`) issues one `Client.IssueAsync` call **per edge with a non-null choice** (attendance signal + ledger append — the same single-sourced move the reflection surface already made; the closing form must **not** build a parallel trust path). An edge left neutral writes nothing for that edge.
+- **The two keys — «Пізніше» and «Зберегти» — live in the shell dock only** (component-canon §4a, #6855): the page `Enter()`s them when the step opens and releases them when it ends or the page is left, and draws **no dock of its own**. «Зберегти» is lit only while at least one edge has a direction and no save is in flight; «Пізніше» returns to the feed. The mockup's `.tr-dock` stands in for the shell dock.
 - The privacy guarantee is stated inline as static copy on the answer step: «Приватно — тільки ви це бачите. Без чисел і зірок; отримувач не дізнається.»
 
 ## Required states (page-canon §8)

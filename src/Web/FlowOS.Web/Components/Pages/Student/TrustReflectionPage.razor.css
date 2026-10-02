@@ -154,13 +154,8 @@
     font-size: 13px; font-weight: 600; color: var(--sumi-3); background: none;
     box-shadow: inset 0 0 0 1px var(--line-1);
 }
-/* FlowOS#4274: scoping the dock buttons' `.tr-dk` rule under `.tr-dock` (below) stops the two
-   declarations from overriding each other — but that also stops this duo button's own outline:none
-   from being overridden back to a visible ring by the dock rule's `outline: 2px solid var(--take)`,
-   which is what gave these buttons a focus ring before the fix. Canon (component-canon.md §1) requires
-   focus-visible on every interactive element, so re-adding one explicitly here, matching the project's
-   established dock-key outline (.tr-dock .tr-dk:focus-visible below, .auth-dock .adk:focus-visible in
-   app.css) rather than leaving the accidental-then-removed ring unreplaced. */
+/* Canon (component-canon.md §1) requires focus-visible on every interactive element; the outline matches
+   the established dock-key ring (.auth-dock .adk:focus-visible in app.css). */
 .tr-dk:focus-visible { color: var(--sumi); outline: 2px solid var(--take); outline-offset: -2px; }
 
 /* FlowOS#4274: this rule and L164's `:focus-visible` are the same (0,2,0) specificity, so source order
@@ -174,46 +169,6 @@
 }
 .tr-dk--up.tr-dk--on { background: var(--take-lo); color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take); }
 .tr-dk--dn.tr-dk--on { background: var(--ouchre-lo); color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre); }
-
-/* dock — two-key pill (Пізніше · Зберегти, trust-reflection.html canon) */
-.tr-dock-fade { height: 28px; background: linear-gradient(to top, var(--paper) 30%, transparent); pointer-events: none; }
-
-.tr-dock {
-    display: flex;
-    background: var(--plate);
-    border-radius: 18px;
-    overflow: hidden;
-    box-shadow: 0 2px 10px rgba(0,0,0,.07);
-}
-
-/* FlowOS#4274: these dock buttons (Later/Save, #1689) share the `tr-dk` class name with the up/down
-   trust-duo buttons above (#1661) — reusing the class name rather than declaring a second one was the
-   bug. Both button groups keep the literal `tr-dk` class in TrustReflectionPage.razor (unchanged), so
-   the fix scopes this block under its own `.tr-dock` ancestor (the dock buttons' actual container) —
-   the duo buttons live under `.tr-duo`, never `.tr-dock`, so this block no longer matches them and the
-   two declarations stop overriding each other. */
-.tr-dock .tr-dk {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 12px 8px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font: 600 10.5px/1 var(--sans);
-    color: var(--sumi-2);
-    min-height: 52px;
-}
-@media (hover: hover) {
-    .tr-dock .tr-dk:hover:not(:disabled) { background: color-mix(in srgb, var(--sumi) 6%, transparent); }
-}
-.tr-dock .tr-dk:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
-.tr-dock .tr-dk:disabled { opacity: .4; cursor: default; }
-
-.tr-dk-prim { color: var(--take-ink); }
-.tr-dk-prim span { text-shadow: 0 0 6px var(--take-glow); }
 
 /* states */
 .tr-msg { text-align: center; color: var(--sumi-3); font-size: 14px; padding: var(--space-6) 0 var(--space-3); }
