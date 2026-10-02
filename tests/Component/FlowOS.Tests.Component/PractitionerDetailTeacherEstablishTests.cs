@@ -20,10 +20,10 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
 {
     private static readonly Guid TeacherActorId = Guid.NewGuid();
 
-    private static PractitionerFeedItemDto Row(Guid actorId) => new(
+    private static PractitionerFeedItemDto Row(Guid actorId, string slug = "") => new(
         actorId, "Олена", AvatarRef: null, Disciplines: ["Hatha"], Element: "Wood",
         City: "Київ", Classes: [], ProfileCreatedUtc: DateTimeOffset.UtcNow.AddDays(-30),
-        SubLine: "Поки без занять", ProfileId: null, CollaborationStatus: null);
+        SubLine: "Поки без занять", ProfileId: null, CollaborationStatus: null, Slug: slug);
 
     private sealed class FakeTeacherStudentEdgeClient(
         bool alreadyStudent = false, Action<PlatformActorId, PlatformActorId>? onEstablish = null)
@@ -117,9 +117,9 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         Assert.Equal("true", cut.FindAll(".prd-request .opt-chip")[1].GetAttribute("aria-checked"));
     }
 
-    // #6659 — «Стежити» is a small inline hero button, not a dock key.
+    // #6839 — «Стежити» is a key of the group below the bio, not a dock key and no longer in the hero.
     [Fact]
-    public void ActorViewer_FollowIsInlineHeroButton_NotADockKey()
+    public void ActorViewer_FollowIsAKeyBelowTheBio_NotADockKey_NotInTheHero()
     {
         Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient());
 
@@ -127,7 +127,41 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Follow");
-        Assert.Equal("Follow", cut.Find(".prd-hero .prd-follow").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".prd-hero .prd-follow"));
+        var follow = Assert.Single(cut.FindAll(".prd-follow"));
+        Assert.Equal("Follow", follow.TextContent.Trim());
+        Assert.Equal("false", follow.GetAttribute("aria-pressed"));
+    }
+
+    // #6839 — with a profile to view AND a follow to make, the two keys form ONE group (a FlowPlate), each
+    // exactly once, «Переглянути» first.
+    [Fact]
+    public void ActorViewer_WithSlug_ViewAndFollowAreOneKeyGroup_EachOnce()
+    {
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient());
+
+        var cut = RenderDetail(Row(Guid.NewGuid(), slug: "olena"), viewerIsTeacher: false);
+
+        var group = Assert.Single(cut.FindAll(".prd-keys"));
+        Assert.Equal("group", group.GetAttribute("role"));
+        Assert.Equal(
+            ["View", "Follow"],
+            group.QuerySelectorAll(".prd-key").Select(k => k.TextContent.Trim()));
+        Assert.Single(cut.FindAll(".prd-key-link"));
+        Assert.Single(cut.FindAll(".prd-follow"));
+        Assert.Empty(cut.FindAll(".prd-keys-solo"));
+    }
+
+    // A lone key is §3's solo action, never a plate of one.
+    [Fact]
+    public void ActorViewer_WithoutSlug_FollowIsTheSoloKey()
+    {
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient());
+
+        var cut = RenderDetail(Row(Guid.NewGuid()), viewerIsTeacher: false);
+
+        Assert.Empty(cut.FindAll(".prd-keys"));
+        Assert.Single(cut.FindAll(".prd-keys-solo .prd-follow"));
     }
 
     [Fact]

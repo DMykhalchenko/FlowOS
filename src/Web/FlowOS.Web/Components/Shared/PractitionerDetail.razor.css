@@ -54,12 +54,46 @@
 /* The person IS the subject here, so the name takes the serif focus and the practices are the eyebrow —
    the inverse of an event detail, where the class is the subject and the teacher the context. */
 .prd-hero-ctx {
-    font-size: 11px;
+    /* #6839 — ONE line, one coloured word per discipline, 10px (the pub-ak caption step, one under the 11px
+       it was). A fixed one-line height with overflow:hidden is the whole "fit" mechanism: a word that does
+       not fit wraps to a second line the box has no room for, so it is clipped as a unit — between whole
+       disciplines, never mid-word — and its separator (the leading «·» of the word itself) goes with it, so
+       no trailing «·» is ever left behind. No «+N»: the full list is behind «Переглянути». */
+    display: flex;
+    flex-wrap: wrap;
+    height: 1.5em;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1.5;
     font-weight: 600;
     letter-spacing: .06em;
     text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.prd-disc {
+    white-space: nowrap;
+    /* A single discipline wider than the whole line has no whole-word cut to fall back on: it gets an
+       ellipsis rather than a hard clip through a letter. */
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.prd-disc + .prd-disc::before {
+    content: '·';
+    margin: 0 .5em;
     color: var(--sumi-3);
 }
+
+/* The -ink twins, not the base tones: the base tones measure 2.01–3.01:1 as text on light paper, the twins
+   are the AA scale in both themes (DisciplineChips spec, #3595). A discipline with no element binding has no
+   data-element value and keeps the neutral --sumi-2 above. */
+.prd-disc[data-element="wood"]  { color: var(--wood-ink); }
+.prd-disc[data-element="fire"]  { color: var(--fire-ink); }
+.prd-disc[data-element="earth"] { color: var(--earth-ink); }
+.prd-disc[data-element="metal"] { color: var(--metal-ink); }
+.prd-disc[data-element="water"] { color: var(--water-ink); }
 
 .prd-hero-title {
     font-family: var(--serif);
@@ -160,39 +194,6 @@
     white-space: pre-wrap;
 }
 
-.prd-disciplines {
-    margin: 0;
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
-.prd-socials {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.prd-social {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 10px;
-    border-radius: 8px;
-    font-size: 13px;
-    color: var(--sumi-2);
-    text-decoration: none;
-}
-
-@media (hover: hover) {
-    .prd-social:hover { background: var(--key-press, rgba(42, 38, 32, .07)); }
-}
-
-.prd-social:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
-}
-
 .prd-studios-heading {
     margin: 0 0 6px;
     font-size: 11px;
@@ -202,7 +203,7 @@
     color: var(--sumi-3);
 }
 
-/* #6337 — identity chips that wrap inline, the same compact link shape as .prd-social: no fill, no
+/* #6337 — identity chips that wrap inline, a compact link shape: no fill, no
    border, a tonal plane on hover only (§0). The heading's own margin is the only space above them. */
 .prd-studio-list {
     display: flex;
@@ -254,54 +255,68 @@
     outline-offset: -2px;
 }
 
-/* #6659 — a small text link on the identity's own meta line (spec.md → "Link to full profile"), in the
-   same flow as city / practice-years / class count: no fill, no border, take-ink (bamboo green), 13px.
-   It is a child of .prd-hero-id, so it can neither wrap under the avatar nor squeeze the name (#6420's
-   84px squeeze came from being an avatar sibling). The 44px hit area is a ::after that grows the target
-   without growing the line, so the link stays visually small. */
-.prd-profile-link {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--take-ink);
-    text-decoration: none;
+/* #6839 — «Переглянути» + «Стежити», one key group below the bio (spec.md → "The key group"). Two keys sit
+   on a FlowPlate in the pub-ak language (glyph over caption, equal width, a hairline between); a lone key is
+   §3's solo action — take-coloured, normal weight, no fill. `::deep` because the plate's root is FlowPlate's
+   element, which carries FlowPlate's scope, not this component's (#3002). */
+.prd-keys-wrap {
+    display: flex;
+    justify-content: center;
 }
 
-.prd-follow {
-    position: relative;
-    display: inline-flex;
+.prd-keys-wrap ::deep .prd-keys {
+    width: 100%;
+    max-width: 300px;
+}
+
+.prd-key {
+    flex: 1 1 0;
+    min-width: 64px;
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 5px;
-    padding: 0;
-    border: 0;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 6px;
     background: none;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--take-ink);
+    border: none;
+    border-radius: 12px;
     cursor: pointer;
+    font: 600 10px/1 var(--sans);
+    color: var(--take-ink);
+    text-decoration: none;
+    transition: background .1s ease;
+}
+
+.prd-key:has(+ .prd-key) { border-radius: 12px 0 0 12px; }
+
+.prd-key + .prd-key {
+    border-left: 1px solid var(--line);
+    border-radius: 0 12px 12px 0;
 }
 
 .prd-follow[aria-pressed="true"] { color: var(--sumi-2); }
-.prd-follow:disabled { opacity: .5; cursor: default; }
-
-.prd-profile-link::after,
-.prd-follow::after {
-    content: '';
-    position: absolute;
-    inset: -14px -8px;
-}
+.prd-key:disabled { opacity: .4; cursor: default; }
 
 @media (hover: hover) {
-    .prd-profile-link:hover { text-decoration: underline; }
+    .prd-key:hover:not(:disabled) { background: var(--take-lo); }
 }
 
-.prd-profile-link:focus-visible,
-.prd-follow:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+.prd-key:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+.prd-keys-solo {
+    display: flex;
+}
+
+.prd-keys-solo .prd-key {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 6px;
+    padding: 0 8px;
+    margin-left: -8px;
+    font-size: 13px;
+    font-weight: 400;
 }
 
 /* #6292 — the in-body day/time + note step for «Запросити на заняття» (family law #1: input in the

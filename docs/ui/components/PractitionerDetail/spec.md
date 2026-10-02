@@ -22,7 +22,7 @@ The family spec governs how this sheet *behaves*. What it *shows* is its own, be
 | element | source | rule |
 |---|---|---|
 | **Avatar** | `AvatarRef` (person, not role — #2681) | `FlowAvatar` with the aura/initials fallback. One face across the product. |
-| **Disciplines** | `Disciplines` | the eyebrow line (`.prd-hero-ctx`), bounded to `DisciplineSelectionLimit.Max` names + `+N` past it (FlowOS#5318) |
+| **Disciplines** | `Disciplines` + `DisciplineElements` | the eyebrow line (`.prd-hero-ctx`): ONE line, one word per discipline in its element colour, what does not fit is not shown (#6839 — *Disciplines in the hero*, below) |
 | **Name** | `DisplayName` | the essence line, unchanged |
 | **City** | `City` | the existing location-pin line, unchanged |
 | **Conducted classes** | sealed attendance occurrences | **omitted entirely when zero** — see below |
@@ -40,9 +40,16 @@ Everything above arrives **on the feed row**, through `PractitionerDiscoveryFeed
 
 So a new hero field is added to the **projection**, never by calling a client from the sheet. `ProfileHeroClient` assembles a near-identical set for the *own-profile* hero and is deliberately **not** reused here: reusing it would put a fetch inside a sheet the family forbids from fetching.
 
-## Discipline eyebrow bound (FlowOS#5318)
+## Disciplines in the hero (#6839, supersedes the #5318 count cap)
 
-`.prd-hero-ctx` carries no `nowrap`/`overflow`/clamp — unlike `FlowCard`'s `.fc-studio`, which already wraps its own discipline eyebrow in a single-line ellipsis and so needed no change here. A profile with ~40 disciplines (the reported case: QA Probe 4737) wrapped this line freely across eight-plus lines and pushed the practitioner's name down, exactly matching the owner's screenshot (uppercase, `--sumi-3`, 11px — small, sparse, and long). The join is now capped to `DisciplineSelectionLimit.Max` names with `+N` appended past it — display-only, since (unlike the feed row's `StudioName`) nothing searches against this string. A CSS line-clamp on `.prd-hero-ctx` was considered and deliberately deferred: the count cap already resolves the reported case, and ten long discipline names could still wrap onto more than one line — a real but smaller residual than the one reported, left as a follow-up rather than bundled into this fix.
+Owner request + rulings (2026-10-02, #6839): the discipline line is **smaller**, and each discipline is **coloured by the element it is bound to** — wood / fire / earth / metal / water, the §7 aura hues (component-canon §6 *element-tinted*), not the uniform eyebrow ink.
+
+- **One line of «·»-separated words, one word per discipline** (ruling b). Each word is a `<span class="prd-disc" data-element="…">`; the separator is the *leading* «·» of every word after the first.
+- **Only what fits that one line is shown; nothing wraps** (ruling c). The line is a one-line-high box (`height: 1.5em; overflow: hidden`) of wrapping words: a word that does not fit wraps to a second line the box has no room for and is clipped **as a unit**. So the cut always falls **between whole disciplines, never mid-word**, and — because the separator belongs to the word that follows it — **never leaves a trailing «·»**. There is no «ще N» / «+N» marker (none was asked for). The full list is reachable on the full profile («Переглянути»).
+- **The separate `prd-disciplines` paragraph is gone.** It existed only to repeat the disciplines the eyebrow had truncated; with nothing truncated-and-lost-in-place it has no reason to exist. The count cap `DisciplineSelectionLimit.Max` no longer applies to this line (the box is the bound — the #5318 wall of text, ~40 disciplines wrapping over eight lines, cannot recur: a second line is clipped).
+- **Size:** 10px / 600 / `.06em` uppercase — the `pub-ak` caption step, one under the 11px it was.
+- **Colour — existing tokens, not new colours.** `--wood-ink` / `--fire-ink` / `--earth-ink` / `--metal-ink` / `--water-ink`, the `-ink` twins, **not** the base tones: the base tones measure 2.01–3.01:1 as text on light paper, the twins are the AA scale in both themes (DisciplineChips spec, #3595; the dark-theme ink rule of #6704). A discipline **with no element binding** — a missing entry, a null, or a value that is not one of the five — carries no `data-element` and keeps the neutral `--sumi-2`, the same "no element rather than a guessed one" posture `BuildFace` takes for the avatar aura. Contrast measured on the real sheet background in both themes — see the PR.
+- **Data:** `PractitionerFeedItemDto.DisciplineElements`, index-for-index with `Disciplines`, read off `PractitionerProfileDto.Disciplines[i].Element` in `PractitionerDiscoveryFeedSource` and `FollowedPeopleFeedSource`. The sheet still does not fetch.
 
 ## Years of practice — shipped (#2818, owner-declared)
 
@@ -297,26 +304,20 @@ they actually teach — found nothing, on a profile that already carries all of 
 this section is the same content, reusing its wording and visual pattern (not its fetch — the family's
 "no fetch" law, below, still holds), for the signed-in student's in-feed sheet.
 
-Order, each block absent entirely (no empty heading) when its data is: bio → disciplines (only when
-the eyebrow already had to truncate, see below) → social links → where they teach → gallery. The link
-to the full public profile lives in the hero instead (#6337, table below). The bounded classes list
-(next section) stays last, unchanged in position.
+Order, each block absent entirely (no empty heading) when its data is: bio → **key group** («Переглянути» · «Стежити», #6839 — *The key group*, below) → where they teach. **#6839 removed three blocks from this sheet**: the full-discipline paragraph (the hero's one line replaces it), the social links and the gallery — all three stay on the public `/p/{slug}` page, which has its own page and is untouched. The bounded classes list (next section) stays last, unchanged in position.
 
 | element | source | rule |
 |---|---|---|
 | **Bio** | `Bio` | a single paragraph, same copy and styling family as `pub-bio` on the public page. Absent when blank. |
-| **Disciplines (full list)** | `Disciplines` | rendered **only when `Disciplines.Count > DisciplineSelectionLimit.Max`** — i.e. only when the hero's own eyebrow (`.prd-hero-ctx`) had something left to truncate. A profile whose disciplines already fit the eyebrow gains nothing from repeating them below it. |
-| **Social links** | `SocialLinks` | one link-button per network, same shape as the public page's `pub-ak-social` (brand icon + localized network label, `rel="me noopener noreferrer"`, opens in a new tab). Body content, not a dock key — see *Body handoffs are not dock keys* in [the family spec](../DetailSheet/spec.md#body-handoffs-are-not-dock-keys-4805): each link navigates to a destination outside this sheet's own aggregate, the same reasoning that already lets `ClientDetail`'s quick actions live in the body. **#6835 — this row is NOT migrated to the key-row overflow contract ([`FlowKeyRow`](../FlowKeyRow/spec.md)): #6839 removes it from this sheet.** |
 | **Where they teach** | roster linkage (`IStudioInstructorRepository.GetByLinkedActorIdsAsync`, DEC-032 consent) | the same data the feed ROW's own sub-line already reads (`Feed.Practitioner.NowTeachesAt`) — not a second, parallel "active collaboration" read. One **identity chip** per studio, linking to `/s/{TenantSlug}`: the studio's own logo (`Tenant.LogoRef`, a squircle `FlowAvatar` at 24px — squircle = place, component-canon §6; the name's initial when no logo is set) beside its name. Chips wrap inline, the same compact link shape as the social links above (no fill, no border, a tonal plane on hover only — §0), not one full-width bulleted row per studio (#6337). Absent when the practitioner has no linked roster entry anywhere. |
-| **Gallery** | `Gallery`/`DefaultGalleryItem` | the canonical `<Gallery>` drum (component-canon §6a), read-only, opening on the default photo when one is set. Absent when empty. |
-| **Link to full profile** | `Slug` | **#6659 supersedes the placement below; #6420's visible-words ruling stands.** A small green **text link**, «Переглянути» (`Feed.Practitioner.ViewProfile`, one word — was «Переглянути повний профіль»), **inside the identity block on the meta line**, after city · practice-years · class count, to `/p/{Slug}`. It is a child of `.prd-hero-id`, never a sibling of the avatar and never a row of its own: as an avatar sibling (#6420) it either wrapped onto a full-width line below the photo or squeezed the name to 84px. 13px / 600, `--take-ink`, no fill, no border; the **44px hit area is a `::after` that grows the target without growing the line**, so the link stays tooltip-sized. History: #6337 made it an icon-only glyph; #6420 reversed that to visible words because the glyph went undiscovered (owner, 2026-09-27) — that reasoning still holds, only the size and placement change. Always present when the profile has a slug. Applies identically on the anonymous `/p/{slug}` context (`PractitionerPublicProfilePage`). |
+| **Link to full profile** | `Slug` | **Moved by #6839 into the key group** (*The key group*, below) — it is no longer in the hero. Its words stay #6420's: visible «Переглянути» (`Feed.Practitioner.ViewProfile`), never icon-only; to `/p/{Slug}`; present whenever the profile has a slug. History: #6337 icon-only → #6420 visible words → #6659 small text link on the hero's meta line → #6839 a key of the group. Applies identically on the anonymous `/p/{slug}` context (`PractitionerPublicProfilePage`), which keeps its own plate. |
 
 ### Where the data comes from — extends the existing rule, does not relax it
 
 The family's law (above, *Where the data comes from — and where it must not*) still holds: **the
 sheet does not fetch.** Every field above is threaded onto `PractitionerFeedItemDto` in the feed
 source that already assembles the row (`PractitionerDiscoveryFeedSource`, `FollowedPeopleFeedSource`)
-— `Bio`/`SocialLinks`/`GalleryRefs`/`DefaultGalleryRef`/`Slug` read straight off the
+— `Bio`/`Slug` (and, still on the row but no longer drawn here since #6839, `SocialLinks`/`GalleryRefs`/`DefaultGalleryRef`) read straight off the
 `PractitionerProfileDto` already loaded there (no new query), each studio's name/slug/`LogoRef` off
 the `Tenant` the source already loads once per distinct studio (#6337, no new query), and `Studios` from the same
 `IStudioInstructorRepository.GetByLinkedActorIdsAsync` batch call the row's own sub-line already
@@ -346,9 +347,19 @@ The hero is a **single non-wrapping row**: avatar, then `.prd-hero-id` (`flex: 1
 
 The dock key formerly labelled «Запросити на заняття» (`Feed.Practitioner.RequestSession`) is now **«Запросити»** (en «Invite»): the body step already says what is requested, and a dock key is a short verb. Behaviour of the key (the in-body day/time/note step, «Надіслати») is unchanged. The studio-host invite key is a different key on a different viewer.
 
-**«Стежити» leaves the dock (owner ruling, #6659).** The follow toggle is a **small inline button on the hero's meta line**, right after «Переглянути» — same 13px / 600, take-ink, 44px `::after` hit area; once following it reads «Відписатися»'s word in `--sumi-2` with a check and `aria-pressed="true"`. Shown to the non-studio viewer only (same branch that used to add the dock key). The dock keeps «Назад», «Запросити» and, for a teacher, «Зробити учнем». **This is a deliberate, named exception to the family's "actions on the dock" law** (DetailSheet/spec.md): following is a light, reversible toggle on the person, not a next move, and the dock was too crowded with three keys. The family spec's row for this sheet is updated accordingly.
+**«Стежити» leaves the dock (owner ruling, #6659) — and, since #6839, the hero too: it is a key of *The key group*, below the bio. What follows in this paragraph is the #6659 reasoning, kept for the dock half.** The follow toggle was a **small inline button on the hero's meta line**, right after «Переглянути» — same 13px / 600, take-ink, 44px `::after` hit area; once following it reads «Відписатися»'s word in `--sumi-2` with a check and `aria-pressed="true"`. Shown to the non-studio viewer only (same branch that used to add the dock key). The dock keeps «Назад», «Запросити» and, for a teacher, «Зробити учнем». **This is a deliberate, named exception to the family's "actions on the dock" law** (DetailSheet/spec.md): following is a light, reversible toggle on the person, not a next move, and the dock was too crowded with three keys. The family spec's row for this sheet is updated accordingly.
 
 ## Sheet grammar (#6726)
 
 **`PractitionerDetail` is out of scope for [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) — decided, not omitted.** The grammar is for *record sheets* (one record, its state, its facts). This is a public-profile sheet: a person's identity, offerings and relationship actions, with no single record state to put in a badge and no fact rows to caption. If its relationship state («Ви навчаєтесь у …», «Запит надіслано») is ever wanted as a badge, that is a fresh design decision for this sheet, not a borrow.
 
+## The key group — «Переглянути» and «Стежити» (#6839)
+
+Owner rulings (2026-10-02): the two keys **move out of the hero entirely** — one place, never duplicated (ruling a) — into a **group of keys where the social row was**, below the bio.
+
+- **Two keys group on a `FlowPlate`** (component-canon §4 *Grouped actions* (a) — never full-width single buttons): `.prd-keys`, `role="group"`, `aria-label` = `Feed.Practitioner.KeysAria`, max 300px, centred. The keys are the `pub-ak` shape the public plate already ratified — glyph (`FlowIcon` 18) over a 10px/600 caption, equal width, a hairline between, **≥ 44px** tall, take-ink; hover is `--take-lo`, focus-visible a 2px `--take` ring. **«Переглянути»** (`profile` glyph) is a link to `/p/{Slug}`, first; **«Стежити»** (`plus` → `check` once following; «Відписатися» is its word then, `--sumi-2`) is a `<button>` with `aria-pressed`, `disabled` while busy.
+- **A lone key is not a plate.** §4: a surface with only one action is §3's solo action — take-coloured, normal weight, no fill (`.prd-keys-solo`). That is the studio viewer (no follow) and a profile with no slug.
+- **Gating unchanged.** «Переглянути» is present when the row has a `Slug`. «Стежити» stays the **non-studio viewer's** key (`!IsStudio && _actor is not null`, the branch that used to add the dock key) — and follow state, the busy disable and `ToggleFollowAsync` are exactly as before. The dock is untouched.
+- **Not adding:** a second place for either key (the hero has none now), a «Галерея»/social substitute, an overflow ladder ([`FlowKeyRow`](../FlowKeyRow/spec.md) is for runs of N equal keys; two keys never overflow a 300px plate).
+
+**#6835 reconciled:** the social row is gone from this sheet, so the key-row overflow contract applies only to the surfaces that still render one (`/p/{slug}`, `/s/{slug}`).

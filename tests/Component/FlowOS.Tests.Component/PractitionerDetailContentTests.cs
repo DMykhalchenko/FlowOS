@@ -48,22 +48,17 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".prd-bio"));
     }
 
+    // #6839 — the social keys left this sheet. The row still CARRIES the links (the public pages render them
+    // from the same DTO); the sheet must not draw them.
     [Fact]
-    public void SocialLinks_Present_RenderAsLinksToTheirUrls()
+    public void SocialLinks_Present_AreNotRenderedInTheSheet()
     {
         IReadOnlyList<SocialLinkDto> links = [new SocialLinkDto("Instagram", "https://instagram.com/olena")];
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(socialLinks: links)));
 
-        var social = cut.Find(".prd-social");
-        Assert.Equal("https://instagram.com/olena", social.GetAttribute("href"));
-    }
-
-    [Fact]
-    public void SocialLinks_Absent_NoSocialsSection()
-    {
-        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(socialLinks: null)));
-
         Assert.Empty(cut.FindAll(".prd-socials"));
+        Assert.Empty(cut.FindAll(".prd-social"));
+        Assert.Empty(cut.FindAll("a[href='https://instagram.com/olena']"));
     }
 
     [Fact]
@@ -106,48 +101,47 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".prd-studios"));
     }
 
+    // #6839 — the gallery left this sheet too; the row may still carry the refs.
     [Fact]
-    public void Gallery_Present_RendersGallerySection()
+    public void Gallery_Present_IsNotRenderedInTheSheet()
     {
-        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(galleryRefs: ["g1", "g2"])));
-
-        Assert.NotEmpty(cut.FindAll(".prd-gallery"));
-    }
-
-    [Fact]
-    public void Gallery_Absent_NoGallerySection()
-    {
-        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(galleryRefs: [])));
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner,
+            Row(galleryRefs: ["g1", "g2"], defaultGalleryRef: "g1")));
 
         Assert.Empty(cut.FindAll(".prd-gallery"));
+        Assert.Empty(cut.FindAll("img[src='/media/g1']"));
     }
 
+    // #6839 — «Переглянути» moved out of the hero into the key group below the bio; without a follow key
+    // (no signed-in actor here) it is the lone solo action, never a plate of one.
     [Fact]
-    public void Slug_Present_RendersLinkToPublicProfile()
+    public void Slug_Present_RendersLinkToPublicProfile_InTheKeyGroup_NotTheHero()
     {
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(slug: "olena-teacher")));
 
-        var link = cut.Find(".prd-hero .prd-profile-link");
+        var link = Assert.Single(cut.FindAll(".prd-key-link"));
         Assert.Equal("/p/olena-teacher", link.GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".prd-hero .prd-key-link"));
+        Assert.Empty(cut.FindAll(".prd-keys"));
+        Assert.Single(cut.FindAll(".prd-keys-solo .prd-key-link"));
     }
 
-    // #6420 REVERSES #6337's icon-only ruling — the link now carries its own visible words rather
-    // than relying on an aria-label/title over a bare glyph.
     [Fact]
-    public void ProfileLink_IsAVisibleTextLink_NotIconOnly()
+    public void ProfileLink_IsAVisibleTextKey_NotIconOnly()
     {
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(slug: "olena-teacher")));
 
-        var link = cut.Find(".prd-profile-link");
-        Assert.False(string.IsNullOrWhiteSpace(link.TextContent.Trim()));
+        Assert.False(string.IsNullOrWhiteSpace(cut.Find(".prd-key-link .prd-key-cap").TextContent.Trim()));
     }
 
     [Fact]
-    public void Slug_Absent_NoProfileLink()
+    public void Slug_Absent_NoProfileKey_AndNoKeyGroup()
     {
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(slug: "")));
 
-        Assert.Empty(cut.FindAll(".prd-profile-link"));
+        Assert.Empty(cut.FindAll(".prd-key-link"));
+        Assert.Empty(cut.FindAll(".prd-keys"));
+        Assert.Empty(cut.FindAll(".prd-keys-solo"));
     }
 
     [Fact]
