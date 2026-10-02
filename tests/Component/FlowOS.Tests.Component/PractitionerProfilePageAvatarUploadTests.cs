@@ -39,8 +39,6 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
         // The canvas is the browser's job and a bUnit DOM has none, so the crop's browser half is stubbed;
         // what is under test is what this PAGE does with what comes back.
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
-        // #4146 — the sheet is a top-layer <dialog>; the component promotes it before painting.
-        JSInterop.Setup<bool>("flowosCrop.promote", _ => true).SetResult(true);
     }
 
     // Registered per test, never once in the ctor with a mutated field afterwards: bUnit resolves an
@@ -145,17 +143,17 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
 
     // Cancelling must leave exactly the state that existed before the pick — nothing stored, nothing said.
     [Fact]
-    public void CancellingTheCrop_StoresNothing()
+    public async Task CancellingTheCrop_StoresNothing()
     {
         StubCrop(CroppedBase64);
         var cut = RenderPage();
         Pick(cut);
 
-        cut.Find(".fu-ghost").Click();
+        await cut.InvokeAsync(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().CloseTopSheetAsync);
 
         Assert.Equal(0, _avatars.SetCalls);
         Assert.Empty(cut.FindAll("[role=alert]"));
-        Assert.Empty(cut.FindAll(".fu-sheet"));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
     }
 
     private void Pick(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
@@ -163,7 +161,7 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
         cut.FindComponent<InputFile>().UploadFiles(
             InputFileContent.CreateFromText("the original picked bytes", "photo.jpg", contentType: "image/jpeg"));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fu-sheet")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fsh-sheet")));
     }
 
     private void PickAndConfirm(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)

@@ -101,18 +101,25 @@
 .fp-mk-comp { color: var(--sumi-2); }
 
 /* ── the settlement options ─────────────────────────────────────────────────────────────────────
-   One DOM, two layouts by breakpoint (§9 — never `if (IsMobile)`). Narrow: a bottom sheet over a
-   dimmed form. Wide: the same rows inline under the participant, no scrim, no fixed positioning. */
-.fp-settle-scrim { display: none; }
-
-.fp-settle {
-    background: var(--paper-1);
-    border-radius: 12px;
-    padding: 6px 4px;
-    margin: 2px 0 8px 46px;
+   The list lives in a FlowSheet (§4d, #6851): the sheet owns the plate, the scrim and the exits, so only
+   the rows are styled here. */
+.fp-settle-head {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 12px 8px;
 }
 
-.fp-settle-head { display: none; }
+.fp-settle-title {
+    font-family: var(--serif);
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.fp-settle-who {
+    font-size: 11px;
+    color: var(--sumi-3);
+}
 
 .fp-settle-opt {
     display: flex;
@@ -161,47 +168,6 @@
     font-size: 11px;
     line-height: 1.45;
     color: var(--sumi-3);
-}
-
-@media (max-width: 719px) {
-    .fp-settle-scrim {
-        display: block;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, .32);
-        /* Above the dock (30), BELOW the cookie consent (40): a first-visit consent choice precedes
-           navigation by design (CookieConsent.razor.css), so it must stay reachable over this sheet. */
-        z-index: 31;
-    }
-
-    .fp-settle {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 32;
-        margin: 0;
-        border-radius: 16px 16px 0 0;
-        padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
-    }
-
-    .fp-settle-head {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-        padding: 0 12px 8px;
-    }
-
-    .fp-settle-title {
-        font-family: var(--serif);
-        font-size: 16px;
-        color: var(--sumi);
-    }
-
-    .fp-settle-who {
-        font-size: 11px;
-        color: var(--sumi-3);
-    }
 }
 
 .fp-remove {

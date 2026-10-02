@@ -418,6 +418,17 @@ sheets a text key inside the body. A person learns one gesture per sheet; this m
 - **Confirmation sheets that guard a destructive act** (the Platform and Practitioner confirm sheets) obey
   the same contract: the dock key is «Закрити» (dismiss without acting); the act itself stays a body key.
   Dismissal by any of the means above never performs the act.
+- **Migrated by #6851:** the `FlowUpload` crop sheet and the `FlowParticipants` settlement list are
+  `FlowSheet`s. The **sign-in «інші способи» sheet** lives on the auth layout, which has no shell dock host
+  to draw a `FlowSheet` into, so it takes the same four means by the same module: its dock key becomes
+  «Закрити» while it is up, `sheet-swipe.js` attaches to its panel, Escape is handled on it, and the scrim
+  closes it. It is the one sheet that does not use the shared component, and says so here.
+- **Anchored dropdowns are not sheets:** the `StudioClassesPage` filter panel (`.cls-filter-panel`, a list
+  hung under its own trigger, on the public layout) and the `FlowDateTimeField` desktop popup (`.dtf-pop`, a
+  calendar under its field, ≥768px only). Each is a popover anchored to the control that opened it, with no
+  dock and no dimmed page — a transparent catch layer closes it on an outside click and Escape does too,
+  which is the dismissal a popover has. Neither draws a ×. A popover that grows a scrim or a dock key has
+  become a sheet and moves here.
 - **Not sheets, so not this section:** a × that removes a row item (a participant's remove ×), a × that
   clears a query (`FlowHeaderSearch`) or a chip, a toast's dismiss, and the fixed banners (`CookieConsent`,
   `InstallPrompt`, `PasskeyPrompt`). Banners are not modal and do not cover the page.
