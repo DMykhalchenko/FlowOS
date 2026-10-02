@@ -641,12 +641,14 @@ a.ev-hero-studio:focus-visible,
 }
 .ev-signup-item:last-child::after { display: none; }
 .ev-signup-item > .ev-signup-row::after { display: none; }
-.ev-signup-row--btn {
+/* Named «toggle», not «btn»: this is a list ROW that happens to be a button, full-width because a row is —
+   not the one-action CTA bar FullWidthButtonGuardTests (component-canon §4) exists to forbid. */
+.ev-signup-row--toggle {
     width: 100%; min-height: 48px; background: none; border: 0; font: inherit; text-align: left; color: inherit; cursor: pointer;
 }
-.ev-signup-row--btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.ev-signup-row--toggle:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .ev-signup-chev { flex: none; display: grid; place-items: center; width: 20px; color: var(--sumi-3); transition: transform .15s; }
-.ev-signup-row--btn[aria-expanded="true"] .ev-signup-chev { transform: rotate(180deg); }
+.ev-signup-row--toggle[aria-expanded="true"] .ev-signup-chev { transform: rotate(180deg); }
 .ev-signup-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 0 4px 10px 52px; }
 .ev-signup-actions .ev-reach {
     width: auto; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px;

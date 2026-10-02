@@ -2345,16 +2345,16 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // #6914 — the actions live in a disclosure panel under the row. Остап has no contact and no booking to
         // move, so his row is plain text: no button, no chevron, no panel that opens empty.
-        Assert.Equal(2, cut.FindAll(".ev-signup-row--btn").Count);
+        Assert.Equal(2, cut.FindAll(".ev-signup-row--toggle").Count);
         Assert.Empty(cut.Find(".ev-signup-item:last-child").QuerySelectorAll("button"));
         Assert.Empty(cut.FindAll(".ev-signup-actions"));
 
-        cut.FindAll(".ev-signup-row--btn")[0].Click();
+        cut.FindAll(".ev-signup-row--toggle")[0].Click();
         Assert.Single(cut.FindAll("a[href^='tel:']"));
         Assert.Single(cut.FindAll("a[href^='mailto:']"));
 
         // One panel at a time: opening Марина (a phone, no email) closes Олена's.
-        cut.FindAll(".ev-signup-row--btn")[1].Click();
+        cut.FindAll(".ev-signup-row--toggle")[1].Click();
         Assert.Single(cut.FindAll(".ev-signup-actions"));
         Assert.Single(cut.FindAll("a[href^='tel:']"));
         Assert.Empty(cut.FindAll("a[href^='mailto:']"));
@@ -2472,12 +2472,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var cut = RenderTransferHost(Upcoming, Person("Олена Коваль", bookingId: Guid.NewGuid()));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row--btn")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row--toggle")));
         Assert.Empty(cut.FindAll(".ev-signup-actions"));
-        cut.Find(".ev-signup-row--btn").Click();
+        cut.Find(".ev-signup-row--toggle").Click();
 
         Assert.Contains("Transfer booking", cut.Find(".ev-signup-actions").TextContent);
-        Assert.Equal("true", cut.Find(".ev-signup-row--btn").GetAttribute("aria-expanded"));
+        Assert.Equal("true", cut.Find(".ev-signup-row--toggle").GetAttribute("aria-expanded"));
     }
 
     [Fact]
@@ -2505,8 +2505,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row--btn")));
-        cut.Find(".ev-signup-row--btn").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row--toggle")));
+        cut.Find(".ev-signup-row--toggle").Click();
         Assert.Single(cut.FindAll("a[href^='tel:']"));
         Assert.DoesNotContain("Transfer booking", cut.Find(".ev-signup-actions").TextContent);
     }
@@ -2518,7 +2518,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // No phone, no email, nothing to move on a begun class → the row is plain text, not a disclosure.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row")));
-        Assert.Empty(cut.FindAll(".ev-signup-row--btn"));
+        Assert.Empty(cut.FindAll(".ev-signup-row--toggle"));
     }
 
     // A student sees no sign-up list at all, so there is no row to carry the action.
@@ -2534,7 +2534,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Empty(cut.FindAll(".ev-signup-row--btn"));
+        Assert.Empty(cut.FindAll(".ev-signup-row--toggle"));
         Assert.DoesNotContain("Transfer booking", cut.Markup);
     }
 
@@ -2551,8 +2551,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = RenderTransferHost(Upcoming, olena, ostap);
         UseTransferCandidates(target);
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-row--btn").Count));
-        cut.FindAll(".ev-signup-row--btn")[0].Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-row--toggle").Count));
+        cut.FindAll(".ev-signup-row--toggle")[0].Click();
         await cut.InvokeAsync(() => cut.Find(".ev-signup-actions button").Click());
 
         var dock = Services.GetRequiredService<ShellDockState>();
