@@ -7,13 +7,21 @@
    the gap only applies between siblings, so nothing is reserved for an absent photo. */
 .cls-card {
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
+    flex-direction: column;
+    gap: 10px;
     padding: 14px 16px;
     border-radius: 12px;
     background: var(--paper-2, #f3ecdd);
     border: 1px solid var(--line-1, rgba(42,38,32,.1));
+}
+
+/* #6926 — the head row: the cover and the text beside it, on one level. The facts and the footer are the card's own
+   children below it, so the photo's height is its own and not the facts column's. */
+.cls-card-head {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
 }
 
 .cls-card-body {
@@ -24,14 +32,15 @@
     min-width: 0;
 }
 
-/* A fixed 72×72 box, reserved before the image resolves, so a slow photo cannot shift the title
+/* #6926 — 96×72 (4:3), the proportion a class photograph is shot in, instead of a 72px square that the old side-by-side
+   layout stretched to the facts column's height. The box is still reserved before the image resolves. Was: a fixed 72×72 box, reserved before the image resolves, so a slow photo cannot shift the title
    beside it (the rule .cls-map's aspect box already follows for the lazy embed). `cover`, not
    `contain` as the studio logo above uses: this is a photograph and croppable, not authored artwork
    with its own margins. 10px inside the card's 12px, the usual nested-radius step. */
 .cls-card-cover {
-    flex: 0 0 72px;
-    width: 72px;
-    height: 72px;
+    flex: 0 0 96px;
+    width: 96px;
+    aspect-ratio: 4 / 3;
     border-radius: 10px;
     object-fit: cover;
     display: block;

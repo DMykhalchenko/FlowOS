@@ -33,15 +33,17 @@ body { margin:0; font-family: var(--sans); }
    a text column of time · title · teacher and a horizontal footer line. The pre-#3391 two-column shape
    and the missing teacher line (#3635) are both gone. */
 .cls-cards { display:flex; flex-direction:column; gap:8px; }
-.cls-card { display:flex; flex-direction:row; align-items:center; gap:12px; padding:14px 16px; border-radius:12px; background:var(--paper-2); border:1px solid var(--line-1); }
+.cls-card { display:flex; flex-direction:column; gap:10px; padding:14px 16px; border-radius:12px; background:var(--paper-2); border:1px solid var(--line-1); }
 .cls-card--urgent { border-color:var(--ouchre-line); background:var(--ouchre-lo); }
 .cls-card--cancelled { border-color:var(--line-1); background:transparent; opacity:.6; }
 .cls-card--cancelled .cls-card-title { text-decoration:line-through; }
+/* #6926 — head row: photo + title + teacher (+ blurb) on one level; facts and footer sit below at full width. */
+.cls-card-head { display:flex; flex-direction:row; align-items:flex-start; gap:12px; }
 .cls-card-body { display:flex; flex-direction:column; gap:6px; flex:1 1 auto; min-width:0; }
 /* #5445 — schematic stand-in for the slot's cover photo (a mockup ships no photography); the shipped
    page renders a real <img src="{ImageUrl}"> at this size. Absent ImageUrl renders NOTHING here — no
    tile, no frame, no reserved column — and a cancelled class renders none whatever its image. */
-.cls-card-cover { flex:0 0 72px; width:72px; height:72px; border-radius:10px; background:var(--paper-1); border:1px solid var(--line-1); display:grid; place-items:center; font-size:9px; color:var(--sumi-3); text-align:center; line-height:1.2; }
+.cls-card-cover { flex:0 0 96px; width:96px; aspect-ratio:4 / 3; border-radius:10px; background:var(--paper-1); border:1px solid var(--line-1); display:grid; place-items:center; font-size:9px; color:var(--sumi-3); text-align:center; line-height:1.2; }
 .cls-card-title { font-family:var(--serif); font-size:16px; font-weight:600; line-height:1.3; }
 .cls-card-teacher { font-size:13px; color:var(--sumi-2); }
 .cls-card-footer { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; row-gap:4px; margin-top:2px; }
@@ -60,8 +62,8 @@ body { margin:0; font-family: var(--sans); }
 .fef-individual { font-size:13px; font-weight:600; }
 .fef-price { flex:none; font-size:20px; line-height:1.1; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
 .fef-price--free { color:var(--take-ink); }
-/* #6749 — teacher byline: a 24px CIRCLE face (person) beside the name; the cover stays the 72px
-   rounded square (place) — two different shapes and sizes, never two competing pictures. */
+/* #6749 — teacher byline: a 24px CIRCLE face (person) beside the name; the cover stays the 96×72
+   rounded rectangle (place) — two different shapes and sizes, never two competing pictures. */
 .cls-card-teacher { display:flex; align-items:center; gap:8px; }
 .cls-face { width:24px; height:24px; border-radius:50%; background:var(--paper-1); border:1px solid var(--line-1); display:grid; place-items:center; font-size:11px; font-weight:600; color:var(--sumi-2); flex:none; }
 /* #6749 — FlowFillDots: six dots + exact ratio «N з M»; «Заповнено» chip and no dots when full. */
@@ -144,57 +146,64 @@ body { margin:0; font-family: var(--sans); }
         <div class="cls-cards">
           <!-- has a cover -->
           <div class="cls-card cls-card--urgent">
-            <div class="cls-card-cover">cover<br>photo</div>
-            <div class="cls-card-body">
+            <div class="cls-card-head">
+              <div class="cls-card-cover">cover<br>photo</div>
+              <div class="cls-card-body">
               <div class="cls-card-title">Vinyasa Flow</div>
               <div class="cls-card-teacher"><span class="cls-face">A</span>Ada Lovelace</div>
-              <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>2 жовт.</span><b>18:00</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Записані</span><span class="fef-fill"><span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span><span class="fill-ratio">10 з 12</span></span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price">888 ₴</span></div></div>
-              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              </div>
             </div>
+            <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>2 жовт.</span><b>18:00</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Записані</span><span class="fef-fill"><span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span><span class="fill-ratio">10 з 12</span></span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price">888 ₴</span></div></div>
+              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
           </div>
           <!-- #5445 — no cover on the slot and none on its hall: the card renders with NO image column
                and no gap where one would have been, exactly as it does today -->
           <div class="cls-card">
-            <div class="cls-card-body">
+            <div class="cls-card-head">
+              <div class="cls-card-body">
               <div class="cls-card-title">Restorative</div>
-              <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>2 жовт.</span><b>19:30</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">45 хв</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Записані</span><span class="fef-fill"><span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span><span class="fill-dot"></span><span class="fill-dot"></span><span class="fill-ratio">4 з 10</span></span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price fef-price--free">Безкоштовно</span></div></div>
-              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              </div>
             </div>
+            <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>2 жовт.</span><b>19:30</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">45 хв</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Записані</span><span class="fef-fill"><span class="fill" role="img" aria-label="Записані"><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot on"></span><span class="fill-dot"></span><span class="fill-dot"></span><span class="fill-dot"></span><span class="fill-ratio">4 з 10</span></span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price fef-price--free">Безкоштовно</span></div></div>
+              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
           </div>
           <!-- #5445 — cancelled: inert, priceless AND imageless, even though this slot does have a
                cover. Same rule that already drops the price -->
           <div class="cls-card cls-card--cancelled">
-            <div class="cls-card-body">
+            <div class="cls-card-head">
+              <div class="cls-card-body">
               <div class="cls-card-title">Hatha (evening)</div>
               <div class="cls-card-teacher"><span class="cls-face">G</span>Grace Hopper</div>
-              <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>2 жовт.</span><b>20:30</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div></div>
-              <div class="cls-card-footer"><span class="cls-spots">Cancelled</span></div>
+              </div>
             </div>
-          </div>
-        </div>
+            <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>2 жовт.</span><b>20:30</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div></div>
+              <div class="cls-card-footer"><span class="cls-spots">Cancelled</span></div>
+          </div>        </div>
       </div>
       <div class="cls-day-group">
         <div class="cls-day-label">Tomorrow</div>
         <div class="cls-cards">
           <div class="cls-card">
-            <div class="cls-card-cover">cover<br>photo</div>
-            <div class="cls-card-body">
+            <div class="cls-card-head">
+              <div class="cls-card-cover">cover<br>photo</div>
+              <div class="cls-card-body">
               <div class="cls-card-title">Pilates Basics</div>
               <div class="cls-card-teacher"><span class="cls-face">A</span>Ada Lovelace</div>
-              <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>3 жовт.</span><b>09:00</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Записані</span><span class="fef-fill"><span class="fill" role="img" aria-label="Записані: 12 з 12"><span class="fill-full">Заповнено</span><span class="fill-ratio">12 з 12</span></span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price">450 ₴</span></div></div>
-              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              </div>
             </div>
-          </div>
-          <div class="cls-card">
-            <div class="cls-card-cover">cover<br>photo</div>
-            <div class="cls-card-body">
+            <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>3 жовт.</span><b>09:00</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Записані</span><span class="fef-fill"><span class="fill" role="img" aria-label="Записані: 12 з 12"><span class="fill-full">Заповнено</span><span class="fill-ratio">12 з 12</span></span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price">450 ₴</span></div></div>
+              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+          </div>          <div class="cls-card">
+            <div class="cls-card-head">
+              <div class="cls-card-cover">cover<br>photo</div>
+              <div class="cls-card-body">
               <div class="cls-card-title">Практика 1:1 (#6767 — individual session)</div>
               <div class="cls-card-teacher"><span class="cls-face">M</span>Марія Лис</div>
-              <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>3 жовт.</span><b>17:00</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Учасник</span><span class="fef-fill"><span class="fef-individual">Вільно</span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price">600 ₴</span></div></div>
-              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+              </div>
             </div>
-          </div>
-        </div>
+            <div class="fef"><div class="fef-row"><span class="fef-label">Початок</span><div class="fef-when"><span>3 жовт.</span><b>17:00</b></div></div><div class="fef-row"><span class="fef-label">Тривалість</span><div class="fef-dur">1 год (60 хв)</div></div><div class="fef-row fef-row--fill"><span class="fef-label">Учасник</span><span class="fef-fill"><span class="fef-individual">Вільно</span></span></div><div class="fef-row"><span class="fef-label">Ціна</span><span class="fef-price">600 ₴</span></div></div>
+              <div class="cls-card-footer"><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+          </div>        </div>
       </div>
     </div>
 

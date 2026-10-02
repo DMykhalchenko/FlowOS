@@ -169,8 +169,14 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    affordance, and the same was true here: neither this spec nor the practitioner sibling prescribed
    one.
 
-1. **Hero** — nebula aura, studio mark, name, «Студія · <kind>», locality with an outbound map
-   link. This answers *what is this and where* before anything else.
+1. **Hero** — nebula aura, studio mark, name, «Студія · <kind>», the address line (text only since #6926 — the map
+   link moved into the action group, region 2). This answers *what is this and where* before anything else.
+
+   > **One social network is centred (#6926, owner review of prod 2026-10-02).** `.sh-hero` centres its text, not its
+   > children, so the Соцмережі row (a 300/420px-wide box) sat flush left under a centred hero whenever it held a single
+   > key — the lone glyph floated in the middle of a box that itself hung off the left edge. The row now centres itself
+   > (`align-self: center`), and a row of exactly one key shrinks to that key's width instead of drawing a 300px rule
+   > around it. Two or more keys keep the equal-width row and its overflow ladder unchanged.
 
    > **The studio mark (#4086).** The mark leads the hero, above the name: a visitor arriving from an
    > Instagram bio asks *am I in the right place* before *what is this place*, and a mark answers that
@@ -237,7 +243,8 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > absolute URL, `rel="me"`).
    >
    > **Placed under the hero, before the CTA — not joined to it, and that is the divergence from
-   > `/p/{slug}`.** The practitioner ruling put the social keys on the `pub-plate` toolbar beside
+   > `/p/{slug}`. (#6926 revisits this: the CTA now has a group — map, call, CTA — but the Соцмережі row stays its own row
+   > above it, because those keys are the studio's accounts elsewhere and the group's keys are what to do *here*.)** The practitioner ruling put the social keys on the `pub-plate` toolbar beside
    > «Поділитись» because that toolbar already existed as a *group* of equal actions (Follow, Share).
    > This page's CTA has no group to join: region 2's own canon note above is explicit that the CTA is
    > component-canon §4's **solo action** — "it does not route through §4's FlowPlate/bottom-sheet
@@ -275,11 +282,27 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > detail used — no new write path. It needs the tenant's id, so `StudioPublicHome` gains a trailing
    > optional `TenantId` (set by `StudioPublicHomeClient`); the anonymous public read otherwise exposes
    > nothing new.
-2. **CTA — «Записатись на заняття»** — the primary action, in the thumb zone. It leads to
-   `/s/{Slug}/classes`, never directly into a booking: choosing a class is the visitor's step,
-   not ours.
+2. **Actions — «Мапа» · «Зателефонувати» · «Записатися на заняття»** — one group of keys, the primary CTA last. The CTA
+   leads to `/s/{Slug}/classes`, never directly into a booking: choosing a class is the visitor's step, not ours.
 
-   > **Canon (#5449).** This is the page's *only* action, not a group — so it does not route
+   > **Owner ruling 2026-10-02 (#6926): the map link, the phone and the CTA are ONE control group.** On the live page
+   > (`/s/syntez`) they were three loose items on three lines — the map link trailing the address, «Зателефонувати +380…»
+   > on its own line, and the CTA a floating text line two regions down — so the visitor's three ways to act on the place
+   > were scattered across the hero. They are now a single row of equal keys (`.sh-actions`, glyph over caption, hairline
+   > between, none around — the visual law of the Соцмережі row and of `/p/{slug}`'s `pub-plate`; `location-pin`,
+   > `phone`, `calendar`), centred and bounded to 420px, never a full-width bar. The **CTA key alone takes the take ink**
+   > (§3, NORMAL weight, no fill) so the primary stays primary inside the group; the map and the call keep the muted key
+   > tone. The map and the call render **only when the studio published them** (#3662 — a key with nothing behind it is
+   > worse than none), so a studio with neither shows the CTA key alone, which is the old solo CTA's one-key row. The
+   > phone *number* is no longer printed in the hero: it is the key's `title` and part of its accessible name
+   > («Зателефонувати +380…»), and `tel:` still dials it. The group sits after the Соцмережі row, where the solo CTA sat.
+   >
+   > **Canon.** This supersedes the solo-action reading below *for this region*: the surface now has several actions, so
+   > §4's solo clause no longer applies to it, and the shape is the already-ratified equal-key row (§3b, `FlowKeyRow`),
+   > not a new one. The §3 and full-width rules below still bind the CTA key. A surface with ONE action is still §4's solo
+   > action.
+   >
+   > **Canon (#5449, as it stood before #6926).** This was the page's *only* action, not a group — so it does not route
    > through component-canon §4's FlowPlate/bottom-sheet resolution (nothing to group, nothing
    > to defer). It is governed by §3 alone: take-coloured text, **NORMAL weight**, no fill, no
    > glow, no underline — and, per §4's own solo-action clause, never dressed as a full-width
@@ -465,6 +488,12 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > `classes/spec.md` → *Price*). This closes the gap #5030 reported: an anonymous
    > visitor previously saw no price anywhere on `/p/{slug}` or `/s/{slug}`, only one
    > navigation later on `/s/{slug}/book/{id}`.
+   >
+   > **Trial badge sits on the heading's line (#6926, owner review 2026-10-02).** The «Перше заняття — 300 ₴» pill is no longer
+   > a row of its own under «Розклад»: the heading and the badge share one line (`.sh-section-head`), the title at the start
+   > and the badge at the end, top-right of the region; on a narrow card the badge wraps under the title rather than
+   > squeezing either. Everything below about *what* the line says and *when* it renders is unchanged — it is still gated on
+   > there being a list (no upcoming slots shows neither the line nor the badge).
    >
    > **Trial offer mark (#4903), relocated to list level by #5594 / owner ruling 2026-09-14.**
    > When the tenant's `TenantTrialPolicy` is `Enabled` (`GetTrialClassPolicyQueryHandler`,

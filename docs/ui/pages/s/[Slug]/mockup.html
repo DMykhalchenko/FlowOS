@@ -73,6 +73,19 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .cta{display:flex;justify-content:center;padding:14px 20px 6px;position:relative;z-index:1}
 .cta .book{display:inline-flex;align-items:center;gap:9px;padding:12px 14px;color:var(--take);font-size:15px;font-weight:400;cursor:pointer;position:relative}
 .cta .book svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2}
+/* #6926 — the action group (owner ruling 2026-10-02): map · call · the primary CTA are ONE row of equal keys (glyph over
+   caption, hairline between, none around — the Соцмережі / pub-plate law), centred, ≤420px, never a full-width bar. The CTA
+   key alone is take-coloured (§3, NORMAL weight, no fill). Map and call render only when the studio published them. */
+.acts{display:flex;justify-content:center;margin:12px auto 0;max-width:420px;width:calc(100% - 40px);border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.acts .k{flex:1 1 0;min-width:96px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 8px;color:var(--sumi-2);font:600 11px/1.15 'Zen Kaku Gothic New',sans-serif;text-align:center}
+.acts .k+.k{border-left:1px solid var(--line)}
+.acts .k svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+.acts .k.cta-k{color:var(--take-ink)}
+/* #6926 — one network = one centred key, not a 300px rule hanging off the left edge. */
+.soc1{display:flex;justify-content:center;margin:10px auto 0;min-width:96px;width:fit-content;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.soc1 .k{min-height:44px;min-width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sumi-2);font:600 10px/1 'Zen Kaku Gothic New',sans-serif}
+.eb-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.trial-pill{font-size:11px;font-weight:600;padding:4px 12px;border-radius:999px;color:var(--take-ink);box-shadow:inset 0 0 0 1px var(--take)}
 
 /* gallery drum (horizontal) */
 .gallery{display:flex;gap:11px;justify-content:center;align-items:stretch;height:118px;padding:14px 14px 6px;perspective:760px;overflow:hidden;
@@ -140,6 +153,8 @@ const LOGO='<svg class="logo" viewBox="155 205 730 260" role="img" aria-label="f
 const I={pin:'<svg viewBox="0 0 24 24"><path d="M12 22s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>',
   cls:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+  phone:'<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>',
+  ig:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></svg>',
   cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>',
   people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0112 0"/><path d="M16 6.5a3 3 0 010 5.5M21 20a5.5 5.5 0 00-4-5.3"/></svg>',
@@ -212,8 +227,9 @@ function about(){return `<div class="eb">Про студію</div><div class="ab
 Ми відкрились у 2019-му і досі ведемо групи не більші за дванадцять людей — щоб кожного було видно.</div>`;}
 function studioHero(logo){return `<div class="hero"><div class="nebula" style="background:${nebula()}"></div>${studioMark(logo)}`+
   `<div class="name">«My Studio»</div><div class="who">Студія<span class="d">·</span>йога-простір<span class="d">·</span><span class="mlink">＋ Стежити</span></div>`+
-  `<div class="meta"><span>${I.pin}Поділ, Київ</span><span class="mlink">на карті ↗</span></div></div>`+
-  bookCta('Записатись на заняття')+about()+gallery();}
+  `<div class="meta"><span>${I.pin}Поділ, Київ</span></div>`+
+  `<div class="soc1"><span class="k">${I.ig}Instagram</span></div></div>`+
+  `<div class="acts"><span class="k">${I.pin}Мапа</span><span class="k">${I.phone}Зателефонувати</span><span class="k cta-k">${I.cal}Записатися на заняття</span></div>`+about()+gallery();}
 function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${eyebrow()}<div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${schedRow('І','--water','Yin · Ірина Мельник','зал 1 · 5 вільних','пт 18:00')}${plans()}<div class="eb">Викладачі</div><div class="pl-window" role="region" tabindex="0" aria-label="Викладачі">${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}${renterRow('Ірина Мельник')}</div><div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
 
 document.getElementById('stage').innerHTML =

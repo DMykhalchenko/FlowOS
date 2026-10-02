@@ -17,6 +17,14 @@ that is «Записатися» alone, at the right. A user moving from the lis
 the same order, not a differently-structured one. This replaces the compact focus-line shape (time left / price right, fill in the
 footer) of #6749/#6825; the cover thumbnail and the card's own box are unchanged.
 
+**Shape (#6926, owner review of prod 2026-10-02).** The card is a **column of two rows**, not a row of two columns. The head
+row is the **photo, the title and the teacher** (and, optionally, the class blurb under the teacher's name, clamped to two
+lines), on one level; the **facts group and the footer sit below it at the card's full width**. Before, the photo stood beside
+the whole text column — facts included — and, vertically centred in a tall card, read as a small square lost beside a wall of
+rows. The cover is now **96×72 (4:3)**, the proportion a class photograph is shot in, `object-fit: cover`, its box reserved
+before the image resolves; a card with no image, and a cancelled one, still render no placeholder and reserve no column — the
+head row is then the text alone.
+
 A **cancelled** card keeps the start and duration rows (struck with the card), drops the fill and price rows, and its footer says
 «Скасовано»; a **started** one keeps start, duration and price, drops the fill row, and its footer says «Запис закрито». An individual
 session (#6767) passes `Individual` to the group: the «Учасник» row with «Вільно»/«Зайнято», no dots, no ratio, and no book link once taken.
@@ -30,7 +38,7 @@ session (#6767) passes `Individual` to the group: the «Учасник» row wit
 | `BookingOpen` | `bool` (default true) | #3745 — while the tenant is not accepting bookings no state renders a book link |
 
 States (cancelled > started > full > filling-up ≤2 open > open), the individual-seat reading (#6767), the price rule («Безкоштовно» for
-0 and for none; nothing on a cancelled card) and the 72px cover rule are defined in the classes spec and live in this component;
+0 and for none; nothing on a cancelled card) and the cover rule (96×72, #6926) are defined in the classes spec and live in this component;
 `PublicClassPrice` and `PublicClassCapacity` are also rendered by the classes page's week rows (compact fill).
 
 ## Consumers

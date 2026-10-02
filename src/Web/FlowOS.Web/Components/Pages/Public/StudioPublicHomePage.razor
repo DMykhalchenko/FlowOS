@@ -123,19 +123,7 @@ else
             }
             @if (!string.IsNullOrWhiteSpace(_home.AddressLocality) || !string.IsNullOrWhiteSpace(_home.StreetAddress))
             {
-                <p class="sh-where">
-                    @AddressLine
-                    @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl))
-                    {
-                        <a class="sh-map" href="@_home.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.MapLabel"]</a>
-                    }
-                </p>
-            }
-            @* The phone is the studio's own published contact. It is shown only when there is one —
-               a «Call» affordance with nothing behind it is worse than none (#3662). *@
-            @if (!string.IsNullOrWhiteSpace(_home.Telephone))
-            {
-                <p class="sh-tel"><a href="tel:@_home.Telephone">@Localizer["StudioHome.CallLabel"] @_home.Telephone</a></p>
+                <p class="sh-where">@AddressLine</p>
             }
 
             @* #5499 — Соцмережі: the studio's own accounts elsewhere. Same shared value object, canon
@@ -163,12 +151,35 @@ else
             }
         </header>
 
-        @* The CTA never hides, even with nothing bookable today: a visitor who cannot book now may
-           still want the schedule (spec → Required states). It leads to the class list, never straight
-           into a booking — choosing a class is the visitor's step.
-           #3745 — before the launch gate opens, the promise changes: the page cannot offer to book what
-           it refuses server-side, so the CTA reads as a look, not an ask (syntez-rnd copy, #3745). *@
-        <a class="sh-cta" href="/s/@Slug/classes">@(_home.IsBookingOpen ? Localizer["StudioHome.PrimaryCta"] : Localizer["StudioHome.PrimaryCtaPreview"])</a>
+        @* #6926 — owner ruling 2026-10-02: the map link, the studio's phone and the primary CTA are ONE group of keys, not three
+           loose items on three lines (supersedes the solo-action reading of #5449 for this region — page spec → region 2).
+           Same key-row visual law as the Соцмережі row above (glyph over caption, equal width, hairline between). The map and
+           the phone are present only when the studio published them (#3662: a «Call» key with nothing behind it is worse than
+           none); the CTA key never hides, even with nothing bookable today — a visitor who cannot book now may still want the
+           schedule. It leads to the class list, never straight into a booking. #3745 — before the launch gate opens the promise
+           changes: the CTA reads as a look, not an ask (syntez-rnd copy). *@
+        <div class="sh-actions" role="group" aria-label="@Localizer["StudioHome.ActionsAria"]">
+            @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl))
+            {
+                <a class="sh-act-key sh-map" href="@_home.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer"
+                   aria-label="@Localizer["StudioClasses.MapLabel"]">
+                    <FlowIcon Name="location-pin" Size="18" Decorative="true" />
+                    <span class="fkr-cap">@Localizer["StudioHome.MapKey"]</span>
+                </a>
+            }
+            @if (!string.IsNullOrWhiteSpace(_home.Telephone))
+            {
+                <a class="sh-act-key sh-tel" href="tel:@_home.Telephone" title="@_home.Telephone"
+                   aria-label="@Localizer["StudioHome.CallLabel"] @_home.Telephone">
+                    <FlowIcon Name="phone" Size="18" Decorative="true" />
+                    <span class="fkr-cap">@Localizer["StudioHome.CallLabel"]</span>
+                </a>
+            }
+            <a class="sh-act-key sh-cta" href="/s/@Slug/classes">
+                <FlowIcon Name="calendar" Size="18" Decorative="true" />
+                <span class="fkr-cap">@(_home.IsBookingOpen ? Localizer["StudioHome.PrimaryCta"] : Localizer["StudioHome.PrimaryCtaPreview"])</span>
+            </a>
+        </div>
 
         @* #5447 — Про студію: the studio's own sentence about what this place is, between the CTA and
            everything that follows. A visitor arriving from an Instagram bio was answered with a schedule
@@ -207,7 +218,15 @@ else
         <div class="sh-col-right">
 
         <section class="sh-section">
-            <h2 class="sh-section-title">@Localizer["StudioHome.ScheduleHeading"]</h2>
+            @* #6926 — the trial-offer badge shares the heading's line, at its right edge; it is still gated on there being a list
+               to sit beside (a studio with no upcoming slots shows neither the offer nor the line). *@
+            <div class="sh-section-head">
+                <h2 class="sh-section-title">@Localizer["StudioHome.ScheduleHeading"]</h2>
+                @if (_home.UpcomingSlots.Count > 0 && _home.Trial is { Enabled: true } trial)
+                {
+                    <p class="sh-trial-line">@TrialSummary(trial)</p>
+                }
+            </div>
             @* #3745/#3763, same gate as StudioClassesPage — the opening-date line must show whether or
                not there happen to be any upcoming slots yet: an empty schedule pre-launch is exactly
                when a visitor most needs the date, not a reason to fall back to the generic empty copy
@@ -227,10 +246,6 @@ else
                    here instead of repeated on every row (supersedes #4903's per-row placement,
                    canon § Розклад addendum). Still gated on there being a list to sit above — a
                    studio with no upcoming slots shows neither. *@
-                @if (_home.Trial is { Enabled: true } trial)
-                {
-                    <p class="sh-trial-line">@TrialSummary(trial)</p>
-                }
                 @* #6825 — owner ruling 2026-10-02: the schedule reuses the classes-list card (PublicClassCard), the same
                    structured card with the fill as dots + «N з M», instead of a free-text row. Grouped by studio day,
                    because the card carries the time and not the date. #3745 — BookingOpen false renders no book link:

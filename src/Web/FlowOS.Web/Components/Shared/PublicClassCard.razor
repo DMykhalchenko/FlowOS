@@ -18,6 +18,7 @@
     @* #5445 — the cover the projection has carried since #3884: a leading thumbnail, not a band (this surface is
        scanned). alt="" because the title beside it already names the class. A slot with no image, and a
        cancelled slot whatever its image, render nothing at all: no placeholder tile, no reserved column. *@
+    <div class="cls-card-head">
     @if (!cancelled && !string.IsNullOrWhiteSpace(Slot.ImageUrl))
     {
         <img class="cls-card-cover" src="@Slot.ImageUrl" alt="" loading="lazy" decoding="async" />
@@ -45,6 +46,11 @@
                 </button>
             }
         }
+    </div>
+    </div>
+        @* #6926 — owner ruling 2026-10-02: the head row is the photo, the title and the teacher (and the blurb); the facts
+           group sits BELOW it at the card's full width, so the photo is no longer stretched to the height of the facts
+           column. *@
         @* #6910 — the same fact rows as the booking card (FlowEventFacts): Початок, Тривалість, Записані, Ціна. A cancelled
            class has nothing to fill or buy; a started one states «Запис закрито» in the footer instead of seats left. *@
         <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" Booked="@Slot.BookedCount" Capacity="@Slot.Capacity"
@@ -52,7 +58,6 @@
                         IndividualText="@Localizer[available == 0 ? "Detail.SeatTaken" : "Detail.SeatFree"].Value"
                         PriceFree="@free" Price="@FactPrice" />
         <div class="cls-card-footer"><PublicClassCapacity Slot="@Slot" Slug="@Slug" BookingOpen="@BookingOpen" ShowFill="false" /></div>
-    </div>
 </div>
 
 @code {
