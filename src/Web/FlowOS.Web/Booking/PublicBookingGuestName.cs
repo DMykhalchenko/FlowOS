@@ -7,11 +7,9 @@ namespace FlowOS.Web.Booking;
 /// .ResolveOrCreateUnlinkedClientCommand"/> needs.
 /// </summary>
 /// <remarks>
-/// Deliberately stricter than <c>Client.CreateLinked</c>'s own inline split (which tolerates an empty
-/// <c>LastName</c>): the CHECKBOX-OFF branch calls <c>Client.Create</c>, whose domain guard throws
-/// <c>crm.client_name_required</c> on either half being blank, so a single-word name would fail AFTER
-/// the phone is already verified — the worst place to lose a visitor. Validating both halves here, before
-/// the OTP is even sent, means the guard is never reached by this caller.
+/// A single word is a valid name (#6901): the field is labelled "Name", so it must accept one. The
+/// unlinked-guest path creates its <c>Client</c> with <c>lastNameOptional: true</c>, so an empty
+/// <paramref name="lastName"/> never reaches the <c>crm.client_name_required</c> guard.
 /// </remarks>
 internal static class PublicBookingGuestName
 {
@@ -26,15 +24,13 @@ internal static class PublicBookingGuestName
 
         var spaceIndex = trimmed.IndexOf(' ');
         if (spaceIndex < 0)
-            return false;
+        {
+            firstName = trimmed;
+            return true;
+        }
 
-        var first = trimmed[..spaceIndex].Trim();
-        var last = trimmed[(spaceIndex + 1)..].Trim();
-        if (first.Length == 0 || last.Length == 0)
-            return false;
-
-        firstName = first;
-        lastName = last;
+        firstName = trimmed[..spaceIndex].Trim();
+        lastName = trimmed[(spaceIndex + 1)..].Trim();
         return true;
     }
 }

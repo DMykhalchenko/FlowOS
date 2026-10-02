@@ -1078,7 +1078,7 @@
     <value>Введіть коректний номер телефону.</value>
   </data>
   <data name="Booking.Guest.Error.NameRequired" xml:space="preserve">
-    <value>Введіть ім'я та прізвище.</value>
+    <value>Введіть ім'я.</value>
   </data>
   <data name="Booking.Guest.Error.EmailInvalid" xml:space="preserve">
     <value>Введіть коректну email-адресу.</value>
@@ -2984,7 +2984,7 @@
     <value>Забагато кодів за короткий час. Спробуйте трохи пізніше.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.NameRequired" xml:space="preserve">
-    <value>Вкажіть ім'я та прізвище.</value>
+    <value>Вкажіть ім'я.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.NotAllowed" xml:space="preserve">
     <value>Додавати записи може лише той, хто проводить це заняття.</value>

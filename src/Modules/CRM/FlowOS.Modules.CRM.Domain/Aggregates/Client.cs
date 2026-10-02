@@ -80,11 +80,12 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         string lastName,
         string? email = null,
         string? phone = null,
-        bool gdprConsentGiven = false)
+        bool gdprConsentGiven = false,
+        bool lastNameOptional = false)
     {
         if (string.IsNullOrWhiteSpace(firstName))
             throw new InvalidOperationException("crm.client_name_required");
-        if (string.IsNullOrWhiteSpace(lastName))
+        if (!lastNameOptional && string.IsNullOrWhiteSpace(lastName))
             throw new InvalidOperationException("crm.client_name_required");
         if (!gdprConsentGiven)
             throw new InvalidOperationException("crm.gdpr_consent_required");

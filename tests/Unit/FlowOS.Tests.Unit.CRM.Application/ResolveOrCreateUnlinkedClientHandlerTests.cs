@@ -47,6 +47,20 @@ public sealed class ResolveOrCreateUnlinkedClientHandlerTests
         Assert.Equal(Tenant, client.TenantId);
     }
 
+    [Fact]
+    public async Task SingleWordName_CreatesAClientWithNoLastName()
+    {
+        var clients = new FakeClientRepository();
+
+        var id = await new ResolveOrCreateUnlinkedClientHandler(clients).HandleAsync(
+            new ResolveOrCreateUnlinkedClientCommand(Tenant, "Олена", string.Empty, "+380501234567", GdprConsentGiven: true),
+            CancellationToken.None);
+
+        var client = await clients.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal("Олена", client!.FirstName);
+        Assert.Equal(string.Empty, client.LastName);
+    }
+
     // The dedup key this command exists for: a returning visitor resubmitting the form (retry, page
     // refresh) must land on the same Client, or Booking's per-ClientId duplicate-active-booking guard
     // would never see the prior attempt.
