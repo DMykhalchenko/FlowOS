@@ -18,7 +18,10 @@ else if (Slot.StartUtc <= DateTimeOffset.UtcNow)
 else
 {
     var individual = Slot.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
-    <FlowFillDots Booked="@Slot.BookedCount" Capacity="@Slot.Capacity" Compact="@Compact" Individual="@individual" />
+    @if (ShowFill)
+    {
+        <FlowFillDots Booked="@Slot.BookedCount" Capacity="@Slot.Capacity" Compact="@Compact" Individual="@individual" />
+    }
     @* #6767 — a taken individual seat has no queue to join, so the book link would lead to a dead end. *@
     @if (BookingOpen && !(individual && Slot.BookedCount >= Slot.Capacity))
     {
@@ -33,4 +36,7 @@ else
 
     /// The week cell is ~130px wide: smaller fill, same indicator.
     [Parameter] public bool Compact { get; set; }
+
+    /// #6910 — the card states the fill in its FlowEventFacts rows, so its footer is the book affordance alone.
+    [Parameter] public bool ShowFill { get; set; } = true;
 }

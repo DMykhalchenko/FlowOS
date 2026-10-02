@@ -55,7 +55,9 @@ sees the sign-up list, the participant's name) — no dots, no «N з M».
 - `/events/{SlotId}/book` — under the title; carries the «Адреса» row (the typed address, #6538), so the standalone place line is gone.
 - `EventDetail` — inside the place block's text column, beside the thumbnail; no price.
 
-The classes list and the studio-home schedule are the **compact shape** (`PublicClassCard`) and do not use this component.
+`PublicClassCard` — the classes list, its month tap-day panel and the studio-home schedule — consumes it too (#6910): title, teacher and
+description, then this group (with the price row), then «Записатися». The classes page's week row keeps its own compact line (it has no room
+for label/value rows) but uses the same `PublicClassPrice` / `PublicClassCapacity` parts.
 
 ## Not in the component
 
