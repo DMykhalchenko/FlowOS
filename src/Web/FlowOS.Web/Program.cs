@@ -959,6 +959,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.PeriodActSign
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.LicenceContractSigningRequestOnActivationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
+builder.Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
 // The single answer to "which roles are in effect right now" (#2762) — a facet-scoped surface asks this,
 // never the raw claims. Scoped alongside the state it reads.

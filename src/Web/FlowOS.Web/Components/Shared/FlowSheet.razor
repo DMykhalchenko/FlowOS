@@ -1,0 +1,53 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowSheet — the one sheet (component-canon §4d, #6831). A caller renders it while its sheet is open
+   (`@if (_open) { <FlowSheet OnClose="Close">…</FlowSheet> }`) and gets, for free and identically:
+   swipe-down on a phone, the dock's «Закрити» key, Escape and a scrim tap. It carries NO × and a caller
+   must not add one. It renders nothing in place — its panel is drawn by FlowSheetHost at the shell root so
+   it sits below the dock whatever stacking context the caller is in (SheetHostState). *@
+@using FlowOS.Web.Components
+@implements IDisposable
+@inject SheetHostState Host
+@inject ShellDockState Dock
+
+@if (!Host.HasHost)
+{
+    @* No shell mounted (a bare layout, a test host): the panel renders where the caller put it. *@
+    <FlowSheetPanel Label="@Label" CssClass="@PanelClass" OnClose="CloseAsync">@ChildContent</FlowSheetPanel>
+}
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>The dialog's accessible name.</summary>
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>Extra class on the panel — the caller's own, for width/height, never for a close affordance.</summary>
+    [Parameter] public string? CssClass { get; set; }
+
+    /// <summary>Full-viewport instead of a sheet/dialog — only for a surface whose content must be legible at
+    /// arm's length (the presentation overlay, component-canon §4c). Closes by the same §4d means.</summary>
+    [Parameter] public bool Full { get; set; }
+
+    private string? PanelClass => Full ? $"fsh-sheet--full {CssClass}" : CssClass;
+
+    private readonly Guid _id = Guid.NewGuid();
+    private int _dockToken;
+
+    protected override void OnInitialized() => _dockToken = Dock.OpenSheet(CloseAsync);
+
+    protected override void OnParametersSet()
+    {
+        if (Host.HasHost)
+            Host.Upsert(new SheetEntry(_id, ChildContent ?? (_ => { }), Label, PanelClass, CloseAsync));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    public void Dispose()
+    {
+        Dock.CloseSheet(_dockToken);
+        Host.Remove(_id);
+    }
+}

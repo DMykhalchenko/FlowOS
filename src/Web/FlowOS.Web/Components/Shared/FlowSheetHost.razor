@@ -1,0 +1,30 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Shell-root outlet for every FlowSheet (component-canon §4d, #6831): renders the panels the sheets
+   registered with SheetHostState, so a sheet opened from inside a stacking context still sits below the
+   dock and above the page. *@
+@using FlowOS.Web.Components
+@inject SheetHostState Host
+@implements IDisposable
+
+@foreach (var entry in Host.Entries)
+{
+    <FlowSheetPanel @key="entry.Id" Label="@entry.Label" CssClass="@entry.CssClass" OnClose="entry.OnClose">
+        @entry.Content
+    </FlowSheetPanel>
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        Host.Changed += OnChanged;
+        Host.Attach();
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Host.Changed -= OnChanged;
+        Host.Detach();
+    }
+}

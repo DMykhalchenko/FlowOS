@@ -38,7 +38,21 @@
         </span>
     }
     <div class="dock">
-        @if (Dock.ContextActive && Dock.Current!.Keys is { } keys)
+        @if (Dock.SheetCloseVisible)
+        {
+            @* #6831, component-canon §4d — a sheet is up: ONE lit «Закрити» key over whatever the dock
+               carried, as «Меню» becomes under the launcher. A layer, not a replacement of Current, so
+               the page's own keys come back untouched when the sheet closes. *@
+            <div class="dk-wrap">
+                <button type="button" class="dk-key is-on dk-key--sheet-close" @onclick="Dock.CloseTopSheetAsync">
+                    <div class="dk-inner">
+                        <FlowIcon Name="close" Size="22" />
+                        <span>@Localizer["Common.Close"]</span>
+                    </div>
+                </button>
+            </div>
+        }
+        else if (Dock.ContextActive && Dock.Current!.Keys is { } keys)
         {
             @* Morphed contextual keys (#2004) — the dock carries arbitrary actions (e.g. the event
                detail's Записатися / Скасувати …), keys change by context. *@

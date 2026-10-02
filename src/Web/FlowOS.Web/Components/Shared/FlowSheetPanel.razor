@@ -1,0 +1,65 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The drawn half of FlowSheet (component-canon §4d, #6831): scrim + panel, and the four close means the
+   contract names that live in the panel itself — a scrim tap, Escape, a downward swipe (sheet-swipe.js)
+   — beside the dock key FlowSheet registers. No × (the launcher's own ruling, #6392, now the rule). *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="fsh-scrim" aria-hidden="true" @onclick="CloseAsync"></div>
+<section class="fsh-sheet @CssClass" role="dialog" aria-modal="true" aria-label="@Label"
+         tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
+    <span class="fsh-grab" aria-hidden="true"></span>
+    @ChildContent
+</section>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? CssClass { get; set; }
+    [Parameter, EditorRequired] public Func<Task> OnClose { get; set; } = default!;
+
+    private ElementReference _sheet;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<FlowSheetPanel>? _self;
+    private bool _closing;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        // Focus lands on the dialog itself, so a screen reader announces its name and Escape is heard
+        // from here; the caller returns focus to its trigger when the sheet closes.
+        await _sheet.FocusAsync();
+        _module = await JS.InvokeAsync<IJSObjectReference>(
+            "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
+        _self = DotNetObjectReference.Create(this);
+        await _module.InvokeVoidAsync("attach", _sheet, _self);
+    }
+
+    // Called by js/sheet-swipe.js once per recognised downward swipe, never per move.
+    [JSInvokable]
+    public Task SwipeClose() => InvokeAsync(CloseAsync);
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    private async Task CloseAsync()
+    {
+        if (_closing)
+            return;
+        _closing = true;
+        await OnClose();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _self?.Dispose();
+        if (_module is null)
+            return;
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+        {
+            await _module.InvokeVoidAsync("detach", _sheet);
+            await _module.DisposeAsync();
+        });
+    }
+}
