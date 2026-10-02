@@ -1,13 +1,12 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* FlowSheet — the one sheet (component-canon §4d, #6831). A caller renders it while its sheet is open
    (`@if (_open) { <FlowSheet OnClose="Close">…</FlowSheet> }`) and gets, for free and identically:
-   swipe-down on a phone, the dock's «Закрити» key, Escape and a scrim tap. It carries NO × and a caller
-   must not add one. It renders nothing in place — its panel is drawn by FlowSheetHost at the shell root so
+   swipe-down on a phone, Escape and a tap on the scrim outside it. It carries NO × and no dock key, and a
+   caller must not add either. It renders nothing in place — its panel is drawn by FlowSheetHost at the shell root so
    it sits below the dock whatever stacking context the caller is in (SheetHostState). *@
 @using FlowOS.Web.Components
 @implements IDisposable
 @inject SheetHostState Host
-@inject ShellDockState Dock
 
 @if (!Host.HasHost)
 {
@@ -41,9 +40,6 @@
     private string? PanelClass => Full ? $"fsh-sheet--full {CssClass}" : CssClass;
 
     private readonly Guid _id = Guid.NewGuid();
-    private int _dockToken;
-
-    protected override void OnInitialized() => _dockToken = Dock.OpenSheet(CloseAsync);
 
     protected override void OnParametersSet()
     {
@@ -55,7 +51,6 @@
 
     public void Dispose()
     {
-        Dock.CloseSheet(_dockToken);
         Host.Remove(_id);
     }
 }

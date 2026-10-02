@@ -2,7 +2,7 @@
 
 /* #6455 — component-canon §4c. Full-viewport, chrome-free: the content passed in (a QR plate + amount) is the
    only thing on screen, sized to be legible at arm's length across a counter. #6831: the panel is a
-   FlowSheet with Full, so the viewport fill, the dock «Закрити» key and the swipe are the shared sheet's;
+   FlowSheet with Full, so the viewport fill and the swipe are the shared sheet's;
    only the centred content column is drawn here. No × — the owner's request, component-canon §4d. */
 .fp-body {
     display: flex;

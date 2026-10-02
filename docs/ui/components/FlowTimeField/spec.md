@@ -56,7 +56,7 @@ Unchanged from #3421, so no caller changes.
   `--sumi-4` fails the ink-contrast guard (#3571).
 - **Open:** a sheet — bottom sheet below 640px, centred dialog from 640px up, one CSS breakpoint and never a C#
   form-factor branch (§9). It is the same idiom as `OptionPicker`'s Sheet and obeys component-canon §4d: **no
-  ×**; it closes by swipe-down and the dock's «Закрити» key (from 640px also Escape and a backdrop click). The
+  ×**; it closes by swipe-down and a tap on the scrim, no dock close key (Escape too; from 640px a backdrop click). The
   sheet header shows the working time as two tappable halves `HH` `:` `MM` (the active one toned `--take`);
   tapping a half jumps to its step.
 - **Step 1 — hour grid:** 24 cells `00–23`, 6 columns × 4 rows, each ≥44px. The current hour is marked selected.

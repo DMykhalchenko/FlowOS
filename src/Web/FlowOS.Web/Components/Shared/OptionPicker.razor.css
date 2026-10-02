@@ -79,7 +79,7 @@
 
 .op-sheet-trigger ::deep svg { color: var(--sumi-3); }
 
-/* ── Sheet — a FlowSheet (component-canon §4d, #6831): the panel chrome, scrim, swipe and dock «Закрити»
+/* ── Sheet — a FlowSheet (component-canon §4d, #6831): the panel chrome, scrim, swipe
    key are the shared sheet's; only the search head and the list are drawn here. No × of its own. ── */
 .op-sheet-head {
     display: flex;

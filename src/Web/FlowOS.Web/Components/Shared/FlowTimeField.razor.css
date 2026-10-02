@@ -57,7 +57,7 @@
     cursor: default;
 }
 
-/* ── Sheet — a FlowSheet (component-canon §4d, #6831): panel chrome, scrim, swipe and the dock's «Закрити»
+/* ── Sheet — a FlowSheet (component-canon §4d, #6831): panel chrome, scrim, swipe
    key are the shared sheet's; only the head and the grids are drawn here. No × of its own. ── */
 .ftf-sheet-head {
     display: flex;

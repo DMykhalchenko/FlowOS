@@ -151,7 +151,7 @@
     // drops the row from the feed and closes the sheet (#4953; SeverTeacherEdgeHandler has no undo).
     [Parameter] public EventCallback OnSever { get; set; }
 
-    // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare StudentDetail still renders.
+    // Invoked when the sheet is dismissed (§4d). Defaults to a no-op so a bare StudentDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
 
     [Inject] private IStringLocalizer<PublicResource> Localizer { get; set; } = default!;

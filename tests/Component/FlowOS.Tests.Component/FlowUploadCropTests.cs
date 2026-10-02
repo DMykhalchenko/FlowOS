@@ -58,9 +58,9 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
     }
 
     // §4d (#6851) — the crop step is the shared FlowSheet, not a native <dialog>: a dialog's top layer
-    // covers the dock, so it could not carry the dock's «Закрити». bUnit has no layout, so this proves the
-    // contract's structure — a FlowSheet panel, no Cancel of its own — and the live half (the dock key and
-    // the confirm key are hit-testable) stays in `.claude/skills/verify/scripts/crop-claims.js`.
+    // covers the dock, so the confirm key could not stay reachable. bUnit has no layout, so this proves the
+    // contract's structure — a FlowSheet panel, no Cancel of its own — and the live half (the confirm key
+    // is hit-testable) stays in `.claude/skills/verify/scripts/crop-claims.js`.
     [Fact]
     public void TheCropSheet_IsAFlowSheet_WithNoCancelOfItsOwn()
     {
@@ -73,18 +73,15 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task TheDockCloseKey_ClosesTheEditor_AndDeliversNothing()
+    public void TheScrimTap_ClosesTheEditor_AndDeliversNothing()
     {
         var cropped = 0;
         var cut = RenderWithCrop(_ => cropped++);
         Pick(cut);
-        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
-        Assert.True(dock.SheetActive);
 
-        await cut.InvokeAsync(dock.CloseTopSheetAsync);
+        cut.Find(".fsh-scrim").Click();
 
         Assert.Empty(cut.FindAll(".fsh-sheet"));
-        Assert.False(dock.SheetActive);
         Assert.Equal(0, cropped);
     }
 

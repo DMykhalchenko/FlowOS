@@ -266,7 +266,7 @@
     // leave the feed: it stays visible in the settled history, now carrying the refunded record.
     [Parameter] public EventCallback OnSettled { get; set; }
 
-    // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare PaymentDetail still renders.
+    // Invoked when the sheet is dismissed (§4d). Defaults to a no-op so a bare PaymentDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
 
     // #6441 — raised by this sheet's OWN bounded poll (see PollForLiveSettlementAsync below) when a
