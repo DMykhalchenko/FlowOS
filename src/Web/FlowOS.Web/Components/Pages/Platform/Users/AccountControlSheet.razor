@@ -14,8 +14,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject AccountLockMessageComposer Messages
 
-<div class="acs-scrim" @onclick="CancelAsync"></div>
-<div class="acs" role="dialog" aria-modal="true" aria-labelledby="acs-title" tabindex="-1" @onkeydown="OnKeyDown">
+<FlowSheet CssClass="acs" LabelledBy="acs-title" OnClose="CancelAsync">
     <h2 id="acs-title" class="acs-title">@Localizer[$"Users.Ctl.Title.{Action}"]</h2>
     <p class="acs-lead">@Localizer[$"Users.Ctl.Lead.{Action}"]</p>
 
@@ -69,11 +68,10 @@
     }
 
     <div class="acs-keys">
-        <button type="button" class="acs-key" disabled="@Busy" @onclick="CancelAsync">@Localizer["Users.Ctl.Cancel"]</button>
         @* Never autofocus, never a submit: the primary is destructive and an Enter in the reason field must not fire it. *@
         <button type="button" class="acs-key acs-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer[$"Users.Ctl.Confirm.{Action}"]</button>
     </div>
-</div>
+</FlowSheet>
 
 @code {
     // Kept in step with AccountControlRules.MinReasonLength, which is what the server actually enforces.
@@ -135,5 +133,4 @@
 
     private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
 
-    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
 }

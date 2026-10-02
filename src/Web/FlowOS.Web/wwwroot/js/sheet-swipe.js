@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// LauncherSheet swipe-to-close — docs/ui/pages/workspace/spec.md → The launcher sheet (#6368). The
+// Sheet swipe-to-close — component-canon §4d (#6831), first built for the launcher (#6368). The
 // module decides LOCALLY whether a gesture is a close and then calls .NET exactly once; it never
 // reports a position, so a swipe costs one circuit round-trip, the same as a tap on ✕.
 //
@@ -34,8 +34,11 @@ export function attach(el, dotNet) {
     const onTouchStart = e => { const t = e.touches[0]; if (t) start(t.clientX, t.clientY); };
     const onTouchEnd = e => { const t = e.changedTouches[0]; if (t) end(t.clientX, t.clientY); };
     const onTouchCancel = () => { armed = false; };
-    const onPointerDown = e => { if (e.pointerType === 'mouse') start(e.clientX, e.clientY); };
-    const onPointerUp = e => { if (e.pointerType === 'mouse') end(e.clientX, e.clientY); };
+    // From 640px a sheet is a centred dialog with no swipe (component-canon §4d), so a mouse drag there is
+    // a text selection, not a dismissal.
+    const phone = () => window.matchMedia('(max-width: 639px)').matches;
+    const onPointerDown = e => { if (e.pointerType === 'mouse' && phone()) start(e.clientX, e.clientY); };
+    const onPointerUp = e => { if (e.pointerType === 'mouse' && phone()) end(e.clientX, e.clientY); };
 
     el.addEventListener('touchstart', onTouchStart, { passive: true });
     el.addEventListener('touchend', onTouchEnd, { passive: true });

@@ -7,8 +7,7 @@
    until the reason is long enough and is never pre-focused or the Enter default of the reason field. *@
 @inject IStringLocalizer<AdminResource> Localizer
 
-<div class="tbrs-scrim" @onclick="CancelAsync"></div>
-<div class="tbrs" role="dialog" aria-modal="true" aria-labelledby="tbrs-title" tabindex="-1" @onkeydown="OnKeyDown">
+<FlowSheet CssClass="tbrs" LabelledBy="tbrs-title" OnClose="CancelAsync">
     <h2 id="tbrs-title" class="tbrs-title">@Localizer["Users.Repair.Title.RevokeTelegram"]</h2>
     <p class="tbrs-lead">@Localizer["Users.Repair.Lead.RevokeTelegram"]</p>
 
@@ -28,11 +27,10 @@
     }
 
     <div class="tbrs-keys">
-        <button type="button" class="tbrs-key" disabled="@Busy" @onclick="CancelAsync">@Localizer["Users.Ctl.Cancel"]</button>
         @* Never autofocus, never a submit: the primary is destructive and an Enter in the reason field must not fire it. *@
         <button type="button" class="tbrs-key tbrs-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer["Users.Repair.Confirm.RevokeTelegram"]</button>
     </div>
-</div>
+</FlowSheet>
 
 @code {
     // Kept in step with TelegramRepairRules.MinReasonLength, which is what the server actually enforces.
@@ -52,5 +50,4 @@
 
     private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
 
-    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
 }

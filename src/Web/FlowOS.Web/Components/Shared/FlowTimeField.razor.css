@@ -57,38 +57,13 @@
     cursor: default;
 }
 
-/* ── Sheet — a native <dialog> (dialog.js showModal()/close()): focus trap, Esc and backdrop come from
-   the browser. Bottom sheet on narrow, centred dialog on wide — one CSS breakpoint, never a C#
-   IsMobile branch (§9). Same geometry as OptionPicker's Sheet. ── */
-.ftf-sheet {
-    padding: 0 0 14px;
-    border: none;
-    border-radius: 16px 16px 0 0;
-    width: 100%;
-    max-width: 400px;
-    max-height: 80vh;
-    margin: auto auto 0;
-    background: var(--paper);
-    color: var(--sumi);
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, .2);
-}
-
-@media (min-width: 640px) {
-    .ftf-sheet {
-        margin: auto;
-        border-radius: 16px;
-    }
-}
-
-.ftf-sheet::backdrop {
-    background: rgba(0, 0, 0, .32);
-}
-
+/* ── Sheet — a FlowSheet (component-canon §4d, #6831): panel chrome, scrim, swipe and the dock's «Закрити»
+   key are the shared sheet's; only the head and the grids are drawn here. No × of its own. ── */
 .ftf-sheet-head {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 2px 0 10px;
     border-bottom: 1px solid var(--line-1);
 }
 
@@ -118,18 +93,6 @@
 .ftf-half--on {
     color: var(--sumi);
     border-bottom-color: var(--take);
-}
-
-.ftf-sheet-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    background: none;
-    color: var(--sumi-3);
-    cursor: pointer;
 }
 
 .ftf-hint {
@@ -177,8 +140,7 @@
 .ftf-cell:focus-visible,
 .ftf-half:focus-visible,
 .ftf-nudge:focus-visible,
-.ftf-done:focus-visible,
-.ftf-sheet-close:focus-visible {
+.ftf-done:focus-visible {
     outline: 2px solid var(--take);
     outline-offset: -2px;
 }

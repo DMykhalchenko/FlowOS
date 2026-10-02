@@ -303,18 +303,19 @@
         transition: opacity .18s ease;
     }
 
-    /* Canonical bottom-sheet: fixed, FULL WIDTH, slides up from the bottom over the nav-dock. */
+    /* Canonical bottom-sheet: fixed, FULL WIDTH, slides up from the bottom — BELOW the dock's z-band (§4d,
+       #6831): the dock's lit «Закрити» key is how it closes, so the dock must stay reachable. */
     .fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-panel {
         position: fixed;
         left: 0;
         right: 0;
         bottom: 0;
-        z-index: 41;
+        z-index: 28;
         max-height: 56dvh;
         background: var(--paper-1);
         border-radius: 18px 18px 0 0;
         box-shadow: 0 -12px 32px -12px rgba(0, 0, 0, .4);
-        padding-bottom: max(env(safe-area-inset-bottom), 14px);
+        padding-bottom: calc(var(--dock-h) + 14px);
         animation: fcal-sheet-in .2s ease;
     }
 
@@ -376,27 +377,6 @@
     color: var(--sumi);
     flex: 1;
 }
-
-.fcal-panel-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--sumi-3);
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-    transition: background .1s ease, color .1s ease;
-}
-
-@media (hover: hover) {
-    .fcal-panel-close:hover { background: var(--take-lo); color: var(--take-ink); }
-}
-.fcal-panel-close:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 .fcal-panel-body {
     display: flex;
