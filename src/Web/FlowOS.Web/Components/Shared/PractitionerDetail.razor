@@ -53,7 +53,17 @@
                     Size="64" />
 
         <div class="prd-hero-id">
-            <div class="prd-hero-ctx">@DisciplineContext</div>
+            @* #6839 — one line, one coloured word per discipline, cut between whole words (spec.md → "Disciplines
+               in the hero"). No wrapping, no «+N»: the full list is on the profile behind «Переглянути». *@
+            @if (Practitioner.Disciplines.Count > 0)
+            {
+                <div class="prd-hero-ctx">
+                    @for (var i = 0; i < Practitioner.Disciplines.Count; i++)
+                    {
+                        <span class="prd-disc" data-element="@DisciplineElementKey(i)">@Practitioner.Disciplines[i]</span>
+                    }
+                </div>
+            }
             <h1 class="prd-hero-title">@Practitioner.DisplayName</h1>
 
             <div class="prd-hero-meta">
@@ -86,27 +96,6 @@
                         <FlowIcon Name="attendance" Size="12" />
                         @ProfileMetaFormatter.ClassCount(Localizer, conducted)
                     </span>
-                }
-
-                @* #6659 — a small text link on the identity's own meta line, never a row of its own and
-                   never a sibling of the avatar that could wrap under it. #6420 REVERSES #6337's
-                   icon-only ruling: visible words, because the glyph went undiscovered. Canon: spec.md →
-                   "Link to full profile". *@
-                @if (!string.IsNullOrEmpty(Practitioner.Slug))
-                {
-                    <a class="prd-profile-link" href="@($"/p/{Practitioner.Slug}")">
-                        @Localizer["Feed.Practitioner.ViewProfile"]
-                    </a>
-                }
-
-                @* #6659 — «Стежити» as a small inline toggle beside the profile link, moved off the dock. *@
-                @if (!IsStudio && _actor is not null)
-                {
-                    <button type="button" class="prd-follow" aria-pressed="@(_isFollowing ? "true" : "false")"
-                            disabled="@_busy" @onclick="ToggleFollowAsync">
-                        <FlowIcon Name="@(_isFollowing ? "check" : "add")" Size="12" />
-                        @(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])
-                    </button>
                 }
             </div>
         </div>
@@ -307,24 +296,28 @@
         <p class="prd-bio">@Practitioner.Bio</p>
     }
 
-    @if (Practitioner.Disciplines.Count > DisciplineSelectionLimit.Max)
+    @* #6839 — «Переглянути» and «Стежити» as ONE key group where the social row used to be (owner ruling
+       2026-10-02: they MOVED out of the hero, each appears once). Two keys group on a FlowPlate (component-canon
+       §4 «Grouped actions»); a lone key is §3's one solo action, never a plate of one. Follow stays the
+       non-studio viewer's, unchanged (spec.md → "The key group"). *@
+    @if (ShowProfileKey || ShowFollowKey)
     {
-        <p class="prd-disciplines">@string.Join(" · ", Practitioner.Disciplines)</p>
-    }
-
-    @if (Practitioner.SocialLinks is { Count: > 0 } socials)
-    {
-        <div class="prd-socials">
-            @foreach (var social in socials)
-            {
-                var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
-                <a class="prd-social" href="@social.Url" target="_blank" rel="me noopener noreferrer"
-                   aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Practitioner.DisplayName, networkLabel]">
-                    <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
-                    <span>@networkLabel</span>
-                </a>
-            }
-        </div>
+        @if (ShowProfileKey && ShowFollowKey)
+        {
+            <div class="prd-keys-wrap">
+                <FlowPlate Class="prd-keys" Role="group" AriaLabel="@Localizer["Feed.Practitioner.KeysAria"]">
+                    @ProfileKey
+                    @FollowKey
+                </FlowPlate>
+            </div>
+        }
+        else
+        {
+            <div class="prd-keys-solo">
+                @ProfileKey
+                @FollowKey
+            </div>
+        }
     }
 
     @if (Practitioner.Studios.Count > 0)
@@ -351,16 +344,6 @@
                     </li>
                 }
             </ul>
-        </section>
-    }
-
-    @if (Practitioner.GalleryRefs.Count > 0)
-    {
-        <section class="prd-gallery" aria-label="@Localizer["PractitionerPublic.Gallery"]">
-            <Gallery Items="@GalleryImageSrcs"
-                     Label="@Localizer["PractitionerPublic.Gallery"]"
-                     Alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Practitioner.DisplayName]"
-                     FocusRef="@(Practitioner.DefaultGalleryRef is null ? null : $"/media/{Practitioner.DefaultGalleryRef}")" />
         </section>
     }
 
@@ -461,23 +444,35 @@
 
     private bool IsStudio => StudioTenantId.HasValue;
 
-    // #5318 — `.prd-hero-ctx` carries no nowrap/overflow/clamp (unlike FlowCard's `.fc-studio`), so this
-    // join was the actual wall-of-text bug: a profile with ~40 disciplines wrapped freely across the
-    // hero and pushed the name down (Zenbook's review on PR #5324 traced it here, off the surface the
-    // first pass of this fix bounded). Truncating is display-only — `Practitioner.Disciplines` is not
-    // used for search here (unlike the feed row's StudioName), so there is nothing else to break.
-    private string DisciplineContext =>
-        Practitioner.Disciplines.Count <= DisciplineSelectionLimit.Max
-            ? string.Join(" · ", Practitioner.Disciplines)
-            : string.Join(" · ", Practitioner.Disciplines.Take(DisciplineSelectionLimit.Max))
-                + $" +{Practitioner.Disciplines.Count - DisciplineSelectionLimit.Max}";
+    // #6839 — the element a discipline is bound to, as the lowercase key the stylesheet colours by. Only the
+    // five known elements colour a word; unbound, unknown or absent falls through to "" and the neutral ink —
+    // the same posture BuildFace takes for the avatar aura: no element rather than a guessed one.
+    private static readonly HashSet<string> KnownElements = ["wood", "fire", "earth", "metal", "water"];
+
+    private string DisciplineElementKey(int index) =>
+        index < Practitioner.DisciplineElements.Count
+        && Practitioner.DisciplineElements[index]?.ToLowerInvariant() is { } key
+        && KnownElements.Contains(key)
+            ? key
+            : "";
+
+    private bool ShowProfileKey => !string.IsNullOrEmpty(Practitioner.Slug);
+
+    private bool ShowFollowKey => !IsStudio && _actor is not null;
+
+    private RenderFragment ProfileKey => @<a class="prd-key prd-key-link" href="@($"/p/{Practitioner.Slug}")">
+        <FlowIcon Name="profile" Size="18" Decorative="true" />
+        <span class="prd-key-cap">@Localizer["Feed.Practitioner.ViewProfile"]</span>
+    </a>;
+
+    private RenderFragment FollowKey => @<button type="button" class="prd-key prd-follow" aria-pressed="@(_isFollowing ? "true" : "false")"
+                                                  disabled="@_busy" @onclick="ToggleFollowAsync">
+        <FlowIcon Name="@(_isFollowing ? "check" : "plus")" Size="18" Decorative="true" />
+        <span class="prd-key-cap">@(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])</span>
+    </button>;
 
     private static string StudioInitial(string name) =>
         name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
-
-    // #6316 — gallery srcs, same resolution FlowCard/the public page use for a media KEY (never a URL).
-    private IReadOnlyList<string> GalleryImageSrcs =>
-        [.. Practitioner.GalleryRefs.Select(r => $"/media/{r}")];
 
     // #6316 — the nearest class only, plus «ще N» for the rest (spec.md → "Upcoming classes — bounded").
     // Sized to ONE row, unlike PractitionerPublicProfilePage's SessionsInitialCap (5): the ask here is

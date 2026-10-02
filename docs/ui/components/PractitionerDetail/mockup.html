@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PractitionerDetail — mockup (#6778, recommendations #6771)</title>
+<title>PractitionerDetail — mockup (#6778, recommendations #6771; hero + keys #6839)</title>
 <!--
   PractitionerDetail has had a spec since #2621 and no mockup until now. This file is the first, and it shows the sheet
-  as it is today (hero, inline «Стежити», dock) so the NEW parts are read against the real thing rather than in a void.
+  as it is (hero, key group below the bio, dock) so the NEW parts are read against the real thing rather than in a void.
 
   Detail-sheet family (DetailSheet/spec.md): hero → read-only body regions → keys on the DOCK, never in the body; no
   card fills (§0); a second sheet never opens. Tokens are linked from radzen-theme.css, not redefined.
@@ -19,6 +19,7 @@
     5  Student · what the recommender may know — a lapsed and a superseded line; «dismissed» is never shown
     6  Studio host (the recipient, direction B) — «Рекомендація» region + «Відхилити» on the dock
     7  Teacher facet — «Порадити» is offered to the Student facet only (owner, 2026-10-01), so the dock keeps three keys
+  8  #6839 — the hero's one coloured discipline line + the «Переглянути» / «Стежити» key group below the bio (both follow states, and the lone key)
   Direction A (the practitioner is told) lands on /practitioner/find-space — see that page's mockup, state «Recommended».
 -->
 <link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
@@ -49,15 +50,30 @@
   .av{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
     background:var(--take-lo);color:var(--take);font:600 26px var(--serif)}
   .prd-hero-id{display:flex;flex:1 1 0;flex-direction:column;gap:4px;min-width:0}
-  .prd-hero-ctx{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3)}
+  .prd-hero-ctx{display:flex;flex-wrap:wrap;height:1.5em;overflow:hidden;font-size:10px;line-height:1.5;font-weight:600;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-2)}
+  .prd-disc{white-space:nowrap}
+  .prd-disc+.prd-disc::before{content:'·';margin:0 .5em;color:var(--sumi-3)}
+  .prd-disc[data-element="wood"]{color:var(--wood-ink)}
+  .prd-disc[data-element="fire"]{color:var(--fire-ink)}
+  .prd-disc[data-element="earth"]{color:var(--earth-ink)}
+  .prd-disc[data-element="metal"]{color:var(--metal-ink)}
+  .prd-disc[data-element="water"]{color:var(--water-ink)}
   .prd-hero-title{font-family:var(--serif);font-size:26px;line-height:1.15;margin:0;color:var(--sumi);font-weight:600}
   .prd-hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
   .prd-hero-sub{font-size:13px;color:var(--sumi-2)}
-  .prd-link,.prd-follow{position:relative;border:0;background:none;padding:0;font:600 13px var(--sans);
-    color:var(--take);cursor:pointer;text-decoration:none}
-  .prd-follow[aria-pressed="true"]{color:var(--sumi-2)}
-  .prd-link::after,.prd-follow::after{content:'';position:absolute;inset:-14px -8px}
-  .prd-link:focus-visible,.prd-follow:focus-visible{outline:2px solid var(--take);outline-offset:2px}
+  /* #6839 key group — FlowPlate, pub-ak language: glyph over caption, equal width, a hairline between */
+  .fp{display:flex;align-items:stretch;background:var(--plate);border-radius:16px;padding:4px;width:100%;max-width:300px;margin:0 auto}
+  .prd-key{flex:1 1 0;min-width:64px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;padding:4px 6px;background:none;border:0;border-radius:12px;cursor:pointer;font:600 10px/1 var(--sans);
+    color:var(--take-ink);text-decoration:none}
+  .prd-key+.prd-key{border-left:1px solid var(--line);border-radius:0}
+  .prd-key[aria-pressed="true"]{color:var(--sumi-2)}
+  .prd-key:focus-visible{outline:2px solid var(--take);outline-offset:-2px}
+  .prd-key .g{font-size:16px;line-height:1}
+  .prd-solo{display:flex}
+  .prd-solo .prd-key{flex:0 0 auto;flex-direction:row;gap:6px;padding:0 8px;margin-left:-8px;font:400 13px var(--sans)}
+  .prd-bio{margin:0;font-size:14px;line-height:1.5;color:var(--sumi-2)}
 
   /* in-body step — no card fill, each field draws its own underline (§0) */
   .prd-step{display:flex;flex-direction:column;gap:4px}
@@ -113,13 +129,11 @@
       <header class="prd-hero">
         <div class="av" aria-hidden="true">М</div>
         <div class="prd-hero-id">
-          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <div class="prd-hero-ctx"><span class="prd-disc" data-element="water">Цигун</span><span class="prd-disc" data-element="wood">Тай-цзи</span></div>
           <h1 class="prd-hero-title">Марина Лисенко</h1>
           <div class="prd-hero-meta">
             <span class="prd-hero-sub">Київ</span>
             <span class="prd-hero-sub">6 років практики</span>
-            <a class="prd-link" href="#">Переглянути</a>
-            <button class="prd-follow" aria-pressed="true">✓ Відписатися</button>
           </div>
         </div>
       </header>
@@ -140,12 +154,10 @@
       <header class="prd-hero">
         <div class="av" aria-hidden="true">М</div>
         <div class="prd-hero-id">
-          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <div class="prd-hero-ctx"><span class="prd-disc" data-element="water">Цигун</span><span class="prd-disc" data-element="wood">Тай-цзи</span></div>
           <h1 class="prd-hero-title">Марина Лисенко</h1>
           <div class="prd-hero-meta">
             <span class="prd-hero-sub">Київ</span>
-            <a class="prd-link" href="#">Переглянути</a>
-            <button class="prd-follow" aria-pressed="true">✓ Відписатися</button>
           </div>
         </div>
       </header>
@@ -174,7 +186,7 @@
       <header class="prd-hero">
         <div class="av" aria-hidden="true">М</div>
         <div class="prd-hero-id">
-          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <div class="prd-hero-ctx"><span class="prd-disc" data-element="water">Цигун</span><span class="prd-disc" data-element="wood">Тай-цзи</span></div>
           <h1 class="prd-hero-title">Марина Лисенко</h1>
         </div>
       </header>
@@ -203,12 +215,10 @@
       <header class="prd-hero">
         <div class="av" aria-hidden="true">М</div>
         <div class="prd-hero-id">
-          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <div class="prd-hero-ctx"><span class="prd-disc" data-element="water">Цигун</span><span class="prd-disc" data-element="wood">Тай-цзи</span></div>
           <h1 class="prd-hero-title">Марина Лисенко</h1>
           <div class="prd-hero-meta">
             <span class="prd-hero-sub">Київ</span>
-            <a class="prd-link" href="#">Переглянути</a>
-            <button class="prd-follow" aria-pressed="true">✓ Відписатися</button>
           </div>
         </div>
       </header>
@@ -237,7 +247,7 @@
       <header class="prd-hero">
         <div class="av" aria-hidden="true">М</div>
         <div class="prd-hero-id">
-          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <div class="prd-hero-ctx"><span class="prd-disc" data-element="water">Цигун</span><span class="prd-disc" data-element="wood">Тай-цзи</span></div>
           <h1 class="prd-hero-title">Марина Лисенко</h1>
         </div>
       </header>
@@ -274,11 +284,10 @@
       <header class="prd-hero">
         <div class="av" aria-hidden="true">М</div>
         <div class="prd-hero-id">
-          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <div class="prd-hero-ctx"><span class="prd-disc" data-element="water">Цигун</span><span class="prd-disc" data-element="wood">Тай-цзи</span></div>
           <h1 class="prd-hero-title">Марина Лисенко</h1>
           <div class="prd-hero-meta">
             <span class="prd-hero-sub">Київ</span>
-            <a class="prd-link" href="#">Переглянути</a>
           </div>
         </div>
       </header>
@@ -305,12 +314,10 @@
       <header class="prd-hero">
         <div class="av" aria-hidden="true">М</div>
         <div class="prd-hero-id">
-          <div class="prd-hero-ctx">Цигун · Тай-цзи</div>
+          <div class="prd-hero-ctx"><span class="prd-disc" data-element="water">Цигун</span><span class="prd-disc" data-element="wood">Тай-цзи</span></div>
           <h1 class="prd-hero-title">Марина Лисенко</h1>
           <div class="prd-hero-meta">
             <span class="prd-hero-sub">Київ</span>
-            <a class="prd-link" href="#">Переглянути</a>
-            <button class="prd-follow" aria-pressed="true">✓ Відписатися</button>
           </div>
         </div>
       </header>
@@ -320,6 +327,41 @@
       <button class="key">Назад</button>
       <button class="key">Запросити</button>
       <button class="key">Зробити учнем</button>
+    </div>
+  </div>
+</div>
+
+<!-- 8 — #6839: hero + key group -->
+<div class="frame">
+  <p class="cap"><b>8</b> · Hero і група клавіш (#6839) — стежить / не стежить / одна клавіша</p>
+  <div class="sheet">
+    <div class="prd-shell">
+      <header class="prd-hero">
+        <div class="av" aria-hidden="true">М</div>
+        <div class="prd-hero-id">
+          <div class="prd-hero-ctx"><span class="prd-disc" data-element="water">Цигун</span><span class="prd-disc" data-element="wood">Тай-цзи</span><span class="prd-disc" data-element="fire">Бойові мистецтва</span><span class="prd-disc">Йога</span><span class="prd-disc" data-element="earth">Аштанга-віньяса</span><span class="prd-disc" data-element="metal">Дихальні практики</span></div>
+          <h1 class="prd-hero-title">Марина Лисенко</h1>
+          <div class="prd-hero-meta">
+            <span class="prd-hero-sub">Київ</span>
+            <span class="prd-hero-sub">6 років практики</span>
+          </div>
+        </div>
+      </header>
+      <p class="prd-bio">Практикую цигун десять років, веду групи для початківців.</p>
+      <div class="fp" role="group" aria-label="Дії з профілем">
+        <a class="prd-key" href="#"><span class="g" aria-hidden="true">◉</span><span>Переглянути</span></a>
+        <button class="prd-key" aria-pressed="false"><span class="g" aria-hidden="true">+</span><span>Стежити</span></button>
+      </div>
+      <div class="fp" role="group" aria-label="Дії з профілем">
+        <a class="prd-key" href="#"><span class="g" aria-hidden="true">◉</span><span>Переглянути</span></a>
+        <button class="prd-key" aria-pressed="true"><span class="g" aria-hidden="true">✓</span><span>Відписатися</span></button>
+      </div>
+      <div class="prd-solo"><a class="prd-key" href="#"><span aria-hidden="true">◉</span><span>Переглянути</span></a></div>
+      <p class="rec-when" style="margin:0">Дисципліни — один рядок: що не вміщується, не показується (ціле слово, без «·» наприкінці, без «ще N»); повний список — за «Переглянути». Слово без елемента — нейтральне чорнило («Йога»). Галерея та соцмережі прибрані з цього аркуша; вони лишаються на /p/{slug}. Нижня плашка — лише для студента/викладача, зі «Стежити»; студія бачить одну клавішу «Переглянути» (нижній рядок).</p>
+    </div>
+    <div class="dock" role="toolbar" aria-label="Дії">
+      <button class="key">Назад</button>
+      <button class="key">Запросити</button>
     </div>
   </div>
 </div>

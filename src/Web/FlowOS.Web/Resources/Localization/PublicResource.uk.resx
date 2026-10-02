@@ -2301,6 +2301,9 @@
   <data name="Feed.Practitioner.NowTeachesAt" xml:space="preserve">
     <value>Тепер веде в {0}</value>
   </data>
+  <data name="Feed.Practitioner.KeysAria" xml:space="preserve">
+    <value>Дії з профілем</value>
+  </data>
   <data name="Feed.Practitioner.ViewProfile" xml:space="preserve">
     <value>Переглянути</value>
   </data>
