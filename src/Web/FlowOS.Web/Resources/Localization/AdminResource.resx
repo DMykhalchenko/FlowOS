@@ -5054,10 +5054,10 @@
     <value>Studio</value>
   </data>
   <data name="ProposeHostLease.PageTitle" xml:space="preserve">
-    <value>Offer a hall</value>
+    <value>Offer a space for lease</value>
   </data>
   <data name="ProposeHostLease.Title" xml:space="preserve">
-    <value>Offer a hall</value>
+    <value>Offer a space for lease</value>
   </data>
   <data name="ProposeHostLease.Subtitle" xml:space="preserve">
     <value>A practitioner may create their own events here for the period you set.</value>
@@ -5066,10 +5066,10 @@
     <value>Offer</value>
   </data>
   <data name="ProposeHostLease.FormAria" xml:space="preserve">
-    <value>Host lease proposal</value>
+    <value>Space lease proposal</value>
   </data>
   <data name="ProposeHostLease.ForbiddenBody" xml:space="preserve">
-    <value>Only a studio can offer a hall.</value>
+    <value>Only a studio can offer a space for lease.</value>
   </data>
   <data name="ProposeHostLease.Grantee" xml:space="preserve">
     <value>Practitioner</value>
@@ -5081,13 +5081,22 @@
     <value>Invite a practitioner in the «Practitioners» cell first.</value>
   </data>
   <data name="ProposeHostLease.Hall" xml:space="preserve">
-    <value>Hall</value>
+    <value>Space</value>
   </data>
   <data name="ProposeHostLease.WholeVenue" xml:space="preserve">
-    <value>whole venue</value>
+    <value>Whole studio</value>
   </data>
   <data name="ProposeHostLease.From" xml:space="preserve">
     <value>From</value>
+  </data>
+  <data name="ProposeHostLease.Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="ProposeHostLease.PeriodPlaceholder" xml:space="preserve">
+    <value>Choose a period</value>
+  </data>
+  <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
+    <value>from {0} to {1}</value>
   </data>
   <data name="ProposeHostLease.To" xml:space="preserve">
     <value>To</value>
@@ -5096,7 +5105,7 @@
     <value>Price, UAH</value>
   </data>
   <data name="ProposeHostLease.RateHint" xml:space="preserve">
-    <value>0 means you host for free.</value>
+    <value>0 means the space is hosted for free.</value>
   </data>
   <data name="ProposeHostLease.Loading" xml:space="preserve">
     <value>loading…</value>
@@ -5106,9 +5115,6 @@
   </data>
   <data name="ProposeHostLease.WindowRequired" xml:space="preserve">
     <value>Set both dates.</value>
-  </data>
-  <data name="ProposeHostLease.WindowInvalid" xml:space="preserve">
-    <value>The end date must be after the start date.</value>
   </data>
   <data name="ProposeHostLease.RateInvalid" xml:space="preserve">
     <value>Enter a price of 0 or more.</value>

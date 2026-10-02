@@ -153,6 +153,14 @@
     background: var(--paper-2);
 }
 
+/* Range-pick mode (#6843): the span is a tonal band across the cells, its two ends a step deeper —
+   tone only, never a border or shadow (§5). Days outside [MinDate, MaxDate] recede and stop answering. */
+.fcal-cell--in-range { background: var(--take-lo); border-radius: 0; }
+.fcal-cell--range-end { background: var(--take); border-radius: 12px; }
+.fcal-cell--range-end .fcal-cell-num { color: var(--paper); }
+.fcal-cell--off { opacity: .4; cursor: default !important; }
+.fcal-cell--off .fcal-cell-num { color: var(--sumi-3); }
+
 /* Event lines — one thin line per event, stacked (§5). Coloured PER FEED-TYPE (§5): розклад→take,
    оплата→ouchre, учні→ai; other kinds fall back to the discipline element accent (colour is the
    signal, §0), a take line when no accent. */

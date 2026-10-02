@@ -97,13 +97,16 @@ public sealed class HostLease : ITenantOwned, IHasDomainEvents
         DateTimeOffset effectiveFromUtc,
         DateTimeOffset effectiveToUtc,
         long rateKopecks,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        TimeZoneInfo? studioZone = null)
     {
         if (granteeActorId.Value == Guid.Empty)
             throw new InvalidOperationException("host_lease.grantee_required");
 
         if (effectiveToUtc <= effectiveFromUtc)
             throw new InvalidOperationException("host_lease.invalid_window");
+
+        EnsureWindowIsWithinReach(effectiveFromUtc, effectiveToUtc, now, studioZone ?? TimeZoneInfo.Utc);
 
         if (rateKopecks < 0)
             throw new InvalidOperationException("host_lease.rate_negative");
@@ -118,6 +121,32 @@ public sealed class HostLease : ITenantOwned, IHasDomainEvents
             lease.Id, tenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, rateKopecks, now));
 
         return lease;
+    }
+
+    // How far ahead a lease may reach, counted on the studio calendar (#6843, owner ruling 2026-10-02).
+    private const int MaxHorizonMonths = 6;
+
+    // «Past» is a studio CALENDAR DAY question, not an instant one: a window the form submits as «from
+    // today» starts at the studio's start of day, which is already behind `now`, and must stay legal.
+    // The zone is the caller's (the domain holds none — DEC-094 keeps one studio zone, StudioTime), and
+    // null reads days as UTC days.
+    private static void EnsureWindowIsWithinReach(
+        DateTimeOffset fromUtc, DateTimeOffset toUtc, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var today = TimeZoneInfo.ConvertTime(now, zone).Date;
+
+        if (fromUtc < StartOfDayUtc(today, zone) || toUtc <= now)
+            throw new InvalidOperationException("host_lease.window_in_past");
+
+        // The window is end-exclusive at the start of the day AFTER the last day.
+        if (toUtc > StartOfDayUtc(today.AddMonths(MaxHorizonMonths).AddDays(1), zone))
+            throw new InvalidOperationException("host_lease.window_too_far");
+    }
+
+    private static DateTimeOffset StartOfDayUtc(DateTime studioDay, TimeZoneInfo zone)
+    {
+        var wall = DateTime.SpecifyKind(studioDay.Date, DateTimeKind.Unspecified);
+        return new DateTimeOffset(wall, zone.GetUtcOffset(wall)).ToUniversalTime();
     }
 
     // ONE acceptance takes the whole grant — the window, the hall and the rate together (DEC-098). No

@@ -14,7 +14,10 @@ public sealed record ProposeHostLeaseCommand(
     Guid? HallId,
     DateTimeOffset EffectiveFromUtc,
     DateTimeOffset EffectiveToUtc,
-    long RateKopecks);
+    long RateKopecks,
+    // The studio's zone, so «past» and «six months ahead» are read on the studio's calendar days. Null
+    // reads them as UTC days (callers that carry no zone).
+    string? StudioTimeZoneId = null);
 
 public sealed class ProposeHostLeaseHandler
 {
@@ -36,7 +39,8 @@ public sealed class ProposeHostLeaseHandler
             command.EffectiveFromUtc,
             command.EffectiveToUtc,
             command.RateKopecks,
-            _clock.GetUtcNow());
+            _clock.GetUtcNow(),
+            command.StudioTimeZoneId is null ? null : TimeZoneInfo.FindSystemTimeZoneById(command.StudioTimeZoneId));
 
         await _leases.AddAsync(lease, cancellationToken);
         await _leases.SaveChangesAsync(cancellationToken);

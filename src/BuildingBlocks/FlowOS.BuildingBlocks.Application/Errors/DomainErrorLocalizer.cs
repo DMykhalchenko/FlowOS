@@ -31,6 +31,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.InvalidCancellationWindow] = "Строк для скасування не може бути від’ємним.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "Однієї з дисциплін більше не існує. Зніміть її й збережіть ще раз.",
 
+        [DomainErrorCodes.HostLease.WindowInPast] = "Оренда не може починатися в минулому чи закінчуватися в ньому.",
+        [DomainErrorCodes.HostLease.WindowTooFar] = "Оренду можна запропонувати щонайбільше на 6 місяців уперед.",
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Кінець заняття має бути пізніше за початок.",
         [DomainErrorCodes.Schedule.SlotStartInPast] = "Не можна створити заняття з часом початку в минулому.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Місткість заняття має бути більшою за нуль.",
@@ -299,6 +301,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.InvalidCancellationWindow] = "The cancellation window cannot be negative.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "One of these disciplines no longer exists. Remove it and save again.",
 
+        [DomainErrorCodes.HostLease.WindowInPast] = "A lease cannot start or end in the past.",
+        [DomainErrorCodes.HostLease.WindowTooFar] = "A lease can be offered at most 6 months ahead.",
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",
         [DomainErrorCodes.Schedule.SlotStartInPast] = "Can't create a class whose start is already in the past.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Slot capacity must be greater than zero.",

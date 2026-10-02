@@ -211,6 +211,46 @@ public sealed class HostLeaseTests
                 HostLease.Propose(Studio, Teacher, Hall, From, From, 50_000, Now)).Message);
     }
 
+    // #6843 — «past» is read on the STUDIO calendar day. Kyiv is UTC+3 in September: Now (08:00Z) is 11:00
+    // on 1 September there, so «from today» is 31 Aug 21:00Z — already behind Now as an instant.
+    private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
+    private static readonly DateTimeOffset KyivStartOfToday = new(2026, 8, 31, 21, 0, 0, TimeSpan.Zero);
+
+    private static string RefusalFor(DateTimeOffset from, DateTimeOffset to) =>
+        Assert.Throws<InvalidOperationException>(() =>
+            HostLease.Propose(Studio, Teacher, Hall, from, to, 50_000, Now, Kyiv)).Message;
+
+    [Fact]
+    public void Propose_AcceptsAWindowStartingToday_EvenThoughItsStartIsBehindNow()
+    {
+        var lease = HostLease.Propose(Studio, Teacher, Hall, KyivStartOfToday, KyivStartOfToday.AddDays(1), 50_000, Now, Kyiv);
+
+        Assert.Equal(KyivStartOfToday, lease.EffectiveFromUtc);
+        Assert.Equal(Studio, lease.TenantId);
+    }
+
+    [Fact]
+    public void Propose_Refuses_AWindowStartingBeforeToday()
+    {
+        Assert.Equal("host_lease.window_in_past", RefusalFor(KyivStartOfToday.AddSeconds(-1), KyivStartOfToday.AddDays(3)));
+    }
+
+    [Fact]
+    public void Propose_Refuses_AWindowThatEndsInThePast()
+    {
+        Assert.Equal("host_lease.window_in_past", RefusalFor(KyivStartOfToday, Now));
+    }
+
+    [Fact]
+    public void Propose_AcceptsTheLastDayOfTheSixMonthHorizon_AndRefusesTheNext()
+    {
+        // 1 Sep 2026 + 6 months = 1 Mar 2027; the window is end-exclusive at the start of 2 Mar (UTC+2 in winter).
+        var lastAllowedEnd = new DateTimeOffset(2027, 3, 1, 22, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(lastAllowedEnd, HostLease.Propose(Studio, Teacher, Hall, KyivStartOfToday, lastAllowedEnd, 0, Now, Kyiv).EffectiveToUtc);
+        Assert.Equal("host_lease.window_too_far", RefusalFor(KyivStartOfToday, lastAllowedEnd.AddSeconds(1)));
+    }
+
     [Fact]
     public void Propose_Refuses_AnEmptyGrantee_AndANegativeRate()
     {
