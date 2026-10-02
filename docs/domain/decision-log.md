@@ -8051,7 +8051,7 @@ broken one (#4788).
 
 ## DEC-158
 - Title: Auth submit is an ordinary in-flow button under the last field — the fixed AuthDock pill stops being the sign-in page's confirm key
-- Status: **Drafted 2026-10-02 (#6913)** from the owner's instructions on that date: users could not find «Вхід»
+- Status: **Ratified 2026-10-02 (#6913)** — drafted from the owner's instructions on that date and confirmed by the owner in chat the same day: users could not find «Вхід»
   and on mobile it hid under the on-screen keyboard (iOS and desktop browsers); «давай все адаптировать»,
   the name «можно объединить», «Телеграм лучше не задействовать».
 - Priority: P2

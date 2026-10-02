@@ -9,7 +9,7 @@
 | **Archetype** | Public-Marketing (auth surface) — no dedicated auth archetype exists yet, see Discrepancies |
 | **Mockup** | `./mockup.html` — flat form + in-flow key (ready / from-booking / code / sheet / validation-failure states, light + dark, mobile + desktop) |
 | **Эталон** | TRC-UI-AUTH-001 · [`./mockup.html`](./mockup.html) |
-| **Status** | washi-done — flat form; in-flow key since DEC-158 (#6913, drafted 2026-10-02) |
+| **Status** | washi-done — flat form; in-flow key since DEC-158 (#6913, ratified 2026-10-02) |
 
 ## Layout (responsive) — flat form, in-flow primary key (DEC-158, #6913)
 
