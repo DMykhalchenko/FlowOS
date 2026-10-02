@@ -46,7 +46,13 @@ function loadLeaflet() {
 
 export async function init(mapElementId, lat, lng) {
     const L = await loadLeaflet();
-    const el = document.getElementById(mapElementId);
+    // The container is drawn by FlowSheetHost one render after the opener asks (component-canon §4d,
+    // #6831), so wait for it — a few frames at most.
+    let el = document.getElementById(mapElementId);
+    for (let frames = 0; !el && frames < 30; frames++) {
+        await new Promise(r => requestAnimationFrame(r));
+        el = document.getElementById(mapElementId);
+    }
     if (!el) return null;
 
     const hasPosition = typeof lat === 'number' && typeof lng === 'number';

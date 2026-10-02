@@ -11,7 +11,18 @@ window.flowosDialog = {
     close(id) {
         document.getElementById(id)?.close();
     },
+    // A FlowSheet's content is drawn by the shell-root host one render AFTER its owner asks for focus
+    // (component-canon §4d, #6831), so the element can be absent on the first try: wait for it, briefly.
     focus(id) {
-        document.getElementById(id)?.focus();
+        let frames = 0;
+        const tryFocus = () => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.focus();
+                return;
+            }
+            if (++frames < 20) requestAnimationFrame(tryFocus);
+        };
+        tryFocus();
     },
 };

@@ -1,17 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+/* The shell — scrim, panel, geometry, swipe and the dock «Закрити» key — is FlowSheet's (component-canon §4d, #6831);
+   only the content is styled here. */
 /* Action A's confirmation sheet (spec: docs/ui/pages/platform/users → Repair actions). Same shape as
    TelegramBindingRevokeSheet.razor.css — CSS isolation means the classes cannot be shared — plus a second
    account row and the irreversibility warning DEC-137 §2 requires in words. */
 
-.mas-scrim { position: fixed; inset: 0; background: rgb(0 0 0 / .4); z-index: 60; }
-
-.mas {
-    position: fixed; z-index: 61; left: 0; right: 0; bottom: 0; max-height: 92dvh; overflow-y: auto; overflow-x: hidden;
-    background: var(--paper); color: var(--sumi); border-top: 1px solid var(--line-1);
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
-    padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
-}
-.mas:focus { outline: none; }
 
 .mas-title { font: 600 17px var(--serif); margin: 0 0 4px; }
 .mas-lead { font-size: 13px; line-height: 1.55; color: var(--sumi-2); margin: 0 0 10px; }
@@ -49,9 +42,3 @@
     .mas-key:hover:not(:disabled) { border-color: var(--sumi-3); }
 }
 
-@media (min-width: 640px) {
-    .mas {
-        left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%);
-        width: min(560px, calc(100vw - 32px)); border: 1px solid var(--line-1); border-radius: var(--r-lg);
-    }
-}

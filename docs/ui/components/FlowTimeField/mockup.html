@@ -29,7 +29,6 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 .sh-time{flex:1;display:flex;align-items:center;gap:2px;font:500 22px/1 var(--num)}
 .sh-half{min-width:44px;min-height:44px;border:0;background:none;color:var(--sumi-3);font:inherit;cursor:pointer;border-bottom:2px solid transparent}
 .sh-half--on{color:var(--sumi);border-bottom-color:var(--take)}
-.sh-x{width:44px;height:44px;border:0;background:none;color:var(--sumi-3);font-size:20px;cursor:pointer}
 .sh-hint{padding:10px 14px 4px;font-size:11px;color:var(--sumi-3)}
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:4px 10px}
 .cell{min-height:44px;border:0;background:none;color:var(--sumi);font:500 16px/1 var(--num);cursor:pointer;border-radius:8px}
@@ -66,7 +65,7 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 
 <div class="stage">
   <div class="sheet">
-    <div class="sh-head"><div class="sh-time"><button class="sh-half sh-half--on">22</button>:<button class="sh-half">00</button></div><button class="sh-x" aria-label="Close">×</button></div>
+    <div class="sh-head"><div class="sh-time"><button class="sh-half sh-half--on">22</button>:<button class="sh-half">00</button></div></div>
     <div class="sh-hint">Година</div>
     <div class="grid" id="hours"></div>
   </div>
@@ -75,7 +74,7 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 
 <div class="stage">
   <div class="sheet">
-    <div class="sh-head"><div class="sh-time"><button class="sh-half">22</button>:<button class="sh-half sh-half--on">30</button></div><button class="sh-x" aria-label="Close">×</button></div>
+    <div class="sh-head"><div class="sh-time"><button class="sh-half">22</button>:<button class="sh-half sh-half--on">30</button></div></div>
     <div class="sh-hint">Хвилини</div>
     <div class="grid" id="mins"></div>
   </div>
@@ -84,7 +83,7 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 
 <div class="stage">
   <div class="sheet">
-    <div class="sh-head"><div class="sh-time"><button class="sh-half">09</button>:<button class="sh-half sh-half--on">37</button></div><button class="sh-x" aria-label="Close">×</button></div>
+    <div class="sh-head"><div class="sh-time"><button class="sh-half">09</button>:<button class="sh-half sh-half--on">37</button></div></div>
     <div class="sh-hint">Хвилини</div>
     <div class="grid" id="mins1"></div>
     <div class="fine"><button>−1</button><span class="now">37</span><button>+1</button></div>

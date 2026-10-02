@@ -181,7 +181,7 @@
                                 <FlowIcon Name="visibility" Size="16" />
                                 @Localizer["Checkout.ShowToClient"]
                             </button>
-                            <FlowPresentationOverlay @ref="_presentationOverlay">
+                            <FlowPresentationOverlay @ref="_presentationOverlay" Label="@Localizer["Checkout.ShowToClient"]">
                                 <div class="co-presentation-amount">@_amountText</div>
                                 <FlowQrCode Code="_checkoutQr" AriaLabel="@Localizer["Checkout.QrAria"]" Caption="@Localizer["Checkout.PresentationCaption"]" />
                             </FlowPresentationOverlay>

@@ -4,13 +4,16 @@
    (DetailOpen). Wide → master-detail: a fixed-width master beside a flexible detail pane, divided
    by a tonal fading separator. The breakpoint is CSS-only — never a C# IsMobile branch. *@
 
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
 <div class="fmd @(DetailOpen ? "fmd-detail-open" : "") @(Sheet ? "fmd--sheet" : "")">
     <div class="fmd-master">
         @Master
     </div>
     @if (Detail is not null)
     {
-        <div class="fmd-detail">
+        <div class="fmd-detail" @ref="_detail" tabindex="@(Sheet ? "-1" : null)" @onkeydown="OnDetailKeyDown">
             @Detail
         </div>
     }
@@ -28,4 +31,48 @@
     // admin list→detail). true → the detail is a BOTTOM-SHEET that pushes the master up into a top
     // band (never an overlay), for the feed item-open drill-in. Wide is master-detail either way.
     [Parameter] public bool Sheet { get; set; }
+
+    // component-canon §4d (#6831): a detail sheet closes by swipe-down like every sheet, and Escape closes
+    // the wide pane. The primitive cannot clear the caller's selection, so it only reports the dismissal —
+    // the caller does what its dock's «Назад» does. Unset = the surface keeps the dock as its only exit.
+    [Parameter] public EventCallback OnDismiss { get; set; }
+
+    private ElementReference _detail;
+    private IJSObjectReference? _swipe;
+    private DotNetObjectReference<FlowMasterDetail>? _self;
+    private bool _attached;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var want = Sheet && DetailOpen && Detail is not null && OnDismiss.HasDelegate;
+        if (want && !_attached)
+        {
+            _attached = true;
+            _swipe ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
+            _self = DotNetObjectReference.Create(this);
+            await _swipe.InvokeVoidAsync("attach", _detail, _self);
+        }
+        else if (!want && _attached)
+        {
+            _attached = false;
+            _self?.Dispose();
+            _self = null;
+        }
+    }
+
+    // Called by js/sheet-swipe.js once per recognised downward swipe on the detail sheet.
+    [JSInvokable]
+    public Task SwipeClose() => InvokeAsync(() => OnDismiss.InvokeAsync());
+
+    private Task OnDetailKeyDown(KeyboardEventArgs e) =>
+        e.Key == "Escape" && Sheet && DetailOpen && OnDismiss.HasDelegate ? OnDismiss.InvokeAsync() : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        _self?.Dispose();
+        if (_swipe is null)
+            return;
+        await JsInteropTeardown.DisposeQuietlyAsync(async () => await _swipe.DisposeAsync());
+    }
 }

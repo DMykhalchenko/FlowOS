@@ -9,8 +9,7 @@
    check the PAGE already made (page-canon's #2520 rule: an action the domain will refuse is not shown).
    Same shell shape as SubscriptionActionSheet: a bottom sheet on a phone, a centred dialog >= 768px. *@
 
-<div class="ox-sheet-scrim" aria-hidden="true" @onclick="DismissAsync"></div>
-<div class="ox-sheet" role="dialog" aria-modal="true" aria-labelledby="ox-sheet-title" @onkeydown="OnKeyDown">
+<FlowSheet CssClass="ox-sheet" LabelledBy="ox-sheet-title" OnClose="DismissAsync">
     <h2 id="ox-sheet-title" class="ox-sheet-title">@Message.EventType</h2>
     <p class="ox-sheet-meta">
         @string.Format(CultureInfo.CurrentCulture, Localizer["Outbox.Sheet.Meta"].Value, Message.Attempts, Message.MaxAttempts)
@@ -44,9 +43,8 @@
                 @(Busy ? Localizer["Outbox.Sheet.Working"] : Localizer["Outbox.Sheet.Requeue"])
             </button>
         }
-        <button type="button" class="ox-sheet-key" disabled="@Busy" @onclick="DismissAsync">@Localizer["Outbox.Sheet.Close"]</button>
     </div>
-</div>
+</FlowSheet>
 
 @code {
     [Parameter, EditorRequired]
@@ -69,11 +67,6 @@
 
     private Task RequeueAsync() => OnRequeue.InvokeAsync();
 
-    private async Task OnKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-            await DismissAsync();
-    }
 
     private async Task DismissAsync()
     {

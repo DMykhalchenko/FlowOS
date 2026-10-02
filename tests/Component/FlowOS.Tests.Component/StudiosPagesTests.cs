@@ -407,7 +407,7 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WhileAWriteIsInFlight_TheSheetCannotBeDismissed_AndNothingIsEditable()
+    public async Task WhileAWriteIsInFlight_TheSheetCannotBeDismissed_AndNothingIsEditable()
     {
         var cut = OpenDetail(TenantStatus.Active);
         var gate = new TaskCompletionSource<StudiosResult<TenantStatusChangeResult>>();
@@ -417,8 +417,10 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         cut.Find("#ss-reason").Input("Repeated charge complaint");
         cut.Find("button.ss-primary").Click();
 
-        cut.WaitForAssertion(() => Assert.True(cut.Find("button.ss-key:not(.ss-primary)").HasAttribute("disabled")));
-        Assert.True(cut.Find("#ss-reason").HasAttribute("disabled"));
+        cut.WaitForAssertion(() => Assert.True(cut.Find("#ss-reason").HasAttribute("disabled")));
+        // The dock's «Закрити» (and the scrim, Esc, a swipe) all land on DismissAsync, which refuses mid-write.
+        await cut.InvokeAsync(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().CloseTopSheetAsync);
+        Assert.NotEmpty(cut.FindAll("[role=dialog]"));
         Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
 
         gate.SetResult(StudiosResult<TenantStatusChangeResult>.Success(new(TenantStatus.Suspended, Changed: true)));
@@ -434,7 +436,7 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         cut.Find("button.sd-act").Click();
         Assert.True(cut.Find("section.sd").HasAttribute("inert"));
 
-        cut.Find(".ss-scrim").Click();
+        cut.Find(".fsh-scrim").Click();
 
         Assert.Empty(cut.FindAll("[role=dialog]"));
         Assert.False(cut.Find("section.sd").HasAttribute("inert"));
@@ -442,12 +444,14 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Cancelling_ClosesTheSheet_AndWritesNothing()
+    public async Task Cancelling_ClosesTheSheet_AndWritesNothing()
     {
         var cut = OpenDetail(TenantStatus.Active);
         cut.Find("button.sd-act").Click();
 
-        cut.Find("button.ss-key:not(.ss-primary)").Click();
+        // §4d (#6831): no Cancel key in the body — the dock's «Закрити» is the exit.
+        Assert.Empty(cut.FindAll("button.ss-key:not(.ss-primary)"));
+        await cut.InvokeAsync(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().CloseTopSheetAsync);
 
         Assert.Empty(cut.FindAll("[role=dialog]"));
         Assert.Equal(0, _client.ChangeCalls);
