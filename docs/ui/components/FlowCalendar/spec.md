@@ -68,6 +68,18 @@ Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month togg
 
 **Mockup:** the pages/calendar mockup carries the short spine; [`./mockup.html`](./mockup.html) the labelled rows.
 
+## Assist rows — a row is offered only when its action is possible (#6832)
+
+**Rule (owner request 2026-10-02):** an `AssistRow` in the day-panel renders only when the action it offers can succeed. A row whose action would be refused, or that is not about the open day at all, is **absent** — never shown disabled. The rule is stated **once per action** as a predicate in `FlowCalendar` (`CanCreateOnPanelDay`, `CanFindOnPanelDay`, `CanProposeOnPanelDay`), each tied to the domain rule it mirrors; the markup does not repeat `!PanelDayIsPast` checks.
+
+| Row | Role | Predicate | Why |
+|---|---|---|---|
+| «Додати подію» (`Feed.AddEvent`, opens `CreateHref?date=`) | Creator | day is not past | the domain refuses a start `<= now` (`schedule.slot_start_in_past`, #3351). **Today stays offered** — the form picks the time, and a later start today is accepted. |
+| «Знайти заняття» (`Calendar.FindClass`, → `/discover`) | Consumer | day is not past | it is not a day-bound action (discovery ignores the day), but on a day that is over, «find a class» offers nothing the person can attend that day; the row is withheld so a past day offers no assist at all. |
+| «Запропонувати заняття» (`Calendar.Propose`, #6667) | Consumer | host supplied `ProposeStep` **and** day is not past | the aggregate refuses a past window (`relationships.window_already_past`). |
+
+**Surfaces.** Only the Month day-panel carries assist rows. The Week belt has none (it lists `FlowCard`s only), and `RangeMode` renders no panel. A past day with no classes therefore shows the quiet «У цей день немає подій.» note and nothing else (open design question for the owner: whether a past day deserves a different note — the current note is kept until ruled).
+
 ## Composition
 
 - **Composes:** [`CalendarDayRow`](../CalendarDayRow/spec.md) (Month day-panel rows, #6495), `FlowFeedItem` (week rows), `FlowIcon` squircle type-icons (mini-menu), `FlowSegmented` (Week/Month toggle).

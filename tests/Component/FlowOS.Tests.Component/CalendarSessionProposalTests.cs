@@ -67,11 +67,11 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task StudentOnAPastDay_IsNotOfferedTheProposeRow()
+    public async Task StudentOnAPastDay_IsOfferedNoAssistRow()
     {
         var cut = await OpenDayAsync(CalendarRole.Consumer, withStep: true, new DateOnly(2026, 9, 10));
 
-        Assert.Single(cut.FindAll(".fcal-panel .asr"));
+        Assert.Empty(cut.FindAll(".fcal-panel .asr"));
     }
 
     [Fact]
