@@ -177,6 +177,12 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
             presence = ClosingPresence.Joinable;
         }
 
+        // #6849 — trust changes only for an event that ended AND had participants. Nobody else Present means
+        // nothing to evaluate whatever this person's own presence state is: the page is the plain
+        // «nothing to process» one, never a trust step with no rows (an old link or a typed URL reaches here).
+        if (!occurrence.Parts.Any(p => p.Subject != self && p.Fulfilment == PartFulfilment.Present))
+            return null;
+
         var recap = await _events.GetAsync(occurrence.SlotId.Value, cancellationToken).ConfigureAwait(false);
         var teacherName = recap?.InstructorDisplayName ?? string.Empty;
         var studioName = recap?.StudioName ?? string.Empty;
@@ -201,6 +207,11 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                     AdminText.Get("TrustReflection.EdgeStudent")),
                 _ => new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, studioName, AdminText.Get("TrustReflection.EdgeHost")),
             });
+
+        // Present co-participants exist but this person has no edge to give — a student beside only other
+        // students, or every edge already signalled: the trust step would be the same empty dead end.
+        if (presence == ClosingPresence.Settled && edges.Count == 0)
+            return null;
 
         // THE ACT ANSWERS FOR ITSELF (#2598). Present Student parts, counted off the act — never the
         // slot's booking count. A booking is an intention declared beforehand; a part is what actually

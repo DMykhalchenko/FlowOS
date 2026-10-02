@@ -485,11 +485,14 @@ internal sealed class RecordingClosedNotificationPort : IClassClosedNotification
     public List<Guid> ParticipantActorIds { get; } = [];
     public Guid SlotId { get; private set; }
 
-    public Task NotifyClosedAsync(TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds, CancellationToken cancellationToken)
+    public List<Guid> PresentActorIds { get; } = [];
+
+    public Task NotifyClosedAsync(TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds, IReadOnlyList<Guid> presentActorIds, CancellationToken cancellationToken)
     {
         Calls++;
         SlotId = slotId;
         ParticipantActorIds.AddRange(participantActorIds);
+        PresentActorIds.AddRange(presentActorIds);
         return Task.CompletedTask;
     }
 }

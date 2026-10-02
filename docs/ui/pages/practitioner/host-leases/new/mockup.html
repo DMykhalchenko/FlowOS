@@ -29,6 +29,12 @@
   .val{font-size:16px;color:var(--sumi);display:flex;justify-content:space-between;align-items:center}
   .val.ph{color:var(--sumi-3)}
   .hint{font-size:12px;color:var(--sumi-3);margin-top:4px}
+  .cal{margin-top:8px}.cal-h{display:flex;justify-content:space-between;color:var(--sumi-2);margin-bottom:6px}
+  .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:14px}
+  .cal-g i{font-style:normal;font-size:11px;color:var(--sumi-3)}
+  .cal-g b{font-weight:400;padding:10px 0;border-radius:8px;color:var(--sumi)}
+  .cal-g b.off{color:var(--sumi-3);opacity:.45}
+  .cal-g b.in{background:rgba(74,110,60,.16)}.cal-g b.in-from,.cal-g b.in-to{background:rgba(74,110,60,.42);font-weight:600}
   .pair{display:flex;gap:14px}
   .pair .f{flex:1}
   .dock{margin:auto -16px 0;padding:12px 16px;border-top:1px solid var(--line-1);display:flex;gap:10px}
@@ -41,18 +47,28 @@
 <body>
 
 <div class="frame">
-  <p class="cap">1 · form — four arguments: whom, which hall, which window, what rate</p>
+  <p class="cap">1 · form — four arguments: whom, which space, which window, what rate</p>
   <div class="shell">
     <p class="back">‹ Оренда</p>
-    <h1 class="title">Запропонувати зал</h1>
+    <h1 class="title">Запропонувати оренду приміщення</h1>
 
     <div class="f"><span class="lbl">ПРАКТИК</span><span class="val">Олена Кравець <span>⌄</span></span></div>
-    <div class="f"><span class="lbl">ЗАЛ</span><span class="val">вся студія <span>⌄</span></span>
-      <div class="hint">«вся студія» — дозвіл на будь-який зал.</div></div>
-    <div class="pair">
-      <div class="f"><span class="lbl">З</span><span class="val">01.09.2026</span></div>
-      <div class="f"><span class="lbl">ДО</span><span class="val">30.09.2026</span></div>
-    </div>
+    <div class="f"><span class="lbl">ПРИМІЩЕННЯ</span><span class="val">Уся студія <span>⌄</span></span>
+      <div class="hint">«Уся студія» — дозвіл на будь-яке приміщення.</div></div>
+    <div class="f"><span class="lbl">ПЕРІОД</span><span class="val">з 1 вересня до 30 вересня 2026</span>
+      <div class="cal">
+        <div class="cal-h"><span>‹</span><span>Вересень 2026</span><span>›</span></div>
+        <div class="cal-g">
+          <i>Пн</i><i>Вт</i><i>Ср</i><i>Чт</i><i>Пт</i><i>Сб</i><i>Нд</i>
+          <b class="off">28</b><b class="off">29</b><b class="off">30</b><b class="off">31</b><b class="off">1</b><b class="off">2</b><b class="off">3</b>
+          <b class="today in-from">1</b><b class="in">2</b><b class="in">3</b><b class="in">4</b><b class="in">5</b><b class="in">6</b><b class="in">7</b>
+          <b class="in">8</b><b class="in">9</b><b class="in">10</b><b class="in">11</b><b class="in">12</b><b class="in">13</b><b class="in">14</b>
+          <b class="in">15</b><b class="in">16</b><b class="in">17</b><b class="in">18</b><b class="in">19</b><b class="in">20</b><b class="in">21</b>
+          <b class="in">22</b><b class="in">23</b><b class="in">24</b><b class="in">25</b><b class="in">26</b><b class="in">27</b><b class="in">28</b>
+          <b class="in">29</b><b class="in in-to">30</b>
+        </div>
+        <div class="hint">Торкніться першого дня, потім останнього. Минулі дні та пізніше за 6 місяців від сьогодні недоступні; один день — теж оренда.</div>
+      </div></div>
     <div class="f"><span class="lbl">ЦІНА, ГРН</span><span class="val ph">0</span>
       <div class="hint">0 — приймаєте безкоштовно.</div></div>
 
@@ -67,14 +83,11 @@
   <p class="cap">2 · dark · no practitioners yet — submit disabled, hint points at «Викладачі»</p>
   <div class="shell">
     <p class="back">‹ Оренда</p>
-    <h1 class="title">Запропонувати зал</h1>
+    <h1 class="title">Запропонувати оренду приміщення</h1>
     <div class="f"><span class="lbl">ПРАКТИК</span><span class="val ph">нікого запросити <span>⌄</span></span>
       <div class="hint">Спершу запросіть практика у комірці «Викладачі».</div></div>
-    <div class="f"><span class="lbl">ЗАЛ</span><span class="val ph">вся студія <span>⌄</span></span></div>
-    <div class="pair">
-      <div class="f"><span class="lbl">З</span><span class="val ph">дд.мм.рррр</span></div>
-      <div class="f"><span class="lbl">ДО</span><span class="val ph">дд.мм.рррр</span></div>
-    </div>
+    <div class="f"><span class="lbl">ПРИМІЩЕННЯ</span><span class="val ph">Уся студія <span>⌄</span></span></div>
+    <div class="f"><span class="lbl">ПЕРІОД</span><span class="val ph">Оберіть період</span></div>
     <div class="f"><span class="lbl">ЦІНА, ГРН</span><span class="val ph">0</span></div>
     <div class="dock">
       <button class="key">Назад</button>

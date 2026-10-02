@@ -17,8 +17,10 @@ public sealed class HostLeasePersistenceTests(SharedPostgresContainer postgres) 
 {
     private static readonly PlatformActorId Teacher = PlatformActorId.New();
     private static readonly Guid Hall = Guid.NewGuid();
-    private static readonly DateTimeOffset From = new(2026, 9, 1, 0, 0, 0, TimeSpan.Zero);
-    private static readonly DateTimeOffset To = new(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+    // Relative to today: Propose refuses a window that starts before today (#6843), so a fixed calendar
+    // date here is a clock-driven failure waiting for its day.
+    private static readonly DateTimeOffset From = new(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
+    private static readonly DateTimeOffset To = From.AddDays(90);
 
     private readonly TenantId _studio = TenantId.New();
     private string _connectionString = "";

@@ -63,7 +63,7 @@ public sealed class TimeoutSealActOccurrenceHandler
         // anyone the class is over and awaiting their confirmation. #3164 — and this is the path that
         // produces NO student parts, so slotId is what reaches the confirmed bookers who never checked in.
         await _closedNotification
-            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), cancellationToken)
+            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), ParticipantActorIds.PresentOf(occurrence), cancellationToken)
             .ConfigureAwait(false);
     }
 }

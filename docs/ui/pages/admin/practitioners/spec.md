@@ -43,13 +43,17 @@ So the possibility existed, the intent existed, and there was no road between th
 | the configure-prompt (no disciplines → "go to settings") | the cell is **empty** when the studio has declared nothing. With no declaration there is no question to answer, and returning every practitioner on the platform would be a directory, not discovery. |
 | *(nothing else)* | because there **was** nothing else — see *the two defects* above. |
 
+## A populated cell still says how to widen it (#6844)
+
+The empty state carries a card («Поки ніхто не веде заняття з ваших дисциплін» → the studio's disciplines, #2724). A cell that is **populated but narrow** carried nothing, so a host who saw only their existing collaborators had no way to learn *why* — the filter is the studio's own welcomed disciplines, and the only way to see more people is to welcome more disciplines. A persistent `AssistRow` («Більше викладачів — додайте дисципліни студії», → `/admin/settings/disciplines`) sits above the drum whenever the cell has rows, the same shape as #2890/#6498. **The filter itself is unchanged** (#2500, no widening to "everyone"): this makes the cause visible and the way out one tap away; it does not reverse the ruling. *«Studio with no disciplines» is not a state of this cell* — such a studio is held at the disciplines hard-gate and never renders a feed.
+
 ## Required states
 
 | State | Handling |
 |---|---|
 | loading | the drum's own skeleton |
 | empty (no welcomed disciplines, or nobody matches) | the cell's empty state — no invented rows, no fallback to "everyone" |
-| populated | rows, ordered by relevance |
+| populated | rows, ordered by relevance, under the persistent «Більше викладачів» assist row (#6844) |
 | invite in flight | the dock key disables while the call is in flight |
 | domain refusal | shown in the sheet (`flow-inline-message-error`), the sheet stays open |
 

@@ -112,6 +112,14 @@ This document complements `ubiquitous-language.md` and highlights terms that sti
 - Open Risk: medium (future multi-brand / franchise implications)
 - Next Action: define franchise roadmap boundary in product docs
 
+### Leased space («приміщення»)
+- Status: Provisional
+- Owner: Leasing
+- Related Contexts: Leasing, Scheduling, Practitioner
+- Current Definition Snapshot: the thing a `HostLease` grants — one hall or the whole venue — named «приміщення» in every Ukrainian string of the lease flow (owner ruling 2026-10-02, #6843). «Зал» stays only where it means a hall of a studio as a place with its own name (`Hall`, `HallId`); identifiers are not renamed.
+- Open Risk: low (wording pass across docs/ui and resx is split to a follow-up; the feed sub-view «Оренда залів», ratified in #6296, still carries the old word until the owner rules on it)
+- Next Action: rename the remaining lease-flow strings and specs
+
 ### Class
 - Status: Provisional
 - Owner: Scheduling

@@ -83,6 +83,12 @@ public static class DomainErrorCodes
         public const string ImportRowNotCreated = "schedule.import.row_not_created";
     }
 
+    public static class HostLease
+    {
+        public const string WindowInPast = "host_lease.window_in_past";
+        public const string WindowTooFar = "host_lease.window_too_far";
+    }
+
     public static class Booking
     {
         public const string ClassIsFull = "booking.class_is_full";

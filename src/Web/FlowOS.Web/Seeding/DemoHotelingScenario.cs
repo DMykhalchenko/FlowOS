@@ -76,13 +76,15 @@ internal sealed class DemoHotelingScenario : ISeedScenario
         // Midnight UTC built explicitly: `.Date` on a DateTimeOffset hands back an unspecified-kind DateTime,
         // and converting that back stamps the HOST's offset on it, which Npgsql refuses to write.
         var today = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+        // A lease can no longer START in the past (#6843, host_lease.window_in_past), so the two leases that
+        // used to open yesterday / 60 days ago open today: «from today» is legal.
         var propose = services.GetRequiredService<ProposeHostLeaseHandler>();
         var accept = services.GetRequiredService<AcceptHostLeaseHandler>();
 
         var active = await CreateRenterAsync(services, faker, ActiveRenterEmail, 0, ["Hatha"], cancellationToken).ConfigureAwait(false);
         var activeLease = await propose
             .HandleAsync(new ProposeHostLeaseCommand(
-                tenantId, active.ActorId, HallId: null, now.AddDays(-1), now.AddDays(120), RatePerClassKopecks), cancellationToken)
+                tenantId, active.ActorId, HallId: null, today, now.AddDays(120), RatePerClassKopecks), cancellationToken)
             .ConfigureAwait(false);
         await accept.HandleAsync(new AcceptHostLeaseCommand(tenantId, activeLease.Id, active.ActorId), cancellationToken)
             .ConfigureAwait(false);
@@ -118,7 +120,7 @@ internal sealed class DemoHotelingScenario : ISeedScenario
         var ended = await CreateRenterAsync(services, faker, EndedRenterEmail, 2, ["Vinyasa"], cancellationToken).ConfigureAwait(false);
         var endedLease = await propose
             .HandleAsync(new ProposeHostLeaseCommand(
-                tenantId, ended.ActorId, HallId: null, now.AddDays(-60), now.AddDays(30), RatePerClassKopecks), cancellationToken)
+                tenantId, ended.ActorId, HallId: null, today, now.AddDays(30), RatePerClassKopecks), cancellationToken)
             .ConfigureAwait(false);
         await accept.HandleAsync(new AcceptHostLeaseCommand(tenantId, endedLease.Id, ended.ActorId), cancellationToken)
             .ConfigureAwait(false);

@@ -136,7 +136,7 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
 
         var cut = RenderPage(Guid.NewGuid());
 
-        cut.WaitForAssertion(() => Assert.Contains("already reflected on, or the window is closed", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("already reflected on, nobody else was there to reflect on, or the window is closed", cut.Markup));
     }
 
     [Fact]

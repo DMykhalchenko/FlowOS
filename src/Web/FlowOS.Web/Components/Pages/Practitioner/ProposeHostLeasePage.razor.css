@@ -8,3 +8,27 @@
     line-height: 1.45;
     color: var(--sumi-3, #897e6c);
 }
+
+/* #6843 — the window field: label, the chosen span in words, then the range picker. Same label/value
+   grammar as the line-fields above it, so the picker reads as one more field of the form. */
+.phl-window {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line, rgba(42, 38, 32, .10));
+}
+
+.phl-window-label {
+    display: block;
+    font-size: 12px;
+    letter-spacing: .04em;
+    color: var(--sumi-3, #897e6c);
+    margin-bottom: 4px;
+}
+
+.phl-window-value {
+    display: block;
+    font-size: 16px;
+    color: var(--sumi, #2a2620);
+    margin-bottom: 8px;
+}
+
+.phl-window-value--empty { color: var(--sumi-3, #897e6c); }

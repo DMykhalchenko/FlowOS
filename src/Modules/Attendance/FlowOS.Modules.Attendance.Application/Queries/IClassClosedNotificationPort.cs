@@ -19,6 +19,11 @@ public interface IClassClosedNotificationPort
     // has no student parts, so a booked-but-never-checked-in student is invisible to participantActorIds yet
     // is exactly who the closing form's JoinBySelfAttest path exists for (#3164). Resolving them is a
     // Booking×CRM composition, so it lives in the Web host, never here.
+    //
+    // presentActorIds are those parts that are PRESENT. Trust changes only for an event that ended AND had
+    // participants (owner ruling 2026-10-02, #6849): a recipient is prompted only when somebody ELSE was
+    // present — a teacher alone at their own class has nobody to reflect on, and the form would be a dead end.
     Task NotifyClosedAsync(
-        TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds, CancellationToken cancellationToken);
+        TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds,
+        IReadOnlyList<Guid> presentActorIds, CancellationToken cancellationToken);
 }

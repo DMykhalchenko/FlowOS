@@ -103,7 +103,7 @@ public sealed class LeasedHostGrantThroughTheOutboxTests : IClassFixture<OutboxF
 
     private HostLease ProposedLease() => HostLease.Propose(
         _tenant, _teacher, _hall,
-        DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30),
+        new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero), DateTimeOffset.UtcNow.AddDays(30),
         rateKopecks: 50_000, DateTimeOffset.UtcNow);
 
     // Two commits, so the two events land in the log in the order they became true.

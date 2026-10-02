@@ -93,17 +93,22 @@
                     <p class="flow-inline-message" role="status">@Localizer["ProposeHostLease.NoCandidates"]</p>
                 }
 
-                @* Native date inputs: on a phone this is the platform picker, never a desktop-style widget. *@
-                <FlowFieldRow>
-                    <FlowLineField Label="@Localizer["ProposeHostLease.From"]"
-                                   Name="lease-from"
-                                   Type="date"
-                                   @bind-Value="_model.FromDate" />
-                    <FlowLineField Label="@Localizer["ProposeHostLease.To"]"
-                                   Name="lease-to"
-                                   Type="date"
-                                   @bind-Value="_model.ToDate" />
-                </FlowFieldRow>
+                @* The window is ONE range picker (#6843): FlowCalendar in its range-pick mode, replacing the
+                   two native date inputs, whose «mm/dd/yyyy» follows the browser's locale rather than the
+                   app's (the date-side twin of the native-time ban, #3301). Past days and anything beyond
+                   six months ahead are disabled; HostLease.Propose refuses the same two cases. *@
+                <div class="phl-window" role="group" aria-label="@Localizer["ProposeHostLease.Period"]">
+                    <span class="phl-window-label">@Localizer["ProposeHostLease.Period"]</span>
+                    <span class="phl-window-value @(PeriodSummary is null ? "phl-window-value--empty" : "")">@(PeriodSummary ?? Localizer["ProposeHostLease.PeriodPlaceholder"].Value)</span>
+                    <FlowCalendar TItem="IEventFeedItem"
+                                  RangeMode="true"
+                                  LoadItems="NoItems"
+                                  MinDate="@MinDay"
+                                  MaxDate="@MaxDay"
+                                  RangeFrom="@_model.FromDate"
+                                  RangeTo="@_model.ToDate"
+                                  OnRangeChanged="OnRangeChanged" />
+                </div>
 
                 <FlowLineField Label="@Localizer["ProposeHostLease.RateUah"]"
                                Name="lease-rate"
@@ -136,6 +141,27 @@
     private IReadOnlyList<HallView> _halls = [];
 
     private static string LeasesCellHref => $"/me/feed?group={FeedGroupPolicy.HostLeasesId}";
+
+    private DateOnly MinDay => DateOnly.FromDateTime(StudioTime.Today);
+
+    // Six months ahead on the studio calendar — the same bound HostLease.Propose enforces.
+    private DateOnly MaxDay => MinDay.AddMonths(6);
+
+    private static readonly Task<IReadOnlyList<IEventFeedItem>> NoItemsResult = Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+    private static Task<IReadOnlyList<IEventFeedItem>> NoItems(DateTimeOffset from, DateTimeOffset to) => NoItemsResult;
+
+    private string? PeriodSummary => _model.FromDate is { } from
+        ? string.Format(CultureInfo.CurrentCulture, Localizer["ProposeHostLease.PeriodSummary"].Value,
+            from.ToString("d MMMM yyyy", CultureInfo.CurrentCulture),
+            (_model.ToDate ?? from).ToString("d MMMM yyyy", CultureInfo.CurrentCulture))
+        : null;
+
+    private void OnRangeChanged((DateOnly? From, DateOnly? To) range)
+    {
+        _model.FromDate = range.From;
+        _model.ToDate = range.To;
+    }
 
     private bool CanSave => !_loading && !_busy && !_forbidden && _candidates.Count > 0;
 
@@ -207,8 +233,7 @@
             return;
         }
 
-        if (!DateTime.TryParse(_model.FromDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fromDate)
-            || !DateTime.TryParse(_model.ToDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var toDate))
+        if (_model.FromDate is not { } fromDay || _model.ToDate is not { } toDay)
         {
             _message = Localizer["ProposeHostLease.WindowRequired"];
             return;
@@ -217,13 +242,8 @@
         // The studio's own day boundaries, not raw UTC: a lease read as «until 31 August» must not stop
         // authorising at 03:00 local on the 31st. End-EXCLUSIVE at the start of the day after the last
         // one, matching HostLease.AuthorisesAt's `now < EffectiveToUtc`.
-        var fromUtc = StudioTime.StartOfDay(fromDate.Date);
-        var toUtc = StudioTime.StartOfDay(toDate.Date.AddDays(1));
-        if (toUtc <= fromUtc)
-        {
-            _message = Localizer["ProposeHostLease.WindowInvalid"];
-            return;
-        }
+        var fromUtc = StudioTime.StartOfDay(fromDay.ToDateTime(TimeOnly.MinValue));
+        var toUtc = StudioTime.StartOfDay(toDay.AddDays(1).ToDateTime(TimeOnly.MinValue));
 
         if (!decimal.TryParse(_model.RateText, NumberStyles.Number, CultureInfo.InvariantCulture, out var rateUah)
             || rateUah < 0)
@@ -272,9 +292,9 @@
 
         public string? HallId { get; set; }
 
-        [Required] public string? FromDate { get; set; }
+        public DateOnly? FromDate { get; set; }
 
-        [Required] public string? ToDate { get; set; }
+        public DateOnly? ToDate { get; set; }
 
         [Required] public string? RateText { get; set; }
     }

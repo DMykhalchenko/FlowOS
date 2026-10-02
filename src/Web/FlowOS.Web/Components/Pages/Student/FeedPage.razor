@@ -72,7 +72,7 @@
     }
     @if (ShowPlate)
     {
-        <FlowFeedToolbar Period="@_period" OnPeriodChanged="OnPeriodChanged"
+        <FlowFeedToolbar Period="@ActivePeriod" OnPeriodChanged="OnPeriodChanged"
                           HasTimelineAxis="@(HasTimelineAxis && !Searching)"
                           UnreadCount="@ActiveUnreadCount" OnMarkAllRead="MarkActiveCellReadAsync"
                           SubViews="@SubViewTabs" ActiveSubView="@_active?.ViewId" OnSubViewChanged="SelectViewAsync"
@@ -298,6 +298,15 @@
                 @* «Практики» (#2543) is the SAME cell seen by a studio: people, not events, and the same
                    PractitionerDetail. Only the dock's next-move differs (Стежити vs Запросити), which is
                    exactly what a contextual dock is for. One branch, not two. *@
+                @* #6844 — a POPULATED «Практики» cell says how to widen it: the filter is the studio's own
+                   welcomed disciplines, and a host who sees only their existing collaborators otherwise has
+                   no way to learn why. The empty state's card comes from the assist provider. *@
+                @if (_active.Role == FeedRole.Practitioners)
+                {
+                    <AssistRow Icon="search"
+                               Title="@Localizer["FeedAssist.Practitioners.WidenTitle"]"
+                               Href="@RoleBasedFeedAssistProvider.Routes.StudioDisciplines" />
+                }
                 var rows = Visible.OfType<PractitionerFeedItemDto>().Cast<IEventFeedItem>().ToList();
                 if (rows.Count == 0 && PeriodNarrowed)
                 {
@@ -1368,6 +1377,11 @@
                    in a comment: FeedAssistRoutingGuardTests reads the file as text). It is the cell's
                    only path there (AllowsCreate is false), so excluding it would have left the normal
                    state a dead end. *@
+                @* #6844 — find-space stays reachable once a request is in flight; the empty state's card comes
+                   from the assist provider, which this populated branch never reaches. *@
+                <AssistRow Icon="studio-collaboration"
+                           Title="@Localizer["FeedAssist.Practitioner.JoinTitle"]"
+                           Href="@RoleBasedFeedAssistProvider.Routes.FindSpace" />
                 <div class="fd-ct">
                     @if (Visible.Count == 0)
                     {
@@ -1833,10 +1847,12 @@
     // #6172 — the period scope, absorbing #6140's «Показати минуле». Default All (every row, past included
     // — what ShowPast=true showed) until the cookie-persisted choice loads on first render
     // (wwwroot/js/feed-prefs.js, same mechanism as flowos-theme) — see OnAfterRenderAsync below.
-    private FeedPeriod _period = FeedPeriod.All;
+    // #6840 — kept PER CELL (owner ruling 2026-10-02): a cell opens with its own last choice, default All.
+    private readonly Dictionary<string, FeedPeriod> _periodByCell = [];
+    private FeedPeriod ActivePeriod => _cell is { } cell && _periodByCell.TryGetValue(cell.Id, out var p) ? p : FeedPeriod.All;
 
     // #6600 — the persisted choice is only readable once the circuit is up (JS interop), so until then
-    // `_period` is the DEFAULT, not the user's choice. Painting rows under it showed the whole window and
+    // `ActivePeriod` is the DEFAULT, not the user's choice. Painting rows under it showed the whole window and
     // then re-filtered to «Сьогодні» a beat later. The ROWS stay in the loading placeholder until the read
     // has settled (found, absent, or failed — LoadPeriodPreferenceAsync always sets this). The plate is
     // deliberately NOT held back: it is pinned at a fixed height (#3332), so mounting it late would move
@@ -1963,7 +1979,7 @@
     // search counted over (CrossFeedSearch knows nothing about a visitor's period): a hit it promised must
     // not be hidden again by a period chosen for browsing. So the period applies only while not searching,
     // and its control leaves the plate for as long as a search is applied (the plate keeps its height).
-    private bool PeriodNarrowed => _period != FeedPeriod.All && HasTimelineAxis && !Searching;
+    private bool PeriodNarrowed => ActivePeriod != FeedPeriod.All && HasTimelineAxis && !Searching;
 
     // #6382 C — the period-narrowed line: only where the period hides behind the §6a-subview key (a plain
     // timeline cell's plate already shows the active segment), and only while the narrowed list still has
@@ -1996,7 +2012,7 @@
     private RenderFragment PeriodNarrowedLine => __builder =>
     {
         var (before, after) = PeriodLineParts;
-        <p class="fd-period-line">@before<b>@PeriodLabel(_period)</b>@after · <button type="button" class="fd-period-line-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</button></p>
+        <p class="fd-period-line">@before<b>@PeriodLabel(ActivePeriod)</b>@after · <button type="button" class="fd-period-line-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</button></p>
     };
 
     // The key's own accessible name («Період: {0}») is the line's wording, split around the placeholder so
@@ -2040,7 +2056,7 @@
                 // the item's type alone.
                 rows = rows.Where(i =>
                     (_active?.Role == FeedRole.Favorites && i is PractitionerFeedItemDto) ||
-                    FeedFilter.InPeriod(i, _period, now, startOfToday, endOfToday, forward));
+                    FeedFilter.InPeriod(i, ActivePeriod, now, startOfToday, endOfToday, forward));
             }
 
             return [.. rows];
@@ -2691,9 +2707,10 @@
         {
             _feedPrefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
                 "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-            var stored = await _feedPrefsModule.InvokeAsync<string>("getPeriod");
-            if (Enum.TryParse<FeedPeriod>(stored, out var period))
-                _period = period;
+            var stored = await _feedPrefsModule.InvokeAsync<Dictionary<string, string>>("getPeriods");
+            foreach (var (cellId, name) in stored ?? [])
+                if (Enum.TryParse<FeedPeriod>(name, out var period))
+                    _periodByCell[cellId] = period;
         }
         catch (JSDisconnectedException)
         {
@@ -2711,12 +2728,14 @@
 
     private async Task OnPeriodChanged(FeedPeriod value)
     {
-        _period = value;
+        if (_cell is not { } cell)
+            return;
+        _periodByCell[cell.Id] = value;
         try
         {
             _feedPrefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
                 "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-            await _feedPrefsModule.InvokeVoidAsync("setPeriod", value.ToString());
+            await _feedPrefsModule.InvokeVoidAsync("setPeriod", cell.Id, value.ToString());
         }
         catch (JSDisconnectedException)
         {

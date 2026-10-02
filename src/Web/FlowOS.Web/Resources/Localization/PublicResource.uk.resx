@@ -2319,6 +2319,9 @@
   <data name="Feed.Practitioner.ShowMoreClasses" xml:space="preserve">
     <value>ще {0}</value>
   </data>
+  <data name="FeedAssist.Practitioners.WidenTitle" xml:space="preserve">
+    <value>Більше викладачів — додайте дисципліни студії</value>
+  </data>
   <data name="FeedAssist.Practitioners.EmptyTitle" xml:space="preserve">
     <value>Поки ніхто не веде заняття з ваших дисциплін</value>
   </data>
@@ -3182,7 +3185,7 @@
     <value>Спробувати знову</value>
   </data>
   <data name="TrustReflection.NothingToProcess" xml:space="preserve">
-    <value>Тут нічого опрацьовувати — заняття вже оцінено або час для відповіді минув.</value>
+    <value>Тут нічого опрацьовувати — заняття вже оцінено, на ньому не було кого оцінювати, або час для відповіді минув.</value>
   </data>
   <data name="TrustReflection.BackToFeed" xml:space="preserve">
     <value>До стрічки</value>

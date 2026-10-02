@@ -59,7 +59,9 @@ public sealed class HostLeaseClientClassesTests
         services.AddSingleton(chargeRepository);
         services.AddScoped<GetSlotsByIdsQueryHandler>();
         services.AddScoped<GetLeasedSlotsInWindowQueryHandler>();
-        return new HostLeaseClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+        return new HostLeaseClient(
+            services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
     }
 
     // The grant is resolved at the class's CREATION instant, so a class created under this lease but starting

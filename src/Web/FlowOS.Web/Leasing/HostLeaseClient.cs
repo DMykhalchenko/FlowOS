@@ -11,6 +11,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Leasing;
@@ -74,7 +75,13 @@ public sealed class HostLeaseClient : IHostLeaseClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
 
-    public HostLeaseClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    private readonly StudioTime _studioTime;
+
+    public HostLeaseClient(IServiceScopeFactory scopeFactory, StudioTime studioTime)
+    {
+        _scopeFactory = scopeFactory;
+        _studioTime = studioTime;
+    }
 
     public async Task<IReadOnlyList<HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)
     {
@@ -152,7 +159,7 @@ public sealed class HostLeaseClient : IHostLeaseClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ProposeHostLeaseHandler>();
         await handler.HandleAsync(
-            new ProposeHostLeaseCommand(studioTenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, rateKopecks),
+            new ProposeHostLeaseCommand(studioTenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, rateKopecks, _studioTime.Id),
             cancellationToken).ConfigureAwait(false);
     }
 

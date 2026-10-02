@@ -5054,10 +5054,10 @@
     <value>Студія</value>
   </data>
   <data name="ProposeHostLease.PageTitle" xml:space="preserve">
-    <value>Запропонувати зал</value>
+    <value>Запропонувати оренду приміщення</value>
   </data>
   <data name="ProposeHostLease.Title" xml:space="preserve">
-    <value>Запропонувати зал</value>
+    <value>Запропонувати оренду приміщення</value>
   </data>
   <data name="ProposeHostLease.Subtitle" xml:space="preserve">
     <value>Практик зможе створювати тут власні події протягом указаного періоду.</value>
@@ -5066,10 +5066,10 @@
     <value>Запропонувати</value>
   </data>
   <data name="ProposeHostLease.FormAria" xml:space="preserve">
-    <value>Пропозиція оренди залу</value>
+    <value>Пропозиція оренди приміщення</value>
   </data>
   <data name="ProposeHostLease.ForbiddenBody" xml:space="preserve">
-    <value>Пропонувати зал може лише студія.</value>
+    <value>Пропонувати оренду приміщення може лише студія.</value>
   </data>
   <data name="ProposeHostLease.Grantee" xml:space="preserve">
     <value>Практик</value>
@@ -5081,13 +5081,22 @@
     <value>Спершу запросіть практика в комірці «Практики».</value>
   </data>
   <data name="ProposeHostLease.Hall" xml:space="preserve">
-    <value>Зал</value>
+    <value>Приміщення</value>
   </data>
   <data name="ProposeHostLease.WholeVenue" xml:space="preserve">
-    <value>уся студія</value>
+    <value>Уся студія</value>
   </data>
   <data name="ProposeHostLease.From" xml:space="preserve">
     <value>З</value>
+  </data>
+  <data name="ProposeHostLease.Period" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="ProposeHostLease.PeriodPlaceholder" xml:space="preserve">
+    <value>Оберіть період</value>
+  </data>
+  <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
+    <value>з {0} до {1}</value>
   </data>
   <data name="ProposeHostLease.To" xml:space="preserve">
     <value>До</value>
@@ -5096,7 +5105,7 @@
     <value>Ціна, грн</value>
   </data>
   <data name="ProposeHostLease.RateHint" xml:space="preserve">
-    <value>0 — зал надається безкоштовно.</value>
+    <value>0 — приміщення надається безкоштовно.</value>
   </data>
   <data name="ProposeHostLease.Loading" xml:space="preserve">
     <value>завантаження…</value>
@@ -5106,9 +5115,6 @@
   </data>
   <data name="ProposeHostLease.WindowRequired" xml:space="preserve">
     <value>Вкажіть обидві дати.</value>
-  </data>
-  <data name="ProposeHostLease.WindowInvalid" xml:space="preserve">
-    <value>Дата «До» має бути пізнішою за «З».</value>
   </data>
   <data name="ProposeHostLease.RateInvalid" xml:space="preserve">
     <value>Вкажіть ціну 0 або більше.</value>

@@ -83,8 +83,11 @@ public sealed class ClassClosedNotificationAdapterTests
         new(id, "A", "Client", "a@example.com", null, "Active", GdprConsentGiven: true, IsErased: erased,
             PrivateNote: null, LinkedActorId: linkedActor);
 
+    // Everyone holding a part counts as Present here unless the test says otherwise: these tests are about
+    // WHO is reached, and the Present-co-participant gate (#6849) has its own tests below.
     private static Task Notify(IClassClosedNotificationPort port, params Guid[] participantActorIds) =>
-        port.NotifyClosedAsync(Tenant, Guid.NewGuid(), Guid.NewGuid(), participantActorIds, CancellationToken.None);
+        port.NotifyClosedAsync(
+            Tenant, Guid.NewGuid(), Guid.NewGuid(), participantActorIds, [.. participantActorIds, Guid.NewGuid()], CancellationToken.None);
 
     [Fact]
     public async Task ANoPartConfirmedBooker_IsPromptedToTheClosingForm()
@@ -202,6 +205,47 @@ public sealed class ClassClosedNotificationAdapterTests
         Assert.Contains($"actor:{host}", notified);
     }
 
+    // #6849 — trust changes only for an event that ended AND had participants. A teacher alone at their own
+    // class (the owner's «Хатха-йога · демо» with 0 attendees) was emailed a form with nobody to choose.
+    [Fact]
+    public async Task ATeacherAloneAtTheirClass_IsNotPrompted()
+    {
+        var teacher = Guid.NewGuid();
+        var port = BuildWith([], new Dictionary<Guid, ClientDto?>(), out var notified);
+
+        await port.NotifyClosedAsync(Tenant, Guid.NewGuid(), Guid.NewGuid(), [teacher], [teacher], CancellationToken.None);
+
+        Assert.Empty(notified);
+    }
+
+    [Fact]
+    public async Task AClassNobodyAttended_PromptsNoOne()
+    {
+        var teacher = Guid.NewGuid();
+        var port = BuildWith([], new Dictionary<Guid, ClientDto?>(), out var notified);
+
+        await port.NotifyClosedAsync(Tenant, Guid.NewGuid(), Guid.NewGuid(), [teacher], [], CancellationToken.None);
+
+        Assert.Empty(notified);
+    }
+
+    [Fact]
+    public async Task OnlyRecipientsWithAPresentCoParticipant_ArePrompted()
+    {
+        // Teacher and one student were present; an absent part-holder is still prompted (the student/teacher
+        // are Present co-participants for them), and each Present one has the OTHER.
+        var teacher = Guid.NewGuid();
+        var student = Guid.NewGuid();
+        var absent = Guid.NewGuid();
+        var port = BuildWith([], new Dictionary<Guid, ClientDto?>(), out var notified);
+
+        await port.NotifyClosedAsync(Tenant, Guid.NewGuid(), Guid.NewGuid(), [teacher, student, absent], [teacher, student], CancellationToken.None);
+
+        Assert.Contains($"actor:{teacher}", notified);
+        Assert.Contains($"actor:{student}", notified);
+        Assert.Contains($"actor:{absent}", notified);
+    }
+
     // #5599 — the notification this adapter requests used to carry no destination at all, so a class-closed
     // email had nothing to route the reader into the trust step with (page-canon's whole reason a bell
     // notification links anywhere; AGENTS.md → Required Content Contract).
@@ -243,7 +287,7 @@ public sealed class ClassClosedNotificationAdapterTests
             provider.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<FlowOS.Web.Adapters.ClassClosedNotificationAdapter>.Instance)!;
 
-        await port.NotifyClosedAsync(Tenant, occurrenceId, Guid.NewGuid(), [host], CancellationToken.None);
+        await port.NotifyClosedAsync(Tenant, occurrenceId, Guid.NewGuid(), [host], [host, Guid.NewGuid()], CancellationToken.None);
 
         var parameters = Assert.Single(capturedParameters);
         Assert.Equal($"/me/close/{occurrenceId}", parameters[NotificationParameterKeys.TargetRoute]);
