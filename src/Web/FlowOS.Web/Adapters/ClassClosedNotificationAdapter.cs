@@ -38,7 +38,8 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
     }
 
     public async Task NotifyClosedAsync(
-        TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds, CancellationToken cancellationToken)
+        TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds,
+        IReadOnlyList<Guid> presentActorIds, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -49,6 +50,13 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
         var bookerActorIds = await ResolveConfirmedBookerActorIdsAsync(sp, tenantId, slotId, cancellationToken)
             .ConfigureAwait(false);
         var recipients = participantActorIds.Concat(bookerActorIds).Distinct().ToList();
+        if (recipients.Count == 0)
+            return;
+
+        // #6849 — the closing form exists to move trust toward whoever else was there, so a recipient with no
+        // Present co-participant (a teacher alone at their own class) is not prompted: the page would have
+        // nothing to offer. Per recipient, because a booker who was present is not their own co-participant.
+        recipients = recipients.Where(r => presentActorIds.Any(p => p != r)).ToList();
         if (recipients.Count == 0)
             return;
 
