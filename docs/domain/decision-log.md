@@ -7969,9 +7969,10 @@ broken one (#4788).
 ## DEC-156
 - Title: The sign-in door shows its ways in, in the open, and a passkey leads them — the «інші способи»
   sheet stops being the only place they live
-- Status: **Drafted from an owner instruction, 2026-10-02 — ratify or correct each line.** On #6882 the
-  owner chose «Пересмотреть DEC-121» and said of the passkey «Это запрос пользователей. Сделать FaceID
-  основным». The shape below is the drafter's reading of those two sentences, not the owner's wording.
+- Status: **Ratified by the owner, 2026-10-02** (on #6882). The owner chose «Пересмотреть DEC-121», said of the
+  passkey «Это запрос пользователей. Сделать FaceID основным», then confirmed the reading below: «Все верно,
+  FaceId нужно сделать основным», the labelling («Ок»), and Telegram/Facebook at the same weight as Google
+  («Наравне»). The shape is the drafter's; the ruling is the owner's.
 - Priority: P2
 - Owner: Danylo (instruction 2026-10-02, on #6882); drafted by QA
 - Amends: DEC-121 (reserve authenticators live behind a sheet), DEC-152 ruling 1 (Telegram is a sheet
@@ -8011,6 +8012,5 @@ broken one (#4788).
 - Risks if Accepted as read: a longer door on a 390px screen with the dock pinned over it (the list must
   scroll clear of the dock — the AccountLayout scroll reserve already covers a taller card); five rows
   where there was one key is a louder door, which is the point and also the cost.
-- Open for the owner: whether Telegram and Facebook belong on the door in the same weight as Google, or
-  below a fold; and whether «Face ID» on Apple and «Відбиток або PIN» elsewhere is the labelling wanted, or
-  one neutral label.
+- Resolved: Telegram and Facebook sit on the door at the same weight as Google (no fold); «Face ID» on Apple
+  and «Відбиток або PIN» elsewhere is the labelling.

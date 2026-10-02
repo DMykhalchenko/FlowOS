@@ -215,6 +215,26 @@
         }
     }
 
+    // DEC-156 — the door's lead row names the ACTION the person will do. On an iPhone or iPad that is Face ID;
+    // everywhere else (an Android phone, a Mac's Touch ID, a PC's Hello) the honest word is the generic
+    // fingerprint-or-PIN the markup already carries. Applied only to a row that supplies a Face ID label, so
+    // every other `data-passkey` control keeps its own text.
+    function labelForPlatform() {
+        // iPadOS 13+ reports a Macintosh user agent, so an iPad is told apart from a Mac by its touch points.
+        var nav = w.navigator;
+        var apple = /iPhone|iPad|iPod/.test(nav.userAgent || '')
+            || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+        if (!apple) return;
+        document.querySelectorAll('[data-label-face-id]').forEach(function (el) {
+            var label = el.querySelector('[data-passkey-label]');
+            var wanted = el.getAttribute('data-label-face-id');
+            // Guarded on a change: revealTriggers runs from the MutationObserver below, and writing
+            // textContent is itself a childList mutation — an unconditional write re-fires the observer
+            // forever and freezes the page (found with a stubbed WebAuthn on the dev server, #6882).
+            if (label && label.textContent !== wanted) label.textContent = wanted;
+        });
+    }
+
     // Hidden wherever WebAuthn is absent rather than shown-and-broken: a control that cannot work is
     // worse than an absent one, and this is the only place that can tell the difference.
     function revealTriggers() {
@@ -222,6 +242,7 @@
         document.querySelectorAll('[data-passkey-optional]').forEach(function (el) {
             el.removeAttribute('hidden');
         });
+        labelForPlatform();
     }
 
     document.addEventListener('click', onClick);

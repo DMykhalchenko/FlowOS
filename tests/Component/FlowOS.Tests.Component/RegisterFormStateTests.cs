@@ -56,9 +56,21 @@ public sealed class RegisterFormStateTests : FlowOSTestContext
         Navigate("/account/sign-in");
         var cut = Render<SignInPage>();
 
-        // Two keys: the reserve-authenticator sheet, and confirm.
+        // DEC-156 — one key: confirm. The «Інші способи» key went with the list it opened; the ways in are
+        // rows on the door. It is Close + confirm only while the email sheet is up.
+        Assert.Single(cut.FindAll(".adk"));
+        Assert.Single(cut.FindAll(".adk-confirm"));
+    }
+
+    [Fact]
+    public void WhileTheEmailSheetIsUp_TheDockIsCloseAndConfirm()
+    {
+        Navigate("/account/sign-in?error=phone_held_by_another_sign_in");
+        var cut = Render<SignInPage>();
+
         Assert.Equal(2, cut.FindAll(".adk").Count);
         Assert.Single(cut.FindAll(".adk-confirm"));
+        Assert.Equal("af-email", cut.Find(".adk-confirm").GetAttribute("form"));
     }
 
     [Fact]

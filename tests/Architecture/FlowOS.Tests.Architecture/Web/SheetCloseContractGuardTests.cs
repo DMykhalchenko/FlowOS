@@ -108,7 +108,7 @@ public sealed class SheetCloseContractGuardTests
         Assert.DoesNotContain("-scrim", text, StringComparison.Ordinal);
     }
 
-    // The sign-in screen has no shell dock host, so its social sheet cannot be a FlowSheet; it takes the same
+    // The sign-in screen has no shell dock host, so its email sheet cannot be a FlowSheet; it takes the same
     // close means by the same swipe module instead. The test pins that it still does.
     [Fact]
     public void TheSignInSheet_SwipesAndHandlesEscape_ThroughTheSharedModule()

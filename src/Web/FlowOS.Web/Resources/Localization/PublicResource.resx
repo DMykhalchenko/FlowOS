@@ -223,15 +223,6 @@
   <data name="Auth.ModeToggleSignIn" xml:space="preserve">
     <value>Sign in</value>
   </data>
-  <data name="Auth.Social" xml:space="preserve">
-    <value>Other ways</value>
-  </data>
-  <data name="Auth.SocialSheetTitle" xml:space="preserve">
-    <value>Continue with</value>
-  </data>
-  <data name="Auth.SocialNoProviders" xml:space="preserve">
-    <value>No social sign-in providers are configured.</value>
-  </data>
   <data name="Auth.Footer" xml:space="preserve">
     <value>By continuing, you accept the {0} and the {1}</value>
   </data>
@@ -4464,6 +4455,18 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Workspace.ExtraPractitioners" xml:space="preserve">
     <value>Teachers</value>
+  </data>
+  <data name="SignIn.WaysPrompt" xml:space="preserve">
+    <value>Registered with email, Google or Telegram? Use the ways below.</value>
+  </data>
+  <data name="SignIn.PasskeyFaceId" xml:space="preserve">
+    <value>Face ID</value>
+  </data>
+  <data name="SignIn.PasskeyBiometric" xml:space="preserve">
+    <value>Fingerprint or PIN</value>
+  </data>
+  <data name="SignIn.PasskeyHint" xml:space="preserve">
+    <value>Don't have one yet? Set it up after signing in, under Security.</value>
   </data>
   <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
     <value>Sign in with a passkey</value>

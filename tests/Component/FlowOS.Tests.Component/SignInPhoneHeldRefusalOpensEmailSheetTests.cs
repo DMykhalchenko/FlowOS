@@ -7,7 +7,7 @@ namespace FlowOS.Tests.Component;
 
 // #5523 — the way OUT of `phone_held_by_another_sign_in` is "sign in with email and password, then
 // adopt the number from Settings", and the person is standing on this door when they hit it. The
-// email/password sheet already existed (DEC-121, one tap behind the phone field); left closed on this
+// email/password sheet already existed (DEC-121; a row on the door since DEC-156); left closed on this
 // error, the copy points at a control the person has to go find on their own. This suite asserts the
 // door opens straight to it instead, and that ReturnUrl is only ever DEFAULTED, never overridden.
 public sealed class SignInPhoneHeldRefusalOpensEmailSheetTests : FlowOSTestContext
@@ -24,10 +24,10 @@ public sealed class SignInPhoneHeldRefusalOpensEmailSheetTests : FlowOSTestConte
     {
         var cut = RenderAt("?error=phone_held_by_another_sign_in");
 
-        // The sheet's email/password detail, not the reserve-authenticator LIST — a person who has just
-        // been told "sign in with your email and password" should not have to pick that option again.
+        // The sheet's email/password detail — a person who has just been told "sign in with your email and
+        // password" should not have to pick that option again. The sheet holds nothing else (DEC-156).
         Assert.NotEmpty(cut.FindAll("#af-email"));
-        Assert.Empty(cut.FindAll(".auth-prov"));
+        Assert.Empty(cut.FindAll(".auth-sheet .auth-prov"));
     }
 
     // Control: an ordinary visit, and an unrelated refusal, must not pre-open a sheet nobody asked for.

@@ -3,8 +3,8 @@ namespace FlowOS.Tests.Architecture.Web;
 /// <summary>
 /// Guard for #862 (epic #838 auth chooser), updated for the unified auth screen (#1518, TRC-UI-AUTH-001):
 /// the single /account/sign-in screen offers login providers as "Continue with …" choices (no "Sign in
-/// with X" action-verb repetition) and defers the social providers behind a bottom-sheet rather than
-/// showing every method flat. RegisterPage.razor now only redirects to the unified screen, so the
+/// with X" action-verb repetition) and (until DEC-156) deferred the social providers behind a bottom-sheet; since DEC-156
+/// they are rows on the door. RegisterPage.razor now only redirects to the unified screen, so the
 /// markup guards target SignInPage.
 /// </summary>
 public sealed class AuthMethodChooserGuardTests
@@ -37,13 +37,14 @@ public sealed class AuthMethodChooserGuardTests
     }
 
     [Fact]
-    public void AuthScreen_DefersProvidersBehindSheet()
+    public void AuthScreen_ShowsItsWaysOnTheDoor_AndKeepsOnlyEmailInTheSheet()
     {
-        // #1518 (TRC-UI-AUTH-001) superseded #862's <details class="auth-email"> disclosure: the unified
-        // screen keeps credentials as the primary form and defers the social providers into a bottom-sheet
-        // revealed on demand, instead of showing every auth method flat. Guard the sheet's presence so a
-        // regression to an always-flat provider list is caught.
+        // DEC-156 (#6882) reversed #1518's deferral: the grid key «Інші способи» read as settings and people
+        // could not find the buttons, so the ways in are rows on the door (`auth-ways`), the passkey first.
+        // The bottom sheet survives for the one thing that needs two inputs — the email detail.
+        Assert.Contains("auth-ways", SignIn);
         Assert.Contains("auth-sheet", SignIn);
+        Assert.DoesNotContain("Auth.Social", SignIn);
     }
 
     // #940 DoD: OAuth icons retain their brand colors — not monochrome currentColor.
