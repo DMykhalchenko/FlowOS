@@ -47,7 +47,7 @@ public sealed class ResolveOrCreateUnlinkedClientHandler
             return matches[0].Id;
         }
 
-        var created = Client.Create(command.TenantId, command.FirstName, command.LastName, command.Email, command.Phone, command.GdprConsentGiven);
+        var created = Client.Create(command.TenantId, command.FirstName, command.LastName, command.Email, command.Phone, command.GdprConsentGiven, lastNameOptional: true);
         await _repository.AddAsync(created, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return created.Id;

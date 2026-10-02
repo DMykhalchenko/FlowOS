@@ -4,11 +4,9 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #6215 — the unauthenticated booking form's single "name" field must split into a non-blank
-// FirstName AND a non-blank LastName, because the checkbox-OFF branch calls Client.Create, whose
-// domain guard throws crm.client_name_required on either half being blank (unlike Client.CreateLinked,
-// which tolerates an empty LastName). Validating this BEFORE the OTP is sent is the whole point —
-// see PublicBookingGuestName's own doc comment.
+// #6215/#6901 — the unauthenticated booking form's single "name" field needs a non-blank FirstName;
+// a single word is a complete name and leaves LastName empty (the guest path creates its Client with
+// lastNameOptional). Validating BEFORE the OTP is sent is the whole point — see PublicBookingGuestName.
 public sealed class PublicBookingGuestNameTests
 {
     [Theory]
@@ -25,12 +23,22 @@ public sealed class PublicBookingGuestNameTests
     }
 
     [Theory]
+    [InlineData("Ada", "Ada")]
+    [InlineData("  Ada   ", "Ada")]
+    public void SingleWord_IsAFirstNameWithNoLastName(string fullName, string expectedFirst)
+    {
+        var ok = PublicBookingGuestName.TrySplit(fullName, out var first, out var last);
+
+        Assert.True(ok);
+        Assert.Equal(expectedFirst, first);
+        Assert.Equal(string.Empty, last);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("Ada")]
-    [InlineData("Ada   ")]
-    public void BlankOrSingleWord_Refuses(string? fullName)
+    public void Blank_Refuses(string? fullName)
     {
         var ok = PublicBookingGuestName.TrySplit(fullName, out var first, out var last);
 

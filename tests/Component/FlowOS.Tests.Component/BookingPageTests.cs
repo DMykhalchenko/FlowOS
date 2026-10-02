@@ -372,9 +372,9 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal(string.Empty, cut.Find("form[action='/public/book/register'] input[name=FullName]").GetAttribute("value") ?? string.Empty);
     }
 
-    // #6215 — the split validated in PublicBookingGuestNameTests must actually block "Send code".
+    // #6215/#6901 — a single word is a complete name: the field says "Name", so it must reach the code step.
     [Fact]
-    public async Task GuestForm_SingleWordName_RefusesBeforeSendingTheCode()
+    public async Task GuestForm_SingleWordName_SendsTheCode()
     {
         var (cut, _) = RenderGuestForm();
         await SubmitPhoneAsync(cut, "+380671237004");
@@ -383,7 +383,21 @@ public sealed class BookingPageTests : FlowOSTestContext
         cut.Find("input[name=fullname]").Change("Ada");
         await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
 
-        cut.WaitForAssertion(() => Assert.Contains("Enter your first and last name", cut.Markup, StringComparison.Ordinal));
+        await _sms.Received(1).SendAsync(Arg.Is<SmsMessage>(m => m.To == "+380671237004"), Arg.Any<CancellationToken>());
+        Assert.DoesNotContain("Enter your name", cut.Markup, StringComparison.Ordinal);
+    }
+
+    // A blank name must still block "Send code" — nothing to create a Client from.
+    [Fact]
+    public async Task GuestForm_BlankName_RefusesBeforeSendingTheCode()
+    {
+        var (cut, _) = RenderGuestForm();
+        await SubmitPhoneAsync(cut, "+380671237005");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
+
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Contains("Enter your name", cut.Markup, StringComparison.Ordinal));
         Assert.Empty(cut.FindAll("input[name=Code], input[name=code]"));
         await _sms.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
     }

@@ -44,6 +44,23 @@ public sealed class ClientTests
         Assert.Equal("+380501234567", client.Phone);
     }
 
+    [Fact]
+    public void Create_LastNameOptional_AcceptsBlankLastName()
+    {
+        var client = Client.Create(Tenant, "Ana", "  ", phone: "+380501234567", gdprConsentGiven: true, lastNameOptional: true);
+
+        Assert.Equal("Ana", client.FirstName);
+        Assert.Equal(string.Empty, client.LastName);
+    }
+
+    [Fact]
+    public void Create_LastNameOptional_StillRequiresFirstName()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Client.Create(Tenant, " ", "Doe", gdprConsentGiven: true, lastNameOptional: true));
+        Assert.Equal("crm.client_name_required", ex.Message);
+    }
+
     [Theory]
     [InlineData("", "Doe")]
     [InlineData("   ", "Doe")]
