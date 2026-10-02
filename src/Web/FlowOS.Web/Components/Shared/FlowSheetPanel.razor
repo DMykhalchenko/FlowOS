@@ -6,7 +6,7 @@
 @inject IJSRuntime JS
 
 <div class="fsh-scrim" aria-hidden="true" @onclick="CloseAsync"></div>
-<section class="fsh-sheet @CssClass" role="dialog" aria-modal="true" aria-label="@Label"
+<section class="fsh-sheet @CssClass" role="dialog" aria-modal="true" aria-label="@(LabelledBy is null ? Label : null)" aria-labelledby="@LabelledBy"
          tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
     <span class="fsh-grab" aria-hidden="true"></span>
     @ChildContent
@@ -15,8 +15,10 @@
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? LabelledBy { get; set; }
     [Parameter] public string? CssClass { get; set; }
     [Parameter, EditorRequired] public Func<Task> OnClose { get; set; } = default!;
+    [Parameter] public Func<Task>? OnOpened { get; set; }
 
     private ElementReference _sheet;
     private IJSObjectReference? _module;
@@ -35,6 +37,8 @@
             "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
         _self = DotNetObjectReference.Create(this);
         await _module.InvokeVoidAsync("attach", _sheet, _self);
+        if (OnOpened is not null)
+            await OnOpened();
     }
 
     // Called by js/sheet-swipe.js once per recognised downward swipe, never per move.

@@ -97,9 +97,8 @@
 @* Create / Edit sheet *@
 @if (_formOpen)
 {
-    <div class="ven-scrim" @onclick="CloseForm"></div>
-    <div class="ven-sheet" role="dialog" aria-label="@Localizer["Venues.EditHall"]">
-        <div class="ven-grip" aria-hidden="true"></div>
+    <FlowSheet Label="@Localizer["Venues.EditHall"]" OnClose="CloseFormAsync">
+    <div class="ven-sheet">
         <div class="ven-sheet-title">@Localizer["Venues.EditHall"]</div>
 
         @* Photo *@
@@ -178,9 +177,6 @@
 
         @* Contextual dock *@
         <FlowPlate Class="ven-dock">
-            <button type="button" class="ven-dk-btn ven-dk-btn--close" @onclick="CloseForm">
-                <FlowIcon Name="close" Size="17" /><span>@Localizer["Venues.Close"]</span>
-            </button>
             <button type="button" class="ven-dk-btn ven-dk-btn--save"
                     disabled="@(!CanSubmit)"
                     @onclick="SubmitFormAsync">
@@ -189,14 +185,14 @@
             </button>
         </FlowPlate>
     </div>
+    </FlowSheet>
 }
 
 @* Delete confirmation *@
 @if (_deleteHall is not null)
 {
-    <div class="ven-scrim" @onclick="CloseDelete"></div>
-    <div class="ven-sheet" role="dialog" aria-label="@Localizer["Venues.DeleteHall"]">
-        <div class="ven-grip" aria-hidden="true"></div>
+    <FlowSheet Label="@Localizer["Venues.DeleteHall"]" OnClose="CloseDeleteAsync">
+    <div class="ven-sheet">
         <div class="ven-sheet-title">@Localizer["Venues.DeleteConfirm", _deleteHall.Name]</div>
         <p class="ven-sheet-body">@Localizer["Venues.DeleteBody"]</p>
 
@@ -208,15 +204,13 @@
         @* #2942 — the same ratified FlowPlate dock language as the create/edit sheet above (its Close/Save
            dock), not hand-rolled plate-less buttons: one dock grammar across this page's sheets. *@
         <FlowPlate Class="ven-dock">
-            <button type="button" class="ven-dk-btn ven-dk-btn--close" @onclick="CloseDelete">
-                <FlowIcon Name="close" Size="17" /><span>@Localizer["Venues.Cancel"]</span>
-            </button>
             <button type="button" class="ven-dk-btn ven-dk-btn--danger" disabled="@_busy" @onclick="ConfirmDeleteAsync">
                 <FlowIcon Name="trash" Size="17" />
                 <span>@(_busy ? "…" : Localizer["Venues.Delete"])</span>
             </button>
         </FlowPlate>
     </div>
+    </FlowSheet>
 }
 
 @code {
@@ -317,6 +311,12 @@
 
     private void CloseForm() { _formOpen = false; _notice = null; }
 
+    private Task CloseFormAsync()
+    {
+        CloseForm();
+        return Task.CompletedTask;
+    }
+
     private void OnTagKeyDown(KeyboardEventArgs e)
     {
         if (e.Key is "Enter" or ",") CommitTag();
@@ -393,6 +393,12 @@
 
     private void OpenDelete(HallView h) { _deleteHall = h; _notice = null; }
     private void CloseDelete() { _deleteHall = null; _notice = null; }
+
+    private Task CloseDeleteAsync()
+    {
+        CloseDelete();
+        return Task.CompletedTask;
+    }
 
     private async Task ConfirmDeleteAsync()
     {

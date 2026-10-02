@@ -12,7 +12,7 @@
 @if (!Host.HasHost)
 {
     @* No shell mounted (a bare layout, a test host): the panel renders where the caller put it. *@
-    <FlowSheetPanel Label="@Label" CssClass="@PanelClass" OnClose="CloseAsync">@ChildContent</FlowSheetPanel>
+    <FlowSheetPanel Label="@Label" LabelledBy="@LabelledBy" CssClass="@PanelClass" OnClose="CloseAsync" OnOpened="OnOpened">@ChildContent</FlowSheetPanel>
 }
 
 @code {
@@ -22,6 +22,14 @@
 
     /// <summary>The dialog's accessible name.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>Id of the sheet's visible title, used instead of <see cref="Label"/> when the sheet has one.</summary>
+    [Parameter] public string? LabelledBy { get; set; }
+
+    /// <summary>Runs once the panel is on screen and focused — where an owner focuses a field of its own. The
+    /// owner's OWN first render is too early: the shell-root host draws the content one render later, so an
+    /// <c>@ref</c> captured inside the sheet is not set yet.</summary>
+    [Parameter] public Func<Task>? OnOpened { get; set; }
 
     /// <summary>Extra class on the panel — the caller's own, for width/height, never for a close affordance.</summary>
     [Parameter] public string? CssClass { get; set; }
@@ -40,7 +48,7 @@
     protected override void OnParametersSet()
     {
         if (Host.HasHost)
-            Host.Upsert(new SheetEntry(_id, ChildContent ?? (_ => { }), Label, PanelClass, CloseAsync));
+            Host.Upsert(new SheetEntry(_id, ChildContent ?? (_ => { }), Label, LabelledBy, PanelClass, CloseAsync, OnOpened));
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();

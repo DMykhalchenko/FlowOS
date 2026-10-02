@@ -8,7 +8,7 @@
 
 @foreach (var entry in Host.Entries)
 {
-    <FlowSheetPanel @key="entry.Id" Label="@entry.Label" CssClass="@entry.CssClass" OnClose="entry.OnClose">
+    <FlowSheetPanel @key="entry.Id" Label="@entry.Label" LabelledBy="@entry.LabelledBy" CssClass="@entry.CssClass" OnClose="entry.OnClose" OnOpened="entry.OnOpened">
         @entry.Content
     </FlowSheetPanel>
 }

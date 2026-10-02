@@ -49,4 +49,4 @@ public sealed class SheetHostState
     }
 }
 
-public sealed record SheetEntry(Guid Id, RenderFragment Content, string Label, string? CssClass, Func<Task> OnClose);
+public sealed record SheetEntry(Guid Id, RenderFragment Content, string Label, string? LabelledBy, string? CssClass, Func<Task> OnClose, Func<Task>? OnOpened);

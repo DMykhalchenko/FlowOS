@@ -112,7 +112,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
 
         cut.Find("button.chs-primary").Click();
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("div.chs")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".chs")));
         var call = Assert.Single(_client.Changes);
         Assert.Equal((target.ActorId, "wrongly public profile", true), (call.ActorId, call.Reason, call.Hide));
         Assert.Contains("Restore to catalogue", cut.Find("button.pd-act").TextContent, StringComparison.Ordinal);
@@ -131,7 +131,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
 
         cut.Find("button.chs-primary").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("Nothing was changed", cut.Find("div.chs").TextContent, StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.Contains("Nothing was changed", cut.Find(".chs").TextContent, StringComparison.Ordinal));
         Assert.Contains("Hide from catalogue", cut.Find("button.pd-act").TextContent, StringComparison.Ordinal);
         Assert.Empty(cut.FindAll("p.pd-done"));
     }
@@ -150,7 +150,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
 
         cut.Find("button.chs-primary").Click();
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("div.chs")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".chs")));
         Assert.Contains("Restore to catalogue", cut.Find("button.pd-act").TextContent, StringComparison.Ordinal);
         Assert.Contains("already hidden", cut.Find("p.pd-done").TextContent, StringComparison.Ordinal);
     }
@@ -164,7 +164,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
 
         cut.Find("button.pd-act").Click();
 
-        Assert.Contains("not yet in force", cut.Find("div.chs").TextContent, StringComparison.Ordinal);
+        Assert.Contains("not yet in force", cut.Find(".chs").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]

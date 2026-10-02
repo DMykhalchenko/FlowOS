@@ -7,8 +7,7 @@
    as StudioStatusSheet: a bottom sheet on a phone, a centred dialog ≤ 640px from tablet — one component,
    the CSS breakpoint choosing. Never submits on Enter; the primary is never pre-focused. *@
 
-<div class="sas-scrim" aria-hidden="true" @onclick="DismissAsync"></div>
-<div class="sas" role="dialog" aria-modal="true" aria-labelledby="sas-title" @onkeydown="OnKeyDown">
+<FlowSheet CssClass="sas" LabelledBy="sas-title" OnClose="DismissAsync" OnOpened="OpenedAsync">
     <h2 id="sas-title" class="sas-title">@Title</h2>
     <p class="sas-what">@Body</p>
 
@@ -53,14 +52,12 @@
                 disabled="@(!CanConfirm)" @onclick="ConfirmAsync">
             @(Busy ? Localizer["SubscriptionDetail.Sheet.Working"] : PrimaryLabel)
         </button>
-        <button type="button" class="sas-key" @ref="_cancel" disabled="@Busy" @onclick="OnCancel">@Localizer["SubscriptionDetail.Sheet.Dismiss"]</button>
     </div>
-</div>
+</FlowSheet>
 
 @code {
     private ElementReference _reasonInput;
     private ElementReference _daysInput;
-    private ElementReference _cancel;
     private string _reason = string.Empty;
     private int? _days;
 
@@ -117,19 +114,16 @@
 
     private bool CanConfirm => !Busy && ReasonValid && DaysValid;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    // Runs once the panel is up (FlowSheet OnOpened): the shell-root host draws it one render after this
+    // component's own, so a field @ref is not set during OnAfterRenderAsync.
+    private async Task OpenedAsync()
     {
-        if (!firstRender)
-            return;
-
         // Never the primary — same "never pre-focused" rule this sheet always applied, just no longer
         // assuming a reason field is always there to receive it.
         if (ShowDaysField)
             await _daysInput.FocusAsync();
         else if (ShowReasonField)
             await _reasonInput.FocusAsync();
-        else
-            await _cancel.FocusAsync();
     }
 
     private async Task ConfirmAsync()
@@ -140,11 +134,6 @@
         await OnConfirm.InvokeAsync((ShowReasonField ? _reason.Trim() : string.Empty, ShowDaysField ? _days : null));
     }
 
-    private async Task OnKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-            await DismissAsync();
-    }
 
     // Never while a write is in flight: a dismissed sheet over a change that then lands reads as «cancelled»
     // (StudioStatusSheet's own rule, reused).

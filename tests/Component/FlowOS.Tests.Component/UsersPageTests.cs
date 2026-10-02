@@ -470,7 +470,9 @@ public sealed class UsersPageTests : FlowOSTestContext
         var cut = RenderWithLookup(ControlView("olena@example.com"));
         OpenControl(cut, "Sign out everywhere");
 
-        cut.FindAll(".acs button").First(b => b.TextContent.Trim() == "Cancel").Click();
+        // §4d (#6831): the exit is the dock's «Закрити», not a Cancel key in the body.
+        Assert.DoesNotContain(cut.FindAll(".acs button"), b => b.TextContent.Trim() == "Cancel");
+        cut.InvokeAsync(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().CloseTopSheetAsync).GetAwaiter().GetResult();
 
         Assert.Empty(cut.FindAll(".acs"));
         Assert.Empty(_client.Controls);

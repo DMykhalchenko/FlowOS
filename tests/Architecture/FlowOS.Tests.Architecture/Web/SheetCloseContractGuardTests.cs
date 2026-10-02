@@ -22,7 +22,9 @@ public sealed class SheetCloseContractGuardTests
     private static readonly Regex[] Forbidden =
     [
         new(@"FlowIcon\s+Name=""close""", RegexOptions.Compiled),
-        new("×|&times;", RegexOptions.Compiled),
+        // A × that removes a row item (a tag, a participant) is not a sheet exit, so the glyph alone is not matched —
+        // what names the exit is a close-named label.
+        new(@"aria-label=""[^""]*Close", RegexOptions.Compiled),
         new(@"class=""[^""]*-close\b", RegexOptions.Compiled),
         new(@"Shared\[""Common\.Close""\]", RegexOptions.Compiled),
     ];
