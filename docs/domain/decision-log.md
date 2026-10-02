@@ -7965,3 +7965,52 @@ broken one (#4788).
 - Risks if Accepted as read: an email-only account can act before any phone gate exists — a spam and
   duplicate-person surface. Accepted for non-production; for production it is the reason for the switch
   above.
+
+## DEC-156
+- Title: The sign-in door shows its ways in, in the open, and a passkey leads them — the «інші способи»
+  sheet stops being the only place they live
+- Status: **Drafted from an owner instruction, 2026-10-02 — ratify or correct each line.** On #6882 the
+  owner chose «Пересмотреть DEC-121» and said of the passkey «Это запрос пользователей. Сделать FaceID
+  основным». The shape below is the drafter's reading of those two sentences, not the owner's wording.
+- Priority: P2
+- Owner: Danylo (instruction 2026-10-02, on #6882); drafted by QA
+- Amends: DEC-121 (reserve authenticators live behind a sheet), DEC-152 ruling 1 (Telegram is a sheet
+  row), DEC-130 ruling 1 (the passkey row is first *in the sheet*).
+- Does not touch: DEC-116 (the phone number is the account key and the only thing that mints it),
+  DEC-117/120 (a channel proves a number), DEC-130 ruling 3 (**B stays rejected** — the door never
+  launches the ceremony by itself) and ruling 4 (the typed number stays reachable on every device).
+- Related: #6882 (the complaints), #5325, #5619/#5992 (PasskeyPrompt), DEC-155
+- Context: four user complaints on the door — the buttons are hard to find, an account made through email
+  or another channel cannot get in by typing a number, nobody understands how to set up a passkey, and a
+  passkey is named the preferred way in. DEC-121's door is one field with every other way behind a 2×2-grid
+  key labelled «Інші способи»; that reads as settings, not as a way in.
+- Decision (as understood):
+  1. **The ways in are on the door, not behind a key.** Under the number field, after a one-line prompt,
+     the door lists the reserve authenticators as flat rows (lines, not boxes — §0): passkey, email,
+     Telegram, Google, Facebook. Every row is an explicit tap. The dock keeps its confirm key; the
+     «Інші способи» key and the sheet's list state are removed. The sheet survives only as the detail for
+     the email row (its two fields), where it still swaps in place of nothing else on screen.
+  2. **The passkey row leads, and is the primary one.** First in the list, in the take colour and at a
+     heavier weight than the rows under it, labelled by what the person will do: «Face ID» where the
+     device is Apple's, «Відбиток або PIN» elsewhere — both are the same WebAuthn ceremony. Still `hidden`
+     until `passkey.js` finds WebAuthn (a row that opens nothing is worse than no row). **This is DEC-130
+     shape A made louder, not shape B**: a tap launches it, nothing does on load or on focus.
+  3. **A line under the number field says who it is for:** «Реєструвалися через email, Google чи Telegram?
+     Скористайтеся способами нижче.» The number door cannot sign such a person in — DEC-116, the number is
+     the key and these accounts do not carry it — and until now the only thing that told them so was the
+     refusal after they had typed and waited for a code.
+  4. **Setting a passkey up is still not on the door** (an anonymous door has no account to bind it to).
+     Under the passkey row, one line says where it happens: «Ще немає? Налаштуєте після входу — у
+     Безпеці.» It is hidden with the row. PasskeyPrompt (#5619) stays the offer on the first screen after
+     sign-in.
+- Consequences: `SignInPage.razor` renders the list inline and drops the sheet key and list; the sheet
+  keeps its close contract (§4d) for the email detail; resx gains the prompt, the two passkey labels and
+  the two hints (uk + en); `AuthMethodChooserGuardTests`, `SheetCloseContractGuardTests` and the door's
+  component tests move with it. `docs/ui/pages/account/sign-in/spec.md` and `mockup.html` change first,
+  in the same PR.
+- Risks if Accepted as read: a longer door on a 390px screen with the dock pinned over it (the list must
+  scroll clear of the dock — the AccountLayout scroll reserve already covers a taller card); five rows
+  where there was one key is a louder door, which is the point and also the cost.
+- Open for the owner: whether Telegram and Facebook belong on the door in the same weight as Google, or
+  below a fold; and whether «Face ID» on Apple and «Відбиток або PIN» elsewhere is the labelling wanted, or
+  one neutral label.
