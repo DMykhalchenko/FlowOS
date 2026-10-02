@@ -30,16 +30,26 @@ public sealed record LearningPathFeedItem(LearningPathListItemDto Path, string S
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
 
-    // The row's context line carries the path's STATUS — identically to «Сторінки» (page-canon §6,
-    // ContentPageFeedItem) — and the detail line its step count, the two things a studio needs to decide
+    // #6848 — the path's STATUS is the coloured mark above the time (StatusSuffix + StatusTone), the same
+    // right-column order as every other status-marked cell. The eyebrow tier is empty: the data carries no
+    // author or studio worth a line of its own, and none is invented — the row reads title over step count,
+    // two tiers, as «Сторінки» does. The detail line keeps the step count, what a studio needs to decide
     // "does this curriculum need attention" without opening it.
-    string IEventFeedItem.StudioName => StatusLabel;
+    string IEventFeedItem.StudioName => string.Empty;
     string? IEventFeedItem.Location => StepCountLabel;
+
+    string? IEventFeedItem.StatusSuffix => StatusLabel;
+    FeedStatusTone IEventFeedItem.StatusTone => Path.Status switch
+    {
+        "Published" => FeedStatusTone.Positive,
+        "Draft" => FeedStatusTone.Warning,
+        _ => FeedStatusTone.Neutral,
+    };
 
     // #6323 — the detail line is not a place, so it is not drawn under a location pin.
     string IEventFeedItem.MetaIcon => "milestone-step";
 
-    // #4046 / DEC-081 — StudioName carries the path's STATE (draft / published / archived), not a name.
+    // #4046 / DEC-081 — the eyebrow names no entity, so the accent letter falls through to the plan title.
     bool IEventFeedItem.StudioNameIsEntityName => false;
 
     int IEventFeedItem.CapacityTotal => 0;
