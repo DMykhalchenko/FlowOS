@@ -123,6 +123,21 @@ public sealed class UsersPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".us-ac a"));
     }
 
+    [Fact]
+    public void APhoneDuplicateGroupOfThree_RendersWithTheMergeDisabled_InsteadOfCrashingThePage()
+    {
+        var phoneKeyed = new UserAccountView(
+            new PersonAccount(Guid.NewGuid(), AccountKeyShape.Phone, "+380501234521", "+380 •• ••• 45 21", true, true),
+            0, null, EmptinessState.Empty);
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView(
+            [new UserDuplicateGroup("+380 •• ••• 45 21", [phoneKeyed, View("a@example.com"), View("b@example.com")])], [], DateTimeOffset.UtcNow));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".us-ac").Count));
+        Assert.True(cut.Find(".us-act .us-key").HasAttribute("disabled"));
+    }
+
     // ===== #5975, action B — "Відкликати Telegram-привʼязку" =====
 
     private static UserAccountView TelegramView(string email, Guid? id = null) =>

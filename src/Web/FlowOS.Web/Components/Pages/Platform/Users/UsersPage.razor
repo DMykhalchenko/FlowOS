@@ -407,8 +407,8 @@
             : null;
 
     private static UserAccountView? MergeRetired(UserDuplicateGroup group) =>
-        MergeSurvivor(group) is { } survivor
-            ? group.Accounts.SingleOrDefault(a => a.Account.AccountId != survivor.Account.AccountId)
+        group.Accounts.Count == 2 && MergeSurvivor(group) is { } survivor
+            ? group.Accounts.Single(a => a.Account.AccountId != survivor.Account.AccountId)
             : null;
 
     // The two CHEAP refusals a row can already know from data it has already loaded (spec → Repair actions
