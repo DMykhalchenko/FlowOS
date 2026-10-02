@@ -516,6 +516,8 @@
 .fc-depth-1, .fc-depth-2, .fc-depth-3, .fc-depth-4 { min-height: calc((var(--accent) + 2 * var(--space-3)) * var(--k)); }
 
 .fc-title    { font-size: calc(var(--text-base) * var(--k)); }
+/* #6846 — a figure essence (the «Оплати» amount): larger, tabular so a column of rows aligns by digit. */
+.fc-title.fc-title--figure { font-size: calc(var(--text-lg) * var(--k)); font-variant-numeric: tabular-nums; }
 .fc-studio   { font-size: calc(var(--text-xs) * var(--k)); }
 .fc-practice { font-size: calc(var(--text-xs) * var(--k)); }
 .fc-loc      { font-size: calc(var(--text-xs) * var(--k)); }
@@ -527,6 +529,7 @@
 /* #6340 — the focus row's essence line carries the same take-ink+glow active-object signal
    FlowRing/.fr-active-label and FeedNowMarker/.fd-now-label already ship; every receded depth
    (.fc-depth-1..4) and every other run stay --sumi per §6a-ink (component-canon §6). */
+.fc-focus .fc-title.fc-title--figure { font-size: calc(var(--text-lg) * 1.06); }
 .fc-focus .fc-title { font-size: calc(var(--text-base) * 1.06); color: var(--take-ink); text-shadow: 0 0 8px var(--take-glow); }
 /* The centred «зараз» avatar aura swells distinctly — wider blur, no inset spread, brighter — so the
    focus row's element glow is unmistakably boosted over a receded row (component-canon §6). */

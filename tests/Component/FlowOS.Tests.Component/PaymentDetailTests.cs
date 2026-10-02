@@ -641,7 +641,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         var first = cut.Find(".pd-rows .pd-row");
         Assert.Equal(AdminText.Get("Payments.StudioLabel"), first.QuerySelector(".pd-row-tx")!.TextContent.Trim());
         Assert.Equal("Сакура", first.QuerySelector(".pd-row-rt")!.TextContent.Trim());
-        Assert.Contains("· Сакура", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
+        Assert.Equal("Сакура", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
     }
 
     [Fact]
@@ -651,7 +651,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakePaymentClient(), item: item);
 
         Assert.DoesNotContain(cut.FindAll(".pd-row-tx"), e => e.TextContent.Trim() == AdminText.Get("Payments.StudioLabel"));
-        Assert.DoesNotContain("·", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
+        Assert.Null(((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
     }
 
     [Fact]

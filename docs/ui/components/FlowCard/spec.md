@@ -36,3 +36,5 @@ The row laws the `/admin/*` folds added live there, not here — read them befor
 When the context eyebrow is identical on every row of the cell's loaded set (two or more rows), no row renders it — the §6a collapse of an absent tier, extended to a constant one (`component-canon.md` §6, person-focus row law). Decided over the loaded set, not the viewport or the search-filtered view. `FlowCard.HideEyebrow`, set by `FeedPage` from `FeedEyebrowPolicy`. Where the dropped value is shown once is an open owner question; nothing is hoisted into the ring.
 
 **#6845 —** the right column's order (status above time, `StatusTone`) and the person-focus bookings row are specified under [FlowFeedItem → *The right column's order, and a status that has a tone*](../FlowFeedItem/spec.md).
+
+**#6846 —** a row whose essence is a figure (the «Оплати» amount) is specified under [FlowFeedItem → *A figure as the essence*](../FlowFeedItem/spec.md).

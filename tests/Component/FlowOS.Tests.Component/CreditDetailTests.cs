@@ -43,7 +43,7 @@ public sealed class CreditDetailTests : FlowOSTestContext
         var first = cut.Find(".cd-rows .cd-row");
         Assert.Equal(AdminText.Get("Payments.StudioLabel"), first.QuerySelector(".cd-row-tx")!.TextContent.Trim());
         Assert.Equal("Сакура", first.QuerySelector(".cd-row-rt")!.TextContent.Trim());
-        Assert.EndsWith("· Сакура", ((IEventFeedItem)item).Location);
+        Assert.Equal("Сакура", ((IEventFeedItem)item).Location);
     }
 
     [Fact]

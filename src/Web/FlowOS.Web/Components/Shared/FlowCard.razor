@@ -42,7 +42,7 @@
                 }
             </div>
         }
-        <div class="fc-title">@_essence</div>
+        <div class="fc-title@(Item.EssenceIsFigure ? " fc-title--figure" : "")">@_essence</div>
         @if (_hasPractice || !string.IsNullOrEmpty(Item.Location))
         {
             <div class="fc-practice">
@@ -319,7 +319,7 @@
         // the letter must never spell the row's state — it names the entity or it falls through, exactly
         // as the blank case above already does. `StudioNameIsEntityName` marks which is which.
         var eyebrowCandidate = Item.StudioNameIsEntityName ? Item.StudioName : null;
-        _initial = FirstInitial(_hasTeacher ? Item.InstructorName : eyebrowCandidate, _essence);
+        _initial = FirstInitial(_hasTeacher ? Item.InstructorName : eyebrowCandidate, Item.EssenceIsFigure ? null : _essence);
 
         // InstructorPhotoUrl carries a raw avatar ref (per NewStudentFeedItem); build the media URL here.
         _photoUrl = string.IsNullOrEmpty(Item.InstructorPhotoUrl) ? null : $"/media/{Item.InstructorPhotoUrl}";

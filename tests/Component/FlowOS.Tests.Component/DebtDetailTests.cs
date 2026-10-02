@@ -169,7 +169,7 @@ public sealed class DebtDetailTests : FlowOSTestContext
         var first = cut.Find(".dd-rows .dd-row");
         Assert.Equal(AdminText.Get("Payments.StudioLabel"), first.QuerySelector(".dd-row-tx")!.TextContent.Trim());
         Assert.Equal("Сакура", first.QuerySelector(".dd-row-rt")!.TextContent.Trim());
-        Assert.EndsWith("· Сакура", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
+        Assert.Equal("Сакура", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public sealed class DebtDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakeHostPaymentClient(), item);
 
         Assert.Empty(cut.FindAll(".dd-rows"));
-        Assert.DoesNotContain("·", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
+        Assert.Null(((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
     }
 
     private static DebtFeedItem WholeDebtItem() => new(new HostDebtView(

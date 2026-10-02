@@ -5389,8 +5389,8 @@
   <data name="MembershipPlan.ValidityDays" xml:space="preserve">
     <value>{0}д</value>
   </data>
-  <data name="Debt.OutstandingOf" xml:space="preserve">
-    <value>{0} з {1}</value>
+  <data name="Debt.OfTotal" xml:space="preserve">
+    <value>усього {0}</value>
   </data>
   <data name="PlatformHome.Heading" xml:space="preserve">
     <value>Платформа</value>

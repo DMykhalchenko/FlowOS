@@ -36,6 +36,8 @@ public sealed class FeedItemMetaIconLawTests : FlowOSTestContext
             ["AchievementFeedItem"] = "no detail line (Location is null)",
             ["TrustReflectionFeedItem"] = "no detail line (Location is null)",
             ["NewStudentFeedItem"] = "no detail line (Location is null)",
+            ["PaymentFeedItem"] = "#6846: the detail is the owning studio, the place the money belongs to — empty in a single-studio list",
+            ["CreditFeedItem"] = "#6846: the detail is the owning studio, the place the money belongs to — empty in a single-studio list",
         };
 
     [Fact]
@@ -80,21 +82,22 @@ public sealed class FeedItemMetaIconLawTests : FlowOSTestContext
         Assert.True(undrawn.Count == 0, $"FlowIcon has no glyph for: {string.Join(", ", undrawn)}");
     }
 
-    // The row the issue was filed on, asserted on the rendered card rather than on the projection's
-    // string: a payment's amount is drawn under the payment glyph, and not under the pin.
+    // #6846 — the amount moved to the essence line, so a payment's detail line is its owning studio, a place:
+    // it sits under the pin. A part-paid debt's detail leads with the order's total, an amount, and keeps the
+    // payment glyph.
     [Fact]
-    public void PaymentRow_DrawsItsAmountUnderThePaymentGlyph_NotAPin()
+    public void PaymentRow_DrawsItsOwningStudioUnderThePin()
     {
         var payment = new PaymentFeedItem(new PaymentDto(
             Guid.NewGuid(), "order-1", Guid.NewGuid(), 450_00, "Хатха", "Completed",
             DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-2), null, null,
-            "Олена Коваль", null, null, null, null, null, "Single"));
+            "Олена Коваль", null, null, null, null, null, "Single"), "Сакура");
 
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, payment));
-        var glyph = cut.Find(".fc-loc svg").OuterHtml.Replace("payment", string.Empty, StringComparison.Ordinal);
+        var glyph = cut.Find(".fc-loc svg").OuterHtml.Replace("location-pin", string.Empty, StringComparison.Ordinal);
 
-        Assert.Equal(RenderIcon("payment"), glyph);
-        Assert.NotEqual(RenderIcon("location-pin"), glyph);
+        Assert.Equal(RenderIcon("location-pin"), glyph);
+        Assert.NotEqual(RenderIcon("payment"), glyph);
     }
 
     private string RenderIcon(string name) =>

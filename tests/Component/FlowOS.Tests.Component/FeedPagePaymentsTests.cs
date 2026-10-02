@@ -312,7 +312,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Equal("Очікує", cut.Find(".fc-studio").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Очікує", cut.Find(".fc-status-label").TextContent.Trim()));
         Assert.DoesNotContain("Pending", cut.Markup);
     }
 
@@ -909,7 +909,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var cut = RenderFeed(store, paymentClient);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
-        Assert.Equal("Очікує", cut.Find(".fc-studio").TextContent.Trim());
+        Assert.Equal("Очікує", cut.Find(".fc-status-label").TextContent.Trim());
         cut.Find(".fc-open").Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
         Assert.NotNull(cut.Find(".pd-wait")); // waiting for the provider — no accept key above the fold
@@ -922,7 +922,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         {
             Assert.Single(cut.FindComponents<PaymentDetail>()); // sheet stayed open, no manual reload
             Assert.Empty(cut.FindAll(".pd-wait"));               // no longer waiting
-            Assert.NotEqual("Очікує", cut.Find(".fc-studio").TextContent.Trim()); // row updated in place
+            Assert.NotEqual("Очікує", cut.Find(".fc-status-label").TextContent.Trim()); // row updated in place
         });
         Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
     }

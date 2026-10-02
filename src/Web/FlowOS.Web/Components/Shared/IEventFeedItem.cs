@@ -109,6 +109,12 @@ public interface IEventFeedItem : IFeedItem
     // nothing else on screen would say which class those bookings are for. Defaults false (#5948 unchanged).
     bool EyebrowIsRowData => false;
 
+    // #6846 — whether the ESSENCE line is a figure (the payment/debt/credit amount of «Оплати»). FlowCard draws
+    // it larger with tabular numerals and never takes the accent letter from it: the letter names an entity,
+    // never a status or a number (#4046), and a price is the one essence that would pass FirstInitial's
+    // «letter or digit» test. Defaults false: every other projection is byte-identical.
+    bool EssenceIsFigure => false;
+
     // #6767 — whether the row is a one-to-one session. It has one seat, so the capacity block (dots,
     // «N з M», «Заповнено») says nothing and FlowCard draws the type label in its place; CalendarDayRow
     // appends the same label to its detail line. Defaults false: only the slot-shaped projections, which
