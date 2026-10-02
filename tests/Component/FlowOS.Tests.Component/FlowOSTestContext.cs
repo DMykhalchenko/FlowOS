@@ -156,7 +156,7 @@ public abstract class FlowOSTestContext : BunitContext
         // above. Default «All» (every row, past included); a test asserting a narrower period sets up its
         // own module handle (last registration wins).
         var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        feedPrefs.Setup<string>("getPeriod").SetResult("All");
+        feedPrefs.Setup<Dictionary<string, string>>("getPeriods").SetResult([]);
         feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
 
         Services.AddAuthorization(options =>
