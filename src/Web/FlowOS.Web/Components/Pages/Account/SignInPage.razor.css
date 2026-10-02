@@ -287,36 +287,10 @@
     opacity: .45;
 }
 
-/* DEC-156 — the ways in, on the door. The prompt reads as a hint, the rows are the sheet's old rows. */
-.auth-ways-prompt {
-    margin: 4px 0 6px;
-    font-size: 13px;
-    color: var(--sumi-3);
-}
-
+/* DEC-156 — the alternative ways in, on the door: the sheet's old rows. */
 .auth-ways {
     display: flex;
     flex-direction: column;
-}
-
-/* The passkey row leads and is the only one in the take colour (DEC-156 ruling 2). `--take-ink` is the
-   AA-contrast tier of the same family (#3393). */
-.auth-prov.auth-prov--lead {
-    color: var(--take-ink);
-    font-weight: 600;
-}
-
-/* Doubled class on purpose: `.auth-prov` (declared below, same specificity) would otherwise win and paint
-   the lead row in plain ink — measured on the dev server, computed colour rgb(42,38,32) not --take-ink. */
-@media (hover: hover) {
-    .auth-prov.auth-prov--lead:hover { color: var(--take-ink); }
-}
-
-/* The line under the lead row. Aligned under its label: icon 18px + 11px gap + the row's 6px inset. */
-.auth-ways-hint {
-    margin: -4px 0 4px 35px;
-    font-size: 12px;
-    color: var(--sumi-3);
 }
 
 /* Provider rows */

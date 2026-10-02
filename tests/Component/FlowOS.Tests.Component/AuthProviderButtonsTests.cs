@@ -84,37 +84,35 @@ public sealed class AuthProviderButtonsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".auth-sheet"));
     }
 
-    // DEC-156 ruling 2 — the passkey row LEADS the list and is the primary one, and ruling 4's line sits
-    // under it. Both ship `hidden`: only the browser can tell whether an authenticator exists.
+    // DEC-157 — the lead passkey row, its hint and the prompt line are gone from the door: the passkey is the
+    // first branch of the dock's one key, not a row.
     [Fact]
-    public void SignIn_PassKeyRow_LeadsTheWays_AndIsHiddenUntilTheBrowserSaysSo()
+    public void SignIn_HasNoPasskeyRow_NoHint_AndNoWaysPrompt()
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider("Google"));
 
         var cut = Render<SignInPage>();
 
-        var first = cut.Find(".auth-ways").Children.First();
-        Assert.Equal("sign-in", first.GetAttribute("data-passkey"));
-        Assert.Contains("auth-prov--lead", first.ClassName);
-        Assert.True(first.HasAttribute("hidden"));
-        Assert.True(first.HasAttribute("data-passkey-optional"));
-        Assert.Equal("Face ID", first.GetAttribute("data-label-face-id"));
-        // WCAG 2.5.3 — the accessible name is the visible text, so no aria-label that could differ from it.
-        Assert.False(first.HasAttribute("aria-label"));
-
-        var hint = cut.Find(".auth-ways-hint");
-        Assert.True(hint.HasAttribute("hidden"));
-        Assert.True(hint.HasAttribute("data-passkey-optional"));
+        Assert.Empty(cut.FindAll("[data-passkey='sign-in']"));
+        Assert.Empty(cut.FindAll(".auth-prov--lead"));
+        Assert.Empty(cut.FindAll(".auth-ways-hint"));
+        Assert.Empty(cut.FindAll(".auth-ways-prompt"));
+        Assert.DoesNotContain("Registered with email", cut.Markup);
+        Assert.DoesNotContain("Реєструвалися", cut.Markup);
     }
 
-    // DEC-156 ruling 3 — the line that says who the rows are for.
+    // DEC-157 — the dock has exactly one key, labelled «Вхід» whatever channel is behind it, and it carries
+    // the hook passkey.js uses to start the ceremony where this browser has a passkey.
     [Fact]
-    public void SignIn_ExplainsWhoTheWaysAreFor()
+    public void SignIn_DockHasOneKey_SignIn_MarkedForThePasskeyBranch()
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = Render<SignInPage>();
 
-        Assert.NotEmpty(cut.FindAll("p.auth-ways-prompt"));
+        var keys = cut.FindAll(".auth-dock button");
+        var key = Assert.Single(keys);
+        Assert.Equal("Sign in", key.QuerySelector("span")!.TextContent.Trim());
+        Assert.Equal("true", key.GetAttribute("data-passkey-key"));
     }
 }
