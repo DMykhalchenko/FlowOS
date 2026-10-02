@@ -9,9 +9,9 @@
    is a deep link with no in-app map at all; see this component's own spec.md for the DEC-074/ADR-0011
    reasoning behind Leaflet+OSM over Google's billed Maps JS and a server-side tile proxy over widening CSP).
 
-   Same native-<dialog> shell as FlowUpload's crop step (#4146): a bottom sheet on the phone, centred from
-   tablet up, promoted with showModal() because the trigger can sit inside an ancestor whose z-index would
-   otherwise bury it. *@
+   A FlowSheet (component-canon §4d, #6831): a bottom sheet on the phone, centred from 640px, drawn by the
+   shell-root host because the trigger can sit inside an ancestor whose z-index would otherwise bury it.
+   No × and no Cancel key — swipe-down, the dock's «Закрити», Esc and a scrim tap all dismiss it. *@
 @if (IconOnly)
 {
     <button type="button" class="amp-trigger amp-trigger--icon" title="@Shared["AddressMapPicker.Trigger"]" aria-label="@Shared["AddressMapPicker.Trigger"]" @onclick="OpenAsync">
@@ -28,23 +28,19 @@ else
 
 @if (_open)
 {
-    <dialog class="amp-sheet" id="@_dialogId" aria-label="@Shared["AddressMapPicker.Title"]">
+    <FlowSheet CssClass="amp-sheet" Label="@Shared["AddressMapPicker.Title"]" OnClose="CancelAsync">
         <div class="amp-head">
             <span class="amp-title">@Shared["AddressMapPicker.Title"]</span>
-            <button type="button" class="amp-close" aria-label="@Shared["Common.Close"]" @onclick="CancelAsync">
-                <FlowIcon Name="close" Size="20" Decorative="true" />
-            </button>
         </div>
         <p class="amp-hint">@Shared["AddressMapPicker.Hint"]</p>
         <div class="amp-map" id="@_mapId"></div>
         <p class="amp-attr">@Shared["PlaceSuggest.OpenStreetMapCredit"]</p>
         <div class="amp-acts">
-            <button type="button" class="amp-ghost" @onclick="CancelAsync">@Shared["Common.Cancel"]</button>
             <button type="button" class="amp-confirm" @onclick="ConfirmAsync" disabled="@_confirming">
                 @Shared["AddressMapPicker.Confirm"]
             </button>
         </div>
-    </dialog>
+    </FlowSheet>
 }
 
 @code {
@@ -58,7 +54,6 @@ else
     /// (FlowLineField.Trailing, #6650) rather than as its own row beneath it.</summary>
     [Parameter] public bool IconOnly { get; set; }
 
-    private readonly string _dialogId = $"amp-dlg-{Guid.NewGuid():N}";
     private readonly string _mapId = $"amp-map-{Guid.NewGuid():N}";
 
     private bool _open;
@@ -75,7 +70,6 @@ else
         await Task.Yield();
 
         _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/address-map-picker.js?v={FlowOS.Web.AssetVersion.Current}");
-        await JS.InvokeVoidAsync("flowosDialog.show", _dialogId);
         _map = await _module.InvokeAsync<IJSObjectReference>(
             "init", _mapId, Value?.Latitude, Value?.Longitude);
     }
@@ -105,8 +99,6 @@ else
 
     private async Task CloseAsync()
     {
-        await JS.InvokeVoidAsync("flowosDialog.close", _dialogId);
-
         if (_map is not null)
         {
             await _map.InvokeVoidAsync("dispose");

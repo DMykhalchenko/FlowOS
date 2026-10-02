@@ -33,7 +33,39 @@ public sealed class ShellDockState
     public bool CanSave { get; private set; }
     public bool GuideOpen { get; private set; }
 
+    // #6831, component-canon §4d — the sheet-close layer. A sheet that is open over the page puts ONE lit
+    // «Закрити» key on the dock without touching Current, so closing it hands the page its own keys back
+    // untouched. A stack, not a slot: a sheet opened from a sheet (a picker inside a confirm) closes
+    // back to the one beneath it. Tokens make a stale CloseSheet() a no-op, like Exit() (#5563).
+    private readonly List<(int Token, int DockTokenAtOpen, Func<Task> OnClose)> _sheets = [];
+    private int _sheetToken;
+
+    public bool SheetActive => _sheets.Count > 0;
+
+    /// True while the dock should show the sheet's «Закрити»: a sheet is up AND no surface has Enter()ed its
+    /// own keys since it opened. A sheet that carries its own dock (a form step's confirm, a drill-in's
+    /// «Назад») entered after it opened, so its keys win — it already holds its own exit (§4d).
+    public bool SheetCloseVisible => _sheets.Count > 0 && _sheets[^1].DockTokenAtOpen == _token;
+
     public event Action? Changed;
+
+    public int OpenSheet(Func<Task> onClose)
+    {
+        var token = ++_sheetToken;
+        _sheets.Add((token, _token, onClose));
+        Changed?.Invoke();
+        return token;
+    }
+
+    public void CloseSheet(int token)
+    {
+        if (_sheets.RemoveAll(s => s.Token == token) == 0)
+            return;
+        Changed?.Invoke();
+    }
+
+    /// The dock's «Закрити» key: closes the topmost sheet.
+    public Task CloseTopSheetAsync() => _sheets.Count == 0 ? Task.CompletedTask : _sheets[^1].OnClose();
 
     /// Returns a token — hand it back to <see cref="Exit"/> (typically from <c>Dispose</c>) so a stale
     /// exit from a sibling that has since been superseded cannot clear a newer Enter().

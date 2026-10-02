@@ -7,8 +7,7 @@
    field. *@
 @inject IStringLocalizer<AdminResource> Localizer
 
-<div class="mas-scrim" @onclick="CancelAsync"></div>
-<div class="mas" role="dialog" aria-modal="true" aria-labelledby="mas-title" tabindex="-1" @onkeydown="OnKeyDown">
+<FlowSheet CssClass="mas" LabelledBy="mas-title" OnClose="CancelAsync">
     <h2 id="mas-title" class="mas-title">@Localizer["Users.Repair.Title.Merge"]</h2>
     <p class="mas-lead">@Localizer["Users.Repair.Lead.Merge"]</p>
 
@@ -37,11 +36,10 @@
     }
 
     <div class="mas-keys">
-        <button type="button" class="mas-key" disabled="@Busy" @onclick="CancelAsync">@Localizer["Users.Ctl.Cancel"]</button>
         @* Never autofocus, never a submit: the primary is destructive and an Enter in the reason field must not fire it. *@
         <button type="button" class="mas-key mas-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer["Users.Repair.Confirm.Merge"]</button>
     </div>
-</div>
+</FlowSheet>
 
 @code {
     // Kept in step with AccountControlRules.MinReasonLength, which is what the server actually enforces
@@ -63,5 +61,4 @@
 
     private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
 
-    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
 }

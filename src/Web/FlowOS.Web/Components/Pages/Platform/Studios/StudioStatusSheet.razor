@@ -9,8 +9,7 @@
    CSS breakpoint choosing. It does not submit on Enter and never pre-focuses a destructive primary: nothing here
    can be confirmed by a keystroke that was meant for something else. *@
 
-<div class="ss-scrim" aria-hidden="true" @onclick="DismissAsync"></div>
-<div class="ss" role="dialog" aria-modal="true" aria-labelledby="ss-title" @onkeydown="OnKeyDown">
+<FlowSheet CssClass="ss" LabelledBy="ss-title" OnClose="DismissAsync" OnOpened="OpenedAsync">
     <h2 id="ss-title" class="ss-title">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.Title." + Action].Value, StudioName)</h2>
     <p class="ss-what">@Localizer["Studios.Sheet.What." + Action]</p>
     @if (Action != StudioStatusAction.Activate)
@@ -53,13 +52,11 @@
                 disabled="@(!CanConfirm)" @onclick="ConfirmAsync">
             @(Busy ? Localizer["Studios.Sheet.Working"] : Localizer["Studios.Sheet.Primary." + Action])
         </button>
-        <button type="button" class="ss-key" @ref="_cancel" disabled="@Busy" @onclick="OnCancel">@Localizer["Studios.Sheet.Cancel"]</button>
     </div>
-</div>
+</FlowSheet>
 
 @code {
     private ElementReference _reasonInput;
-    private ElementReference _cancel;
     private string _reason = string.Empty;
     private string _typedName = string.Empty;
 
@@ -96,13 +93,12 @@
 
     private bool CanConfirm => !Busy && (!NeedsReason || ReasonValid) && (Action != StudioStatusAction.Deactivate || NameConfirmed);
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    // Runs once the panel is up (FlowSheet OnOpened). The reason field when there is one; otherwise the
+    // sheet itself keeps focus — never the destructive primary.
+    private async Task OpenedAsync()
     {
-        if (!firstRender)
-            return;
-
-        // The reason field when there is one; otherwise «Скасувати» — never the destructive primary.
-        await (NeedsReason ? _reasonInput : _cancel).FocusAsync();
+        if (NeedsReason)
+            await _reasonInput.FocusAsync();
     }
 
     private async Task ConfirmAsync()
@@ -113,11 +109,6 @@
         await OnConfirm.InvokeAsync(NeedsReason ? _reason.Trim() : null);
     }
 
-    private async Task OnKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-            await DismissAsync();
-    }
 
     // Never while a write is in flight: a dismissed sheet over a change that then lands reads as «cancelled».
     private async Task DismissAsync()

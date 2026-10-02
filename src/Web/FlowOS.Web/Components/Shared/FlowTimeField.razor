@@ -12,9 +12,9 @@
    person and 10:00 PM to another in a product that is 24-hour everywhere else. Here every cell's TEXT
    is ours, which is what guarantees 24h.
 
-   The sheet is a native <dialog> (dialog.js showModal()/close()) exactly like OptionPicker's Sheet:
-   focus trap, Esc and backdrop come from the browser, and one CSS breakpoint — never a C# form-factor
-   branch — makes it a bottom sheet on a phone and a centred dialog from 640px. *@
+   The sheet is a FlowSheet exactly like OptionPicker's (component-canon §4d, #6831): no ×, it closes by
+   swipe-down and the dock's «Закрити» key, Esc and a scrim tap, and one CSS breakpoint — never a C#
+   form-factor branch — makes it a bottom sheet on a phone and a centred dialog from 640px. *@
 
 @* The label lives INSIDE the wrapper, as the mockup has it. A Blazor component renders no element of
    its own, so a label emitted as a sibling of the row becomes an independent child of whatever the
@@ -36,7 +36,9 @@
         <FlowIcon Name="chevron-down" Size="16" />
     </button>
 
-    <dialog class="ftf-sheet" id="@_dialogId" aria-label="@(Label ?? EffectiveHourLabel)">
+    @if (_open)
+    {
+    <FlowSheet CssClass="ftf-sheet" Label="@(Label ?? EffectiveHourLabel)" OnClose="CloseAsync">
         <div class="ftf-sheet-head">
             <div class="ftf-sheet-time" role="group">
                 <button type="button" class="ftf-half @(_step == Step.Hour ? "ftf-half--on" : "")"
@@ -47,9 +49,6 @@
                         aria-label="@EffectiveMinuteLabel" aria-pressed="@(_step == Step.Minute ? "true" : "false")"
                         @onclick="() => GoToStep(Step.Minute)">@(_minute ?? Dash)</button>
             </div>
-            <button type="button" class="ftf-sheet-close" aria-label="@Shared["Common.Close"]" @onclick="CloseAsync">
-                <FlowIcon Name="close" Size="18" />
-            </button>
         </div>
 
         @if (_step == Step.Hour)
@@ -98,7 +97,8 @@
                 <button type="button" class="ftf-done" @onclick="CloseAsync">@Shared["TimeField.Done"]</button>
             }
         }
-    </dialog>
+    </FlowSheet>
+    }
 </div>
 
 @code {
@@ -126,7 +126,7 @@
     [Parameter] public string? MinuteLabel { get; set; }
 
     private readonly string _uid = Guid.NewGuid().ToString("N");
-    private string _dialogId => $"ftf-dlg-{_uid}";
+    private bool _open;
     private string _labelId => $"ftf-lbl-{_uid}";
     private string _valueId => $"ftf-val-{_uid}";
 
@@ -187,17 +187,21 @@
         }
     }
 
-    // dialog.js (App.razor's own <script> tag) attaches window.flowosDialog globally. showModal() gives
-    // the native <dialog> its focus trap, Esc-to-close and backdrop; closing returns focus to the trigger.
-    private async Task OpenAsync()
+    private Task OpenAsync()
     {
-        if (Disabled) return;
+        if (Disabled) return Task.CompletedTask;
         _step = Step.Hour;
         _focusId = CellId(Step.Hour, HourTabStop);
-        await JS.InvokeVoidAsync("flowosDialog.show", _dialogId);
+        _open = true;
+        return Task.CompletedTask;
     }
 
-    private async Task CloseAsync() => await JS.InvokeVoidAsync("flowosDialog.close", _dialogId);
+    // Every close path — swipe, the dock's «Закрити», Esc, scrim, a committed minute — lands here (§4d).
+    private Task CloseAsync()
+    {
+        _open = false;
+        return Task.CompletedTask;
+    }
 
     private void GoToStep(Step step)
     {
@@ -226,10 +230,8 @@
             return;
         }
 
-        // Dispatched first but not awaited before the emit, so a JS round-trip never delays the value.
-        var closing = FineStep ? Task.CompletedTask : CloseAsync();
+        if (!FineStep) _open = false;
         await EmitAsync();
-        await closing;
     }
 
     private async Task NudgeAsync(int delta)

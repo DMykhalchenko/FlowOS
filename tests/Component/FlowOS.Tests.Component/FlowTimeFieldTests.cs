@@ -30,6 +30,7 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
     public void HourGrid_IsTwentyFour_ZeroPadded_WithNoAmPmAnywhere()
     {
         var cut = RenderField("22:00");
+        cut.Find($"#{Id}").Click();
 
         var hours = TimeFieldTestHelper.Cells(cut, Id).Select(c => c.TextContent).ToList();
 
@@ -56,6 +57,7 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
         {
             CultureInfo.CurrentUICulture = new CultureInfo(culture);
             var cut = RenderField("22:00");
+            cut.Find($"#{Id}").Click();
 
             var hours = TimeFieldTestHelper.Cells(cut, Id).Select(c => c.TextContent);
 
@@ -101,8 +103,8 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
         TimeFieldTestHelper.PickTime(cut, Id, "22", "30");
 
         Assert.Equal("22:30", emitted);
-        Assert.Contains(JSInterop.Invocations, i =>
-            i.Identifier == "flowosDialog.close");
+        // §4d: a committed minute closes the sheet — there is no grid left to pick from.
+        Assert.Empty(TimeFieldTestHelper.Cells(cut, Id));
         Assert.Equal("22:30", cut.Find($"#{Id}").TextContent.Trim());
     }
 
@@ -221,6 +223,7 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
     public void GridCell_IsTheSingleTabStop_OnlyForTheSelectedHour()
     {
         var cut = RenderField("22:00");
+        cut.Find($"#{Id}").Click();
 
         var stops = TimeFieldTestHelper.Cells(cut, Id).Where(c => c.GetAttribute("tabindex") == "0").ToList();
 

@@ -67,12 +67,8 @@
 .rl-sk i:first-child { width: 55%; }
 .rl-sk i:last-child { width: 85%; }
 
-.rl-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); z-index: 50; }
-.rl-sheet {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; background: var(--paper);
-    border-top: 1px solid var(--line-1); border-radius: var(--r-lg) var(--r-lg) 0 0;
-    padding: 18px 20px 20px; max-width: 560px; margin: 0 auto;
-}
+/* The shell is FlowSheet's (component-canon §4d, #6831). */
+.rl-sheet { max-width: 560px; margin: 0 auto; }
 .rl-sheet h2 { font: 600 16px var(--serif); margin: 0 0 6px; color: var(--sumi); }
 .rl-sheet p { font-size: 13px; line-height: 1.5; color: var(--sumi-2); margin: 0 0 10px; }
 .rl-sheet-label { display: block; font-size: 12px; color: var(--sumi-2); margin-bottom: 4px; }

@@ -383,8 +383,46 @@ device across a desk or counter. Today's one caller is `/admin/payments/checkout
   dark-on-light in both themes (§ the checkout spec's own QR paragraph) stays that way inside the overlay —
   the overlay's own chrome (background, close key) follows the app theme; the content it wraps does not
   inherit that decision from the overlay.
-- **One-action dismissal**: the close key, Escape, or tapping the backdrop — all native `<dialog>` behaviour,
-  no bespoke JS. There is nothing to confirm or discard on the way out.
+- **Dismissal is §4d's contract**: the dock's «Закрити» key, swipe-down on a phone, and — from 640px — Escape
+  and the backdrop. There is no × in the overlay. Nothing to confirm or discard on the way out.
+
+## 4d. Sheet close contract (#6831, owner request + rulings 2026-10-02)
+
+**Every sheet — a bottom sheet on a phone, the centred dialog from 640px — closes by exactly the same
+means, and none of them is a ×.** Before this section each sheet invented its own exit: the launcher
+swiped, the pickers carried a hand-wired × of their own, the detail sheets had only the dock, the Platform
+sheets a text key inside the body. A person learns one gesture per sheet; this makes it one gesture.
+
+| Form factor | Closes by | Never |
+|---|---|---|
+| **Phone (< 640px, bottom sheet)** | **swipe-down** (≥ 60px, started with the sheet scrolled to its top) **and the dock key** | a ×, a header close button, a body «Закрити»/«Скасувати» text key |
+| **From 640px (centred dialog, no swipe)** | **the dock key**, **Escape**, and **a click on the backdrop** (owner ruling 2026-10-02) | a ×, a header close button |
+
+- **The dock key.** While a sheet is up, the dock carries ONE lit key in place of whatever it showed: the
+  `close` glyph + «Закрити» — exactly what «Меню» becomes under the launcher (`FlowDock` spec). A sheet that
+  is a **drill-in** (§6b — a detail reached from a feed row) keeps its «Назад» + `back-arrow` exit key
+  instead: leaving it is back-navigation, not dismissal (§6b), and it still swipes. A sheet that has its own
+  dock keys (a form step's confirm) keeps them **and** the exit key — the contract adds a way out, it does
+  not remove a primary action. A sheet may therefore never leave a person without an exit: removing the ×
+  must be paired with the dock key in the same change.
+- **The dock is above the sheet, not under it.** A native `<dialog>.showModal()` paints in the top layer
+  and covers the dock, so a sheet that must show a dock key is **not a modal `<dialog>`**: it is a
+  positioned sheet (`role="dialog"`, `aria-modal`) with its own scrim, stacked **below** the dock
+  (`LauncherSheet` is the pattern). Focus is moved into the sheet on open and returned to the trigger on
+  close; Escape is handled by the sheet. This is a mechanism change, not a visual one.
+- **One shared mechanism, never per-sheet code.** `ShellDockState` carries a **sheet-close layer**
+  (`OpenSheet(onClose)` → token, `CloseSheet(token)`, stale-safe like `Exit`, #5563) that does not touch the
+  page's own `Current` context, so closing a sheet restores the page's dock untouched. The swipe is ONE
+  module (`sheet-swipe.js`, generalised from `launcher-sheet.js`) that every sheet attaches to its panel and
+  that calls back `SwipeClose` once. A sheet writes none of that itself.
+- **Confirmation sheets that guard a destructive act** (the Platform and Practitioner confirm sheets) obey
+  the same contract: the dock key is «Закрити» (dismiss without acting); the act itself stays a body key.
+  Dismissal by any of the means above never performs the act.
+- **Not sheets, so not this section:** a × that removes a row item (a participant's remove ×), a × that
+  clears a query (`FlowHeaderSearch`) or a chip, a toast's dismiss, and the fixed banners (`CookieConsent`,
+  `InstallPrompt`, `PasskeyPrompt`). Banners are not modal and do not cover the page.
+- **Guard.** `SheetCloseContractGuardTests` fails the build for a sheet component that renders a `close`
+  `FlowIcon` / literal `×` / `.*-close` button inside its panel.
 
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
 

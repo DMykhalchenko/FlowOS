@@ -188,71 +188,74 @@
 
 @* Confirm-before-destructive (component-canon §4/§10): a native <dialog>, never window.confirm — a
    permanent removal earns this, matching TelegramSettingsBody's Revoke convention. *@
-<dialog class="ins-confirm" id="@_confirmDialogId">
-    @if (_pendingDelete is not null)
-    {
-        <h3>@Localizer["Instructors.DeleteConfirmTitle", _pendingDelete.DisplayName]</h3>
-        <p>@Localizer["Instructors.DeleteConfirmBody"]</p>
-        <div class="ins-confirm-acts">
-            <button type="button" disabled="@_isDeleting" @onclick="CloseDeleteConfirm">@Localizer["Instructors.DeleteConfirmCancel"]</button>
-            <button type="button" class="destructive" disabled="@_isDeleting" @onclick="ConfirmDeleteAsync">
-                @(_isDeleting ? Localizer["Instructors.Deleting"] : Localizer["Instructors.DeleteConfirmConfirm"])
-            </button>
+@if (_pendingDelete is not null)
+{
+    <FlowSheet Label="@(Localizer["Instructors.DeleteConfirmTitle", _pendingDelete.DisplayName])" OnClose="CloseDeleteConfirm">
+        <div class="ins-confirm">
+            <h3>@Localizer["Instructors.DeleteConfirmTitle", _pendingDelete.DisplayName]</h3>
+            <p>@Localizer["Instructors.DeleteConfirmBody"]</p>
+            <div class="ins-confirm-acts">
+                <button type="button" class="destructive" disabled="@_isDeleting" @onclick="ConfirmDeleteAsync">
+                    @(_isDeleting ? Localizer["Instructors.Deleting"] : Localizer["Instructors.DeleteConfirmConfirm"])
+                </button>
+            </div>
         </div>
-    }
-</dialog>
+    </FlowSheet>
+}
 
 @* #5505 — a second dialog rather than a mode on the first: the two confirms ask different questions
    (permanent removal of a placeholder vs. ending a relation with a person), and this one carries a
    required field. Same `.ins-confirm` class, so both are the one canon confirm-before-destructive
    surface (component-canon §4/§10) — bottom sheet on phone, centred ≥768px. *@
-<dialog class="ins-confirm" id="@_endDialogId">
-    @if (_pendingEnd is not null)
-    {
-        <h3>@Localizer["Instructors.EndConfirmTitle", _pendingEnd.DisplayName]</h3>
-        <p>@Localizer["Instructors.EndConfirmBody"]</p>
-        <OptionPicker TValue="string"
-                      Label="@Localizer["Instructors.EndReasonLabel"]"
-                      Placeholder="@Localizer["Instructors.EndReasonPlaceholder"]"
-                      Name="end-collaboration-reason"
-                      Options="@_endReasonOptions"
-                      @bind-Value="_endReason" />
-        @if (_endError is not null)
-        {
-            <p class="ins-error" role="alert">@_endError</p>
-        }
-        <div class="ins-confirm-acts">
-            <button type="button" disabled="@_isEnding" @onclick="CloseEndConfirm">@Localizer["Instructors.DeleteConfirmCancel"]</button>
-            <button type="button" class="destructive"
-                    disabled="@(_isEnding || string.IsNullOrWhiteSpace(_endReason))"
-                    @onclick="ConfirmEndAsync">
-                @(_isEnding ? Localizer["Instructors.Ending"] : Localizer["Instructors.EndConfirmConfirm"])
-            </button>
+@if (_pendingEnd is not null)
+{
+    <FlowSheet Label="@(Localizer["Instructors.EndConfirmTitle", _pendingEnd.DisplayName])" OnClose="CloseEndConfirm">
+        <div class="ins-confirm">
+            <h3>@Localizer["Instructors.EndConfirmTitle", _pendingEnd.DisplayName]</h3>
+            <p>@Localizer["Instructors.EndConfirmBody"]</p>
+            <OptionPicker TValue="string"
+                          Label="@Localizer["Instructors.EndReasonLabel"]"
+                          Placeholder="@Localizer["Instructors.EndReasonPlaceholder"]"
+                          Name="end-collaboration-reason"
+                          Options="@_endReasonOptions"
+                          @bind-Value="_endReason" />
+            @if (_endError is not null)
+            {
+                <p class="ins-error" role="alert">@_endError</p>
+            }
+            <div class="ins-confirm-acts">
+                <button type="button" class="destructive"
+                        disabled="@(_isEnding || string.IsNullOrWhiteSpace(_endReason))"
+                        @onclick="ConfirmEndAsync">
+                    @(_isEnding ? Localizer["Instructors.Ending"] : Localizer["Instructors.EndConfirmConfirm"])
+                </button>
+            </div>
         </div>
-    }
-</dialog>
+    </FlowSheet>
+}
 
 @* #5544 — Порука is IRREVERSIBLE in a way neither other confirm is: it appends to an append-only trust
    ledger (DEC-020), so there is no undo and no compensating click on this page. It earns the same canon
    confirm surface, and its body says so rather than asking a generic "are you sure". No reason field —
    an endorsement needs no justification, which is exactly what distinguishes it from ending. *@
-<dialog class="ins-confirm" id="@_porukaDialogId">
-    @if (_pendingPoruka is not null)
-    {
-        <h3>@Localizer["Instructors.PorukaConfirmTitle", _pendingPoruka.DisplayName]</h3>
-        <p>@Localizer["Instructors.PorukaConfirmBody"]</p>
-        @if (_porukaError is not null)
-        {
-            <p class="ins-error" role="alert">@_porukaError</p>
-        }
-        <div class="ins-confirm-acts">
-            <button type="button" disabled="@_isGranting" @onclick="ClosePorukaConfirm">@Localizer["Instructors.DeleteConfirmCancel"]</button>
-            <button type="button" class="affirmative" disabled="@_isGranting" @onclick="ConfirmPorukaAsync">
-                @(_isGranting ? Localizer["Instructors.Granting"] : Localizer["Instructors.PorukaConfirmConfirm"])
-            </button>
+@if (_pendingPoruka is not null)
+{
+    <FlowSheet Label="@(Localizer["Instructors.PorukaConfirmTitle", _pendingPoruka.DisplayName])" OnClose="ClosePorukaConfirm">
+        <div class="ins-confirm">
+            <h3>@Localizer["Instructors.PorukaConfirmTitle", _pendingPoruka.DisplayName]</h3>
+            <p>@Localizer["Instructors.PorukaConfirmBody"]</p>
+            @if (_porukaError is not null)
+            {
+                <p class="ins-error" role="alert">@_porukaError</p>
+            }
+            <div class="ins-confirm-acts">
+                <button type="button" class="affirmative" disabled="@_isGranting" @onclick="ConfirmPorukaAsync">
+                    @(_isGranting ? Localizer["Instructors.Granting"] : Localizer["Instructors.PorukaConfirmConfirm"])
+                </button>
+            </div>
         </div>
-    }
-</dialog>
+    </FlowSheet>
+}
 
 @code {
     [CascadingParameter]
@@ -263,7 +266,6 @@
     private bool _loading = true;
     private bool _loadFailed;
 
-    private readonly string _confirmDialogId = $"ins-confirm-{Guid.NewGuid():N}";
     private StudioInstructorDto? _pendingDelete;
     private bool _isDeleting;
     private string? _deleteError;
@@ -274,7 +276,6 @@
     // #5544 — the whole row, not just its id: whether Порука is still available to offer depends on the
     // collaboration's status and its PorukaGranted flag, and both live here.
     private readonly Dictionary<Guid, CollaborationDto> _liveCollaborations = [];
-    private readonly string _endDialogId = $"ins-end-{Guid.NewGuid():N}";
     private StudioInstructorDto? _pendingEnd;
     private string? _endReason;
     private bool _isEnding;
@@ -286,7 +287,6 @@
     private bool _isAnswering;
     private string? _requestError;
 
-    private readonly string _porukaDialogId = $"ins-poruka-{Guid.NewGuid():N}";
     private StudioInstructorDto? _pendingPoruka;
     private bool _isGranting;
     private string? _porukaError;
@@ -401,7 +401,7 @@
 
     private void GoCreate() => Nav.NavigateTo("/practitioner/instructors/new");
 
-    private async Task OpenEndConfirm(StudioInstructorDto instructor)
+    private void OpenEndConfirm(StudioInstructorDto instructor)
     {
         _pendingEnd = instructor;
         _endReason = null;
@@ -411,14 +411,13 @@
         // the older one describing an act two steps back.
         _endNotice = null;
         _porukaNotice = null;
-        await JS.InvokeVoidAsync("flowosDialog.show", _endDialogId);
     }
 
-    private async Task CloseEndConfirm()
+    private Task CloseEndConfirm()
     {
         _pendingEnd = null;
         _endReason = null;
-        await JS.InvokeVoidAsync("flowosDialog.close", _endDialogId);
+        return Task.CompletedTask;
     }
 
     private async Task ConfirmEndAsync()
@@ -441,7 +440,6 @@
             _endNotice = Localizer["Instructors.EndDone", _pendingEnd.DisplayName];
             _pendingEnd = null;
             _endReason = null;
-            await JS.InvokeVoidAsync("flowosDialog.close", _endDialogId);
         }
         catch (InvalidOperationException ex)
         {
@@ -488,19 +486,18 @@
         }
     }
 
-    private async Task OpenPorukaConfirm(StudioInstructorDto instructor)
+    private void OpenPorukaConfirm(StudioInstructorDto instructor)
     {
         _pendingPoruka = instructor;
         _porukaError = null;
         _porukaNotice = null;
         _endNotice = null;
-        await JS.InvokeVoidAsync("flowosDialog.show", _porukaDialogId);
     }
 
-    private async Task ClosePorukaConfirm()
+    private Task ClosePorukaConfirm()
     {
         _pendingPoruka = null;
-        await JS.InvokeVoidAsync("flowosDialog.close", _porukaDialogId);
+        return Task.CompletedTask;
     }
 
     private async Task ConfirmPorukaAsync()
@@ -525,7 +522,6 @@
                 _liveCollaborations[actorId] = updated;
             _porukaNotice = Localizer["Instructors.PorukaDone", _pendingPoruka.DisplayName];
             _pendingPoruka = null;
-            await JS.InvokeVoidAsync("flowosDialog.close", _porukaDialogId);
         }
         catch (InvalidOperationException ex)
         {
@@ -540,17 +536,16 @@
         }
     }
 
-    private async Task OpenDeleteConfirm(StudioInstructorDto instructor)
+    private void OpenDeleteConfirm(StudioInstructorDto instructor)
     {
         _pendingDelete = instructor;
         _deleteError = null;
-        await JS.InvokeVoidAsync("flowosDialog.show", _confirmDialogId);
     }
 
-    private async Task CloseDeleteConfirm()
+    private Task CloseDeleteConfirm()
     {
         _pendingDelete = null;
-        await JS.InvokeVoidAsync("flowosDialog.close", _confirmDialogId);
+        return Task.CompletedTask;
     }
 
     private async Task ConfirmDeleteAsync()
@@ -563,7 +558,6 @@
             await Client.DeleteAsync(_tenantId.Value, _pendingDelete.Id, CancellationToken.None);
             _instructors.RemoveAll(i => i.Id == _pendingDelete.Id);
             _pendingDelete = null;
-            await JS.InvokeVoidAsync("flowosDialog.close", _confirmDialogId);
         }
         catch
         {

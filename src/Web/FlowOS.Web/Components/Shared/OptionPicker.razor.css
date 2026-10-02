@@ -79,38 +79,13 @@
 
 .op-sheet-trigger ::deep svg { color: var(--sumi-3); }
 
-/* ── Sheet — a native <dialog> (dialog.js's showModal()/close()): the browser gives it a real focus
-   trap, Esc-to-close and a backdrop for free, none of which this component reimplements. Bottom
-   sheet on narrow, centred dialog on wide — one CSS breakpoint, never a C# IsMobile branch (§9). ── */
-.op-sheet {
-    padding: 0;
-    border: none;
-    border-radius: 16px 16px 0 0;
-    width: 100%;
-    max-width: 480px;
-    max-height: 70vh;
-    margin: auto auto 0;
-    background: var(--paper);
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, .2);
-}
-
-@media (min-width: 640px) {
-    .op-sheet {
-        margin: auto;
-        border-radius: 16px;
-        max-height: 60vh;
-    }
-}
-
-.op-sheet::backdrop {
-    background: rgba(0, 0, 0, .32);
-}
-
+/* ── Sheet — a FlowSheet (component-canon §4d, #6831): the panel chrome, scrim, swipe and dock «Закрити»
+   key are the shared sheet's; only the search head and the list are drawn here. No × of its own. ── */
 .op-sheet-head {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 12px;
+    padding: 4px 0 8px;
     border-bottom: 1px solid var(--line-1);
 }
 
@@ -134,25 +109,10 @@
     appearance: none;
 }
 
-.op-sheet-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border: none;
-    background: none;
-    color: var(--sumi-3);
-    cursor: pointer;
-}
-
 .op-sheet-list {
     list-style: none;
     margin: 0;
     padding: 4px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    max-height: calc(70vh - 68px);
 }
 
 .op-sheet-opt button {
