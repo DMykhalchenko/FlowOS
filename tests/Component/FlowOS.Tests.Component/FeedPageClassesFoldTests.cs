@@ -131,7 +131,7 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
     public void PersistedNarrowedPeriod_IsNamed_OnlyWhileNotSearching(string? query, bool expected)
     {
         var prefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
-        prefs.Setup<string>("getPeriod").SetResult(nameof(FeedPeriod.Week));
+        prefs.Setup<Dictionary<string, string>>("getPeriods").SetResult(new() { [FeedGroupPolicy.StudioId] = nameof(FeedPeriod.Week) });
         prefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
         var q = query is null ? "" : $"&q={Uri.EscapeDataString(query)}";
 

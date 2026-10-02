@@ -459,7 +459,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
-        feedPrefs.Setup<string>("getPeriod").SetResult("All");
+        feedPrefs.Setup<Dictionary<string, string>>("getPeriods").SetResult([]);
         feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -485,7 +485,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd-period-line"));
         var setCalls = feedPrefs.Invocations["setPeriod"];
         Assert.Single(setCalls);
-        Assert.Equal("Week", setCalls[0].Arguments[0]);
+        Assert.Equal(FeedGroupPolicy.ActualId, setCalls[0].Arguments[0]);
+        Assert.Equal("Week", setCalls[0].Arguments[1]);
     }
 
     // A persisted period is applied on arrival — the choice survives visits, as ShowPast's did (#6140).
@@ -496,7 +497,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
-        feedPrefs.Setup<string>("getPeriod").SetResult("Week");
+        feedPrefs.Setup<Dictionary<string, string>>("getPeriods").SetResult(new() { [FeedGroupPolicy.ActualId] = "Week" });
         feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -510,6 +511,30 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Equal("true", cut.FindAll(".ftb .seg-item")[1].GetAttribute("aria-checked"));
     }
 
+    // #6840 (owner ruling 2026-10-02, option A) — the period is kept PER CELL: a «Тиждень» chosen on another
+    // cell is not this cell's choice, so this cell opens at «Усе» and no line names a narrowing here.
+    [Fact]
+    public void PeriodPersistedForAnotherCell_DoesNotNarrowThisOne()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
+        feedPrefs.Setup<Dictionary<string, string>>("getPeriods").SetResult(new() { [FeedGroupPolicy.BookingsId] = "Week" });
+        feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fd-item").Count));
+        Assert.Equal("true", cut.FindAll(".ftb .seg-item")[2].GetAttribute("aria-checked"));
+        Assert.Empty(cut.FindAll(".fd-period-line"));
+    }
+
     // #6600 — the persisted period is read over JS interop, so it arrives AFTER the first data render. Rows
     // painted under the default «Усе» in that gap, then re-filtered to the user's choice: a visible flash on
     // every arrival. While the read is outstanding the cell must not paint any rows.
@@ -520,7 +545,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
-        var getPeriod = feedPrefs.Setup<string>("getPeriod");
+        var getPeriod = feedPrefs.Setup<Dictionary<string, string>>("getPeriods");
         feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -535,7 +560,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         await Task.Delay(300);
         Assert.Empty(cut.FindAll(".fd-item"));
 
-        getPeriod.SetResult("Week");
+        getPeriod.SetResult(new() { [FeedGroupPolicy.ActualId] = "Week" });
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
         Assert.Equal("true", cut.FindAll(".ftb .seg-item")[1].GetAttribute("aria-checked"));
@@ -551,7 +576,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         var feedPrefs = JSInterop.SetupModule($"./js/feed-prefs.js?v={AssetVersion.Current}");
-        feedPrefs.Setup<string>("getPeriod").SetResult("Week");
+        feedPrefs.Setup<Dictionary<string, string>>("getPeriods").SetResult(new() { [FeedGroupPolicy.ActualId] = "Week" });
         feedPrefs.SetupVoid("setPeriod", _ => true).SetVoidResult();
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo(nav.GetUriWithQueryParameter("q", "Recent Past"));

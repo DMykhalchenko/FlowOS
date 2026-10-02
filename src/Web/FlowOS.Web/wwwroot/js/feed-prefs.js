@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+// #6840 — the period is kept PER CELL (owner ruling 2026-10-02, option A): one JSON map {cellId: period} under
+// the one key, so a «Сьогодні» chosen on «Актуальне» never reaches another feed. The pre-#6840 value was one
+// bare word for the whole page and was never chosen for a particular cell, so it is dropped, not migrated:
+// it fails to parse as a map and every cell starts at «Усе».
 // #6172 — the feed's period scope («Сьогодні · Тиждень · Усе») persistence, the same mechanism theme.js
 // uses for flowos-theme: a 1-year cookie (so the choice survives visits/cell switches) mirrored into
 // localStorage for a same-tab read with no network round trip. Read once per circuit
@@ -19,17 +23,29 @@ function readCookie(name) {
     return match ? decodeURIComponent(match[1]) : null;
 }
 
-export function getPeriod() {
+function readMap() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(COOKIE) ?? readCookie(COOKIE));
+        return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+export function getPeriods() {
     if (readCookie(LEGACY) !== null || localStorage.getItem(LEGACY) !== null) {
         localStorage.removeItem(LEGACY);
         document.cookie = LEGACY + '=; Path=/; Max-Age=0; SameSite=Lax';
     }
-    const stored = localStorage.getItem(COOKIE) ?? readCookie(COOKIE);
-    return PERIODS.includes(stored) ? stored : 'All';
+    const map = readMap();
+    return Object.fromEntries(Object.entries(map).filter(([, v]) => PERIODS.includes(v) && v !== 'All'));
 }
 
-export function setPeriod(value) {
+export function setPeriod(cellId, value) {
     if (!PERIODS.includes(value)) return;
-    localStorage.setItem(COOKIE, value);
-    document.cookie = COOKIE + '=' + value + '; Path=/; Max-Age=31536000; SameSite=Lax';
+    const map = readMap();
+    if (value === 'All') delete map[cellId]; else map[cellId] = value;
+    const json = JSON.stringify(map);
+    localStorage.setItem(COOKIE, json);
+    document.cookie = COOKIE + '=' + encodeURIComponent(json) + '; Path=/; Max-Age=31536000; SameSite=Lax';
 }
