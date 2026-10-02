@@ -586,6 +586,40 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".asr")));
     }
 
+    // #6832 — an assist row is offered only when its action is possible: none on a past day, for either
+    // role (the consumer's «Знайти» used to leak there); today and a future day keep the role's row.
+    [Theory]
+    [InlineData(CalendarRole.Creator, -1, 0)]
+    [InlineData(CalendarRole.Consumer, -1, 0)]
+    [InlineData(CalendarRole.Creator, 1, 1)]
+    [InlineData(CalendarRole.Consumer, 1, 1)]
+    public async Task Month_AssistRows_AppearOnlyOnADayThatIsNotPast(CalendarRole role, int monthOffset, int expectedRows)
+    {
+        var cut = RenderMonth([], role: role);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+
+        var initialPeriod = cut.Find(".fcal-period").TextContent;
+        var navButtons = cut.FindAll(".fcal-nav-btn");
+        await (monthOffset < 0 ? navButtons.First() : navButtons.Last()).ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.Find(".fcal-period").TextContent != initialPeriod);
+
+        var cell = cut.FindAll(".fcal-cell")
+            .First(c => c.GetAttribute("role") == "button" && !c.ClassList.Contains("fcal-cell--other"));
+        await cell.ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Equal(expectedRows, cut.FindAll(".asr").Count));
+    }
+
+    [Fact]
+    public async Task Month_ConsumerRole_Today_OffersFindAssist()
+    {
+        var cut = RenderMonth([], role: CalendarRole.Consumer);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+        await cut.Find(".fcal-cell--today").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Equal("Find a class", cut.Find(".asr .asr-title").TextContent));
+    }
+
     // ── Header period label (§5) ────────────────────────────────────────────────
 
     // #4860 — this test ASSERTED THE DEFECT. It read `DateTime.UtcNow` and required the period label to
