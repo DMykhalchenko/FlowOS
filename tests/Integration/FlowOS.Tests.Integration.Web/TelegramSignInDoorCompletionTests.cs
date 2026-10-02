@@ -363,18 +363,17 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
         Assert.NotNull(found);
         Assert.Equal(user.Id, found!.Id);
 
-        // …and it lands on the feed rather than the "secure your account" nudge: nothing was registered,
-        // so the code must NOT carry the new-account marker.
+        // …and it lands on the feed: nothing was registered, so the code must NOT carry the new-account marker.
         Assert.DoesNotContain("secure-your-account", finished.Headers.Location!.OriginalString, StringComparison.Ordinal);
     }
 
-    /// #6673 — a number nobody holds yet registers through Telegram and lands on the «secure your account»
-    /// nudge. With no intent that nudge is where it always was; with one, the door's intent — written by the
-    /// door's own GET before the browser ever left for Telegram — is handed to it, and spent.
+    /// #6673 / DEC-159 — a number nobody holds yet registers through Telegram and goes straight on (the «secure your
+    /// account» screen is retired). With no intent that is «Актуальне»; with one, the door's intent — written by the
+    /// door's own GET before the browser ever left for Telegram — routes the first screen, and is spent.
     [Theory]
-    [InlineData(null, "/account/secure-your-account")]
-    [InlineData("host", "/account/secure-your-account?intent=host")]
-    public async Task ANewAccount_LandsOnSecureYourAccount_CarryingTheDoorsIntent(string? intent, string expected)
+    [InlineData(null, "/me/feed")]
+    [InlineData("host", "/onboarding/host")]
+    public async Task ANewAccount_GoesStraightOn_CarryingTheDoorsIntent(string? intent, string expected)
     {
         var telegramUserId = TelegramUserId + (intent is null ? 60 : 61);
         var phone = intent is null ? "+380671230060" : "+380671230061";

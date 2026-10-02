@@ -57,17 +57,4 @@ public sealed class SignInIntentLineTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".auth-context"));
         Assert.NotEmpty(cut.FindAll(".auth-invite"));
     }
-
-    [Theory]
-    [InlineData("?intent=teach", "/activate")]
-    [InlineData("?intent=host", "/onboarding/host")]
-    [InlineData("?intent=learn", "/me/feed")]
-    [InlineData("?intent=%2F%2Fevil.example", "/me/feed")]
-    [InlineData("", "/me/feed")]
-    public void SecureYourAccount_SkipsToWhereTheIntentPoints(string query, string expected)
-    {
-        var cut = RenderAt<SecureYourAccountPage>($"/account/secure-your-account{query}");
-
-        Assert.Equal(expected, cut.Find("a.auth-submit").GetAttribute("href"));
-    }
 }
