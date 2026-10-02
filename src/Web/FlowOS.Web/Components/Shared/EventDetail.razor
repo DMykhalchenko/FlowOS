@@ -721,7 +721,7 @@
                             }
                             @if (hasActions)
                             {
-                                <button type="button" class="ev-signup-row ev-signup-row--btn" aria-expanded="@(open ? "true" : "false")" aria-controls="@panelId"
+                                <button type="button" class="ev-signup-row ev-signup-row--toggle" aria-expanded="@(open ? "true" : "false")" aria-controls="@panelId"
                                         @onclick="@(() => ToggleSignUpActions(ctx.Person.ClientId))">
                                     @signUpFace(ctx)
                                     <span class="ev-signup-chev" aria-hidden="true"><FlowIcon Name="chevron-down" Size="18" /></span>
