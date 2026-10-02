@@ -3166,6 +3166,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="TrustReflection.RoleHost" xml:space="preserve">
     <value>space</value>
   </data>
+  <data name="TrustReflection.RoleStudent" xml:space="preserve">
+    <value>participant</value>
+  </data>
   <data name="TrustReflection.PageTitle" xml:space="preserve">
     <value>Trust after the event</value>
   </data>

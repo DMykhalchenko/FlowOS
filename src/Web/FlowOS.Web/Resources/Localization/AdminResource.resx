@@ -5413,6 +5413,9 @@
   <data name="TrustReflection.EdgeHost" xml:space="preserve">
     <value>conditions and safety</value>
   </data>
+  <data name="TrustReflection.EdgeStudent" xml:space="preserve">
+    <value>about this person</value>
+  </data>
   <data name="MembershipPlan.ValidityDays" xml:space="preserve">
     <value>{0}d</value>
   </data>

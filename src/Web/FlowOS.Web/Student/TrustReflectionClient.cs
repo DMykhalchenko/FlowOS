@@ -181,15 +181,26 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         var teacherName = recap?.InstructorDisplayName ?? string.Empty;
         var studioName = recap?.StudioName ?? string.Empty;
 
-        // Teacher edge → knowledge & practice; Host edge → conditions & safety. Teacher rows first (mockup).
+        // Teacher edge → knowledge & practice; Host edge → conditions & safety; Student edge (a teacher or
+        // host reflecting on a participant, #6853) → the participant's own name and «about this person».
+        // Teacher rows first (mockup).
         // Empty until presence is settled: the aggregate only yields edges for a PRESENT participant, so a
         // self-attest/join caller sees the presence gate first, then reloads into these once present.
-        var edges = occurrence.PendingReflectionEdgesFor(self, now)
-            .OrderBy(e => e.EdgeKind == ActRole.Teacher ? 0 : 1)
-            .Select(e => e.EdgeKind == ActRole.Teacher
-                ? new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, teacherName, AdminText.Get("TrustReflection.EdgeTeacher"))
-                : new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, studioName, AdminText.Get("TrustReflection.EdgeHost")))
+        var pending = occurrence.PendingReflectionEdgesFor(self, now)
+            .OrderBy(e => e.EdgeKind switch { ActRole.Teacher => 0, ActRole.Host => 1, _ => 2 })
             .ToList();
+
+        var edges = new List<ReflectionEdgeView>(pending.Count);
+        foreach (var e in pending)
+            edges.Add(e.EdgeKind switch
+            {
+                ActRole.Teacher => new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, teacherName, AdminText.Get("TrustReflection.EdgeTeacher")),
+                ActRole.Student => new ReflectionEdgeView(
+                    e.Subject.Opaque, e.EdgeKind,
+                    await StudentNameAsync(scope.ServiceProvider, e.Subject.Opaque, cancellationToken).ConfigureAwait(false),
+                    AdminText.Get("TrustReflection.EdgeStudent")),
+                _ => new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, studioName, AdminText.Get("TrustReflection.EdgeHost")),
+            });
 
         // THE ACT ANSWERS FOR ITSELF (#2598). Present Student parts, counted off the act — never the
         // slot's booking count. A booking is an intention declared beforehand; a part is what actually
@@ -207,6 +218,13 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
             studentsPresent,
             edges,
             presence);
+    }
+
+    private static async Task<string> StudentNameAsync(IServiceProvider sp, Guid subject, CancellationToken cancellationToken)
+    {
+        var profile = await sp.GetRequiredService<IStudentClient>()
+            .GetOwnProfileAsync(new PlatformActorId(subject), cancellationToken).ConfigureAwait(false);
+        return profile?.DisplayName ?? string.Empty;
     }
 
     public async Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken)
