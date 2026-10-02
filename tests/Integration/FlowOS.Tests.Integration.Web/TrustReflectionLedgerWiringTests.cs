@@ -6,6 +6,7 @@ using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Web.Student;
@@ -18,6 +19,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -109,6 +111,34 @@ public sealed class TrustReflectionLedgerWiringTests(TrustReflectionWebFactory f
         Assert.NotNull(ledger);
         Assert.Equal(2, ledger!.EntryCount);
         Assert.Equal(0m, ledger.Balance);
+    }
+
+    // #6853 — the closing form mapped every non-Teacher edge to Host, so a teacher reflecting on a student
+    // saw the STUDIO name and «conditions and safety». The edge toward a participant must say so.
+    [Fact]
+    public async Task GetAsync_TeacherReflectingOnStudent_LabelsTheEdgeAsStudentNotHost()
+    {
+        var studentClient = NSubstitute.Substitute.For<IStudentClient>();
+        // The profile and recap reads need databases this fixture does not stand up; the edge mapping
+        // under test depends only on what they return.
+        using var factory = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddScoped(_ => studentClient)));
+        using var scope = factory.Services.CreateScope();
+        var (occurrenceId, _, student, teacher) = await SeedSealedOccurrenceAsync(scope.ServiceProvider);
+        studentClient.GetOwnProfileAsync(new PlatformActorId(student.Opaque), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<StudentProfileDto?>(new StudentProfileDto(Guid.NewGuid(), student.Opaque, "Ірина Student", "Active", [], false, null, DateTimeOffset.UtcNow)));
+
+        var client = new TrustReflectionClient(
+            scope.ServiceProvider.GetRequiredService<IServiceScopeFactory>(),
+            NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IEventDetailClient>());
+        var model = await client.GetAsync(teacher.Opaque, occurrenceId, CancellationToken.None);
+
+        var edge = Assert.Single(model!.Edges, e => e.Subject == student.Opaque);
+        Assert.Equal(ActRole.Student, edge.EdgeKind);
+        Assert.Equal(student.Opaque, edge.Subject);
+        Assert.Equal("Ірина Student", edge.DisplayName);
+        Assert.NotEmpty(edge.About);
+        Assert.DoesNotContain("safety", edge.About, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("безпек", edge.About, StringComparison.OrdinalIgnoreCase);
     }
 
     // Two students on one sealed act, so the teacher can receive one edge of each direction. Separate

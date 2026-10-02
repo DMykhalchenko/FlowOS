@@ -4,6 +4,7 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Student;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +41,8 @@ public sealed class TrustReflectionClientNothingToEvaluateTests
         return occ;
     }
 
+    private const string StudentName = "Ірина Student";
+
     private static TrustReflectionClient ClientFor(ActOccurrence occurrence)
     {
         var occurrences = Substitute.For<IActOccurrenceRepository>();
@@ -48,6 +51,12 @@ public sealed class TrustReflectionClientNothingToEvaluateTests
 
         var services = new ServiceCollection();
         services.AddSingleton(occurrences);
+
+        var students = Substitute.For<IStudentClient>();
+        students.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<StudentProfileDto?>(new StudentProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), StudentName, "Active", [], false, null, DateTimeOffset.UtcNow)));
+        services.AddSingleton(students);
         var provider = services.BuildServiceProvider();
 
         return new TrustReflectionClient(provider.GetRequiredService<IServiceScopeFactory>(), Substitute.For<IEventDetailClient>());
@@ -72,7 +81,10 @@ public sealed class TrustReflectionClientNothingToEvaluateTests
         var model = await ClientFor(occ).GetAsync(Host.Opaque, occ.Id.Value, CancellationToken.None);
 
         Assert.NotNull(model);
-        Assert.Equal(student.Opaque, Assert.Single(model.Edges).Subject);
+        var edge = Assert.Single(model.Edges);
+        Assert.Equal(student.Opaque, edge.Subject);
+        Assert.Equal(ActRole.Student, edge.EdgeKind);
+        Assert.Equal(StudentName, edge.DisplayName);
     }
 
     [Fact]

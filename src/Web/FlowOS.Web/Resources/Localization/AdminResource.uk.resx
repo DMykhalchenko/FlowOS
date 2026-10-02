@@ -5419,6 +5419,9 @@
   <data name="TrustReflection.EdgeHost" xml:space="preserve">
     <value>умови й безпека</value>
   </data>
+  <data name="TrustReflection.EdgeStudent" xml:space="preserve">
+    <value>про цю людину</value>
+  </data>
   <data name="MembershipPlan.ValidityDays" xml:space="preserve">
     <value>{0}д</value>
   </data>
