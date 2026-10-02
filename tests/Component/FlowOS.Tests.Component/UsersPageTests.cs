@@ -465,14 +465,14 @@ public sealed class UsersPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheSheet_DoesNotFireTheControl_OnCancel()
+    public async Task TheSheet_DoesNotFireTheControl_OnCancel()
     {
         var cut = RenderWithLookup(ControlView("olena@example.com"));
         OpenControl(cut, "Sign out everywhere");
 
         // §4d (#6831): the exit is the dock's «Закрити», not a Cancel key in the body.
         Assert.DoesNotContain(cut.FindAll(".acs button"), b => b.TextContent.Trim() == "Cancel");
-        cut.InvokeAsync(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().CloseTopSheetAsync).GetAwaiter().GetResult();
+        await cut.InvokeAsync(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().CloseTopSheetAsync);
 
         Assert.Empty(cut.FindAll(".acs"));
         Assert.Empty(_client.Controls);
