@@ -93,11 +93,11 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
      at `z-index: 40` the sheet was re-based to **2** inside the avatar's `.pf-hero` (`position: sticky;
      z-index: 2`) and painted under the nav-dock — `elementFromPoint` at the centre of BOTH crop keys
      returned the dock, so cropping could be neither confirmed nor cancelled. The top layer cured it, and
-     cost the thing §4d needs: a modal `<dialog>` covers the dock, so it could not carry the dock's
-     «Закрити», and Escape had to be suppressed so the element could not close behind `_cropping`'s back.
+     cost the thing §4d needs: a modal `<dialog>` covers the dock, so it could not leave the dock reachable,
+     and Escape had to be suppressed so the element could not close behind `_cropping`'s back.
      `FlowSheet` is drawn by the shell-root host, **below the dock, outside every caller's stacking
      context**, so the trap #4146 fixed cannot recur and the sheet closes by the same means as every other:
-     swipe-down, the dock key, Escape and (from 640px) the scrim. **Do not "fix" a trapped overlay by raising
+     swipe-down, the scrim tap and Escape. **Do not "fix" a trapped overlay by raising
      its `z-index`** — it cannot work, and it reads as though it did (`component-canon.md` §6b says the same
      thing one floor up). The sheet has **one body key — the confirm**; the ghost «Скасувати» is gone
      (§4d forbids a body close key), and `CancelLabel` with it. The photo is painted from the sheet's

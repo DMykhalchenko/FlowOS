@@ -1054,7 +1054,7 @@
     private int _dockToken;
     [Parameter, EditorRequired] public Guid SlotId { get; set; }
 
-    // Invoked by the dock's «Закрити» key. The deep-link page navigates away; the feed clears its
+    // Invoked when the sheet is dismissed (§4d). The deep-link page navigates away; the feed clears its
     // selection. Defaults to a no-op so a bare EventDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
 

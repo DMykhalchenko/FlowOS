@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* The shell — scrim, panel, geometry, swipe and the dock «Закрити» key — is FlowSheet's (component-canon §4d, #6831);
+/* The shell — scrim, panel, geometry, swipe — is FlowSheet's (component-canon §4d, #6831);
    only the content is styled here. */
 /* Action B's confirmation sheet (spec: docs/ui/pages/platform/users → Repair actions). Same shape as
    AccountControlSheet.razor.css — CSS isolation means the classes cannot be shared, so this is the

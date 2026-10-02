@@ -30,7 +30,7 @@ Credit rows are **merged into the same list** as payment/debt/rent-charge rows, 
 |---|---|---|---|
 | `Credit` | `CreditFeedItem` | — | **EditorRequired.** The full feed row (order id, subject, client display name, order description, amount due, settled, outstanding); no fetch. |
 | `TenantId` | `Guid` | — | **EditorRequired.** The tenant the order belongs to. |
-| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Закрити» key. |
+| `OnClose` | `EventCallback` | no-op | Raised when the sheet is dismissed — the dock's «Назад» (a drill-in, §6b), swipe-down or a scrim tap (component-canon §4d). |
 | `OnRefunded` | `EventCallback` | no-op | **(#5883)** Raised after a **successful** «Записати повернення»; the feed drops the credit row (the order no longer reads over-settled) and clears its selection. |
 
 ## Content
@@ -52,9 +52,9 @@ Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-f
 
 | State | The dock offers |
 |---|---|
-| idle | «Закрити» + **«Записати повернення»** (`check`, primary) |
-| recording in flight | «Закрити» + «Записати повернення» **disabled** |
-| record refused | «Закрити» + «Записати повернення» **re-enabled**; the localized error shows in the sheet, the row stays |
+| idle | «Назад» + **«Записати повернення»** (`check`, primary) |
+| recording in flight | «Назад» + «Записати повернення» **disabled** |
+| record refused | «Назад» + «Записати повернення» **re-enabled**; the localized error shows in the sheet, the row stays |
 | record succeeded | — the sheet closes (`OnRefunded`) and the credit leaves the feed |
 
 **What «Записати повернення» is (#5883).** It records that the host **already returned** the excess to the payer away from FlowOS — cash at the studio, a transfer from the studio's own account. `RecordRefundCommand` writes a `SettlementKind.Refund` row against the **order**, born `Completed`, attested by the signed-in host (`RefundSourceKind = ManualReconciliation`, `RefundActorId`), with **no provider call**. The ledger then reads outstanding 0 and the order stops being over-settled. The amount is always the **whole** credit (`-OutstandingKopecks`): the handler refuses any amount above it, and refuses an order that is no longer over-settled, so a second press can never record the money twice.

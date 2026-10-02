@@ -72,7 +72,7 @@ its own state is simply unchanged.
   exist.
 - **Confirm**: reads the marker's current `LatLng` via JS interop, invokes `ValueChanged` with a
   `GeoCoordinates`, closes and disposes the map.
-- **Cancel / close (swipe-down, the dock's «Закрити» key, or the ghost key; from 640px also Escape and a backdrop click — component-canon §4d, no ×)**: closes and disposes the map, invokes nothing.
+- **Cancel / close (swipe-down, a tap on the scrim, or the ghost key; Escape too, and from 640px a backdrop click — component-canon §4d, no ×)**: closes and disposes the map, invokes nothing.
 - **Dispose**: `map.remove()` — Leaflet's own teardown, called before the JS handle itself is disposed, so
   no Leaflet internal timer/listener survives the sheet closing.
 

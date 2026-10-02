@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-// #6831 — component-canon §4d: every sheet closes by the same means and carries no ×. FlowSheet is the one
+// #6831 — component-canon §4d: every sheet closes by the same means and carries no × and no dock key. FlowSheet is the one
 // mechanism, so these tests pin the contract once instead of once per sheet.
 public sealed class FlowSheetTests : FlowOSTestContext
 {
@@ -31,26 +31,15 @@ public sealed class FlowSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void OpeningASheet_PutsTheDockCloseKeyUp_AndClosingItRemovesTheLayer()
+    public void OpeningASheet_LeavesTheDockUntouched()
     {
         var dock = Services.GetRequiredService<ShellDockState>();
+        dock.Enter(new DockContext(EventCallback.Empty, "Зберегти", () => { }, "Закрити"));
 
-        var cut = RenderSheet();
-
-        Assert.True(dock.SheetCloseVisible);
-        cut.Instance.Dispose();
-        Assert.False(dock.SheetActive);
-    }
-
-    [Fact]
-    public async Task TheDockKey_ClosesTheSheet()
-    {
-        var dock = Services.GetRequiredService<ShellDockState>();
         RenderSheet();
 
-        await dock.CloseTopSheetAsync();
-
-        Assert.Equal(1, _closed);
+        Assert.True(dock.ContextActive);
+        Assert.Equal("Зберегти", dock.Current!.SaveLabel);
     }
 
     [Fact]
@@ -63,30 +52,5 @@ public sealed class FlowSheetTests : FlowOSTestContext
 
         // A second means after the first is a no-op: one close per open, however many gestures arrive.
         Assert.Equal(1, _closed);
-    }
-
-    [Fact]
-    public void ASurfaceThatEntersItsOwnDockAfterTheSheetOpened_KeepsItsKeys()
-    {
-        var dock = Services.GetRequiredService<ShellDockState>();
-        RenderSheet();
-
-        dock.Enter(new DockContext(EventCallback.Empty, "Зберегти", () => { }, "Закрити"));
-
-        Assert.True(dock.SheetActive);
-        Assert.False(dock.SheetCloseVisible);
-    }
-
-    [Fact]
-    public async Task ADockLayerClosedByAStaleToken_IsANoOp()
-    {
-        var dock = Services.GetRequiredService<ShellDockState>();
-        var first = dock.OpenSheet(() => Task.CompletedTask);
-        dock.CloseSheet(first);
-
-        dock.CloseSheet(first);
-        await dock.CloseTopSheetAsync();
-
-        Assert.False(dock.SheetActive);
     }
 }

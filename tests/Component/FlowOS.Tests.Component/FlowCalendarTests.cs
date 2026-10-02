@@ -430,22 +430,19 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     public async Task Month_DockSheetKey_ClosesPanel_AndThePanelCarriesNoCloseButton()
     {
         var cut = RenderMonth([MakeItem("Earth class", StudioToday)]);
-        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.Find(".fcal-cell--today").ClickAsync(new());
         Assert.Single(cut.FindAll(".fcal-panel"));
 
-        // component-canon §4d (#6831): no × on the panel — the dock's «Закрити» layer is its exit.
+        // component-canon §4d (#6831): no × on the panel and no dock key — a swipe-down is its exit.
         Assert.Empty(cut.FindAll(".fcal-panel-close"));
         Assert.DoesNotContain("×", cut.Find(".fcal-panel-hdr").TextContent);
-        Assert.True(dock.SheetCloseVisible);
 
-        await cut.InvokeAsync(dock.CloseTopSheetAsync);
+        await cut.InvokeAsync(cut.Instance.SwipeClose);
 
         Assert.Empty(cut.FindAll(".fcal-panel"));
         Assert.Empty(cut.FindAll(".fcal-shell--has-panel"));
-        Assert.False(dock.SheetActive);
     }
 
     [Fact]

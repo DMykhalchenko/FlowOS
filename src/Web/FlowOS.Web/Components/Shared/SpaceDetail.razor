@@ -64,7 +64,7 @@
     // unclaimed) and clears its selection.
     [Parameter] public EventCallback OnClaimed { get; set; }
 
-    // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare SpaceDetail still renders.
+    // Invoked when the sheet is dismissed (§4d). Defaults to a no-op so a bare SpaceDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
 
     [CascadingParameter]

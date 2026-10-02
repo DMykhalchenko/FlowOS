@@ -57,10 +57,9 @@ private PickerMode EffectiveMode => Mode != PickerMode.Auto ? Mode : Options.Cou
   `--paper-2` подложка (#6723) stays retired — a segment has no plane under it.
 - **Sheet** (> `InlineLimit`) — a **line + chevron trigger** (unchanged §2 law, not a chip) opens a
   sheet that obeys [component-canon §4d](../../component-canon.md) — **no ×**: it closes by swipe-down
-  and by the dock's «Закрити» key (from 640px also Escape and a backdrop click), with a search input
+  and by a tap on the scrim, no dock close key (Escape too; from 640px a backdrop click), with a search input
   filtering `Options` client-side by label and a `role="listbox"` list. It is a positioned sheet with its
-  own scrim **below the dock**, not a modal `<dialog>` — a top-layer dialog would cover the dock key §4d
-  requires. Focus moves into the sheet on open and back to the trigger on close; Escape is handled by the
+  own scrim **below the dock**, not a modal `<dialog>` — a top-layer dialog would cover the dock. Focus moves into the sheet on open and back to the trigger on close; Escape is handled by the
   sheet. Picking a value commits and closes, as before.
 
 **`Mode` can be forced** (skipping the count-based resolution) for a caller with a reason —

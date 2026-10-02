@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
-/// #6831 — component-canon §4d: every sheet closes by swipe-down and the dock's «Закрити» key (from 640px also
-/// Escape and the backdrop), and none of them carries a ×. Each sheet had hand-wired its own `close` glyph
+/// #6831 — component-canon §4d: every sheet closes by swipe-down and a tap outside it (Escape too), with no dock
+/// «Закрити» key, and none of them carries a ×. Each sheet had hand-wired its own `close` glyph
 /// button before this; the rule is structural because the habit is — a new picker copied from the old one
 /// would bring the × back.
 ///
@@ -45,7 +45,7 @@ public sealed class SheetCloseContractGuardTests
             .ToList();
 
         Assert.True(offenders.Count == 0,
-            "A sheet closes by swipe-down and the dock's «Закрити» key — never a ×, a close icon, or a "
+            "A sheet closes by swipe-down and a tap outside it — never a ×, a close icon, or a "
             + "«Закрити» button of its own (component-canon §4d, #6831). Remove it from:"
             + Environment.NewLine
             + string.Join(Environment.NewLine, offenders.Select(o => "  - " + o)));

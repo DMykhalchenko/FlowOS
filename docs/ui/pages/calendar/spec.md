@@ -36,7 +36,7 @@ This section is the source of truth for the parity rule: when the feed's order, 
 
 - Resolves the caller's `PlatformActorId` from the `FlowClaimTypes.PlatformActorId` claim on `OnParametersSetAsync`.
 - If resolved: renders `FlowCalendar` (inside a `FlowMasterDetail`) with `LoadItems="FeedStore.GetAggregateLoader(...)"` (the same `IActiveFeedStore` the Стрічка tabs use), a `Role` resolved from the actor's claims (Creator for teacher/host, else Consumer), and a localized empty message (`Calendar.Empty`).
-- Selecting a class (`OnItemSelected`) sets `_selectedSlot`; the `Detail` slot renders `<EventDetail SlotId=... OnClose=... OnBookingChanged=... />`. Closing (dock «Закрити») clears the selection. Selecting a trust-closing row navigates to `/me/close/{OccurrenceId}` instead (#6369, see *Parity*).
+- Selecting a class (`OnItemSelected`) sets `_selectedSlot`; the `Detail` slot renders `<EventDetail SlotId=... OnClose=... OnBookingChanged=... />`. Closing (swipe-down or scrim tap, component-canon §4d) clears the selection. Selecting a trust-closing row navigates to `/me/close/{OccurrenceId}` instead (#6369, see *Parity*).
 - If unresolved (claim missing after the auth check has already passed): shows a **`FlowEmptyState`** (icon + `Feed.NoContext` message, #2900) instead of the grid — the same no-context primitive the feed uses (see *Parity* above), not a lone string over a void.
 - All data loading, month navigation, the day-panel, and drill-in interaction is owned by `FlowCalendar` — this page has no loading/error handling of its own beyond the identity-resolution branch above and the selected-slot state.
 

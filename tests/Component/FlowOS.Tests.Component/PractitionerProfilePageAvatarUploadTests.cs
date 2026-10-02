@@ -149,7 +149,7 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
         var cut = RenderPage();
         Pick(cut);
 
-        await cut.InvokeAsync(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().CloseTopSheetAsync);
+        cut.Find(".fsh-scrim").Click();
 
         Assert.Equal(0, _avatars.SetCalls);
         Assert.Empty(cut.FindAll("[role=alert]"));

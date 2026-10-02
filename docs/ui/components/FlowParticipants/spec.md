@@ -63,8 +63,7 @@ Rows are hairline-separated lines, never boxes. The avatar is a **soft element a
 The settlement marker is **text with a dashed underline**, not a pill, switch or trailing button: §0 forbids
 the box a pill needs, and a second per-row control would compete with the `×` the row already has. Its hit
 area is 44px tall even though the glyph is 12px. Picking a settlement opens a **`FlowSheet`** (§4d, #6851) — a bottom
-sheet on a phone, the centred dialog from 640px, closed by swipe-down, the dock's «Закрити», Escape and the
-scrim, never a × of its own. It was a bottom sheet on narrow and the same rows inline on wide; the inline
+sheet on a phone, the centred dialog from 640px, closed by swipe-down, the scrim tap and Escape, never a × of its own. It was a bottom sheet on narrow and the same rows inline on wide; the inline
 half needed a second mechanism, and §4d's point is that there is one.
 
 **State is never carried by colour alone**: each marker renders a dot *and* the word («не оплачено» /

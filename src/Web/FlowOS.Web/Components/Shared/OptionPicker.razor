@@ -134,7 +134,7 @@
                 <FlowIcon Name="chevron-down" Size="16" />
             </button>
 
-            @* component-canon §4d (#6831): no × — it closes by swipe, the dock's «Закрити», Esc, scrim. *@
+            @* component-canon §4d (#6831): no × — it closes by swipe, Esc, scrim. *@
             @if (_sheetOpen)
             {
                 <FlowSheet CssClass="op-sheet" Label="@(Label ?? Placeholder ?? string.Empty)" OnClose="CloseSheetAsync">
@@ -289,7 +289,7 @@
         return Task.CompletedTask;
     }
 
-    // Every close path — swipe, the dock's «Закрити», Esc, scrim, a pick — lands here (§4d).
+    // Every close path — swipe, Esc, scrim, a pick — lands here (§4d).
     private Task CloseSheetAsync()
     {
         _sheetOpen = false;

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* The shell — scrim, panel, geometry, swipe and the dock «Закрити» key — is FlowSheet's (component-canon §4d, #6831);
+/* The shell — scrim, panel, geometry, swipe — is FlowSheet's (component-canon §4d, #6831);
    only the content is styled here. */
 /* The operator account-control confirmation sheet (spec: docs/ui/pages/platform/users → Account controls).
    A bottom sheet on a phone, a centred dialog ≤ 640px from tablet up. Lines, not cards: hairlines and

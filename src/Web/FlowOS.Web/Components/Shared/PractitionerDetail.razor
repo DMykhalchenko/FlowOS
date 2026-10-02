@@ -408,7 +408,7 @@
     private int _dockToken;
     [Parameter, EditorRequired] public PractitionerFeedItemDto Practitioner { get; set; } = default!;
 
-    // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare PractitionerDetail still renders.
+    // Invoked when the sheet is dismissed (§4d). Defaults to a no-op so a bare PractitionerDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
 
     // #2543 — the next move depends on WHO is looking, not on what the row is. A student's move is to

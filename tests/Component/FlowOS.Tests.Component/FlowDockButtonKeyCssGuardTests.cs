@@ -3,14 +3,13 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #6876 — the sheet's «Закрити» key is a <button> but only «Меню» had the UA button-chrome reset, so the
-// default `outset` border drew a lit top/left outline on it in the dark theme. Every dock key that is a
+// #6876 — a dock key that is a <button> without the UA button-chrome reset draws the default `outset` border,
+// a lit top/left outline in the dark theme. Every dock key that is a
 // <button> must be listed in the reset rule; this reads the CSS source so a new button key cannot skip it.
 public sealed class FlowDockButtonKeyCssGuardTests
 {
     [Theory]
     [InlineData(".dk-key--menu")]
-    [InlineData(".dk-key--sheet-close")]
     public void ButtonDockKey_IsInTheUaChromeReset(string selector)
     {
         var css = ReadCss();

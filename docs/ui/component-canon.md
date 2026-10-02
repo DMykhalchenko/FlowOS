@@ -395,46 +395,47 @@ device across a desk or counter. Today's one caller is `/admin/payments/checkout
   dark-on-light in both themes (§ the checkout spec's own QR paragraph) stays that way inside the overlay —
   the overlay's own chrome (background, close key) follows the app theme; the content it wraps does not
   inherit that decision from the overlay.
-- **Dismissal is §4d's contract**: the dock's «Закрити» key, swipe-down on a phone, and — from 640px — Escape
-  and the backdrop. There is no × in the overlay. Nothing to confirm or discard on the way out.
+- **Dismissal is §4d's contract**: swipe-down on a phone, the scrim / backdrop tap, and — from 640px — Escape. There is no × in the overlay. Nothing to confirm or discard on the way out.
 
 ## 4d. Sheet close contract (#6831, owner request + rulings 2026-10-02)
 
-**Every sheet — a bottom sheet on a phone, the centred dialog from 640px — closes by exactly the same
-means, and none of them is a ×.** Before this section each sheet invented its own exit: the launcher
-swiped, the pickers carried a hand-wired × of their own, the detail sheets had only the dock, the Platform
-sheets a text key inside the body. A person learns one gesture per sheet; this makes it one gesture.
+**Every sheet closes by the same two means, and neither is a button: swipe-down on a phone, a tap on the
+surface outside the sheet (the scrim) everywhere.** Before this section each sheet invented its own exit: the
+launcher swiped, the pickers carried a hand-wired × of their own, the detail sheets had only the dock, the
+Platform sheets a text key inside the body. A person learns one gesture per sheet; this makes it one gesture.
 
 | Form factor | Closes by | Never |
 |---|---|---|
-| **Phone (< 640px, bottom sheet)** | **swipe-down** (≥ 60px, started with the sheet scrolled to its top) **and the dock key** | a ×, a header close button, a body «Закрити»/«Скасувати» text key |
-| **From 640px (centred dialog, no swipe)** | **the dock key**, **Escape**, and **a click on the backdrop** (owner ruling 2026-10-02) | a ×, a header close button |
+| **Phone (< 640px, bottom sheet)** | **swipe-down** (≥ 60px, started with the sheet scrolled to its top) **and a tap on the scrim outside the sheet** (Escape too, for a keyboard) | a ×, a header close button, a body «Закрити»/«Скасувати» text key, **a dock «Закрити» key** |
+| **From 640px (a centred dialog that remains — a confirm, a picker; no swipe)** | **a click on the backdrop** and **Escape** | a ×, a header close button, a dock «Закрити» key |
 
-- **The dock key.** While a sheet is up, the dock carries ONE lit key in place of whatever it showed: the
-  `close` glyph + «Закрити» — exactly what «Меню» becomes under the launcher (`FlowDock` spec). A sheet that
-  is a **drill-in** (§6b — a detail reached from a feed row) keeps its «Назад» + `back-arrow` exit key
-  instead: leaving it is back-navigation, not dismissal (§6b), and it still swipes. A sheet that has its own
-  dock keys (a form step's confirm) keeps them **and** the exit key — the contract adds a way out, it does
-  not remove a primary action. A sheet may therefore never leave a person without an exit: removing the ×
-  must be paired with the dock key in the same change.
-- **The dock is above the sheet, not under it.** A native `<dialog>.showModal()` paints in the top layer
-  and covers the dock, so a sheet that must show a dock key is **not a modal `<dialog>`**: it is a
-  positioned sheet (`role="dialog"`, `aria-modal`) with its own scrim, stacked **below** the dock
-  (`LauncherSheet` is the pattern). Focus is moved into the sheet on open and returned to the trigger on
-  close; Escape is handled by the sheet. This is a mechanism change, not a visual one.
-- **One shared mechanism, never per-sheet code.** `ShellDockState` carries a **sheet-close layer**
-  (`OpenSheet(onClose)` → token, `CloseSheet(token)`, stale-safe like `Exit`, #5563) that does not touch the
-  page's own `Current` context, so closing a sheet restores the page's dock untouched. The swipe is ONE
-  module (`sheet-swipe.js`, generalised from `launcher-sheet.js`) that every sheet attaches to its panel and
-  that calls back `SwipeClose` once. A sheet writes none of that itself.
+- **No dock «Закрити» key (owner ruling 2026-10-02, reversing the first cut of #6831).** A phone has the
+  swipe and the outside tap, and a wide screen does not get a sheet at all — a detail there is the
+  master–detail pane (`FlowShell` spec), not an overlay — so a dock key whose only job was to close a sheet
+  duplicated both exits and spent a dock slot on it. The dock is untouched while a sheet is up: it keeps the
+  page's own keys. (The launcher's «Меню», which reads «Закрити» while the launcher is up, and the sign-in
+  «інші способи» key are not this key: each is the control that OPENED its sheet, toggling, exactly as before.)
+- **A sheet may never leave a person without an exit.** The two means above are not optional per sheet: a
+  sheet that cannot be swiped (content that scrolls horizontally, a map that takes the gesture) still closes
+  by the scrim tap, and a sheet whose scrim is covered by something else is a defect.
+- **A drill-in** (§6b — a detail reached from a feed row) keeps its «Назад» + `back-arrow` dock key: leaving
+  it is back-navigation, not dismissal (§6b), and it still swipes and closes on the scrim. A sheet that has its
+  own dock keys (a form step's confirm) keeps them — they are primary actions, not a close.
+- **The dock is above the sheet, not under it.** A native `<dialog>.showModal()` paints in the top layer and
+  covers the dock, so the shared sheet is a positioned panel (`role="dialog"`, `aria-modal`) with its own
+  scrim, stacked **below** the dock (`LauncherSheet` is the pattern) — the page's keys stay reachable. Focus
+  moves into the sheet on open and returns to the trigger on close; Escape is handled by the sheet.
+- **One shared mechanism, never per-sheet code.** `FlowSheet` draws the scrim and the panel and attaches the
+  swipe: ONE module (`sheet-swipe.js`, generalised from `launcher-sheet.js`) calls back `SwipeClose` once.
+  A sheet writes none of that itself. There is no sheet layer in `ShellDockState` any more.
 - **Confirmation sheets that guard a destructive act** (the Platform and Practitioner confirm sheets) obey
-  the same contract: the dock key is «Закрити» (dismiss without acting); the act itself stays a body key.
-  Dismissal by any of the means above never performs the act.
+  the same contract: dismissal is swipe / outside tap; the act itself stays a body key. Dismissal by any of
+  the means above never performs the act.
 - **Migrated by #6851:** the `FlowUpload` crop sheet and the `FlowParticipants` settlement list are
   `FlowSheet`s. The **sign-in «інші способи» sheet** lives on the auth layout, which has no shell dock host
-  to draw a `FlowSheet` into, so it takes the same four means by the same module: its dock key becomes
-  «Закрити» while it is up, `sheet-swipe.js` attaches to its panel, Escape is handled on it, and the scrim
-  closes it. It is the one sheet that does not use the shared component, and says so here.
+  to draw a `FlowSheet` into, so it takes the same means by the same module: `sheet-swipe.js` attaches to its
+  panel, Escape is handled on it, and the scrim closes it. It is the one sheet that does not use the shared
+  component, and says so here.
 - **Anchored dropdowns are not sheets:** the `StudioClassesPage` filter panel (`.cls-filter-panel`, a list
   hung under its own trigger, on the public layout) and the `FlowDateTimeField` desktop popup (`.dtf-pop`, a
   calendar under its field, ≥768px only). Each is a popover anchored to the control that opened it, with no
