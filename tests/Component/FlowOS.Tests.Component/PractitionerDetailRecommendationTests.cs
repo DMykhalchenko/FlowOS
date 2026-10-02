@@ -100,6 +100,19 @@ public sealed class PractitionerDetailRecommendationTests : FlowOSTestContext
         Assert.Equal(DockKeyKind.Primary, Keys().Single(k => k.Label == "Recommend").Kind);
     }
 
+    // #6887 — the key that unfollows wears the action (minus), never «check», which is the «subscribed» state mark.
+    [Theory]
+    [InlineData(true, "remove")]
+    [InlineData(false, "plus")]
+    public void FollowKey_GlyphReadsAsTheAction_NotTheState(bool following, string glyph)
+    {
+        var cut = RenderDetail(Row(Guid.NewGuid()), new RecordingClient(OneStudio()), following: following);
+
+        var shown = cut.Find(".prd-follow svg").InnerHtml;
+        Assert.Equal(Render<FlowIcon>(p => p.Add(c => c.Name, glyph).Add(c => c.Size, 18).Add(c => c.Decorative, true)).Find("svg").InnerHtml, shown);
+        Assert.NotEqual(Render<FlowIcon>(p => p.Add(c => c.Name, "check").Add(c => c.Size, 18).Add(c => c.Decorative, true)).Find("svg").InnerHtml, shown);
+    }
+
     [Fact]
     public void NonStudentFacet_IsNeverOffered_Recommend()
     {
