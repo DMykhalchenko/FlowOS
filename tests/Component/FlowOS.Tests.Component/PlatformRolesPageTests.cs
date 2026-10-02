@@ -116,7 +116,7 @@ public sealed class PlatformRolesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(listCallsBefore + 1, _client.ListCalls));
         Assert.Equal(("revoke", FlowOSRoles.SupportAdmin, "left the team"), _client.LastChange);
-        Assert.Empty(cut.FindAll("div.rl-sheet"));
+        Assert.Empty(cut.FindAll(".rl-sheet"));
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class PlatformRolesPageTests : FlowOSTestContext
         cut.Find("textarea.rl-sheet-reason").Input("x");
         cut.Find("button.rl-key-primary").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("You may not change this role", cut.Find("div.rl-sheet").TextContent, StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.Contains("You may not change this role", cut.Find(".rl-sheet").TextContent, StringComparison.Ordinal));
     }
 
     [Fact]

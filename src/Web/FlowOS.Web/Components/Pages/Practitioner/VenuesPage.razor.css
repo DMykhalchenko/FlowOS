@@ -134,23 +134,11 @@
 
 /* ── Sheet ───────────────────────────────────────────────────── */
 
-.ven-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(42, 38, 32, .28); cursor: pointer; }
-
+/* The shell — scrim, panel, geometry, swipe, the dock «Закрити» key — is FlowSheet's (component-canon §4d, #6831). */
 .ven-sheet {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 41;
-    background: var(--paper);
-    border-radius: 18px 18px 0 0;
-    padding: 8px 18px 0;
-    box-shadow: 0 -10px 28px -16px rgba(42,38,32,.18);
     display: flex; flex-direction: column; gap: 4px;
-    max-height: 92dvh;
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior: contain;
-    padding-bottom: env(safe-area-inset-bottom, 12px);
 }
 
-.ven-grip { width: 36px; height: 4px; border-radius: 2px; background: var(--line-1); margin: 4px auto 8px; flex-shrink: 0; }
 .ven-sheet-title { font: 700 15px/1.2 var(--serif); color: var(--sumi); text-align: center; margin-bottom: 6px; flex-shrink: 0; }
 .ven-sheet-body { font-size: 13.5px; color: var(--sumi-2); line-height: 1.5; margin: 4px 0 8px; }
 
@@ -377,16 +365,6 @@
     justify-content: center;
 }
 
-.ven-dk-btn--close {
-    background: transparent;
-    color: var(--sumi-2);
-    border: 1.5px solid var(--line-1);
-}
-
-@media (hover: hover) {
-    .ven-dk-btn--close:hover { background: var(--paper-1); color: var(--sumi); }
-}
-
 .ven-dk-btn--save {
     background: var(--take-lo);
     color: var(--take-ink);
@@ -423,7 +401,6 @@
 .ven-dk-btn--danger:disabled { opacity: .55; cursor: default; }
 
 .ven-dk-btn--save:focus-visible,
-.ven-dk-btn--close:focus-visible,
 .ven-dk-btn--danger:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
 
 /* #4970 — uniform, independent short cards with no per-row inline-expanding content reflow into a
@@ -437,12 +414,3 @@
     }
 }
 
-@media (min-width: 720px) {
-    .ven-sheet {
-        left: 50%; right: auto; bottom: 24px;
-        width: 420px;
-        transform: translateX(-50%);
-        border-radius: 18px;
-        max-height: 88vh;
-    }
-}

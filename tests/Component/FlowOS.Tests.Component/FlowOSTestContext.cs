@@ -374,6 +374,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
         // FlowDock injects ShellDockState (drives the contextual dock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
+        Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
 
         // MainLayout injects ActiveFacetState (top-bar role switcher). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
@@ -384,10 +385,10 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 
         // #6368 — FlowDock renders the launcher sheet when «Меню» is pressed; the sheet imports
-        // js/launcher-sheet.js for swipe-to-close and focuses itself on open (#6392). The dock is shell
+        // js/sheet-swipe.js for swipe-to-close and focuses itself on open (#6392). The dock is shell
         // chrome and renders across much of this suite, so its sheet's interop is declared once here (same reasoning
         // as flow-ring.js above); a class that asserts on it registers its own.
-        var launcherSheet = JSInterop.SetupModule($"./js/launcher-sheet.js?v={FlowOS.Web.AssetVersion.Current}");
+        var launcherSheet = JSInterop.SetupModule($"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
         launcherSheet.SetupVoid("attach", _ => true);
         launcherSheet.SetupVoid("detach", _ => true);
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();

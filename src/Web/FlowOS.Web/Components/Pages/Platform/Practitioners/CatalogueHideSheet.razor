@@ -7,8 +7,7 @@
 @using FlowOS.Modules.Practitioner.Application.PlatformAdmin
 @inject IStringLocalizer<AdminResource> Localizer
 
-<div class="chs-scrim" @onclick="CancelAsync"></div>
-<div class="chs" role="dialog" aria-modal="true" aria-labelledby="chs-title" tabindex="-1" @onkeydown="OnKeyDown">
+<FlowSheet CssClass="chs" LabelledBy="chs-title" OnClose="CancelAsync">
     <h2 id="chs-title" class="chs-title">@Localizer[Hide ? "PractDir.Hide.Title" : "PractDir.Restore.Title"]</h2>
     <p class="chs-lead">@Localizer[Hide ? "PractDir.Hide.Lead" : "PractDir.Restore.Lead"]</p>
 
@@ -37,11 +36,10 @@
     }
 
     <div class="chs-keys">
-        <button type="button" class="chs-key" disabled="@Busy" @onclick="CancelAsync">@Localizer["PractDir.Hide.Cancel"]</button>
         @* Never autofocus, never a submit: an Enter in the reason field must not fire it. *@
         <button type="button" class="chs-key chs-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer[Hide ? "PractDir.Hide.Confirm" : "PractDir.Restore.Confirm"]</button>
     </div>
-</div>
+</FlowSheet>
 
 @code {
     // Kept in step with HidingRules.MinReasonLength, which is what the server actually enforces.
@@ -62,5 +60,4 @@
 
     private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
 
-    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
 }

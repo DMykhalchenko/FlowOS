@@ -161,23 +161,24 @@ else
             }
         </section>
 
-        @* Confirm-before-destructive (component-canon §4/§10): a native <dialog>, never window.confirm.
+        @* Confirm-before-destructive (component-canon §4/§10): a FlowSheet (component-canon §4d, #6831), never window.confirm.
            Revoke is not cheaply reversible by repeating the action (re-registering means physically
            returning to the Telegram group and pasting a fresh code), so it earns the dialog rather than
            the inline two-press warning PublicCalendarFeedSettingsBody's Regenerate uses. *@
-        <dialog class="tsb-confirm" id="@_confirmDialogId">
-            @if (_pendingRevoke is not null)
-            {
-                <h3>@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]</h3>
-                <p>@Localizer["TelegramSettings.RevokeConfirmBody"]</p>
-                <div class="tsb-confirm-acts">
-                    <button type="button" disabled="@IsRevoking(_pendingRevoke.Id)" @onclick="CloseRevokeConfirm">@Localizer["TelegramSettings.RevokeConfirmCancel"]</button>
-                    <button type="button" class="destructive" disabled="@IsRevoking(_pendingRevoke.Id)" @onclick="ConfirmRevokeAsync">
-                        @(IsRevoking(_pendingRevoke.Id) ? Localizer["TelegramSettings.Revoking"] : Localizer["TelegramSettings.RevokeConfirmConfirm"])
-                    </button>
+        @if (_pendingRevoke is not null)
+        {
+            <FlowSheet Label="@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]" OnClose="CloseRevokeConfirm">
+                <div class="tsb-confirm">
+                    <h3>@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]</h3>
+                    <p>@Localizer["TelegramSettings.RevokeConfirmBody"]</p>
+                    <div class="tsb-confirm-acts">
+                        <button type="button" class="destructive" disabled="@IsRevoking(_pendingRevoke.Id)" @onclick="ConfirmRevokeAsync">
+                            @(IsRevoking(_pendingRevoke.Id) ? Localizer["TelegramSettings.Revoking"] : Localizer["TelegramSettings.RevokeConfirmConfirm"])
+                        </button>
+                    </div>
                 </div>
-            }
-        </dialog>
+            </FlowSheet>
+        }
     }
 }
 
@@ -201,10 +202,6 @@ else
     private bool _isLoading;
     private bool _forbidden;
 
-    // Announcement channels (#4529). Unique per instance, matching FlowUpload's _sheetId — two
-    // category bodies mounted at once (unlikely here, but the drum is the shell's call, not this
-    // component's) must not fight over one dialog id.
-    private readonly string _confirmDialogId = $"tsb-confirm-{Guid.NewGuid():N}";
     private string? _issuedCode;
     private bool _isIssuingCode;
     private IReadOnlyList<TelegramAnnouncementChannelDto>? _channels;
@@ -400,16 +397,12 @@ else
         }
     }
 
-    private async Task OpenRevokeConfirm(TelegramAnnouncementChannelDto channel)
-    {
-        _pendingRevoke = channel;
-        await JS.InvokeVoidAsync("flowosDialog.show", _confirmDialogId);
-    }
+    private void OpenRevokeConfirm(TelegramAnnouncementChannelDto channel) => _pendingRevoke = channel;
 
-    private async Task CloseRevokeConfirm()
+    private Task CloseRevokeConfirm()
     {
         _pendingRevoke = null;
-        await JS.InvokeVoidAsync("flowosDialog.close", _confirmDialogId);
+        return Task.CompletedTask;
     }
 
     private async Task ConfirmRevokeAsync()
@@ -429,7 +422,6 @@ else
             _message = Localizer["TelegramSettings.ChannelRevoked", ChannelTitle(channel)];
             _isError = false;
             _pendingRevoke = null;
-            await JS.InvokeVoidAsync("flowosDialog.close", _confirmDialogId);
         }
         catch
         {

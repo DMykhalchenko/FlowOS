@@ -39,47 +39,7 @@
     outline-offset: 2px;
 }
 
-/* Same native-<dialog> bottom-sheet shell as FlowUpload's crop step (#4146) — see that component's
-   own .fu-sheet for the measured reasoning behind each inset. */
-.amp-sheet {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    top: auto;
-    z-index: 40;
-    width: 100%;
-    max-width: none;
-    max-height: 88vh;
-    margin: 0;
-    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
-    border: none;
-    border-radius: 16px 16px 0 0;
-    background: var(--paper-1, #fff);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.amp-sheet::backdrop {
-    background: rgba(43, 41, 36, .32);
-}
-
-@media (min-width: 768px) {
-    .amp-sheet {
-        left: 50%;
-        right: auto;
-        bottom: 24px;
-        top: auto;
-        width: 560px;
-        max-height: 80vh;
-        transform: translateX(-50%);
-        border-radius: 14px;
-        border: 1px solid var(--line-1, rgba(43, 41, 36, .12));
-        padding: 16px;
-    }
-}
-
+/* A FlowSheet (component-canon §4d, #6831) — the shared panel supplies the chrome. */
 .amp-head {
     display: flex;
     align-items: center;
@@ -90,22 +50,6 @@
     font-family: var(--serif, serif);
     font-size: 1.1rem;
     color: var(--sumi, #2b2924);
-}
-
-.amp-close {
-    display: inline-grid;
-    place-items: center;
-    min-width: 44px;
-    min-height: 44px;
-    border: none;
-    background: transparent;
-    color: var(--sumi-3, #8a877e);
-    cursor: pointer;
-}
-
-.amp-close:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: -2px;
 }
 
 .amp-hint {
@@ -139,7 +83,6 @@
     padding-top: 10px;
 }
 
-.amp-ghost,
 .amp-confirm {
     flex: 1;
     min-height: 44px;
@@ -151,11 +94,6 @@
     cursor: pointer;
 }
 
-.amp-ghost {
-    color: var(--sumi-2, #4a473f);
-    border-right: 1px solid var(--line-1, rgba(43, 41, 36, .12));
-}
-
 .amp-confirm {
     color: var(--take-ink, #4b6132);
 }
@@ -165,7 +103,6 @@
     cursor: not-allowed;
 }
 
-.amp-ghost:focus-visible,
 .amp-confirm:focus-visible {
     outline: 2px solid var(--take, #5e7a3f);
     outline-offset: -2px;

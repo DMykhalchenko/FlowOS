@@ -151,8 +151,8 @@
 
     @if (_sheet is { } sheet)
     {
-        <div class="rl-scrim" @onclick="CloseSheet"></div>
-        <div class="rl-sheet" role="dialog" aria-modal="true" aria-labelledby="rl-sheet-title">
+        <FlowSheet LabelledBy="rl-sheet-title" OnClose="CloseSheetAsync">
+        <div class="rl-sheet">
             <h2 id="rl-sheet-title">@string.Format(Localizer[sheet.Grant ? "Roles.SheetGrantTitle" : "Roles.SheetRevokeTitle"], RoleText(sheet.Role))</h2>
             <p><b>@sheet.Who</b>. @(sheet.Grant ? Localizer["Roles.Effect." + sheet.Role] + " " + Localizer["Roles.GrantTakesEffect"] : Localizer["Roles.SheetRevokeBody"])</p>
             <label class="rl-sheet-label" for="rl-reason">@Localizer["Roles.ReasonLabel"]</label>
@@ -162,10 +162,10 @@
                 <p class="flow-inline-message flow-inline-message-error rl-msg" role="alert">@ErrorText(_sheetError)</p>
             }
             <div class="rl-sheet-keys">
-                <button type="button" class="rl-key" disabled="@_busy" @onclick="CloseSheet">@Localizer["Roles.Cancel"]</button>
                 <button type="button" class="rl-key rl-key-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="ConfirmAsync">@Localizer["Roles.Confirm"]</button>
             </div>
         </div>
+        </FlowSheet>
     }
 </section>
 
@@ -265,6 +265,12 @@
         _sheet = new SheetState(false, holder.AccountId, holder.Role, holder.Display);
         _reason = string.Empty;
         _sheetError = null;
+    }
+
+    private Task CloseSheetAsync()
+    {
+        CloseSheet();
+        return Task.CompletedTask;
     }
 
     private void CloseSheet()

@@ -1,60 +1,23 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
-/* #6455 — component-canon §4c. Full-viewport, chrome-free: no admin nav, no page content behind it —
-   the content passed in (a QR plate + amount) is the only thing on screen, sized to be legible at arm's
-   length across a counter. Same native <dialog> reset shape as OptionPicker's .op-sheet (full-bleed sizing
-   is the only difference, not a new mechanism).
-   #6486 — gated on [open] deliberately: Blazor CSS isolation appends the scope attribute to the last
-   simple selector (`.fp-overlay[b-xyz]`), which raises this rule's specificity to (0,2,0) — ABOVE the
-   UA stylesheet's `dialog:not([open]) { display: none }` (0,1,1). An unqualified `.fp-overlay { display:
-   flex; ... }` therefore wins that fight and the dialog renders — at its in-flow static position,
-   position:absolute per the UA default, sized to 100vw/100dvh — even before showModal() ever sets
-   [open]. That is what made the presentation overlay's own amount+QR duplicate appear detached from the
-   inline result panel, offset toward the bottom-right of the viewport (found live, #6486). Restricting
-   the selector to [open] means it simply does not match while the dialog is closed, so the UA default
-   applies unopposed — no specificity fight to lose. */
-.fp-overlay[open] {
-    padding: 0;
-    border: none;
-    width: 100vw;
-    height: 100dvh;
-    max-width: 100vw;
-    max-height: 100dvh;
-    margin: 0;
-    background: var(--paper);
+/* #6455 — component-canon §4c. Full-viewport, chrome-free: the content passed in (a QR plate + amount) is the
+   only thing on screen, sized to be legible at arm's length across a counter. #6831: the panel is a
+   FlowSheet with Full, so the viewport fill, the dock «Закрити» key and the swipe are the shared sheet's;
+   only the centred content column is drawn here. No × — the owner's request, component-canon §4d. */
+.fp-body {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 1.5rem;
-}
-
-.fp-overlay::backdrop {
-    background: var(--paper);
-}
-
-/* The overlay's OWN chrome (background above, close key here) follows the active theme — only the
-   content it wraps (e.g. FlowQrCode's dark-on-light-in-both-themes plate) keeps its own rule. */
-.fp-close {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    background: none;
-    color: var(--sumi-2);
-    cursor: pointer;
+    min-height: 100%;
 }
 
 /* #6455 — "legible at arm's length across a counter" (component-canon §4c): the same FlowQrCode plate
    the inline result panel renders, enlarged for this full-viewport context. ::deep reaches into the
    ChildContent's own scoped markup (FlowQrCode's own dark-on-light-in-both-themes rule is untouched —
    only size changes here). */
-::deep .flow-qr {
+.fp-body ::deep .flow-qr {
     align-items: center;
 }
 

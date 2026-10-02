@@ -296,22 +296,22 @@ public sealed class CheckoutPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.True(panel.Instance.CanSave));
         await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
 
-        // The overlay renders one QR (its own copy of the same address) beside the inline one — two plates
-        // total, both encoding the minted invoice URL.
-        var qrPlates = cut.FindAll("svg.flow-qr-code");
-        Assert.Equal(2, qrPlates.Count);
-        foreach (var plate in qrPlates)
-            Assert.Equal(QrCodeSvg.Encode("https://pay.mbnk.biz/inv-1").PathData, plate.QuerySelector("path")!.GetAttribute("d"));
-
-        // The overlay carries the amount, so the payer sees what they are confirming before scanning.
-        Assert.Contains("100,00 ₴", cut.Markup);
+        // Closed, the overlay renders nothing (§4d: a FlowSheet exists only while open) — one inline plate.
+        Assert.Single(cut.FindAll("svg.flow-qr-code"));
+        Assert.Empty(cut.FindAll(".fp-overlay"));
 
         var trigger = cut.Find(".co-show-client-btn");
         await cut.InvokeAsync(() => trigger.Click());
 
-        var dialog = cut.Find("dialog.fp-overlay");
-        cut.WaitForAssertion(() => Assert.Single(JSInterop.Invocations,
-            i => i.Identifier == "flowosDialog.show" && (string)i.Arguments[0]! == dialog.GetAttribute("id")));
+        // Open, the overlay carries its own copy of the same address beside the inline one — two plates
+        // total, both encoding the minted invoice URL — and the amount, so the payer sees what they confirm.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fp-overlay")));
+        var qrPlates = cut.FindAll("svg.flow-qr-code");
+        Assert.Equal(2, qrPlates.Count);
+        foreach (var plate in qrPlates)
+            Assert.Equal(QrCodeSvg.Encode("https://pay.mbnk.biz/inv-1").PathData, plate.QuerySelector("path")!.GetAttribute("d"));
+        Assert.Contains("100,00 ₴", cut.Find(".fp-overlay").TextContent);
+        Assert.Empty(cut.FindAll(".fp-close"));
     }
 
     // #6486 — SubmitAsync regenerates a fresh checkout+QR on every click regardless of whether one
