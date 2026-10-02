@@ -18,6 +18,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ShellDockState Dock
+@inject SheetHostState Sheets
 @inject ActiveFacetState ActiveFacet
 @inject IClientPermissionCheck Permissions
 @implements IDisposable
@@ -101,7 +102,7 @@
                         class="dk-key dk-key--menu @(MenuOpen ? "is-on" : "")"
                         aria-expanded="@(MenuOpen ? "true" : "false")"
                         aria-controls="@LauncherSheet.SheetId"
-                        disabled="@IsLocked"
+                        disabled="@(IsLocked || SheetUp)"
                         @onclick="ToggleMenu">
                     <div class="dk-inner">
                         @if (MenuOpen)
@@ -155,6 +156,9 @@
     // sheet whose key is gone.
     private bool _menuOpen;
     private bool MenuOpen => _menuOpen && !Dock.ContextActive && !IsLocked;
+    // A FlowSheet is up (§4d: the dock stays above it and keeps the page's keys). «Меню» cannot raise a
+    // second sheet over it — the launcher would stack on top of a sheet that owns the scrim (#6916).
+    private bool SheetUp => Sheets.Entries.Count > 0;
     private ElementReference _menuKey;
     // Set when the sheet closes by its own means (✕, scrim, Escape, swipe) — focus returns to «Меню».
     // A navigation closes it too, and there focus belongs to the new page, not to the dock.
@@ -180,6 +184,7 @@
         // Re-render immediately when the user switches facets in Settings, so Профіль updates without
         // needing a navigation to trigger it.
         ActiveFacet.Changed += OnDockChanged;
+        Sheets.Changed += OnDockChanged;
     }
 
     protected override async Task OnInitializedAsync()
@@ -214,7 +219,7 @@
             CloseMenu();
             return;
         }
-        if (!IsLocked)
+        if (!IsLocked && !SheetUp)
             _menuOpen = true;
     }
 
@@ -241,6 +246,7 @@
         Dock.Changed -= OnDockChanged;
         Nav.LocationChanged -= OnLocationChanged;
         ActiveFacet.Changed -= OnDockChanged;
+        Sheets.Changed -= OnDockChanged;
     }
 
     private static readonly MarkupString CloseIcon = new(
