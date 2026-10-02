@@ -467,7 +467,7 @@
 
     private RenderFragment FollowKey => @<button type="button" class="prd-key prd-follow" aria-pressed="@(_isFollowing ? "true" : "false")"
                                                   disabled="@_busy" @onclick="ToggleFollowAsync">
-        <FlowIcon Name="@(_isFollowing ? "check" : "plus")" Size="18" Decorative="true" />
+        <FlowIcon Name="@(_isFollowing ? "remove" : "plus")" Size="18" Decorative="true" />
         <span class="prd-key-cap">@(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])</span>
     </button>;
 
