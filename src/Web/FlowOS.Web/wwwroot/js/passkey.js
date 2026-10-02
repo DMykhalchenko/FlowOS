@@ -22,21 +22,6 @@
         return !!(w.PublicKeyCredential && w.navigator && w.navigator.credentials);
     }
 
-    // DEC-157 — "this browser has a passkey" is a memory kept HERE, set when one is registered or used to
-    // sign in on this device. It is the only thing that lets the door's «Вхід» key start the ceremony
-    // without asking the server, and the server must not be asked: a not-yet-identified visitor's "do you
-    // have a passkey" is "does this account exist" (#5249). Storage can be blocked or cleared; absent means
-    // "no memory", which is the phone path — always available.
-    var DEVICE_KEY = 'flowos.passkey.device';
-
-    function rememberDevice() {
-        try { w.localStorage.setItem(DEVICE_KEY, '1'); } catch (e) { /* no memory, phone path */ }
-    }
-
-    function deviceHasPasskey() {
-        try { return w.localStorage.getItem(DEVICE_KEY) === '1'; } catch (e) { return false; }
-    }
-
     function b64urlToBuffer(value) {
         var padded = value.replace(/-/g, '+').replace(/_/g, '/');
         while (padded.length % 4) padded += '=';
@@ -145,7 +130,6 @@
                 if (!response || !response.ok) return false;
                 return response.json().then(function (result) {
                     if (!result.succeeded) return false;
-                    rememberDevice();
                     // A full navigation, not a client-side route change: the auth cookie has just changed
                     // identity, and every rendered circuit on this page belongs to the anonymous one.
                     w.location.assign(result.returnUrl || '/');
@@ -167,7 +151,7 @@
                     credentialJson: JSON.stringify(encodeAttestation(credential)),
                     name: name || null
                 }).then(function (response) {
-                    return response.ok ? response.json().then(function (r) { if (r.succeeded) rememberDevice(); return r.succeeded; }) : false;
+                    return response.ok ? response.json().then(function (r) { return r.succeeded; }) : false;
                 });
             });
     }
@@ -202,15 +186,16 @@
         }).catch(function () { /* see above */ });
     }
 
-    // DEC-157 — the door's one «Вхід» key. With a passkey remembered on this browser and nothing TYPED in the
-    // number field during this visit, it starts the ceremony; in every other case it does nothing here and the
+    // DEC-157 — the door's one «Вхід» key. Wherever WebAuthn exists and nothing was TYPED in the number field
+    // during this visit, it starts the ceremony (owner: make signing in as simple as possible — passkey first,
+    // on every device that can, whether or not this browser has used one); in every other case it does nothing here and the
     // form submits the phone path as always. "Typed" is an input event, not a non-empty value: the field is
     // prefilled from auth-phone-memory.js for a returning person, and that prefill is exactly who the passkey
     // is for. A cancelled or refused ceremony sends nothing (an SMS costs money and the person has not asked
     // for one): the number field takes focus and the next press is the phone path.
     function onDoorKey(event) {
         var key = event.target instanceof Element ? event.target.closest('[data-passkey-key]') : null;
-        if (!key || !supported() || !deviceHasPasskey()) return false;
+        if (!key || !supported()) return false;
 
         var form = document.querySelector('form#af');
         var field = form ? form.querySelector('input[name="PhoneNumber"]') : null;

@@ -6,8 +6,8 @@
 // selector that never matched.
 // Behaviour half (real mouse clicks): with a passkey remembered on this browser and an empty number field the
 // key starts a MODAL ceremony (navigator.credentials.get without mediation:'conditional' — stubbed, a headless
-// browser has no authenticator) and sends nothing to the server; with no memory, or with a number typed, it
-// does NOT start one and the form goes to the server instead. A refused ceremony focuses the number field.
+// browser has no authenticator) wherever WebAuthn exists and nothing was typed, and sends nothing to the server;
+// with a number typed, or no WebAuthn at all, it does NOT start one. A refused ceremony focuses the number field.
 //
 // Usage: node probe-6900-one-key-door.js <cdpPort> <baseUrl> <outDir>
 const path = require('path');
@@ -58,7 +58,8 @@ const STUB = `(() => {
 
   await setDeviceMetrics(send, 390, 844, { mobile: true });
   const cases = [
-    { label: 'no memory, empty field', memory: false, number: '', expectModal: 0, leaves: false },
+    { label: 'no memory, empty field', memory: false, number: '', expectModal: 1, leaves: false },
+    { label: 'no WebAuthn at all    ', memory: false, number: '', noStub: true, expectModal: 0, leaves: false },
     { label: 'memory, empty field   ', memory: true, number: '', expectModal: 1, leaves: false },
     { label: 'memory + prefill, no typing', memory: true, prefill: true, number: '', expectModal: 1, leaves: false },
     { label: 'memory, number typed  ', memory: true, number: '+380501116900', expectModal: 0, leaves: true },
@@ -67,7 +68,7 @@ const STUB = `(() => {
     await nav(send, `${baseUrl}/account/sign-in`, 2000);
     const pk = await evaluate(send, `(() => { try { localStorage.clear(); localStorage.${c.memory ? "setItem('flowos.passkey.device','1')" : "removeItem('flowos.passkey.device')"}; } catch (e) {} return 1; })()`);
     await nav(send, `${baseUrl}/account/sign-in`, 2000); // reload: the number prefill is read at load, so storage is arranged BEFORE it
-    const t = await evaluate(send, STUB);
+    const t = c.noStub ? 'function' : await evaluate(send, STUB);
     if (t !== 'function') { fail(`${c.label} — PublicKeyCredential is ${t}; the stub cannot stand in`); continue; }
     if (c.prefill) { await evaluate(send, `(() => { const el = document.querySelector('input[name="PhoneNumber"]'); el.value = '+380501116900'; return el.value; })()`); }
     if (c.number) await evaluate(send, `(() => { const el = document.querySelector('input[name="PhoneNumber"]'); el.value = ${JSON.stringify(c.number)}; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); return el.value; })()`);

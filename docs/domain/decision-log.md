@@ -8018,33 +8018,33 @@ broken one (#4788).
 
 ## DEC-157
 - Title: The sign-in door has ONE key, «Вхід», that opens the highest-priority gate — no prompt line, no passkey row
-- Status: **Drafted 2026-10-02 (#6900)** from the owner's instruction on that date; the device-memory shape in
-  ruling 2 is the drafter's proposal and awaits the owner's confirmation.
+- Status: **Drafted 2026-10-02 (#6900)** from the owner's instructions on that date, including «нужно максимально
+  упростить вход пользователям» in answer to the question whether the key should start the passkey ceremony on
+  every WebAuthn device or only where this browser has used one — the owner chose every device.
 - Priority: P2
 - Owner: Danylo (instruction 2026-10-02)
 - Amends: DEC-156 rulings 2 (the lead passkey row) and 3 (the «Реєструвалися через…» prompt), and the
   dock-label naming of DEC-122/DEC-152 (the key named its channel: «SMS» / «Telegram»).
-- Does not touch: DEC-116/117/120 (the number is the key; a channel proves it), DEC-130 ruling 3 (B stays
-  rejected — nothing launches on load or focus) and ruling 4 (the typed number stays reachable), DEC-152
+- Narrows DEC-130 ruling 3: the door still never launches the ceremony on load or focus, but a TAP on the
+  one «Вхід» key now launches it first on every WebAuthn device (DEC-130 rejected this as shape B, for
+  stranding a person with no passkey in a modal; the owner accepts that cost).
+- Does not touch: DEC-116/117/120 (the number is the key; a channel proves it), DEC-130 ruling 4 (the typed number stays reachable), DEC-152
   (SMS-primary, Telegram fallback), the rest of DEC-156 (alternative providers are rows on the door).
 - Context: with DEC-156 the door grew a prompt, a lead passkey row, a hint and four provider rows, plus a dock
   key that named a channel. The owner's reading: the bottom of the door should be one «Вхід» that goes where
   the person can actually go, with the other identity providers underneath.
 - Decision (as understood):
   1. The prompt line and the lead passkey row (with its hint and the Face ID / fingerprint labels) are removed.
-  2. The dock keeps one key, labelled «Вхід» whatever the channel. Its branch: passkey ceremony when this
-     device has one; otherwise the phone number (SMS, Telegram where SMS is not configured), after which
-     `PasskeyPrompt` (#5619) offers to add a passkey. **How «this device has one» is known:** a per-browser
-     `localStorage` memory set when a passkey is registered or used here — never a server answer, because a
-     server answer to a not-yet-identified visitor says whether an account exists (#5249). Conditional-mediation
-     autofill stays for synced passkeys on a new device.
+  2. The dock keeps one key, labelled «Вхід» whatever the channel. Its branch: the passkey ceremony wherever
+     WebAuthn exists and nothing has been typed in the number field this visit; otherwise the phone number
+     (SMS, Telegram where SMS is not configured). A cancelled or refused ceremony sends nothing — it focuses the
+     number field and the next press is the phone path. After the code is confirmed, `PasskeyPrompt` (#5619)
+     offers to add a passkey, so the next sign-in is one tap. No server question is asked to decide this, so
+     the door leaks nothing about accounts (#5249).
   3. Alternative identity providers (email, Telegram where not the key's own branch, Google, Facebook) stay as
      rows below.
 - Consequences: `SignInPage.razor` / `.css`, `passkey.js`, resx (uk + en) lose the prompt/lead/hint/label keys
   and gain nothing new (`Common.SignIn` already exists); `SignInDoorChannelsTests`, `AuthProviderButtonsTests`
   and `AuthMethodChooserGuardTests` are rewritten; spec + mockup change in the same PR.
-- Risks if Accepted as read: a person whose passkey is synced but who has never used one in this browser
-  sees the phone path first (autofill still offers the passkey in the field); clearing site data forgets the
-  memory (the phone path is always there).
-- Open for the owner: whether to ALSO start the ceremony for a device with WebAuthn but no memory (rejected
-  by DEC-130 B because it can strand a person in a modal with nothing to choose).
+- Risks if Accepted as read: a person with no passkey sees an OS dialog on the first tap (one cancel, then the
+  number field is focused); on some browsers the dialog offers «use another device» / QR, which is noise for them.
