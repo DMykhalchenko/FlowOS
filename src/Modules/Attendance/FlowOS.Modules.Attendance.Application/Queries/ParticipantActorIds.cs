@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Attendance.Application.Queries;
 
@@ -21,6 +22,13 @@ internal static class ParticipantActorIds
     public static IReadOnlyList<Guid> Of(ActOccurrence occurrence) =>
         occurrence.Parts
             .Where(p => p.Subject is not null)
+            .Select(p => p.Subject!.Value.Opaque)
+            .Distinct()
+            .ToList();
+
+    public static IReadOnlyList<Guid> PresentOf(ActOccurrence occurrence) =>
+        occurrence.Parts
+            .Where(p => p.Subject is not null && p.Fulfilment == PartFulfilment.Present)
             .Select(p => p.Subject!.Value.Opaque)
             .Distinct()
             .ToList();

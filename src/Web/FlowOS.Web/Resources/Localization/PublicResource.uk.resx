@@ -3179,7 +3179,7 @@
     <value>Спробувати знову</value>
   </data>
   <data name="TrustReflection.NothingToProcess" xml:space="preserve">
-    <value>Тут нічого опрацьовувати — заняття вже оцінено або час для відповіді минув.</value>
+    <value>Тут нічого опрацьовувати — заняття вже оцінено, на ньому не було кого оцінювати, або час для відповіді минув.</value>
   </data>
   <data name="TrustReflection.BackToFeed" xml:space="preserve">
     <value>До стрічки</value>
