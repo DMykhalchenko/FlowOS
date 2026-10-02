@@ -22,7 +22,7 @@
     background: var(--paper);
     border-top: 1px solid var(--line-1);
     border-radius: var(--r-xl) var(--r-xl) 0 0;
-    padding: 8px 16px calc(24px + var(--dock-h));
+    padding: 8px 16px calc(24px + var(--dock-fade-h));
     animation: fsh-sheet-in .28s cubic-bezier(.16, 1, .3, 1) both;
 }
 
@@ -91,7 +91,7 @@
     max-height: none;
     border: 0;
     border-radius: 0;
-    padding: 0 0 var(--dock-h);
+    padding: 0 0 var(--dock-fade-h);
     background: var(--paper);
     animation: none;
 }

@@ -203,8 +203,11 @@
     cursor: pointer;
 }
 
+/* Disabled under a hard gate or while a sheet is up (#6916): dimmed like the contextual keys' own
+   disabled state (.dk-act:disabled), so a key that does nothing does not read as live. */
 .dk-key--menu:disabled {
     cursor: default;
+    opacity: .4;
 }
 
 /* One focus ring for all three nav keys, the auth-dock's (app.css .auth-dock .adk): the two links used

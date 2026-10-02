@@ -50,6 +50,19 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
     }
 
     [Fact]
+    public void WhileAFlowSheetIsUp_MenuIsDisabled_AndCannotStackTheLauncherOverIt()
+    {
+        var host = Services.GetRequiredService<SheetHostState>();
+        var cut = Render<FlowDock>();
+        Assert.False(cut.Find(".dk-key--menu").HasAttribute("disabled"));
+
+        host.Upsert(new SheetEntry(Guid.NewGuid(), _ => { }, "x", null, null, () => Task.CompletedTask, null));
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".dk-key--menu").HasAttribute("disabled")));
+
+        Assert.Empty(cut.FindAll(".ls-sheet"));
+    }
+
+    [Fact]
     public void Pressing_TheLitKey_ClosesTheSheet()
     {
         var cut = Render<FlowDock>();
