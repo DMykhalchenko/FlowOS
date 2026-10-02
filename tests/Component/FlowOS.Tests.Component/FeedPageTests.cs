@@ -72,7 +72,7 @@ public sealed class FeedPageTests : FlowOSTestContext
     }
 
     // #6198 — switching feed groups while EventDetail is open left its dock keys («Редагувати»,
-    // «Додати учасника») showing on the group switched TO, because ExitIfForeign compares only the
+    // «Додати запис») showing on the group switched TO, because ExitIfForeign compares only the
     // ROUTE (CurrentPath()) and a group switch never changes it — /me/feed stays /me/feed. EventDetail's
     // own Dispose is supposed to Dock.Exit(), but the owning page now backstops it explicitly
     // (FeedPage.ClearSelection → ShellDockState.ExitOwnedFamily) since a per-sheet Dispose is not the

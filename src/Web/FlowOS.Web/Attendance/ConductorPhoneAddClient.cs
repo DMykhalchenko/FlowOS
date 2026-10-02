@@ -210,7 +210,7 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
 
         try
         {
-            // The #6125 host-add path, unchanged: the same call «Додати учасника» makes for a picked client.
+            // The #6125 host-add path, unchanged: the same call «Додати запис» makes for a picked client.
             var booking = await _bookings.CreateBookingAsync(tenant, clientId.Value, detail.SlotId, detail.Capacity, cancellationToken).ConfigureAwait(false);
             return new PhoneAddConfirmResult(PhoneAddConfirmKind.Added, displayName, AsBooking: true, BookingId: booking.Id);
         }

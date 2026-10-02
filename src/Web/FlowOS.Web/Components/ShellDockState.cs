@@ -107,7 +107,7 @@ public sealed class ShellDockState
     // feed's master-detail: EventDetail/ClientDetail/SpaceDetail/… all mount under /me/feed, no URL
     // change between them), where ExitIfForeign's path comparison is structurally blind: switching feed
     // groups, or simply closing the open sheet, never changes CurrentPath(), so a dock a sheet failed to
-    // Exit() (observed live: EventDetail's «Редагувати»/«Додати учасника» keys survived onto the bare
+    // Exit() (observed live: EventDetail's «Редагувати»/«Додати запис» keys survived onto the bare
     // Клієнти list after its own sheet had closed) has no other guard to catch it. The owning page calls
     // this once it knows definitively that NONE of its sibling sheets should be open — after its own
     // ClearSelection(), not on every render — so it never fights a sheet that is still legitimately

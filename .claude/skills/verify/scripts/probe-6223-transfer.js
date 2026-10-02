@@ -2,7 +2,7 @@
 // 1. Logs in as the demo-stand host.
 // 2. Opens a future class, adds ONE walk-in-style participant via the existing #6125 add-participant flow
 //    (so there is a real confirmed booking to select — no fixture DB writes needed).
-// 3. Opens «Перенести учасників», checks that one participant, confirms selection.
+// 3. Opens «Перенести записи», checks that one participant, confirms selection.
 // 4. Picks a different future target slot and confirms the transfer.
 // 5. Reads back the per-participant result row.
 //
@@ -29,16 +29,16 @@ async function main() {
   const signUpsBefore = await evaluate(send, `document.querySelectorAll('.ev-signup-row').length`);
   console.log('sign-ups before adding a participant:', signUpsBefore);
 
-  // Open «Додати учасника» from the dock — live server renders uk-UA by default (bare Ukrainian text,
+  // Open «Додати запис» from the dock — live server renders uk-UA by default (bare Ukrainian text,
   // not the invariant-culture English the component test suite runs under).
   const addClicked = await evaluate(send, `(() => {
     const keys = [...document.querySelectorAll('.dk-act')];
-    const add = keys.find(k => /Додати учасника|Add participant/i.test(k.textContent));
+    const add = keys.find(k => /Додати запис|Add booking/i.test(k.textContent));
     if (!add) return false;
     add.click();
     return true;
   })()`);
-  console.log('«Add participant» dock key clicked:', addClicked);
+  console.log('«Add booking» dock key clicked:', addClicked);
   await sleep(1200);
 
   // The add-participant step opens a FlowClientPicker — search over EXISTING CRM clients (no
@@ -78,12 +78,12 @@ async function main() {
 
   const transferKeyPresent = await evaluate(send, `(() => {
     const keys = [...document.querySelectorAll('.dk-act')];
-    return keys.some(k => /Перенести учасників|Transfer participants/i.test(k.textContent));
+    return keys.some(k => /Перенести записи|Transfer bookings/i.test(k.textContent));
   })()`);
-  console.log('«Перенести учасників» dock key present:', transferKeyPresent);
+  console.log('«Перенести записи» dock key present:', transferKeyPresent);
 
   if (transferKeyPresent) {
-    await evaluate(send, `[...document.querySelectorAll('.dk-act')].find(k => /Перенести учасників|Transfer participants/i.test(k.textContent))?.click()`);
+    await evaluate(send, `[...document.querySelectorAll('.dk-act')].find(k => /Перенести записи|Transfer bookings/i.test(k.textContent))?.click()`);
     await sleep(800);
     const checkboxCount = await evaluate(send, `document.querySelectorAll('.ev-signup-select input[type=checkbox]').length`);
     console.log('selection checkboxes rendered:', checkboxCount);

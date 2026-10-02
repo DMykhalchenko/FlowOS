@@ -153,7 +153,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
         });
     }
 
-    // #6219 — reported live: open a class from the calendar, tap «Назад», and «Додати учасника» stayed
+    // #6219 — reported live: open a class from the calendar, tap «Назад», and «Додати запис» stayed
     // stuck on the dock, pointing at a detached EventDetail instance. Root cause: EventDetail used to
     // implement BOTH IDisposable and IAsyncDisposable, and ComponentState.DisposeAsync's own comment
     // says why that is never safe — "we prefer the async overload" — so the framework called

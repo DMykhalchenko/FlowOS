@@ -70,7 +70,7 @@ async function shot(send, name) {
   console.log('cookie-consent accept tap:', cookieTap);
   await sleep(400);
 
-  const addTap = await clickByText(send, '/Додати учасника/');
+  const addTap = await clickByText(send, '/Додати запис/');
   console.log('add-participant dock tap:', addTap);
   await sleep(800);
   await shot(send, '2-picker-open');

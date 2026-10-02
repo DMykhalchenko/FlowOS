@@ -91,7 +91,7 @@ async function fillInput(send, name, value) {
   // Desktop renders the trigger as a dock key (button.dk-act); mobile as the inline .fp-add — try
   // both, whichever exists at this viewport.
   const addTapped = (await clickBySelector(send, '.fp-add'))
-    || (await clickByDkAct(send, '/Додати учасника/'));
+    || (await clickByDkAct(send, '/Додати запис/'));
   console.log('add-participant tap:', addTapped);
   await sleep(600);
   console.log('search fill:', await fillInput(send, 'client-picker-search', 'zzz-no-such-client-zzz'));

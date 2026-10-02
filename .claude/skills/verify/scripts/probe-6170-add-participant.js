@@ -49,7 +49,7 @@ async function shot(send, name) {
   await shot(send, '1-open');
   console.log('body at open:\n', (await evaluate(send, `document.body.innerText.slice(0,600)`)));
 
-  const addTap = await clickByText(send, '/Додати учасника/');
+  const addTap = await clickByText(send, '/Додати запис/');
   console.log('add-participant dock tap:', addTap);
   await sleep(800);
   await shot(send, '2-step-revealed');

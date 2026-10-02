@@ -10,7 +10,7 @@
    but in case they do, we prefer the async overload" — when both are present the framework calls
    ONLY DisposeAsync() and never Dispose() at all, silently. This component used to implement both,
    with the dock-exit + event-unsubscribe cleanup sitting in the IDisposable half — so neither ever
-   ran on removal: the contextual dock kept showing this instance's last keys (e.g. «Додати учасника»)
+   ran on removal: the contextual dock kept showing this instance's last keys (e.g. «Додати запис»)
    after the surface that opened it had already closed, and FacetRoles.Changed stayed subscribed to a
    detached instance. *@
 @using System.Security.Claims
@@ -464,7 +464,7 @@
                                   OnRemove="RemoveAddedParticipant" />
                 @if (_addParticipantPickerOpen)
                 {
-                    @* #6523 — this step opens only from the host-only «Додати учасника» dock key
+                    @* #6523 — this step opens only from the host-only «Додати запис» dock key
                        (_canEdit-gated, which requires model.TenantId == the viewer's own tenant), so
                        TenantId is never null here; null-forgiven rather than re-guarded. *@
                     <FlowClientPicker TenantId="@(new TenantId(_model.TenantId!.Value))"
@@ -1722,7 +1722,7 @@
             }
 
             // #6223 — «Перенести» a set of confirmed participants onto a different event. Same ownership +
-            // not-yet-begun gates as «Редагувати»/«Додати учасника» directly above, plus one more: there
+            // not-yet-begun gates as «Редагувати»/«Додати запис» directly above, plus one more: there
             // must be at least one confirmed sign-up to move (the sign-up list is what carries the
             // selection, and an empty list has nothing to select). The key TOGGLES selection mode on first
             // tap — checkboxes appear on the sign-up rows above, no inline body button (keys = the guards,

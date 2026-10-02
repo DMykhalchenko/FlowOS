@@ -2642,7 +2642,7 @@
     <value>Наразі немає інших відкритих занять для перенесення.</value>
   </data>
   <data name="Detail.TransferParticipants" xml:space="preserve">
-    <value>Перенести учасників</value>
+    <value>Перенести записи</value>
   </data>
   <data name="Detail.TransferCancelSelection" xml:space="preserve">
     <value>Скасувати вибір</value>
@@ -2654,10 +2654,10 @@
     <value>Обрати {0} для перенесення</value>
   </data>
   <data name="Detail.TransferStepAria" xml:space="preserve">
-    <value>Оберіть заняття, на яке перенести обраних учасників</value>
+    <value>Оберіть заняття, на яке перенести обрані записи</value>
   </data>
   <data name="Detail.TransferHint" xml:space="preserve">
-    <value>Оберіть інше заняття, на яке перенести обраних учасників ({0}). Учасник, який вже записаний на нове заняття, збереже своє поточне місце.</value>
+    <value>Оберіть інше заняття, на яке перенести обрані записи ({0}). Учасник, який вже записаний на нове заняття, збереже своє поточне місце.</value>
   </data>
   <data name="Detail.TransferNoSlots" xml:space="preserve">
     <value>Наразі немає інших відкритих занять з місцем для всіх обраних.</value>
@@ -2666,7 +2666,7 @@
     <value>Перенести сюди</value>
   </data>
   <data name="Detail.TransferResultsHint" xml:space="preserve">
-    <value>Перенесення завершено. Ось що сталося з кожним учасником.</value>
+    <value>Перенесення завершено. Ось що сталося з кожним записом.</value>
   </data>
   <data name="Detail.TransferResultMoved" xml:space="preserve">
     <value>Перенесено</value>
@@ -2849,10 +2849,10 @@
     <value>Дублювати</value>
   </data>
   <data name="Detail.AddParticipant" xml:space="preserve">
-    <value>Додати учасника</value>
+    <value>Додати запис</value>
   </data>
   <data name="Detail.AddParticipantStepAria" xml:space="preserve">
-    <value>Додати учасника до цього заняття</value>
+    <value>Додати запис на це заняття</value>
   </data>
   <data name="Detail.YouAreBooked" xml:space="preserve">
     <value>Ви записані</value>
@@ -3005,7 +3005,7 @@
     <value>Вкажіть ім'я та прізвище.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.NotAllowed" xml:space="preserve">
-    <value>Додавати учасників може лише той, хто проводить це заняття.</value>
+    <value>Додавати записи може лише той, хто проводить це заняття.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.SendFailed" xml:space="preserve">
     <value>Не вдалося надіслати код. Спробуйте ще раз.</value>
@@ -3014,7 +3014,7 @@
     <value>Код не підходить або вже не дійсний.</value>
   </data>
   <data name="Detail.PhoneAdd.Error.Generic" xml:space="preserve">
-    <value>Не вдалося додати учасника.</value>
+    <value>Не вдалося додати запис.</value>
   </data>
   <data name="Detail.VisitorAdd.Line" xml:space="preserve">
     <value>Додати гостя без даних</value>
@@ -3035,7 +3035,7 @@
     <value>Без запису</value>
   </data>
   <data name="Detail.RosterAddWalkIn" xml:space="preserve">
-    <value>Додати учасника</value>
+    <value>Додати запис</value>
   </data>
   <data name="Detail.RosterRemoveWalkIn" xml:space="preserve">
     <value>Прибрати</value>
