@@ -84,6 +84,7 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
     [Theory]
     [InlineData(0)]
     [InlineData(30)]
+    [InlineData(90)]
     [InlineData(120)]
     public void HostAndTeacher_TeacherRestoredWhileTheFirstLoadIsInFlight_StillShowsTheInterestSegment(int restoreAfterMs)
     {
