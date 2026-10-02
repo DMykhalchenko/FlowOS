@@ -1555,29 +1555,8 @@
   <data name="CreateMembership.ForbiddenBody" xml:space="preserve">
     <value>Membership management requires a selected studio context.</value>
   </data>
-  <data name="CreateMembership.SelectClientAria" xml:space="preserve">
-    <value>Select client</value>
-  </data>
   <data name="CreateMembership.SelectClient" xml:space="preserve">
     <value>Select client</value>
-  </data>
-  <data name="CreateMembership.Search" xml:space="preserve">
-    <value>Search</value>
-  </data>
-  <data name="CreateMembership.SearchPlaceholder" xml:space="preserve">
-    <value>Name or email</value>
-  </data>
-  <data name="CreateMembership.SelectedClient" xml:space="preserve">
-    <value>Selected {0} {1}.</value>
-  </data>
-  <data name="CreateMembership.NoClientsFound" xml:space="preserve">
-    <value>No clients found.</value>
-  </data>
-  <data name="CreateMembership.CreateAria" xml:space="preserve">
-    <value>Create membership</value>
-  </data>
-  <data name="CreateMembership.Details" xml:space="preserve">
-    <value>Membership details</value>
   </data>
   <data name="CreateMembership.PlanName" xml:space="preserve">
     <value>Plan name</value>
@@ -1605,21 +1584,6 @@
   </data>
   <data name="CreateMembership.ValidUntil" xml:space="preserve">
     <value>Valid until</value>
-  </data>
-  <data name="CreateMembership.StudioTime" xml:space="preserve">
-    <value>Studio time (UTC)</value>
-  </data>
-  <data name="CreateMembership.ColName" xml:space="preserve">
-    <value>Name</value>
-  </data>
-  <data name="CreateMembership.ColEmail" xml:space="preserve">
-    <value>Email</value>
-  </data>
-  <data name="CreateMembership.ColStatus" xml:space="preserve">
-    <value>Status</value>
-  </data>
-  <data name="CreateMembership.SelectButton" xml:space="preserve">
-    <value>Select</value>
   </data>
   <data name="CreateMembership.CreateMembership" xml:space="preserve">
     <value>Create membership</value>

@@ -61,8 +61,7 @@
            draws for desktop — one control, one guaranteed uk-UA format ("17 вер. 2026" via
            CultureInfo.CurrentCulture), on every form factor — exactly the reasoning #3301 already
            established for time, applied to date. The full datetime-local mode (this @else's OTHER
-           caller — Початок/Кінець before #5844's Дата/Початок split, and CreateMembershipPage's own
-           unsplit fields today) keeps its native mobile input; only DateOnlyMode loses it. *@
+           caller — Початок/Кінець before #5844's Дата/Початок split) keeps its native mobile input; only DateOnlyMode loses it. *@
         @if (!DateOnlyMode)
         {
             <input type="datetime-local"

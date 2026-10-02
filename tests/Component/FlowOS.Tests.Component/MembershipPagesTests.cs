@@ -54,15 +54,12 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         ];
 
         var cut = RenderCreateMembershipPage(tenantId);
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
-
-        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
-        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+        PickClient(cut, "Marta Doroshenko");
 
         cut.Find("input[name=membership-plan-name]").Change("Founders pass");
         cut.Find("input[name=membership-visits]").Change("12");
-        cut.Find("input[name=membership-valid-from]").Change("2026-06-06T09:00:00Z");
-        cut.Find("input[name=membership-valid-until]").Change("2026-08-06T09:00:00Z");
+        SetDate(cut, "membership-valid-from", "2026-06-06T09:00:00Z");
+        SetDate(cut, "membership-valid-until", "2026-08-06T09:00:00Z");
         // Save now lives in the contextual dock (#2065) — the form has no inline button. Fire the
         // dock's Save action; the WaitForAssertion below polls until the create completes.
         _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
@@ -70,7 +67,6 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("Founders pass", _membershipClient.CreatedPlanName);
-            Assert.Contains("Membership", cut.Markup);
             Assert.Equal(tenantId, _membershipClient.LastTenantId);
             Assert.Equal(clientId, _membershipClient.CreatedClientId);
             Assert.Equal(12, _membershipClient.CreatedVisits);
@@ -85,9 +81,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
 
         var cut = RenderCreateMembershipPage(tenantId);
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
-        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+        PickClient(cut, "Marta Doroshenko");
 
         cut.Find("input[name=membership-plan-name]").Change("Unlimited monthly");
         // Count-based by default → the visits field is present.
@@ -97,8 +91,8 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.FindAll("button").First(b => b.TextContent.Contains("Unlimited", StringComparison.OrdinalIgnoreCase)).Click();
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("input[name=membership-visits]")));
 
-        cut.Find("input[name=membership-valid-from]").Change("2026-06-06T09:00:00Z");
-        cut.Find("input[name=membership-valid-until]").Change("2026-08-06T09:00:00Z");
+        SetDate(cut, "membership-valid-from", "2026-06-06T09:00:00Z");
+        SetDate(cut, "membership-valid-until", "2026-08-06T09:00:00Z");
         _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() =>
@@ -129,6 +123,42 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Marta", cut.Markup));
     }
 
+    // #6847 — the create form is one flat §4a panel like the other create forms: no inner section
+    // headings, the client picked from the shared FlowClientPicker list (not a hand-rolled grid with a
+    // boxed «Пошук» key), and validity dates without a time-of-day (a membership spans calendar days).
+    [Fact]
+    public void CreateMembership_IsFlat_WithSharedClientPicker_AndDateOnlyValidity()
+    {
+        var tenantId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] = [SeedClient(Guid.NewGuid())];
+
+        var cut = RenderCreateMembershipPage(tenantId);
+
+        Assert.Empty(cut.FindAll("form h2"));
+        Assert.Single(cut.FindComponents<FlowClientPicker>());
+        Assert.Empty(cut.FindComponents<FlowDataGrid<ClientDto>>());
+        Assert.All(
+            cut.FindComponents<FlowDateTimeField>().Where(f => f.Instance.Name?.StartsWith("membership-valid") == true),
+            f => Assert.True(f.Instance.DateOnlyMode));
+        Assert.DoesNotContain("(UTC)", cut.Markup);
+    }
+
+    // #6847 — the client is chosen through the shared FlowClientPicker: run its search, click the result row.
+    private static void PickClient(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string clientName)
+    {
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.WaitForAssertion(() => Assert.Contains(clientName, cut.Markup));
+        cut.FindAll(".fep-result").First(r => r.TextContent.Contains(clientName)).QuerySelector(".fep-result-btn")!.Click();
+    }
+
+    // #6847 — the validity dates are DateOnlyMode (calendar popup, no native input to .Change), so the
+    // value is handed to the field the way its popup does.
+    private static void SetDate(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string name, string value)
+    {
+        var field = cut.FindComponents<FlowDateTimeField>().First(f => f.Instance.Name == name);
+        cut.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync(value)).GetAwaiter().GetResult();
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreateMembershipPage(Guid tenantId)
     {
         var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
@@ -155,14 +185,12 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
 
         var cut = RenderCreateMembershipPage(tenantId);
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
-        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+        PickClient(cut, "Marta Doroshenko");
 
         cut.Find("input[name=membership-plan-name]").Change("Drop-in day pass");
         cut.Find("input[name=membership-visits]").Change("1");
-        cut.Find("input[name=membership-valid-from]").Change("2026-08-20T00:00");
-        cut.Find("input[name=membership-valid-until]").Change("2026-08-20T00:00");
+        SetDate(cut, "membership-valid-from", "2026-08-20T00:00");
+        SetDate(cut, "membership-valid-until", "2026-08-20T00:00");
         _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() =>
@@ -188,14 +216,12 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
 
         var cut = RenderCreateMembershipPage(tenantId);
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
-        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+        PickClient(cut, "Marta Doroshenko");
 
         cut.Find("input[name=membership-plan-name]").Change("Same-day window");
         cut.Find("input[name=membership-visits]").Change("1");
-        cut.Find("input[name=membership-valid-from]").Change("2026-08-20T10:00");
-        cut.Find("input[name=membership-valid-until]").Change("2026-08-20T08:00");
+        SetDate(cut, "membership-valid-from", "2026-08-20T10:00");
+        SetDate(cut, "membership-valid-until", "2026-08-20T08:00");
         _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Equal("Same-day window", _membershipClient.CreatedPlanName));
@@ -211,14 +237,12 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
 
         var cut = RenderCreateMembershipPage(tenantId);
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
-        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+        PickClient(cut, "Marta Doroshenko");
 
         cut.Find("input[name=membership-plan-name]").Change("Backwards window");
         cut.Find("input[name=membership-visits]").Change("1");
-        cut.Find("input[name=membership-valid-from]").Change("2026-08-20T00:00");
-        cut.Find("input[name=membership-valid-until]").Change("2026-08-19T00:00");
+        SetDate(cut, "membership-valid-from", "2026-08-20T00:00");
+        SetDate(cut, "membership-valid-until", "2026-08-19T00:00");
         _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
         // No error message to assert on: the guard holds the dock's save key disabled, so OnSave never
