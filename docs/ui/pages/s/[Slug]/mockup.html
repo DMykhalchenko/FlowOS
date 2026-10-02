@@ -121,6 +121,7 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .web .body{display:flex;max-width:none}
 .web .lcol{flex:1;min-width:0;overflow:auto;border-right:0;position:relative}
 .web .lcol::after{content:'';position:absolute;right:0;top:6%;bottom:6%;width:1px;background:linear-gradient(to bottom,transparent,var(--line-1) 14% 86%,transparent)}
+.pl-window{max-height:min(24rem,60vh);overflow-y:auto;overflow-x:hidden}
 .web .rcol{width:300px;flex-shrink:0;overflow:auto}
 </style>
 </head>
@@ -185,10 +186,10 @@ function studioBody(logo){return studioHero(logo)+
   schedDay('Сьогодні',schedCard('08:00','1 год (60 хв)','350 ₴','Hatha','Марія Савченко',3,'6 з 10',false)+schedCard('19:30','1,5 год (90 хв)','400 ₴','Ashtanga','Олег Кравець',5,'8 з 10',true))+
   schedDay('П\u2019ятниця',schedCard('18:00','1 год (60 хв)','350 ₴','Yin','Ірина Мельник',2,'5 з 10',false))+
   plans()+
-  `<div class="eb">Викладачі</div>`+
+  `<div class="eb">Викладачі</div><div class="pl-window" role="region" tabindex="0" aria-label="Викладачі">`+
   linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')+
   linkRow('people','Олег Кравець','Ashtanga · Mysore')+
-  renterRow('Ірина Мельник')+
+  renterRow('Ірина Мельник')+`</div>`+
   `<div class="eb">Сторінки</div>`+
   linkRow('doc','Про студію','')+
   linkRow('doc','Правила та ціни','');}
@@ -213,7 +214,7 @@ function studioHero(logo){return `<div class="hero"><div class="nebula" style="b
   `<div class="name">«My Studio»</div><div class="who">Студія<span class="d">·</span>йога-простір<span class="d">·</span><span class="mlink">＋ Стежити</span></div>`+
   `<div class="meta"><span>${I.pin}Поділ, Київ</span><span class="mlink">на карті ↗</span></div></div>`+
   bookCta('Записатись на заняття')+about()+gallery();}
-function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${eyebrow()}<div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${schedRow('І','--water','Yin · Ірина Мельник','зал 1 · 5 вільних','пт 18:00')}${plans()}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}${renterRow('Ірина Мельник')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
+function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${eyebrow()}<div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${schedRow('І','--water','Yin · Ірина Мельник','зал 1 · 5 вільних','пт 18:00')}${plans()}<div class="eb">Викладачі</div><div class="pl-window" role="region" tabindex="0" aria-label="Викладачі">${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}${renterRow('Ірина Мельник')}</div><div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
   mob('light','和紙 · студія з логотипом, мобільний','studio',true) +

@@ -235,6 +235,20 @@
     opacity: 0.7;
 }
 
+/* #6824 — the teacher list is a fixed-height window at every width (component-canon §6e); at >=48rem it
+   nests inside .sh-col-right's own #5500 cap, accepted there. */
+.sh-window {
+    max-height: min(24rem, 60vh);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: auto;
+}
+
+.sh-window:focus-visible {
+    outline: 2px solid var(--take-ink);
+    outline-offset: 2px;
+}
+
 .sh-teachers {
     list-style: none;
     margin: 0;

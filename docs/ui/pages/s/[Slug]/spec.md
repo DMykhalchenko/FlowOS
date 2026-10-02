@@ -564,6 +564,13 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    This is the studio half of the discovery graph (§6: *a studio's page lists its teachers — and
    back*).
 
+   > **#6824 — the list is a fixed window.** The teacher rows sit in a region capped at `min(24rem, 60vh)`
+   > with its own scroll at every width ([`component-canon.md` §6e](../../../component-canon.md)), so a
+   > studio with many teachers and renters does not lengthen the page. Heading stays outside the window;
+   > the empty line is unchanged and needs no window. At ≥48rem this window sits inside the right
+   > column's own #5500 cap — two nested scrollers, accepted in §6e. The region is focusable
+   > (`tabindex="0"`, `role="region"`, `aria-label` «Викладачі»).
+   >
    > **#6793 — renting teachers share this list.** After the studio's own teachers (roster order),
    > the region lists every teacher with a **live** `HostLease` on this studio (domain grounding above),
    > one row each, ordered by display name, deduplicated by person — two live leases for one teacher

@@ -26,6 +26,10 @@ That is the failure mode this file is now a record of: **a spec that documents a
 
 **And the rewrite missed half the folder (#3605).** `spec.md` was corrected in #2449; `mockup.html` beside it was not, so for another four weeks it kept drawing the standalone browse page — the slot grid, "Знайти заняття", and the `StudioSlug` silent-no-op discrepancy this section records as retired — while the spec two files away correctly called the route a redirect. `flowos canon /discover` serves **both**, so resolving canon for this route handed you an accurate spec and a picture of a page that had not existed since #1986, and the picture is the artifact people look at first. Rewriting a spec is not finishing the job: **the canon for a surface is the folder, not the file.** Whatever the spec now denies, check that the mockup is not still drawing it.
 
+## Not covered by the fixed-window rule (#6824)
+
+`component-canon.md` §6e (public lists of practitioners and studios keep a fixed window) does **not** apply to this route: it renders nothing, and the Discover cell it redirects to lives inside the shell, where `main.flow-content` already scrolls. A nested scroller there would be a second scrollbar, not a bounded page. The public lists the rule governs are `/practitioners` and the Викладачі region of `/s/{Slug}`.
+
 ## Discrepancies / backlog
 
 - None for this route: a redirect has no states, no empty case, and no next-move of its own. Anything about Discover's *behaviour* belongs in [`pages/me/feed/spec.md`](../me/feed/spec.md).

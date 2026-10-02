@@ -807,6 +807,8 @@ section's window to the next 24. Same "grow the window, no offset page" shape fo
 (above). The Studios section's `GetListableStudiosAsync` pages the **candidate** tenant window, not the
 listable result — see *Discrepancies / backlog* for why this can under-fill a page.
 
+**The window is also a fixed-height scroller (#6824, [`component-canon.md` §6e](../../component-canon.md)).** Each feed's rows sit in a region capped at `min(24rem, 60vh)` with its own scroll, so a longer list never makes the page longer. **Show more** is the last child of that region and appends the next 24 rows inside it; the window keeps its scroll position. The region is focusable (`tabindex="0"`, `role="region"`, `aria-label` = the feed name). The two feeds are independent windows, as before; the empty, error and loading states render inside the same region so the page height does not jump between them.
+
 There is no total-count read for either section (*Domain grounding* above), so neither section's count
 — where one exists — states a total. The Practitioners section states a window-honest count instead
 (*Result count* above, #4965); the Studios section states none, for the reason recorded there.

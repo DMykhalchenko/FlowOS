@@ -301,6 +301,8 @@ else
             }
             else
             {
+                @* #6824 — fixed-height window (component-canon §6e). *@
+                <div class="sh-window" role="region" tabindex="0" aria-label="@Localizer["StudioHome.TeachersHeading"]">
                 <ul class="sh-teachers">
                     @foreach (var teacher in _home.Teachers)
                     {
@@ -311,6 +313,7 @@ else
                         @TeacherRow(renter, rentsHall: true)
                     }
                 </ul>
+                </div>
             }
         </section>
 
