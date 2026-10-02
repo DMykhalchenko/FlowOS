@@ -301,7 +301,7 @@
                 @* #6844 — a POPULATED «Практики» cell says how to widen it: the filter is the studio's own
                    welcomed disciplines, and a host who sees only their existing collaborators otherwise has
                    no way to learn why. The empty state's card comes from the assist provider. *@
-                @if (_active?.Role == FeedRole.Practitioners)
+                @if (_active.Role == FeedRole.Practitioners)
                 {
                     <AssistRow Icon="search"
                                Title="@Localizer["FeedAssist.Practitioners.WidenTitle"]"
