@@ -6,15 +6,19 @@ namespace FlowOS.Web.Payments;
 
 // Adapts PaymentDto to IEventFeedItem for FlowCard rendering — the admin payment list and the
 // Стрічка «Оплати» feed group (#2434) both reuse this.
-// StudioName carries the payment status, localized via PaymentStatusFormatter (#2440 — was a raw
-// enum-serialized string leaking to the UI); Location carries the formatted amount.
+// #6846 — a FIGURE-focus row: the essence line is the AMOUNT (large), the eyebrow is the class title, the
+// status is a coloured mark in the right column (StatusSuffix + StatusTone, localized via
+// PaymentStatusFormatter, #2440). Location carries only the owning studio.
 // EndUtc = CompletedAt when successful, FailedAt when failed, CreatedAt otherwise.
-// #6743 — OwningStudioName is set only where a list spans studios (the teacher's «Оплати»); it rides on the detail
-// line after the amount and as a «Студія» row in PaymentDetail. Null = every row is the viewer's own studio.
+// #6743 — OwningStudioName is set only where a list spans studios (the teacher's «Оплати»); it is the detail
+// line and a «Студія» row in PaymentDetail. Null = every row is the viewer's own studio.
 public sealed record PaymentFeedItem(PaymentDto Payment, string? OwningStudioName = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => Payment.Id;
-    string IFeedItem.Title => PaymentDescriptionFormatter.Localize(Payment.Description);
+    // #6846 — the amount is the essence. #5727 — AdminMoneyDisplay's grouped uk-UA money shape, not the
+    // internal "150.50 UAH" form.
+    string IFeedItem.Title => AdminMoneyDisplay.Format(Payment.AmountKopecks);
+    bool IEventFeedItem.EssenceIsFigure => true;
     DateTimeOffset IFeedItem.FeedTime => Payment.CreatedAt;
     string? IFeedItem.AccentElement => null;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Payment;
@@ -24,21 +28,19 @@ public sealed record PaymentFeedItem(PaymentDto Payment, string? OwningStudioNam
 
     // #5698 — deliberately no face: the row's subject is the payment RECORD (its status), not one
     // identifiable payer. Payment.ClientId is a placeholder Guid.Empty in this view for exactly that
-    // reason (see PaymentsFeedSource.ToDto), and StudioNameIsEntityName below already marks the eyebrow
-    // as a status word rather than a name.
+    // reason (see PaymentsFeedSource.ToDto).
     string? IEventFeedItem.InstructorPhotoUrl => null;
 
-    string IEventFeedItem.StudioName => PaymentStatusFormatter.Localize(Payment.Status);
-    // #5727 — was Money.ToDisplay() ("150.50 UAH"), the internal invariant form; this row is what the
-    // operator actually reads, so it gets AdminMoneyDisplay's grouped uk-UA money shape instead.
-    string? IEventFeedItem.Location => OwningStudioLabel.AfterAmount(AdminMoneyDisplay.Format(Payment.AmountKopecks), OwningStudioName);
+    // The class title, small, above the amount; row data, so the constant-eyebrow collapse never drops it (#6845).
+    // It names the ENTITY the money is for, so it is the accent letter's source (#4046) — never the amount.
+    string IEventFeedItem.StudioName => PaymentDescriptionFormatter.Localize(Payment.Description);
+    bool IEventFeedItem.EyebrowIsRowData => true;
+    bool IEventFeedItem.StudioNameIsEntityName => true;
 
-    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
-    string IEventFeedItem.MetaIcon => "payment";
+    string? IEventFeedItem.StatusSuffix => PaymentStatusFormatter.Localize(Payment.Status);
+    FeedStatusTone IEventFeedItem.StatusTone => PaymentStatusFormatter.Tone(Payment.Status);
 
-    // #4046 / DEC-081 — StudioName carries the payment's STATE, not a name; the accent letter must fall
-    // through to the essence instead of spelling the status.
-    bool IEventFeedItem.StudioNameIsEntityName => false;
+    string? IEventFeedItem.Location => OwningStudioLabel.Detail(null, OwningStudioName);
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;

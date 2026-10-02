@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 
 namespace FlowOS.Web.Payments;
@@ -8,6 +9,15 @@ namespace FlowOS.Web.Payments;
 internal static class PaymentStatusFormatter
 {
     public static string Localize(string status) => LocalizeOrNull(status) ?? status;
+
+    // #6846 — the ink of the status mark on the row. Positive = settled in money; Warning = the operator has
+    // something to do or it went wrong; Neutral = in flight or already returned.
+    public static FeedStatusTone Tone(string status) => status switch
+    {
+        "Completed" or "Accepted" => FeedStatusTone.Positive,
+        "Failed" or "Expired" or "RefundOwed" => FeedStatusTone.Warning,
+        _ => FeedStatusTone.Neutral,
+    };
 
     // null for a status with no word, so a sheet can show no badge instead of the enum name in a pill.
     public static string? LocalizeOrNull(string status) => status switch

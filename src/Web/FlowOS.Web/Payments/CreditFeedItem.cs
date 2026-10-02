@@ -20,7 +20,8 @@ namespace FlowOS.Web.Payments;
 public sealed record CreditFeedItem(HostCreditView Credit) : IEventFeedItem
 {
     Guid IFeedItem.Id => Credit.OrderId;
-    string IFeedItem.Title => PaymentDescriptionFormatter.Localize(Credit.Description);
+    string IFeedItem.Title => AdminMoneyDisplay.Format(-Credit.OutstandingKopecks);
+    bool IEventFeedItem.EssenceIsFigure => true;
     DateTimeOffset IFeedItem.FeedTime => Credit.CreatedAt;
     string? IFeedItem.AccentElement => null;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Payment;
@@ -29,20 +30,19 @@ public sealed record CreditFeedItem(HostCreditView Credit) : IEventFeedItem
     string? IEventFeedItem.InstructorName => null;
 
     // #5698 — deliberately no face, same record-not-payer treatment as PaymentFeedItem/DebtFeedItem in
-    // the same «Оплати» list: the row's subject is the over-settlement itself, and StudioName below
-    // already marks the eyebrow as a status word rather than the payer's name.
+    // the same «Оплати» list: the row's subject is the over-settlement itself.
     string? IEventFeedItem.InstructorPhotoUrl => null;
 
-    string IEventFeedItem.StudioName => CreditStateFormatter.Localize();
+    // The class title, small, above the amount; an entity and row data (#6846, as PaymentFeedItem).
+    string IEventFeedItem.StudioName => PaymentDescriptionFormatter.Localize(Credit.Description);
+    bool IEventFeedItem.EyebrowIsRowData => true;
+    bool IEventFeedItem.StudioNameIsEntityName => true;
 
-    // #4046 / DEC-081 — StudioName carries the credit's STATE word («переплата»), not a name, the same
-    // convention DebtFeedItem uses for «не оплачено».
-    bool IEventFeedItem.StudioNameIsEntityName => false;
+    // Money received twice and still to be given back — the operator's move, so a warning ink.
+    string? IEventFeedItem.StatusSuffix => CreditStateFormatter.Localize();
+    FeedStatusTone IEventFeedItem.StatusTone => FeedStatusTone.Warning;
 
-    string? IEventFeedItem.Location => OwningStudioLabel.AfterAmount(AdminMoneyDisplay.Format(-Credit.OutstandingKopecks), Credit.StudioName);
-
-    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
-    string IEventFeedItem.MetaIcon => "payment";
+    string? IEventFeedItem.Location => OwningStudioLabel.Detail(null, Credit.StudioName);
 
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;

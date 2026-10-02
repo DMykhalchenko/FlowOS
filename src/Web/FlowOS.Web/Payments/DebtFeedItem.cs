@@ -13,18 +13,19 @@ namespace FlowOS.Web.Payments;
 /// how something nobody paid gets counted as a payment (canon: components/DebtDetail/spec.md).
 /// </summary>
 /// <remarks>
-/// <c>StudioName</c> carries the state word the row reads by («не оплачено» / «не оплачено · частково»),
-/// mirroring how <c>PaymentFeedItem</c> carries the payment's localized status there; <c>Location</c>
-/// carries the amount STILL OWED, not the order's total — the row must answer the question the host is
-/// actually asking. A partially settled order says both numbers, because "400 of 900" and "400" mean
-/// different things to whoever is collecting.
+/// #6846 — figure-focus, like <c>PaymentFeedItem</c>: the essence is the amount STILL OWED, not the order's
+/// total — the row must answer the question the host is actually asking. The state word («не оплачено» /
+/// «оплачено частково») is the right-column status mark; the eyebrow is the class title. A partially settled
+/// order says both numbers on the detail line, because "400 of 900" and "400" mean different things to
+/// whoever is collecting.
 /// </remarks>
 public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
 {
     public bool IsPartiallySettled => Debt.SettledKopecks > 0;
 
     Guid IFeedItem.Id => Debt.OrderId;
-    string IFeedItem.Title => PaymentDescriptionFormatter.Localize(Debt.Description);
+    string IFeedItem.Title => AdminMoneyDisplay.Format(Debt.OutstandingKopecks);
+    bool IEventFeedItem.EssenceIsFigure => true;
     DateTimeOffset IFeedItem.FeedTime => Debt.CreatedAt;
     string? IFeedItem.AccentElement => null;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Payment;
@@ -34,22 +35,27 @@ public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
 
     // #5698 — deliberately no face, even though Debt.ClientId/ClientDisplayName are known: the row's
     // subject is the unsettled ORDER (an absence of settlement), the same record-not-payer treatment as
-    // its PaymentFeedItem/CreditFeedItem siblings in the same «Оплати» list, and StudioNameIsEntityName
-    // below already marks the eyebrow as a status word rather than the client's name.
+    // its PaymentFeedItem/CreditFeedItem siblings in the same «Оплати» list.
     string? IEventFeedItem.InstructorPhotoUrl => null;
 
-    string IEventFeedItem.StudioName => DebtStateFormatter.Localize(IsPartiallySettled);
+    // The class title, small, above the amount; an entity and row data (#6846, as PaymentFeedItem).
+    string IEventFeedItem.StudioName => PaymentDescriptionFormatter.Localize(Debt.Description);
+    bool IEventFeedItem.EyebrowIsRowData => true;
+    bool IEventFeedItem.StudioNameIsEntityName => true;
 
-    // #4046 / DEC-081 — StudioName carries the debt's STATE (unsettled / partially settled), not a name.
-    bool IEventFeedItem.StudioNameIsEntityName => false;
+    // An unsettled order asks the operator to collect — a warning ink either way.
+    string? IEventFeedItem.StatusSuffix => DebtStateFormatter.Localize(IsPartiallySettled);
+    FeedStatusTone IEventFeedItem.StatusTone => FeedStatusTone.Warning;
 
-    string? IEventFeedItem.Location => OwningStudioLabel.AfterAmount(
+    string? IEventFeedItem.Location => OwningStudioLabel.Detail(
         IsPartiallySettled
-            ? string.Format(CultureInfo.CurrentCulture, AdminText.Get("Debt.OutstandingOf"), AdminMoneyDisplay.Format(Debt.OutstandingKopecks), AdminMoneyDisplay.Format(Debt.AmountDueKopecks))
-            : AdminMoneyDisplay.Format(Debt.OutstandingKopecks),
+            ? string.Format(CultureInfo.CurrentCulture, AdminText.Get("Debt.OfTotal"), AdminMoneyDisplay.Format(Debt.AmountDueKopecks))
+            : null,
         Debt.StudioName);
 
-    // #6323 — the detail line is not a place, so it is not drawn under a location pin.
+    // #6323 — a part-paid order's detail leads with an amount (the order's total), not a place. The glyph stays
+    // constant (FeedItemMetaIconLawTests reads it off an uninitialized instance), so a whole debt's studio-only
+    // detail also sits under it; Payment and Credit, whose detail is only ever the studio, use the pin.
     string IEventFeedItem.MetaIcon => "payment";
 
     int IEventFeedItem.CapacityTotal => 0;

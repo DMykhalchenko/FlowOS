@@ -50,7 +50,9 @@ public sealed class PaymentsFeedSourceTests
         var item = Assert.Single(items);
         var paymentItem = Assert.IsType<PaymentFeedItem>(item);
         Assert.Equal(payment.PaymentId, item.Id);
-        Assert.Equal("Vinyasa drop-in", item.Title);
+        // #6846 — the amount is the essence; the class title is the eyebrow.
+        Assert.Equal(AdminMoneyDisplay.Format(15000), item.Title);
+        Assert.Equal("Vinyasa drop-in", ((IEventFeedItem)item).StudioName);
         Assert.Equal(15000, paymentItem.Payment.AmountKopecks);
     }
 
