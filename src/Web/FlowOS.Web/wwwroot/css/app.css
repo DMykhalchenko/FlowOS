@@ -2473,14 +2473,6 @@ input[type="number"] {
     display: none !important;
 }
 
-/* A forced line break between equal groups. */
-[data-key-row] > .fkr-br {
-    flex: 0 0 100%;
-    height: 0;
-    padding: 0;
-    border: 0;
-}
-
 /* The first key of every line carries no hairline: the script knows which key starts a line, which
    a `:first-child` rule never could. `!important` over the surfaces' scoped `+` divider rules. */
 [data-key-row][data-state="grouped"] > [data-line-start] {
@@ -2514,4 +2506,10 @@ input[type="number"] {
 .fkr-toggle:focus-visible {
     outline: 2px solid var(--take);
     outline-offset: -2px;
+}
+
+/* Expanded: one grid, equal columns, so every key is the same width on every line. */
+[data-key-row][data-state="grouped"][data-expanded="true"] {
+    display: grid;
+    grid-template-columns: repeat(var(--fkr-cols, 1), 1fr);
 }

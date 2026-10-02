@@ -3,13 +3,13 @@
 // this: it compares a width with a literal, not with `keyCount × 44px`, and it cannot derive the equal
 // group size (see components/FlowKeyRow/spec.md). Same shape as opt-overflow.js: DOM measurement →
 // attributes, no .NET callback. The only things written are `data-captions`, `data-state`, `order`,
-// `data-key-folded` / `data-line-start` and the toggle's own label/hidden — CSS does the rest.
+// `data-key-folded` / `data-line-start`, `--fkr-cols` and the toggle's own label/hidden — CSS does the rest.
 const FULL_KEY_PX = 64;
 const ICON_KEY_PX = 44;
 const rows = new WeakMap();
 
 function reset(row, keys) {
-    row.querySelectorAll(':scope > .fkr-br').forEach(b => b.remove());
+    row.style.removeProperty('--fkr-cols');
     for (const k of keys) {
         k.style.order = '';
         k.removeAttribute('data-key-folded');
@@ -49,52 +49,51 @@ function layout(row) {
 
     row.dataset.state = 'grouped';
     const expanded = row.dataset.expanded === 'true';
+    const perLine = Math.floor(width / ICON_KEY_PX);
+
+    if (expanded) {
+        // Uniform fill: every cell (keys + the toggle) the same width on every line, the cells spread over
+        // the fewest lines that fit and as evenly as `ceil` allows — the grid, not per-line stretching,
+        // is what keeps a short line's keys from growing wider than a long line's.
+        const cells = keys.length + 1;
+        const lineCount = Math.ceil(cells / perLine);
+        const cols = Math.ceil(cells / lineCount);
+        row.style.setProperty('--fkr-cols', String(cols));
+        keys.forEach((k, i) => { if (i % cols === 0) k.setAttribute('data-line-start', ''); });
+        if (toggle) {
+            toggle.style.order = String(keys.length + 1);
+            if (keys.length % cols === 0) toggle.setAttribute('data-line-start', '');
+            else toggle.removeAttribute('data-line-start');
+        }
+        setToggle(toggle, true, true, 0);
+        return;
+    }
+
     const pinned = keys.filter(k => k.hasAttribute('data-key-pinned'));
     const hideable = keys.filter(k => !k.hasAttribute('data-key-pinned'));
-    const perLine = Math.floor(width / ICON_KEY_PX);
     const firstLine = Math.max(1, perLine - pinned.length - 1);
     const lines = Math.ceil(hideable.length / firstLine);
     const group = Math.ceil(hideable.length / lines);
 
-    // DOM order is [pinned-before…] [hideable…] [toggle] [pinned-after…]; `order` re-seats it per line.
     let order = 0;
     const seat = (el, lineStart) => {
         el.style.order = String(order++);
         if (lineStart) el.setAttribute('data-line-start', '');
     };
-    const brk = () => {
-        const b = document.createElement('i');
-        b.className = 'fkr-br';
-        b.setAttribute('aria-hidden', 'true');
-        b.style.order = String(order++);
-        row.appendChild(b);
-    };
 
     const firstIdx = keys.findIndex(k => !k.hasAttribute('data-key-pinned'));
     keys.forEach((k, i) => {
-        if (!k.hasAttribute('data-key-pinned')) return;
-        // pinned keys keep their side of the run; they sit on the first line in every state.
-        k.dataset.pinnedSide = i < firstIdx ? 'before' : 'after';
+        if (k.hasAttribute('data-key-pinned')) k.dataset.pinnedSide = i < firstIdx ? 'before' : 'after';
     });
     const before = pinned.filter(k => k.dataset.pinnedSide === 'before');
     const after = pinned.filter(k => k.dataset.pinnedSide === 'after');
 
     before.forEach((k, i) => seat(k, i === 0));
     hideable.slice(0, group).forEach((k, i) => seat(k, before.length === 0 && i === 0));
-    const folded = hideable.slice(group);
-    if (!expanded && toggle) seat(toggle, false);
+    if (toggle) seat(toggle, false);
     after.forEach(k => seat(k, false));
-
-    if (expanded) {
-        for (let i = 0; i < folded.length; i += group) {
-            brk();
-            folded.slice(i, i + group).forEach((k, j) => seat(k, j === 0));
-        }
-        if (toggle) seat(toggle, false);
-    } else {
-        folded.forEach(k => k.setAttribute('data-key-folded', ''));
-    }
-    setToggle(toggle, true, expanded, folded.length);
+    hideable.slice(group).forEach(k => k.setAttribute('data-key-folded', ''));
+    setToggle(toggle, true, false, hideable.length - group);
 }
 
 export function observe(anchor) {
