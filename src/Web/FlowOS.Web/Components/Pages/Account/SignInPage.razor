@@ -29,7 +29,7 @@
 
 <PageTitle>@PageTitle — FlowOS</PageTitle>
 
-<div class="auth-view@(_sheetOpen ? " auth-view--sheet" : null)" data-inflow-submit="true">
+<div class="auth-view@(_sheetOpen ? " auth-view--sheet" : null)">
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
         <div class="auth-error" role="alert">@ErrorMessage</div>
@@ -105,10 +105,7 @@
                            inputmode="numeric"
                            enterkeyhint="done" />
             @* DEC-158 — the key is in the flow, directly under the field it concludes. *@
-            <button type="submit" class="auth-submit">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                <span>@Shared["Common.SignIn"]</span>
-            </button>
+            <AuthSubmit Label="@Shared["Common.SignIn"]" />
         }
         else
         {
@@ -141,10 +138,7 @@
                pill at the bottom of the screen: users did not find the pill, and where the browser ignores
                interactive-widget (older iOS Safari) it sat under the on-screen keyboard. A key in the flow
                scrolls with its field, so the keyboard cannot cover it. DEC-157 still decides what it opens. *@
-            <button type="submit" class="auth-submit" data-passkey-key="true" data-return-url="@_effectiveReturnUrl">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                <span>@Localizer["SignIn.DoorKey"]</span>
-            </button>
+            <AuthSubmit Label="@Localizer["SignIn.DoorKey"]" data-passkey-key="true" data-return-url="@_effectiveReturnUrl" />
 
             @* DEC-152 removed the .auth-alt quiet link that used to live here: SMS is now the door's
                PRIMARY branch (FormAction below), so it needs no alternative beside itself. Telegram
@@ -247,10 +241,7 @@
                                Required="true"
                                enterkeyhint="go" />
                 <div class="pw-forgot"><a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a></div>
-                <button type="submit" class="auth-submit">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                    <span>@Shared["Common.SignIn"]</span>
-                </button>
+                <AuthSubmit Label="@Shared["Common.SignIn"]" />
             </form>
         </div>
     }

@@ -1,0 +1,33 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* AuthSubmit — the auth funnel's confirm key (DEC-158, #6913): an ordinary button IN the form flow, directly
+   under the last field it concludes. It replaces the fixed AuthDock confirm key: the dock was not found by
+   users and, where interactive-widget is ignored (older iOS Safari), sat under the on-screen keyboard. A key in
+   the flow scrolls with its field, so the keyboard cannot cover it. Put it INSIDE the form it submits, or name
+   the form with `Form`. Extra attributes (data-passkey-key, data-return-url, ...) are splatted onto the button. *@
+
+@if (Href is not null)
+{
+    <a href="@Href" class="auth-submit" data-inflow-submit="true" @attributes="Attributes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <span>@Label</span>
+    </a>
+}
+else
+{
+    <button type="submit" form="@Form" class="auth-submit" data-inflow-submit="true" @attributes="Attributes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <span>@Label</span>
+    </button>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// When set the key is a link (a "continue" that submits nothing, e.g. SecureYourAccount's skip).
+    [Parameter] public string? Href { get; set; }
+
+    /// The form to submit when the key is not inside it.
+    [Parameter] public string? Form { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
+}

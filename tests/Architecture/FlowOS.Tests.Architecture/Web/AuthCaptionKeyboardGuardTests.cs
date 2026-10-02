@@ -28,7 +28,7 @@ public sealed class AuthCaptionKeyboardGuardTests
     public void SignInPage_RendersNoDock_AndKeepsItsConfirmKeyInTheForm()
     {
         Assert.DoesNotContain("<AuthDock", SignInRazor);
-        Assert.Contains("class=\"auth-submit\"", SignInRazor);
+        Assert.Contains("<AuthSubmit", SignInRazor);
     }
 
     private static string FindRepoRoot()

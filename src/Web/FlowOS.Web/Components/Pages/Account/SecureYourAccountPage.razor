@@ -26,9 +26,7 @@
            just fixed on SecuritySettingsBody's own equivalent row. *@
         <input type="hidden" name="CurrentPassword" value="" />
         <FlowLineField Label="@Localizer["SecuritySettings.NewPassword"]"
-                       Name="NewPassword" Type="password" Autocomplete="new-password" Required="true" />
-        <FlowLineField Label="@Localizer["SecuritySettings.ConfirmPassword"]"
-                       Name="ConfirmPassword" Type="password" Autocomplete="new-password" Required="true" />
+                       Name="NewPassword" Type="password" Autocomplete="new-password" Required="true" enterkeyhint="go" />
         <button type="submit" class="flow-button flow-button-primary flow-button-md">
             @Localizer["SecureAccount.SetPassword"]
         </button>
@@ -60,12 +58,8 @@
         <AuthLangTheme />
     </div>
 
-    <AuthDock AriaLabel="@Localizer["SecureAccount.Title"]">
-        <a href="@SkipHref" class="adk adk-confirm">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            <span>@Localizer["SecureAccount.Skip"]</span>
-        </a>
-    </AuthDock>
+    @* DEC-158 (#6913) — «continue» is the page's primary key and it is in the flow now, not a fixed dock key. *@
+    <AuthSubmit Href="@SkipHref" Label="@Localizer["SecureAccount.Skip"]" />
 </div>
 
 @code {

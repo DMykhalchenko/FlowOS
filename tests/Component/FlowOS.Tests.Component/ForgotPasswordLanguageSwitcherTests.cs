@@ -63,17 +63,16 @@ public sealed class ForgotPasswordLanguageSwitcherTests : FlowOSTestContext
 
         var cut = Render<ForgotPasswordPage>();
 
-        // Label by the selector that matched, not by ClassList.First() — AuthDock renders a FlowPlate
-        // whose first class is the plate's own ("fp"), which says nothing about the dock.
-        var order = cut.FindAll("form.forgot-fields, .auth-util, .auth-dock")
-            .Select(e => e.ClassList.Contains("forgot-fields") ? "fields"
-                       : e.ClassList.Contains("auth-util") ? "switcher"
-                       : "dock")
+        // DEC-158 (#6913) — the confirm key is IN the form now and there is no dock; the order that still matters is
+        // form, then the switcher OUTSIDE it (a form nested in a form is dropped by the HTML parser, #3924).
+        var order = cut.FindAll("form.forgot-fields, .auth-util")
+            .Select(e => e.ClassList.Contains("forgot-fields") ? "fields" : "switcher")
             .ToArray();
-        Assert.Equal(["fields", "switcher", "dock"], order);
+        Assert.Equal(["fields", "switcher"], order);
+        Assert.Empty(cut.FindAll(".auth-dock"));
 
         Assert.Equal("fpf", cut.Find("form.forgot-fields").Id);
-        Assert.Equal("fpf", cut.Find("button.adk-confirm").GetAttribute("form"));
+        Assert.NotNull(cut.Find("form#fpf button.auth-submit"));
     }
 
     // The control: the two states above must genuinely differ, or the Theory is one test rendered twice

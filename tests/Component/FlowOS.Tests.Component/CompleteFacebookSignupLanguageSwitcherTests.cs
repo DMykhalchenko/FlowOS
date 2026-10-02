@@ -60,14 +60,15 @@ public sealed class CompleteFacebookSignupLanguageSwitcherTests : FlowOSTestCont
 
         var cut = Render<CompleteFacebookSignupPage>();
 
-        var order = cut.FindAll("form.signin-fields, .auth-util, .auth-dock")
-            .Select(e => e.ClassList.Contains("signin-fields") ? "fields"
-                       : e.ClassList.Contains("auth-util") ? "switcher"
-                       : "dock")
+        // DEC-158 (#6913) — the confirm key is IN the form now and there is no dock; the order that still matters is
+        // form, then the switcher OUTSIDE it (a form nested in a form is dropped by the HTML parser, #3924).
+        var order = cut.FindAll("form.signin-fields, .auth-util")
+            .Select(e => e.ClassList.Contains("signin-fields") ? "fields" : "switcher")
             .ToArray();
-        Assert.Equal(["fields", "switcher", "dock"], order);
+        Assert.Equal(["fields", "switcher"], order);
+        Assert.Empty(cut.FindAll(".auth-dock"));
 
         Assert.Equal("cfsf", cut.Find("form.signin-fields").Id);
-        Assert.Equal("cfsf", cut.Find("button.adk-confirm").GetAttribute("form"));
+        Assert.NotNull(cut.Find("form#cfsf button.auth-submit"));
     }
 }

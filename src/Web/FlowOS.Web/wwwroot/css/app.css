@@ -377,6 +377,27 @@ a {
    and press behaviour — same --dock blur pill (radius 20, padding 5), same dock-wrap floor, same
    min-width-80px keys that grow sideways for a long label rather than ellipsising it (#4815, matching
    FlowDock's own #3332), same hover/active/press-sink. Only the content differs. */
+/* DEC-158 (#6913) — the dock's secondary key, now a plain link under the form's in-flow key (AuthSubmit). */
+.auth-back {
+    margin: 0;
+    text-align: center;
+    font-size: 13px;
+}
+
+.auth-back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.auth-back a:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
 .auth-dock {
     position: fixed;
     left: 50%;

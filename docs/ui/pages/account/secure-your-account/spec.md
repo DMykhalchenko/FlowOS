@@ -11,6 +11,9 @@
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | washi-done (#5138) |
 
+
+> **DEC-158 (ratified 2026-10-02, #6913) — auth confirm keys are in the flow.** The page asks for the new password **once** (no «Confirm password»; the eye toggle shows what was typed — `/account/change-password` skips the comparison when no confirmation is posted, Settings → Security still sends one). The page's primary key — «Продовжити / skip» — is an `AuthSubmit` link in the flow, not a dock key. Layout contract: [`../sign-in/spec.md`](../sign-in/spec.md) → *Layout*. Prose below that describes `AuthDock` keys for this page is the pre-DEC-158 shape.
+
 ## Purpose
 
 FlowOS#5138. DEC-116 made the phone number the account's identifier, confirmed only by a Telegram
