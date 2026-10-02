@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Relationships;
 using FlowOS.Web.Scheduling;
@@ -82,7 +83,22 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         await cut.FindAll(".fcal-panel .asr")[1].ClickAsync(new());
 
         Assert.Equal("2026-09-20", cut.Find(".stub-step").TextContent);
-        Assert.Single(cut.FindAll(".fcal-panel .asr"));
+        // #6834 — the form is the ONLY thing in the panel body: no assist rows, no day rows; the header stays.
+        Assert.Empty(cut.FindAll(".fcal-panel .asr"));
+        Assert.Empty(cut.FindAll(".fcal-panel .cdr"));
+        Assert.Single(cut.FindAll(".fcal-panel .fcal-panel-date"));
+    }
+
+    [Fact]
+    public async Task ClosingTheStep_RestoresTheFullDetail()
+    {
+        var cut = await OpenDayAsync(CalendarRole.Consumer, withStep: true, Today);
+        await cut.FindAll(".fcal-panel .asr")[1].ClickAsync(new());
+        Assert.Empty(cut.FindAll(".fcal-panel .asr"));
+
+        await cut.Find(".stub-sent").ClickAsync(new());
+
+        Assert.Equal(2, cut.FindAll(".fcal-panel .asr").Count);
     }
 
     [Fact]
@@ -119,7 +135,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
 
         TimeFieldTestHelper.PickTime(cut, "propose-time", "09", "30");
         await cut.Find("[name=propose-note]").ChangeAsync(new() { Value = "після роботи" });
-        await cut.Find(".csp-actions .flow-btn-publish").ClickAsync(new());
+        await cut.InvokeAsync(() => SendKey().OnClick.InvokeAsync());
 
         // 09:30 on the studio clock in September is 06:30Z (Kyiv +3).
         await _interest.Received(1).RequestAsync(
@@ -137,7 +153,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         Assert.Equal("true", formats[0].GetAttribute("aria-checked"));
 
         await formats[1].ClickAsync(new());
-        await cut.Find(".csp-actions .flow-btn-publish").ClickAsync(new());
+        await cut.InvokeAsync(() => SendKey().OnClick.InvokeAsync());
 
         await _interest.Received(1).RequestAsync(
             _student, _practitioner, Arg.Any<DateTimeOffset>(), SessionFormat.Group,
@@ -150,7 +166,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         bool? sent = null;
         var cut = await RenderStepAsync(Today, done: s => sent = s);
 
-        await cut.Find(".csp-actions .flow-btn-publish").ClickAsync(new());
+        await cut.InvokeAsync(() => SendKey().OnClick.InvokeAsync());
 
         Assert.True(sent);
     }
@@ -161,7 +177,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         bool? sent = null;
         var cut = await RenderStepAsync(Today, done: s => sent = s);
 
-        await cut.Find(".csp-actions .flow-btn-link").ClickAsync(new());
+        await cut.InvokeAsync(() => CancelKey().OnClick.InvokeAsync());
 
         Assert.False(sent);
         await _interest.DidNotReceiveWithAnyArgs().RequestAsync(default, default, default, default, default, default, default);
@@ -171,11 +187,11 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
     public async Task Step_ATimeAlreadyPastToday_DisablesSend()
     {
         var cut = await RenderStepAsync(Today);
-        Assert.False(cut.Find(".csp-actions .flow-btn-publish").HasAttribute("disabled"));
+        Assert.True(SendKey().Enabled);
 
         TimeFieldTestHelper.PickHour(cut, "propose-time", "09");
 
-        Assert.True(cut.Find(".csp-actions .flow-btn-publish").HasAttribute("disabled"));
+        Assert.False(SendKey().Enabled);
     }
 
     [Theory]
@@ -191,13 +207,70 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         bool? sent = null;
         var cut = await RenderStepAsync(Today, done: s => sent = s);
 
-        await cut.Find(".csp-actions .flow-btn-publish").ClickAsync(new());
+        await cut.InvokeAsync(() => SendKey().OnClick.InvokeAsync());
 
         var message = Assert.Single(cut.FindAll(".flow-inline-message-error")).TextContent;
         Assert.False(string.IsNullOrWhiteSpace(message));
         Assert.DoesNotContain("relationships.", message);
         Assert.Null(sent);
-        Assert.False(cut.Find(".csp-actions .flow-btn-publish").HasAttribute("disabled"));
+        Assert.True(SendKey().Enabled);
+    }
+
+    [Fact]
+    public async Task Step_PutsCancelAndSendOnTheDock_AndNoButtonsInTheForm()
+    {
+        var cut = await RenderStepAsync(Today);
+
+        Assert.Equal(2, Keys().Count);
+        Assert.Equal(DockKeyKind.Primary, SendKey().Kind);
+        Assert.Empty(cut.FindAll(".flow-btn-publish"));
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Скасувати"));
+    }
+
+    [Fact]
+    public async Task Step_Dispose_RestoresTheNavDock()
+    {
+        var cut = await RenderStepAsync(Today);
+        Assert.True(Dock().ContextActive);
+
+        cut.Instance.Dispose();
+
+        Assert.False(Dock().ContextActive);
+    }
+
+    [Fact]
+    public async Task Step_Cancel_DockKey_LeavesNoStaleKeyOnceTheHostClosesIt()
+    {
+        var cut = await OpenRealStepAsync();
+        Assert.True(Dock().ContextActive);
+
+        await cut.InvokeAsync(() => CancelKey().OnClick.InvokeAsync());
+
+        Assert.Empty(cut.FindAll(".csp"));
+        Assert.False(Dock().ContextActive);
+    }
+
+    [Fact]
+    public async Task Step_Sent_DockKey_LeavesNoStaleKey_AndShowsConfirmation()
+    {
+        var cut = await OpenRealStepAsync();
+
+        await cut.InvokeAsync(() => SendKey().OnClick.InvokeAsync());
+
+        Assert.Empty(cut.FindAll(".csp"));
+        Assert.False(Dock().ContextActive);
+        Assert.Single(cut.FindAll(".fcal-panel [role=status]"));
+    }
+
+    [Fact]
+    public async Task Step_ChoosingAnotherDay_LeavesNoStaleKey()
+    {
+        var cut = await OpenRealStepAsync();
+
+        await cut.Find("[aria-label='21 September']").ClickAsync(new());
+
+        Assert.Empty(cut.FindAll(".csp"));
+        Assert.False(Dock().ContextActive);
     }
 
     [Fact]
@@ -207,7 +280,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
 
         var cut = await RenderStepAsync(Today);
 
-        Assert.Empty(cut.FindAll(".csp-actions"));
+        Assert.DoesNotContain(Keys(), k => k.Kind == DockKeyKind.Primary);
         Assert.Equal("/discover", cut.Find("a.flow-btn-link").GetAttribute("href"));
     }
 
@@ -221,10 +294,40 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
 
         Assert.Single(cut.FindAll(".flow-inline-message-error"));
         Assert.Empty(cut.FindAll(".csp-note"));
-        Assert.Empty(cut.FindAll(".csp-actions"));
+        Assert.DoesNotContain(Keys(), k => k.Kind == DockKeyKind.Primary);
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────────
+
+    private ShellDockState Dock() => Services.GetRequiredService<ShellDockState>();
+
+    private IReadOnlyList<DockKey> Keys() => Dock().Current!.Keys!;
+
+    private DockKey SendKey() => Keys().Single(k => k.Kind == DockKeyKind.Primary);
+
+    private DockKey CancelKey() => Keys().Single(k => k.Kind == DockKeyKind.Default);
+
+    // The REAL step inside a FlowCalendar, day-panel opened on 20 September, step opened.
+    private async Task<IRenderedComponent<FlowCalendar<IEventFeedItem>>> OpenRealStepAsync()
+    {
+        var cut = Render<FlowCalendar<IEventFeedItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.Role, CalendarRole.Consumer)
+            .Add(c => c.ProposeStep, arg => b =>
+            {
+                b.OpenComponent<CalendarSessionProposal>(0);
+                b.AddAttribute(1, nameof(CalendarSessionProposal.Day), arg.Day);
+                b.AddAttribute(2, nameof(CalendarSessionProposal.Actor), _student);
+                b.AddAttribute(3, nameof(CalendarSessionProposal.OnDone), arg.Done);
+                b.CloseComponent();
+            })
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.Find("[aria-label='20 September']").ClickAsync(new());
+        await cut.FindAll(".fcal-panel .asr")[1].ClickAsync(new());
+        await cut.WaitForStateAsync(() => !cut.Markup.Contains("Loading"));
+        return cut;
+    }
 
     private async Task<IRenderedComponent<CalendarSessionProposal>> RenderStepAsync(DateOnly day, Action<bool>? done = null)
     {
