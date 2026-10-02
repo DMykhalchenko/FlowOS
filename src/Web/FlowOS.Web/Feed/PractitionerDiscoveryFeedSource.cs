@@ -299,8 +299,7 @@ internal sealed class PractitionerDiscoveryFeedSource
                     CollaborationPausedBy: standingInfo?.PausedBy ?? CollaborationPartyRole.Unknown,
                     CollaborationInvitedAt: standingInfo?.InvitedAt,
                     StandingLabel: standingLabel,
-                    StudioClasses: studioClasses,
-                    DisciplineElements: [.. p.Disciplines.Select(d => (string?)d.Element)]);
+                    StudioClasses: studioClasses);
             })
             .ToList();
     }
@@ -375,13 +374,8 @@ public sealed record PractitionerFeedItemDto(
     // #6420 — this practitioner's upcoming classes AT THIS STUDIO ONLY, a subset of Classes (which is
     // cross-studio, #6316) — the relationship region renders this, never the unscoped list. Empty on
     // the student's Discover, which has no studio to scope to.
-    IReadOnlyList<PractitionerClassDto>? StudioClasses = null,
-    // #6839 — the element each entry of Disciplines is bound to, index-for-index (Disciplines[i] ↔
-    // DisciplineElements[i]); the hero colours each word by it. Shorter than Disciplines (or null) means the
-    // tail is unbound and takes the neutral ink.
-    IReadOnlyList<string?>? DisciplineElements = null) : IEventFeedItem
+    IReadOnlyList<PractitionerClassDto>? StudioClasses = null) : IEventFeedItem
 {
-    public IReadOnlyList<string?> DisciplineElements { get; init; } = DisciplineElements ?? [];
     // Records constructed with `[]`/null collection literals still need a non-null instance the view
     // can enumerate without a null-check at every call site — same posture as Classes/Disciplines above.
     public IReadOnlyList<string> GalleryRefs { get; init; } = GalleryRefs ?? [];

@@ -5,18 +5,17 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #6839 — the hero's discipline line is ONE line of «·»-separated words, each coloured by the element its
-// discipline is bound to. The cut to what fits is CSS (a one-line box that clips whole words), so what the
-// markup must guarantee is: every discipline is a word of its own, in order, carrying its element, with no
-// «+N» marker and no separate truncation paragraph. Canon: docs/ui/components/PractitionerDetail/spec.md →
-// "Disciplines in the hero". Supersedes #5318's count cap.
+// #6839 / #6891 — the hero's discipline line is ONE line of «·»-separated plain-ink words under the city. The
+// cut to what fits is CSS (a one-line box that clips whole words), so what the markup must guarantee is: every
+// discipline is a word of its own, in order, carrying no element colour, after the city, with no «+N» marker and
+// no separate truncation paragraph. Canon: docs/ui/components/PractitionerDetail/spec.md → "Disciplines in the
+// hero". Supersedes #5318's count cap.
 public sealed class PractitionerDetailDisciplineEyebrowTests : FlowOSTestContext
 {
-    private static PractitionerFeedItemDto Row(
-        IReadOnlyList<string> disciplines, IReadOnlyList<string?>? elements = null) => new(
-            Guid.NewGuid(), "Олена", AvatarRef: null, Disciplines: disciplines, Element: "Wood",
-            City: "Київ", Classes: [], ProfileCreatedUtc: DateTimeOffset.UtcNow.AddDays(-30),
-            SubLine: "Поки без занять", DisciplineElements: elements);
+    private static PractitionerFeedItemDto Row(IReadOnlyList<string> disciplines) => new(
+        Guid.NewGuid(), "Олена", AvatarRef: null, Disciplines: disciplines, Element: "Wood",
+        City: "Київ", Classes: [], ProfileCreatedUtc: DateTimeOffset.UtcNow.AddDays(-30),
+        SubLine: "Поки без занять");
 
     [Fact]
     public void EachDiscipline_IsOneWordOfItsOwn_InOrder()
@@ -27,35 +26,21 @@ public sealed class PractitionerDetailDisciplineEyebrowTests : FlowOSTestContext
     }
 
     [Fact]
-    public void EachWord_CarriesItsOwnElement()
+    public void EveryWord_IsPlainInk_CarryingNoElement()
     {
-        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner,
-            Row(["Цигун", "Тай-цзи", "Йога", "Дихання", "Масаж"], ["Wood", "Fire", "Earth", "Metal", "Water"])));
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(["Цигун", "Тай-цзи", "Йога"])));
 
-        Assert.Equal(
-            ["wood", "fire", "earth", "metal", "water"],
-            cut.FindAll(".prd-hero-ctx .prd-disc").Select(d => d.GetAttribute("data-element")));
-    }
-
-    // A discipline with no binding — a missing entry, a null, or a value that is not one of the five — has
-    // no element value at all, so the stylesheet leaves it in the neutral ink. Never a guessed colour.
-    [Fact]
-    public void UnboundDiscipline_CarriesNoElement()
-    {
-        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner,
-            Row(["Цигун", "Тай-цзи", "Йога"], ["Wood", null])));
-
-        Assert.Equal(
-            ["wood", "", ""],
-            cut.FindAll(".prd-hero-ctx .prd-disc").Select(d => d.GetAttribute("data-element")));
+        Assert.All(cut.FindAll(".prd-hero-ctx .prd-disc"), d => Assert.False(d.HasAttribute("data-element")));
     }
 
     [Fact]
-    public void UnknownElement_CarriesNoElement()
+    public void Disciplines_SitUnderTheCity_WhichSitsUnderTheName()
     {
-        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(["Цигун"], ["Aether"])));
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(["Цигун"])));
 
-        Assert.Equal("", cut.Find(".prd-hero-ctx .prd-disc").GetAttribute("data-element"));
+        Assert.Equal(
+            ["prd-hero-title", "prd-hero-meta", "prd-hero-ctx"],
+            cut.Find(".prd-hero-id").Children.Select(e => e.ClassName));
     }
 
     [Fact]

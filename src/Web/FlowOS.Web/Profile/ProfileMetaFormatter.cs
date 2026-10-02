@@ -47,26 +47,6 @@ public static class ProfileMetaFormatter
     }
 
     /// <summary>
-    /// «N занять» in the correct Ukrainian form.
-    /// </summary>
-    /// <remarks>
-    /// Public so surfaces outside the profile hero state the same tally the same way — Discover's
-    /// PractitionerDetail shows a conducted-class count too (#2818). Exposing this instead of letting
-    /// the second surface add its own resource keys keeps ONE Slavic three-form rule and one set of
-    /// strings: two copies of a plural rule drift the moment either is translated again.
-    /// </remarks>
-    public static string ClassCount(IStringLocalizer localizer, int n)
-        => Plural(localizer, "ProfileSocial.Classes", n);
-
-    /// <summary>
-    /// «N років практики» in the correct Ukrainian form — the SAME string the unified Profile hero uses
-    /// for its practice-time, reused on Discover's PractitionerDetail so the owner-declared experience
-    /// (#2818) reads identically to the derived one and no second set of plural strings can drift.
-    /// </summary>
-    public static string YearsOfPractice(IStringLocalizer localizer, int years)
-        => Plural(localizer, "ProfileSocial.PracticeYears", years);
-
-    /// <summary>
     /// Looks up `{keyPrefix}.One/.Few/.Many` for the current UI culture and formats it with <paramref name="n"/>.
     /// Public so any surface with its own Ukrainian count-noun phrase (not just the profile hero's) reuses the
     /// one Slavic three-form rule instead of adding a second copy that can drift out of sync (e.g. the trust

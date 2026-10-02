@@ -40,12 +40,62 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
         Assert.Equal("Практикую 10 років.", cut.Find(".prd-bio").TextContent);
     }
 
-    [Fact]
-    public void Bio_Absent_NoBioElement()
+    // #6891 — the practice block is never dropped: a blank bio shows a placeholder so the sheet's divider
+    // rhythm does not change with the data.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Bio_Absent_KeepsThePracticeBlock_WithAPlaceholder(string? bio)
     {
-        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(bio: null)));
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(bio: bio)));
 
-        Assert.Empty(cut.FindAll(".prd-bio"));
+        var block = cut.Find(".prd-bio");
+        Assert.Contains("prd-bio-empty", block.ClassName);
+        Assert.False(string.IsNullOrWhiteSpace(block.TextContent));
+    }
+
+    [Fact]
+    public void Bio_Present_IsNotThePlaceholder()
+    {
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(bio: "Практикую 10 років.")));
+
+        Assert.Empty(cut.FindAll(".prd-bio-empty"));
+    }
+
+    // #6891 — «практикує N років» and «N занять» left the hero; the row still carries both numbers.
+    [Fact]
+    public void Hero_DoesNotStateYearsOfPracticeOrConductedClasses()
+    {
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row() with
+        {
+            PracticeSinceYear = DateTimeOffset.UtcNow.Year - 6,
+            ConductedClasses = 9,
+        }));
+
+        Assert.Single(cut.FindAll(".prd-hero-sub"));
+        Assert.Equal("Київ", cut.Find(".prd-hero-sub").TextContent.Trim());
+    }
+
+    // #6891 — every block is divided from the next: practice block | keys | studios. A rule is drawn only
+    // before a block that exists, so none trails the run and none doubles up.
+    [Fact]
+    public void Dividers_SeparateKeysAndStudios_FromTheBlockBeforeThem()
+    {
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner,
+            Row(slug: "olena", studios: [new PractitionerStudioDto(Guid.NewGuid(), "Синтез", "syntez")])));
+
+        Assert.Equal(
+            ["prd-hero", "prd-bio prd-bio-empty", "prd-divider", "prd-keys-solo", "prd-divider", "prd-studios"],
+            cut.Find(".prd-shell").Children.Take(6).Select(e => e.ClassName));
+    }
+
+    [Fact]
+    public void Dividers_OnlyBeforeBlocksThatExist()
+    {
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(bio: "Опис.")));
+
+        Assert.Empty(cut.FindAll(".prd-divider"));
     }
 
     // #6839 — the social keys left this sheet. The row still CARRIES the links (the public pages render them
