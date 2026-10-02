@@ -63,10 +63,24 @@ public sealed class FeedSeriesCollapseTests
     }
 
     [Fact]
-    public void TheFeedWindow_StartsAtNow_AndOnlyThatWindowIsRecognised()
+    public void OnlyTheFeedsOwnWindowIsRecognised()
     {
-        Assert.True(FeedWindowPolicy.StartsAtNow(DateTimeOffset.UtcNow));
-        Assert.False(FeedWindowPolicy.StartsAtNow(DateTimeOffset.UtcNow.AddDays(-30)));
-        Assert.False(FeedWindowPolicy.StartsAtNow(DateTimeOffset.UtcNow.AddDays(30)));
+        var feedFrom = DateTimeOffset.UtcNow - FeedWindowPolicy.ActualInProgressLookback;
+        Assert.True(FeedWindowPolicy.IsFeedWindow(feedFrom));
+        Assert.False(FeedWindowPolicy.IsFeedWindow(DateTimeOffset.UtcNow.AddDays(-30)));
+        Assert.False(FeedWindowPolicy.IsFeedWindow(DateTimeOffset.UtcNow.AddDays(30)));
+    }
+
+    // A class running now is current and stays; one that has ended is dropped; a calendar window keeps all.
+    [Fact]
+    public void DropEnded_KeepsWhatIsRunning_DropsWhatHasEnded_AndLeavesTheCalendarAlone()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var running = new FeedEventItemDto(Guid.NewGuid(), "Running", now.AddMinutes(-20), now.AddMinutes(40), "S", "T");
+        var ended = new FeedEventItemDto(Guid.NewGuid(), "Ended", now.AddHours(-3), now.AddHours(-2), "S", "T");
+        var feedFrom = now - FeedWindowPolicy.ActualInProgressLookback;
+
+        Assert.Equal([running], DefaultActiveFeedStore.DropEnded(feedFrom, [ended, running]));
+        Assert.Equal(2, DefaultActiveFeedStore.DropEnded(now.AddDays(-30), [ended, running]).Count);
     }
 }

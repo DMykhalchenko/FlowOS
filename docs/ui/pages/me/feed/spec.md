@@ -35,12 +35,13 @@ The single entry point for "what's actual right now" (page-canon §6). **«Ст�
 
 **«Актуальне» is the NEAREST events only (#6833, owner ruling 2026-10-02).** The feed was cluttered: past events and many repeats of one teacher. Four rulings, all in force for every facet's cell:
 
-- **Window = «зараз» → today + 7 days.** The forward edge is unchanged; the **past half is removed** (`FeedWindowPolicy`: `[now, now + 7d)`). A past event is not lost — it is outside the span this cell shows; «Історія» and the calendar carry it.
+- **Window = what is running now → today + 7 days.** The forward edge is unchanged; the **past half is removed**. `FeedWindowPolicy` opens the window 12h back only so a class that has STARTED but not finished is loaded; the store then drops every row whose `EndUtc` has passed (`DropEnded`). A finished event is not lost — it is outside the span this cell shows; «Історія» and the calendar carry it.
+- **Nearest first (owner ruling 2026-10-02).** Ascending by time: the pending-reflection row and anything running now lead, then the soonest, the farthest last. This replaces the descending «зараз» axis for this cell.
 - **The one past exception is the pending-reflection row (#2601).** It is an open action, not an event record, and it already expires on its own 48h reflection window, so it is loaded over its own lookback rather than the cell window.
 - **A series collapses to its next occurrence.** Followed/tracked classes that repeat — same title, same teacher, same studio — render as ONE row, the nearest, carrying a quiet **«ще N»** hint (N = the further occurrences inside the window) so the repeats are not silently invisible. The hint is `IEventFeedItem.SeriesMore`; 0 renders nothing.
 - **Own commitments are never collapsed or hidden** («Актуальне is commitment» — page-canon §6 discipline rule): the student's own bookings, and the teacher's / host's own led or hosted events, keep every row. The collapse applies to the tracked (discovery-style) legs only.
 
-An event that has started but not finished leaves the cell at its start (the window is start-based, as every source filters on `StartUtc`); a grace period for an in-progress class is a deliberate follow-up, not this ruling.
+An event that is in progress is **current and stays** until it ends (owner, 2026-10-02).
 
 **The pending-reflection row — the door to the trust form (#2601).** Just below «зараз», where the class you have walked out of sits, Актуальне carries a row of kind `Trust` for every **sealed act you were present at whose 24h reflection window is still open**. Tapping it navigates to `/me/reflection/{OccurrenceId}` (see [`FlowFeedItem`](../../../components/FlowFeedItem/spec.md) → *The one row that ASKS instead of telling*).
 

@@ -556,10 +556,22 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         PlatformActorId actorId, TenantId? tenantId, FeedRole actualFacet)
         => actualFacet switch
         {
-            FeedRole.Host => (from, to) => SafeLoadAsync("actual:host-commitments", () => _hostCommitments.GetAsync(tenantId!.Value, from, to)),
-            FeedRole.Teacher => (from, to) => SafeLoadAsync("actual:teacher-commitments", () => _teacherCommitments.GetAsync(actorId, from, to)),
-            _ => (from, to) => ActualAsync(actorId, tenantId, from, to),
+            FeedRole.Host => async (from, to) => DropEnded(from, await SafeLoadAsync("actual:host-commitments", () => _hostCommitments.GetAsync(tenantId!.Value, from, to)).ConfigureAwait(false)),
+            FeedRole.Teacher => async (from, to) => DropEnded(from, await SafeLoadAsync("actual:teacher-commitments", () => _teacherCommitments.GetAsync(actorId, from, to)).ConfigureAwait(false)),
+            _ => async (from, to) => DropEnded(from, await ActualAsync(actorId, tenantId, from, to).ConfigureAwait(false)),
         };
+
+    // #6833 — the feed's window opens ActualInProgressLookback back so a class running now is loaded; this drops
+    // what has already ended. A pending-reflection row is exempt: it is an open action, not an event record,
+    // and its time is when the class sealed. The calendar's windows are not the feed's, so they pass untouched.
+    internal static IReadOnlyList<IEventFeedItem> DropEnded(DateTimeOffset from, IReadOnlyList<IEventFeedItem> items)
+    {
+        if (!FeedWindowPolicy.IsFeedWindow(from))
+            return items;
+
+        var now = DateTimeOffset.UtcNow;
+        return [.. items.Where(i => i.Kind == FeedItemKind.Trust || i.EndUtc > now)];
+    }
 
     // Which role «Актуальне» is scoped to for the active facet (#2100). ResolveRoles adds only the active
     // facet's role, so Host/Teacher presence identifies it; Host needs a tenant context (else falls back
@@ -607,8 +619,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // open slots of followed teachers/studios never leak into Актуальне's own-attended past half.
         // Each tracked lens is guarded: a failing follow query (e.g. a missing edges table) must not
         // take Актуальне down with it — your own commitments still render.
-        var trackedFrom = from < DateTimeOffset.UtcNow ? DateTimeOffset.UtcNow : from;
-        var nearestOnly = FeedWindowPolicy.StartsAtNow(from);
+        var trackedFrom = from < DateTimeOffset.UtcNow && !FeedWindowPolicy.IsFeedWindow(from) ? DateTimeOffset.UtcNow : from;
+        var nearestOnly = FeedWindowPolicy.IsFeedWindow(from);
         var trackedTeachers = await SafeLoadAsync("actual:followed-teachers", () => _student.GetAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
         var trackedStudios = await SafeLoadAsync("actual:followed-studios", () => FollowedStudiosAsync(actorId, tenantId, trackedFrom, to)).ConfigureAwait(false);
         // Generalized actor-follow leg (#2188, FollowEdge) — additive to the student→teacher/studio legs
@@ -628,7 +640,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // the feed still renders — a missing question is better than a blank feed.
         // #6833 — the feed's window has no past half, but a pending reflection is an open action sealed up to
         // 48h ago: it keeps its own lookback instead of being cut with the past.
-        var reflectionFrom = nearestOnly ? from - ActOccurrence.ReflectionWindow : from;
+        var reflectionFrom = nearestOnly ? DateTimeOffset.UtcNow - ActOccurrence.ReflectionWindow : from;
         var reflections = await SafeLoadAsync("actual:reflections", () => _reflections.GetAsync(actorId, reflectionFrom, to)).ConfigureAwait(false);
         return await EnrichBookedCountsAsync(
             SafeMerge("actual:reflections-merge", () => MergeReflections(merged, reflections), merged)).ConfigureAwait(false);
