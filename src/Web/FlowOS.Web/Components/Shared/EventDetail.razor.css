@@ -617,10 +617,6 @@ a.ev-hero-studio:focus-visible,
 .ev-signup-name { font-size: 14px; color: var(--sumi); }
 .ev-signup-sub { font-size: 12px; color: var(--sumi-3); }
 
-/* The reach column keeps its width whether or not a glyph is present, so names stay aligned down the
-   list even when one person has no contact at all. */
-.ev-signup-reach { display: flex; gap: 4px; flex: none; min-width: 44px; justify-content: flex-end; }
-
 /* 44px hit area (not the glyph) — this is a phone call started with a thumb. */
 .ev-reach {
     width: 44px; height: 44px;
@@ -635,11 +631,28 @@ a.ev-hero-studio:focus-visible,
 .ev-reach:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .ev-reach:active { background: var(--paper-deep); }
 
-/* #6223 — the transfer selection checkbox on a sign-up row. Native input, accent-color only
-   (component-canon §2's Checkbox row) — no custom box chrome, ≥20px so it reads at a glance beside the
-   row's own 44px reach glyphs. */
-.ev-signup-select { display: flex; align-items: center; flex: none; }
-.ev-signup-select input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--take); }
+/* #6914 — the sign-up row is a DISCLOSURE: tap the row, its actions open under it (one at a time, state in
+   _openActionsClientId). The row is a <button> only when it has an action; a row with none stays a plain
+   div. Actions are icon + word, each a 44px hit area (component-canon §6b, layout-ergonomics). */
+.ev-signup-item { position: relative; }
+.ev-signup-item::after {
+    content: ""; position: absolute; left: 4px; right: 4px; bottom: 0;
+    height: 1px; background: var(--line);
+}
+.ev-signup-item:last-child::after { display: none; }
+.ev-signup-item > .ev-signup-row::after { display: none; }
+.ev-signup-row--btn {
+    width: 100%; min-height: 48px; background: none; border: 0; font: inherit; text-align: left; color: inherit; cursor: pointer;
+}
+.ev-signup-row--btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.ev-signup-chev { flex: none; display: grid; place-items: center; width: 20px; color: var(--sumi-3); transition: transform .15s; }
+.ev-signup-row--btn[aria-expanded="true"] .ev-signup-chev { transform: rotate(180deg); }
+.ev-signup-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 0 4px 10px 52px; }
+.ev-signup-actions .ev-reach {
+    width: auto; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px;
+    background: none; border: 0; font: inherit; font-size: 14px; cursor: pointer;
+}
+.ev-signup-actions .ev-reach:disabled { opacity: .5; cursor: default; }
 
 /* #6223 — the per-participant transfer result list. Same hairline-row shape as .ev-signup-row above (one
    list, one grammar); the status pill reuses .ev-roster-badge's own shape (filled pill, take for the
