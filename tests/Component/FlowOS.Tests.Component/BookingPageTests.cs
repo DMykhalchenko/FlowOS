@@ -108,7 +108,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         PublicSlotLookup lookup, ClaimsPrincipal user, string? startUri = null,
         IEventDetailClient? eventDetail = null, IPaymentProviderConnectionsClient? payments = null,
         IClientRepository? clientRepository = null, IBookingRepository? bookingLookup = null,
-        StudioNapProfile? napProfile = null)
+        StudioNapProfile? napProfile = null, bool interactive = true)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FixedLookupScheduleClient(lookup, napProfile));
         Services.AddScoped<IEventDetailClient>(_ => eventDetail ?? new NoResumeEventDetailClient());
@@ -182,6 +182,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         // [SupplyParameterFromQuery] reads the address, so a query-carrying start is a navigation.
         if (startUri is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo(startUri);
+
+        Renderer.SetRendererInfo(interactive ? new RendererInfo("Server", isInteractive: true) : new RendererInfo("Static", isInteractive: false));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -1221,6 +1223,23 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-pay-status"));
     }
 
+    // #6903 — opening a checkout writes a Pending payment, and the prerender runs OnParametersSetAsync before
+    // the circuit's own pass does. A checkout opened by the prerender made the circuit's pass read that row as
+    // a return from the provider and swap the pay button for «платіж обробляється»: the button flashed and went.
+    [Fact]
+    public void LandedWithBooked_WhilePrerendering_OpensNoCheckout()
+    {
+        var bookingId = Guid.NewGuid();
+        var eventDetail = OwnedBookingEventDetail(bookingId, owes: true);
+
+        var cut = RenderLandedWithBooked(bookingId, eventDetail, interactive: false);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".bk-pay-status")));
+        Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+        eventDetail.DidNotReceive().InitiateBookingPaymentAsync(
+            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
     // A FREE class through the same door is a plain confirmation — no payment line at all, since no payment
     // was ever in question.
     [Fact]
@@ -1297,7 +1316,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     // Signed in, owning a booking for this slot, with no order behind it — what the phone-code door leaves.
     private IRenderedComponent<BookingPage> RenderLandedWithBooked(
         Guid bookingId, IEventDetailClient eventDetail, IPaymentProviderConnectionsClient? payments = null,
-        long? priceKopecks = FullPriceKopecks)
+        long? priceKopecks = FullPriceKopecks, bool interactive = true)
     {
         var linkedClient = Client.CreateLinked(Tenant, new PlatformActorId(ActorId), "student@example.com");
         var clients = Substitute.For<IClientRepository>();
@@ -1318,7 +1337,8 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         var (cut, _) = RenderWithLookup(
             lookup, StudentUser(), startUri: $"/s/demo-studio/book/{SlotId}?booked={bookingId}",
-            eventDetail: eventDetail, payments: payments, clientRepository: clients, bookingLookup: bookingLookup);
+            eventDetail: eventDetail, payments: payments, clientRepository: clients, bookingLookup: bookingLookup,
+            interactive: interactive);
         return cut;
     }
 
