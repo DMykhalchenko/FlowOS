@@ -140,10 +140,10 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
 
         var cut = RenderPage(signedIn: true);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vlb-dur")));
-        Assert.Contains("60", cut.Find(".vlb-dur").TextContent);
-        Assert.Single(cut.FindAll(".vlb-when-time"));
-        Assert.DoesNotContain("–", cut.Find(".vlb-fact-row").ParentElement!.TextContent);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fef-dur")));
+        Assert.Contains("60", cut.Find(".fef-dur").TextContent);
+        Assert.Single(cut.FindAll(".fef-when-time"));
+        Assert.DoesNotContain("–", cut.Find(".fef").TextContent);
     }
 
     [Fact]
@@ -153,9 +153,9 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
 
         var cut = RenderPage(signedIn: true);
 
-        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".vlb-dot").Count));
-        Assert.Equal(2, cut.FindAll(".vlb-dot--on").Count);
-        Assert.Empty(cut.FindAll(".vlb-cap-full"));
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".ffd-dot").Count));
+        Assert.Equal(2, cut.FindAll(".ffd-dot--on").Count);
+        Assert.Empty(cut.FindAll(".ffd-full"));
         Assert.NotEmpty(cut.FindAll(".vlb-btn"));
     }
 
@@ -166,8 +166,8 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
 
         var cut = RenderPage(signedIn: true);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".vlb-cap-full")));
-        Assert.Empty(cut.FindAll(".vlb-dot"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ffd-full")));
+        Assert.Empty(cut.FindAll(".ffd-dot"));
         Assert.Empty(cut.FindAll(".vlb-btn"));
     }
 

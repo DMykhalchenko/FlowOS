@@ -33,7 +33,7 @@ page's route mirrors it for the same reason — there is no slug segment to key 
 
 A single centred card (no `FlowMasterDetail`, no dock — this is a standalone public page, not a
 detail drilled into from a feed), told in `EventDetail`'s language (*Event card follows EventDetail*
-below): **title → people pair → «Початок» / «Тривалість» → place → fill + price line** + one primary
+below): **title → people pair → «Початок» / «Тривалість» / «Записані» (one group, price at the right of the fill row, #6825) → place** + one primary
 confirm button. The fields are the ones `EventDetail`'s own body already renders, via
 `IEventDetailClient.GetAsync`'s venue-less-safe read (#6523 Part 1). No pay-timing step (see
 *Deliberately not decided* below).
@@ -43,9 +43,9 @@ confirm button. The fields are the ones `EventDetail`'s own body already renders
 This door's card was the last surface still telling a class in the old flat language — a bare teacher
 line, a start–end range, a plain fill bar with «Вільних місць». The `/s/{Slug}/book/{SlotId}` card moved to
 `EventDetail`'s grammar in #6746 (`docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md` → *Event card follows
-EventDetail*); this card follows it rather than restating it, so the two cannot drift. Own markup under the
-`vlb-` prefix (scoped CSS does not reach across pages, #5176; the duplicated *strings* are the shared
-`Detail.*` keys, which is where drift would hurt). What differs from the studio card, and nothing else:
+EventDetail*); this card follows it rather than restating it, so the two cannot drift. Since #6825 the fact group is the
+shared **`FlowEventFacts`** (`docs/ui/components/FlowEventFacts/spec.md`) — one markup and one stylesheet for the studio
+card, this card and `EventDetail`. What differs from the studio card, and nothing else:
 
 - **People pair: teacher row, then a HOST row.** The teacher row is `[44px face] name / «Викладач»`; the face is
   `EventDetailViewModel.TeacherAvatarRef` (`/media/{ref}`), else the initial in `FlowAvatar`'s disc — a complete
@@ -58,12 +58,13 @@ EventDetail*); this card follows it rather than restating it, so the two cannot 
   hour just «45 хв»). Same `Detail.*` strings as `EventDetail`. The Success line keeps its own date-and-time
   restatement: there it names a booking, not a schedule.
 - **Fill: booked of capacity, one indicator.** Six dots plus the exact ratio («1 з 12»), «Заповнено» in place of
-  the dots once full, the label «Записані» above — `EventDetail`'s and the feed card's reading, dots by ceil
+  the dots once full, the label «Записані» at the left of one line with the indicator (#6825) — `EventDetail`'s and the feed card's reading, dots by ceil
   (one booking lights the first dot; the sixth stays dark until full). The old bar and «Вільних місць» text are
   retired, and with them the separate «Заповнено» panel under the card: the tag in the fill is the one statement
   that the class is full.
-- **Fill and price on one line**, the amount at the right (20px/600); a free class says «Безкоштовно» in the
-  same slot. No amount label. The place row stays a row of its own above the line (the typed address, #6538).
+- **The amount at the right of the fill row** (20px/600); a free class says «Безкоштовно» in the same slot. No amount
+  label. The place row follows the group as a row of its own (the typed address, #6538) — it used to sit between «Тривалість»
+  and the fill, breaking the run of label/value rows (#6825).
 
 ## Behaviour
 

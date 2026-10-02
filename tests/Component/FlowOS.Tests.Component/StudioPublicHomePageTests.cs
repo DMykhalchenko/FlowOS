@@ -285,53 +285,74 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
-    // #4610 — the singular branch called the localizer with the key alone, so the indexer returned the
-    // resource string with its {0} intact and a visitor read the literal placeholder. The plural branch
-    // is the control: it shares the same localizer and the same row, so a lookup that broke for both
-    // would fail here too, and only the singular call site changed.
-    [Fact]
-    public void OneSeatLeft_RendersTheCount_NotTheRawPlaceholder()
+    // #6825 (owner ruling 2026-10-02) — the schedule draws the classes-list card, so the fill is the shared dots plus
+    // «booked of capacity» on one line, never the free-text «залишилось місць» / «Місце: N / M» of the old row.
+    [Theory]
+    [InlineData(1, "9 of 10")]
+    [InlineData(4, "6 of 10")]
+    public void ScheduleCard_ShowsTheFillAsDotsAndBookedOfCapacity(int available, string ratio)
     {
-        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 1)]);
+        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available)]);
 
-        cut.WaitForAssertion(() =>
-        {
-            var seats = cut.Find(".pub-fd-seats");
-            Assert.Equal("1 spot left", seats.TextContent);
-        });
+        cut.WaitForAssertion(() => Assert.Equal(ratio, cut.Find(".cls-card-footer .ffd-ratio").TextContent.Trim()));
+        Assert.Equal(6, cut.FindAll(".cls-card-footer .ffd-dot").Count);
+        Assert.Empty(cut.FindAll(".pub-fd-seats"));
     }
 
-    // #5725 — canon (classes/spec.md → *Card field order*, converged onto here by s/[Slug]/spec.md
-    // §5): time precedes title, the row's scan key within an already chronological list. This row
-    // shipped the opposite order (title before time) until this fix — the mechanical half of #5594's
-    // "unstructured" complaint on this surface.
+    // The classes-list card warms at the same <= 2 threshold; above it the card stays calm (the control).
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    public void ScheduleCard_WarmsAtTheFillingUpThreshold(int available, bool urgent)
+    {
+        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available)]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        Assert.Equal(urgent, cut.FindAll(".cls-card--urgent").Count == 1);
+    }
+
+    // #6825 — a one-to-one session keeps its #6767 reading on the home schedule too: the type word, never six dots and «1 з 1».
     [Fact]
-    public void ScheduleRow_RendersTimeBeforeTitle()
+    public void ScheduleCard_ForAnIndividualSession_ShowsNoDotsAndNoRatio()
+    {
+        var individual = Slot(Guid.NewGuid()) with { EventType = "Individual" };
+        var cut = RenderPage(slots: [individual]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card-footer .ffd-individual")));
+        Assert.Empty(cut.FindAll(".cls-card-footer .ffd-dot"));
+        Assert.Empty(cut.FindAll(".cls-card-footer .ffd-ratio"));
+    }
+
+    // #5725 — time precedes title, the card's scan key within an already chronological list; the day sits above
+    // the group because the card carries the time and not the date (#6825).
+    [Fact]
+    public void ScheduleCard_RendersTimeBeforeTitle_UnderADayLabel()
     {
         var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() =>
         {
-            var row = cut.Find(".pub-fd-row");
+            var card = cut.Find(".cls-card");
             Assert.True(
-                row.InnerHtml.IndexOf("pub-fd-when", StringComparison.Ordinal)
-                < row.InnerHtml.IndexOf("pub-fd-title", StringComparison.Ordinal));
+                card.InnerHtml.IndexOf("cls-card-time", StringComparison.Ordinal)
+                < card.InnerHtml.IndexOf("cls-card-title", StringComparison.Ordinal));
+            Assert.Single(cut.FindAll(".sh-day-label"));
         });
     }
 
-    // Same field order applies to the gated (inert) row — #3745 only removes the booking affordance,
-    // never the field order the shared canon requires.
+    // #3745 — a gated schedule keeps the card (and its field order) and loses only the booking affordance.
     [Fact]
-    public void Gated_ScheduleRow_StillRendersTimeBeforeTitle()
+    public void Gated_ScheduleCard_KeepsTheFieldOrder_AndOffersNoBookLink()
     {
         var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5), slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() =>
         {
-            var row = cut.Find(".pub-fd-row--inert");
+            var card = cut.Find(".cls-card");
             Assert.True(
-                row.InnerHtml.IndexOf("pub-fd-when", StringComparison.Ordinal)
-                < row.InnerHtml.IndexOf("pub-fd-title", StringComparison.Ordinal));
+                card.InnerHtml.IndexOf("cls-card-time", StringComparison.Ordinal)
+                < card.InnerHtml.IndexOf("cls-card-title", StringComparison.Ordinal));
+            Assert.Empty(cut.FindAll(".cls-book-btn"));
         });
     }
 
@@ -346,7 +367,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-trial-line")));
         Assert.Contains("First class free", cut.Markup);
-        Assert.Equal(2, cut.FindAll(".pub-fd-row").Count);
+        Assert.Equal(2, cut.FindAll(".cls-card").Count);
     }
 
     [Fact]
@@ -366,7 +387,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     {
         var cut = RenderPage(trial: TrialClassPolicyResult.Disabled, slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pub-fd-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
         Assert.Empty(cut.FindAll(".sh-trial-line"));
     }
 
@@ -380,7 +401,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks: 20_000),
             slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pub-fd-row--inert")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
         Assert.Contains("First class — 200 ₴", cut.Markup);
     }
 
@@ -393,46 +414,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             trial: new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
             slots: []);
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".pub-fd-list")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh-cards")));
         Assert.Empty(cut.FindAll(".sh-trial-line"));
-    }
-
-    // #5794 — above the filling-up threshold this now renders the SAME free/total format
-    // StudioClassesPage.Capacity() renders for the identical fact ("4 / 10 spots"), not the
-    // free-count-only "4 spots left" reading this page used to give unconditionally.
-    [Fact]
-    public void SeveralSeatsLeft_RenderTheFreeOverTotalCount()
-    {
-        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 4)]);
-
-        cut.WaitForAssertion(() => Assert.Equal("4 / 10 spots", cut.Find(".pub-fd-seats").TextContent));
-    }
-
-    // The threshold's OWN wording — "N spots left" — still renders, just only at/below the threshold.
-    [Fact]
-    public void SeatsAtThreshold_RendersTheFreeCountOnlyWording()
-    {
-        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 2)]);
-
-        cut.WaitForAssertion(() => Assert.Equal("2 spots left", cut.Find(".pub-fd-seats").TextContent));
-    }
-
-    // #5732 — the seats line now carries the same warm "filling up" tone as StudioClassesPage's
-    // .cls-spots--urgent / BookingPage's .bk-spots-urgent, at the same <= 2 threshold.
-    [Fact]
-    public void SeatsAtThreshold_RendersTheUrgentTone()
-    {
-        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 2)]);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-fd-seats--urgent")));
-    }
-
-    [Fact]
-    public void SeveralSeatsLeft_AboveThreshold_RendersNoUrgentTone()
-    {
-        var cut = RenderPage(slots: [SlotWithSeats(Guid.NewGuid(), available: 4)]);
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".pub-fd-seats--urgent")));
     }
 
     // ── #5447 — Про студію ──
@@ -600,11 +583,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var teacherLines = cut.FindAll(".pub-fd-teacher");
+            var teacherLines = cut.FindAll(".cls-card-teacher");
             Assert.Single(teacherLines);
-            Assert.Equal("Ірина Мельник", teacherLines[0].TextContent);
+            Assert.Equal("Ірина Мельник", teacherLines[0].QuerySelector("span:last-child")!.TextContent.Trim());
             // Control: both rows rendered.
-            Assert.Equal(2, cut.FindAll(".pub-fd-item").Count);
+            Assert.Equal(2, cut.FindAll(".cls-card").Count);
         });
     }
 

@@ -837,18 +837,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioClasses.MonthEmpty" xml:space="preserve">
     <value>No classes this month. Try the next one.</value>
   </data>
-  <data name="StudioClasses.SpotLeftSingular" xml:space="preserve">
-    <value>{0} spot left</value>
-  </data>
-  <data name="StudioClasses.SpotsLeftPlural" xml:space="preserve">
-    <value>{0} spots left</value>
-  </data>
-  <data name="StudioClasses.SpotsAvailable" xml:space="preserve">
-    <value>{0} / {1} spots</value>
-  </data>
-  <data name="StudioClasses.FullJoinWaitlist" xml:space="preserve">
-    <value>Full · join waitlist</value>
-  </data>
   <data name="StudioClasses.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>

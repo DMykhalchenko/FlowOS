@@ -837,18 +837,6 @@
   <data name="StudioClasses.MonthEmpty" xml:space="preserve">
     <value>Цього місяця занять немає. Погляньте на наступний.</value>
   </data>
-  <data name="StudioClasses.SpotLeftSingular" xml:space="preserve">
-    <value>залишилось {0} місце</value>
-  </data>
-  <data name="StudioClasses.SpotsLeftPlural" xml:space="preserve">
-    <value>залишилось місць: {0}</value>
-  </data>
-  <data name="StudioClasses.SpotsAvailable" xml:space="preserve">
-    <value>Місць: {0} / {1}</value>
-  </data>
-  <data name="StudioClasses.FullJoinWaitlist" xml:space="preserve">
-    <value>Немає місць · черга</value>
-  </data>
   <data name="StudioClasses.Cancelled" xml:space="preserve">
     <value>Скасовано</value>
   </data>

@@ -1,0 +1,86 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PublicClassCard — the one public class card (#6825): the classes-list agenda card, extracted so the studio-home
+   «Розклад» section draws the very same card instead of a free-text row. Spec: docs/ui/pages/s/[Slug]/classes/spec.md
+   → Card anatomy. The week row and the month panel keep their own compact lines on the classes page. *@
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using Microsoft.Extensions.Localization
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@{
+    var cancelled = Slot.Status == PublicClassStatus.Cancelled;
+    var available = Math.Max(0, Slot.Capacity - Slot.BookedCount);
+    var started = !cancelled && Slot.StartUtc <= DateTimeOffset.UtcNow;
+    var urgent = !cancelled && !started && available <= FillingUpThreshold;
+}
+<div class="cls-card @(cancelled ? "cls-card--cancelled" : urgent ? "cls-card--urgent" : "")">
+    @* #5445 — the cover the projection has carried since #3884: a leading thumbnail, not a band (this surface is
+       scanned). alt="" because the title beside it already names the class. A slot with no image, and a
+       cancelled slot whatever its image, render nothing at all: no placeholder tile, no reserved column. *@
+    @if (!cancelled && !string.IsNullOrWhiteSpace(Slot.ImageUrl))
+    {
+        <img class="cls-card-cover" src="@Slot.ImageUrl" alt="" loading="lazy" decoding="async" />
+    }
+    <div class="cls-card-body">
+        @* #6749 — the focus line: start + duration, the price at the right edge. The end time is not printed. *@
+        <div class="cls-card-focus">
+            <span class="cls-card-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm")<span class="cls-card-dur"> · @DurationText</span></span>
+            <PublicClassPrice Slot="@Slot" />
+        </div>
+        <div class="cls-card-title">@Slot.Title</div>
+        @* #3635 — who teaches; only when the projection can name them. #6749 — a 24px circular face. *@
+        @if (!string.IsNullOrWhiteSpace(Slot.InstructorName))
+        {
+            <div class="cls-card-teacher">
+                <span class="cls-teacher-face" aria-hidden="true"><FlowAvatar FirstLetter="@TeacherInitial" Size="24" CorePortion="1"
+                    ImageSrc="@(string.IsNullOrEmpty(Slot.TeacherAvatarRef) ? null : $"/media/{Slot.TeacherAvatarRef}")" /></span>
+                <span>@Slot.InstructorName</span>
+            </div>
+        }
+        @* #5446 — the studio's own class blurb; absent renders nothing, no placeholder. *@
+        @if (!string.IsNullOrWhiteSpace(Slot.Description))
+        {
+            var showToggle = Slot.Description.Length > DescriptionExcerptThreshold;
+            <div class="cls-card-desc @(_expanded ? "cls-card-desc--expanded" : "")">@Slot.Description</div>
+            @if (showToggle)
+            {
+                <button type="button" class="cls-desc-toggle" @onclick="() => _expanded = !_expanded">
+                    @(_expanded ? Localizer["StudioClasses.ShowLess"] : Localizer["StudioClasses.ShowMore"])
+                </button>
+            }
+        }
+        <div class="cls-card-footer"><PublicClassCapacity Slot="@Slot" Slug="@Slug" BookingOpen="@BookingOpen" /></div>
+    </div>
+</div>
+
+@code {
+    // «Filling up»: at or below this many open spots the card warms to urgency.
+    private const int FillingUpThreshold = 2;
+
+    // #5446 — a description at or under this length never shows the expand toggle: a length check, not a live
+    // layout measurement (no client-side script on a static page).
+    private const int DescriptionExcerptThreshold = 140;
+
+    private bool _expanded;
+
+    [Parameter, EditorRequired] public PublicClassSlot Slot { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = default!;
+
+    /// #3745 — while the tenant is not accepting bookings no state renders a book link at all.
+    [Parameter] public bool BookingOpen { get; set; } = true;
+
+    private string TeacherInitial
+        => string.IsNullOrWhiteSpace(Slot.InstructorName) ? "?" : char.ToUpperInvariant(Slot.InstructorName.Trim()[0]).ToString();
+
+    // #6749 — start + duration, never the end time: «год» never «г», hours as a decimal with the minutes in brackets.
+    private string DurationText
+    {
+        get
+        {
+            var minutes = Math.Max(0, (int)Math.Round((Slot.EndUtc - Slot.StartUtc).TotalMinutes));
+            return minutes < 60
+                ? Localizer["Detail.DurationMin", minutes].Value
+                : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
+        }
+    }
+}

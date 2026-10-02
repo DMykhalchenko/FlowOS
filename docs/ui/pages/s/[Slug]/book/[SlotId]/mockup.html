@@ -59,8 +59,9 @@ body { margin:0; font-family: var(--sans); }
 .bk-when b { font-weight:600; }
 .bk-when span { font-size:12px; color:var(--sumi-3); }
 .bk-dur { font-size:13px; color:var(--sumi-2); }
-.bk-facts { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:8px; }
-.bk-cap-row { display:flex; align-items:center; gap:3px; }
+/* #6825 — «Записані» is ONE row with the others: label left, dots + «N з M» after it, the price at the right of the row. */
+.bk-fact-row--fill { align-items:center; }
+.bk-fill { margin-left:auto; display:inline-flex; align-items:center; gap:3px; }
 .bk-dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-4); display:inline-block; }
 .bk-dot.on { background:var(--take); }
 .bk-cap-label { margin-left:5px; font-size:13px; font-weight:600; color:var(--sumi); }
@@ -122,10 +123,10 @@ body { margin:0; font-family: var(--sans); }
         <strong>Vinyasa Flow</strong>
         <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
         <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
+        <div class="bk-fact-row bk-fact-row--fill"><span class="bk-fact-label">Записані</span><span class="bk-fill"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></span><span class="bk-fact-price">350 ₴</span></div>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
-        <div class="bk-facts"><div><span class="bk-fact-label">Записані</span><div class="bk-cap-row"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></div></div><span class="bk-fact-price">350 ₴</span></div>
         <!-- #6767 — an individual session: «Учасник» + one word, no dots, no «N з M» (shown here beside the group fill for comparison). -->
-        <div class="bk-facts"><div><span class="bk-fact-label">Учасник</span><div class="bk-cap-row"><span class="bk-cap-label">Вільно</span></div></div><span class="bk-fact-price">600 ₴</span></div>
+        <div class="bk-fact-row bk-fact-row--fill"><span class="bk-fact-label">Учасник</span><span class="bk-fill bk-cap-label">Вільно</span><span class="bk-fact-price">600 ₴</span></div>
       </div>
       <div class="bk-guest-form">
         <label class="field">Phone number<input type="tel" placeholder="+380…"></label>
@@ -218,8 +219,8 @@ body { margin:0; font-family: var(--sans); }
         <strong>Vinyasa Flow</strong>
         <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
         <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
+        <div class="bk-fact-row bk-fact-row--fill"><span class="bk-fact-label">Записані</span><span class="bk-fill"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></span><span class="bk-fact-price">350 ₴</span></div>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
-        <div class="bk-facts"><div><span class="bk-fact-label">Записані</span><div class="bk-cap-row"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></div></div><span class="bk-fact-price">350 ₴</span></div>
       </div>
       <button class="bk-confirm-btn">Confirm booking</button>
     </div>
@@ -232,8 +233,8 @@ body { margin:0; font-family: var(--sans); }
         <strong>Vinyasa Flow</strong>
         <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
         <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
+        <div class="bk-fact-row bk-fact-row--fill"><span class="bk-fact-label">Записані</span><span class="bk-fill"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></span><span class="bk-fact-price">350 ₴</span></div>
         <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
-        <div class="bk-facts"><div><span class="bk-fact-label">Записані</span><div class="bk-cap-row"><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot on"></span><span class="bk-dot"></span><span class="bk-cap-label">10 з 12</span></div></div><span class="bk-fact-price">350 ₴</span></div>
       </div>
       <button class="bk-confirm-btn" disabled>Submitting…</button>
       <p style="font-size:11px;color:var(--take);margin-top:8px;">The one page in this facet

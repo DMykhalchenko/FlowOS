@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* FlowEventFacts — the public event card's fact group (#6825). Label at the left in the caption tone, value at
+   the right edge; the fill row also carries the price after the fill. Carries its own scoped CSS because the
+   three consumers' stylesheets are scoped to them (#5176). */
+.fef { display: flex; flex-direction: column; }
+
+.fef-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.fef-row--fill { align-items: center; }
+
+.fef-label {
+    flex: none;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 11px;
+    line-height: 18px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--sumi-3, #897e6c);
+}
+
+.fef-when {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    column-gap: 6px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 14px;
+    color: var(--sumi, #2a2620);
+    font-variant-numeric: tabular-nums;
+}
+
+.fef-when-time { font-weight: 600; }
+.fef-when-date { font-size: 12px; color: var(--sumi-3, #897e6c); }
+
+.fef-dur {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-2, #574f43);
+    text-align: right;
+}
+
+.fef-fill { margin-left: auto; display: inline-flex; align-items: center; }
+
+.fef-individual {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+}
+
+.fef-price {
+    flex: none;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 20px;
+    line-height: 1.1;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.fef-price--free { color: var(--take-ink, #4b6132); }

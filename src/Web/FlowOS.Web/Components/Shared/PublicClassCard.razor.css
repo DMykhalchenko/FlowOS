@@ -1,0 +1,168 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* PublicClassCard — the classes-list card (#6825), moved from StudioClassesPage.razor.css so the studio home draws
+   the same card. The page keeps .cls-price / .cls-spots / .cls-book-btn for its week rows. */
+/* #5445 — the card became a row when it gained a cover thumbnail; its text is the column that used
+   to be the card itself. min-width:0 on the body so a long title shrinks instead of pushing the
+   thumbnail off the card. A card with no image is a one-child row and reads exactly as before —
+   the gap only applies between siblings, so nothing is reserved for an absent photo. */
+.cls-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--paper-2, #f3ecdd);
+    border: 1px solid var(--line-1, rgba(42,38,32,.1));
+}
+
+.cls-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* A fixed 72×72 box, reserved before the image resolves, so a slow photo cannot shift the title
+   beside it (the rule .cls-map's aspect box already follows for the lazy embed). `cover`, not
+   `contain` as the studio logo above uses: this is a photograph and croppable, not authored artwork
+   with its own margins. 10px inside the card's 12px, the usual nested-radius step. */
+.cls-card-cover {
+    flex: 0 0 72px;
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    object-fit: cover;
+    display: block;
+    background: var(--paper-1, #efe7d6);
+}
+
+.cls-card--urgent {
+    border-color: var(--ouchre-line, rgba(184,146,60,.4));
+    background: var(--ouchre-lo, rgba(184,146,60,.06));
+}
+
+/* #6749 — the focus line: start + duration left, the price at the right edge. Time and price are the
+   two numbers a visitor decides on (owner review 2026-10-01), so they are the card's largest type.
+   Wraps rather than overflows: «1,5 год (90 хв)» plus a 4-digit price must survive 375px. */
+.cls-card-focus {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+}
+
+.cls-card-time {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+    font-variant-numeric: tabular-nums;
+}
+
+/* --sumi-2 (AA on both papers, #3438) — the duration is the companion, the start time the value. */
+.cls-card-dur {
+    font-weight: 400;
+    color: var(--sumi-2, #574f43);
+}
+
+.cls-card-focus ::deep .cls-price {
+    font-size: 15px;
+}
+
+.cls-card-title {
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+    line-height: 1.3;
+}
+
+/* #3635 — who teaches. Subordinate to the title: the class is what the row is about, the teacher is
+   how a returning client picks between two of them. Same muted tone as the time label above. */
+.cls-card-teacher {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--sumi-2, #574f43);
+    line-height: 1.3;
+}
+
+/* #6749 — the teacher's face: 24px, circular (a person), well under the 72px rounded-square cover so a
+   card with both reads as one picture and a byline. */
+.cls-teacher-face {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+}
+
+/* #5446 — the studio's own class blurb. Clamped to 2 lines (same clamp Profile.razor.css's bio line
+   already uses) until the toggle below expands it; absent renders nothing (no empty block ships). */
+.cls-card-desc {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi-2, #574f43);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: pre-line;
+}
+
+.cls-card-desc--expanded {
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+
+.cls-desc-toggle {
+    align-self: flex-start;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    /* --take-ink, not --take (#3493) — see .cls-empty-action above. */
+    color: var(--take-ink, #4b6132);
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .cls-desc-toggle:hover { text-decoration: underline; }
+}
+
+/* wrap, not overflow: the footer now carries three children and its widest uk case («залишилось місць:
+   12» + a 4-digit price + «Записатися») clears 375px — the stated lower bound — by very little, and a
+   user font-scale erases that margin. Wrapping degrades; overflow does not (#3391). */
+.cls-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    row-gap: 4px;
+    margin-top: 2px;
+}
+
+/* The book affordance stays at the far edge while price and capacity read as one left-hand group
+   (#3391 — the footer gained a third child and space-between would have scattered the three). */
+.cls-card-footer ::deep .cls-book-btn {
+    margin-left: auto;
+}
+
+.cls-card--cancelled {
+    border-color: var(--line-1, rgba(42,38,32,.08));
+    background: transparent;
+    opacity: .6;
+}
+
+.cls-card--cancelled .cls-card-title {
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+}

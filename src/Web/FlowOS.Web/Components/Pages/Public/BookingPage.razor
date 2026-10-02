@@ -129,10 +129,9 @@ else if (_state == BookState.SignInRequired)
             @SlotCover
             @SlotPeople
             <div class="bk-slot-title">@Slot.Title</div>
-            @SlotWhen
+            @SlotFacts
             @DescriptionBlock
             @DirectionsAction
-            @SlotFacts
         </div>
 
         @if (_guestErrorKey is not null)
@@ -352,10 +351,9 @@ else
             @SlotCover
             @SlotPeople
             <div class="bk-slot-title">@Slot.Title</div>
-            @SlotWhen
+            @SlotFacts
             @DescriptionBlock
             @DirectionsAction
-            @SlotFacts
             @* #3269 — free-trial offer for an eligible newcomer; outlined badge, mirrors EventDetail (#3259).
                #3767 — a Discounted-mode trial gets its own wording: "free trial" is false the moment the
                policy is Discounted, and pairing that label with the correct (discounted) price below would
@@ -535,73 +533,29 @@ else
     </text>;
 
     // #6746 — time is a START and a DURATION, never a start–end range (owner ruling 2026-09-29 for EventDetail,
-    // 2026-10-01 for this card): «Початок» — the calendar date as a muted companion, the TIME as the value —
-    // and «Тривалість». Rendered in every state the card renders in, like the rest of it.
+    // 2026-10-01 for this card). #6825 — the fact group is FlowEventFacts, shared with EventDetail and the
+    // venue-less card: «Початок» / «Тривалість» always, «Записані» (+ the amount at its right) only in the
+    // pre-booking states — a confirmed card states the booking, not the seats left. A membership-covered class
+    // states that instead of an amount (#4022).
     private RenderFragment SlotWhen => @<text>
         @if (Slot is not null)
         {
-            <div class="bk-fact-row">
-                <span class="bk-fact-label">@Localizer["Detail.FactStart"]</span>
-                <div class="bk-when">
-                    <span class="bk-when-date">@StudioTime.ToDisplay(Slot.StartUtc).ToString("d MMM")</span>
-                    <span class="bk-when-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm")</span>
-                </div>
-            </div>
-            <div class="bk-fact-row">
-                <span class="bk-fact-label">@Localizer["Detail.FactDuration"]</span>
-                <div class="bk-dur">@DurationText</div>
-            </div>
+            <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" ShowFill="false" />
         }
     </text>;
 
-    // #6746 — fill and price on ONE line, the amount carrying the weight (no «Ціна:» / «Вільних місць:» label
-    // list). The fill is EventDetail's and the feed card's: six dots plus the exact ratio, «Заповнено» once
-    // full — booked of capacity («1 з 12»), the one reading all three surfaces now share. Only the pre-booking
-    // states render it; a confirmed card states the booking, not the seats left. A membership-covered class
-    // states that instead of an amount (#4022).
     private RenderFragment SlotFacts => @<text>
         @if (Slot is not null)
         {
-            <div class="bk-facts">
-                <div class="bk-cap">
-                    @if (IsIndividual)
-                    {
-                        @* #6767 — one seat: «Учасник» and the seat's state, never dots or «N з M». *@
-                        <span class="bk-fact-label">@Localizer["Detail.FactParticipant"]</span>
-                        <div class="bk-cap-row">
-                            <span class="bk-cap-label bk-cap-label--solo">@Localizer[IsFull ? "Detail.SeatTaken" : "Detail.SeatFree"]</span>
-                        </div>
-                    }
-                    else
-                    {
-                    <span class="bk-fact-label">@Localizer["Detail.FactEnrolled"]</span>
-                    <div class="bk-cap-row" role="img" aria-label="@(Localizer["Detail.FactEnrolled"].Value + ": " + Localizer["Detail.EnrolledOfCapacity", Booked, Slot.Capacity])">
-                        @if (IsFull)
-                        {
-                            <span class="bk-cap-full">@Localizer["Feed.Full"]</span>
-                        }
-                        else
-                        {
-                            @for (var d = 0; d < 6; d++)
-                            {
-                                <span class="bk-dot @(d < FilledDots ? "bk-dot--on" : "")"></span>
-                            }
-                        }
-                        <span class="bk-cap-label">@Localizer["Detail.EnrolledOfCapacity", Booked, Slot.Capacity]</span>
-                    </div>
-                    }
-                </div>
-                @if (!IsPriced)
-                {
-                    <span class="bk-fact-price bk-fact-price--free">@Localizer["StudioClasses.Free"]</span>
-                }
-                else if (!_hasMembership)
-                {
-                    <span class="bk-fact-price">@PriceDisplay</span>
-                }
-            </div>
+            <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" Booked="@Booked" Capacity="@Slot.Capacity"
+                            Individual="@IsIndividual" IndividualText="@Localizer[IsFull ? "Detail.SeatTaken" : "Detail.SeatFree"].Value"
+                            PriceFree="@(!IsPriced)" Price="@FactPrice" />
         }
     </text>;
+
+    private RenderFragment? FactPrice => !IsPriced
+        ? @<text>@Localizer["StudioClasses.Free"]</text>
+        : _hasMembership ? null : @<text>@PriceDisplay</text>;
 
     private RenderFragment DirectionsAction => @<text>
         @if (DirectionsUrl is { } url)
@@ -719,28 +673,9 @@ else
         && (PayFlow is BookingPayFlow.Choice or BookingPayFlow.OnlineRequired
             || PayUnavailableReason == BookingPayUnavailableReason.NoProvider);
 
-    // The feed card's fill rule (FlowCard.FilledDots, #3342; EventDetail carries the same): ceil, not round, so
-    // one booking lights the first dot, and the sixth stays dark until the class is full — that state is the
-    // «Заповнено» tag, never a row of six.
     private int Booked => Slot is null ? 0 : Math.Max(0, Slot.Capacity - Slot.Available);
     private bool IsFull => Slot is { Capacity: > 0 } && Slot.Available <= 0;
     private bool IsIndividual => Slot?.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
-    private int FilledDots => Slot is { Capacity: > 0 } && Booked > 0
-        ? Math.Clamp((int)Math.Ceiling(6.0 * Booked / Slot.Capacity), 1, 5)
-        : 0;
-
-    // #6611 — the duration replaces the explicit end time. «год», never «г» (reads as «рік»): hours as a decimal
-    // with the minutes in brackets — «1,5 год (90 хв)» — and just «45 хв» under an hour. Same strings as EventDetail.
-    private string DurationText
-    {
-        get
-        {
-            var minutes = Slot is null ? 0 : Math.Max(0, (int)Math.Round((Slot.EndUtc - Slot.StartUtc).TotalMinutes));
-            return minutes < 60
-                ? Localizer["Detail.DurationMin", minutes].Value
-                : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
-        }
-    }
 
     private static string Initial(string? name)
     {

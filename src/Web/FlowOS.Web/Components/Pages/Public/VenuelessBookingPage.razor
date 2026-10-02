@@ -68,17 +68,10 @@
 
                 <h1 class="vlb-title">@_model.Title</h1>
 
-                <div class="vlb-fact-row">
-                    <span class="vlb-fact-label">@Localizer["Detail.FactStart"]</span>
-                    <div class="vlb-when">
-                        <span class="vlb-when-date">@StudioTime.ToDisplay(_model.StartUtc).ToString("d MMM")</span>
-                        <span class="vlb-when-time">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")</span>
-                    </div>
-                </div>
-                <div class="vlb-fact-row">
-                    <span class="vlb-fact-label">@Localizer["Detail.FactDuration"]</span>
-                    <div class="vlb-dur">@DurationText</div>
-                </div>
+                @* #6825 — «Початок» / «Тривалість» / «Записані» are one consecutive group (FlowEventFacts, shared with
+                   the booking card and EventDetail); the place line follows it. *@
+                <FlowEventFacts StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc" Booked="@_model.Booked" Capacity="@_model.Capacity"
+                                PriceFree="@(_model.PriceKopecks == 0)" Price="@FactPrice" />
                 @if (!string.IsNullOrWhiteSpace(_model.Location))
                 {
                     <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.Location</div>
@@ -87,30 +80,6 @@
                 {
                     <div class="vlb-row"><FlowIcon Name="room" Size="15" /> @_model.HallName</div>
                 }
-
-                <div class="vlb-facts">
-                    <div class="vlb-cap">
-                        <span class="vlb-fact-label">@Localizer["Detail.FactEnrolled"]</span>
-                        <div class="vlb-cap-row" role="img" aria-label="@(Localizer["Detail.FactEnrolled"].Value + ": " + Localizer["Detail.EnrolledOfCapacity", _model.Booked, _model.Capacity])">
-                            @if (_model.IsFull)
-                            {
-                                <span class="vlb-cap-full">@Localizer["Feed.Full"]</span>
-                            }
-                            else
-                            {
-                                @for (var d = 0; d < 6; d++)
-                                {
-                                    <span class="vlb-dot @(d < FilledDots ? "vlb-dot--on" : "")"></span>
-                                }
-                            }
-                            <span class="vlb-cap-label">@Localizer["Detail.EnrolledOfCapacity", _model.Booked, _model.Capacity]</span>
-                        </div>
-                    </div>
-                    @if (_model.PriceKopecks is { } priceKopecks)
-                    {
-                        <span class="vlb-fact-price @(priceKopecks == 0 ? "vlb-fact-price--free" : "")">@(priceKopecks == 0 ? Localizer["VenuelessBooking.Free"].Value : PublicPriceDisplay.Format(priceKopecks))</span>
-                    }
-                </div>
             </div>
 
             @if (!string.IsNullOrWhiteSpace(_message))
@@ -152,20 +121,9 @@
     private bool _isSuccess;
     private string? _message;
 
-    private int FilledDots => _model is { Capacity: > 0, Booked: > 0 }
-        ? Math.Clamp((int)Math.Ceiling(6.0 * _model.Booked / _model.Capacity), 1, 5)
-        : 0;
-
-    private string DurationText
-    {
-        get
-        {
-            var minutes = _model is null ? 0 : Math.Max(0, (int)Math.Round((_model.EndUtc - _model.StartUtc).TotalMinutes));
-            return minutes < 60
-                ? Localizer["Detail.DurationMin", minutes].Value
-                : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
-        }
-    }
+    private RenderFragment? FactPrice => _model?.PriceKopecks is { } kopecks
+        ? @<text>@(kopecks == 0 ? Localizer["VenuelessBooking.Free"].Value : PublicPriceDisplay.Format(kopecks))</text>
+        : null;
 
     private static string Initial(string? name)
     {

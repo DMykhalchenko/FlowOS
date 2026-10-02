@@ -230,40 +230,20 @@ else
                 {
                     <p class="sh-trial-line">@TrialSummary(trial)</p>
                 }
-                <ul class="pub-fd-list">
-                    @foreach (var slot in _home.UpcomingSlots)
-                    {
-                        @* #6793 — the teacher line, when the slot has a name to give (roster instructor, or the
-                           Active practitioner who rents the hall); silent otherwise. No hall on these rows.
-                           #3745 — gated: the row is no longer a link into a booking flow the server
-                           refuses (a hidden button is not the DoD; PublicScheduleClient.GetSlotDetailAsync
-                           refuses server-side too, but the row must not offer what it cannot deliver).
-                           Row grammar: component-canon.md §6d — flat line-row, hairline, no card. *@
-                        @if (_home.IsBookingOpen)
+                @* #6825 — owner ruling 2026-10-02: the schedule reuses the classes-list card (PublicClassCard), the same
+                   structured card with the fill as dots + «N з M», instead of a free-text row. Grouped by studio day,
+                   because the card carries the time and not the date. #3745 — BookingOpen false renders no book link:
+                   the row must not offer what the server refuses. #6793 — the teacher line is the slot's own name. *@
+                @foreach (var day in _home.UpcomingSlots.OrderBy(slot => slot.StartUtc).GroupBy(slot => StudioTime.ToDisplay(slot.StartUtc).Date))
+                {
+                    <h3 class="sh-day-label">@WhenLabel(day.First().StartUtc)</h3>
+                    <div class="sh-cards">
+                        @foreach (var slot in day)
                         {
-                            <li class="pub-fd-item">
-                                <a class="pub-fd-row" href="/s/@Slug/book/@slot.Id">
-                                    <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
-                                    <span class="pub-fd-title">@slot.Title</span>
-                                    @Price(slot)
-                                    @TeacherLine(slot)
-                                    <span class="@SeatsCssClass(slot.Available)">@SeatsLabel(slot.Available, slot.Capacity)</span>
-                                </a>
-                            </li>
+                            <PublicClassCard @key="slot.Id" Slot="@ClassCardSlot(slot)" Slug="@Slug" BookingOpen="@_home.IsBookingOpen" />
                         }
-                        else
-                        {
-                            <li class="pub-fd-item">
-                                <span class="pub-fd-row pub-fd-row--inert">
-                                    <span class="pub-fd-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
-                                    <span class="pub-fd-title">@slot.Title</span>
-                                    @Price(slot)
-                                    @TeacherLine(slot)
-                                </span>
-                            </li>
-                        }
-                    }
-                </ul>
+                    </div>
+                }
                 <a class="sh-more" href="/s/@Slug/classes">@Localizer["StudioHome.ScheduleAll"]</a>
             }
         </section>
@@ -445,11 +425,11 @@ else
             }
         </li>;
 
-    // #6793 — null when the slot has no name to give: a public row never invents a teacher.
-    private static RenderFragment? TeacherLine(AvailableSlotDto slot) =>
-        string.IsNullOrWhiteSpace(slot.InstructorName)
-            ? null
-            : @<span class="pub-fd-teacher">@slot.InstructorName</span>;
+    // The classes-list card's own model; the home read carries no status or description, and a slot that reaches
+    // this list has open spots (GetAvailableSlotsHandler drops Available <= 0).
+    private static PublicClassSlot ClassCardSlot(AvailableSlotDto slot) => new(
+        slot.Id, slot.Title, slot.StartUtc, slot.EndUtc, slot.Capacity, Math.Max(0, slot.Capacity - slot.Available),
+        PublicClassStatus.Open, slot.PriceKopecks, slot.InstructorName, slot.ImageUrl, EventType: slot.EventType);
 
     // #5444 — FlowAvatar's FirstLetter, per teacher. A single initial, same rule the component's own
     // NebulaCacheKey relies on (a display name would collide the cache across different people).
@@ -550,48 +530,10 @@ else
         return $"{visits} · {validity}";
     }
 
-    // Capacity is a fact about the slot; who booked it is not, and never appears here
-    // (spec → Public vs private).
-    // #5794 — this branch used to always render the free-count-only form ("залишилось місць: N"),
-    // even above the filling-up threshold, so the same class read "залишилось місць: 11" here and
-    // "11 / 12 місць" on StudioClassesPage.Capacity() for the identical fact. Threshold-branched to
-    // match that page's own capacity states exactly (same resource keys, same threshold constant).
-    private string SeatsLabel(int available, int capacity) => available switch
-    {
-        <= 0 => Localizer["StudioClasses.FullJoinWaitlist"],
-        1 when available <= FillingUpThreshold => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotLeftSingular"], available),
-        _ when available <= FillingUpThreshold => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsLeftPlural"], available),
-        _ => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsAvailable"], available, capacity)
-    };
-
-    // #5732 — the same warm "filling up" tone StudioClassesPage's .cls-spots--urgent and BookingPage's
-    // .bk-spots-urgent already use at this threshold (spec → classes/spec.md Capacity states table).
-    // No .pub-fd-seats--full equivalent: UpcomingSlots is AvailableSlotDto, and
-    // GetAvailableSlotsHandler drops any slot with Available <= 0 before this page ever sees it, so
-    // SeatsLabel's own <= 0 branch above is unreachable here (spec → Розклад region note).
-    private const int FillingUpThreshold = 2;
-
-    private static string SeatsCssClass(int available) =>
-        available <= FillingUpThreshold ? "pub-fd-seats pub-fd-seats--urgent" : "pub-fd-seats";
-
     // #5594 — Discounted always carries a positive DiscountedPriceKopecks (TenantTrialPolicy's own
     // Validate refuses Discounted with no price), so the amount is always available to format; Free
     // needs none and keeps its existing copy (canon § Розклад addendum / Trial offer mark).
     private string TrialSummary(TrialClassPolicyResult trial) => trial.Mode == TrialPricingMode.Discounted
         ? Localizer["StudioClasses.TrialOfferDiscountedPrice", PublicPriceDisplay.Format(trial.DiscountedPriceKopecks!.Value)].Value
         : Localizer["StudioClasses.TrialOfferFree"].Value;
-
-    // #5030 — price, in the same place a visitor sees it one navigation later on /s/{slug}/book/{id} and
-    // on /s/{slug}/classes (StudioClassesPage.Price). Null and 0 are one state — «Безкоштовно» — matching
-    // BookingPaymentFlowResolver's own `PriceKopecks is > 0` reading.
-    private RenderFragment Price(AvailableSlotDto slot) => @<text>
-        @if (slot.PriceKopecks is { } kopecks && kopecks > 0)
-        {
-            <span class="pub-fd-price">@PublicPriceDisplay.Format(kopecks)</span>
-        }
-        else
-        {
-            <span class="pub-fd-price pub-fd-price--free">@Localizer["StudioClasses.Free"]</span>
-        }
-    </text>;
 }

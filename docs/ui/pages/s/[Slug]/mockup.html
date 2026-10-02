@@ -90,6 +90,22 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .eb{font-family:'Zen Old Mincho',serif;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--sumi-3);padding:16px 20px 9px}
 
 /* schedule (bookable) + cross-nav rows */
+/* #6825 — Розклад draws the classes-list card (PublicClassCard): focus line (time · duration, price right), title, teacher,
+   footer (dots + «N з M», «Записатися»), grouped under a studio-day label. Same values as classes/mockup.html. */
+.sh-day{margin:14px 20px 6px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-2)}
+.sh-cards{display:flex;flex-direction:column;gap:8px;padding:0 20px}
+.cls-card{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:12px;background:var(--paper-2);border:1px solid var(--line-1)}
+.cls-card--urgent{border-color:rgba(184,146,60,.4);background:rgba(184,146,60,.06)}
+.cls-focus{display:flex;align-items:baseline;justify-content:space-between;gap:2px 12px}
+.cls-time{font-size:15px;font-weight:600;color:var(--sumi);font-variant-numeric:tabular-nums}.cls-time i{font-style:normal;font-weight:400;color:var(--sumi-2)}
+.cls-price{font-size:15px;font-weight:600;color:var(--sumi)}
+.cls-title{font-family:'Zen Old Mincho',serif;font-size:16px;font-weight:600;color:var(--sumi);line-height:1.3}
+.cls-teacher{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sumi-2)}
+.cls-teacher .f{width:24px;height:24px;border-radius:50%;background:var(--paper-1);display:grid;place-items:center;font-size:11px}
+.cls-footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:2px}
+.ffd{display:inline-flex;align-items:center;gap:3px}.ffd b{width:7px;height:7px;border-radius:50%;background:var(--sumi-4)}.ffd b.on{background:var(--take)}
+.ffd span{margin-left:5px;font-size:13px;font-weight:600;color:var(--sumi);font-variant-numeric:tabular-nums}
+.cls-book{margin-left:auto;padding:5px 16px;border-radius:100px;background:#6e8c4a;color:#181712;font-size:13px;font-weight:600}
 .row{display:flex;align-items:center;gap:12px;padding:12px 20px;position:relative;cursor:pointer}
 .row::after{content:'';position:absolute;left:20px;right:20px;bottom:0;height:1px;background:var(--line)}
 .row:last-child::after{display:none}
@@ -134,6 +150,8 @@ function gallery(){const t=['--wood','--water','--fire','--wood','--water'];let 
   h+=`<div class="gitem ${o===0?'f':''}" style="transform:scale(${sc});opacity:${op}"><div class="gthumb"><div class="gt" style="background:radial-gradient(circle at 50% 36%,rgba(var(${t[i]}),.2),transparent 62%)"></div></div><div class="gline" style="--lw:${lw};--lh:${lh}"></div></div>`;}
   return `<div class="gallery">${h}</div>`;}
 function bookCta(label){return `<div class="cta"><span class="book">${I.cal}${label}</span></div>`;}
+function schedCard(time,dur,price,title,teacher,on,ratio,urgent){const dots=[0,1,2,3,4,5].map(i=>`<b class="${i<on?'on':''}"></b>`).join('');return `<div class="cls-card${urgent?' cls-card--urgent':''}"><div class="cls-focus"><span class="cls-time">${time} <i>· ${dur}</i></span><span class="cls-price">${price}</span></div><div class="cls-title">${title}</div><div class="cls-teacher"><span class="f">${teacher[0]}</span>${teacher}</div><div class="cls-footer"><span class="ffd">${dots}<span>${ratio}</span></span><span class="cls-book">Записатися</span></div></div>`;}
+function schedDay(label,cards){return `<div class="sh-day">${label}</div><div class="sh-cards">${cards}</div>`;}
 function schedRow(av,el,t,d,when){return `<div class="row"><div class="acc person">${av}<span class="au" style="background:radial-gradient(circle, rgba(var(${el}),.32), transparent 72%)"></span></div><div class="tx"><b>${t}</b><s>${d}</s></div><div class="rt">${when}<br><span class="bk">Записатись</span></div></div>`;}
 /* #6793 — a teacher who RENTS the hall (a live HostLease). Same flat link row as an own teacher, told
    apart by the second line alone: «Орендує зал» in place of the disciplines. No badge, no second list,
@@ -164,9 +182,8 @@ function teacherBody(){return `<div class="hero"><div class="nebula" style="back
   linkRow('doc','Про засновницю','');}
 function studioBody(logo){return studioHero(logo)+
   `<div class="eb">Розклад</div>`+
-  schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв, 08:00')+
-  schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв, 19:30')+
-  schedRow('І','--water','Yin · Ірина Мельник','зал 1 · 5 вільних','пт, 18:00')+
+  schedDay('Сьогодні',schedCard('08:00','1 год (60 хв)','350 ₴','Hatha','Марія Савченко',3,'6 з 10',false)+schedCard('19:30','1,5 год (90 хв)','400 ₴','Ashtanga','Олег Кравець',5,'8 з 10',true))+
+  schedDay('П\u2019ятниця',schedCard('18:00','1 год (60 хв)','350 ₴','Yin','Ірина Мельник',2,'5 з 10',false))+
   plans()+
   `<div class="eb">Викладачі</div>`+
   linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')+
