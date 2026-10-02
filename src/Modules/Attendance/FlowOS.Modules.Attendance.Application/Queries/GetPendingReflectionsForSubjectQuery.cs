@@ -44,7 +44,7 @@ public sealed class GetPendingReflectionsForSubjectQueryHandler
         // provenance non-fulfilment satisfies neither and is not surfaced.
         return candidates
             .Where(o => o.PendingReflectionEdgesFor(query.Self, query.Now).Count > 0
-                || o.IsSelfAttestableBy(query.Self, query.Now))
+                || (o.IsSelfAttestableBy(query.Self, query.Now) && o.HasPresentCoParticipantOf(query.Self)))
             .Select(o => new PendingReflectionDto(
                 o.Id.Value,
                 o.SlotId.Value,

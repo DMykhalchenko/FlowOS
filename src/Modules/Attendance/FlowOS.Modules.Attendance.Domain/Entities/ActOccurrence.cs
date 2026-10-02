@@ -821,6 +821,12 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         return edges;
     }
 
+    // #6849/#6854 — the one «is there anybody to reflect on» predicate: another part is Present. A teacher alone
+    // at their own class has no co-participant, so the closing form, its notification and its feed door all
+    // stay shut for them. Per subject, because a reader who was Present is not their own co-participant.
+    public bool HasPresentCoParticipantOf(TrustSubjectRef self)
+        => _parts.Any(p => p.Subject != self && p.Fulfilment == PartFulfilment.Present);
+
     // #3161 — the FEED's counterpart to SelfAttestAfterSeal's guard: true exactly when `self` holds a part
     // the timeout recorded NotFulfilled and the reflection window is still open, so the closing form (#3144)
     // could raise it back to Present (SelfAttestAfterSeal, #3155). Such a part has NO pending reflection
