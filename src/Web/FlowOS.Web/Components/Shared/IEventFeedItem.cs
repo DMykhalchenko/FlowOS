@@ -99,6 +99,16 @@ public interface IEventFeedItem : IFeedItem
     // projection that owns this slot resolves the localized word upstream (its feed source), never here.
     string? StatusSuffix => null;
 
+    // #6845 — the ink of the status mark above. Coloured TEXT, never a fill (owner ruling 2026-10-02): the
+    // same two semantic inks the past-mark and payment mark use, so they stay AA under a receded row.
+    // Defaults Neutral so every projection that already sets StatusSuffix keeps its --sumi word.
+    FeedStatusTone StatusTone => FeedStatusTone.Neutral;
+
+    // #6845 — the eyebrow is the row's own SUBJECT rather than chrome the header already states (the
+    // bookings row's event title), so FeedEyebrowPolicy must not collapse it when every row reads the same:
+    // nothing else on screen would say which class those bookings are for. Defaults false (#5948 unchanged).
+    bool EyebrowIsRowData => false;
+
     // #6767 — whether the row is a one-to-one session. It has one seat, so the capacity block (dots,
     // «N з M», «Заповнено») says nothing and FlowCard draws the type label in its place; CalendarDayRow
     // appends the same label to its detail line. Defaults false: only the slot-shaped projections, which
@@ -110,4 +120,12 @@ public interface IEventFeedItem : IFeedItem
     // every repeat. Defaults 0 (nothing folded, nothing drawn): only the three tracked-slot projections
     // that FeedSeriesCollapse can fold carry it.
     int SeriesMore => 0;
+}
+
+// #6845 — see IEventFeedItem.StatusTone.
+public enum FeedStatusTone
+{
+    Neutral,
+    Positive,
+    Warning,
 }

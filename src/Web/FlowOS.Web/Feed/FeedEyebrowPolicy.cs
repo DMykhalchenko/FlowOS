@@ -13,8 +13,10 @@ namespace FlowOS.Web.Feed;
 // Fewer than two rows is not a set with a constant — a lone row's eyebrow is its only context.
 internal static class FeedEyebrowPolicy
 {
+    // #6845 — a projection whose eyebrow is its own subject (the bookings row's event title) opts out: a
+    // constant value there is information nothing else on screen supplies. One such row keeps the tier.
     public static bool IsConstant(IReadOnlyList<IEventFeedItem> items)
-        => IsConstant(items.Select(Key));
+        => !items.Any(i => i.EyebrowIsRowData) && IsConstant(items.Select(Key));
 
     public static bool IsConstant(IEnumerable<string> eyebrows)
     {

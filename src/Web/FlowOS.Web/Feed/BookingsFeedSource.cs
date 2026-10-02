@@ -54,16 +54,16 @@ internal sealed class BookingsFeedSource
 
         return bookings
             .Select(b => (IEventFeedItem)new BookingFeedItem(
-                b, ContextLine(b), ClassTitle(b),
-                b.ClientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
+                b, ClientName(b), ClassTitle(b),
+                b.ClientActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null,
+                LocalizeStatus(b.Status)))
             .ToList();
     }
 
-    private string ContextLine(TenantBookingView b)
-    {
-        var who = string.IsNullOrWhiteSpace(b.ClientDisplayName) ? _localizer["Achievement.UnknownClient"].Value : b.ClientDisplayName;
-        return $"{who} · {LocalizeStatus(b.Status)}";
-    }
+    // #6845 — the best name the booking view carries: BookingAdminClient already resolved the CRM name (client
+    // subjects) or the profile name (venue-less ones); a blank result reads «Невідомий клієнт».
+    private string ClientName(TenantBookingView b) =>
+        string.IsNullOrWhiteSpace(b.ClientDisplayName) ? _localizer["Achievement.UnknownClient"].Value : b.ClientDisplayName;
 
     // A booking whose class has been deleted must not render a blank title the operator cannot act on.
     private string ClassTitle(TenantBookingView b) =>

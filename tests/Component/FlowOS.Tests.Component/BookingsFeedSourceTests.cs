@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Localization;
 using Microsoft.Extensions.Localization;
@@ -23,9 +24,48 @@ public sealed class BookingsFeedSourceTests
 
         var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
 
-        Assert.Equal("Ранкова Hatha", item.Title);
-        Assert.Contains("Daria Koval", item.StudioName);
-        Assert.Contains("Confirmed", item.StudioName);
+        // #6845 — person-focus: the essence line is the client, the eyebrow the event, the status its own mark.
+        Assert.Equal("Daria Koval", item.Title);
+        Assert.Equal("Ранкова Hatha", item.StudioName);
+        Assert.Equal("Confirmed", ((IEventFeedItem)item).StatusSuffix);
+    }
+
+    // #6845 — every status shows its mark (the normal one included); only Confirmed is positive and only
+    // Cancelled warns, so the exceptional state is the loudest thing on the right.
+    [Theory]
+    [InlineData("Requested", FeedStatusTone.Neutral)]
+    [InlineData("Confirmed", FeedStatusTone.Positive)]
+    [InlineData("Cancelled", FeedStatusTone.Warning)]
+    public async Task GetAsync_EveryStatusCarriesAMark_WithItsTone(string status, FeedStatusTone tone)
+    {
+        var item = (IEventFeedItem)Assert.Single(await Source(View("Daria Koval", "Hatha", status))
+            .GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.False(string.IsNullOrWhiteSpace(item.StatusSuffix));
+        Assert.Equal(tone, item.StatusTone);
+    }
+
+    // The accent letter names the ENTITY — the client — never the class title now in the eyebrow (#4046),
+    // and the eyebrow is row data so it never collapses when one class fills the cell (#6845 point 5).
+    [Fact]
+    public async Task GetAsync_TheEyebrowIsTheEvent_NotAnEntityName_AndNeverCollapses()
+    {
+        var items = (await Source(View("Daria Koval", "Hatha", "Confirmed"), View("Olena Bondar", "Hatha", "Confirmed"))
+            .GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.All(items, i => Assert.False(i.StudioNameIsEntityName));
+        Assert.All(items, i => Assert.Equal("Hatha", i.StudioName));
+        Assert.False(FeedEyebrowPolicy.IsConstant(items));
+    }
+
+    // The name chain's last rungs: a handle-only CRM name is shown as it is; a missing one reads the unknown label.
+    [Fact]
+    public async Task GetAsync_AHandleOnlyName_IsShownAsItIs()
+    {
+        var item = Assert.Single(await Source(View("d.mykhalchenko", "Hatha", "Cancelled"))
+            .GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Equal("d.mykhalchenko", item.Title);
     }
 
     // A booking is a COMMITMENT TO A CLASS: what matters — and what the operator can still act on — is when
@@ -47,7 +87,7 @@ public sealed class BookingsFeedSourceTests
         var source = Source(View("Daria Koval", classTitle: null, "Confirmed"));
 
         Assert.Equal("Class no longer exists",
-            Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None)).Title);
+            Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None)).StudioName);
     }
 
     [Fact]
@@ -108,8 +148,8 @@ public sealed class BookingsFeedSourceTests
         var item = Assert.Single(await source.GetForTeacherAsync(teacher, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
 
         Assert.Equal(teacher, client.TeacherAsked);
-        Assert.Equal("Йога у парку", item.Title);
-        Assert.Contains("Марко Бондар", item.StudioName);
+        Assert.Equal("Марко Бондар", item.Title);
+        Assert.Equal("Йога у парку", item.StudioName);
         Assert.Equal("avatars/marko.webp", item.InstructorPhotoUrl);
     }
 
@@ -123,7 +163,7 @@ public sealed class BookingsFeedSourceTests
         var item = Assert.Single(await Source(View(name, "Hatha", "Confirmed"))
             .GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
 
-        Assert.StartsWith(Localizer()["Achievement.UnknownClient"].Value, item.StudioName);
+        Assert.Equal(Localizer()["Achievement.UnknownClient"].Value, item.Title);
     }
 
     private static TenantBookingView View(string? client, string? classTitle, string status, DateTimeOffset? classStart = null, Guid? clientActorId = null) =>
