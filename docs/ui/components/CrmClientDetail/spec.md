@@ -45,6 +45,20 @@ which disclose a **sub-row inline in the sheet body** — the detail-sheet form 
   at most three. A fourth sub-action is a canon question, not a wrap.
 - **Host facet only**, unchanged — «Клієнти» is Host-gated (`FeedGroupPolicy`, #6299).
 
+## Content rule — one empty glyph in the stats strip; Активність sits flush (#6890)
+
+- **A stats-strip chip with nothing to report shows the em dash «—», and the same one for every chip.**
+  «Останній візит» of a client who never visited used to spell the word «Ніколи» while «Залишок візитів» of a
+  client with no membership showed «—» (#5733), so two empty states in one strip read as two different
+  things. Both now render the one glyph, same size and weight as the value it replaces
+  (`CrmClientDetail.EmptyStatGlyph`). `ClientCard.StatLastSeenNever` is removed from uk and en — no dead key.
+- **«Активність» has no top rule of its own and no offset above it.** The block above (the FlowPlate wrap)
+  already ends in a divider; `FlowAccordion`'s own hairline plus its 16px margin drew a second line floating
+  28px under it with empty space over it. Chosen rule: **the block above owns the divider, the accordion draws
+  none** — `.cc-section--fold` drops its top padding and the accordion's `border-top` / `margin-top` /
+  `padding-top` inside this section. `FlowAccordion` elsewhere (CreateSlot) keeps its own hairline: there
+  nothing above it draws one.
+
 ## Content rule — no-membership stated once, not by both the chip and the section (#5733)
 
 #5608 turned the third stats-strip chip into a visits-left count so it would stop restating the

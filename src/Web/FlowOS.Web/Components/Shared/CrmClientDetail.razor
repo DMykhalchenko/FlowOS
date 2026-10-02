@@ -54,7 +54,7 @@
             <span class="cc-stat-lbl">@Localizer["ClientCard.StatBookings"]</span>
         </div>
         <div class="cc-stat">
-            <span class="cc-stat-val">@(_lastSeenFormatted ?? Localizer["ClientCard.StatLastSeenNever"])</span>
+            <span class="cc-stat-val">@(_lastSeenFormatted ?? EmptyStatGlyph)</span>
             <span class="cc-stat-lbl">@Localizer["ClientCard.StatLastSeen"]</span>
         </div>
         @* #5608 — this chip used to restate the Абонемент section's own "is there one" fact
@@ -101,7 +101,7 @@
 
     @* Активність — under a collapse (#6743): the visit count restates the «Візити» stat above and the recent bookings are
        detail, so the section opens on demand (FlowAccordion, the canon's one collapse vocabulary: − / +). *@
-    <div class="cc-section">
+    <div class="cc-section cc-section--fold">
         <FlowAccordion Label="@Localizer["ClientCard.SectionActivity"]" @bind-Expanded="_activityOpen">
             <div class="cc-row">
                 <FlowIcon Name="check" Size="16" />
@@ -238,6 +238,10 @@
     private string _noteText = string.Empty;
     private string? _noteMessage;
     private string? _lastSeenFormatted;
+    // One glyph for every stats-strip chip with nothing to report — «Останній візит» of a client who never
+    // visited and «Залишок візитів» of one with no membership read alike (#6890).
+    private const string EmptyStatGlyph = "—";
+
     private string _membershipStatValue = string.Empty;
     private string _membershipStatClass = string.Empty;
 
@@ -337,7 +341,7 @@
         // no membership to draw from — the dash says that without restating the Абонемент fact.
         _membershipStatValue = activeMembership switch
         {
-            null => "—",
+            null => EmptyStatGlyph,
             { IsUnlimited: true } => Localizer["ClientCard.MembershipUnlimited"],
             _ => activeMembership.RemainingVisits.ToString()
         };

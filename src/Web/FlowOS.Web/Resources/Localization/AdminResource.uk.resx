@@ -319,9 +319,6 @@
   <data name="ClientCard.StatLastSeen" xml:space="preserve">
     <value>Останній візит</value>
   </data>
-  <data name="ClientCard.StatLastSeenNever" xml:space="preserve">
-    <value>Ніколи</value>
-  </data>
   <data name="ClientCard.StatMembershipStatus" xml:space="preserve">
     <value>Абонемент</value>
   </data>

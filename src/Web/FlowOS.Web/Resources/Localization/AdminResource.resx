@@ -319,9 +319,6 @@
   <data name="ClientCard.StatLastSeen" xml:space="preserve">
     <value>Last seen</value>
   </data>
-  <data name="ClientCard.StatLastSeenNever" xml:space="preserve">
-    <value>Never</value>
-  </data>
   <data name="ClientCard.StatMembershipStatus" xml:space="preserve">
     <value>Membership</value>
   </data>
