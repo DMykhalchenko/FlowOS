@@ -180,7 +180,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         // #6849 — trust changes only for an event that ended AND had participants. Nobody else Present means
         // nothing to evaluate whatever this person's own presence state is: the page is the plain
         // «nothing to process» one, never a trust step with no rows (an old link or a typed URL reaches here).
-        if (!occurrence.Parts.Any(p => p.Subject != self && p.Fulfilment == PartFulfilment.Present))
+        if (!occurrence.HasPresentCoParticipantOf(self))
             return null;
 
         var recap = await _events.GetAsync(occurrence.SlotId.Value, cancellationToken).ConfigureAwait(false);

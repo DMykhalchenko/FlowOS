@@ -186,6 +186,26 @@ public sealed class TrustReflectionFeedSourceJoinableTests
         Assert.Empty(items.OfType<TrustReflectionFeedItem>());
     }
 
+    // #6854 — nobody else was Present, so /me/close is the «nothing to process» page (#6849): no door to it.
+    [Fact]
+    public async Task DoesNotSurface_WhenNobodyElseWasPresent()
+    {
+        var actor = PlatformActorId.New();
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var (client, booking) = AConfirmedBooking(tenant, actor, slot);
+        // An on-schedule open leaves the host Pending, and the timeout seal records them NotFulfilled — so
+        // nobody at all is Present.
+        var occ = ActOccurrence.OpenOnSchedule(
+            tenant, new AttendanceSlotId(slot), TrustSubjectRef.From(PlatformActorId.New()), DateTimeOffset.UtcNow, "Hatha");
+        occ.ResolvePendingPartsAsNotFulfilled();
+        occ.SealOnTimeout(Assembled);
+
+        var items = await Load(Build(client, booking, occ), actor);
+
+        Assert.Empty(items.OfType<TrustReflectionFeedItem>());
+    }
+
     [Fact]
     public async Task DoesNotSurface_OnceTheReflectionWindowHasClosed()
     {

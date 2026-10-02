@@ -1078,6 +1078,29 @@ public sealed class ActOccurrenceTests
         Assert.Equal("act.already_present", ex.Message);
     }
 
+    // ── #6854 the shared «somebody else was Present» predicate ──────────────
+
+    [Fact]
+    public void HasPresentCoParticipantOf_TrueForATimedOutStudent_WhenTheHostWasPresent()
+    {
+        var occ = SealedWithTimedOutStudent(out _, out var timedOut);
+
+        Assert.True(occ.HasPresentCoParticipantOf(timedOut));
+    }
+
+    // The teacher alone at their own class: the only Present part is their own, which is never their
+    // co-participant — a `p.Subject == self` mutation of the predicate would wrongly qualify them.
+    [Fact]
+    public void HasPresentCoParticipantOf_FalseForTheHost_WhenTheOnlyOtherPartTimedOut()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        occ.ExpectPart(ActRole.Student, ASubject());
+        occ.ResolvePendingPartsAsNotFulfilled();
+
+        Assert.False(occ.HasPresentCoParticipantOf(host));
+    }
+
     // ── #3161 the feed's self-attestable-door predicate ─────────────────────
 
     // The row exists exactly when SelfAttestAfterSeal would accept the confirmation: a Timeout part inside

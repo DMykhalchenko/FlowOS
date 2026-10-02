@@ -160,6 +160,11 @@ internal sealed class TrustReflectionFeedSource
                 if (occurrence.Parts.Any(p => p.Subject == self))
                     continue;
 
+                // #6854 — the closing form is the plain «nothing to process» page for an act nobody else
+                // attended (#6849), so the feed offers no door to it.
+                if (!occurrence.HasPresentCoParticipantOf(self))
+                    continue;
+
                 if (seen.Add(occurrence.Id.Value))
                     doors.Add(new ClosingDoor(
                         occurrence.Id.Value, occurrence.SlotId.Value, occurrence.SealedAt.Value, occurrence.Discipline));
