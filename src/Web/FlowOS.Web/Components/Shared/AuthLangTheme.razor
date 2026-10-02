@@ -16,8 +16,8 @@
     <FlowLanguageSwitcher Separated="true" />
     <button type="button" class="auth-theme-toggle" data-theme-toggle
             aria-label="Toggle theme" title="Toggle theme">
-        <span class="att-to-dark"><FlowIcon Name="moon" Size="20" Decorative="true" /></span>
-        <span class="att-to-light"><FlowIcon Name="theme-toggle" Size="20" Decorative="true" /></span>
+        <span class="att-to-dark"><FlowIcon Name="moon" Size="@GlyphSize" Decorative="true" /></span>
+        <span class="att-to-light"><FlowIcon Name="theme-toggle" Size="@GlyphSize" Decorative="true" /></span>
     </button>
 </div>
 
@@ -25,4 +25,6 @@
     /// <summary>One row instead of the auth funnel's stack — the public bar (#6693), whose theme
     /// carrier is &lt;html&gt; alone (LandingLayout sets no data-theme of its own).</summary>
     [Parameter] public bool Inline { get; set; }
+
+    private int GlyphSize => Inline ? 22 : 20;
 }

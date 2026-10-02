@@ -77,9 +77,45 @@ html[data-theme="dark"] .account-shell:not([data-theme]) .att-to-light {
 }
 
 /* #6693 — public bar variant: one row (language | theme), theme carried by <html> only. */
+/* #6883 — the bar's three controls share one grid: 44px square boxes, 22px glyphs, 8px radius, --take-ink,
+   a 4px gap — the same figures as .lp-nav-key in LandingLayout. The toggle was a 32px round sumi button with a 20px
+   glyph, the language pair a 19px-tall text row, so the group read as three different things. */
 .auth-lang-theme--inline {
     flex-direction: row;
-    gap: 10px;
+    gap: 4px;
+}
+
+.auth-lang-theme--inline .auth-theme-toggle {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    color: var(--take-ink);
+}
+
+.auth-lang-theme--inline .auth-theme-toggle::after {
+    display: none;
+}
+
+@media (hover: hover) {
+    .auth-lang-theme--inline .auth-theme-toggle:hover { background: var(--take-lo); }
+}
+
+.auth-lang-theme--inline .auth-theme-toggle:active { background: var(--take-lo); }
+
+.auth-lang-theme--inline ::deep .flow-lang-switch--sep {
+    align-items: stretch;
+    gap: 0;
+}
+
+.auth-lang-theme--inline ::deep .flow-lang-opt {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 6px;
+    min-height: 44px;
+}
+
+.auth-lang-theme--inline ::deep .flow-lang-sep {
+    align-self: center;
 }
 
 html[data-theme="dark"] .auth-lang-theme--inline .att-to-dark {
