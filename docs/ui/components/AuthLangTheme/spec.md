@@ -19,7 +19,7 @@ Owner ruling (#3850): the **stack is the norm**, not sign-in's exception. `Accou
 
 ## API
 
-One optional parameter, `Inline` (#6693): a single row (language | theme) instead of the stack, used by the public bar (`LandingLayout`), where the theme carrier is `<html>` alone. Otherwise self-contained. Composed inside a page's existing `.auth-util` row as its **only child**, which is what keeps app.css's `.auth-util:has(> :only-child) { justify-content: center }` centring rule in effect.
+One optional parameter, `Inline` (#6693): a single row (language | theme) instead of the stack, used by the public bar (`LandingLayout`), where the theme carrier is `<html>` alone. In the `Inline` row (#6883) the three public-bar controls share the entry key's grid: language pair, theme toggle and `.lp-nav-key` are each a **44px-tall** box, glyphs **22px**, 8px radius, 4px gap. The toggle is `--take-ink` with a `--take-lo` hover/press wash (it was a 32px round `--sumi` button with a 20px glyph); the language pair stays text, with the active language `--sumi` and the other `--sumi-2` so the active state still reads, each option stretched to the full 44px for the hit area. The stack variant used by the auth funnel is unchanged. Otherwise self-contained. Composed inside a page's existing `.auth-util` row as its **only child**, which is what keeps app.css's `.auth-util:has(> :only-child) { justify-content: center }` centring rule in effect.
 
 ```razor
 <div class="auth-util">

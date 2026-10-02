@@ -1300,3 +1300,11 @@ At 320px «Викладачі» ends at 164px and the key starts at 270px, so 10
 anonymous (uk and en, both themes, all five widths + 1440) and signed in (`/practitioners`, uk both themes all widths; en at
 390/375). Signed in, `/` redirects to `/me/feed`, so the landing header is seen signed in only on the other public pages. Real
 taps: the log-in key reached `/account/sign-in`, the home key reached `/me/feed`.
+
+### Header: one grid for the right group (#6883)
+
+Owner request, 2026-10-02: the controls on the right of the bar looked unequal in size, height and spacing. Measured before (dev server, `getBoundingClientRect`, 390px and 1440px, both themes): language pair 19px tall, 13px text; theme toggle a 32×32 round button, 20px glyph, `--sumi`; entry key 44×44, 8px radius, 22px glyph, `--take-ink`; the gap between the theme toggle and the key was 14px at 1440px against 10px between language and theme.
+
+The three now share one grid — **44px-tall boxes, 22px glyphs, 8px radius, `--take-ink` glyphs, a uniform 4px gap** (2px below 340px). The theme toggle takes the key's look (hover/press `--take-lo`); the language pair stays text (active `--sumi`, other `--sumi-2`) with each option stretched to 44px tall and 6px of side padding (4px below 340px). The `::after` overlay that carried the toggle's hit area is dropped in this variant — the box is the hit area. `.lp-nav-key` no longer shrinks (`flex-shrink: 0`): at 320px it was squeezed to 40.8px. Component detail: `components/AuthLangTheme/spec.md`.
+
+Measured after: last child's right edge 382 / 352 / 332 / 314 / 1235px at 390 / 360 / 340 / 320 / 1440px; every box 44px tall.
