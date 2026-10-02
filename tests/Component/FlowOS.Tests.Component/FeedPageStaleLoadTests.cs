@@ -53,14 +53,17 @@ public sealed class FeedPageStaleLoadTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ftb-views .seg-item").Count), Wait);
-        await cut.InvokeAsync(() => cut.FindAll(".ftb-views .seg-item")[1].Click());
-        cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", cut.Markup), Wait);
+        // `cut` is the CascadingValue wrapper: a render of the child FeedPage does not refresh the wrapper's
+        // DOM snapshot, so its FindAll can hand back handler ids the renderer has already replaced.
+        var page = cut.FindComponent<FeedPage>();
+        await page.InvokeAsync(() => page.FindAll(".ftb-views .seg-item")[1].Click());
+        cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", page.Markup), Wait);
 
         slowOpen.SetResult([Slot("Відкритий клас", "BookingOpen", 2)]);
         await cut.InvokeAsync(() => Task.Delay(100));
 
-        Assert.Contains("Ранкова чернетка", cut.Markup);
-        Assert.DoesNotContain("Відкритий клас", cut.Markup);
+        Assert.Contains("Ранкова чернетка", page.Markup);
+        Assert.DoesNotContain("Відкритий клас", page.Markup);
     }
 
     private static SlotFeedItem Slot(string title, string status, int days) =>
