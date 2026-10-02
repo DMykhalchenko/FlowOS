@@ -3172,6 +3172,9 @@
   <data name="TrustReflection.RoleHost" xml:space="preserve">
     <value>простір</value>
   </data>
+  <data name="TrustReflection.RoleStudent" xml:space="preserve">
+    <value>учасник</value>
+  </data>
   <data name="TrustReflection.PageTitle" xml:space="preserve">
     <value>Довіра після події</value>
   </data>
