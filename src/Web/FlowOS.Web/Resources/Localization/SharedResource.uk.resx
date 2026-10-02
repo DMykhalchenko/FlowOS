@@ -1974,4 +1974,13 @@ Email: {Email}
   <data name="Picker.ColOutstanding" xml:space="preserve">
     <value>До сплати</value>
   </data>
+  <data name="TimeField.Hour" xml:space="preserve">
+    <value>Година</value>
+  </data>
+  <data name="TimeField.Minute" xml:space="preserve">
+    <value>Хвилини</value>
+  </data>
+  <data name="TimeField.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
 </root>

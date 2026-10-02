@@ -77,12 +77,12 @@ public sealed class ThemeTokenCssGuardTests
     }
 
     [Fact]
-    public void FlowTimeField_KeepsTheLineControl_SoTheOptionRuleStaysTheFix()
+    public void FlowTimeField_KeepsTheLineTrigger_NoBoxOnTheControl()
     {
         var css = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowTimeField.razor.css"));
 
-        var rule = ExtractRuleBlock(css, ".ftf-sel select");
+        var rule = ExtractRuleBlock(css, ".ftf-trigger");
         Assert.Contains("background: none", rule);
         Assert.DoesNotContain("background-color:", rule);
     }

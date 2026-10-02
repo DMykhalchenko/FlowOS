@@ -103,7 +103,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         Assert.DoesNotContain("type=\"time\"", cut.Markup);
-        Assert.Equal(2, cut.FindAll(".ftf-sel select").Count);   // Початок's HH:MM pair only
+        Assert.Single(cut.FindAll(".ftf-trigger"));   // Початок's single time trigger only
+        Assert.Empty(cut.FindAll(".ftf select"));
     }
 
     [Fact]
@@ -2024,13 +2025,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         // Pin Початок to a known time first — SetDefaultTimes seeds "the next full hour in studio
         // time", which is whatever real time the test happens to run at, not a fixed value.
-        cut.Find("select[name=slot-start-time-h]").Change("09");
-        cut.Find("select[name=slot-start-time-m]").Change("00");
+        TimeFieldTestHelper.PickTime(cut, "slot-start-time", "09", "00");
 
         ClickDurationChip(cut, "90");
         Assert.Contains("until 10:30", cut.Markup); // 09:00 + 90 minutes
 
-        cut.Find("select[name=slot-start-time-h]").Change("14");
+        TimeFieldTestHelper.PickHour(cut, "slot-start-time", "14");
         Assert.Contains("until 15:30", cut.Markup); // same 90-minute duration, moved with Start
     }
 
@@ -2050,8 +2050,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        cut.Find("select[name=slot-start-time-h]").Change("09");
-        cut.Find("select[name=slot-start-time-m]").Change("00");
+        TimeFieldTestHelper.PickTime(cut, "slot-start-time", "09", "00");
 
         Assert.Empty(cut.FindAll("input[name=slot-end]"));
 

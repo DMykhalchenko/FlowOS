@@ -86,7 +86,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll("h1.flow-create-title"));
         Assert.NotEmpty(cut.FindAll("[name=event-location]"));
-        Assert.NotEmpty(cut.FindAll("[name=event-start-h]"));
+        Assert.NotEmpty(cut.FindAll("#event-start"));
         Assert.NotEmpty(cut.FindAll(".etf-duration .opt-chip"));
         // TS-001/#5848 — OptionPicker's own inline-chip mode carries no `name` attribute at all (chips,
         // not a native select), so Дисципліна's presence is asserted on its own markup instead.
@@ -188,12 +188,11 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        cut.Find("select[name=event-start-h]").Change("09");
-        cut.Find("select[name=event-start-m]").Change("00");
+        TimeFieldTestHelper.PickTime(cut, "event-start", "09", "00");
         ClickDurationChip(cut, "90");
         Assert.Contains("until 10:30", cut.Markup);
 
-        cut.Find("select[name=event-start-h]").Change("14");
+        TimeFieldTestHelper.PickHour(cut, "event-start", "14");
         Assert.Contains("until 15:30", cut.Markup);
     }
 
@@ -445,8 +444,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
             Assert.Contains("Олена Коваль", cut.Find(".ctxbadge").TextContent);
         });
         Assert.Equal(day.Day.ToString(), cut.Find(".dtf-value").TextContent.Split(' ', StringSplitOptions.RemoveEmptyEntries).First(t => char.IsDigit(t[0])));
-        Assert.Equal("18:30", cut.Find("[name=event-start-h]").GetAttribute("value") is { } h
-            ? $"{h}:{cut.Find("[name=event-start-m]").GetAttribute("value")}" : null);
+        Assert.Equal("18:30", cut.Find("#event-start").TextContent.Trim());
     }
 
     [Fact]
@@ -636,8 +634,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         // Choosing a start derives the end from the ORIGINAL's length (90 min here), not the form's one-hour default…
         PickAnyDate(cut);
-        cut.Find("select[name=event-start-h]").Change("18");
-        cut.Find("select[name=event-start-m]").Change("00");
+        TimeFieldTestHelper.PickTime(cut, "event-start", "18", "00");
         Assert.Contains("until 19:30", cut.Markup);
 
         // …and saving the clone then creates a NEW slot with the carried pin — the copy exists only now.

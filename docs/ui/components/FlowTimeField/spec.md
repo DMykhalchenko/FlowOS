@@ -4,59 +4,97 @@
 |---|---|
 | **Type** | `FlowTimeField` |
 | **Source** | [`src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor`](../../../../src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor) |
-| **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Time field (24h select-pair) · §2 Select (line + chevron) · §1 (44px touch target) |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Time field (24h hour-grid → minute-grid sheet) · §1 (44px touch target) · §9 (one component, layout by form-factor) |
 | **Vocabulary** | *(field variant)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | **shipped** (#3421). The canon was authored first, deliberately, and the component was then built against it — the two halves landed as separate reviewable steps, which is why this row read `spec-proposed` for a while. |
+| **Status** | **shipped** (#6827) — replaced the `HH` + `MM` pair of native `<select>`s shipped in #3421. Owner picked the shape on 2026-10-01 (option B of the research note on #6827). |
 
-A **time-only** field: an `HH:MM` pair of native `<select>`s, guaranteed 24-hour, styled as two §2 line-fields joined by a colon. It carries no date and knows nothing about one — that is the whole reason it exists separately from [FlowDateTimeField](../FlowDateTimeField/spec.md).
+A **time-only** field. A line + chevron trigger shows the time as `HH:MM`; tapping it opens a sheet where the
+person picks an **hour** from a grid and then a **minute** from a grid. It carries no date and knows nothing
+about one — that is the whole reason it exists separately from [FlowDateTimeField](../FlowDateTimeField/spec.md).
 
-## Why this is a new component and not a reuse
+## Why this replaced the select pair
 
-Two existing controls look like they should cover this. Neither can, and the reasons are worth stating because they are the reasons the defect recurred.
+The pair of `<select>`s (#3421) was correct about 24h and wrong about everything else a person feels: setting
+one time meant opening a browser-drawn list, scrolling 24 rows, then opening a second list and scrolling up to
+60 — roughly four actions plus scrolling — and the list itself is the browser's, so its chrome and its
+dark-theme colours were never fully ours (#5150/#5151). The grid keeps the one property worth keeping — the
+text of every cell is **ours** — and removes the scrolling: **three taps** (open, hour, minute), every
+candidate value visible at once.
 
-**A native `<input type="time">` cannot be used on any form factor.** Its 12h/24h presentation follows the **browser's UI locale**, which the application cannot set for a user — verified live during #3301 against `lang="uk-UA"`, `uk`, `en-GB` and `de` in Chromium, none of which changed it. So the same field shows `22:00` to one person and `10:00 PM` to another, in a product that is 24-hour everywhere else. #3301 established this for the desktop date-time popup; #3421 found the same control still in use on the quiet-hours rows, i.e. the rule was fixed on one instance and not the others.
+## Why it is still not a native time input
 
-**`FlowDateTimeField` with `TimeOnlyMode` is not the answer either.** Its own spec defines that mode as *"the caller has already fixed the DATE half of `Value`"*, and its `Value` is a `"yyyy-MM-ddTHH:mm"` string — a caller with no date at all would have to synthesise a throwaway one. More decisively: in that mode **mobile renders a native `<input type="time">`**, so reusing it reintroduces the 12h defect on phones, which is the device a person actually sets a quiet-hours window on. The specced control is incapable of fixing the bug on the surface that matters most.
+**A native `<input type="time">` cannot be used on any form factor.** Its 12h/24h presentation follows the
+**browser's UI locale**, which the application cannot set for a user — verified live during #3301 against
+`lang="uk-UA"`, `uk`, `en-GB` and `de` in Chromium, none of which changed it. So the same field shows `22:00`
+to one person and `10:00 PM` to another in a product that is 24-hour everywhere else. **This is a correctness
+rule, not a styling preference:** a person who reads `10:00 PM` as `10:00` sets a quiet-hours window twelve
+hours away from what they meant, and the only symptom is notifications arriving at the wrong time, days later.
 
-**Why a select-pair is canon-consistent rather than a deviation.** §2 and §9 already sanction the **native picker on touch** for a select, and `FlowSelect` uses exactly that — a `<select>`'s OS wheel is thumb-friendly and desirable. The #898 defect was never the wheel, only the *chrome* the OS drew around the closed control. A pair of `<select>`s therefore keeps everything canon likes about touch pickers while making the **option text ours**, which is what guarantees 24h. Unlike `FlowSelect`, this component needs **no form-factor branch at all**: the same two selects serve touch and desktop.
-
-**This is a correctness rule, not a styling preference.** A person who reads `10:00 PM` as `10:00` sets a quiet-hours window twelve hours away from what they meant, and nothing in the flow shows them the error — the only symptom is notifications arriving at the wrong time, days later.
+**`FlowDateTimeField` with `TimeOnlyMode` is not a second implementation** — it renders this component.
 
 ## API
 
+Unchanged from #3421, so no caller changes.
+
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `Value` / `ValueChanged` | `string?` | `null` | The time as `"HH:mm"`, 24-hour, zero-padded. Supports `@bind-Value`. Not a `TimeOnly` so the field composes with the same string-binding idiom as `FlowInput`/`FlowDateTimeField`; callers holding a `TimeOnly` format with `ToString("HH\\:mm")`. |
+| `Value` / `ValueChanged` | `string?` | `null` | The time as `"HH:mm"`, 24-hour, zero-padded. Supports `@bind-Value`. |
 | `Label` | `string?` | `null` | Small label above, per §2. |
-| `Name` | `string?` | `null` | Field name. |
-| `MinuteStep` | `int` | `1` | Minute granularity — `1` gives `00–59`, `5` gives `00,05,…,55`. A quiet-hours window wants `5`; do not add a step that cannot represent an already-stored value (see *Out-of-step values*). |
-| `Disabled` | `bool` | `false` | Disabled — reduced opacity, no interaction (§2 line field). |
+| `Name` | `string?` | `null` | Field name; the trigger's `id`. |
+| `MinuteStep` | `int` | `1` | Minute granularity. `5` → minute grid `00,05,…,55`. `1` → the 5-minute grid plus a `−1`/`+1` fine step (below). |
+| `Disabled` | `bool` | `false` | Reduced opacity, no interaction. |
 | `Class` | `string?` | `null` | Extra CSS. |
+| `HourLabel` / `MinuteLabel` | `string?` | `null` | Accessible names for the hour and minute steps. |
 
 ## Behaviour & states
 
-- **Resting:** two selects, each `line + chevron, no box` (§2). Hours `00–23`, minutes per `MinuteStep`, joined by a static `:` in `--sumi-3`. The chrome is stripped (`appearance: none` + `-webkit-appearance: none`) and the washi chevron drawn in its place — the strip removes the box **and** the native arrow together, so the chevron must be drawn, not inherited (the mistake corrected in #3374).
-- **Focus:** the focused half's underline tones to `--take`; the other half is unchanged.
-- **Disabled:** both halves reduced opacity, no interaction.
-- **Touch:** each half opens its own native OS wheel — canon-sanctioned (§9), and the wheel lists *our* 24-hour options.
-- **Empty `Value`:** both selects show a placeholder dash (`—`) rather than defaulting to `00:00`, so "not set" is distinguishable from midnight. Emitting `ValueChanged` only once **both** halves hold a real value keeps a half-entered time from being saved. The dash is **`--sumi-3`**, not the dimmer `--sumi-4` this spec and its mockup first carried: the control is *enabled*, so the dash is real text, and `--sumi-4` measures 1.78:1 on paper — the ink-contrast guard rejects it as a text colour (#3571), which is how the original draft was caught in CI.
-- **Out-of-step values:** if a stored `Value` has minutes that `MinuteStep` cannot represent (e.g. `22:37` under `MinuteStep=5`), the exact stored minute is added to the option list for that render rather than being silently rounded. Rounding would edit a person's saved setting as a side effect of displaying it.
+- **Resting:** a trigger button, §2 line + chevron, no box — `HH:MM` in `--sumi`, ≥44px high (§1), full width of
+  its slot. A two-up row (`Від` / `До`) puts two triggers side by side exactly as the select pairs did.
+- **Empty `Value`:** the trigger shows `—:—` in `--sumi-3`, never `00:00`, so "not set" stays distinguishable
+  from midnight. The dash is `--sumi-3`, not `--sumi-4`: the control is enabled, the dash is real text, and
+  `--sumi-4` fails the ink-contrast guard (#3571).
+- **Open:** a native `<dialog>` (`showModal()` via `flowosDialog`) — bottom sheet below 640px, centred dialog from
+  640px up, one CSS breakpoint and never a C# form-factor branch (§9). It is the same idiom as `OptionPicker`'s
+  Sheet, so focus trap, Esc and backdrop come from the browser. The sheet header shows the working time as two
+  tappable halves `HH` `:` `MM` (the active one toned `--take`) and a close button; tapping a half jumps to its
+  step.
+- **Step 1 — hour grid:** 24 cells `00–23`, 6 columns × 4 rows, each ≥44px. The current hour is marked selected.
+  Picking an hour sets it and advances to the minute step.
+- **Step 2 — minute grid:** the cells `MinuteStep` yields (step 5 → 12 cells, 6 × 2). The current minute is marked.
+  Picking a minute **commits and closes**.
+- **`MinuteStep=1`:** the grid shows the 5-minute cells; below it a `−1` / `+1` pair nudges the minute by one
+  and the sheet stays open until the person confirms with the sheet's primary **Готово**. (The create-a-slot flow
+  needs to-the-minute times; a 60-cell grid does not fit a phone.)
+- **Emit rule:** `ValueChanged` fires only once **both** halves hold a real value, so a half-entered time is never
+  saved. Changing the hour of an already-complete time emits immediately with the old minute kept.
+- **Out-of-step values:** a stored `Value` whose minute `MinuteStep` cannot represent (`22:37` under step 5) is
+  added to the minute grid as an extra, already-selected cell for that render rather than rounded. Rounding would
+  edit a person's saved setting as a side effect of displaying it.
+- **Disabled:** trigger disabled, reduced opacity, no interaction.
+- **Keyboard:** the trigger opens on Enter/Space; inside a grid the selected (else first) cell is the single tab
+  stop and the arrow keys move across it (←/→ by one, ↑/↓ by a row); Enter/Space picks; Esc closes and returns
+  focus to the trigger.
+- **Dark theme:** all surfaces are tokens (`--paper`, `--sumi`, `--line-1`, `--take`); there is no browser-drawn
+  popup left to repaint.
 
 ## Touch target (§1)
 
-Each half is **≥44px** of hit area. This is called out because the existing `.dtf-time-sel` pair inside `FlowDateTimeField`'s desktop popup is `min-height: 32px` — a known, recorded discrepancy with §1 that this component must **not** inherit. `FlowTimeField` is used on ordinary settings rows reachable by thumb, so the §1 rule applies without the "desktop-only, mouse pointer" argument that shields `.dtf-time-sel`.
+Trigger and every grid cell are **≥44px** of hit area.
 
 ## Intended consumers
 
 - `NotificationsSettingsBody` — personal quiet-hours **From** / **To** (#2861).
 - `TenantNotificationDefaultsBody` — the studio-wide twin of the same row.
-- Candidate follow-up, not part of #3421: `.dtf-time-sel` inside `FlowDateTimeField` becomes this component's third consumer, retiring a near-duplicate. Deliberately out of scope — that popup is shipped and verified, and folding it in would put a working control at risk for tidiness.
-- **#3943 — shipped.** `FlowDateTimeField`'s `TimeOnlyMode` now renders `FlowTimeField` directly, on every form factor — replacing both the mobile native `<input type="time">` (whose 12h/24h form followed the browser's UI locale) and the desktop calendar+time popup's own select-pair, which `TimeOnlyMode` no longer needs since it carries no calendar grid. `CreateSlotPage`'s `slot-start` / `slot-end` fields (the ordinary create-a-slot-from-a-day-click flow) are the first real consumer.
+- `FlowDateTimeField` `TimeOnlyMode` — `CreateSlotPage`'s `slot-start` / `slot-end` (#3943).
+- **Not yet:** the calendar+time popup of `FlowDateTimeField` (non-`TimeOnlyMode`) still carries its own
+  `.dtf-time-sel` select pair. Folding it in means nesting a sheet inside that popup, which is its own piece of
+  design work — tracked as a follow-up rather than risked here.
 
 ## Canon cross-references
 
-- **§2** — Select (line + chevron, no box; label small above); the new **Time field** row; Checkbox/radio staying native.
+- **§2** — the Time field row (rewritten by #6827); Select (line + chevron, no box); `OptionPicker` Sheet idiom.
 - **§1** — 44px touch target.
-- **§9** — one component, layout by form-factor; the native picker is sanctioned on touch.
-- Guarded by `NativeControlChromeGuardTests` (#3389), which discovers every native control under `src/Web` and requires the chrome strip — so this component is covered by that rule the day it is written, without anyone adding a selector for it.
+- **§9** — one component, layout by form-factor.
+- Guarded by `NativeControlChromeGuardTests` (#3389): the component must not reintroduce a native `<select>` or
+  `<input type="time">` without the chrome strip.

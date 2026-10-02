@@ -140,6 +140,7 @@ public abstract class FlowOSTestContext : BunitContext
         // JSInterop setup rather than a module handle. OptionPicker's Sheet mode calls show/close on it.
         JSInterop.SetupVoid("flowosDialog.show", _ => true);
         JSInterop.SetupVoid("flowosDialog.close", _ => true);
+        JSInterop.SetupVoid("flowosDialog.focus", _ => true);
 
         // #6132 — EventDetail imports js/event-detail-step-scroll.js the first time it opens a
         // Booking/Cancel/Pay/AddParticipant/Reschedule/Conduct step, to bring that step into view on a

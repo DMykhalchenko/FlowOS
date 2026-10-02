@@ -46,7 +46,7 @@
    above never reached it; FlowTimeField carries no invalid state of its own (it is used standalone on
    settings rows with no validation), so FlowDateTimeField applies the rose underline itself via the
    Class parameter it passes down. */
-.dtf-time-invalid .ftf-sel select {
+.dtf-time-invalid ::deep .ftf-trigger {
     border-bottom-color: var(--rose);
 }
 

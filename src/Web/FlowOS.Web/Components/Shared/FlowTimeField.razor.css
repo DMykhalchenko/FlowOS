@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* FlowTimeField — §2 line + chevron, twice, joined by a colon (docs/ui/components/FlowTimeField/, #3421).
+/* FlowTimeField — §2 line + chevron trigger that opens an hour grid → minute grid sheet
+   (docs/ui/components/FlowTimeField/, #6827; the select pair of #3421 is retired).
    Tokens flip with [data-theme] globally, so light/dark need no per-rule overrides. */
 
-/* §4a field label — the quiet eyebrow above the control, matching FlowSelect's .fs-label. */
+/* §4a field label — the quiet eyebrow above the control. */
 .ftf-lbl {
     display: block;
     padding-top: 18px;
@@ -12,70 +13,39 @@
     color: var(--sumi-3);
 }
 
-/* The wrapper stacks label over row (§2: "small label above"); only the ROW is a flex line. Putting the
-   flex on .ftf instead laid the label beside the field, because the label is its child. */
-.ftf-row {
+/* The trigger is a button, not a field: it reads as the §2 line + chevron, no box. */
+.ftf-trigger {
     display: flex;
     align-items: center;
-    gap: 6px;
-}
-
-.ftf-sel {
-    position: relative;
-}
-
-/* The chrome strip removes the native box AND the native arrow together — they are one control, which
-   is the false premise corrected in #3374 — so the chevron below is DRAWN, never inherited. */
-.ftf-sel select {
-    appearance: none;
-    -webkit-appearance: none;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    /* §1 — 44px of hit area. */
+    min-height: 44px;
+    padding: 0 2px;
     border: 0;
     border-bottom: 1px solid var(--line);
-    outline: none;
     background: none;
-    /* 16px so iOS does not auto-zoom the page on focus. */
-    font: 500 16px/1 var(--num);
     color: var(--sumi);
-    /* §1 — 44px of hit area. Deliberately NOT the 32px of FlowDateTimeField's .dtf-time-sel: that is
-       shielded by a "desktop-only popup, mouse pointer" argument which does not apply to a settings
-       row reachable by thumb. */
-    min-height: 44px;
-    padding: 0 18px 0 2px;
+    /* 16px so iOS does not auto-zoom the page. */
+    font: 500 16px/1 var(--num);
+    text-align: left;
     cursor: pointer;
 }
 
-.ftf-sel::after {
-    content: "";
-    position: absolute;
-    right: 4px;
-    top: 50%;
-    margin-top: -5px;
-    width: 7px;
-    height: 7px;
-    border-right: 1.5px solid var(--sumi-3);
-    border-bottom: 1.5px solid var(--sumi-3);
-    transform: rotate(45deg);
-    pointer-events: none;
-}
-
-/* Only the focused half tones; the other is untouched. */
-.ftf-sel select:focus-visible {
+.ftf-trigger:focus-visible {
+    outline: none;
     border-bottom-color: var(--take);
 }
 
-.ftf-colon {
-    font: 500 16px/1 var(--num);
+.ftf-trigger ::deep svg {
     color: var(--sumi-3);
 }
 
 /* Empty — a dash rather than 00:00, so "not set" stays distinguishable from midnight. The dash is
    real text in an ENABLED control, so it takes --sumi-3, the muted-text token: --sumi-4 measures
    1.78:1 on paper and the ink-contrast guard rejects it as a text colour (#3571). */
-/* FlowOS#4238: flagged against the higher-specificity `.ftf-sel select:focus-visible` above (L62) —
-   no cascade risk, that rule only sets border-bottom-color, disjoint from the properties below. Same
-   reasoning for `.ftf-dis select` further down. */
-/* stylelint-disable-next-line no-descending-specificity */
-.ftf-empty select {
+.ftf-empty .ftf-value {
     color: var(--sumi-3);
 }
 
@@ -83,7 +53,175 @@
     opacity: .45;
 }
 
-/* stylelint-disable-next-line no-descending-specificity -- see .ftf-empty above */
-.ftf-dis select {
+.ftf-dis .ftf-trigger {
     cursor: default;
+}
+
+/* ── Sheet — a native <dialog> (dialog.js showModal()/close()): focus trap, Esc and backdrop come from
+   the browser. Bottom sheet on narrow, centred dialog on wide — one CSS breakpoint, never a C#
+   IsMobile branch (§9). Same geometry as OptionPicker's Sheet. ── */
+.ftf-sheet {
+    padding: 0 0 14px;
+    border: none;
+    border-radius: 16px 16px 0 0;
+    width: 100%;
+    max-width: 400px;
+    max-height: 80vh;
+    margin: auto auto 0;
+    background: var(--paper);
+    color: var(--sumi);
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, .2);
+}
+
+@media (min-width: 640px) {
+    .ftf-sheet {
+        margin: auto;
+        border-radius: 16px;
+    }
+}
+
+.ftf-sheet::backdrop {
+    background: rgba(0, 0, 0, .32);
+}
+
+.ftf-sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.ftf-sheet-time {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font: 500 22px/1 var(--num);
+}
+
+.ftf-sheet-colon {
+    color: var(--sumi-3);
+}
+
+.ftf-half {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--sumi-3);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ftf-half--on {
+    color: var(--sumi);
+    border-bottom-color: var(--take);
+}
+
+.ftf-sheet-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+
+.ftf-hint {
+    padding: 10px 14px 4px;
+    font: 400 11px/1.2 var(--sans);
+    color: var(--sumi-3);
+}
+
+.ftf-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2px;
+    padding: 4px 10px;
+}
+
+.ftf-cell {
+    min-height: 44px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--sumi);
+    font: 500 16px/1 var(--num);
+    cursor: pointer;
+}
+
+/* §1a — a :hover rule sits inside @media (hover: hover); on touch the press is the :active below. */
+@media (hover: hover) {
+    .ftf-cell:hover {
+        background: var(--paper-1);
+    }
+}
+
+.ftf-cell:active {
+    background: var(--paper-1);
+}
+
+/* Selected = take-ink text + a take underline, never a filled pill (§2 Segment language): the line is
+   the non-colour channel a low-vision reader tracks. */
+.ftf-cell--sel {
+    color: var(--take-ink);
+    font-weight: 700;
+    box-shadow: inset 0 -2px 0 var(--take);
+}
+
+.ftf-cell:focus-visible,
+.ftf-half:focus-visible,
+.ftf-nudge:focus-visible,
+.ftf-done:focus-visible,
+.ftf-sheet-close:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+.ftf-fine {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 6px 14px;
+}
+
+.ftf-nudge {
+    min-width: 64px;
+    min-height: 44px;
+    border: 1px solid var(--line-1);
+    border-radius: 10px;
+    background: none;
+    color: var(--sumi);
+    font: 500 15px/1 var(--num);
+    cursor: pointer;
+}
+
+.ftf-nudge:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.ftf-fine-now {
+    min-width: 34px;
+    text-align: center;
+    font: 500 18px/1 var(--num);
+}
+
+.ftf-done {
+    display: block;
+    min-height: 48px;
+    margin: 6px 14px 0 auto;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--take);
+    color: var(--paper);
+    font: 600 15px/1 var(--sans);
+    cursor: pointer;
 }

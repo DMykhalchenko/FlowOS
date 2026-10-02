@@ -392,10 +392,9 @@ non-urgent notifications during a nightly window:
     the application cannot set — verified live in #3301 against `uk-UA`, `uk`, `en-GB` and `de`, none of
     which changed it. So this row rendered «10:00 PM» in a product that is 24-hour everywhere else, and a
     window misread by twelve hours shows up only as notifications arriving at the wrong time, days later.
-    `FlowTimeField` is a pair of `<select>`s whose option **text is ours**, which is what guarantees 24h.
-  - #3389's chrome strip (`appearance: none`) still applies and now lives inside the component, along with
-    the drawn chevron — the strip removes the native box **and** the native arrow together (#3374). The
-    per-input rules that used to sit in `.ns-qh-field` are deleted rather than left dead.
+    `FlowTimeField` is a sheet picker (hour grid → minute grid, #6827) whose cell **text is ours**, which is what guarantees 24h.
+  - The control's own chrome lives inside the component; the per-input rules that used to sit in
+    `.ns-qh-field` are deleted rather than left dead.
   - The studio-wide twin of this row, `TenantNotificationDefaultsBody`, carries the identical control.
 - **Timezone** is the browser's own IANA zone (`Intl…timeZone`, captured via JS after first render), so a
   window means the same wall-clock time to the person who set it. A never-set person defaults to *off*,

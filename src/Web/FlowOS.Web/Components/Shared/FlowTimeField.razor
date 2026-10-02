@@ -1,15 +1,20 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* FlowTimeField — a TIME-ONLY field: hours 00–23 + minutes, two native <select>s joined by a colon
-   (docs/ui/components/FlowTimeField/spec.md, component-canon §2 / §1 / §9, #3421).
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Shared
 
-   Why selects and not <input type="time">: a native time input takes its 12h/24h form from the
+@* FlowTimeField — a TIME-ONLY field: a line + chevron trigger showing HH:MM that opens a sheet with an
+   hour grid (00–23) and then a minute grid (docs/ui/components/FlowTimeField/spec.md, component-canon
+   §2 / §1 / §9, #6827; it replaced the pair of native <select>s from #3421).
+
+   Why our own grids and not <input type="time">: a native time input takes its 12h/24h form from the
    BROWSER's UI locale, which the application cannot set for a user — verified live in #3301 against
    lang="uk-UA", uk, en-GB and de, none of which changed it. So the same field showed 22:00 to one
-   person and 10:00 PM to another in a product that is 24-hour everywhere else. Here the option TEXT
+   person and 10:00 PM to another in a product that is 24-hour everywhere else. Here every cell's TEXT
    is ours, which is what guarantees 24h.
 
-   Unlike FlowSelect this needs no form-factor branch: the same two selects serve touch (each half
-   opens its own OS wheel, canon-sanctioned by §9) and desktop. *@
+   The sheet is a native <dialog> (dialog.js showModal()/close()) exactly like OptionPicker's Sheet:
+   focus trap, Esc and backdrop come from the browser, and one CSS breakpoint — never a C# form-factor
+   branch — makes it a bottom sheet on a phone and a centred dialog from 640px. *@
 
 @* The label lives INSIDE the wrapper, as the mockup has it. A Blazor component renders no element of
    its own, so a label emitted as a sibling of the row becomes an independent child of whatever the
@@ -18,48 +23,89 @@
 <div class="ftf @(Disabled ? "ftf-dis" : "") @(HasValue ? "" : "ftf-empty") @Class">
     @if (!string.IsNullOrWhiteSpace(Label))
     {
-        <span class="ftf-lbl">@Label</span>
+        <span class="ftf-lbl" id="@_labelId">@Label</span>
     }
-    <div class="ftf-row">
-    <span class="ftf-sel">
-        <select id="@Name"
-                name="@(Name is null ? null : $"{Name}-h")"
-                disabled="@Disabled"
-                aria-label="@HourLabel"
-                value="@_hour"
-                @onchange="OnHourChanged">
-            @if (_hour is null)
+    <button type="button"
+            id="@Name"
+            class="ftf-trigger"
+            disabled="@Disabled"
+            aria-haspopup="dialog"
+            aria-labelledby="@(string.IsNullOrWhiteSpace(Label) ? null : $"{_labelId} {_valueId}")"
+            @onclick="OpenAsync">
+        <span class="ftf-value" id="@_valueId">@Display</span>
+        <FlowIcon Name="chevron-down" Size="16" />
+    </button>
+
+    <dialog class="ftf-sheet" id="@_dialogId" aria-label="@(Label ?? EffectiveHourLabel)">
+        <div class="ftf-sheet-head">
+            <div class="ftf-sheet-time" role="group">
+                <button type="button" class="ftf-half @(_step == Step.Hour ? "ftf-half--on" : "")"
+                        aria-label="@EffectiveHourLabel" aria-pressed="@(_step == Step.Hour ? "true" : "false")"
+                        @onclick="() => GoToStep(Step.Hour)">@(_hour ?? Dash)</button>
+                <span class="ftf-sheet-colon" aria-hidden="true">:</span>
+                <button type="button" class="ftf-half @(_step == Step.Minute ? "ftf-half--on" : "")"
+                        aria-label="@EffectiveMinuteLabel" aria-pressed="@(_step == Step.Minute ? "true" : "false")"
+                        @onclick="() => GoToStep(Step.Minute)">@(_minute ?? Dash)</button>
+            </div>
+            <button type="button" class="ftf-sheet-close" aria-label="@Shared["Common.Close"]" @onclick="CloseAsync">
+                <FlowIcon Name="close" Size="18" />
+            </button>
+        </div>
+
+        @if (_step == Step.Hour)
+        {
+            <div class="ftf-hint">@EffectiveHourLabel</div>
+            <div class="ftf-grid" role="group" aria-label="@EffectiveHourLabel">
+                @for (var i = 0; i < Hours.Length; i++)
+                {
+                    var index = i;
+                    var hour = Hours[i];
+                    var isSel = hour == _hour;
+                    <button type="button" id="@CellId(Step.Hour, index)"
+                            class="ftf-cell @(isSel ? "ftf-cell--sel" : "")"
+                            aria-pressed="@(isSel ? "true" : "false")"
+                            tabindex="@(index == HourTabStop ? 0 : -1)"
+                            @onclick="() => PickHourAsync(hour)"
+                            @onkeydown="e => OnCellKey(e, Step.Hour, index, Hours.Length)">@hour</button>
+                }
+            </div>
+        }
+        else
+        {
+            var cells = MinuteCells;
+            <div class="ftf-hint">@EffectiveMinuteLabel</div>
+            <div class="ftf-grid" role="group" aria-label="@EffectiveMinuteLabel">
+                @for (var i = 0; i < cells.Count; i++)
+                {
+                    var index = i;
+                    var minute = cells[i];
+                    var isSel = minute == _minute;
+                    <button type="button" id="@CellId(Step.Minute, index)"
+                            class="ftf-cell @(isSel ? "ftf-cell--sel" : "")"
+                            aria-pressed="@(isSel ? "true" : "false")"
+                            tabindex="@(index == MinuteTabStop(cells) ? 0 : -1)"
+                            @onclick="() => PickMinuteAsync(minute)"
+                            @onkeydown="e => OnCellKey(e, Step.Minute, index, cells.Count)">@minute</button>
+                }
+            </div>
+            @if (FineStep)
             {
-                <option value="" selected>@Dash</option>
+                <div class="ftf-fine">
+                    <button type="button" class="ftf-nudge" disabled="@(_minute is null)" aria-label="−1" @onclick="() => NudgeAsync(-1)">−1</button>
+                    <span class="ftf-fine-now" aria-live="polite">@(_minute ?? Dash)</span>
+                    <button type="button" class="ftf-nudge" disabled="@(_minute is null)" aria-label="+1" @onclick="() => NudgeAsync(1)">+1</button>
+                </div>
+                <button type="button" class="ftf-done" @onclick="CloseAsync">@Shared["TimeField.Done"]</button>
             }
-            @foreach (var h in Hours)
-            {
-                <option value="@h" selected="@(h == _hour)">@h</option>
-            }
-        </select>
-    </span>
-    <span class="ftf-colon">:</span>
-    <span class="ftf-sel">
-        <select name="@(Name is null ? null : $"{Name}-m")"
-                disabled="@Disabled"
-                aria-label="@MinuteLabel"
-                value="@_minute"
-                @onchange="OnMinuteChanged">
-            @if (_minute is null)
-            {
-                <option value="" selected>@Dash</option>
-            }
-            @foreach (var m in MinuteOptions)
-            {
-                <option value="@m" selected="@(m == _minute)">@m</option>
-            }
-        </select>
-    </span>
-    </div>
+        }
+    </dialog>
 </div>
 
 @code {
     private const string Dash = "—";
+    private const int Columns = 6;
+
+    private enum Step { Hour, Minute }
 
     /// <summary>The time as "HH:mm", 24-hour, zero-padded. Supports @bind-Value.</summary>
     [Parameter] public string? Value { get; set; }
@@ -68,23 +114,47 @@
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Name { get; set; }
 
-    /// <summary>Minute granularity — 1 gives 00–59, 5 gives 00,05,…,55.</summary>
+    /// <summary>Minute granularity — 5 gives the grid 00,05,…,55. 1 shows the 5-minute grid plus a −1/+1
+    /// fine step, because a 60-cell grid does not fit a phone.</summary>
     [Parameter] public int MinuteStep { get; set; } = 1;
 
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>Accessible name for the hours half. Callers localize; the visible label is <see cref="Label"/>.</summary>
+    /// <summary>Accessible name for the hours step. Callers localize; the visible label is <see cref="Label"/>.</summary>
     [Parameter] public string? HourLabel { get; set; }
     [Parameter] public string? MinuteLabel { get; set; }
 
+    private readonly string _uid = Guid.NewGuid().ToString("N");
+    private string _dialogId => $"ftf-dlg-{_uid}";
+    private string _labelId => $"ftf-lbl-{_uid}";
+    private string _valueId => $"ftf-val-{_uid}";
+
     private string? _hour;
     private string? _minute;
+    private Step _step = Step.Hour;
+    private string? _focusId;
 
     private bool HasValue => _hour is not null && _minute is not null;
+    private bool FineStep => MinuteStep <= 1;
+
+    private string Display => $"{_hour ?? Dash}:{_minute ?? Dash}";
+
+    private string EffectiveHourLabel => HourLabel ?? Shared["TimeField.Hour"];
+    private string EffectiveMinuteLabel => MinuteLabel ?? Shared["TimeField.Minute"];
 
     private static readonly string[] Hours =
         Enumerable.Range(0, 24).Select(h => h.ToString("00")).ToArray();
+
+    private string CellId(Step step, int index) => $"ftf-{_uid}-{(step == Step.Hour ? "h" : "m")}{index}";
+
+    private int HourTabStop => _hour is not null && int.TryParse(_hour, out var h) ? h : 0;
+
+    private int MinuteTabStop(IReadOnlyList<string> cells)
+    {
+        var at = _minute is null ? -1 : cells.ToList().IndexOf(_minute);
+        return at < 0 ? 0 : at;
+    }
 
     protected override void OnParametersSet()
     {
@@ -101,42 +171,107 @@
             : null;
     }
 
-    // Minutes at MinuteStep, PLUS the stored minute when the step cannot represent it (22:37 under
-    // MinuteStep=5). Adding it beats rounding: rounding would edit someone's saved setting as a side
-    // effect of merely displaying it.
-    private IEnumerable<string> MinuteOptions
+    // Cells at the grid step, PLUS the stored minute when a coarser step cannot represent it (22:37
+    // under MinuteStep=5). Adding it beats rounding: rounding would edit someone's saved setting as a
+    // side effect of merely displaying it. Under MinuteStep=1 the fine step shows an off-grid minute
+    // instead, so no extra cell is needed there.
+    private IReadOnlyList<string> MinuteCells
     {
         get
         {
-            var step = MinuteStep < 1 ? 1 : MinuteStep;
+            var step = FineStep ? 5 : MinuteStep;
             var options = new SortedSet<int>(Enumerable.Range(0, 60).Where(m => m % step == 0));
-            if (_minute is not null && int.TryParse(_minute, out var stored))
+            if (!FineStep && _minute is not null && int.TryParse(_minute, out var stored))
                 options.Add(stored);
-            return options.Select(m => m.ToString("00"));
+            return options.Select(m => m.ToString("00")).ToList();
         }
     }
 
-    private Task OnHourChanged(ChangeEventArgs e)
+    // dialog.js (App.razor's own <script> tag) attaches window.flowosDialog globally. showModal() gives
+    // the native <dialog> its focus trap, Esc-to-close and backdrop; closing returns focus to the trigger.
+    private async Task OpenAsync()
     {
-        _hour = Normalize(e.Value?.ToString());
-        return EmitAsync();
+        if (Disabled) return;
+        _step = Step.Hour;
+        _focusId = CellId(Step.Hour, HourTabStop);
+        await JS.InvokeVoidAsync("flowosDialog.show", _dialogId);
     }
 
-    private Task OnMinuteChanged(ChangeEventArgs e)
+    private async Task CloseAsync() => await JS.InvokeVoidAsync("flowosDialog.close", _dialogId);
+
+    private void GoToStep(Step step)
     {
-        _minute = Normalize(e.Value?.ToString());
-        return EmitAsync();
+        _step = step;
+        _focusId = step == Step.Hour
+            ? CellId(Step.Hour, HourTabStop)
+            : CellId(Step.Minute, MinuteTabStop(MinuteCells));
     }
 
-    private static string? Normalize(string? raw) => string.IsNullOrEmpty(raw) ? null : raw;
+    private async Task PickHourAsync(string hour)
+    {
+        _hour = hour;
+        await EmitAsync();
+        GoToStep(Step.Minute);
+    }
+
+    private async Task PickMinuteAsync(string minute)
+    {
+        _minute = minute;
+        // Close is dispatched BEFORE emitting: the parent's ValueChanged may save and take a while (or throw), and the
+        // sheet must not hang open on it. With no hour yet there is nothing to commit — send the person
+        // to the hour grid rather than closing on a half-entered time.
+        if (_hour is null)
+        {
+            GoToStep(Step.Hour);
+            return;
+        }
+
+        // Dispatched first but not awaited before the emit, so a JS round-trip never delays the value.
+        var closing = FineStep ? Task.CompletedTask : CloseAsync();
+        await EmitAsync();
+        await closing;
+    }
+
+    private async Task NudgeAsync(int delta)
+    {
+        if (_minute is null || !int.TryParse(_minute, out var current)) return;
+        _minute = Math.Clamp(current + delta, 0, 59).ToString("00");
+        await EmitAsync();
+    }
+
+    // Roving tabindex: the selected (else first) cell is the single tab stop and the arrows move across
+    // the grid, so a 24-cell grid is one Tab away rather than twenty-four.
+    private void OnCellKey(KeyboardEventArgs e, Step step, int index, int count)
+    {
+        var next = e.Key switch
+        {
+            "ArrowRight" => index + 1,
+            "ArrowLeft" => index - 1,
+            "ArrowDown" => index + Columns,
+            "ArrowUp" => index - Columns,
+            "Home" => 0,
+            "End" => count - 1,
+            _ => index,
+        };
+        if (next == index || next < 0 || next >= count) return;
+        _focusId = CellId(step, next);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusId is null) return;
+        var id = _focusId;
+        _focusId = null;
+        await JS.InvokeVoidAsync("flowosDialog.focus", id);
+    }
 
     // Emit only once BOTH halves hold a real value, so a half-entered time is never saved.
-    private Task EmitAsync()
+    private async Task EmitAsync()
     {
         var composed = Compose(_hour, _minute);
-        if (composed == Value) return Task.CompletedTask;
+        if (composed == Value) return;
         Value = composed;
-        return ValueChanged.InvokeAsync(composed);
+        await ValueChanged.InvokeAsync(composed);
     }
 
     private static string? Compose(string? hour, string? minute)
