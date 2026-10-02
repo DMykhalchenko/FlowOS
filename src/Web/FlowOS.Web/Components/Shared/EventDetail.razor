@@ -692,25 +692,13 @@
                     @* One row grammar for both sections (#3121): the queued rows differ from the confirmed
                        ones only in the sub-line word, so the row — including the tel:/mailto: reach — is a
                        single template driven by a status label, never two copies that could drift apart. *@
-                    RenderFragment<(FlowOS.Web.Scheduling.SignUpEntry Person, string Status)> signUpRow = ctx =>
-                        @<li class="ev-signup-row">
-                            @* #6223 — the transfer selection checkbox. Only a CONFIRMED row can be selected
-                               (BookingId is null on a waitlisted one — there is no booking to release), so
-                               this naturally never appears in the «У черзі» section below, with no second
-                               gate needed. Native input, accent-color: --take (component-canon §2's
-                               Checkbox row) — no custom box chrome. *@
-                            @if (_transferSelectionMode && ctx.Person.BookingId is { } bookingId)
-                            {
-                                <span class="ev-signup-select">
-                                    <input type="checkbox" aria-label="@Localizer["Detail.TransferSelectParticipant", Named(ctx.Person.DisplayName)]"
-                                           checked="@_selectedForTransfer.Contains(bookingId)"
-                                           @onchange="@(() => ToggleTransferSelection(bookingId))" />
-                                </span>
-                            }
-                            @* #6709 — every row shows the person's face (their own photo, the initial otherwise). *@
+                    @* #6709 — every row shows the person's face (their own photo, the initial otherwise). Its own
+                       fragment, not nested in signUpRow: Razor allows one level of inline markup. *@
+                    RenderFragment<(FlowOS.Web.Scheduling.SignUpEntry Person, string Status)> signUpFace = ctx =>
+                        @<text>
                             <span class="ev-signup-av">
                                 <FlowAvatar FirstLetter="@(NameInitial(ctx.Person.DisplayName))"
-                                            ImageSrc="@(ctx.Person.AvatarRef is { } signUpFace ? $"/media/{signUpFace}" : null)" Size="36" />
+                                            ImageSrc="@(ctx.Person.AvatarRef is { } faceRef ? $"/media/{faceRef}" : null)" Size="36" />
                             </span>
                             <span class="ev-signup-body">
                                 <span class="ev-signup-name">@Named(ctx.Person.DisplayName)</span>
@@ -718,21 +706,54 @@
                                     @ctx.Status@(ctx.Person.HasPlatformAccount ? "" : $" · {Localizer["Detail.SignUpNoAccount"].Value}")
                                 </span>
                             </span>
-                            <span class="ev-signup-reach">
-                                @* Absent, never disabled: a glyph you cannot use is worse than no glyph. *@
-                                @if (ctx.Person.Phone is { } phone)
+                        </text>;
+
+                    RenderFragment<(FlowOS.Web.Scheduling.SignUpEntry Person, string Status)> signUpRow = ctx =>
+                        @<li class="ev-signup-item">
+                            @{
+                                // #6914 — the row is a disclosure. Its actions (call, write, transfer) live in a panel
+                                // under it; a row with none is plain text, not a button that opens an empty panel.
+                                // Absent, never disabled: an action that cannot be taken is not offered.
+                                var canTransfer = _canEdit && ctx.Person.BookingId is not null && _model is { } m && m.StartUtc > DateTimeOffset.UtcNow;
+                                var hasActions = ctx.Person.Phone is not null || ctx.Person.Email is not null || canTransfer;
+                                var open = hasActions && _openActionsClientId == ctx.Person.ClientId;
+                                var panelId = $"ev-signup-act-{ctx.Person.ClientId:N}";
+                            }
+                            @if (hasActions)
+                            {
+                                <button type="button" class="ev-signup-row ev-signup-row--toggle" aria-expanded="@(open ? "true" : "false")" aria-controls="@panelId"
+                                        @onclick="@(() => ToggleSignUpActions(ctx.Person.ClientId))">
+                                    @signUpFace(ctx)
+                                    <span class="ev-signup-chev" aria-hidden="true"><FlowIcon Name="chevron-down" Size="18" /></span>
+                                </button>
+                                @if (open)
                                 {
-                                    <a class="ev-reach" href="@($"tel:{phone}")" aria-label="@Localizer["Detail.SignUpCall", Named(ctx.Person.DisplayName)]">
-                                        <FlowIcon Name="phone" Size="18" />
-                                    </a>
+                                    <div class="ev-signup-actions" id="@panelId">
+                                        @if (ctx.Person.Phone is { } phone)
+                                        {
+                                            <a class="ev-reach" href="@($"tel:{phone}")" aria-label="@Localizer["Detail.SignUpCall", Named(ctx.Person.DisplayName)]">
+                                                <FlowIcon Name="phone" Size="18" /><span>@Localizer["Detail.SignUpCallAction"]</span>
+                                            </a>
+                                        }
+                                        @if (ctx.Person.Email is { } email)
+                                        {
+                                            <a class="ev-reach" href="@($"mailto:{email}")" aria-label="@Localizer["Detail.SignUpMail", Named(ctx.Person.DisplayName)]">
+                                                <FlowIcon Name="mail" Size="18" /><span>@Localizer["Detail.SignUpMailAction"]</span>
+                                            </a>
+                                        }
+                                        @if (canTransfer && ctx.Person.BookingId is { } bookingId)
+                                        {
+                                            <button type="button" class="ev-reach" disabled="@_busy" @onclick="@(() => OpenTransferTargetStep(bookingId))">
+                                                <FlowIcon Name="schedule" Size="18" /><span>@Localizer["Detail.TransferRow"]</span>
+                                            </button>
+                                        }
+                                    </div>
                                 }
-                                @if (ctx.Person.Email is { } email)
-                                {
-                                    <a class="ev-reach" href="@($"mailto:{email}")" aria-label="@Localizer["Detail.SignUpMail", Named(ctx.Person.DisplayName)]">
-                                        <FlowIcon Name="mail" Size="18" />
-                                    </a>
-                                }
-                            </span>
+                            }
+                            else
+                            {
+                                <div class="ev-signup-row">@signUpFace(ctx)</div>
+                            }
                         </li>;
 
                     @if (_signUps.SignedUp.Count > 0)
@@ -1285,11 +1306,13 @@
     private Guid? _selectedNewSlotId;
     private bool _rescheduleLoading;
 
-    // #6223 — host transfer state. Selection lives on the sign-up list rows above (checkboxes, gated on
-    // _transferSelectionMode), keyed by BookingId — the same id CancelBookingCommand releases. The target
+    // #6223 — host transfer state. #6914: the transfer is started from one sign-up row's action panel, so
+    // _selectedForTransfer holds that single BookingId — the same id CancelBookingCommand releases. The target
     // picker reuses _rescheduleCandidates'/_rescheduleLoading's own shape (same GetCandidateSlotsAsync
     // call, same list markup) rather than a second parallel field pair.
-    private bool _transferSelectionMode;
+    // #6914 — the one sign-up row whose action panel is open (null = none). Keyed by ClientId: a queued
+    // row has no BookingId.
+    private Guid? _openActionsClientId;
     private readonly HashSet<Guid> _selectedForTransfer = [];
     private Guid? _selectedTransferSlotId;
     // Null = still picking a target; non-null = the per-participant outcome of a confirmed transfer,
@@ -1721,31 +1744,9 @@
                 keys.Add(new DockKey(Localizer["Detail.AddParticipant"].Value, "plus", EventCallback.Factory.Create(this, OpenAddParticipantFromDock), Enabled: !_busy));
             }
 
-            // #6223 — «Перенести» a set of confirmed participants onto a different event. Same ownership +
-            // not-yet-begun gates as «Редагувати»/«Додати запис» directly above, plus one more: there
-            // must be at least one confirmed sign-up to move (the sign-up list is what carries the
-            // selection, and an empty list has nothing to select). The key TOGGLES selection mode on first
-            // tap — checkboxes appear on the sign-up rows above, no inline body button (keys = the guards,
-            // same reasoning as every other mutation in this component) — and MORPHS into the confirm once
-            // selection mode is active, alongside a second key to cancel it without transferring anyone.
-            if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow && (_signUps?.SignedUp.Count ?? 0) > 0)
-            {
-                if (!_transferSelectionMode)
-                {
-                    keys.Add(new DockKey(Localizer["Detail.TransferParticipants"].Value, "schedule", EventCallback.Factory.Create(this, EnterTransferSelectionMode), Enabled: !_busy));
-                }
-                else
-                {
-                    keys.Add(new DockKey(Localizer["Detail.TransferCancelSelection"].Value, "cancel", EventCallback.Factory.Create(this, ExitTransferSelectionMode), Enabled: !_busy));
-                    keys.Add(new DockKey(Localizer["Detail.TransferConfirmSelection", _selectedForTransfer.Count].Value, "schedule", EventCallback.Factory.Create(this, OpenTransferTargetStep), DockKeyKind.Primary,
-                        Enabled: _selectedForTransfer.Count > 0 && !_busy));
-                }
-            }
-
             // #6608 — «Дублювати»: same audience as «Редагувати» (_canEdit) but NOT time-gated and not withheld
-            // for a cancelled class — copying a class that already happened is the point. Hidden while a
-            // transfer selection is in progress so the dock offers only the selection's own keys.
-            if (_canEdit && !_transferSelectionMode)
+            // for a cancelled class — copying a class that already happened is the point.
+            if (_canEdit)
             {
                 keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenCloneAsync), Enabled: !_busy));
             }
@@ -2129,40 +2130,22 @@
         await OnBookingChanged.InvokeAsync();
     }
 
-    // #6223 — enters selection mode: checkboxes appear on the sign-up list's confirmed rows above, and
-    // the same dock key that opened this morphs into the confirm (RefreshDock). No step change — the
-    // selection lives in the already-open sign-up list, not a new body region.
-    private void EnterTransferSelectionMode()
+    private void ToggleSignUpActions(Guid clientId)
     {
-        if (_busy) return;
-        _notice = null;
-        _transferSelectionMode = true;
-        _selectedForTransfer.Clear();
-        RefreshDock();
+        _openActionsClientId = _openActionsClientId == clientId ? null : clientId;
     }
 
-    private void ExitTransferSelectionMode()
-    {
-        _transferSelectionMode = false;
-        _selectedForTransfer.Clear();
-        RefreshDock();
-    }
-
-    private void ToggleTransferSelection(Guid bookingId)
-    {
-        if (!_selectedForTransfer.Remove(bookingId))
-            _selectedForTransfer.Add(bookingId);
-        RefreshDock();
-    }
-
-    // Opens the target-slot step once >=1 participant is checked — same candidate-loading shape as
+    // Opens the target-slot step for the one booking whose row asked — same candidate-loading shape as
     // OpenRescheduleFromDock above (same GetCandidateSlotsAsync call, same excluded-original rule), since
     // a transfer target is exactly the same kind of thing a self-service reschedule target is: a future,
     // bookable slot in this tenant with room for the move.
-    private async Task OpenTransferTargetStep()
+    private async Task OpenTransferTargetStep(Guid bookingId)
     {
-        if (_busy || _model is null || _selectedForTransfer.Count == 0) return;
+        if (_busy || _model is null) return;
         _notice = null;
+        _selectedForTransfer.Clear();
+        _selectedForTransfer.Add(bookingId);
+        _openActionsClientId = null;
         _selectedTransferSlotId = null;
         _transferResults = null;
         _rescheduleCandidates = [];
@@ -2206,7 +2189,6 @@
         RefreshDock(); StateHasChanged();
         _transferResults = await Reschedule.TransferParticipantsAsync(SlotId, newSlot, participants, CancellationToken.None);
         _busy = false;
-        _transferSelectionMode = false;
         _selectedForTransfer.Clear();
         RefreshDock(); StateHasChanged();
 
@@ -2273,10 +2255,8 @@
         _selectedNewSlotId = null;
         _checkout = null;
         _addParticipantPickerOpen = false;
-        // #6223 — deliberately NOT clearing _transferSelectionMode/_selectedForTransfer here: «Назад» from
-        // the target-slot picker returns to the roster leaving the host's checked participants intact, so
-        // they are not lost the moment the target step is left (e.g. to pick a different set first).
-        // ConfirmTransfer already clears both once a transfer has actually run.
+        // #6223 — deliberately NOT clearing _selectedForTransfer here; ConfirmTransfer clears it once a
+        // transfer has actually run, and the next row's «Перенести запис» resets it.
         _selectedTransferSlotId = null;
         _transferResults = null;
         RefreshDock();

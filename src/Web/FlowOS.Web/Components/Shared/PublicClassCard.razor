@@ -6,12 +6,13 @@
 @using Microsoft.Extensions.Localization
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
-@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @{
     var cancelled = Slot.Status == PublicClassStatus.Cancelled;
     var available = Math.Max(0, Slot.Capacity - Slot.BookedCount);
     var started = !cancelled && Slot.StartUtc <= DateTimeOffset.UtcNow;
     var urgent = !cancelled && !started && available <= FillingUpThreshold;
+    var individual = Slot.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
+    var free = !(Slot.PriceKopecks is > 0);
 }
 <div class="cls-card @(cancelled ? "cls-card--cancelled" : urgent ? "cls-card--urgent" : "")">
     @* #5445 — the cover the projection has carried since #3884: a leading thumbnail, not a band (this surface is
@@ -22,11 +23,6 @@
         <img class="cls-card-cover" src="@Slot.ImageUrl" alt="" loading="lazy" decoding="async" />
     }
     <div class="cls-card-body">
-        @* #6749 — the focus line: start + duration, the price at the right edge. The end time is not printed. *@
-        <div class="cls-card-focus">
-            <span class="cls-card-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm")<span class="cls-card-dur"> · @DurationText</span></span>
-            <PublicClassPrice Slot="@Slot" />
-        </div>
         <div class="cls-card-title">@Slot.Title</div>
         @* #3635 — who teaches; only when the projection can name them. #6749 — a 24px circular face. *@
         @if (!string.IsNullOrWhiteSpace(Slot.InstructorName))
@@ -49,7 +45,13 @@
                 </button>
             }
         }
-        <div class="cls-card-footer"><PublicClassCapacity Slot="@Slot" Slug="@Slug" BookingOpen="@BookingOpen" /></div>
+        @* #6910 — the same fact rows as the booking card (FlowEventFacts): Початок, Тривалість, Записані, Ціна. A cancelled
+           class has nothing to fill or buy; a started one states «Запис закрито» in the footer instead of seats left. *@
+        <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" Booked="@Slot.BookedCount" Capacity="@Slot.Capacity"
+                        ShowFill="@(!cancelled && !started)" Individual="@individual"
+                        IndividualText="@Localizer[available == 0 ? "Detail.SeatTaken" : "Detail.SeatFree"].Value"
+                        PriceFree="@free" Price="@FactPrice" />
+        <div class="cls-card-footer"><PublicClassCapacity Slot="@Slot" Slug="@Slug" BookingOpen="@BookingOpen" ShowFill="false" /></div>
     </div>
 </div>
 
@@ -72,15 +74,10 @@
     private string TeacherInitial
         => string.IsNullOrWhiteSpace(Slot.InstructorName) ? "?" : char.ToUpperInvariant(Slot.InstructorName.Trim()[0]).ToString();
 
-    // #6749 — start + duration, never the end time: «год» never «г», hours as a decimal with the minutes in brackets.
-    private string DurationText
-    {
-        get
-        {
-            var minutes = Math.Max(0, (int)Math.Round((Slot.EndUtc - Slot.StartUtc).TotalMinutes));
-            return minutes < 60
-                ? Localizer["Detail.DurationMin", minutes].Value
-                : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
-        }
-    }
+    // The «Ціна» row: the amount, «Безкоштовно» for 0 and for none (canon § Price); a cancelled class has nothing to buy.
+    private RenderFragment? FactPrice => Slot.Status == PublicClassStatus.Cancelled
+        ? null
+        : Slot.PriceKopecks is > 0 and var kopecks
+            ? @<text>@FlowOS.Web.Payments.PublicPriceDisplay.Format(kopecks)</text>
+            : @<text>@Localizer["StudioClasses.Free"]</text>;
 }

@@ -43,35 +43,6 @@
     background: var(--ouchre-lo, rgba(184,146,60,.06));
 }
 
-/* #6749 — the focus line: start + duration left, the price at the right edge. Time and price are the
-   two numbers a visitor decides on (owner review 2026-10-01), so they are the card's largest type.
-   Wraps rather than overflows: «1,5 год (90 хв)» plus a 4-digit price must survive 375px. */
-.cls-card-focus {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 2px 12px;
-}
-
-.cls-card-time {
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--sumi, #2a2620);
-    font-variant-numeric: tabular-nums;
-}
-
-/* --sumi-2 (AA on both papers, #3438) — the duration is the companion, the start time the value. */
-.cls-card-dur {
-    font-weight: 400;
-    color: var(--sumi-2, #574f43);
-}
-
-.cls-card-focus ::deep .cls-price {
-    font-size: 15px;
-}
-
 .cls-card-title {
     font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
     font-size: 16px;
@@ -81,7 +52,7 @@
 }
 
 /* #3635 — who teaches. Subordinate to the title: the class is what the row is about, the teacher is
-   how a returning client picks between two of them. Same muted tone as the time label above. */
+   how a returning client picks between two of them. Same muted tone as the fact labels below. */
 .cls-card-teacher {
     display: flex;
     align-items: center;
@@ -143,7 +114,7 @@
 .cls-card-footer {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: flex-end;
     flex-wrap: wrap;
     gap: 8px;
     row-gap: 4px;
@@ -154,6 +125,12 @@
    (#3391 — the footer gained a third child and space-between would have scattered the three). */
 .cls-card-footer ::deep .cls-book-btn {
     margin-left: auto;
+}
+
+/* #6910 — the card's fill and price live in the FlowEventFacts rows; a footer with nothing to say (a taken individual
+   seat: no book link) takes no space instead of adding an empty gap. */
+.cls-card-footer:not(:has(*)) {
+    display: none;
 }
 
 .cls-card--cancelled {

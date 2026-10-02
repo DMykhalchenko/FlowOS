@@ -11,6 +11,9 @@
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | scaffolded — spec pending → this pass |
 
+
+> **DEC-158 (ratified 2026-10-02, #6913) — auth confirm keys are in the flow.** The confirm key is an `AuthSubmit` **inside the form**, under the email field — no `AuthDock`; **back to sign-in** is a plain link. Layout contract: [`../sign-in/spec.md`](../sign-in/spec.md) → *Layout*. Prose below that describes `AuthDock` keys for this page is the pre-DEC-158 shape.
+
 ## Purpose
 
 Facebook OAuth fallback: Facebook does not always return a verified email in its token claims. When the callback lacks one, the user is routed here to supply it manually before account creation completes. This is a **single-purpose interstitial**, not a general account-completion form — it collects exactly one field.

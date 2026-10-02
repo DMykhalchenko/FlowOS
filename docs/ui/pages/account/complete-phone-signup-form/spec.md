@@ -11,6 +11,9 @@
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | washi-done — two-phase SMS verification (DEC-116/DEC-117, #5143) |
 
+
+> **DEC-158 (ratified 2026-10-02, #6913) — auth confirm keys are in the flow.** The confirm key is an `AuthSubmit` **inside each phase's form** (number → «Продовжити», name + code → «Підтвердити») — no `AuthDock`; **back / change number** is a plain link under the form. The name and the code are already one screen here. Layout contract: [`../sign-in/spec.md`](../sign-in/spec.md) → *Layout*. Prose below that describes `AuthDock` keys for this page is the pre-DEC-158 shape.
+
 ## Purpose
 
 Closes the hole named in [`../sign-in/spec.md`](../sign-in/spec.md#the-phone-field-and-why-it-is-not-verified-here-4788):

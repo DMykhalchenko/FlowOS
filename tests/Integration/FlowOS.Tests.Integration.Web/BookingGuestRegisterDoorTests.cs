@@ -106,15 +106,16 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
         Assert.Equal($"/s/{Slug}/book/{SlotId}", response.Headers.Location!.OriginalString);
     }
 
-    // No account at all: creating one still needs a first AND last name, refused before the code is spent.
+    // No account at all: creating one needs a name, and only a BLANK one is refused (one word is a complete name,
+    // #6901) — refused before the code is spent.
     [Fact]
-    public async Task ANewNumber_WithASingleWordName_IsRefusedBeforeTheCodeIsSpent()
+    public async Task ANewNumber_WithABlankName_IsRefusedBeforeTheCodeIsSpent()
     {
         var key = AccountPhoneKey.Create("+380671236004");
         using var client = NewClient();
         var code = await SendCodeAsync(client, key);
 
-        var response = await PostRegisterAsync(client, key, fullName: "Ada", code);
+        var response = await PostRegisterAsync(client, key, fullName: "   ", code);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Contains("guestError=booking.guest_name_required", response.Headers.Location!.OriginalString);

@@ -186,6 +186,16 @@
   .rch{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--sumi-2);
        font-size:17px;text-decoration:none}
   .rch:hover,.rch:focus-visible{background:var(--paper-2);color:var(--sumi);outline:none}
+  /* #6914 — the sign-up row is a DISCLOSURE: tap the row, its actions open under it (one at a time).
+     The row is a button only when it has an action; chevron flips when open. Actions are icon + word, ≥44px. */
+  .srow--btn{width:100%;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;text-align:left;cursor:pointer;min-height:48px}
+  .srow--btn:focus-visible{outline:2px solid var(--take);outline-offset:-2px}
+  .schev{flex:none;width:20px;color:var(--sumi-3);font-size:14px;text-align:center;transition:transform .15s}
+  .srow--btn[aria-expanded="true"] .schev{transform:rotate(180deg)}
+  .sact{display:flex;flex-wrap:wrap;gap:4px 8px;padding:2px 2px 10px 48px;border-bottom:1px solid var(--line)}
+  .sact a,.sact button{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border:0;background:none;
+       border-radius:10px;font:inherit;font-size:14px;color:var(--sumi-2);text-decoration:none;cursor:pointer}
+  .sact a:hover,.sact button:hover,.sact a:focus-visible,.sact button:focus-visible{background:var(--paper-2);color:var(--sumi);outline:none}
   .badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;flex:none}
   .badge.present{color:var(--take);background:var(--take-lo)}
   .badge.absent{color:var(--ouchre);background:rgba(184,115,51,.13)}
@@ -474,36 +484,51 @@
       </p>
       <p class="secl">Записалися · 3</p>
       <ul class="signup">
-        <li class="srow">
-          <span class="sav sav--wood">О</span>
-          <span class="sbody"><span class="sname">Олена Коваль</span><span class="ssub">Підтверджено</span></span>
-          <span class="sreach"><a class="rch" href="#" aria-label="Зателефонувати">☎</a><a class="rch" href="#" aria-label="Написати">✉</a></span>
+        <li>
+          <button type="button" class="srow srow--btn" aria-expanded="true" aria-controls="act-1">
+            <span class="sav sav--wood">О</span>
+            <span class="sbody"><span class="sname">Олена Коваль</span><span class="ssub">Підтверджено</span></span>
+            <span class="schev" aria-hidden="true">⌄</span>
+          </button>
+          <div class="sact" id="act-1">
+            <a href="#">☎ Зателефонувати</a><a href="#">✉ Написати</a><button type="button">⇄ Перенести запис</button>
+          </div>
         </li>
-        <li class="srow">
-          <span class="sav sav--fire">М</span>
-          <span class="sbody"><span class="sname">Марина Луць</span><span class="ssub">Підтверджено · без облікованки</span></span>
-          <span class="sreach"><a class="rch" href="#" aria-label="Зателефонувати">☎</a></span>
+        <li>
+          <button type="button" class="srow srow--btn" aria-expanded="false" aria-controls="act-2">
+            <span class="sav sav--fire">М</span>
+            <span class="sbody"><span class="sname">Марина Луць</span><span class="ssub">Підтверджено · без облікованки</span></span>
+            <span class="schev" aria-hidden="true">⌄</span>
+          </button>
         </li>
-        <li class="srow">
-          <span class="sav sav--water">О</span>
-          <span class="sbody"><span class="sname">Остап Ткач</span><span class="ssub">Підтверджено</span></span>
-          <span class="sreach"></span>
+        <li>
+          <button type="button" class="srow srow--btn" aria-expanded="false" aria-controls="act-3">
+            <span class="sav sav--water">О</span>
+            <span class="sbody"><span class="sname">Остап Ткач</span><span class="ssub">Підтверджено</span></span>
+            <span class="schev" aria-hidden="true">⌄</span>
+          </button>
         </li>
       </ul>
       <p class="secl">У черзі · 1</p>
       <ul class="signup">
-        <li class="srow">
-          <span class="sav sav--metal">С</span>
-          <span class="sbody"><span class="sname">Соломія Гай</span><span class="ssub">У черзі</span></span>
-          <span class="sreach"><a class="rch" href="#" aria-label="Зателефонувати">☎</a><a class="rch" href="#" aria-label="Написати">✉</a></span>
+        <li>
+          <button type="button" class="srow srow--btn" aria-expanded="false" aria-controls="act-4">
+            <span class="sav sav--metal">С</span>
+            <span class="sbody"><span class="sname">Соломія Гай</span><span class="ssub">У черзі</span></span>
+            <span class="schev" aria-hidden="true">⌄</span>
+          </button>
         </li>
       </ul>
     </div>
     <p class="note" style="text-align:left">
-      <b>Contact is an affordance, not text</b> — ☎ → <code>tel:</code>, ✉ → <code>mailto:</code>, each ≥44px.
-      A glyph is <b>absent</b> when that contact is not held (Остап, row 3: nothing to reach him by) — never a dead
-      icon and never a placeholder dash. The sub-line carries «без облікованки» because it explains why that person
-      receives no in-app notification, which is exactly why someone must call them.
+      <b>The row is a disclosure (#6914)</b> — tapping it opens that client's actions under it, one panel at a time:
+      ☎ Зателефонувати (<code>tel:</code>), ✉ Написати (<code>mailto:</code>), each ≥44px and an icon <i>and a word</i>;
+      and, on a <b>confirmed</b> row only, ⇄ Перенести запис — which opens the target-event step for that one booking
+      (the dock's «Перенести записи» selection mode is retired). An action is <b>absent</b> when it does not apply
+      (no phone → no «Зателефонувати»; Остап, whose panel would hold only «Перенести запис», still has one). A row with <b>no action at all</b> (a queued person with no contact held, seen by the class's teacher,
+      who cannot edit the tenant) is plain text with no chevron — never a button that opens an empty panel. The sub-line carries
+      «без облікованки» because it explains why that person receives no in-app notification, which is exactly why
+      someone must call them.
       <br><br>
       This is the <b>first <code>tel:</code> in FlowOS</b> and the second <code>mailto:</code>. The reach is a hand-off
       to the device rather than an in-app message, continuing an existing ruling rather than dodging it: the platform

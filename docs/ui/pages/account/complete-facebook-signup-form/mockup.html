@@ -32,6 +32,11 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 1
 .signin-btn:active { background:var(--paper-deep); }
 .signin-btn:focus-visible { background:var(--paper-2); outline:none; }
 .banner { border-radius:var(--r-md); padding:12px 14px; font-size:var(--text-sm); margin-bottom:16px; border:1px solid; color:var(--rose); background:var(--rose-lo); border-color:var(--rose-line); }
+/* DEC-158 (#6913) — the confirm key is an ordinary button IN the form flow, directly under the last field (AuthSubmit). */
+.auth-submit { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:48px; margin:6px 0 18px; padding:12px 16px; border:1px solid var(--take); border-radius:14px; background:var(--take-lo); color:var(--take-ink, var(--take)); font:600 15px var(--sans); cursor:pointer; text-decoration:none; }
+.auth-submit:hover { background:var(--paper-2); }
+.auth-submit:active { background:var(--key-press); transform:translateY(1.5px); }
+.auth-submit svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 </style>
 </head>
 <body>
@@ -54,6 +59,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 1
         <h1 class="page-title">One more thing</h1>
         <p class="hint">Facebook didn't share a verified email with us. Enter one to finish creating your account.</p>
         <div class="flow-field"><label>Email</label><input type="email" placeholder="you@studio.com"></div>
+        <button type="submit" class="auth-submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Continue</span></button>
         <button class="signin-btn">Continue</button>
       </div>
 
@@ -61,6 +67,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 1
         <h1 class="page-title">One more thing</h1>
         <div class="banner" role="alert">That email is already taken.</div>
         <div class="flow-field"><label>Email</label><input type="email" value="taken@studio.com"></div>
+        <button type="submit" class="auth-submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Continue</span></button>
         <button class="signin-btn">Continue</button>
       </div>
 

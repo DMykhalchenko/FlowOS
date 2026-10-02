@@ -8076,7 +8076,30 @@ broken one (#4788).
   4. The code step submits on the sixth digit (growth from <6 to 6 only, locked after the first submit), so the
      attempt counter (5) is spent exactly as by a manual submit. Landed in #6913 slice 2c.
      Each lands as its own PR with its own spec change; this DEC records the direction.
+     **Slice 2 (same issue) shipped ruling 3's key and confirm-password halves:** forgot, reset, complete-phone-signup,
+     complete-facebook-signup and secure-your-account use the shared `AuthSubmit`; reset and secure-your-account ask
+     for the new password once (the handlers skip the comparison when no confirmation is posted). **Not shipped, and
+     why:** merging the name into the door's code step — the door cannot tell a new number from a known one (#5249), so
+     a name field there would have to appear for everyone; and the Telegram path's `secure-your-account` screen itself
+     stays (only its second password field went). Both are open questions for the owner.
 - Consequences: `SignInPage.razor` / `.css`, `AccountLayout.razor.css` (reserve), spec + mockup change in the
   same PR; tests that located the dock key by `.adk-confirm` are updated to the new button.
 - Risks if Accepted as read: the sign-in page no longer matches the nav-dock's visual language; the other
   auth pages keep the dock until their own slices land, so the funnel is briefly mixed.
+
+## DEC-159
+- Title: The Telegram registration no longer lands on «secure your account» — the screen and route are retired
+- Status: **Ratified 2026-10-02 (#6913)** — the owner answered «да, убери» to the question whether to drop the
+  Telegram path's `secure-your-account` screen, and confirmed it means that screen only, not Telegram as a way in.
+- Priority: P3
+- Owner: Danylo (instruction 2026-10-02)
+- Amends: #5138 (the nudge that followed a Telegram registration); the Telegram branch of #6673's intent routing.
+- Does not touch: Telegram as a sign-in / registration channel (DEC-117/122/152), the number as the account key and its
+  recovery (DEC-116/120), the Security settings' password / Google / Meta rows.
+- Decision: after a Telegram registration the completion endpoint redirects to the first screen of the door's intent
+  (`teach` → `/activate`, `host` → `/onboarding/host`), else «Актуальне», exactly as the other channels do.
+  `/account/secure-your-account` and `SecureYourAccountPage` are deleted; its sitemap row goes with it.
+- Consequences: `TelegramSignInEndpoints.cs`, `SecureYourAccountPage.razor` (deleted), `docs/ui/sitemap.md`, the
+  sign-in / telegram-signin-waiting specs, and the tests that named the screen are updated in the same PR.
+- Risks if Accepted as read: a Telegram-registered account has no password / Google / Meta until the person adds one in
+  Security settings; if the Telegram account is lost, the number (SMS) is the way back, as DEC-120 already provides.

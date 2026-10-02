@@ -1393,7 +1393,10 @@ public static class AccountEndpoints
 
         const string Back = "/me/settings?active=security";
 
-        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword != request.ConfirmPassword)
+        // DEC-158 (#6913) — a form that carries no confirmation (SecureYourAccount: the eye toggle shows the typed
+        // value) skips the comparison; one that carries it (Settings → Security) is still held to it.
+        if (string.IsNullOrWhiteSpace(request.NewPassword)
+            || (request.ConfirmPassword is not null && request.NewPassword != request.ConfirmPassword))
             return Results.Redirect($"{Back}&error=password_mismatch");
 
         var hasPassword = await userManager.HasPasswordAsync(user);
@@ -1831,11 +1834,12 @@ public static class AccountEndpoints
     {
         if (string.IsNullOrWhiteSpace(request.Email) ||
             string.IsNullOrWhiteSpace(request.Token) ||
-            string.IsNullOrWhiteSpace(request.Password) ||
-            string.IsNullOrWhiteSpace(request.ConfirmPassword))
+            string.IsNullOrWhiteSpace(request.Password))
             return Results.Redirect("/account/reset-password?error=missing");
 
-        if (request.Password != request.ConfirmPassword)
+        // DEC-158 (#6913) — the reset form no longer asks the password twice (the eye toggle shows what was typed);
+        // a confirmation that IS sent, by a stale tab, is still compared.
+        if (request.ConfirmPassword is not null && request.Password != request.ConfirmPassword)
             return Results.Redirect(
                 $"/account/reset-password?email={Uri.EscapeDataString(request.Email)}&token={Uri.EscapeDataString(request.Token)}&error=mismatch");
 
