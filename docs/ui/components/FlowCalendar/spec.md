@@ -93,3 +93,17 @@ The student's calendar had one way out of an empty day — «Знайти зан
 - **Refusals render, never swallow.** `DomainErrorLocalizer` maps `duplicate`, `too_many_open_requests`, `window_already_past`, `self_request_forbidden`, `interest_request_unavailable` (one text for both its causes, owner decision #6232).
 - **Success.** The step closes, a `role="status"` confirmation «Запит надіслано» shows in the panel, and the request is in the student's own requests list (feed source `StudentSessionInterestFeedSource`) with Withdraw (#6237).
 - **Out of scope:** turning an acknowledged request into a `ScheduleSlot`, recurrence, a reply channel to the practitioner, a teacher/host variant.
+
+## Range-pick mode (#6843)
+
+A third use of the same grid: **choose a span of days** — the host-lease window (`/practitioner/host-leases/new`). It is the repo's one calendar grid (owner's standing rule 2026-10-02: reuse, no second picker), so the span is a mode of THIS component, not a new one.
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `RangeMode` | `bool` | `false` | Renders the Month grid as a picker: no Тиждень/Місяць toggle, no event lines, no day-panel, no assist rows. `LoadItems` is still required by the type but is never called. |
+| `RangeFrom` / `RangeTo` | `DateOnly?` | `null` | The selected span, **inclusive** of both days; `RangeFromChanged` / `RangeToChanged` fire together through `OnRangeChanged` (`EventCallback<(DateOnly? From, DateOnly? To)>`). |
+| `MinDate` / `MaxDate` | `DateOnly?` | `null` | Days outside `[MinDate, MaxDate]` are disabled (`aria-disabled`, not focusable, tap is a no-op). The host passes the studio's today and today + 6 months. |
+
+**Behaviour.** First tap sets the start (`RangeTo` cleared); the second tap sets the end — a day BEFORE the start becomes the new start instead of producing an inverted span; tapping the same day twice is a one-day span (allowed); a tap with both set starts a new span. The span is drawn as a tonal band across the cells (`--take-lo`, ends `--take`), **never a border or shadow** (§5 law). Paging arrows stay; a month whose every day is disabled keeps its shape. Today keeps the take-number mark.
+
+**Why a mode and not a wrapper:** the grid's cell geometry, studio-time «today» (#4860), month paging and swipe (#6492) are exactly what a range picker needs, and a second grid would drift from them the way `FlowMonthGrid`/`FlowCalendarGrid` did before #1958.

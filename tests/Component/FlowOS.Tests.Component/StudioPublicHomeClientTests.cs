@@ -483,7 +483,7 @@ public sealed class StudioPublicHomeClientTests
         {
             var actor = new PlatformActorId(Guid.NewGuid());
             profiles[actor.Value] = ActiveProfile(actor, name);
-            var lease = HostLease.Propose(tenant.Id, actor, null, from, to, 30_000, now.AddDays(-10));
+            var lease = HostLease.Propose(tenant.Id, actor, null, from, to, 30_000, from.AddDays(-1));
             shape(lease);
             return lease;
         }

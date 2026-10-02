@@ -28,11 +28,19 @@
                     aria-label="@Localizer["Feed.NavBack"]">
                 <FlowIcon Name="chevron-left" Size="16" />
             </button>
-            <FlowSegmented Items="_modeLabels"
-                           ActiveIndex="_modeIndex"
-                           ActiveIndexChanged="OnModeChanged"
-                           Divided="true"
-                           Class="fcal-seg" />
+            @if (!RangeMode)
+            {
+                <FlowSegmented Items="_modeLabels"
+                               ActiveIndex="_modeIndex"
+                               ActiveIndexChanged="OnModeChanged"
+                               Divided="true"
+                               Class="fcal-seg" />
+            }
+            else
+            {
+                @* Keeps the toolbar's auto|1fr|auto grid: the arrows stay at the far edges without the toggle. *@
+                <span aria-hidden="true"></span>
+            }
             <button type="button"
                     class="fcal-nav-btn"
                     @onclick="PageNext"
@@ -78,7 +86,7 @@
     {
         @* The grid always renders so the calendar keeps its shape and navigation when empty;
            the empty message is a quiet note above it, not a replacement for the grid. *@
-        @if (_cells.All(c => c.Items.Count == 0))
+        @if (!RangeMode && _cells.All(c => c.Items.Count == 0))
         {
             <p class="fcal-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
         }
@@ -91,13 +99,17 @@
             {
                 var c = cell;
                 var isSelected = _panelDay?.Date == c.Date;
-                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "")"
+                var rangeClass = RangeMode ? RangeCellClass(c.Date) : "";
+                var disabled = RangeMode && IsOutsideBounds(c.Date);
+                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "") @rangeClass"
                      role="button"
-                     tabindex="0"
+                     tabindex="@(disabled ? "-1" : "0")"
                      aria-label="@c.Date.ToString("d MMMM")"
-                     aria-expanded="@isSelected.ToString().ToLower()"
-                     @onclick="() => ToggleDay(c)"
-                     @onkeydown="@(async (e) => { if (e.Key == "Enter" || e.Key == " ") await ToggleDay(c); })">
+                     aria-expanded="@(RangeMode ? null : isSelected.ToString().ToLower())"
+                     aria-pressed="@(RangeMode ? (IsInRange(c.Date)).ToString().ToLower() : null)"
+                     aria-disabled="@(disabled ? "true" : null)"
+                     @onclick="() => OnCellClick(c)"
+                     @onkeydown="@(async (e) => { if (e.Key == "Enter" || e.Key == " ") await OnCellClick(c); })">
                     <span class="fcal-cell-num @(c.IsToday ? "fcal-cell-num--today" : "")">@c.Date.Day</span>
 
                     @if (c.Items.Count > 0)
@@ -315,6 +327,27 @@
     // mode switch back to Month re-opens it with no click involved.
     [Parameter]
     public EventCallback OnDayPanelOpened { get; set; }
+
+    // #6843 — range-pick mode: the grid as a date-RANGE picker (the host-lease window). Month only; no
+    // toggle, no event lines, no day-panel. Both ends are inclusive, MinDate/MaxDate bound what can be
+    // tapped, and OnRangeChanged reports the span (To stays null until the second tap).
+    [Parameter]
+    public bool RangeMode { get; set; }
+
+    [Parameter]
+    public DateOnly? RangeFrom { get; set; }
+
+    [Parameter]
+    public DateOnly? RangeTo { get; set; }
+
+    [Parameter]
+    public DateOnly? MinDate { get; set; }
+
+    [Parameter]
+    public DateOnly? MaxDate { get; set; }
+
+    [Parameter]
+    public EventCallback<(DateOnly? From, DateOnly? To)> OnRangeChanged { get; set; }
 
     private enum CalState { Loading, Loaded, Error }
 
@@ -544,9 +577,16 @@
                 var (gridStart, totalCells) = ComputeMonthGrid(_year, _month);
                 var from = StudioTime.StartOfDay(gridStart.ToDateTime(TimeOnly.MinValue));
                 var to = StudioTime.StartOfDay(gridStart.AddDays(totalCells).ToDateTime(TimeOnly.MinValue));
-                var items = await LoadItems(from, to);
-                _cells = BuildCells(items);
-                await SelectTodayByDefaultAsync();
+                if (RangeMode)
+                {
+                    _cells = BuildCells([]);
+                }
+                else
+                {
+                    var items = await LoadItems(from, to);
+                    _cells = BuildCells(items);
+                    await SelectTodayByDefaultAsync();
+                }
             }
             else
             {
@@ -599,6 +639,39 @@
         }
 
         await SyncSheetCloseAsync();
+    }
+
+    private bool IsOutsideBounds(DateOnly day) =>
+        (MinDate is { } min && day < min) || (MaxDate is { } max && day > max);
+
+    private bool IsInRange(DateOnly day) =>
+        RangeFrom is { } from && day >= from && day <= (RangeTo ?? from);
+
+    private string RangeCellClass(DateOnly day)
+    {
+        var classes = new List<string>(3);
+        if (IsOutsideBounds(day)) classes.Add("fcal-cell--off");
+        if (IsInRange(day)) classes.Add("fcal-cell--in-range");
+        if (day == RangeFrom || day == RangeTo) classes.Add("fcal-cell--range-end");
+        return string.Join(' ', classes);
+    }
+
+    private Task OnCellClick(DayCell cell) => RangeMode ? PickRangeDay(cell.Date) : ToggleDay(cell);
+
+    // First tap starts the span; the second ends it (a day BEFORE the start becomes the new start rather
+    // than an inverted span; the same day twice is a one-day span); a tap on a complete span starts anew.
+    private async Task PickRangeDay(DateOnly day)
+    {
+        if (IsOutsideBounds(day))
+            return;
+
+        (DateOnly? From, DateOnly? To) next = RangeFrom is { } from && RangeTo is null && day >= from
+            ? (from, day)
+            : (day, null);
+
+        RangeFrom = next.From;
+        RangeTo = next.To;
+        await OnRangeChanged.InvokeAsync(next);
     }
 
     // component-canon §4d (#6831): a user-opened day panel closes by swipe-down and the dock's «Закрити» —

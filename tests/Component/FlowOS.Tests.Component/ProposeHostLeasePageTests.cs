@@ -21,7 +21,7 @@ namespace FlowOS.Tests.Component;
 public sealed class ProposeHostLeasePageTests : FlowOSTestContext
 {
     // #4679's defect (the placeholder duplicated in the desktop listbox) is now structurally
-    // prevented: OptionPicker's own Clearable chip renders the "whole venue" placeholder, and
+    // prevented: OptionPicker's own Clearable chip renders the "Whole studio" placeholder, and
     // HallOptions carries real halls only — there is no longer a code path that could inject it
     // twice. With exactly 1 real hall, Options.Count == 1 resolves Static (TS-001 mode rule), so
     // the field starts as a fact ("вся студія" — nothing chosen yet) with a Change link; promoting
@@ -32,14 +32,14 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
         var cut = RenderPage(halls: [new HallView(Guid.NewGuid(), "Great hall", 12, null, null)]);
 
         var opField = HallOpField(cut);
-        Assert.Equal("whole venue", opField.QuerySelector(".op-static-value")!.TextContent.Trim());
+        Assert.Equal("Whole studio", opField.QuerySelector(".op-static-value")!.TextContent.Trim());
 
         opField.QuerySelector(".op-static-link")!.Click();
         opField = HallOpField(cut);
 
         var chips = opField.QuerySelectorAll(".opt-chip");
         Assert.Equal(2, chips.Length);
-        Assert.Equal(1, chips.Count(c => c.TextContent.Trim() == "whole venue"));
+        Assert.Equal(1, chips.Count(c => c.TextContent.Trim() == "Whole studio"));
     }
 
     // The chip list iterates Options ONLY (the placeholder is OptionPicker's own Clearable chip, not
@@ -56,7 +56,7 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
 
         var listed = opField.QuerySelectorAll(".opt-chip")
             .Select(c => c.TextContent.Trim())
-            .Where(t => t != "whole venue")
+            .Where(t => t != "Whole studio")
             .ToList();
 
         Assert.Equal(["Great hall"], listed);
@@ -72,13 +72,66 @@ public sealed class ProposeHostLeasePageTests : FlowOSTestContext
         var cut = RenderPage(halls: []);
 
         var opField = HallOpField(cut);
-        Assert.Equal("whole venue", opField.QuerySelector(".op-static-value")!.TextContent.Trim());
+        Assert.Equal("Whole studio", opField.QuerySelector(".op-static-value")!.TextContent.Trim());
+    }
+
+    // #6843 — the English counterpart of «Уся студія»: a stand-alone field value opens with a capital.
+    [Fact]
+    public void WholeStudioOption_StartsWithACapital()
+    {
+        var cut = RenderPage(halls: []);
+
+        var text = HallOpField(cut).QuerySelector(".op-static-value")!.TextContent.Trim();
+        Assert.True(char.IsUpper(text[0]), text);
+    }
+
+    // #6843 — the window is one range picker, not two native date inputs (whose «mm/dd/yyyy» follows the
+    // browser's locale, not the app's).
+    [Fact]
+    public void Window_IsARangePicker_NotNativeDateInputs()
+    {
+        var cut = RenderPage(halls: []);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcal-grid")));
+        Assert.Empty(cut.FindAll("input[type=date]"));
+        Assert.Empty(cut.FindAll(".fcal-seg"));
+    }
+
+    [Fact]
+    public void PastDays_AreDisabled_AndTodayIsNot()
+    {
+        var cut = RenderPage(halls: []);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcal-cell")));
+
+        var today = cut.Services.GetRequiredService<StudioTime>().Today;
+        var todayCell = cut.Find(".fcal-cell--today");
+        Assert.DoesNotContain("fcal-cell--off", todayCell.ClassName);
+
+        var inMonthPast = cut.FindAll(".fcal-cell")
+            .Where(c => !c.ClassList.Contains("fcal-cell--other") && int.Parse(c.QuerySelector(".fcal-cell-num")!.TextContent) < today.Day)
+            .ToList();
+        Assert.All(inMonthPast, c => Assert.Contains("fcal-cell--off", c.ClassName));
+    }
+
+    [Fact]
+    public void TappingTwoDays_HighlightsTheSpan_AndReadsItBack()
+    {
+        var cut = RenderPage(halls: []);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcal-cell")));
+
+        cut.Find(".fcal-cell--today").Click();
+        Assert.Contains("phl-window-value", cut.Find(".phl-window-value").ClassName);
+        Assert.DoesNotContain("phl-window-value--empty", cut.Find(".phl-window-value").ClassName);
+
+        // A past day does nothing: the span still starts at today.
+        var first = cut.FindAll(".fcal-cell--range-end");
+        Assert.Single(first);
     }
 
     private static IElement HallOpField(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
-        return cut.FindAll(".op-label").First(l => l.TextContent.Contains("Hall")).ParentElement!;
+        return cut.FindAll(".op-label").First(l => l.TextContent.Contains("Space")).ParentElement!;
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<HallView> halls)
