@@ -415,15 +415,6 @@
     white-space: nowrap;
 }
 
-.fc-rwhen {
-    font: var(--text-xs)/1 var(--sans);
-    /* Neutral run — --sumi per §6a-ink (#3577). The right column's old three-step tonal read
-       (--sumi time · --sumi-2 occupancy · --sumi-3 day, #3342) is retired with it; the time's
-       13px/700 against 11px/400 is the hierarchy now. */
-    color: var(--sumi);
-    white-space: nowrap;
-}
-
 /* ── Open button ─────────────────────────────────────────────────────────── */
 
 /* Whole-row action (Smith 2026-07-09): the card root IS the button, so hover / focus / press respond

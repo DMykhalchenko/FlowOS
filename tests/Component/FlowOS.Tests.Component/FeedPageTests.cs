@@ -1128,6 +1128,65 @@ public sealed class FeedPageTests : FlowOSTestContext
         ];
     }
 
+    // #6862 — Актуальне and the teacher/host schedule reach the GENERIC drum branch, which once never called
+    // DayLabel: with the day word gone those rows carried no date at all. Dividers must render wherever the
+    // displayed rows span two or more days, and only there. The span rule itself is FeedDayMarkerTests; this
+    // is the markup half — a rule nobody calls is not a rule.
+    [Theory]
+    [InlineData(FeedRole.Student, 1, 2, 2)]
+    [InlineData(FeedRole.Teacher, 1, 2, 2)]
+    [InlineData(FeedRole.Student, 1, 1, 0)]
+    public void GenericBranch_RendersADayDivider_ForEachDay_OnlyWhenRowsSpanTwoDays(
+        FeedRole role, int firstDayOffset, int secondDayOffset, int expectedDividers)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new MultiDayFeedStore(role, firstDayOffset, secondDayOffset));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
+        Assert.Equal(expectedDividers, cut.FindAll(".fd-day").Count);
+        Assert.Empty(cut.FindAll(".fc-rwhen"));
+    }
+
+    private sealed class MultiDayFeedStore(FeedRole role, int firstDayOffset, int secondDayOffset) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, role,
+                    (_, _) => Task.FromResult(Items())),
+            ]);
+
+        // Noon UTC is the same calendar day in the studio's zone, so two offsets are two distinct days.
+        private IReadOnlyList<IEventFeedItem> Items()
+        {
+            var noon = DateTimeOffset.UtcNow.Date.AddHours(12);
+            return
+            [
+                new TestEventItem(Guid.NewGuid(), "First Class",
+                    noon.AddDays(firstDayOffset), noon.AddDays(firstDayOffset).AddHours(1),
+                    "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
+                new TestEventItem(Guid.NewGuid(), "Second Class",
+                    noon.AddDays(secondDayOffset).AddHours(1), noon.AddDays(secondDayOffset).AddHours(2),
+                    "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
+            ];
+        }
+    }
+
     // Two cells that BOTH carry a time axis, so switching between them re-centres «зараз» (#2519). The
     // second cell is a plain student time-axis cell (FeedRole.Student, generic drum): the two feeds a
     // student actually rings between — Discover (#2519) and Обране (#2820, person-first) — are both

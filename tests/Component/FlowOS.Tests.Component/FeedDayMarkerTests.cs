@@ -6,74 +6,63 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #2481 — the day divider's RULE, which IS the change: a marker is derived from the data (the day changed)
-// and from the window (longer than a week), never from a hand-kept list of "cells that get dates". A list
-// would need maintaining and would drift; a rule cannot.
+// #2481 — the day divider's RULE, which IS the change: a marker is derived from the data (the cell's rows
+// span two or more distinct days) and from the cell having a clock at all, never from a hand-kept list of
+// "cells that get dates". A list would need maintaining and would drift; a rule cannot.
 //
-// So the rule is what gets tested — including the two places it must stay SILENT, because those are the
-// ways a marker becomes furniture: a cell that is a week either way (Актуальне) and a cell with no time
-// axis at all (a relationship feed, where a day marker would impose an axis the cell does not have).
+// #6862 widened it: the relative-day word under every row is gone, so the divider is the only carrier of a
+// date. The window-longer-than-a-week gate, the Актуальне/Student exceptions and #5944's density gate are
+// retired, and these tests pin that they stay retired — plus the places the rule must stay SILENT: a cell
+// with no time axis, and a cell whose rows all fall on one day.
 public sealed class FeedDayMarkerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 7, 13, 12, 0, 0, TimeSpan.Zero);
 
     // The day a row falls on is the STUDIO's day, not the server's (#3058), so the rule takes the zone as
-    // an argument. Midday UTC is the same date in Kyiv, so these cases read identically either way — the
-    // point is that the frame is now stated rather than inherited from whatever host runs the test.
+    // an argument. Midday UTC is the same date in Kyiv, so these cases read identically either way.
     private static readonly StudioTime Studio = new(new ConfigurationBuilder().Build());
 
-    // The Theory below is about the ROLE and the WINDOW, so its rows must never be what decides the
-    // answer: two rows on one day satisfy the density term in every case, leaving the role and the window
-    // as the only variables.
-    private static readonly IFeedItem[] Dense = [new Row(Now), new Row(Now.AddHours(-1))];
+    private static readonly IFeedItem[] TwoDays = [new Row(Now), new Row(Now.AddDays(-1))];
 
     [Theory]
-    // Windows long enough that dozens of rows share a date and the eye needs to see where a day ends.
-    [InlineData(FeedRole.Payments, -90, 0, true)]     // «Оплати»    — 90 days back
-    [InlineData(FeedRole.Clients, -365, 0, true)]     // «Клієнти»   — a year back
-    [InlineData(FeedRole.Waitlist, -90, 90, true)]    // «Черга»
-    [InlineData(FeedRole.Slots, -90, 90, true)]       // «Заняття»
-    [InlineData(FeedRole.Bookings, -90, 90, true)]    // «Бронювання»
-    // Актуальне is a week either way: its rows already read, and a divider every few rows is noise.
-    [InlineData(FeedRole.Student, -7, 7, false)]
-    // Relationship feeds have no time axis — "new" is a sort order, not an instant.
-    [InlineData(FeedRole.NewStudents, -90, 90, false)]
-    [InlineData(FeedRole.Discover, -90, 90, false)]
-    // A catalogue has no clock anywhere in it (#2512) — there is nothing to divide.
-    [InlineData(FeedRole.Products, -90, 90, false)]
-    public void DayMarkers_AppearOnlyInTimeAxisCells_WhoseWindowIsLongerThanAWeek(
-        FeedRole role, int fromDays, int toDays, bool expected)
-        => Assert.Equal(expected, FeedDayMarkerRule.ShouldMarkDays(
-            role, Now.AddDays(fromDays), Now.AddDays(toDays), Dense, Studio));
+    [InlineData(FeedRole.Payments)]
+    [InlineData(FeedRole.Clients)]
+    [InlineData(FeedRole.Waitlist)]
+    [InlineData(FeedRole.Slots)]
+    [InlineData(FeedRole.Bookings)]
+    // #6862 — Актуальне and the Student role were exceptions; the day word they leaned on is gone.
+    [InlineData(FeedRole.Student)]
+    [InlineData(FeedRole.Teacher)]
+    [InlineData(FeedRole.Host)]
+    public void DayMarkers_AppearInEveryDatedCell_WhoseRowsSpanTwoDays(FeedRole role)
+        => Assert.True(FeedDayMarkerRule.ShouldMarkDays(role, TwoDays, Studio));
 
-    // #5944 — the density term. A cell qualifies by its window, but a divider still has to GROUP something:
-    // the measured «Клієнти» case was 60 dividers for 63 rows, one per row, each at full strength beside
-    // rows the drum had receded to .68.
+    [Theory]
+    // Relationship feeds have no time axis — "new" is a sort order, not an instant.
+    [InlineData(FeedRole.NewStudents)]
+    [InlineData(FeedRole.Discover)]
+    // A catalogue has no clock anywhere in it (#2512) — there is nothing to divide.
+    [InlineData(FeedRole.Products)]
+    public void DayMarkers_AreSilent_InCellsWithNoTimeAxis(FeedRole role)
+        => Assert.False(FeedDayMarkerRule.ShouldMarkDays(role, TwoDays, Studio));
+
+    // #6862 — #5944's density gate is retired: one row per day is the ordinary shape of a small studio, and
+    // with the day word gone each divider is the only carrier of its row's date.
     [Fact]
-    public void DayMarkers_AreSilent_WhenNoDayGroupsMoreThanOneRow()
+    public void DayMarkers_Appear_WhenEveryDayHoldsASingleRow()
     {
-        // 60 days, one row each — the ordinary shape of a studio taking one client a day, and the exact
-        // case that produced a divider per row.
         var sparse = Enumerable.Range(0, 60).Select(d => (IFeedItem)new Row(Now.AddDays(-d))).ToArray();
 
-        Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, Now.AddDays(-365), Now, sparse, Studio));
+        Assert.True(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, sparse, Studio));
     }
 
-    // The gate is per CELL, not per day: one genuinely grouped day turns the dividers on for the whole
-    // cell, because a boundary that appears only on dense days would leave a lone row reading as the
-    // continuation of the group above it.
+    // A cell whose rows all fall on one day has nothing to divide — the one-day period segment.
     [Fact]
-    public void DayMarkers_AppearForTheWholeCell_AsSoonAsAnyDayGroups()
+    public void DayMarkers_AreSilent_WhenEveryRowFallsOnOneDay()
     {
-        IFeedItem[] mixed =
-        [
-            new Row(Now),                  // a day with two rows …
-            new Row(Now.AddHours(-2)),
-            new Row(Now.AddDays(-1)),      // … beside days with one
-            new Row(Now.AddDays(-2)),
-        ];
+        IFeedItem[] oneDay = [new Row(Now), new Row(Now.AddHours(-2)), new Row(Now.AddHours(-4))];
 
-        Assert.True(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, Now.AddDays(-365), Now, mixed, Studio));
+        Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Student, oneDay, Studio));
     }
 
     // #6190 — FlowFeedToolbar's period scope now delegates its own «зараз»-axis question to this same
@@ -93,21 +82,20 @@ public sealed class FeedDayMarkerTests
             Assert.Equal(!timeless.Contains(role), FeedDayMarkerRule.HasTimelineAxis(role));
     }
 
-    // A row with no time belongs to no day, so it can neither be grouped nor make a day dense — the same
-    // guard DayLabel applies (#2512), asserted here so the density term cannot drift from it.
+    // A row with no time belongs to no day, so it can never make a cell span two — the same guard DayLabel
+    // applies (#2512), asserted here so the span term cannot drift from it.
     [Fact]
-    public void DayMarkers_AreSilent_WhenTheOnlyRowsSharingADay_HaveNoTime()
+    public void DayMarkers_AreSilent_WhenOnlyOneRowHasATime()
     {
-        IFeedItem[] timeless = [new Row(Now, HasTime: false), new Row(Now, HasTime: false)];
+        IFeedItem[] timeless = [new Row(Now), new Row(Now.AddDays(-1), HasTime: false)];
 
-        Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, Now.AddDays(-365), Now, timeless, Studio));
+        Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, timeless, Studio));
     }
 
-    // An empty cell groups nothing, and asking before the loader has run is exactly how the gate would be
-    // computed against no rows — FeedPage therefore decides AFTER the load (#5944).
+    // An empty cell spans no days, so it gets no dividers.
     [Fact]
     public void DayMarkers_AreSilent_ForAnEmptyCell()
-        => Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, Now.AddDays(-365), Now, [], Studio));
+        => Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Clients, [], Studio));
 
     // One divider per DAY, not one per row — it appears where the day changes and nowhere else.
     [Fact]
@@ -125,6 +113,27 @@ public sealed class FeedDayMarkerTests
         Assert.Null(FeedDayMarkerRule.DayLabel(rows, 1, Studio));
         Assert.NotNull(FeedDayMarkerRule.DayLabel(rows, 2, Studio));
         Assert.Null(FeedDayMarkerRule.DayLabel(rows, 3, Studio));
+    }
+
+    // A row with no time belongs to no day: it must not restart the day it sits inside.
+    [Fact]
+    public void DayLabel_IsNotRepeated_AcrossARowWithNoTime()
+    {
+        var rows = new IFeedItem[] { new Row(Now), new Row(Now, HasTime: false), new Row(Now.AddHours(-1)) };
+
+        Assert.NotNull(FeedDayMarkerRule.DayLabel(rows, 0, Studio));
+        Assert.Null(FeedDayMarkerRule.DayLabel(rows, 2, Studio));
+    }
+
+    // The divider is the only date on a row, so one outside the current year must name its year.
+    [Fact]
+    public void DayLabel_NamesTheYear_OnlyOutsideTheCurrentYear()
+    {
+        var thisYear = new IFeedItem[] { new Row(DateTimeOffset.UtcNow.Date.AddHours(12)) };
+        var lastYear = new IFeedItem[] { new Row(DateTimeOffset.UtcNow.Date.AddYears(-1).AddHours(12)) };
+
+        Assert.DoesNotContain((DateTimeOffset.UtcNow.Year).ToString(), FeedDayMarkerRule.DayLabel(thisYear, 0, Studio));
+        Assert.EndsWith((DateTimeOffset.UtcNow.Year - 1).ToString(), FeedDayMarkerRule.DayLabel(lastYear, 0, Studio));
     }
 
     // A row that does not know when it is may not be given a day (#2512 — the T-shirt with a timestamp).

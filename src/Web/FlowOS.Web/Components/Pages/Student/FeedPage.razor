@@ -1450,6 +1450,10 @@
                         {
                             <FeedNowMarker Descending="@NowAxisDescending(rows)" />
                         }
+                        @if (DayLabel(rows, i) is { } day)
+                        {
+                            <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                        }
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow"
                                       Stream="@(_active?.Role == FeedRole.Student)" />
@@ -2480,10 +2484,9 @@
                                    .ThenByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true })
                                    .ThenBy(i => i.FeedTime)]
                         : [.. items.OrderBy(i => i.FeedTime)];
-            // #5944 — decided AFTER the load, because the rule now reads the rows: its density term asks
-            // whether any day in this cell actually groups more than one row, and asking that before the
-            // loader has run measures an empty list and answers "no" every time.
-            _dayMarkers = FeedDayMarkerRule.ShouldMarkDays(_active.Role, from, to, _items, StudioTime);
+            // Only the role gate lives here; whether the DISPLAYED rows span two days is decided per list in
+            // DayLabel, so a period narrowed to one day carries no divider (#6862).
+            _dayMarkers = FeedDayMarkerRule.HasTimelineAxis(_active.Role);
             _nowItemId = _active.Role switch
             {
                 FeedRole.NewStudents => null,
@@ -2759,8 +2762,26 @@
     // row start one?
     private bool _dayMarkers;
 
+    // The span gate reads the rows ACTUALLY SHOWN, so a period narrowed to one day carries no divider (#6862).
+    // Cached per list instance: the page asks once per row, and the answer is the same for the whole list.
+    private IReadOnlyList<IEventFeedItem>? _dayLabelRows;
+    private List<IFeedItem> _dayLabelFeed = [];
+    private bool _dayLabelSpans;
+
     private string? DayLabel(IReadOnlyList<IEventFeedItem> rows, int i)
-        => _dayMarkers ? FeedDayMarkerRule.DayLabel(rows.Cast<IFeedItem>().ToList(), i, StudioTime) : null;
+    {
+        if (!_dayMarkers || _active is null)
+            return null;
+
+        if (!ReferenceEquals(rows, _dayLabelRows))
+        {
+            _dayLabelRows = rows;
+            _dayLabelFeed = [.. rows.Cast<IFeedItem>()];
+            _dayLabelSpans = FeedDayMarkerRule.ShouldMarkDays(_active.Role, _dayLabelFeed, StudioTime);
+        }
+
+        return _dayLabelSpans ? FeedDayMarkerRule.DayLabel(_dayLabelFeed, i, StudioTime) : null;
+    }
 
     private void OpenItem(IEventFeedItem item)
     {

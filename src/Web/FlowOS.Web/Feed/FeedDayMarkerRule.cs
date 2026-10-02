@@ -5,21 +5,20 @@ using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Feed;
 
-// #2481 — THE DAY DIVIDER'S RULE, and the rule is the whole of the change.
+// #2481 — THE DAY DIVIDER'S RULE; widened by #6862, which removed the relative-day word from every row.
 //
-// A row already says WHEN IT IS: `FlowCard` renders yesterday/today/tomorrow as words, the next few days as
-// a weekday, and **everything older than yesterday as a date**. The scroll-back was never ambiguous per
-// row. What it lacked was STRUCTURE — in a cell that spans 90 days («Оплати») or a year («Клієнти»), dozens
-// of rows carry the same date and the eye cannot see where one day ends and the next begins.
+// A row says its TIME and nothing else: the day word under it (yesterday/today/weekday/date) is gone, so the
+// divider is the ONLY place a date appears. It is DERIVED, never declared — there is no list of "cells that
+// get dates" anywhere. A cell with a clock gets a divider at the first row of each day exactly when its
+// rows span two or more distinct days. Everything else follows from that and needs no maintenance:
 //
-// So a divider says WHERE THE DAY ENDS, and it is DERIVED, never declared: there is no list of "cells that
-// get dates" anywhere. It appears exactly where two consecutive rows fall on different days, in a cell that
-// is a window longer than a week. Everything else follows from that and needs no maintenance:
-//
-//   · Актуальне is a week either way → no dividers. Its rows already read; one every few rows is furniture.
 //   · «Учні» / «Discover» are RELATIONSHIP feeds — "new" is a sort order, not an instant. A day marker
 //     there would impose an axis the cell does not have, the same lie as `03:39` on a T-shirt (#2512).
 //   · A row that does not know when it is (`HasTime: false`) is never given a day.
+//   · The window-longer-than-a-week gate, the Актуальне/Student exceptions and #5944's density gate are
+//     RETIRED: each assumed the row already carried its own date. #5944's "a divider that groups fewer
+//     than two rows is furniture" is restated in the spec, not silently dropped — without the day word, a
+//     lone-row day's divider is the only carrier of that row's date.
 //
 // Pure and static so the rule can be tested as a rule, rather than inferred from markup.
 internal static class FeedDayMarkerRule
@@ -41,57 +40,26 @@ internal static class FeedDayMarkerRule
     // set rather than a second, hand-kept one.
     internal static bool HasTimelineAxis(FeedRole role) => !Timeless.Contains(role);
 
-    // Актуальне is a NAMED EXCEPTION, and naming it is more honest than dressing it up as derived. Its
-    // window is a week EITHER WAY — fourteen days — so any "longer than a week" arithmetic would sweep it
-    // in, which is exactly the noise the rule exists to avoid: its rows already read (yesterday/today/
-    // tomorrow as words, a weekday for the days after), and a divider every few rows there is furniture.
-    // The first version of this rule got that wrong, and the test caught it before the feed did.
-    private static readonly HashSet<FeedRole> NoMarkers = [.. Timeless, FeedRole.Student];
+    // The gate is per CELL, not per day: once a cell qualifies, EVERY day in it is marked, because a boundary
+    // that appears only sometimes is worse than one that is always there — a row after the silent one would
+    // read as a continuation of the day above it.
+    public static bool ShouldMarkDays(FeedRole role, IReadOnlyList<IFeedItem> rows, StudioTime studioTime)
+        => HasTimelineAxis(role) && SpansTwoDistinctDays(rows, studioTime);
 
-    private const int AWeek = 7;
-
-    // #5944 — the DENSITY term, and the rule was blind to it until now. The window said a cell qualifies
-    // for dividers by being longer than a week, which is a statement about the RANGE and none at all about
-    // whether the days in it group anything. Measured on a live host feed: «Клієнти» rendered 60 dividers
-    // for 63 rows — a ratio of .95, one divider per row, each a date plus a hairline at full strength while
-    // the rows around it had receded to .68. The furniture outshouted the content it separated. That is not
-    // an edge case, it is the ordinary shape of a small studio: one client a day, one payment a day. The
-    // rule's own comment above says dividers exist because "dozens of rows carry the same date" — the common
-    // case is the opposite one, and nothing here noticed.
-    //
-    // A divider that groups fewer than two rows groups nothing. That is the definition of grouping, not a
-    // threshold chosen by eye, which is why it can be stated as a rule.
-    private const int RowsThatMakeADay = 2;
-
-    // The gate is per CELL, not per day, and that is the load-bearing choice. Suppressing the divider on
-    // each lone day individually would leave a cell where day A (three rows) is marked and day B (one row)
-    // is not — and B's row then reads as a continuation of A, because the only thing that ever said "the day
-    // changed" has gone silent exactly where the change happened. A boundary that appears only sometimes is
-    // worse than one that is always furniture: it is furniture that also lies. So dividers are all-or-nothing
-    // for the cell, and they are ON as soon as ANY day in it genuinely groups — at that point the boundaries
-    // carry real structure and omitting them would be the error.
-    public static bool ShouldMarkDays(
-        FeedRole role, DateTimeOffset from, DateTimeOffset to, IReadOnlyList<IFeedItem> rows, StudioTime studioTime)
-        => !NoMarkers.Contains(role)
-           && (to - from).TotalDays > AWeek
-           && SomeDayGroupsMoreThanOneRow(rows, studioTime);
-
-    private static bool SomeDayGroupsMoreThanOneRow(IReadOnlyList<IFeedItem> rows, StudioTime studioTime)
+    private static bool SpansTwoDistinctDays(IReadOnlyList<IFeedItem> rows, StudioTime studioTime)
     {
-        var perDay = new Dictionary<DateTime, int>();
+        DateTime? first = null;
         foreach (var row in rows)
         {
-            // A row that does not know when it is belongs to no day, so it can neither be grouped nor make
-            // a day dense — the same guard DayLabel applies, for the same reason.
+            // A row that does not know when it is belongs to no day — the same guard DayLabel applies.
             if (!row.HasTime)
                 continue;
 
             var day = studioTime.ToDisplay(row.FeedTime).Date;
-            var count = perDay.GetValueOrDefault(day) + 1;
-            if (count >= RowsThatMakeADay)
+            if (first is null)
+                first = day;
+            else if (day != first)
                 return true;
-
-            perDay[day] = count;
         }
 
         return false;
@@ -110,9 +78,23 @@ internal static class FeedDayMarkerRule
             return null;
 
         var day = studioTime.ToDisplay(rows[i].FeedTime).Date;
-        if (i > 0 && rows[i - 1].HasTime && studioTime.ToDisplay(rows[i - 1].FeedTime).Date == day)
-            return null;
 
-        return day.ToString("d MMMM", CultureInfo.CurrentUICulture);
+        // Compare against the nearest TIMED row above, not just the one directly above: a row with no time
+        // belongs to no day, so skipping over it must not restart the day it sits inside.
+        for (var j = i - 1; j >= 0; j--)
+        {
+            if (!rows[j].HasTime)
+                continue;
+
+            if (studioTime.ToDisplay(rows[j].FeedTime).Date == day)
+                return null;
+
+            break;
+        }
+
+        // The divider is the only date a row carries now, and «Клієнти» looks a year back — so a date outside
+        // the studio's current year names its year, or "5 липня" would mean two different days.
+        var format = day.Year == studioTime.Today.Year ? "d MMMM" : "d MMMM yyyy";
+        return day.ToString(format, CultureInfo.CurrentUICulture);
     }
 }

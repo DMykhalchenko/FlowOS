@@ -251,15 +251,15 @@ This is a real state, not a theoretical one: a feed cell whose items are **facts
 
 ### Some rows have no time at all — and then show none (#2512)
 
-An item may legitimately **have no time**, and the row must then render **no time and no day** — not a fabricated one. `IFeedItem.HasTime` (default **true**) declares it; `FlowCard` renders the `fc-rtime` / `fc-rwhen` block only when it is set.
+An item may legitimately **have no time**, and the row must then render **no time and no day** — not a fabricated one. `IFeedItem.HasTime` (default **true**) declares it; `FlowCard` renders the `fc-rtime` block only when it is set.
 
 Every feed the drum carried until now stood on a real instant — a payment's creation, an achievement's unlock, a page's last edit — so the time slot was computed unconditionally from `StartUtc`. A **product catalogue** is the first projection with no clock anywhere in it (`ProductDto` carries name, category, price, stock, availability — and no timestamp). Rendering the slot anyway would print `03:39` on a T-shirt: the same class of quiet lie as a chevron that opens nothing (#2506) or a month-old row that reads as today (#2479). A row that does not know when may not pretend.
 
 A cell whose items have no time also has **no axis of time** — page-canon §6 requires it to say what orders and bounds it instead (for «Товари»: availability above «зараз», the catalogue itself as the bound).
 
-### When — an old row still says *when* (#2506)
+### When — the row carries a time; the DAY lives on the divider (#6862, supersedes #2506)
 
-The right column's relative day (`fc-rwhen`) covers ±a week in words (today · yesterday · tomorrow · weekday). **Outside that range it falls back to an absolute date (`d MMM`) — never to nothing.** It previously rendered an empty string, which was harmless while every feed was a ±7-day or forward-looking lens, and wrong the moment a cell looked **backward** over 90 days: «Оплати» (#2479) and «Досягнення» (#2506) rendered a row from last month as a bare `03:03`, so three rows from yesterday, nine days ago and a month ago all read as if they happened this morning.
+The right column shows the **time only** (`fc-rtime`). The relative-day text under it (`fc-rwhen` — yesterday · today · tomorrow · weekday · `d MMM`) is **removed from every cell** (owner ruling 2026-10-02, #6848 point 5). #2506 had added the absolute-date fallback so a backward 90-day row never read as «this morning»; that job now belongs to the **day divider**, which appears in every dated cell whose rows span two or more distinct days ([`me/feed` → Day markers](../../pages/me/feed/spec.md)). A row therefore never says a date itself — the divider above it does.
 
 ## Accessibility
 
@@ -362,7 +362,7 @@ the guest marker) only.
 
 **A row's eyebrow may be row DATA, and then it must not collapse (#6845).** `FeedEyebrowPolicy` drops the eyebrow when it says the same thing on every loaded row (#5948), which is right when the eyebrow is chrome (a studio name the header already states). Where the eyebrow is the row's own subject — the bookings row's event title — a constant value is information nobody else on screen supplies: a cell holding three bookings of one class would hide which class. `IEventFeedItem.EyebrowIsRowData` (default `false`) opts a projection out; one row saying it is enough to keep the tier for the whole set.
 
-**Not in this change — the day word.** The relative-day text under the time (`fc-rwhen`) is owner-ruled out of every cell (#6848 point 5), but removing it leaves cells with no date where dividers are off (Актуальне, windows ≤ 7 days, the Student role, the #5944 density gate). Owner decision 2026-10-02: day dividers appear in every dated cell whose rows span two or more distinct days, **and** the word goes, **in one separate change** so the two can be reverted independently. Until it lands `fc-rwhen` renders as before, **below** the time.
+**The day word is gone (#6862).** Split from #6845 so the two could be reverted independently: `fc-rwhen` is removed from `FlowCard` for every cell, and the day dividers took over its job (see *When* above).
 
 ## A figure as the essence (#6846)
 

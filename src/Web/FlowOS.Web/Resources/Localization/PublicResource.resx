@@ -1938,15 +1938,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.EventTypeIndividual" xml:space="preserve">
     <value>Individual</value>
   </data>
-  <data name="Feed.RelYesterday" xml:space="preserve">
-    <value>yesterday</value>
-  </data>
-  <data name="Feed.RelToday" xml:space="preserve">
-    <value>today</value>
-  </data>
-  <data name="Feed.RelTomorrow" xml:space="preserve">
-    <value>tomorrow</value>
-  </data>
   <data name="Feed.Create" xml:space="preserve">
     <value>Create</value>
   </data>
