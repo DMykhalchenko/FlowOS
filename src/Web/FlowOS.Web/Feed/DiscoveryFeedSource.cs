@@ -196,7 +196,9 @@ public sealed record DiscoverySlotFeedItemDto(
     // (widget removed in #6368). Null when the slot names no instructor.
     Guid? InstructorActorId = null,
     // #6767 — see IEventFeedItem.IsIndividual.
-    bool IsIndividual = false) : IEventFeedItem
+    bool IsIndividual = false,
+    // #6833 — see IEventFeedItem.SeriesMore.
+    int SeriesMore = 0) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

@@ -1986,6 +1986,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.AddEvent" xml:space="preserve">
     <value>Add event</value>
   </data>
+  <data name="Feed.SeriesMore" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
   <data name="Feed.Booked" xml:space="preserve">
     <value>You have a booking</value>
   </data>
