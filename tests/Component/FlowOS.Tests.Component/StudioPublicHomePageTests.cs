@@ -154,6 +154,26 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #6824 — the teacher list is a fixed-height window (component-canon §6e): the rows sit inside a
+    // focusable, named region, and the heading stays outside it.
+    [Fact]
+    public void Teachers_SitInsideOneFocusableNamedWindow()
+    {
+        var teacher = new StudioPublicTeacher(Guid.NewGuid(), "Тестова Практикиня", Guid.NewGuid(), null, "testova-praktykynia");
+
+        var cut = RenderPage(teachers: [teacher]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var window = cut.Find(".sh-window");
+            Assert.Equal("region", window.GetAttribute("role"));
+            Assert.Equal("0", window.GetAttribute("tabindex"));
+            Assert.False(string.IsNullOrWhiteSpace(window.GetAttribute("aria-label")));
+            Assert.NotNull(window.QuerySelector("a.sh-teacher"));
+            Assert.Null(window.QuerySelector(".sh-section-title"));
+        });
+    }
+
     // #3728 — a teacher with a Slug is offered as a link to `/p/{slug}`; one without stays plain text.
     // Both rows in the same render so "no link" cannot be explained by a fixture with no teacher at all.
     [Fact]

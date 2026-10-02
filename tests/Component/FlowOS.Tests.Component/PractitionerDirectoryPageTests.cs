@@ -376,6 +376,43 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Equal(24, PractitionerRows(overfull).Count);
     }
 
+    // #6824 — the rows and «Показати ще» sit in ONE fixed-height scroller (component-canon §6e), so a
+    // longer list never lengthens the page. Asserts the containment AND the keyboard/AT contract: the
+    // window is a focusable, named region — a scroller a keyboard user cannot reach is a trap.
+    [Fact]
+    public void Teachers_RowsAndShowMore_LiveInsideOneFocusableNamedWindow()
+    {
+        _discover.Results = [.. Enumerable.Range(0, 25).Select(i => Result($"P{i}", $"p{i}", ("Vinyasa", "Wood")))];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-window")));
+        var window = cut.Find(".pd-window");
+        Assert.Equal("region", window.GetAttribute("role"));
+        Assert.Equal("0", window.GetAttribute("tabindex"));
+        Assert.False(string.IsNullOrWhiteSpace(window.GetAttribute("aria-label")));
+        Assert.Equal(24, window.QuerySelectorAll(".pd-row").Length);
+        Assert.NotNull(window.QuerySelector(".pd-more"));
+    }
+
+    [Fact]
+    public void Studios_RowsAndShowMore_LiveInsideOneFocusableNamedWindow()
+    {
+        _discover.Results = [];
+        _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
+        _studios.HasMore = true;
+
+        Navigation.NavigateTo("/practitioners?feed=studios");
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-window")));
+        var window = cut.Find(".pd-window");
+        Assert.Equal("region", window.GetAttribute("role"));
+        Assert.Equal("0", window.GetAttribute("tabindex"));
+        Assert.NotNull(window.QuerySelector(".pd-row--studio"));
+        Assert.NotNull(window.QuerySelector(".pd-more"));
+    }
+
     // #4965 — window-honest, not a total: the count states what the loaded window can actually prove.
     // Unlike the rest of this suite, PublicResource's compiled satellite resources DO resolve in this
     // test host (ProjectReference pulls the embedded .resx), so the copy itself is asserted rather than

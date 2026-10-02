@@ -171,6 +171,8 @@
            outright would have been an accessibility regression wearing the costume of a tidy-up.
            #4965's window-honest wording is unchanged and is exactly what gets announced. *@
         <p class="pd-count sr-only" aria-live="polite">@ResultCountText</p>
+        @* #6824 — the rows and «Показати ще» share one fixed-height scroller (component-canon §6e). *@
+        <div class="pd-window" role="region" tabindex="0" aria-label="@Localizer["Directory.Feed.Teachers"]">
         @foreach (var practitioner in _results)
         {
             @* #5455 — the row's own 36px FlowAvatar (component-canon §7), same decorative-and-linked
@@ -209,6 +211,7 @@
         {
             <button type="button" class="pd-more" @onclick="ShowMoreAsync">@Localizer["Directory.ShowMore"]</button>
         }
+        </div>
     }
     }
 
@@ -253,6 +256,7 @@
         }
         else
         {
+            <div class="pd-window" role="region" tabindex="0" aria-label="@Localizer["Directory.Feed.Spaces"]">
             @foreach (var studio in _studios)
             {
                 @* The row lands on the studio's FRONT DOOR, not its schedule (#3720). It pointed at
@@ -283,6 +287,7 @@
             {
                 <button type="button" class="pd-more" @onclick="ShowMoreStudiosAsync">@Localizer["Directory.ShowMore"]</button>
             }
+            </div>
         }
     </div>
     }

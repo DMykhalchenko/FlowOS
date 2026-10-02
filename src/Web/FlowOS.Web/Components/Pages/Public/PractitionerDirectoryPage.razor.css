@@ -398,3 +398,18 @@
     min-height: 44px;
     text-decoration: none;
 }
+
+/* #6824 — fixed-height window for the rows + «Показати ще» (component-canon §6e). A cap, not a height:
+   a short list stays short. overscroll-behavior stays auto so a gesture at the end of the window
+   continues into the page instead of trapping the finger. */
+.pd-window {
+    max-height: min(24rem, 60vh);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: auto;
+}
+
+.pd-window:focus-visible {
+    outline: 2px solid var(--take-ink);
+    outline-offset: 2px;
+}
