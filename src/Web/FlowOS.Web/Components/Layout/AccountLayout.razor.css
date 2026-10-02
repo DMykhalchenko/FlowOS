@@ -37,6 +37,14 @@
         padding: 24px 16px max(calc(132px + env(safe-area-inset-bottom)), calc(var(--consent-h, 0px) + var(--consent-floor, 12px) + 12px));
     }
 
+    /* DEC-158 (#6913) — a page whose confirm key is IN the flow (SignInPage marks its root data-inflow-submit) renders no
+       fixed dock, so the 132px dock clearance above would only lift its card for nothing. It keeps what the
+       clearance was also doing: the consent notice's band, when the notice is up. Narrow screens only — the
+       >=768px rule below zeroes the shell's padding for every page. */
+    .account-shell:has([data-inflow-submit]) {
+        padding-bottom: max(calc(24px + env(safe-area-inset-bottom)), calc(var(--consent-h, 0px) + var(--consent-floor, 12px) + 12px));
+    }
+
     .account-card {
         width: 100%;
         max-width: 400px;

@@ -56,23 +56,23 @@ public sealed class RegisterFormStateTests : FlowOSTestContext
         Navigate("/account/sign-in");
         var cut = Render<SignInPage>();
 
-        // DEC-156 — one key: confirm. The «Інші способи» key went with the list it opened; the ways in are
+        // DEC-158 — one key, in the flow under the number; the page renders no dock at all. The ways in are
         // rows on the door, and the email sheet closes by swipe / scrim / Escape (§4d), never a dock key.
-        Assert.Single(cut.FindAll(".adk"));
-        Assert.Single(cut.FindAll(".adk-confirm"));
+        Assert.Empty(cut.FindAll(".auth-dock"));
+        Assert.Single(cut.FindAll(".auth-submit"));
     }
 
     [Fact]
-    public void WhileTheEmailSheetIsUp_TheDockStaysOneConfirmKeyAndHasNoCloseKey()
+    public void WhileTheEmailSheetIsUp_TheSheetHoldsItsOwnConfirmKeyAndHasNoCloseKey()
     {
         Navigate("/account/sign-in?error=phone_held_by_another_sign_in");
         var cut = Render<SignInPage>();
 
-        // §4d (#6831): a sheet has no dock «Закрити» — it closes by swipe, the scrim and Escape.
-        Assert.Single(cut.FindAll(".adk"));
+        // §4d (#6831): a sheet has no «Закрити» key — it closes by swipe, the scrim and Escape. DEC-158: its
+        // confirm key is inside the sheet's form, under the password, so it needs no dock lifted over the scrim.
+        Assert.Empty(cut.FindAll(".auth-dock"));
         Assert.NotNull(cut.Find(".auth-scrim"));
-        Assert.Single(cut.FindAll(".adk-confirm"));
-        Assert.Equal("af-email", cut.Find(".adk-confirm").GetAttribute("form"));
+        Assert.Single(cut.FindAll("form#af-email .auth-submit"));
     }
 
     [Fact]

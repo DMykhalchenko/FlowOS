@@ -46,9 +46,8 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         var form = cut.Find("form#af");
         Assert.Equal("/account/sign-in/phone", form.GetAttribute("action"));
 
-        // The lit key submits THAT form, not some other one — the two are separable and were.
-        var confirm = cut.Find(".adk-confirm");
-        Assert.Equal("af", confirm.GetAttribute("form"));
+        // DEC-158 — the key sits IN that form, under the number, so it submits THAT form and no other.
+        var confirm = cut.Find("form#af .auth-submit");
         // DEC-157 — the key is «Вхід» whatever channel is behind it; the channel is the FORM's action.
         Assert.Equal("Sign in", confirm.QuerySelector("span")!.TextContent.Trim());
     }
@@ -65,8 +64,7 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         var form = cut.Find("form#af");
         Assert.Equal("/account/telegram-signin/start", form.GetAttribute("action"));
 
-        var confirm = cut.Find(".adk-confirm");
-        Assert.Equal("af", confirm.GetAttribute("form"));
+        var confirm = cut.Find("form#af .auth-submit");
         Assert.Equal("Sign in", confirm.QuerySelector("span")!.TextContent.Trim());
 
         // And the door still has exactly one branch — the fallback must not leave the primary key

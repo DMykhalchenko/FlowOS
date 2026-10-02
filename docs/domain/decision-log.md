@@ -8048,3 +8048,33 @@ broken one (#4788).
   and `AuthMethodChooserGuardTests` are rewritten; spec + mockup change in the same PR.
 - Risks if Accepted as read: a person with no passkey sees an OS dialog on the first tap (one cancel, then the
   number field is focused); on some browsers the dialog offers «use another device» / QR, which is noise for them.
+
+## DEC-158
+- Title: Auth submit is an ordinary in-flow button under the last field — the fixed AuthDock pill stops being the sign-in page's confirm key
+- Status: **Drafted 2026-10-02 (#6913)** from the owner's instructions on that date: users could not find «Вхід»
+  and on mobile it hid under the on-screen keyboard (iOS and desktop browsers); «давай все адаптировать»,
+  the name «можно объединить», «Телеграм лучше не задействовать».
+- Priority: P2
+- Owner: Danylo (instruction 2026-10-02)
+- Amends: the «dock has ONE key» placement of DEC-121/152/156/157 and component-canon §4 as applied to
+  `/account/sign-in`. The MEANING of the key (DEC-157: one «Вхід», passkey first, else the phone path) is unchanged.
+- Does not touch: DEC-116/117/120 (the number is the key), DEC-130, DEC-152, the rows of alternative providers (DEC-156).
+- Context: the only submit was a `position: fixed` pill with an 11px label, separated from the field by the
+  whole ways-in list, so it read as navigation chrome; its keyboard behaviour depended on a single meta flag
+  (`interactive-widget=resizes-content`) that older iOS Safari ignores, so there it sat under the keyboard.
+  Reference practice (web.dev sign-in form guidance) is the button directly under the last field, ≥48px,
+  not obscured by the keyboard.
+- Decision (as understood):
+  1. On `/account/sign-in` the confirm control is a full-column-width, ≥48px, `--take` button IN the form
+     flow directly under the last field: the number on the door, the code on the code step, the password in
+     the email sheet. The ways in follow it. Enter still submits (`enterkeyhint="go"`; the code field says `done`).
+  2. The page no longer renders an `AuthDock`; the sheet-time dock pinning, the dock's scroll reserve and the
+     fixed consent caption are gone with it — the caption is in flow after the content.
+  3. Direction for the rest of the funnel (not in this slice): the same button replaces the dock on forgot,
+     reset, complete-phone-signup and secure-your-account; the name gate merges into the code step; the
+     confirm-password field and the Telegram `secure-your-account` password screen leave the registration path.
+     Each lands as its own PR with its own spec change; this DEC records the direction.
+- Consequences: `SignInPage.razor` / `.css`, `AccountLayout.razor.css` (reserve), spec + mockup change in the
+  same PR; tests that located the dock key by `.adk-confirm` are updated to the new button.
+- Risks if Accepted as read: the sign-in page no longer matches the nav-dock's visual language; the other
+  auth pages keep the dock until their own slices land, so the funnel is briefly mixed.

@@ -102,8 +102,54 @@
     gap: 18px;
 }
 
-/* The auth-action dock (.auth-dock / .adk) is now the shared <AuthDock> component;
-   its styling lives in wwwroot/css/app.css. */
+/* DEC-158 (#6913) — the confirm key is an ordinary button IN the form flow, directly under the last field:
+   found where the eye already is, and never under the on-screen keyboard because it scrolls with the field
+   (the fixed AuthDock pill was both unfound and, where interactive-widget is ignored, covered). The column's
+   own width (<=400px), 48px minimum (primary CTA), --take tone, the dock's press-sink. */
+.auth-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 6px;
+    padding: 12px 16px;
+    appearance: none;
+    border: 1px solid var(--take);
+    border-radius: 14px;
+    background: var(--take-lo);
+    color: var(--take-ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s ease, transform .08s ease;
+}
+
+.auth-submit svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+    .auth-submit:hover { background: var(--paper-2); }
+}
+
+.auth-submit:active {
+    background: var(--key-press);
+    transform: translateY(1.5px);
+}
+
+.auth-submit:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
 
 /* Utility block — language+theme stack only, centered, sitting below the fields (#2816). The Forgot
    link is no longer here; it lives at the password level (.pw-forgot). The top margin places this
@@ -122,19 +168,14 @@
     text-underline-offset: 2px;
 }
 
-/* Footer caption — floats just ABOVE the fixed action dock (Smith 2026-07-06), not under the fields. */
+/* Footer caption — in flow after the content at every width (DEC-158): with no fixed dock there is nothing
+   for it to float above, and a fixed element is what #6724 had to move onto a field's mercy. */
 .auth-foot {
-    position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: calc(88px + env(safe-area-inset-bottom));
-    width: min(400px, calc(100% - 32px));
-    margin: 0;
+    margin: 14px auto 0;
     text-align: center;
     font-size: 10px;
     color: var(--sumi-2);
     line-height: 1.5;
-    z-index: 29;
 }
 
 /* #3540 — the consent caption now carries the only links to the Terms and Privacy Policy, so the
@@ -173,32 +214,8 @@
     .auth-view { flex: 1; display: flex; flex-direction: column; }
     .auth-fields { flex: 0 0 auto; }
     .auth-util { justify-content: center; margin-top: 96px; }
-    .auth-foot {
-        position: static;
-        transform: none;
-        width: auto;
-        margin: 14px auto 0;
-        bottom: auto;
-    }
 }
 
-/* #6724 — a SHORT viewport is the keyboard-open case: App.razor sets interactive-widget=resizes-content
-   (#2803), so the layout viewport shrinks to what is left above the keyboard and every bottom-anchored
-   element rides up with it. The dock stays pinned (it is the confirm key and must stay reachable above
-   the keyboard; AccountLayout reserves its footprint as scroll padding), but a SECOND fixed element —
-   this caption, 88px above the bottom — has no reserve and lands on the field once the visible height
-   is small enough (measured: 360px wide, ?intent=teach adds a context line, 320px tall → caption on the
-   phone field). In flow it can only ever sit after the content, so it cannot cover a field. Same static
-   shape the >=768px rule above gives it. */
-@media (max-height: 600px) {
-    .auth-foot {
-        position: static;
-        transform: none;
-        width: auto;
-        margin: 14px auto 0;
-        bottom: auto;
-    }
-}
 
 /* ── Social providers bottom-sheet ── */
 
@@ -210,36 +227,6 @@
     z-index: 40;
 }
 
-/* #5267 — while the sheet is open the dock becomes the SHEET's action bar, because spec.md line 92
-   makes its confirm key the submit for the email detail. Two things stood in the way of that, and the
-   second is the one a mobile-only check misses:
-     - the shared .auth-dock is z-index 30 (app.css) against the scrim's 40, so both keys sat under the
-       scrim — including the only control that can post the email form;
-     - at >=768px app.css switches the dock to `position: static` inside the card, so it is mid-page
-       flow, not bottom chrome. Raising only its z-index there punched it THROUGH the sheet: measured
-       at 1440x900, the confirm key rendered over the password field and won its hit test (probe
-       `probe-5267-sheet-email-detail.js`, caught before this file was committed, not after).
-   So the sheet state pins the dock to the viewport bottom at both widths — the same geometry app.css
-   already gives it below 768px, repeated here rather than referenced so this rule is self-contained
-   when it overrides the desktop one. Scoped to this page: every other <AuthDock> surface has no scrim
-   to lose to, and no sheet to belong to. */
-/* radzen-theme.css overrides --auth-dock-h to 180px at >=768px, and that number describes a STATIC
-   dock sitting inside the centred card. In this state it is not static — the rule below pins it — so
-   the desktop footprint does not describe it and the pinned one does. Restored here rather than
-   avoided by hard-coding, so the sheet's reserve above still tracks a token. Same expression as that
-   file's root definition: the footprint of a pinned .auth-dock. */
-.auth-view--sheet {
-    --auth-dock-h: calc(54px + max(env(safe-area-inset-bottom) - 10px, 8px));
-}
-
-.auth-view--sheet ::deep .auth-dock {
-    position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: max(calc(env(safe-area-inset-bottom) - 10px), 8px);
-    z-index: 42;
-}
-
 /* Sheet slides up from bottom */
 .auth-sheet {
     position: fixed;
@@ -248,14 +235,8 @@
     bottom: 0;
     background: var(--paper);
     border-radius: 22px 22px 0 0;
-    /* #5267 — the sheet has to END above the dock, not cover it. spec.md line 92 makes the dock's
-       confirm key the submit for this sheet's email detail, so a sheet drawn over the dock leaves that
-       detail with no reachable submit at all.
-       Sized from --auth-dock-h (radzen-theme.css) rather than re-derived: the first draft spelled the
-       footprint out in pixels and `DockBottomReserveGuardTests.NoCssHandRollsItsOwnDockReserve` failed
-       it, correctly — a reserve written as a literal plus the home-indicator inset is one that cannot
-       follow the thing it clears. +12px is air between the last field and the dock, not geometry. */
-    padding: 10px 16px calc(var(--auth-dock-h) + 12px);
+    /* DEC-158 — the confirm key is inside the sheet now, so the sheet no longer has to end above a dock. */
+    padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
     box-shadow: 0 -16px 40px rgba(0,0,0,.18);
     z-index: 41;
     animation: sheet-up .22s ease forwards;
@@ -338,5 +319,5 @@
 
 @media (prefers-reduced-motion: reduce) {
     .auth-sheet { animation: none; }
-    ::deep .auth-plate .adk { transition: none; }
+    .auth-submit { transition: none; }
 }
