@@ -212,15 +212,13 @@ async function clickSelector(send, selector, nth = 0) {
 // returned error code would reproduce the exact silence this issue is about. A crashed run is cheap;
 // a green run that measured a logged-out page is not.
 //
-// The sheet is opened with REAL CDP clicks (clickSelector), not el.click(): the dock key and the
-// provider row are Blazor Server handlers and ignore an untrusted synthetic event.
+// The sheet is opened with a REAL CDP click (clickSelector), not el.click(): the email row is a Blazor
+// Server handler and ignores an untrusted synthetic event.
 const SIGNIN_PHONE_FIELD = 'input[name="PhoneNumber"]';
-const SIGNIN_SHEET_KEY = '.adk:not(.adk-confirm)';
-// #5325 — `:not([data-passkey])` because the sheet gained a passkey row ABOVE this one, and this
-// selector used to be positional: `.auth-sheet .auth-prov` at nth=0 silently became «sign in with a
-// passkey», so every script that logs in threw «email/password not found inside the auth sheet».
-// The row is now named by what it is NOT rather than by where it sits.
-const SIGNIN_SHEET_EMAIL_ROW = '.auth-sheet .auth-prov:not([data-passkey])';
+// DEC-156 (#6882) — the sheet key is GONE: the ways in are rows on the door, and the email row opens the sheet.
+// The row is named by a stable hook (`data-way="email"`) rather than by position or by label — #5325 already
+// paid for a positional `.auth-prov` that silently became «sign in with a passkey» when a row was added above it.
+const SIGNIN_EMAIL_ROW = '.auth-ways [data-way="email"]';
 const SIGNIN_EMAIL_FIELD = '.auth-sheet #af-email input[name="Email"]';
 const SIGNIN_PASSWORD_FIELD = '.auth-sheet #af-email input[name="Password"]';
 
@@ -232,12 +230,10 @@ async function fillAndSubmitLogin(send, email, pass) {
     return 'already-signed-in';
   }
 
-  await clickSelector(send, SIGNIN_SHEET_KEY);
-  await sleep(500);
-  if (await evaluate(send, `!!document.querySelector(${JSON.stringify(SIGNIN_SHEET_EMAIL_ROW)})`) !== true)
-    throw new Error(`fillAndSubmitLogin: the auth sheet did not open — no ${SIGNIN_SHEET_EMAIL_ROW} after clicking ${SIGNIN_SHEET_KEY}`);
+  if (await evaluate(send, `!!document.querySelector(${JSON.stringify(SIGNIN_EMAIL_ROW)})`) !== true)
+    throw new Error(`fillAndSubmitLogin: the door has no email row (${SIGNIN_EMAIL_ROW})`);
 
-  await clickSelector(send, SIGNIN_SHEET_EMAIL_ROW);
+  await clickSelector(send, SIGNIN_EMAIL_ROW);
   await sleep(500);
 
   const filled = await evaluate(send, `(() => {

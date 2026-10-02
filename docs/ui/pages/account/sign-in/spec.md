@@ -20,11 +20,27 @@ No panel: the form sits on the page tone (§0 lines-not-boxes). The `AuthDock` *
 - **Mobile (<768px):** dock floats **fixed at the screen bottom**; the **Forgot** link sits at the **password level** — directly under the password field, right-aligned (same as desktop) — *not* bundled into the util row. The language+theme stack is its own **centered** block placed **lower** (below the fields), and its height must **not** feed back into the card's vertical placement — the card stays vertically **centered** so the wordmark is not lifted to the top of the screen. Privacy caption sits just above the dock. (Owner ruling 2026-07-15, #2816, reversing #2691's "Forgot pinned into the util row" and the #2734 mobile full-height *stretch* treatment — the 1:2 gap distribution is dropped on mobile; the card centers as every other account page does.)
 - **Desktop (≥768px, page-canon "dock below the floating window"):** the window floats full-height — form at top, the dock drops to the **lower part of the screen** (in-flow, `margin-top:auto`), the language+theme stack **centered** in the gap (~the distance the title sits from the top), Forgot moves up to the **password level**, privacy under the dock.
 
+## The ways in, in the open (DEC-156, #6882)
+
+Mockup: `./mockup.html` → *The door (number)* and *Email (sheet detail)*.
+
+Under the number field, in this order, in the same column as the field (≤400px, lines not boxes — the `.auth-prov` row shape, hairline between rows):
+
+1. **A one-line prompt under the field** — «Реєструвалися через email, Google чи Telegram? Скористайтеся способами нижче.» Plain `--sumi-3` text, 13px, no icon. It exists for the person whose account the number cannot open (DEC-116): they used to learn that from a refusal after a code.
+2. **Passkey row — the lead, the primary.** Take colour, weight 600, the lock-and-key glyph. Label is the action: **«Face ID»** on Apple platforms, **«Відбиток або PIN»** elsewhere (`passkey.js` picks the label; both are the same ceremony and the markup carries the neutral «Увійти ключем доступу» as its `aria-label`). `hidden` until `passkey.js` finds WebAuthn. A tap starts the ceremony; **nothing starts it on load or focus** (DEC-130 B stays rejected). Under it, one `--sumi-3` line, hidden with the row: «Ще немає? Налаштуєте після входу — у Безпеці.» Registration is not on this surface (anonymous door, no account to bind) — it is `SecuritySettingsBody` and the first-screen `PasskeyPrompt` (#5619).
+3. **Email** → opens the sheet on the email/password detail (the only thing the sheet still holds). 4. **Telegram** (unconditional, omitted when it is already the door's primary branch — DEC-152 ruling 2). 5. **Google**, 6. **Facebook** — each only where configured, as before.
+
+**The dock has one key on the door: confirm.** The «Інші способи» key and the sheet's list state are gone; while the email detail is open the dock is `Закрити` + confirm (§4d contract unchanged). Every state's error / code / booking behaviour is untouched — the list is rendered on the number step only, never on the code step (a code is in flight; a way out sideways abandons it, as before).
+
+**Fate of the old rows' guards.** `data-passkey-optional` still marks the one control the browser decides. The `phone_held_by_another_sign_in` refusal still opens the email detail directly (#5523) — now a state of the same sheet rather than a way past the list.
+
 ## Purpose
 
 **ONE door, ONE field: the phone number** (DEC-121, owner ruling 2026-09-06, implemented in #5236). The number is known → this is a sign-in; the number is new → this is a registration. A person does not have to know which they are doing before they type, so there is no `Вхід / Реєстрація` switch any more — there is nothing left for it to switch between.
 
 That is DEC-116 applied to the surface rather than a new idea: phone is the account **identifier**, and email+password, Google and Meta are **reserve authenticators** — ways into an account that already exists, never ways to mint the key. They live behind the dock's «інші способи» sheet. `/account/register` still 302-redirects here (see [`../register/spec.md`](../register/spec.md)); it no longer has a mode of its own to arrive in.
+
+> **DEC-156 (drafted 2026-10-02, #6882) — the door shows its ways.** Everything this page says about the reserve authenticators living "behind the dock's «інші способи» sheet" is **amended**: they are flat rows on the door, under the number field, the passkey first and primary (see *The ways in, in the open*). The phone number is still the only thing that mints an account key (DEC-116) and the door still never launches the passkey ceremony itself (DEC-130 ruling 3). Prose below that names the sheet's list, the grid key or the sheet's row order describes the pre-DEC-156 door until the implementing PR rewrites it.
 
 Everything a phone-registered account still lacks — its **name** (required; otherwise a person is named after their phone number, the defect #5205 fixed for the email address) and an **email for recovery** (optional) — is collected by a settings gate AFTER the code, then the disciplines gate. The door asks for one thing because identity is one thing.
 

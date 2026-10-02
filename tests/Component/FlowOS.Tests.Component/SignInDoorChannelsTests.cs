@@ -75,42 +75,40 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         Assert.DoesNotContain("SendSmsInstead", cut.Markup);
     }
 
-    // DEC-152 ruling 1 — Telegram is a reserve authenticator now, reachable from the sheet rather than
-    // beside the field. Same `formaction` mechanism DEC-122 ruling 2 used for the (now-removed) SMS
-    // alt-link, applied to Telegram from inside the sheet instead.
+    // DEC-152 ruling 1 — Telegram is a reserve authenticator, a row beside the others (on the door itself
+    // since DEC-156). Same `formaction` mechanism DEC-122 ruling 2 used for the (now-removed) SMS alt-link.
     [Fact]
-    public void TelegramSheetRowIsOfferedWhenSmsIsThePrimaryBranch()
+    public void TelegramRowIsOfferedWhenSmsIsThePrimaryBranch()
     {
         var cut = RenderDoor();
-        OpenSocialSheet(cut);
 
-        var telegramRow = cut.FindAll(".auth-sheet button.auth-prov")
+        var telegramRow = cut.FindAll(".auth-ways button.auth-prov")
             .Single(b => b.GetAttribute("formaction") == "/account/telegram-signin/start");
 
         Assert.Equal("af", telegramRow.GetAttribute("form"));
         Assert.Contains("Telegram", telegramRow.TextContent);
+        // The number field is `required` and Telegram ignores the number, so an empty field must not block it.
+        Assert.True(telegramRow.HasAttribute("formnovalidate"));
     }
 
     // The row must not offer the SAME destination the door's own primary key already posts to — that
     // would be a redundant entry, not a second, distinct way in.
     [Fact]
-    public void TelegramSheetRowIsAbsentWhenTelegramIsAlreadyThePrimaryBranch()
+    public void TelegramRowIsAbsentWhenTelegramIsAlreadyThePrimaryBranch()
     {
         var cut = RenderDoor(smsConfigured: false);
-        OpenSocialSheet(cut);
 
-        Assert.Empty(cut.FindAll(".auth-sheet button[formaction='/account/telegram-signin/start']"));
+        Assert.Empty(cut.FindAll(".auth-ways button[formaction='/account/telegram-signin/start']"));
     }
 
-    // The control for the sheet-row tests above: canon drops the reserve sheet's own toggle key on the
-    // code step (a code is in flight, and opening it would abandon the attempt silently), so neither
-    // configuration renders a way to open the sheet at all there.
+    // The control for the row tests above: a code is in flight on this step, and a way out sideways would
+    // abandon the attempt silently, so neither configuration renders the ways in at all there.
     [Fact]
     public void TheCodeStepOffersNoChannelChoice()
     {
         var cut = RenderDoor("?phase=code&phone=%2B380501234567");
 
-        Assert.Empty(cut.FindAll("button[aria-label='Other ways']"));
+        Assert.Empty(cut.FindAll(".auth-ways"));
         Assert.Equal("/account/sign-in/phone/confirm", cut.Find("form#af").GetAttribute("action"));
     }
 
@@ -131,7 +129,4 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         // It must NOT override the form's action, or Enter would leave the primary branch.
         Assert.False(first.HasAttribute("formaction"));
     }
-
-    private static void OpenSocialSheet(IRenderedComponent<SignInPage> cut)
-        => cut.Find("button[aria-label='Other ways']").Click();
 }

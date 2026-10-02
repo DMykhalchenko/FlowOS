@@ -1,8 +1,9 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Unified auth screen — sign-in and registration on one route (TRC-UI-AUTH-001).
    Mode toggle switches sign-in ↔ register in-place (no navigation, Blazor state only).
-   Left button = "where to go" toggle. Middle = socials sheet. Right = confirm action.
-   Social provider buttons are conditionally rendered only when a scheme is registered. *@
+   DEC-156 — the reserve ways in (passkey first, then email, Telegram, Google, Facebook) are rows on the
+   door itself; the sheet holds only the email detail. The dock is Close (while the sheet is up) + confirm.
+   Social provider rows are conditionally rendered only when a scheme is registered. *@
 
 @page "/account/sign-in"
 @layout AccountLayout
@@ -135,6 +136,85 @@
         }
     </form>
 
+    @* DEC-156 (#6882) — the ways in, in the open. They used to sit behind a grid key labelled «Інші способи»,
+       which read as settings, so people did not find them (DEC-121 put them there). Flat rows, lines not
+       boxes, the same .auth-prov shape the sheet used. Rendered on the number step only: a code is in
+       flight on the other step, and a way out sideways would abandon it silently. They sit OUTSIDE the
+       <form id="af"> and reach it with `form="af"` where they submit it (Telegram), so nothing here can
+       become the form's implicit-submission button. *@
+    @if (!_codePhase)
+    {
+        @* Says who the rows are for. A person whose account the number cannot open (DEC-116 — email/Google/
+           Telegram accounts carry no phone key) used to learn that from a refusal, after typing and waiting
+           for a code. *@
+        <p class="auth-ways-prompt">@Localizer["SignIn.WaysPrompt"]</p>
+
+        <div class="auth-ways">
+            @* #5325 / DEC-130 shape A, made the lead by DEC-156: passkey FIRST and primary. An explicit tap
+               starts the ceremony — nothing starts it on load or focus (DEC-130 B stays rejected). `hidden`
+               until passkey.js finds WebAuthn: a row that opens nothing is worse than no row, and only the
+               browser can tell. The label is the ACTION — «Face ID» on an iPhone or iPad, «Відбиток або PIN»
+               everywhere else; passkey.js swaps it from data-label-face-id. No aria-label: the accessible name
+               must contain the visible one (WCAG 2.5.3), and the visible text IS the name. It never creates
+               an account (DEC-116). *@
+            <button type="button" class="auth-prov auth-prov--lead" hidden data-passkey-optional data-passkey="sign-in"
+                    data-return-url="@_effectiveReturnUrl" data-label-face-id="@Localizer["SignIn.PasskeyFaceId"]">
+                <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg>
+                <span data-passkey-label>@Localizer["SignIn.PasskeyBiometric"]</span>
+            </button>
+            @* Registering one is NOT on this surface (an anonymous door has no account to bind it to); this
+               line says where it happens, and is hidden with the row. *@
+            <p class="auth-ways-hint" hidden data-passkey-optional>@Localizer["SignIn.PasskeyHint"]</p>
+
+            @* DEC-121 — email+password is a RESERVE authenticator. Its fields are two inputs, so the row opens
+               the sheet on them instead of posting anywhere. *@
+            <button type="button" class="auth-prov" data-way="email" @onclick="OpenEmailSheet">
+                <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
+                <span>@Localizer["SignIn.ContinueWithEmail"]</span>
+            </button>
+
+            @* DEC-152 ruling 1 — Telegram sign-in is a reserve authenticator beside the others. `formaction`
+               posts the SAME form ("af") to the Telegram start endpoint (the typed number rides along and is
+               ignored there — see FormAction). Omitted when Telegram is ALREADY this door's primary branch
+               (the SMS-unconfigured fallback, ruling 2): offering one destination twice is not a second way in.
+               No client-side availability check exists for the platform bot, so — like the door's own
+               pre-DEC-152 primary branch — this row is unconditional, and an unconfigured bot surfaces only
+               through the server's `telegram_unavailable` redirect (#5286). *@
+            @* `formnovalidate`: Telegram vouches for the number itself (the typed one is ignored), so the
+               number field's `required` must not block it — on the open door this row is tapped first. *@
+            @if (SmsChannel.IsConfigured)
+            {
+                <button type="submit" form="af" formaction="/account/telegram-signin/start" formnovalidate class="auth-prov">
+                    <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M9.036 15.803l-.396 5.568c.567 0 .812-.244 1.108-.537l2.66-2.545 5.513 4.037c1.01.556 1.73.263 1.99-.936l3.606-16.918.001-.001c.305-1.428-.516-1.987-1.5-1.62L1.116 9.402c-1.397.545-1.376 1.328-.238 1.683l5.44 1.698L18.85 5.297c.58-.38 1.108-.17.673.21"/></svg>
+                    <span>@Localizer["SignIn.ContinueWithTelegram"]</span>
+                </button>
+            }
+
+            @if (_googleConfigured)
+            {
+                <a href="@GoogleChallengeUrl" class="auth-prov">
+                    <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    <span>@Localizer["SignIn.ContinueWithGoogle"]</span>
+                </a>
+            }
+
+            @if (_facebookConfigured)
+            {
+                <a href="@FacebookChallengeUrl" class="auth-prov">
+                    <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#1877F2" d="M24 12.073C24 5.404 18.627 0 12 0S0 5.404 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.884v2.25h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
+                    </svg>
+                    <span>@Localizer["SignIn.ContinueWithFacebook"]</span>
+                </a>
+            }
+        </div>
+    }
+
     @* Utility block — language switcher + theme toggle only, centered, sitting BELOW the fields
        (#2816, owner ruling 2026-07-15). The Forgot link is NOT here — it lives at the password
        level (.pw-forgot above), on mobile as well as desktop.
@@ -149,21 +229,14 @@
         @* DEC-121 — two keys, not three: the Вхід/Реєстрація toggle is gone because the door no longer
            has two modes to switch between. On the code step even the sheet key goes: a code is in
            flight, and opening the reserve list from here abandons it silently. *@
-        @if (!_codePhase)
+        @* DEC-156 — the «Інші способи» key is gone with the list it opened. While the email sheet is up this
+           key is the contract's «Закрити» (§4d, #6851), the way the shell dock's «Меню» becomes it under the
+           launcher; the sheet also closes by swipe-down, Escape and the scrim. *@
+        @if (_sheetOpen)
         {
-            @* §4d (#6851) — while the sheet is up this key is the contract's «Закрити», the way the shell dock's
-               «Меню» becomes it under the launcher; the sheet also closes by swipe-down, Escape and the scrim. *@
-            <button type="button" class="adk" @onclick="ToggleSheet" aria-label="@(_sheetOpen ? Shared["Common.Close"] : Localizer["Auth.Social"])">
-                @if (_sheetOpen)
-                {
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                    <span>@Shared["Common.Close"]</span>
-                }
-                else
-                {
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                    <span>@Localizer["Auth.Social"]</span>
-                }
+            <button type="button" class="adk" @onclick="CloseSheet" aria-label="@Shared["Common.Close"]">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                <span>@Shared["Common.Close"]</span>
             </button>
         }
 
@@ -177,115 +250,33 @@
 
     @if (_sheetOpen)
     {
+        @* DEC-156 — the sheet holds ONE thing now: the email/password fields, opened by the door's
+           «Продовжити з email» row. The list of ways in lives on the door. *@
         <div class="auth-scrim" @onclick="CloseSheet" aria-hidden="true"></div>
-        <div class="auth-sheet" role="dialog" aria-modal="true" aria-label="@Localizer["Auth.Social"]" tabindex="-1" @ref="_sheetEl" @onkeydown="OnSheetKeyDown">
+        <div class="auth-sheet" role="dialog" aria-modal="true" aria-label="@Localizer["SignIn.ContinueWithEmail"]" tabindex="-1" @ref="_sheetEl" @onkeydown="OnSheetKeyDown">
             <div class="auth-sheet-grip" aria-hidden="true"></div>
-            <p class="auth-sheet-title">@Localizer["Auth.SocialSheetTitle"]</p>
-
-            @* DEC-121 — email+password is a RESERVE authenticator, listed here beside Google and Meta
-               rather than occupying the door. Picking it SWAPS THESE ROWS for its own fields, which is
-               what makes this a master-detail rather than a third dock key (spec.md line 90). #5267 —
-               the fields used to render at page level instead, so they appeared under the phone field
-               rather than in place of these rows, and the scrim swallowed every click aimed at them. *@
-            @if (_sheetDetail == SheetDetail.Email)
-            {
-                <form id="af-email" method="post" action="/account/login" class="auth-fields auth-fields--sheet">
-                    <input type="hidden" name="ReturnUrl" value="@_effectiveReturnUrl" />
-                    <FlowLineField Label="@Shared["Common.Email"]"
-                                   Name="Email"
-                                   Type="email"
-                                   Autocomplete="email"
-                                   Required="true"
-                                   Value="@_email" />
-                    <FlowLineField Label="@Shared["Common.Password"]"
-                                   Name="Password"
-                                   Type="password"
-                                   Autocomplete="current-password"
-                                   Required="true" />
-                    <div class="pw-forgot"><a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a></div>
-                </form>
-            }
-            else
-            {
-            @* #5325 — passkey / Face ID, a reserve authenticator listed beside the others (DEC-116) and
-               never a way to create an account: this row asserts an existing credential and nothing else.
-
-               It is the EXPLICIT half of the same ceremony the number field offers through autofill. Both
-               exist because conditional mediation is not everywhere — an older browser, or a person who
-               dismissed the autofill sheet, has no other way to reach a passkey they own.
-
-               `hidden` until passkey.js finds WebAuthn: a row that opens nothing is worse than no row,
-               and this is the one place that can tell whether the authenticator exists. Server-side that
-               is unknowable, which is why this is the only control here rendered dark and revealed. *@
-            <button type="button" class="auth-prov" hidden data-passkey-optional data-passkey="sign-in"
-                    data-return-url="@_effectiveReturnUrl">
-                <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg>
-                <span>@Localizer["SignIn.ContinueWithPasskey"]</span>
-            </button>
-
-            <button type="button" class="auth-prov" @onclick="ShowEmailDetail">
-                <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
-                <span>@Localizer["SignIn.ContinueWithEmail"]</span>
-            </button>
-
-            @* DEC-152 ruling 1 — Telegram sign-in as a reserve authenticator, a row like the ones
-               beside it rather than the door's own lead branch. `formaction` posts the SAME form
-               ("af") to the Telegram start endpoint, reusing the mechanism DEC-122 ruling 2 used for
-               the (now-removed) SMS alt-link — the typed number rides along and is ignored there
-               (see FormAction's own comment). Omitted when Telegram is ALREADY this door's primary
-               branch (the SMS-unconfigured fallback, DEC-152 ruling 2): offering the same destination
-               twice in one view would be redundant, not a second, distinct way in. No client-side
-               availability check exists for the platform bot (no ISmsChannelAvailability equivalent),
-               so — like the door's own pre-DEC-152 primary branch — this row is unconditional, and an
-               unconfigured platform bot surfaces only through the server's `telegram_unavailable`
-               redirect (#5286). *@
-            @if (SmsChannel.IsConfigured)
-            {
-                <button type="submit" form="af" formaction="/account/telegram-signin/start" class="auth-prov">
-                    <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M9.036 15.803l-.396 5.568c.567 0 .812-.244 1.108-.537l2.66-2.545 5.513 4.037c1.01.556 1.73.263 1.99-.936l3.606-16.918.001-.001c.305-1.428-.516-1.987-1.5-1.62L1.116 9.402c-1.397.545-1.376 1.328-.238 1.683l5.44 1.698L18.85 5.297c.58-.38 1.108-.17.673.21"/></svg>
-                    <span>@Localizer["SignIn.ContinueWithTelegram"]</span>
-                </button>
-            }
-
-            @if (_anyProviderConfigured)
-            {
-                @if (_googleConfigured)
-                {
-                    <a href="@GoogleChallengeUrl" class="auth-prov">
-                        <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true">
-                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                        </svg>
-                        <span>@Localizer["SignIn.ContinueWithGoogle"]</span>
-                    </a>
-                }
-
-                @if (_facebookConfigured)
-                {
-                    <a href="@FacebookChallengeUrl" class="auth-prov">
-                        <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true">
-                            <path fill="#1877F2" d="M24 12.073C24 5.404 18.627 0 12 0S0 5.404 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.884v2.25h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
-                        </svg>
-                        <span>@Localizer["SignIn.ContinueWithFacebook"]</span>
-                    </a>
-                }
-            }
-            else
-            {
-                <p class="auth-no-providers">@Localizer["Auth.SocialNoProviders"]</p>
-            }
-            }
+            <form id="af-email" method="post" action="/account/login" class="auth-fields auth-fields--sheet">
+                <input type="hidden" name="ReturnUrl" value="@_effectiveReturnUrl" />
+                <FlowLineField Label="@Shared["Common.Email"]"
+                               Name="Email"
+                               Type="email"
+                               Autocomplete="email"
+                               Required="true"
+                               Value="@_email" />
+                <FlowLineField Label="@Shared["Common.Password"]"
+                               Name="Password"
+                               Type="password"
+                               Autocomplete="current-password"
+                               Required="true" />
+                <div class="pw-forgot"><a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a></div>
+            </form>
         </div>
     }
 </div>
 
 @code {
-    // DEC-121 — the sheet is a master-detail: a list of reserve authenticators, or the fields of the
-    // one that was picked. There is no AuthMode any more — the door has one mode, and step two decides
-    // whether an attempt was a sign-in or a registration.
-    private enum SheetDetail { List, Email }
+    // DEC-121 — there is no AuthMode: the door has one mode, and step two decides whether an attempt was a
+    // sign-in or a registration. DEC-156 — the sheet is only the email detail, so it is open or it is not.
 
     [SupplyParameterFromQuery]
     public string? Error { get; set; }
@@ -361,10 +352,8 @@
     private string? _effectiveReturnUrl;
 
     private bool _sheetOpen;
-    private SheetDetail _sheetDetail = SheetDetail.List;
     private bool _googleConfigured;
     private bool _facebookConfigured;
-    private bool _anyProviderConfigured;
     private string? _email;
     private string? _phoneNumber;
 
@@ -394,13 +383,13 @@
             : "/account/telegram-signin/start";
 
     // The confirm key submits whichever form is on screen: the door's, or the sheet's email detail.
-    private string ConfirmFormId => _sheetOpen && _sheetDetail == SheetDetail.Email ? "af-email" : "af";
+    private string ConfirmFormId => _sheetOpen ? "af-email" : "af";
     // DEC-122 — the key NAMES its branch, replacing the neutral "Далі" (still true under DEC-152, just
     // naming the other channel now). One word, same as the FlowDock label-shortening precedent
     // (#4176/#5618): "SMS" wherever FormAction leads with SMS, "Telegram" in the symmetric fallback
     // case. It still says nothing about sign-in vs registration, which the door genuinely does not know
     // until step two.
-    private string ConfirmLabel => _codePhase || (_sheetOpen && _sheetDetail == SheetDetail.Email)
+    private string ConfirmLabel => _codePhase || _sheetOpen
         ? Shared["Common.SignIn"].Value
         : SmsChannel.IsConfigured
             ? Localizer["SignIn.ConfirmBySms"].Value
@@ -458,8 +447,8 @@
 
         // #5523 — the way OUT of this refusal is "sign in with email and password, then adopt the
         // number from Settings", and the person is standing on this exact door when they hit it. The
-        // email sheet already existed (DEC-121 — email/password is a reserve authenticator one tap
-        // behind the phone field); left closed, the copy below points at a control the person has to
+        // email sheet already existed (DEC-121 — email/password is a reserve authenticator, a row on the
+        // door since DEC-156); left closed, the copy below points at a control the person has to
         // go find on their own. Opened directly to it instead, the way HandleChangePhoneNumberStart's
         // own sibling controls are reached today: zero extra navigation.
         //
@@ -469,13 +458,11 @@
         if (string.Equals(Error, "phone_held_by_another_sign_in", StringComparison.Ordinal))
         {
             _sheetOpen = true;
-            _sheetDetail = SheetDetail.Email;
         }
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
         _facebookConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Facebook);
-        _anyProviderConfigured = _googleConfigured || _facebookConfigured;
     }
 
     // #5523 — computed on EVERY parameterization, not just the first: ReturnUrl is
@@ -568,15 +555,6 @@
             slot.StudioName);
     }
 
-    // Closing always returns the sheet to its list: reopening it straight into the email fields would
-    // make the reserve list unreachable for anyone who opened it once by accident.
-    private void ToggleSheet()
-    {
-        _sheetOpen = !_sheetOpen;
-        if (!_sheetOpen)
-            _sheetDetail = SheetDetail.List;
-    }
-
     // §4d (#6851) — this sheet lives on the auth layout, which has no shell dock host, so FlowSheet cannot
     // draw it; it takes the same close means by the same module instead: swipe-down (sheet-swipe.js), Escape
     // while it holds focus, the scrim, and the dock key above.
@@ -623,13 +601,9 @@
         await JsInteropTeardown.DisposeQuietlyAsync(() => _swipe.DisposeAsync());
     }
 
-    private void CloseSheet()
-    {
-        _sheetOpen = false;
-        _sheetDetail = SheetDetail.List;
-    }
+    private void CloseSheet() => _sheetOpen = false;
 
-    private void ShowEmailDetail() => _sheetDetail = SheetDetail.Email;
+    private void OpenEmailSheet() => _sheetOpen = true;
 
     private string? ErrorMessage => Error switch
     {

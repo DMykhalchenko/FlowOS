@@ -223,15 +223,6 @@
   <data name="Auth.ModeToggleSignIn" xml:space="preserve">
     <value>Вхід</value>
   </data>
-  <data name="Auth.Social" xml:space="preserve">
-    <value>Інші способи</value>
-  </data>
-  <data name="Auth.SocialSheetTitle" xml:space="preserve">
-    <value>Продовжити через</value>
-  </data>
-  <data name="Auth.SocialNoProviders" xml:space="preserve">
-    <value>Соціальні провайдери не налаштовані.</value>
-  </data>
   <data name="Auth.Footer" xml:space="preserve">
     <value>Продовжуючи, ви приймаєте {0} та {1}</value>
   </data>
@@ -4467,6 +4458,18 @@
   </data>
   <data name="Workspace.ExtraPractitioners" xml:space="preserve">
     <value>Викладачі</value>
+  </data>
+  <data name="SignIn.WaysPrompt" xml:space="preserve">
+    <value>Реєструвалися через email, Google чи Telegram? Скористайтеся способами нижче.</value>
+  </data>
+  <data name="SignIn.PasskeyFaceId" xml:space="preserve">
+    <value>Face ID</value>
+  </data>
+  <data name="SignIn.PasskeyBiometric" xml:space="preserve">
+    <value>Відбиток або PIN</value>
+  </data>
+  <data name="SignIn.PasskeyHint" xml:space="preserve">
+    <value>Ще немає? Налаштуєте після входу — у Безпеці.</value>
   </data>
   <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
     <value>Увійти ключем доступу</value>

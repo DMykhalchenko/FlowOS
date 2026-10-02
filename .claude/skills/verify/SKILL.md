@@ -180,11 +180,11 @@ node .claude/skills/verify/scripts/cdpshot.js 9222 http://host.containers.intern
 > logged in as `s2.student@demo.flowos.ua` and captured the gated `/me/feed` at 390px and 1440px against a
 > live `dotnet run` dev server — real feed data, no host browser binary.
 
-Login goes through the **auth sheet**, not the door: DEC-121 made `/account/sign-in` ONE phone field
-(`input[name="PhoneNumber"]`), and email/password live behind the dock left key —
-`.adk:not(.adk-confirm)` opens the sheet, `.auth-sheet .auth-prov` picks email, then
-`.auth-sheet #af-email input[name="Email"]`/`[name="Password"]`. Both clicks are REAL CDP mouse
-events; a synthetic `el.click()` is ignored by the Blazor Server handlers. `fillAndSubmitLogin`
+Login goes through the **email row**, not the phone field: DEC-121 made `/account/sign-in` ONE phone field
+(`input[name="PhoneNumber"]`), and since DEC-156 the other ways in are rows under it (`.auth-ways`), the
+email row being `.auth-ways [data-way="email"]`. Clicking it opens the sheet, whose fields are
+`.auth-sheet #af-email input[name="Email"]`/`[name="Password"]`. The click is a REAL CDP mouse
+event; a synthetic `el.click()` is ignored by the Blazor Server handlers. `fillAndSubmitLogin`
 does all of this, waits for the door to actually clear, and **throws** if it does not — see gate 6.
 
 **Seed profiles / accounts:**
