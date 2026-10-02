@@ -26,29 +26,38 @@
     <a class="lp-skip" href="@SkipHref">@Localizer["PublicHeader.SkipToContent"]</a>
     <header class="lp-nav washi-surface">
         <div class="lp-nav-inner">
-            <a class="lp-brand" href="/" aria-label="@Localizer["PublicHeader.HomeAriaLabel"]">
-                @* Nav tier, not Header: at 56px the wordmark is 157px wide and the bar's own row
-                   (wordmark · Практики · Почати · UA) ran past 390px — the switcher's centre landed
-                   OUTSIDE the viewport, which the document's own overflow reads as 0 because the
-                   excess is clipped, not scrolled (#3589's lesson). Measured, then chosen: the Nav
-                   tier is the one named for a nav bar, so this is the tier system doing its job
-                   rather than a fourth size invented for one breakpoint. The landing's bar was
-                   Header-sized while it was that page's marketing header; it is chrome now. *@
-                <FlowWordmark Size="FlowWordmarkSize.Nav" />
-            </a>
+            @* #6836 (owner, 2026-10-02) — «Викладачі» stands directly after the wordmark, on the left; it supersedes #6730,
+               which had moved it to the right edge beside the entry key. The right group is language · theme · ONE icon
+               key, always the rightmost thing in the bar. *@
+            <div class="lp-nav-start">
+                <a class="lp-brand" href="/" aria-label="@Localizer["PublicHeader.HomeAriaLabel"]">
+                    @* Nav tier, not Header: at 56px the wordmark is 157px wide and the bar's own row
+                       (wordmark · Практики · Почати · UA) ran past 390px — the switcher's centre landed
+                       OUTSIDE the viewport, which the document's own overflow reads as 0 because the
+                       excess is clipped, not scrolled (#3589's lesson). Measured, then chosen: the Nav
+                       tier is the one named for a nav bar, so this is the tier system doing its job
+                       rather than a fourth size invented for one breakpoint. The landing's bar was
+                       Header-sized while it was that page's marketing header; it is chrome now. *@
+                    <FlowWordmark Size="FlowWordmarkSize.Nav" />
+                </a>
+                <a class="lp-link lp-nav-browse" href="/practitioners">@Localizer["PublicHeader.Practitioners"]</a>
+            </div>
             <nav class="lp-nav-actions" aria-label="@Localizer["PublicHeader.NavPrimary"]">
                 <AuthLangTheme Inline="true" />
-                @* #6730 — beside the entry key: the bar's two navigation keys stand together at the right edge. *@
-                <a class="lp-link lp-nav-browse" href="/practitioners">@Localizer["PublicHeader.Practitioners"]</a>
+                @* The key is an icon: the accessible name is the existing SignIn / OpenApp string, never the glyph's own name. *@
                 @if (!_authenticated)
                 {
-                    <a class="lp-link lp-nav-signin" href="/account/sign-in">@Localizer["PublicHeader.SignIn"]</a>
+                    <a class="lp-nav-key" href="/account/sign-in" aria-label="@Localizer["PublicHeader.SignIn"]" title="@Localizer["PublicHeader.SignIn"]">
+                        <FlowIcon Name="log-in" Size="22" Decorative="true" />
+                    </a>
                 }
                 else
                 {
                     @* #6696 — the way back into the app. The wordmark goes to `/` (the marketing landing), so a signed-in
                        visitor on /p/{slug} had no route home; «Актуальне» is every facet's home (page-canon §1). *@
-                    <a class="lp-btn lp-btn-primary lp-nav-app" href="/me/feed">@Localizer["PublicHeader.OpenApp"]</a>
+                    <a class="lp-nav-key lp-nav-app" href="/me/feed" aria-label="@Localizer["PublicHeader.OpenApp"]" title="@Localizer["PublicHeader.OpenApp"]">
+                        <FlowIcon Name="home" Size="22" Decorative="true" />
+                    </a>
                 }
             </nav>
         </div>

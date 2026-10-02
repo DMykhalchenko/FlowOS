@@ -50,17 +50,22 @@
     min-width: 0;
 }
 
-/* #6672 — «Почати» is the row's call to action but rendered at .lp-btn's 400 beside its .lp-link
-   siblings at 500, the lightest item in the row. It keeps §3's text key (the nav row is outside §3a's
-   fill) and takes its siblings' weight. */
-.lp-nav-actions .lp-btn-primary { font-weight: 500; }
+/* #6836 — the bar's left group: wordmark, then «Викладачі» directly after it (owner, 2026-10-02; supersedes #6730,
+   which had moved the key to the right edge). min-width: 0 lets the pair shrink instead of pushing the right group
+   out of the viewport. */
+.lp-nav-start {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
 
-/* #6704 — «Викладачі» is the one coloured key in the bar: take-ink on a --take-lo wash, the same
+/* #6704 — «Викладачі» is the one coloured TEXT key in the bar: take-ink on a --take-lo wash, the same
    pairing --take-ink is measured against (radzen-theme.css, #3590). A navigation key, not a §3a
    fill — the landing's one filled primary stays the hero's.
    #6730 — an even 8px on all four sides. It was `0 14px` under a 44px min-height, so the wash stood
-   far taller than its text. The 44px hit area (§1) now rides an invisible ::after instead of the wash. */
-.lp-nav-actions .lp-nav-browse {
+   far taller than its text. The 44px hit area (§1) rides an invisible ::after instead of the wash. */
+.lp-nav-start .lp-nav-browse {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -68,10 +73,12 @@
     border-radius: 8px;
     background: var(--take-lo);
     color: var(--take-ink);
+    font-weight: 500;
     line-height: 1.2;
+    white-space: nowrap;
 }
 
-.lp-nav-actions .lp-nav-browse::after {
+.lp-nav-start .lp-nav-browse::after {
     content: '';
     position: absolute;
     left: 0;
@@ -81,52 +88,42 @@
     transform: translateY(-50%);
 }
 
-/* Home's old nav dropped BOTH «Увійти» and «Практики» here, on a rationale that was true only of
-   `/`: "the hero carries a full-width entry to /practitioners that the nav would only duplicate".
-   No other public page has that hero — on /privacy or /p/{slug} the directory link is the only
-   navigation there is, and hiding it would re-open the exact gap #3612 was filed for. */
-@media (max-width: 480px) {
-    .lp-nav-inner { padding: 0 12px; }
-    .lp-nav-actions { gap: 10px; }
+/* #6836 — «Увійти» / «У застосунок» are icon keys in the take colour, ALWAYS the rightmost thing in the bar
+   (owner ruling). The 44px square IS the hit area (§1) — an icon has no wash for an ::after to stand in for. The
+   name is the anchor's aria-label; the glyph is decorative. */
+.lp-nav-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    color: var(--take-ink);
+    text-decoration: none;
 }
 
-/* #6704 — «Увійти» used to drop below 480px because «Почати» landed on the same sign-in screen and stayed.
-   «Почати» is gone, so dropping it too would leave a returning user on a phone with no sign-in in the
-   bar. It never drops now: below 375px the row sheds padding and gaps instead (measured at 320px). #6718 — the threshold was 359px, which left 360–374px on the normal row, whose last
-   key ended at 368px: 8px outside a 360px viewport, clipped rather than scrolled. */
-@media (max-width: 374px) {
+@media (hover: hover) {
+    .lp-nav-key:hover { background: var(--take-lo); }
+}
+
+.lp-nav-key:active { background: var(--take-lo); }
+.lp-nav-key:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
+/* #6836 — compact rules, re-measured for icon keys (the text keys were the reason the bar needed them, #6704/#6718/#6730).
+   The right group is now language · theme · 44px key, the same width signed in and out, so the signed-in-only compact
+   row and the «below 360px Викладачі yields when signed in» rule are retired: they existed because «У застосунок»
+   was a third longer than «Увійти». Measured figures: docs/ui/pages/index/spec.md → *Header: icon keys (#6836)*. */
+@media (max-width: 480px) {
     .lp-nav-inner { padding: 0 8px; gap: 6px; }
+    .lp-nav-start { gap: 6px; }
     .lp-nav-actions { gap: 4px; }
-    .lp-nav-signin { padding: 6px 2px; }
+    .lp-nav-start .lp-nav-browse { font-size: var(--text-sm); padding: 6px; }
     .lp-nav-actions ::deep .auth-lang-theme--inline { gap: 4px; }
 }
 
-/* #6730 — signed in, the rightmost key is «У застосунок», a third longer than «Увійти». On a phone it
-   wrapped to two lines and its right edge left the viewport (measured before: 412px at 390px, 384px at
-   360px — clipped, not scrolled). The row that carries it goes compact from 480px down, not from 374px,
-   and the key never wraps. */
-@media (max-width: 480px) {
-    .lp-nav-inner:has(.lp-nav-app) { padding: 0 8px; gap: 6px; }
-    .lp-nav-actions:has(.lp-nav-app) { gap: 4px; }
-    .lp-nav-actions:has(.lp-nav-app) .lp-link,
-    .lp-nav-actions .lp-nav-app { font-size: var(--text-sm); }
-    .lp-nav-actions .lp-nav-app { min-height: 44px; padding: 0 2px; white-space: nowrap; }
-    .lp-nav-actions:has(.lp-nav-app) .lp-nav-browse { padding: 6px; }
-    .lp-nav-actions:has(.lp-nav-app) ::deep .auth-lang-theme--inline { gap: 4px; }
-}
-
-/* #6730 — below 360px the signed-in row still ran 8–28px past the viewport (measured at 340/320px).
-   «Викладачі» yields there: a signed-in visitor has the directory in the launcher behind «У застосунок»,
-   and the entry key is the one that must not clip. The anonymous row is unaffected. */
-@media (max-width: 359px) {
-    .lp-nav-actions:has(.lp-nav-app) .lp-nav-browse { display: none; }
-}
-
-/* Below 340px even the compact row overflowed by 10px (measured at 320px): the links drop a size. */
 @media (max-width: 339px) {
     .lp-nav-inner { padding: 0 6px; gap: 4px; }
+    .lp-nav-start { gap: 4px; }
     .lp-nav-actions { gap: 2px; }
-    .lp-nav-actions .lp-link { font-size: var(--text-sm); }
-    .lp-nav-actions .lp-nav-browse { padding: 6px; }
     .lp-nav-actions ::deep .auth-lang-theme--inline { gap: 2px; }
 }

@@ -142,18 +142,44 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("header.lp-nav a[href='/account/sign-in?mode=register']"));
     }
 
-    // #6704, reordered by #6730 — language | theme · Викладачі · Увійти, with «Увійти» rightmost. Order is the claim, so it
-    // is read from the DOM rather than inferred from which elements exist.
-    [Fact]
-    public void AnonymousVisitor_SeesTeachersThenSwitchersThenSignInLast()
+    // #6836 (supersedes #6704/#6730's order) — wordmark, then «Викладачі», then the right group:
+    // language | theme, then ONE icon key, rightmost. Order is the claim, so it is read from the DOM
+    // rather than inferred from which elements exist.
+    [Theory]
+    [InlineData(false, "/account/sign-in")]
+    [InlineData(true, "/me/feed")]
+    public void Header_IsWordmarkThenTeachersThenSwitchersThenTheIconKeyLast(bool authenticated, string keyHref)
     {
-        var cut = RenderLayout(authenticated: false);
+        var cut = RenderLayout(authenticated);
 
-        var order = cut.FindAll("header.lp-nav nav > *")
+        var inner = cut.Find("header.lp-nav .lp-nav-inner");
+        var groups = inner.Children.ToArray();
+        Assert.Equal(2, groups.Length);
+
+        var start = groups[0].Children.Select(e => e.ClassList.Contains("lp-brand") ? "brand" : e.GetAttribute("href") ?? "?").ToArray();
+        Assert.Equal(["brand", "/practitioners"], start);
+
+        var end = groups[1].Children
             .Select(e => e.GetAttribute("href") ?? (e.ClassList.Contains("auth-lang-theme") ? "switchers" : "?"))
             .ToArray();
+        Assert.Equal(["switchers", keyHref], end);
+    }
 
-        Assert.Equal(["switchers", "/practitioners", "/account/sign-in"], order);
+    // #6836 — the keys are icons, so the accessible name is the only label a screen reader has: it must be
+    // the existing PublicHeader string (never empty), and the glyph inside must not announce a second name.
+    [Theory]
+    [InlineData(false, "a.lp-nav-key[href='/account/sign-in']")]
+    [InlineData(true, "a.lp-nav-key.lp-nav-app[href='/me/feed']")]
+    public void IconKey_HasAnAccessibleNameAndADecorativeGlyph(bool authenticated, string selector)
+    {
+        var cut = RenderLayout(authenticated);
+
+        var key = Assert.Single(cut.FindAll("header.lp-nav " + selector));
+        Assert.False(string.IsNullOrWhiteSpace(key.GetAttribute("aria-label")));
+        Assert.True(string.IsNullOrWhiteSpace(key.TextContent));
+        var glyph = Assert.Single(key.QuerySelectorAll("svg"));
+        Assert.Equal("true", glyph.GetAttribute("aria-hidden"));
+        Assert.False(glyph.HasAttribute("aria-label"));
     }
 
     [Fact]
@@ -172,8 +198,8 @@ public sealed class LandingLayoutTests : FlowOSTestContext
     }
 
     // #6696 — the wordmark goes to `/`, the marketing landing, so a signed-in visitor on /p/{slug} had no way
-    // back into the app. The key takes the slot «Увійти» holds for an anonymous visitor: one key, chosen by who
-    // is looking.
+    // back into the app. The key takes the slot the sign-in key holds for an anonymous visitor: one key, chosen by who
+    // is looking (a home icon since #6836).
     [Fact]
     public void AuthenticatedVisitor_IsOfferedTheWayBackIntoTheApp()
     {
@@ -181,7 +207,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
 
         var key = Assert.Single(cut.FindAll("header.lp-nav a.lp-nav-app"));
         Assert.Equal("/me/feed", key.GetAttribute("href"));
-        Assert.False(string.IsNullOrWhiteSpace(key.TextContent));
+        Assert.False(string.IsNullOrWhiteSpace(key.GetAttribute("aria-label")));
     }
 
     [Fact]

@@ -927,7 +927,7 @@ Primary persona on the landing page: **Studio owner / operator**.
 ### 3.1 Navigation (sticky) — **not this page's, and not in this page's markup**
 
 `LandingLayout` renders the sticky banner for every public page, `/` included: wordmark → `/`,
-the language switcher and theme toggle, the coloured **Викладачі** key, and — anonymous visitors only — **Увійти** as the rightmost key (#6704; «Почати» is gone; #6730 — Викладачі stands next to the entry key)
+**Викладачі** directly after the wordmark (#6836 — supersedes #6730, which had moved it to the right edge), and on the right the language switcher, the theme toggle and ONE icon key — a take-coloured **log-in** icon for anonymous visitors, a take-coloured **home** icon for signed-in ones — always the rightmost thing in the bar (#6836; «Почати» is gone, #6704)
 (#3612, owner ruling 2026-08-05; page-canon.md → *Layout-selection matrix*).
 
 **Header controls (#6693, owner review 2026-09-30).** The end of the bar carries the language switcher
@@ -1202,25 +1202,12 @@ The following tasks can be opened once this blueprint is approved:
 Owner review of the landing on staging, 2026-09-30. Nine changes, mockup first; the header is
 `LandingLayout`'s, not this page's.
 
-**Header** — order left to right: wordmark · language switcher · theme toggle · **Викладачі** ·
-**Увійти** (rightmost). #6730 (owner, 2026-10-01): the two navigation keys stand together at the right
-edge — until then «Викладачі» sat beside the wordmark with the locale and theme controls between it and
-the entry key. «Почати» is removed: the hero's «Почати викладати» is the one sign-up door, and
-a second «Почати» beside «Увійти» pointed at the same sign-in screen.
+**Header** — SUPERSEDED by *Header: icon keys (#6836)* below: the order, the «Увійти» / «У застосунок» text keys and the
+compact rules that used to stand here are replaced there. What survives from this pass is «Почати» being removed (the
+hero's «Почати викладати» is the one sign-up door) and the «Викладачі» key's look:
 - **Викладачі is the highlighted key**: take-ink text on a `--take-lo` wash, 8px radius, **an even 8px of
-  inner padding on all four sides** (#6730 — it was `0 14px` under a 44px min-height, a wash far taller
-  than its text needed), and a 44px hit area carried by an invisible `::after`, not by the wash,
-  so it is the one coloured thing in the bar. It is a navigation key, not a §3a fill: the landing's one
-  filled primary stays the hero's.
-- **«Увійти» is never hidden** (#6704). It used to hide below 480px because «Почати» stayed and led to the same
-  sign-in screen; with «Почати» gone, hiding it would leave a returning user on a phone with no sign-in in the
-  bar. Below 375px (was 360px until #6718) the row sheds padding and gaps instead, and below 340px the links drop to `--text-sm`;
-  measured at 390/360/340/339/320px: the key's right edge is inside the viewport at every width and there is
-  no horizontal overflow. Signed in, the rightmost key is «У застосунок» (#6696) in the same place.
-  **Signed in on a phone (#6730):** «У застосунок» is a third longer than «Увійти» and used to wrap to two
-  lines with its right edge outside the viewport (412px at 390px, 384px at 360px). The row that carries it
-  goes compact from 480px down (`--text-sm`, 4px gaps, 6px on the «Викладачі» key) and the key never
-  wraps; below 360px «Викладачі» yields, since a signed-in visitor has the directory in the launcher.
+  inner padding on all four sides** (#6730), and a 44px hit area carried by an invisible `::after`, not by the wash.
+  It is a navigation key, not a §3a fill: the landing's one filled primary stays the hero's.
 - **Language divider**: `.flow-lang-sep` was `--sumi-4` at `opacity: .55`. `--sumi-4` is documented as
   not a text colour at any size and in dark it is #504a3e on a near-black paper, so the `|` vanished in
   both themes. It is now `--sumi-3` with no opacity (the AA ink of the secondary scale).
@@ -1275,3 +1262,41 @@ guaranteed.
 8px between them. The 48px key height (§3a) and therefore the 44px hit area are kept; a two-line label makes the key
 taller, never shorter. From 600px up they keep their natural width side by side as before. The same class is used in
 the final block, so both rows change together.
+
+## Header: icon keys (#6836) — «Викладачі» after the wordmark, sign-in and home as icons
+
+Owner request and rulings, 2026-10-02. **This supersedes #6730's placement** (the two navigation keys together at the
+right edge) and the header order and text keys of #6704; the header is `LandingLayout`'s, one layout for `/`, `/p/*`,
+`/practitioners`, `/pricing` and the booking pages.
+
+**Order, left to right:** wordmark · **Викладачі** · *(space)* · language switcher · theme toggle · **icon key**.
+- **«Викладачі»** sits directly after the wordmark, same look as before (take-ink on a `--take-lo` wash, 8px radius,
+  44px hit area on an invisible `::after`). Signed in or not, it is always shown: the old rule *«below 360px Викладачі
+  yields when signed in»* is retired, because it existed only to make room for the long text key «У застосунок».
+- **The icon key is ALWAYS the rightmost thing in the bar** (owner ruling (b)). Anonymous: a **log-in** glyph →
+  `/account/sign-in`. Signed in: a **home** glyph → `/me/feed`, always (owner ruling (c); #6696). Same slot, same
+  size, so the right group is the same width in both states.
+- **Icon only, no visible label** (owner ruling (a)). The accessible name stays: `aria-label` = the existing
+  `PublicHeader.SignIn` / `PublicHeader.OpenApp` string (also as `title` for pointer hover); the glyph itself is
+  `Decorative`, so the name is announced once.
+- **Colour and size:** the glyph is `--take-ink` (the take colour at AA on paper), 22px, inside a **44×44px** key — the
+  square is the hit area (§1). Hover / press washes it with `--take-lo`; `:focus-visible` is a 2px `--take` outline at
+  2px offset. It is a navigation key, not a §3a fill.
+- **Glyphs:** `home` and `log-in` are added to `FlowIcon` (see its spec → Discrepancies/backlog). `exit_to_app` was not
+  borrowed: it is an open bracket and reads as leaving.
+
+**Fit, re-measured.** The text keys were the whole reason the bar needed compact modes (#6704/#6718/#6730). The right
+group is now language · theme · a 44px square in every state, so one compact row replaces the two: from 480px down the
+row sheds padding to 8px and gaps to 4–6px and «Викладачі» drops to `--text-sm`; below 340px padding is 6px and the
+gaps 2–4px. Nothing is hidden at any width. Verified by the last child's right edge against `innerWidth` (the #6718
+lesson: `scrollWidth` reads the viewport width when the excess is clipped), at 390/375/360/340/320px, both themes, uk and
+en, signed in and signed out.
+
+Measured 2026-10-02 (dev server, headless Chrome; the key is 44×44 at every width, glyph `--take-ink`, rgb(73,94,48) light /
+rgb(149,175,113) dark): the last child's right edge is **382 / 367 / 352 / 332 / 314px** at 390 / 375 / 360 / 340 / 320px — always
+`innerWidth` minus the row's padding, i.e. inside the viewport with 8px (6px below 340) to spare, and the same signed in and out.
+At 320px «Викладачі» ends at 164px and the key starts at 270px, so 100px+ of slack remains; the old signed-in row overflowed by
+8–28px below 360px. Order verified by `getBoundingClientRect` (wordmark < Викладачі < key) on `/` and `/practitioners`,
+anonymous (uk and en, both themes, all five widths + 1440) and signed in (`/practitioners`, uk both themes all widths; en at
+390/375). Signed in, `/` redirects to `/me/feed`, so the landing header is seen signed in only on the other public pages. Real
+taps: the log-in key reached `/account/sign-in`, the home key reached `/me/feed`.

@@ -121,6 +121,8 @@ Shell / nav:
   theme-toggle (sun/▮), settings (gear), share
   feedback         (speech-bubble outline, tail bottom-left; #5404 —
                     FlowAccountMenu's «Зворотній зв'язок» row)
+  home, log-in     (house outline; arrow into a closed door — #6836, the
+                    public header's signed-in / anonymous icon keys)
 
 Modules (nav + cards):
   CRM / clients     (person + shoulders; Large adds face hint)

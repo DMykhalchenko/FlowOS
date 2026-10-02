@@ -384,6 +384,22 @@ else
             <polyline points="11,8 15,12 11,16" fill="none"/>
             break;
 
+        case "home":
+            @* #6836 — the public header's signed-in return-to-app key. A house outline (roof, walls, door), generic
+               line-icon style; always-on detail, not tier-gated, because the key's only usage is the nav tier. *@
+            <path d="M3.5,11 L12,4 L20.5,11" fill="none"/>
+            <path d="M5.5,9.5 L5.5,19 C5.5,19.55 5.95,20 6.5,20 L17.5,20 C18.05,20 18.5,19.55 18.5,19 L18.5,9.5" fill="none"/>
+            <path d="M10,20 L10,14.5 L14,14.5 L14,20" fill="none"/>
+            break;
+
+        case "log-in":
+            @* #6836 — the public header's sign-in key: an arrow crossing INTO a closed door. `exit_to_app` above is an
+               open bracket and reads as leaving; this one is a full door outline so the two never pass for each other. *@
+            <rect x="12" y="4" width="8" height="16" rx="1.5" fill="none"/>
+            <line x1="3.5" y1="12" x2="15.5" y2="12"/>
+            <polyline points="11.5,8 15.5,12 11.5,16" fill="none"/>
+            break;
+
         case "refresh":
             <path d="M19,8 C17.7,5.6 15.05,4 12,4 C7.58,4 4,7.58 4,12 C4,16.42 7.58,20 12,20 C15.64,20 18.7,17.57 19.65,14.25" fill="none"/>
             <polyline points="19.5,4 19.5,8.2 15.3,8.2" fill="none"/>
