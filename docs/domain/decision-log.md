@@ -8073,6 +8073,8 @@ broken one (#4788).
   3. Direction for the rest of the funnel (not in this slice): the same button replaces the dock on forgot,
      reset, complete-phone-signup and secure-your-account; the name gate merges into the code step; the
      confirm-password field and the Telegram `secure-your-account` password screen leave the registration path.
+  4. The code step submits on the sixth digit (growth from <6 to 6 only, locked after the first submit), so the
+     attempt counter (5) is spent exactly as by a manual submit. Landed in #6913 slice 2c.
      Each lands as its own PR with its own spec change; this DEC records the direction.
      **Slice 2 (same issue) shipped ruling 3's key and confirm-password halves:** forgot, reset, complete-phone-signup,
      complete-facebook-signup and secure-your-account use the shared `AuthSubmit`; reset and secure-your-account ask

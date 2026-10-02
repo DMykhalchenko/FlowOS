@@ -114,6 +114,8 @@
     @* #5116 — delegated tel-field formatting; no ordering dependency, and deliberately not a Blazor
        module: the static-SSR auth forms carry phone fields and have no circuit to call one from. *@
     <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* #6913 — the code step submits on the sixth digit; delegated, no ordering dependency. *@
+    <script src="js/auth-code-autosubmit.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #5727 — delegated admin money-field formatting; no ordering dependency, binds on `[data-money-input]`
        and is inert everywhere else. *@
     <script src="js/money-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
