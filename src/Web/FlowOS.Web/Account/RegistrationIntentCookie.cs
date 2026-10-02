@@ -2,7 +2,7 @@
 namespace FlowOS.Web.Account;
 
 // #6673 — Rides a cookie rather than ReturnUrl: every new-account path except OAuth REPLACES the return address (the
-// phone door lands on the name gate, Telegram on secure-your-account, and the name gate always continues to
+// phone door lands on the name gate, Telegram straight to the first screen (DEC-159), and the name gate always continues to
 // disciplines), so an intent folded into ReturnUrl would be lost exactly where it is needed. Every sign-in
 // channel finishes in the browser that started it, so a browser cookie survives all of them.
 //

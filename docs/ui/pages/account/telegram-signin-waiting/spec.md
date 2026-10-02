@@ -165,7 +165,7 @@ read "not resolved" as "over" would give up mid-registration.
 | initial loading | N/A — nothing is fetched to render the page. |
 | empty | N/A. |
 | waiting on an external actor | **the page's whole subject** — the status line, polite-live. |
-| mutation success | leaves the page: a real navigation to `…/complete`, which issues the cookie and routes on to `/me/feed` («Актуальне», #6368) or `/account/secure-your-account`. |
+| mutation success | leaves the page: a real navigation to `…/complete`, which issues the cookie and routes on to `/me/feed` («Актуальне», #6368), or — for a NEW account — the first screen of its registration intent (DEC-159: `/account/secure-your-account` is retired). |
 | validation failure | the code step's own error codes (`otp_expired`, `otp_attempts_exceeded`, `otp_code_required`, …) — `/account/sign-in/phone/confirm` redirects to the DOOR with them, which is where that copy already lives (`../sign-in/spec.md`). This page deliberately does not grow a second copy of it: one wording per failure, on the surface that already words it. |
 | mutation failure | leaves the page: the poll's `Dead`, and the completion's own refusals, land on the door with `telegram_link_expired` / `telegram_session_lost` / `telegram_no_account`. |
 | unavailable | no `?code=` → the door with `telegram_session_lost`; bot not configured → `telegram_unavailable`. Neither gets copy of its own here: both are someone who arrived by hand or on a stale bookmark, and starting again is the only thing either can do. |

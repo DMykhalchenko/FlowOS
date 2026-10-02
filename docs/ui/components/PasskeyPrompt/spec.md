@@ -24,9 +24,8 @@ never a gate the account must clear.
 ## Where it shows — and why here, unlike `InstallPrompt`
 
 Mounted **only** in `FeedPage.razor` (`/me/feed`) — every sign-in door redirects here
-(`AccountEndpoints.AuthenticatedHome`; the one exception, a brand-new Telegram registration, lands on
-`/account/secure-your-account` first and reaches the feed the moment that screen is skipped or
-completed). This is a narrower mount than `InstallPrompt`'s (which sits in `MainLayout` and is eligible
+(`AccountEndpoints.AuthenticatedHome`; a brand-new Telegram registration goes straight on to its first screen
+since DEC-159 retired `/account/secure-your-account`). This is a narrower mount than `InstallPrompt`'s (which sits in `MainLayout` and is eligible
 on every authenticated route): the owner ruling is specifically about the *first screen after sign-in*,
 not general in-app engagement, so there is no reason to re-evaluate it on every navigation the way
 `InstallPrompt` does.
@@ -100,8 +99,8 @@ internals directly.
 route+query `MainLayout`'s account-key gate already uses to land a person on the Security tab. It does
 **not** launch the WebAuthn creation ceremony inline. `SecuritySettingsBody` already owns that ceremony
 in full (`HandleCreationOptions`/`HandleRegister`, `PasskeyEndpoints.cs`) — building a second one here
-would be exactly the "second visual language for the same action" the `secure-your-account` spec
-already declined for its own provider rows. One ceremony, one caller.
+would be exactly the "second visual language for the same action" the retired `secure-your-account` spec
+(DEC-159) had declined for its own provider rows. One ceremony, one caller.
 
 ## Component inventory
 
@@ -124,7 +123,7 @@ funnel renders bare would be its own second language).
 | State | Handling |
 |---|---|
 | initial loading | The server-side gate is awaited in `OnInitializedAsync`; if it passes, the banner still withholds itself until the client-side consent-decided check resolves (`OnAfterRenderAsync`) — no skeleton for either wait (a system-surface banner popping in a beat after the feed's own content is the same entrance `InstallPrompt`/`CookieConsent` already use, and a skeleton for a single-line banner would be more layout noise than the thing it guards). |
-| mutation pending (dismiss) | The ghost key disables itself for the round trip's duration — sub-second (one indexed `FindByIdAsync` + one `UpdateAsync`), so no separate spinner state; matches `secure-your-account`'s own documented absence of a mutation-pending state on comparably small posts. |
+| mutation pending (dismiss) | The ghost key disables itself for the round trip's duration — sub-second (one indexed `FindByIdAsync` + one `UpdateAsync`), so no separate spinner state; matches the retired `secure-your-account`'s own documented absence of a mutation-pending state on comparably small posts. |
 | mutation success (dismiss) | Banner disappears. |
 | mutation failure (dismiss) | Not surfaced distinctly — the banner simply stays, and the next mount re-evaluates the gate. A failed dismiss here carries none of the risk a failed payment or booking write would; re-showing the same closeable offer is a fully acceptable failure mode. |
 
@@ -185,7 +184,7 @@ decorative-glyph accessibility concern.
 
 - The WebAuthn creation ceremony itself — owned entirely by `SecuritySettingsBody`/`PasskeyEndpoints`,
   unmodified by this task.
-- Any change to `docs/ui/pages/account/secure-your-account/spec.md` — that page's own DEC-120 scope is
+- The retired `secure-your-account` page (DEC-159; its spec is deleted) — its own DEC-120 scope was
   the post-registration reserve-authenticator offer for Telegram-only accounts specifically, a
   different surface with a different trigger (`TelegramSignInRegistration`'s
   `IsNewAccountRegistration` flag) and a different (client-count-of-one, shown-once) shape. This

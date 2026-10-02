@@ -28,17 +28,6 @@ public sealed class AuthFunnelInFlowKeyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".auth-dock"));
     }
 
-    [Fact]
-    public void SecureYourAccount_AsksForTheNewPasswordOnce_AndContinuesFromTheFlow()
-    {
-        var cut = RenderAt<SecureYourAccountPage>("/account/secure-your-account");
-
-        Assert.Single(cut.FindAll("form.secure-pw input[type=password]"));
-        Assert.Empty(cut.FindAll("input[name=ConfirmPassword]"));
-        Assert.Single(cut.FindAll("a.auth-submit"));
-        Assert.Empty(cut.FindAll(".auth-dock"));
-    }
-
     [Theory]
     [InlineData("/account/forgot-password", "form#fpf")]
     [InlineData("/account/forgot-password?method=phone", "form#fpf")]
