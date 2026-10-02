@@ -127,56 +127,57 @@
                only a SHEET's opener, never chips, since a >InlineLimit list is what a sheet+search
                exists for. width:100% always (op-field), so this control's footprint never depends on
                which value is selected. *@
-            <button type="button" class="op-sheet-trigger" disabled="@Disabled" aria-haspopup="dialog" @onclick="OpenSheet">
+            <button type="button" class="op-sheet-trigger" disabled="@Disabled" aria-haspopup="dialog" aria-expanded="@(_sheetOpen ? "true" : "false")" @onclick="OpenSheet">
                 <span class="op-sheet-value @(HasValue ? "" : "op-sheet-value--empty")">
                     @(SelectedOption?.Label ?? Placeholder)
                 </span>
                 <FlowIcon Name="chevron-down" Size="16" />
             </button>
 
-            <dialog class="op-sheet" id="@_dialogId" @onclose="OnDialogClosed" @oncancel="OnDialogClosed">
-                <div class="op-sheet-head">
-                    <input class="op-sheet-search flow-input" type="search"
-                           placeholder="@Shared["Common.Search"]"
-                           value="@_query"
-                           @oninput="OnQueryChanged" />
-                    <button type="button" class="op-sheet-close" aria-label="@Shared["Common.Close"]" @onclick="CloseSheet">
-                        <FlowIcon Name="close" Size="18" />
-                    </button>
-                </div>
-                <ul class="op-sheet-list" role="listbox" aria-labelledby="@_labelId">
-                    @foreach (var o in FilteredOptions)
-                    {
-                        var opt = o;
-                        var isSel = ValueEquals(opt.Value);
-                        <li class="op-sheet-opt @(isSel ? "op-sheet-opt--sel" : "")" role="option" aria-selected="@isSel">
-                            <button type="button" @onclick="() => PickAndClose(opt.Value)">
-                                @if (!string.IsNullOrWhiteSpace(opt.AvatarUrl))
-                                {
-                                    <img class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
-                                }
-                                else if (!string.IsNullOrWhiteSpace(opt.Color))
-                                {
-                                    <span class="flow-el-dot flow-el-@(opt.Color.ToLowerInvariant())"></span>
-                                }
-                                <span>@opt.Label</span>
-                                @if (isSel)
-                                {
-                                    <FlowIcon Name="check" Size="16" />
-                                }
-                            </button>
-                        </li>
-                    }
-                    @if (OnAddNew.HasDelegate)
-                    {
-                        <li class="op-sheet-opt op-sheet-opt--add">
-                            <button type="button" @onclick="AddNewFromSheet">
-                                <FlowIcon Name="plus" Size="16" /> @EffectiveAddNewLabel
-                            </button>
-                        </li>
-                    }
-                </ul>
-            </dialog>
+            @* component-canon §4d (#6831): no × — it closes by swipe, the dock's «Закрити», Esc, scrim. *@
+            @if (_sheetOpen)
+            {
+                <FlowSheet CssClass="op-sheet" Label="@(Label ?? Placeholder ?? string.Empty)" OnClose="CloseSheetAsync">
+                    <div class="op-sheet-head">
+                        <input class="op-sheet-search flow-input" type="search"
+                               placeholder="@Shared["Common.Search"]"
+                               value="@_query"
+                               @oninput="OnQueryChanged" />
+                    </div>
+                    <ul class="op-sheet-list" role="listbox" aria-labelledby="@_labelId">
+                        @foreach (var o in FilteredOptions)
+                        {
+                            var opt = o;
+                            var isSel = ValueEquals(opt.Value);
+                            <li class="op-sheet-opt @(isSel ? "op-sheet-opt--sel" : "")" role="option" aria-selected="@isSel">
+                                <button type="button" @onclick="() => PickAndClose(opt.Value)">
+                                    @if (!string.IsNullOrWhiteSpace(opt.AvatarUrl))
+                                    {
+                                        <img class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(opt.Color))
+                                    {
+                                        <span class="flow-el-dot flow-el-@(opt.Color.ToLowerInvariant())"></span>
+                                    }
+                                    <span>@opt.Label</span>
+                                    @if (isSel)
+                                    {
+                                        <FlowIcon Name="check" Size="16" />
+                                    }
+                                </button>
+                            </li>
+                        }
+                        @if (OnAddNew.HasDelegate)
+                        {
+                            <li class="op-sheet-opt op-sheet-opt--add">
+                                <button type="button" @onclick="AddNewFromSheet">
+                                    <FlowIcon Name="plus" Size="16" /> @EffectiveAddNewLabel
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </FlowSheet>
+            }
             break;
     }
 </div>
@@ -213,7 +214,6 @@
     [Inject] private IStringLocalizer<SharedResource> Shared { get; set; } = default!;
 
     private readonly string _labelId = $"op-lb-{Guid.NewGuid():N}";
-    private readonly string _dialogId = $"op-dlg-{Guid.NewGuid():N}";
     private bool _promoted;
     private bool _expanded;
     private string _query = string.Empty;
@@ -281,18 +281,21 @@
         await CloseSheetAsync();
     }
 
-    // dialog.js (App.razor's own <script> tag) attaches window.flowosDialog globally — no module
-    // import needed, unlike opt-overflow.js below. showModal() gives the native <dialog> its focus
-    // trap, Esc-to-close and backdrop for free (TS-001 §8's accessibility requirements).
-    private Task OpenSheet() => Disabled ? Task.CompletedTask : JS.InvokeVoidAsync("flowosDialog.show", _dialogId).AsTask();
+    private bool _sheetOpen;
 
-    private void CloseSheet() => _ = CloseSheetAsync();
+    private Task OpenSheet()
+    {
+        if (!Disabled) _sheetOpen = true;
+        return Task.CompletedTask;
+    }
 
-    private async Task CloseSheetAsync() => await JS.InvokeVoidAsync("flowosDialog.close", _dialogId);
-
-    // Fires on Esc / backdrop-adjacent native dismiss (the native <dialog> handles both without any
-    // JS from this component) — nothing to sync server-side beyond letting the query reset next open.
-    private void OnDialogClosed() => _query = string.Empty;
+    // Every close path — swipe, the dock's «Закрити», Esc, scrim, a pick — lands here (§4d).
+    private Task CloseSheetAsync()
+    {
+        _sheetOpen = false;
+        _query = string.Empty;
+        return Task.CompletedTask;
+    }
 
     private void OnQueryChanged(ChangeEventArgs e) => _query = e.Value?.ToString() ?? string.Empty;
 

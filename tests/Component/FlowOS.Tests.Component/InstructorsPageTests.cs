@@ -29,9 +29,6 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         // #5505 — overrides FlowOSTestContext's NullCollaborationClient, which reports no live
         // collaborations and so would offer no end affordance at all.
         Services.AddSingleton<ICollaborationClient>(_collaborations);
-        // #4750 — the delete confirm dialog is a native <dialog>, shown/closed via js/dialog.js.
-        JSInterop.SetupVoid("flowosDialog.show", _ => true);
-        JSInterop.SetupVoid("flowosDialog.close", _ => true);
     }
 
     [Fact]
@@ -177,7 +174,7 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Empty(cut.FindAll(".ins-card"));
-            Assert.Empty(cut.FindAll("dialog.ins-confirm h3"));
+            Assert.Empty(cut.FindAll(".ins-confirm h3"));
         });
         Assert.Equal(instructorId, _client.LastDeletedInstructorId);
     }
@@ -204,7 +201,7 @@ public sealed class InstructorsPageTests : FlowOSTestContext
             // TelegramSettingsBody's ConfirmRevokeAsync convention: keep the dialog's pending state on
             // failure (never close it) so the host can retry without re-opening — the dialog's own
             // title (rendered only while _pendingDelete is set) must still be there.
-            Assert.NotEmpty(cut.FindAll("dialog.ins-confirm h3"));
+            Assert.NotEmpty(cut.FindAll(".ins-confirm h3"));
         });
     }
 
@@ -292,7 +289,7 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-end")));
         cut.Find(".ins-end").Click();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm .opt-chip")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-confirm .opt-chip")));
         PickEndReason(cut, "By mutual agreement");
         cut.Find(".ins-confirm-acts button.destructive").Click();
 
@@ -318,7 +315,7 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         var cut = RenderPage(_tenantId);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-end")));
         cut.Find(".ins-end").Click();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm .opt-chip")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-confirm .opt-chip")));
         PickEndReason(cut, "Another reason");
         cut.Find(".ins-confirm-acts button.destructive").Click();
 
@@ -337,7 +334,7 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         var cut = RenderPage(_tenantId);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-end")));
         cut.Find(".ins-end").Click();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm .opt-chip")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-confirm .opt-chip")));
         PickEndReason(cut, "Another reason");
         cut.Find(".ins-confirm-acts button.destructive").Click();
 
@@ -345,7 +342,7 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         {
             Assert.NotEmpty(cut.FindAll(".ins-error"));
             // The pending row survives, so the studio can retry without re-opening the dialog.
-            Assert.NotEmpty(cut.FindAll("dialog.ins-confirm h3"));
+            Assert.NotEmpty(cut.FindAll(".ins-confirm h3"));
             Assert.Empty(cut.FindAll(".ins-notice"));
         });
     }
@@ -381,8 +378,8 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-poruka")));
         cut.Find(".ins-poruka").Click();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("dialog.ins-confirm h3")));
-        var dialogText = cut.FindAll("dialog.ins-confirm")
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ins-confirm h3")));
+        var dialogText = cut.FindAll(".ins-confirm")
             .Select(d => d.TextContent)
             .Single(t => !string.IsNullOrWhiteSpace(t));
 
@@ -397,7 +394,7 @@ public sealed class InstructorsPageTests : FlowOSTestContext
     // 4 reasons always resolves OptionPicker to Inline (2..InlineLimit), so the end-confirm dialog
     // always renders `.opt-chip` buttons — never Static or Sheet.
     private static void PickEndReason(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string reasonLabel) =>
-        cut.FindAll("dialog.ins-confirm .opt-chip").First(c => c.TextContent.Trim() == reasonLabel).Click();
+        cut.FindAll(".ins-confirm .opt-chip").First(c => c.TextContent.Trim() == reasonLabel).Click();
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId, string role = FlowOSRoles.Host)
     {

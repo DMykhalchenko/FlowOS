@@ -56,10 +56,12 @@ private PickerMode EffectiveMode => Mode != PickerMode.Auto ? Mode : Options.Cou
   select by, and `.opt-seg` undoes what a chip paints. The 2–3-option "segmented plate" on a
   `--paper-2` подложка (#6723) stays retired — a segment has no plane under it.
 - **Sheet** (> `InlineLimit`) — a **line + chevron trigger** (unchanged §2 law, not a chip) opens a
-  native `<dialog>` (`dialog.js`'s `flowosDialog.show`/`close`, already used by
-  `TelegramSettingsBody`'s revoke-confirm) with a search input filtering `Options` client-side by
-  label and a `role="listbox"` list. `showModal()` gives the sheet a real focus trap, Esc-to-close,
-  and a backdrop **natively** — none of that is reimplemented here.
+  sheet that obeys [component-canon §4d](../../component-canon.md) — **no ×**: it closes by swipe-down
+  and by the dock's «Закрити» key (from 640px also Escape and a backdrop click), with a search input
+  filtering `Options` client-side by label and a `role="listbox"` list. It is a positioned sheet with its
+  own scrim **below the dock**, not a modal `<dialog>` — a top-layer dialog would cover the dock key §4d
+  requires. Focus moves into the sheet on open and back to the trigger on close; Escape is handled by the
+  sheet. Picking a value commits and closes, as before.
 
 **`Mode` can be forced** (skipping the count-based resolution) for a caller with a reason —
 e.g. always-Sheet for a roster the caller knows will grow past `InlineLimit` even when currently
@@ -118,9 +120,9 @@ itself. The rule, measured against `FlowLineField` (the field every picker sits 
 ## States
 
 `Static` · `Inline` (segment or chip: `default`/`hover`/`:active`/`:focus-visible`/selected/`disabled`) · `Sheet` (trigger states
-identical to `FlowSelect`'s desktop trigger; the dialog's own open/closed is native `<dialog>`
-state, not tracked in C#). Every interactive target is ≥ 44px (chips `min-height: 44px`, sheet rows
-`min-height: 44px`, the sheet's close button `44×44`).
+identical to `FlowSelect`'s desktop trigger; the sheet's open/closed is component state). Every
+interactive target is ≥ 44px (chips `min-height: 44px`, sheet rows `min-height: 44px`). The sheet has
+no close button of its own (component-canon §4d).
 
 ## Accessibility
 

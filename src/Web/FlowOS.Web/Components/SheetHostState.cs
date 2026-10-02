@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+using Microsoft.AspNetCore.Components;
+
+namespace FlowOS.Web.Components;
+
+// #6831, component-canon §4d — where a sheet's panel is RENDERED. A sheet is opened from inside a page, and
+// a page can sit inside a stacking context (FlowMasterDetail's detail pane is `position: fixed; z-index: 1`),
+// where no z-index lifts a panel above the dock (§6b, #2494). So a FlowSheet registers its content here and
+// FlowSheetHost, mounted once at the shell root, renders it: the panel is a sibling of the dock, never
+// beneath it. Scoped per circuit, like ShellDockState.
+public sealed class SheetHostState
+{
+    private readonly List<SheetEntry> _entries = [];
+
+    public IReadOnlyList<SheetEntry> Entries => _entries;
+
+    /// False until a <see cref="FlowSheetHost"/> is mounted; a FlowSheet then renders its own panel in place.
+    public bool HasHost { get; private set; }
+
+    public event Action? Changed;
+
+    public void Attach()
+    {
+        HasHost = true;
+        Changed?.Invoke();
+    }
+
+    public void Detach()
+    {
+        HasHost = false;
+        _entries.Clear();
+        Changed?.Invoke();
+    }
+
+    public void Upsert(SheetEntry entry)
+    {
+        var index = _entries.FindIndex(e => e.Id == entry.Id);
+        if (index < 0)
+            _entries.Add(entry);
+        else
+            _entries[index] = entry;
+        Changed?.Invoke();
+    }
+
+    public void Remove(Guid id)
+    {
+        if (_entries.RemoveAll(e => e.Id == id) > 0)
+            Changed?.Invoke();
+    }
+}
+
+public sealed record SheetEntry(Guid Id, RenderFragment Content, string Label, string? LabelledBy, string? CssClass, Func<Task> OnClose, Func<Task>? OnOpened);

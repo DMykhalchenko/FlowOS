@@ -130,12 +130,12 @@
         // announces «Меню» (spec → Focus and keyboard); Escape is heard from there.
         await _sheet.FocusAsync();
         _module = await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./js/launcher-sheet.js?v={FlowOS.Web.AssetVersion.Current}");
+            "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
         _self = DotNetObjectReference.Create(this);
         await _module.InvokeVoidAsync("attach", _sheet, _self);
     }
 
-    // Called by js/launcher-sheet.js once per recognised downward swipe, never per move.
+    // Called by js/sheet-swipe.js once per recognised downward swipe, never per move.
     [JSInvokable]
     public Task SwipeClose() => InvokeAsync(CloseAsync);
 

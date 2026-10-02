@@ -185,6 +185,7 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
             .Add(c => c.ValueExpression, () => _value));
 
+        cut.Find(".ftf-trigger").Click();
         var halves = cut.FindAll(".ftf-half");
         Assert.False(string.IsNullOrWhiteSpace(halves[0].GetAttribute("aria-label")));
         Assert.False(string.IsNullOrWhiteSpace(halves[1].GetAttribute("aria-label")));
