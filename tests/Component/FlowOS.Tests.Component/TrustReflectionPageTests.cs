@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
@@ -94,7 +95,7 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Save_Issues_Strengthened_Signal_For_The_Chosen_Edge()
+    public async Task Save_Issues_Strengthened_Signal_For_The_Chosen_Edge()
     {
         var occurrenceId = Guid.NewGuid();
         SeedTwoEdges(occurrenceId);
@@ -103,8 +104,9 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
         ClickText(cut, "Yes, it changed");
         // First "Strengthened" belongs to the teacher row (rendered first).
         cut.FindAll("button").First(b => b.TextContent.Contains("Strengthened", StringComparison.Ordinal)).Click();
-        // #2557 — the Save dock label is localized now; under the invariant/EN test culture it renders "Save".
-        ClickText(cut, "Save");
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.True(dock.CanSave));
+        await cut.InvokeAsync(() => dock.Current!.OnSave.InvokeAsync());
 
         cut.WaitForAssertion(() =>
         {
@@ -114,6 +116,46 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
             Assert.Equal(TrustSentiment.Strengthened, issued.Sentiment);
             Assert.Contains("was saved", cut.Markup);
         });
+    }
+
+    // #6855, component-canon §4a — a form's actions live in the shell dock only. The page draws no dock
+    // of its own; the two keys are handed to ShellDockState once the trust question is open.
+    [Fact]
+    public void Trust_Step_Puts_Its_Keys_In_The_Shell_Dock_And_Draws_No_Dock_Of_Its_Own()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderPage(occurrenceId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Did this event change your trust?", cut.Markup));
+        Assert.False(dock.ContextActive);
+
+        ClickText(cut, "Yes, it changed");
+
+        cut.WaitForAssertion(() => Assert.True(dock.ContextActive));
+        Assert.Empty(cut.FindAll(".tr-dock"));
+        Assert.Equal("Save", dock.Current!.SaveLabel);
+        Assert.Equal("Later", dock.Current.CloseLabel);
+        Assert.False(dock.CanSave);
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Strengthened", StringComparison.Ordinal)).Click();
+        Assert.True(dock.CanSave);
+    }
+
+    [Fact]
+    public async Task Dock_Is_Released_When_The_Page_Is_Disposed()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = RenderPage(occurrenceId);
+        ClickText(cut, "Yes, it changed");
+        cut.WaitForAssertion(() => Assert.True(dock.ContextActive));
+
+        await DisposeComponentsAsync();
+
+        Assert.False(dock.ContextActive);
     }
 
     [Fact]
