@@ -234,6 +234,18 @@ not cover. This section was written before that code, spec-first. #6688 moves th
 adds `--key-glass`/`--key-glass-hover`, and adds `.lp-btn-glass` for the role entries in place of
 `.lp-btn-ghost`.
 
+## 3b. Key-row overflow (#6835, owner request + ruling 2026-10-02)
+
+A **key row** — equal keys, glyph over caption, hairline between — never wraps to a second line of its own accord. When its keys do not fit one line it steps down a fixed ladder, by the row's own width:
+
+1. **Full** — glyph + caption on every key.
+2. **Icon-only** — the captions hide on **all keys at once** (never mixed, never one by one); keys stay one line and keep a **≥ 44px hit area** (§1) and their accessible name.
+3. **Grouped** — if even bare keys do not fit, the keys that may hide split into **equal groups** (9 where 6 fit → 5 + 4, not 6 + 3); the row shows the first group and a toggle (≥ 44px, `aria-expanded`, a named count, present only when something is hidden) that reveals the rest.
+
+An action of the surface that sits in the row (the public plate's Follow and Share) is **pinned**: it never hides and keeps its name when its caption does. The rule is measured once, in `key-row-fit.js`, and written to attributes only — see [`components/FlowKeyRow/spec.md`](components/FlowKeyRow/spec.md) for the ladder, the equal-group arithmetic, and why a container query cannot express it. Per-page CSS for this is not allowed: a surface renders its row through the shared contract or not at all.
+
+This revises, for the overflow case only, the #5514 rulings on the public plate («все кнопки должны выглядеть одинаково», icon-only retired, «wraps rather than squeezing or scrolling»): in state 1 nothing changes; the icon-only look returns **only** as the overflow state, for every key of the row at once, which is what keeps «одинаково» intact.
+
 ## 4. Status, feedback, grouping
 
 | Element | Rule |

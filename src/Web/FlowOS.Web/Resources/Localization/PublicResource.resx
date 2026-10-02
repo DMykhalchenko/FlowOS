@@ -3895,6 +3895,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="PractitionerPublic.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (opens in a new tab)</value>
   </data>
+  <data name="KeyRow.More" xml:space="preserve">
+    <value>Show {0} more</value>
+  </data>
+  <data name="KeyRow.Less" xml:space="preserve">
+    <value>Show fewer</value>
+  </data>
   <data name="SocialNetwork.Instagram" xml:space="preserve">
     <value>Instagram</value>
   </data>

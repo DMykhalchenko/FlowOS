@@ -248,6 +248,12 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > social keys sit near the visitor's first look, applied to this page's own structure rather than
    > copying its literal toolbar.
    >
+   > **Overflow (#6835, owner request 2026-10-02).** The row never wraps of its own accord: it steps down
+   > full → icon-only (captions hide on all keys at once, ≥ 44px keys) → equal groups behind a toggle, by
+   > the row's own width — contract in [`components/FlowKeyRow/spec.md`](../../../components/FlowKeyRow/spec.md),
+   > canon §3b. This replaces «wraps rather than squeezing or scrolling» above. Measured before the change:
+   > 7 networks → 2 rows at 390 and 1440, uk and en, both themes (the row is capped at 300/420px).
+   >
    > **Absent entirely when the studio has set none** — no heading, no empty row — the same rule every
    > other optional region on this page follows (Про студію, Абонементи, Сторінки).
    >

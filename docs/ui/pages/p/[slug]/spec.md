@@ -293,7 +293,8 @@ what the rows were defending and what the ruling gave up in exchange.
   `border-left` between neighbours and none around the row. The icon-only shape the first version of
   this had is gone, and with it its departure from `icon-system.md`'s *icon + label for any functional
   action*: the page now keeps that rule everywhere.
-- **The plate WRAPS rather than squeezing or scrolling.** With all seven networks configured there are
+- **Overflow is a ladder, not a wrap (#6835, owner request 2026-10-02 — supersedes the next bullet).** When the plate's keys do not fit one line the captions hide on **every** key of the plate at once (Follow and Share too — they keep an `aria-label` equal to their caption), keys stay ≥ 44px; if even bare keys do not fit, the social keys split into equal groups behind a toggle while Follow and Share stay pinned. Contract: [`components/FlowKeyRow/spec.md`](../../../components/FlowKeyRow/spec.md), canon §3b. Measured before the change: 7 networks + Share = 8 keys → 2 rows at 390 and at 1440, uk and en, both themes (the plate is capped at 300/420px).
+- **(Superseded for overflow by the bullet above; kept for the reasoning.) The plate WRAPS rather than squeezing or scrolling.** With all seven networks configured there are
   nine keys, and equal width is the thing being kept — so they wrap to a second row (4 × 2 at 390px,
   measured). Not a horizontal scroll: this cluster sits directly under the identity hero, and a second
   scroll direction there competes with the page's own. A wrapped row's first key carries no divider,
