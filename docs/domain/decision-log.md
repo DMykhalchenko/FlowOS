@@ -7990,7 +7990,7 @@ broken one (#4788).
      the door lists the reserve authenticators as flat rows (lines, not boxes — §0): passkey, email,
      Telegram, Google, Facebook. Every row is an explicit tap. The dock keeps its confirm key; the
      «Інші способи» key and the sheet's list state are removed. The sheet survives only as the detail for
-     the email row (its two fields), where it still swaps in place of nothing else on screen.
+     the email row (its two fields). It has no dock «Закрити» (§4d): swipe, scrim, Escape.
   2. **The passkey row leads, and is the primary one.** First in the list, in the take colour and at a
      heavier weight than the rows under it, labelled by what the person will do: «Face ID» where the
      device is Apple's, «Відбиток або PIN» elsewhere — both are the same WebAuthn ceremony. Still `hidden`
@@ -8005,7 +8005,8 @@ broken one (#4788).
      Безпеці.» It is hidden with the row. PasskeyPrompt (#5619) stays the offer on the first screen after
      sign-in.
 - Consequences: `SignInPage.razor` renders the list inline and drops the sheet key and list; the sheet
-  keeps its close contract (§4d) for the email detail; resx gains the prompt, the two passkey labels and
+  closes by swipe, scrim and Escape (§4d) with no dock key of its own — the «інші способи» key was the one
+  dock key §4d allowed a sign-in sheet, and it is gone with the list; resx gains the prompt, the two passkey labels and
   the two hints (uk + en); `AuthMethodChooserGuardTests`, `SheetCloseContractGuardTests` and the door's
   component tests move with it. `docs/ui/pages/account/sign-in/spec.md` and `mockup.html` change first,
   in the same PR.

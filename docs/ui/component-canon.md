@@ -413,8 +413,10 @@ Platform sheets a text key inside the body. A person learns one gesture per shee
   swipe and the outside tap, and a wide screen does not get a sheet at all — a detail there is the
   master–detail pane (`FlowShell` spec), not an overlay — so a dock key whose only job was to close a sheet
   duplicated both exits and spent a dock slot on it. The dock is untouched while a sheet is up: it keeps the
-  page's own keys. (The launcher's «Меню», which reads «Закрити» while the launcher is up, and the sign-in
-  «інші способи» key are not this key: each is the control that OPENED its sheet, toggling, exactly as before.)
+  page's own keys. (The launcher's «Меню», which reads «Закрити» while the launcher is up, is not this key: it
+  is the control that OPENED its sheet, toggling, exactly as before. The sign-in door's «інші способи» key was
+  the same shape until DEC-156 removed it; its email sheet is opened by a row on the door and has no dock key
+  of its own.)
 - **A sheet may never leave a person without an exit.** The two means above are not optional per sheet: a
   sheet that cannot be swiped (content that scrolls horizontally, a map that takes the gesture) still closes
   by the scrim tap, and a sheet whose scrim is covered by something else is a defect.
@@ -432,7 +434,7 @@ Platform sheets a text key inside the body. A person learns one gesture per shee
   the same contract: dismissal is swipe / outside tap; the act itself stays a body key. Dismissal by any of
   the means above never performs the act.
 - **Migrated by #6851:** the `FlowUpload` crop sheet and the `FlowParticipants` settlement list are
-  `FlowSheet`s. The **sign-in «інші способи» sheet** lives on the auth layout, which has no shell dock host
+  `FlowSheet`s. The **sign-in email sheet** (DEC-156; the «інші способи» sheet before it) lives on the auth layout, which has no shell dock host
   to draw a `FlowSheet` into, so it takes the same means by the same module: `sheet-swipe.js` attaches to its
   panel, Escape is handled on it, and the scrim closes it. It is the one sheet that does not use the shared
   component, and says so here.
