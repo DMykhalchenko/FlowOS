@@ -1899,6 +1899,12 @@ Email: {Email}
   <data name="Nav.Platform.Metrics" xml:space="preserve">
     <value>Метрики</value>
   </data>
+  <data name="Nav.Platform.Notifications" xml:space="preserve">
+    <value>Сповіщення та SMS</value>
+  </data>
+  <data name="Nav.Platform.Integrations" xml:space="preserve">
+    <value>Інтеграції та воркери</value>
+  </data>
   <data name="EventMode.Aria" xml:space="preserve">
     <value>Де проходить подія?</value>
   </data>

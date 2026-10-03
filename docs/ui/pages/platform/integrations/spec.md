@@ -147,9 +147,8 @@ section/row/unknown/retry shapes, `.ig-*` in place of `.nf-*`:
 
 ## Discrepancies / backlog
 
-- `/platform/home`'s «Розділи» list does not link to this page (nor to `/platform/notifications`, its
-  sibling) today — both are reachable only via direct URL or `PlatformBackLink`'s reverse link. Not this
-  task's scope to fix; flagged as the same standing gap `/platform/notifications`' own spec should have
-  named and didn't.
+- `/platform/home`'s «Розділи» list links to this page and to `/platform/notifications` since #6930. Before
+  that both were reachable only by direct URL or `PlatformBackLink`'s reverse link, a gap this spec recorded
+  and `/platform/notifications`' own spec did not.
 - The failure section's studio-resolution best-effort fallback (raw tenant id) is the same discrepancy class
   `/platform/notifications`' spec already documents for its own studio sub-heading — not duplicated here.

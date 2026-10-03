@@ -156,6 +156,31 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
     }
 
     /// <summary>
+    /// «Розділи» is the only door to the operability pages (#6930): <c>/platform/notifications</c> and
+    /// <c>/platform/integrations</c> were real pages that nothing linked to, and the integrations spec
+    /// recorded the gap for months. A section row that renders its resource key instead of a label would
+    /// also pass a bare href check, so each row's text is asserted too.
+    /// </summary>
+    [Fact]
+    public void SectionsList_LinksTheOperabilityPages_WithReadableLabels()
+    {
+        _client.Privacy = new PlatformQueueCount(Open: 0, Overdue: 0);
+        _client.Leads = new PlatformQueueCount(Open: 0, Overdue: null);
+
+        var cut = RenderHome();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ph-rows")));
+        var sections = cut.FindAll(".ph-rows")[1].QuerySelectorAll("a.ph-row");
+
+        foreach (var href in new[] { "/platform/notifications", "/platform/integrations", "/platform/metrics" })
+        {
+            var row = Assert.Single(sections, r => r.GetAttribute("href") == href);
+            Assert.False(string.IsNullOrWhiteSpace(row.TextContent));
+            Assert.DoesNotContain("Nav.Platform", row.TextContent);
+        }
+    }
+
+    /// <summary>
     /// The feedback row links to its own queue and counts open messages — never «needs attention», because a
     /// message carries no deadline (spec: docs/ui/pages/platform/feedback/spec.md → Home page).
     /// </summary>

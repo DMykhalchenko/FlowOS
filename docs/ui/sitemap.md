@@ -263,8 +263,8 @@ visibility section, still not written for the general case).
 | `/platform/roles` | `Platform/Roles/PlatformRolesPage.razor` | `admin-op` | as below — who holds which platform role, grant and revoke; reached from «Розділи» |
 | `/platform/metrics` | `Platform/Metrics/MetricsPage.razor` | `admin-op` | as below — four independent metric sections; reached from «Розділи» |
 | `/platform/feedback` | `Platform/Feedback/FeedbackQueuePage.razor` | `admin-op` | as below — the operator end of the feedback form; reached from a queue row of `/platform` |
-| `/platform/integrations` | `Platform/Integrations/IntegrationsOperabilityPage.razor` | `admin-op` | as below — cross-tenant integration failures and worker heartbeats (#5989). **ORPHAN: no inbound link** — `/platform`'s «Розділи» does not list it, and the page's own spec records the gap (*Discrepancies / backlog*); reachable only by typing the URL. Tracked in #6930 |
-| `/platform/notifications` | `Platform/Notifications/NotificationsOperabilityPage.razor` | `admin-op` | as below — notification delivery operability; **ORPHAN: no inbound link**, same gap as `/platform/integrations` above. Tracked in #6930 |
+| `/platform/integrations` | `Platform/Integrations/IntegrationsOperabilityPage.razor` | `admin-op` | as below — cross-tenant integration failures and worker heartbeats (#5989). reached from «Розділи» (#6930; it had no inbound link before) |
+| `/platform/notifications` | `Platform/Notifications/NotificationsOperabilityPage.razor` | `admin-op` | as below — notification delivery operability; reached from «Розділи» (#6930; it had no inbound link before) |
 | `/platform/subscriptions/{Kind}/{SubjectId:guid}` | `Platform/Billing/SubscriptionDetailPage.razor` | `drill-in` | as below — one subscription's invoice detail (#5983); reached from `/platform/subscriptions` |
 | `/platform/legal` | `Platform/Legal/LegalDocumentsPage.razor` | `admin-op` | auth + **platform-admin** gate rendered in-page (`IClientPermissionCheck` → `AuthorizationPolicies.PlatformAdmin`), not a route attribute — see the spec's *permission-denied* state and the note below |
 | `/platform/legal/{Id:guid}` | `Platform/Legal/LegalDocumentEditorPage.razor` | `drill-in` | as above |
@@ -331,11 +331,7 @@ prompt to look, never a verdict (`AGENTS.md` → *Evidence*).
 | Operator | `/platform/*` | `/platform` «Розділи» and queue rows, behind a `FlowAccountMenu` group |
 | Redirect shim | 36 routes (the `redirect` rows) | mostly no inbound link by design — they exist for old links and bookmarks; a few (`/discover`) are an indirection every assist card links through |
 
-**Confirmed orphans (a real page, no inbound link): 2.** `/platform/integrations` and `/platform/notifications`
-— 196 and 161 lines of page, listed nowhere; the integrations spec itself records the gap
-(`docs/ui/pages/platform/integrations/spec.md` → *Discrepancies / backlog*) and says it was never anyone's
-task. The decision (link both from `/platform` «Розділи») is canon work on `docs/ui/pages/platform/home/`
-first and a code change second, so it is filed as its own Task (#6930) rather than done here.
+**Confirmed orphans (a real page, no inbound link): 0.** The audit (#6927) found two, `/platform/integrations` and `/platform/notifications` — real pages listed nowhere, a gap the integrations spec had recorded itself; #6930 linked both from `/platform` «Розділи». A new orphan is a regression of this table, and nothing but a reader finds it: the guard checks the route list, not the doors.
 
 **Suspects that turned out not to be orphans:** `/admin/settings/messenger` (a `redirect` fallback, #3709),
 the `/me/bookings` · `/me/history` · `/me/membership` · `/me/reflection/{id}` ·

@@ -99,7 +99,7 @@ and the queue cannot mean different things by «прострочений».
 ## Navigation
 
 - **«Розділи»**: «Користувачі» → `/platform/users`, «Студії» → `/platform/studios` (#5978), «Практики» → `/platform/practitioners` (#5980), «Юридичні документи» → `/platform/legal`, «Підписки» →
-  `/platform/subscriptions`, «Журнал аудиту» → `/platform/audit` (#5973), «Ролі» → `/platform/roles` (#5977), «Метрики» → `/platform/metrics` (#5990). They have no count, and a count that is not a queue would only be decoration — a metric is a fact about the past window, not work owed, so it belongs here and not under «Черги» even though it has numbers on it.
+  `/platform/subscriptions`, «Журнал аудиту» → `/platform/audit` (#5973), «Ролі» → `/platform/roles` (#5977), «Метрики» → `/platform/metrics` (#5990), «Сповіщення та SMS» → `/platform/notifications` and «Інтеграції та воркери» → `/platform/integrations` (#6930 — both existed with no door; they are operability pages of the same kind as «Метрики», each gated at `PlatformSupport` (DEC-138), the level «Метрики» already uses, so a row is never shown to someone its page would refuse). They have no count, and a count that is not a queue would only be decoration — a metric is a fact about the past window, not work owed, so it belongs here and not under «Черги» even though it has numbers on it.
   «Користувачі» is a section, not a queue, until #5879's duplicate-identity report is given a count query —
   that is when it becomes a row under «Черги».
 - **Every platform page links back** to `/platform`: a back link in the header of `legal`, `privacy-requests`,
