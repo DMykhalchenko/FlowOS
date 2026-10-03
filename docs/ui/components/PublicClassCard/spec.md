@@ -25,6 +25,13 @@ rows. The cover is now **96×72 (4:3)**, the proportion a class photograph is sh
 before the image resolves; a card with no image, and a cancelled one, still render no placeholder and reserve no column — the
 head row is then the text alone.
 
+**The teacher's face (#6926).** The 24px circle beside the teacher's name is the *person's* photo (`FlowOSUser.AvatarRef`, #6749), and the
+card only draws what its model carries (`TeacherAvatarRef`). The classes list fills it in `PublicScheduleClient.WithTeacherAvatarsAsync`;
+the studio home had no such step and passed nothing, so every home card showed the generated initial next to a name whose face the
+«Викладачі» region of the same page drew — the owner's «the photo did not load» on prod. The home now matches the slot's
+`InstructorId` (carried on `AvailableSlotDto`) to the teachers it already holds and reuses that teacher's rendered face; a
+teacher without a photo, and a slot with no instructor, keep the initial.
+
 A **cancelled** card keeps the start and duration rows (struck with the card), drops the fill and price rows, and its footer says
 «Скасовано»; a **started** one keeps start, duration and price, drops the fill row, and its footer says «Запис закрито». An individual
 session (#6767) passes `Individual` to the group: the «Учасник» row with «Вільно»/«Зайнято», no dots, no ratio, and no book link once taken.
