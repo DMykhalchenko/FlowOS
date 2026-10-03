@@ -319,6 +319,7 @@ public static class DomainErrorCodes
         public const string SlugRequired = "practitioner.slug_required";
         public const string SlugLengthInvalid = "practitioner.slug_length_invalid";
         public const string SlugFormatInvalid = "practitioner.slug_format_invalid";
+        public const string SlugLooksLikePhone = "practitioner.slug_looks_like_phone";
         public const string SlugAlreadyTaken = "practitioner.slug_already_taken";
 
         // #5514 — one of the seven «Соцмережі» rows could not be resolved into an absolute URL: neither a

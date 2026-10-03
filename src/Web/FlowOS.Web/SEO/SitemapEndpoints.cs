@@ -2,6 +2,7 @@
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Platform;
 using System.Text;
 using System.Xml;
@@ -115,7 +116,8 @@ internal static class SitemapEndpoints
                 entries.Add(new($"/pages/{tenantSlug}/{page.Slug}", page.UpdatedAt));
         }
 
-        foreach (var practitioner in publicPractitioners)
+        // #6937 — a slug shaped like a phone number is never advertised, whatever the profile's status.
+        foreach (var practitioner in publicPractitioners.Where(p => !PractitionerSlug.LooksLikePhone(p.Slug)))
             // PractitionerProfile persists CreatedAtUtc and no modification time, so there is nothing
             // honest to emit here. Giving it the creation date would say "this page has not changed since
             // it was made", which is false for every profile anyone has edited. Surfacing a real

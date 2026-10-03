@@ -156,4 +156,32 @@ public sealed class PractitionerSlugTests
         Assert.Equal(sixty, ok.Value);
         Assert.False(PractitionerSlug.TryFrom(sixty + "a", out _));
     }
+
+    [Theory]
+    [InlineData("380501234567")]
+    [InlineData("380-50-123-4567")]
+    [InlineData("050123456")]
+    public void From_RefusesPhoneShapedSlug(string raw)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => PractitionerSlug.From(raw));
+        Assert.Equal("practitioner.slug_looks_like_phone", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("yoga-2026")]
+    [InlineData("studio-12345678")]
+    public void LooksLikePhone_IsFalseForNamesWithFewDigits(string raw)
+    {
+        Assert.False(PractitionerSlug.LooksLikePhone(raw));
+    }
+
+    [Fact]
+    public void Create_WithPhoneNumberAsDisplayName_GetsOpaqueSlug()
+    {
+        var profile = FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile.Create(
+            new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid()), "+380 50 123 45 67");
+
+        Assert.False(PractitionerSlug.LooksLikePhone(profile.Slug.Value));
+        Assert.StartsWith("profile-", profile.Slug.Value);
+    }
 }

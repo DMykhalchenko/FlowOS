@@ -51,7 +51,27 @@ public readonly record struct PractitionerSlug
         ['ё'] = "e",
     };
 
+    // #6937 — a slug is the public address of a profile and is listed in the sitemap, so a value that
+    // is a phone number (9+ digits once hyphens are dropped) hands that number to every crawler. An
+    // account registered through the phone door can have its number as display name at Create time.
+    private const int PhoneShapedMinDigits = 9;
+
     public string Value { get; }
+
+    public static bool LooksLikePhone(string value)
+    {
+        var digits = 0;
+        foreach (var ch in value)
+        {
+            if (ch is >= '0' and <= '9') digits++;
+            else if (ch != '-') return false;
+        }
+
+        return digits >= PhoneShapedMinDigits;
+    }
+
+    public static PractitionerSlug Opaque(PractitionerProfileId id)
+        => new($"profile-{id.Value.ToString("N")[..8]}");
 
     private PractitionerSlug(string value) => Value = value;
 
@@ -67,6 +87,9 @@ public readonly record struct PractitionerSlug
 
         if (!ValidPattern.IsMatch(slug))
             throw new InvalidOperationException("practitioner.slug_format_invalid");
+
+        if (LooksLikePhone(slug))
+            throw new InvalidOperationException("practitioner.slug_looks_like_phone");
 
         return new PractitionerSlug(slug);
     }
