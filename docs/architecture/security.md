@@ -101,6 +101,23 @@ client and the server, which a local repro cannot reproduce. If a losing race is
 live, the failure is silent by design (`pause()`'s own catch swallows it) — watch for a
 `resume-failed`/plain-reconnect state paired with a freeze rather than expecting an error.
 
+**Resume has to be verified, not assumed (#6932).** The wiring above called `Blazor.resumeCircuit()`
+and dropped its result — fine while the pause round trip wins the race, silent death when it loses,
+which the note above already predicted for real mobile latency. Measured with
+`.claude/skills/verify/scripts/probe-6932-resume-timeline.js` (freeze 8–20 s → unfreeze, a timeline of
+modal state and `_blazor` socket events): the socket died on freeze before the server heard the pause,
+the browser delivered `resume` **before** the socket's close event, `resumeCircuit()` resolved `false`
+and `reconnect()` resolved `true` against the already-dead socket; the close (1006) landed a
+millisecond later, the framework was still in `paused` (a state that renders nothing) and started no
+retry. Result: **no new socket, no banner, no recovery for 75 s+ — the "app is unresponsive after I
+come back and I cannot tell why" report.** `circuit-pause-resume.js` now treats the framework's own
+modal state as the health signal (`paused`/`show`/… present = not back, `hide` = back): it retries
+resume/reconnect after the pending close is processed, shows «reconnecting» while it does, goes
+straight to `resume-failed` when the server explicitly refuses the reconnect (the circuit is gone —
+no retry can bring it back), and falls through to `circuit-reconnect.js`'s clean-screen self-reload /
+dirty-screen warning. Measured after the change on the same scenario: failure is detected in ~6 ms and
+a clean screen reloads into a live circuit instead of staying dead.
+
 ## Authorization Model
 
 Two orthogonal dimensions — see `authorization-model.md` (TRC-AUTHZ-001) for the full model:

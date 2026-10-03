@@ -71,11 +71,21 @@ public sealed class CircuitPauseResumeTests : IClassFixture<PlaywrightFixture>
         // states that mean "the user must act" — a graceful pause/resume never should.
         await page.WaitForTimeoutAsync(3000);
 
+        // The restore loop's worst case (4 attempts + settle) is ~20 s; wait on the outcome, not a clock.
+        await page.WaitForFunctionAsync(
+            "() => !(document.getElementById('components-reconnect-modal')?.className ?? '').includes('components-reconnect-paused')",
+            null,
+            new PageWaitForFunctionOptions { Timeout = 25000 });
+
         var modalClass = await page.EvaluateAsync<string>(
             "() => document.getElementById('components-reconnect-modal')?.className ?? ''");
 
         Assert.DoesNotContain("components-reconnect-rejected", modalClass);
         Assert.DoesNotContain("components-reconnect-failed", modalClass);
+        // #6932 — `paused` renders nothing, so a circuit that never came back looked exactly like a
+        // healthy page. After the settle window the modal must have left `paused` (back up, or
+        // reloaded into a fresh circuit); staying in it means the page is dead and silent.
+        Assert.DoesNotContain("components-reconnect-paused", modalClass);
     }
 
     private const string RejectedStateScript = @"() => document.getElementById('components-reconnect-modal')
