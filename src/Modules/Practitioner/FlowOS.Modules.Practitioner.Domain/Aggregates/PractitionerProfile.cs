@@ -96,8 +96,10 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     {
         var name = NormalizeDisplayName(displayName);
 
-        var slug = PractitionerSlug.Derive(name);
-        var profile = new PractitionerProfile(PractitionerProfileId.New(), actorId, name, slug);
+        var id = PractitionerProfileId.New();
+        var derived = PractitionerSlug.Derive(name);
+        var slug = PractitionerSlug.LooksLikePhone(derived.Value) ? PractitionerSlug.Opaque(id) : derived;
+        var profile = new PractitionerProfile(id, actorId, name, slug);
         profile.CreatedAtUtc = DateTimeOffset.UtcNow;
         profile.AddDomainEvent(new PractitionerProfileCreated(actorId, profile.Id, name, DateTimeOffset.UtcNow));
 
