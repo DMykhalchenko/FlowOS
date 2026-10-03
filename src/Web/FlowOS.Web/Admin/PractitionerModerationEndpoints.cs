@@ -61,7 +61,7 @@ internal static class PractitionerModerationEndpoints
         {
             // #5229 — admin, not the anonymous surface, so a malformed handle is a mistake worth
             // naming rather than a silent 404. From() throws the domain code the caller already maps.
-            var profile = await repository.FindBySlugAsync(PractitionerSlug.From(slug), ct);
+            var profile = await repository.FindBySlugAsync(PractitionerSlug.FromStored(slug), ct);
             if (profile is null)
                 return Results.NotFound(new { error = "practitioner.profile_not_found" });
 
