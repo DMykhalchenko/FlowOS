@@ -429,6 +429,13 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > field the gate itself reads — moving the date is a one-value
    > edit that keeps text and behaviour together.
 
+   > **The teacher's face on the schedule card (#6926).** The card's 24px face is the teacher's photo, and the card draws only what
+   > the home hands it. The home passed no face at all, so a teacher with a photo showed the generated initial on the schedule while
+   > the «Викладачі» region below drew the photo for the same person. The slot now carries its roster `InstructorId`, and the page
+   > reuses the face it already resolved for that teacher in region 6 (the person's photo wins over a tenant-side upload, #5537) —
+   > no second read. A teacher with no photo, a slot with no instructor, and a rented class (named from the practitioner, no roster
+   > row) keep the initial.
+   >
    > **#6793 — the teacher line is now built, for rented classes first.** A class rented by a
    > hoteling teacher has `InstructorId = null` (the teacher is not on the roster) and a practitioner
    > `SlotOwner`; before #6793 its row named nobody, and a studio whose classes were all rented read

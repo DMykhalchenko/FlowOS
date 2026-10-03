@@ -446,9 +446,21 @@ else
 
     // The classes-list card's own model; the home read carries no status or description, and a slot that reaches
     // this list has open spots (GetAvailableSlotsHandler drops Available <= 0).
-    private static PublicClassSlot ClassCardSlot(AvailableSlotDto slot) => new(
+    // #6926 — the teacher's face on the card. The page already holds the studio's teachers, each with the rendered face the
+    // «Викладачі» region draws (the person's own photo wins, #5537), so the card reuses it instead of showing the generated
+    // initial beside a name whose face this very page shows below. The card composes `/media/{ref}` itself, so only a
+    // media path is handed over; a placeholder's hand-uploaded URL is another shape and stays the initial.
+    private PublicClassSlot ClassCardSlot(AvailableSlotDto slot) => new(
         slot.Id, slot.Title, slot.StartUtc, slot.EndUtc, slot.Capacity, Math.Max(0, slot.Capacity - slot.Available),
-        PublicClassStatus.Open, slot.PriceKopecks, slot.InstructorName, slot.ImageUrl, EventType: slot.EventType);
+        PublicClassStatus.Open, slot.PriceKopecks, slot.InstructorName, slot.ImageUrl, EventType: slot.EventType,
+        TeacherAvatarRef: TeacherAvatarRefFor(slot.InstructorId));
+
+    private string? TeacherAvatarRefFor(Guid? instructorId)
+    {
+        const string mediaPrefix = "/media/";
+        var url = instructorId is { } id ? _home?.Teachers.FirstOrDefault(t => t.Id == id)?.AvatarUrl : null;
+        return url is not null && url.StartsWith(mediaPrefix, StringComparison.Ordinal) ? url[mediaPrefix.Length..] : null;
+    }
 
     // #5444 — FlowAvatar's FirstLetter, per teacher. A single initial, same rule the component's own
     // NebulaCacheKey relies on (a display name would collide the cache across different people).

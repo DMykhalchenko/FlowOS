@@ -50,7 +50,8 @@ public sealed class GetAvailableSlotsHandler
                     ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
                     slot.PriceKopecks,
                     slot.Owner.Kind == SlotOwnerKind.Practitioner ? slot.Owner.Id : null,
-                    slot.EventType.ToString()));
+                    slot.EventType.ToString(),
+                    slot.InstructorId?.Value));
         }
 
         return result;
@@ -117,4 +118,7 @@ public sealed record AvailableSlotDto(
     Guid? PractitionerOwnerId = null,
     // #6825 — ScheduleEventType name, so the studio-home schedule draws the same card the classes list does and a
     // one-to-one session keeps its #6767 reading (no dots, no «N з M») instead of six dots and «1 з 1».
-    string EventType = "Class");
+    string EventType = "Class",
+    // #6926 — the roster instructor behind InstructorName, so a caller that already holds the studio's teachers can draw
+    // the face (the photo is the PERSON's, FlowOSUser.AvatarRef, which Scheduling cannot read). Null = no instructor.
+    Guid? InstructorId = null);

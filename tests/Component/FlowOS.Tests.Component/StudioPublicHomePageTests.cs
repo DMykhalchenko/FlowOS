@@ -243,6 +243,32 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #6926 — the schedule card draws the teacher's face from the teachers the page already holds, matched on the roster
+    // instructor id. Three cards, one per branch: a linked teacher with a photo, a teacher with none, and a slot naming no
+    // instructor — so a card that shows the photo on every row, or on none, cannot pass.
+    [Fact]
+    public void ScheduleCard_ShowsTheTeachersPhoto_OnlyWhenThatTeacherHasOne()
+    {
+        var margo = new StudioPublicTeacher(Guid.NewGuid(), "Марго", Guid.NewGuid(), "/media/margo.jpg", null);
+        var olena = new StudioPublicTeacher(Guid.NewGuid(), "Олена", Guid.NewGuid(), null, null);
+        var withPhoto = Slot(Guid.NewGuid()) with { InstructorName = "Марго", InstructorId = margo.Id };
+        var withoutPhoto = Slot(Guid.NewGuid()) with { InstructorName = "Олена", InstructorId = olena.Id };
+        var noInstructor = Slot(Guid.NewGuid());
+
+        var cut = RenderPage(teachers: [margo, olena], slots: [withPhoto, withoutPhoto, noInstructor]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var faces = cut.FindAll(".cls-teacher-face");
+            Assert.Equal(2, faces.Count);
+            var photo = faces.Single(f => f.QuerySelector("image") is not null);
+            Assert.Equal("/media/margo.jpg", photo.QuerySelector("image")!.GetAttribute("href"));
+            Assert.Equal("О", faces.Single(f => f.QuerySelector("image") is null).QuerySelector("text")!.TextContent);
+            // Control: all three cards rendered.
+            Assert.Equal(3, cut.FindAll(".cls-card").Count);
+        });
+    }
+
     // #3740 — Абонементи. Renders ONLY when there is at least one active plan (spec → Required states,
     // the #3416 trap): a studio with none may sell at the desk, or not at all, and the page cannot tell
     // which, so an empty catalog renders no heading and no empty message — same silent-absence rule
