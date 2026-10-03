@@ -21,7 +21,7 @@ with no generator is a second source of truth that only ever gets less true.
 - **Auth default**: pages require authentication by default (root `_Imports.razor` `@attribute [Authorize]`). Public pages must declare `[AllowAnonymous]`. Some pages add a policy gate (e.g. `AuthorizationPolicies.StudioStaff`).
 - 6 layouts exist: `MainLayout`, `AccountLayout`, `LandingLayout`, `StudentMeLayout`, `PractitionerGateLayout`, `AdminDisciplineGateLayout` (`Components/Layout/*.razor`).
 
-86 page files (recounted 2026-08-04 in #3553 — the figure had drifted from 79). `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy, `platform-admin` = `PlatformAdmin` policy.
+**138 routes in 129 page files** (recounted 2026-10-03 in #6927 — the figure had drifted 79 → 86 → 138, because nothing compared this file to the code). A route is one `@page` directive in `src/Web/FlowOS.Web/Components/**`; seven files declare more than one (`LegalDocumentPage` four, six others two — a create/edit pair), which is why routes outnumber files. The count is reproduced with `grep -rhE '^\s*@page\s' src/Web/FlowOS.Web/Components --include=*.razor | wc -l`, and `SitemapDocCoverageGuardTests` fails the build when a route is routable but missing from a table below, or listed below but not routable (see *Notes on completeness* for what it does not check). `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy, `platform-admin` = `PlatformAdmin` policy.
 
 **`Kind` column** (added #2321, after finding pages built before the feed-projection model existed and never adapted/retired when it landed — page-canon §6 "route → flow collapse"): a route's classification, so drift between "what this route is" and "what canon says it should be" is visible at a glance instead of buried in prose. Controlled vocabulary:
 
@@ -51,7 +51,14 @@ with no generator is a second source of truth that only ever gets less true.
 | `/s/{Slug}/classes` | `Public/StudioClassesPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/book/{SlotId:guid}` | `Public/BookingPage.razor` | `drill-in` | LandingLayout | **auth** |
 | `/bring-flowos` | `Public/ConversionFormPage.razor` | `page` | LandingLayout | anon |
-| `/privacy` · `/terms` | `Public/LegalDocumentPage.razor` | `page` | LandingLayout | anon |
+| `/privacy` · `/terms` · `/offer` · `/refund-policy` | `Public/LegalDocumentPage.razor` | `page` | LandingLayout | anon |
+| `/pricing` | `Public/PricingPage.razor` | `page` | LandingLayout | anon |
+| `/contacts` | `Public/ContactsPage.razor` | `page` | LandingLayout | anon |
+| `/feedback` | `Public/FeedbackPage.razor` | `page` | LandingLayout | anon — the anonymous door; the signed-in one is `/me/feedback` |
+| `/data-deletion` | `Public/DataDeletionPage.razor` | `page` | LandingLayout | anon |
+| `/s/{Slug}/shop` | `Public/StudioShopPage.razor` | `page` | LandingLayout | anon |
+| `/s/{Slug}/buy/{PlanId:guid}` | `Public/MembershipPurchasePage.razor` | `drill-in` | LandingLayout | anon — deliberately not in `/sitemap.xml` (page-canon §6) |
+| `/events/{SlotId:guid}/book` | `Public/VenuelessBookingPage.razor` | `drill-in` | LandingLayout | anon — the venue-less counterpart of `/s/{Slug}/book/{SlotId}` (#6523) |
 
 > This table is the **route surface**; it is not the same list as what `/sitemap.xml` advertises, and
 > conflating the two is how four of these routes stayed out of search (#3726). Which routes are
@@ -73,6 +80,8 @@ with no generator is a second source of truth that only ever gets less true.
 | `/account/reset-password` | `Account/ResetPasswordPage.razor` | `page` | anon |
 | `/account/verify-email` | `Account/VerifyEmailPage.razor` | `page` | anon |
 | `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | `page` | anon |
+| `/account/complete-phone-signup-form` | `Account/CompletePhoneSignupPage.razor` | `page` | anon — the phone-registration counterpart of the Facebook completion form below |
+| `/account/telegram-signin/waiting` | `Account/TelegramSignInWaitingPage.razor` | `page` | anon — the landing `TelegramSignInEndpoints` redirects to while the bot handshake completes; no in-app link by design |
 | `/account/sign-out` | `Account/SignOutPage.razor` | `page` | auth |
 | `/account/settings/security` | `Account/SecuritySettingsPage.razor` | `redirect` | auth (default layout) — deep-link fallback (#1890), redirects to `/me/settings?active=security` forwarding its query string (OAuth link/unlink status banner) |
 | `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | `page` | anon (middleware redirect) |
@@ -99,19 +108,22 @@ with no generator is a second source of truth that only ever gets less true.
 | `/calendar` | `CalendarPage.razor` | `dock` | auth — the real Календар destination for every facet (`FlowDock.razor`'s Календар key is hardcoded here, no per-facet branching — confirmed #2321) |
 | `/discover` | `DiscoverPage.razor` | `redirect` | auth — a pure redirect shim to `/me/feed?group=discover` (#1986/#2008); the canonical, guard-tested (`FeedAssistRoutingGuardTests`) indirection every assist card/CTA links through. Not an orphan — verified in #2311 |
 | `/me/notifications` | `Notifications/NotificationsPage.razor` | `page` | auth — the bell icon's target (`MainLayout.razor`'s top-bar), a personal `RecipientRef`-filtered inbox (#1964), distinct from the tenant-wide `/admin/notifications` queue. Lives under `/me/` in the URL and in `docs/ui/pages/` (path-based grouping) but is **not** a `StudentMeLayout` page — no facet chrome, MainLayout only, same as `/calendar`/`/discover` above (#2419-adjacent audit, 2026-07-11 — previously undocumented) |
+| `/me/feedback` | `Feedback/MeFeedbackPage.razor` | `page` | auth — the signed-in feedback form (#5404), reached from `FlowAccountMenu`; the anonymous one is `/feedback`. Lives under `/me/` but is **not** a `StudentMeLayout` page, same as `/me/notifications` |
 
 ## Student / client — `/me/*` · `StudentMeLayout`
 
 | Route | Page | Kind | Auth |
 |---|---|---|---|
 | `/me/feed` | `Student/FeedPage.razor` | `dock` | auth |
-| `/me/bookings` | `Student/MyBookingsPage.razor` | `page` | auth |
-| `/me/membership` | `Student/MyMembershipPage.razor` | `page` | auth |
-| `/me/history` | `Student/MyHistoryPage.razor` | `page` | auth |
+| `/me/bookings` | `Student/MyBookingsPage.razor` | `redirect` | auth — → `/me/feed`; folded into «Актуальне» (#2903). Was recorded here as `page` |
+| `/me/membership` | `Student/MyMembershipPage.razor` | `redirect` | auth — → `/me/profile`; a fact-row on the profile (#2903). Was recorded here as `page` |
+| `/me/history` | `Student/MyHistoryPage.razor` | `redirect` | auth — → `/me/feed`; the scroll-back of «Актуальне» (#2903). Was recorded here as `page` |
 | `/me/settings` | `Student/SettingsPage.razor` | `dock` (gear) | auth |
 | `/me/settings/disciplines` | `Student/DisciplinesSettingsPage.razor` | `page` | auth (overrides to `MainLayout`) — not a duplicate (verified in #2312): the canonical first-run hard-gate full-page surface (`DisciplineGate`, its own 3-item locked drum), distinct from the ring's inline `disciplines` tab used for post-onboarding edits |
 | `/me/event/{SlotId:guid}` | `Student/EventDetailPage.razor` | `drill-in` | auth |
-| `/me/reflection/{OccurrenceId:guid}` | `Student/TrustReflectionPage.razor` | `drill-in` | auth |
+| `/me/settings/profile` | `Student/NewAccountProfilePage.razor` | `page` | auth (overrides to `MainLayout`) — the new-account gate a phone-registered account is sent to (`?gate=new-account`, DEC-121/#5236); redirected to by `AccountEndpoints`, not a nav target |
+| `/me/close/{OccurrenceId:guid}` | `Student/TrustReflectionPage.razor` | `drill-in` | auth — the trust-reflection screen; reached from the pending-reflection feed row, `CalendarPage` and the class-closed notification (`ClassClosedNotificationAdapter`) |
+| `/me/reflection/{OccurrenceId:guid}` | `Student/ReflectionRedirectPage.razor` | `redirect` | auth — → `/me/close/{OccurrenceId}`. Was recorded here against `TrustReflectionPage` as a `drill-in`; the page moved to `/me/close` and this route became the shim |
 
 ## Practitioner — `/practitioner/*` · `PractitionerGateLayout`
 
@@ -124,7 +136,15 @@ with no generator is a second source of truth that only ever gets less true.
 | `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | `assist` | auth — reached via the ring's own empty-state assist card (`RoleBasedFeedAssistProvider`, canon's "empty feed offers a relevant action"), not a nav item |
 | `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | `redirect` | auth — **resolved live (#2323)**: retired as a deep-link fallback redirecting to `/practitioner/settings?active=trust`, the new «Довіра» category in the practitioner Settings ring (`TrustLedgerSettingsBody`, mirrors «Практика»'s #1890 precedent) |
 | `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | `linked` | auth — **resolved live (#2325)**: an invite raises a `NotificationRequest` (`Email` channel, new `"actor:<guid>"` `RecipientRef` scheme — pending delivery until #1967 ships an Email dispatcher, see `page-canon.md`) to alert the invited practitioner; the route itself stays (not folded into the feed — pause/resume/end/vouching management is ongoing relationship work, not a time-relevant feed item) and is now a documented link from the practitioner Settings ring's «Роль і студії» category (`RolesSettingsBody`, `_hasTeacher`-gated) |
-| `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | `drill-in` | auth — reachable from `/practitioner/collaborations` above, itself resolved per #2325 |
+| `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | `redirect` | auth — → `/me/feed?group=practitioners`, the studio's «Практики» cell, where the invite now happens inline (#2543/#2552). Was recorded here as a `drill-in` reachable from `/practitioner/collaborations`; that link now points straight at the cell |
+| `/practitioner/events/new` | `Practitioner/CreateVenuelessEventPage.razor` | `drill-in` | `Practitioner` policy — create a venue-less event; reached from the feed's create route (`EventCreateRoute.Venueless`), the teacher assist card and the «create a class» nudge notification |
+| `/practitioner/events/{SlotId:guid}/edit` | `Practitioner/EditVenuelessEventPage.razor` | `drill-in` | `Practitioner` policy — reached from `EventDetail` |
+| `/practitioner/host-leases` | `Practitioner/HostLeasesPage.razor` | `redirect` | auth — → `/me/feed?group=studio-relations&view=leases`, the «Оренда приміщень» sub-view of «Студії» (#5953, #6296) |
+| `/practitioner/host-leases/new` | `Practitioner/ProposeHostLeasePage.razor` | `drill-in` | auth — reached from the feed (`FeedPage`) |
+| `/practitioner/instructors` | `Practitioner/InstructorsPage.razor` | `page` | auth — the roster of studio-owned instructors a practitioner created (#3335); parent of `/practitioner/instructors/new` |
+| `/practitioner/rent-charges` | `Practitioner/RentChargesPage.razor` | `drill-in` | auth — reached from `FeedPage` (`docs/ui/pages/practitioner/rent-charges/spec.md`) |
+| `/practitioner/learning-paths/new` · `/practitioner/learning-paths/{Id:guid}` | `Practitioner/LearningPaths/PractitionerLearningPathPage.razor` | `drill-in` | `Practitioner` policy — a teacher's own plan (DEC-146, #6305); the studio twin is `/admin/learning-paths/*`. Route base is built in `LearningPathEditor`/`LearningPathDetail`, so a literal grep does not find the door |
+| `/practitioner/students/invite` | `Practitioner/InviteStudentPage.razor` | `drill-in` | `Practitioner` policy — the teacher-side personal invitation (#6652); reached from `FeedPage` |
 | `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | `drill-in` | auth — drill-in from `/practitioner/venues` (`VenuesPage.razor`), itself a canon-sanctioned drill-in |
 | `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | `redirect` | auth — **resolved live (#2324)**: retired as a deep-link fallback to `/practitioner/profile/edit?active=gallery`, the new «Галерея» category in Profile's own §4a edit-form drum (`ProfileGalleryEditBody`) |
 | `/practitioner/profile/edit` | `Practitioner/EditProfilePage.razor` | `edit-target` | auth — own-mode only, the Profile §4a edit-form drum (#2324 ships its Галерея category; Фото/Основне/Дисципліни remain unbuilt — avatar already has inline hero editing, Дисципліни already lives in `/practitioner/settings`). Reached from Profile's own-mode gallery section, not a nav-dock addition |
@@ -180,6 +200,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 
 | Route | Page | Kind | Layout / Auth |
 |---|---|---|---|
+| `/admin` | `Admin/AdminIndexPage.razor` | redirect | → the host facet's home (`FacetRoutes.Home(AppFacet.Host)`, «Актуальне»). Bare `/admin` used to fall through to `/error/404` (#3652) |
 | `/admin/practitioners` | `Admin/PractitionerBrowsePage.razor` | redirect | → `/me/feed?group=practitioners` — **folded into the «Викладачі» cell (#2543, epic #2473)** |
 | `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | redirect | → `/me/feed?group=studio&view=all` — the «Усі» sub-view of «Розклад» (#6269; was the «Заняття» cell, #2532). `?group=slots` still resolves through the permanent alias |
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
@@ -193,6 +214,9 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/crm/new` | `Admin/Crm/CreateClientPage.razor` | `drill-in` | gate / auth |
 | `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | `redirect` | gate / auth — **resolved (#2424)**: was a near-total duplicate of `/admin/crm`'s `?id=` inspector (FlowOS#1864's flagged alt-nav pair, confirmed still live in the 2026-07-11 audit, #2421). Had zero inbound links anywhere in the app. Now a thin redirect to `/admin/crm?id={ClientId}`, preserving any bookmark/deep-link |
 | `/admin/memberships` | `Admin/Memberships/MembershipListPage.razor` | redirect | → `/me/feed?group=memberships` — **folded into the «Абонементи» cell (#2529, epic #2473)** |
+| `/admin/memberships/plans` | `Admin/Memberships/MembershipPlansListPage.razor` | `redirect` | → `/me/feed?group=memberships&view=plans` — the «Види» sub-view of «Абонементи» (#6267). `?group=membership-plans` still resolves through the permanent alias |
+| `/admin/memberships/plans/new` | `Admin/Memberships/CreateMembershipPlanPage.razor` | `drill-in` | gate / auth |
+| `/admin/memberships/plans/{PlanId:guid}/edit` | `Admin/Memberships/CreateMembershipPlanPage.razor` | `drill-in` | gate / auth |
 | `/admin/memberships/new` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
 | `/admin/memberships/{MembershipId:guid}/edit` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
 | `/admin/payments` | `Admin/Payments/PaymentListPage.razor` | redirect | → `/me/feed?group=payments` — **folded into the «Оплати» cell (#2479, epic #2473)** |
@@ -210,6 +234,8 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/learning-paths/new` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth — reachable from the «Плани навчання» cell's create trigger and from `LearningPathDetail`'s «Редагувати» dock key; no legacy list route to redirect (spec-first, #5241, epic #4900) |
 | `/admin/learning-paths/{Id:guid}` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth |
 | `/admin/settings` | `Admin/Settings/SettingsPage.razor` | `dock` (gear) | `MainLayout` / **staff** |
+| `/admin/settings/messenger` | `Admin/Settings/Messenger/MessengerSettingsPage.razor` | `redirect` | gate / auth — a deep-link fallback (#3709) redirecting into `/admin/settings?active=messenger`, same shape as `/admin/settings/telegram`; `MessengerSettingsBody` lives only inside the settings drum. Not an orphan and not a duplicate (checked in #6927) |
+| `/admin/settings/billing/plans` | `Admin/Settings/Billing/PlanComparisonPage.razor` | `page` | gate / auth — the in-app plan-comparison / upgrade destination (#3183/#4477); reached from the feed assist (`RoleBasedFeedAssistProvider.PlanComparison`), not a nav item |
 | `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `redirect` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=studio`; verified in #2312, not a violation |
 | `/admin/settings/disciplines` | `Admin/Settings/DisciplinesSettingsPage.razor` | `redirect` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=disciplines`; verified in #2312, not a violation |
 | `/admin/settings/telegram` | `Admin/Settings/Telegram/TelegramSettingsPage.razor` | `redirect` | gate / auth — a deep-link fallback (#1890) redirecting into `/admin/settings?active=telegram`; verified in #2312, not a violation |
@@ -230,6 +256,16 @@ visibility section, still not written for the general case).
 
 | Route | Page | Kind | Auth |
 |---|---|---|---|
+| `/platform` | `Platform/Home/PlatformHomePage.razor` | `admin-op` | as below — the operator home: the queue rows (privacy requests, conversion leads, feedback, stuck outbox) and the «Розділи» list that is the door to most routes in this section |
+| `/platform/studios` | `Platform/Studios/StudiosPage.razor` | `admin-op` | as below — studio directory; reached from «Розділи» |
+| `/platform/studios/{StudioId:guid}` | `Platform/Studios/StudioDetailPage.razor` | `drill-in` | as below — reached from a row of `/platform/studios` |
+| `/platform/practitioners` | `Platform/Practitioners/PractitionersPage.razor` | `admin-op` | as below — practitioner directory and catalogue hide (#5980); reached from «Розділи» |
+| `/platform/roles` | `Platform/Roles/PlatformRolesPage.razor` | `admin-op` | as below — who holds which platform role, grant and revoke; reached from «Розділи» |
+| `/platform/metrics` | `Platform/Metrics/MetricsPage.razor` | `admin-op` | as below — four independent metric sections; reached from «Розділи» |
+| `/platform/feedback` | `Platform/Feedback/FeedbackQueuePage.razor` | `admin-op` | as below — the operator end of the feedback form; reached from a queue row of `/platform` |
+| `/platform/integrations` | `Platform/Integrations/IntegrationsOperabilityPage.razor` | `admin-op` | as below — cross-tenant integration failures and worker heartbeats (#5989). **ORPHAN: no inbound link** — `/platform`'s «Розділи» does not list it, and the page's own spec records the gap (*Discrepancies / backlog*); reachable only by typing the URL. Tracked in #6930 |
+| `/platform/notifications` | `Platform/Notifications/NotificationsOperabilityPage.razor` | `admin-op` | as below — notification delivery operability; **ORPHAN: no inbound link**, same gap as `/platform/integrations` above. Tracked in #6930 |
+| `/platform/subscriptions/{Kind}/{SubjectId:guid}` | `Platform/Billing/SubscriptionDetailPage.razor` | `drill-in` | as below — one subscription's invoice detail (#5983); reached from `/platform/subscriptions` |
 | `/platform/legal` | `Platform/Legal/LegalDocumentsPage.razor` | `admin-op` | auth + **platform-admin** gate rendered in-page (`IClientPermissionCheck` → `AuthorizationPolicies.PlatformAdmin`), not a route attribute — see the spec's *permission-denied* state and the note below |
 | `/platform/legal/{Id:guid}` | `Platform/Legal/LegalDocumentEditorPage.razor` | `drill-in` | as above |
 | `/platform/privacy-requests` | `Platform/Privacy/PrivacyRequestsPage.razor` | `admin-op` | as above — the operator queue for GDPR export/deletion requests (#3860). A request concerns a whole account, which spans studios, so a studio `Host` must never see it |
@@ -245,7 +281,75 @@ user to `/error/403`. That reads as a failure the user can fix, and the spec req
 signed-in Host must be told the platform owns these documents. The in-page check calls the SAME
 evaluator (`IClientPermissionCheck` wraps `IAuthorizationService`), before any data call.
 
+## Payments return — `MainLayout`
+
+| Route | Page | Kind | Auth |
+|---|---|---|---|
+| `/payments/mono-terminal/return/{PaymentId:guid}` | `Payments/TerminalChargeReturnPage.razor` | `drill-in` | auth — the cold-return landing of a Monobank Tap-to-Phone deep-link handoff (#6424); entered from the payment provider, never from an in-app link (`docs/ui/pages/payments/mono-terminal/return/spec.md`) |
+
+## Feed groups — the surface a route table cannot show
+
+`/me/feed?group=<id>[&view=<id>]` is the shell's real navigation: most of what the retired `/admin/*` and
+`/practitioner/*` routes above redirect to is a **cell** of the feed ring, not a page. A route table that
+omits them describes a product with 138 doors and no rooms. **Source of truth is
+`src/Web/FlowOS.Web/Feed/FeedGroupPolicy.cs`** — this section is a reading of it on 2026-10-03, not a second
+copy to maintain; where they differ, the code wins.
+
+A facet sees a ring ranked by its own list (`HostRankOrder`, `TeacherRankOrder`, `StudentRankOrder`),
+with «Актуальне» (`actual`) at the centre in all three:
+
+| Facet | Cells, in rank order |
+|---|---|
+| Host (studio) | `actual` · `payments` · `clients` · `studio` · `bookings` · `orders` · `products` · `memberships` · `content` · `learning-paths` · `notifications` · `achievements` · `practitioners` · `favorites` · `host-leases` |
+| Teacher | `actual` · `schedule` · `new-students` · `payments` · `bookings` · `content` · `learning-paths` · `achievements` · `favorites` · `studio-relations` |
+| Student | `actual` · `enrollments` · `favorites` · `discover` |
+
+A cell's rank is not its presence: `Resolve` decides per actor which cells are emitted (Pro-gated ids
+`products`, `orders`, `achievements` are absent on a non-Pro studio; `host-leases` and `discover` carry
+their own conditions), so read a rank list as an order, never as an entitlement.
+
+**Retired cell ids are permanent aliases**, resolved by `FeedGroupPolicy.ResolveAlias` before the facet
+switch — an old link, bookmark or redirect page must keep landing: `membership-plans` → `memberships`/`plans`;
+`slots` → `studio` or `schedule` / `all`; `waitlist` → `bookings`/`queue`; `spaces` → `schedule`/`spaces`;
+`collaboration-requests` → `studio-relations`/`sent`; `leased-halls` → `studio-relations`/`leases`.
+`pro-upgrade` was retired as a ring cell by #6490 (now in `FlowAccountMenu`).
+
+## Reach-from — which surface leads to which
+
+Measured in #6927 by searching every `.razor`/`.cs`/`.js`/`.html` under `src/` for each route's literal
+prefix (comments stripped, the declaring file excluded). **A literal search under-counts**: it missed the
+learning-path routes, whose base is chosen at run time (`LearningPathEditor.RouteBase`,
+`LearningPathDetail`), and it cannot see a link built from a constant by concatenation — so a zero is a
+prompt to look, never a verdict (`AGENTS.md` → *Evidence*).
+
+| Class | Routes | Door |
+|---|---|---|
+| Chrome | `/`, `/calendar`, `/me/feed`, `/me/profile`, `/*/settings`, `/me/notifications`, `/me/feedback` | the shell: dock, top bar, `FlowAccountMenu` |
+| Feed / assist | `/admin/*/new`, `/admin/*/…/edit`, `/practitioner/host-leases/new`, `/practitioner/rent-charges`, `/practitioner/students/invite`, `/practitioner/learning-paths/new`, `/practitioner/find-space` | `FeedPage` create triggers and `RoleBasedFeedAssistProvider` |
+| Notification / email / bot | `/me/close/{id}`, `/practitioner/events/new`, `/practitioner/find-space`, `/account/verify-email`, `/account/reset-password` | `NotificationTarget`, adapters, `AccountEndpoints` |
+| Server redirect, no link | `/account/telegram-signin/waiting`, `/me/settings/profile`, `/account/tenant-unavailable`, `/error/*`, `/payments/mono-terminal/return/{id}` | an endpoint, middleware or a payment provider sends the visitor there |
+| Operator | `/platform/*` | `/platform` «Розділи» and queue rows, behind a `FlowAccountMenu` group |
+| Redirect shim | 36 routes (the `redirect` rows) | mostly no inbound link by design — they exist for old links and bookmarks; a few (`/discover`) are an indirection every assist card links through |
+
+**Confirmed orphans (a real page, no inbound link): 2.** `/platform/integrations` and `/platform/notifications`
+— 196 and 161 lines of page, listed nowhere; the integrations spec itself records the gap
+(`docs/ui/pages/platform/integrations/spec.md` → *Discrepancies / backlog*) and says it was never anyone's
+task. The decision (link both from `/platform` «Розділи») is canon work on `docs/ui/pages/platform/home/`
+first and a code change second, so it is filed as its own Task (#6930) rather than done here.
+
+**Suspects that turned out not to be orphans:** `/admin/settings/messenger` (a `redirect` fallback, #3709),
+the `/me/bookings` · `/me/history` · `/me/membership` · `/me/reflection/{id}` ·
+`/practitioner/collaborations/new` group (redirect shims this table recorded as live pages — corrected above),
+and every `/admin/*` and `/practitioner/*` zero-link row, which is a shim by design.
+
 ## Notes on completeness
+
+- **What `SitemapDocCoverageGuardTests` checks:** the set of routes declared by `@page` equals the set of routes
+  written in the first cell of a table row in this file — both directions. It reads the cell position, not
+  prose, so a route mentioned in a note neither satisfies nor breaks it.
+- **What it does not check:** the `Kind`, `Layout` and `Auth` cells (a wrong `Kind` is exactly how
+  `/me/bookings` stayed «page» after it became a redirect); the feed-group and reach-from sections above;
+  and routes that are not `@page` — minimal-API endpoints, the Telegram Mini App bundle, `/sitemap.xml`.
 
 - Every route above has a page file (scaffolded). Per-page **design completeness** (washi treatment, states) is NOT tracked here — that belongs to the visual audit (TRC-UI-VISUAL-AUDIT-001) and `page-canon.md` (planned). The ⚠️ items are concrete known issues carried from `ui-page-map-and-plan.md`.
 - Auth/error pages exist but were flagged as lacking the washi design pass — confirm against the visual audit.
