@@ -28,7 +28,7 @@ Define the growth architecture for FlowOS public properties and tenant public pa
   listability predicate is the only thing that currently keeps a studio out of search.
 - **Structured data:** offerings expose schema.org markup (Organization/LocalBusiness, Service, Event) so they are eligible for rich results.
 - **Social previews:** public/shareable URLs carry Open Graph + Twitter card metadata for branded link previews (shareable-link UX in `public-storefront-discovery-ux.md`).
-- **Webmaster tools:** Google Search Console and Bing Webmaster verification + sitemap submission are supported via site-level configuration.
+- **Webmaster tools:** Google Search Console and Bing Webmaster Tools both hold a verified `flowos.in.ua` resource with the sitemap submitted (state in *Implementation Status* below).
 
 ## Analytics Architecture
 
@@ -122,7 +122,7 @@ reload (full prerender+reconnect cycle) and on the `TryResumeOwedPaymentAsync` p
 
 **Payment conversion (DoD item 3, not implemented in this pass).** Owner ruling (2026-09-14, issue #5627): server-side, via Measurement Protocol — a client-side hit on the success page loses every visitor who closed the tab after paying at the bank, which is a meaningful share of the LiqPay/Monobank redirect flow. That mechanism decision is settled; the attribution design it needs is not, and both open pieces are genuinely blocking, not busywork:
 
-- **No GA4 Measurement ID / API Secret exist in config yet** (`appsettings.*.json` only carries `Analytics:Gtm:ContainerId`, no `Analytics:Ga4:*`). Measurement Protocol calls need both, per environment, before anything can be verified — this task's own DoD item 4 (GA4 DebugView on staging) is unreachable without them.
+- **No GA4 Measurement ID / API Secret exist in config yet** (`appsettings.*.json` only carries `Analytics:Gtm:ContainerId`, no `Analytics:Ga4:*`). The measurement ids themselves now exist — see *GA4 / GTM Topology* below — but no API secret has been created. Measurement Protocol calls need both, per environment, before anything can be verified — this task's own DoD item 4 (GA4 DebugView on staging) is unreachable without them.
 - **Client-session attribution has no carrier today.** GA4 MP needs the visitor's `client_id` (confirmed live on staging: consent → GTM load → a working `_ga` cookie, 2026-09-14) to attribute the conversion to the session that actually converted, rather than opening a phantom new one. Nothing currently threads a value from the browser through to where `PaymentCompleted`/`MonobankPaymentCompleted` drain from the outbox (`src/Web/FlowOS.Web/Payments/*OnPaymentCompletedHandler.cs` — see `MembershipGrantOnSettlementHandler` for the established outbox-consumer shape this would follow). The candidate carrier is the `Order` aggregate (every checkout rail creates one via `Order.Create`) picking up a `GaClientId` alongside `ClientId`, read from the `_ga` cookie at checkout time — but that is a Payments-domain change (new field, migration, three call sites) that deserves its own review rather than landing inside an instrumentation task's diff.
 
 Recorded here rather than silently built or silently skipped, per this doc's own contract for the row below.
@@ -149,7 +149,55 @@ Recorded here rather than silently built or silently skipped, per this doc's own
 | Consent-gated GTM/GA4 tag layer with Consent Mode | 🔧 Code shipped (#2636) — cookie-consent banner (#3340) + `gtm-loader.js` (loads GTM only post-consent, Consent Mode default-denied), container id per-env config. **Live GA4 DebugView / GTM Preview verification pending** (needs the published GTM container + GA4 property; staging carries `GTM-PD358J4X`). |
 | Shared conversion-event taxonomy and funnel emission | 🔧 Code shipped (#2636, #5627) — taxonomy above emitted from booking (begin/complete), conversion-form (`generate_lead`), signup (`signup_complete`), and the four public storefront/profile surfaces (`view_storefront`, #5627). `start_trial`/`subscribe` still to wire (blocked on the platform funnel itself, not on tagging — see coverage audit). Payment conversion (server-side, per #5627's owner ruling) blocked on GA4 MP credentials + a client_id attribution carrier — see coverage audit. Live verification pending with the row above. |
 | UTM/referrer attribution persisted to converting records | ✅ Done (#2634) — first-touch only; last-touch and the GTM/GA4 tag layer remain pending (#1314 siblings) |
-| Search Console / Bing verification + sitemap submission | ⏳ Pending |
+| Search Console verification + sitemap submission | ✅ Done — `https://flowos.in.ua/` is a verified URL-prefix resource under the product's administrative Google account; sitemap submitted 2026-09-02. Linked to the GA4 prod stream on 2026-10-03 (#6935), which is what puts search queries into the GA4 reports. |
+| Bing Webmaster verification + sitemap submission | 🔧 Verified 2026-09-14 by import from Search Console, sitemap submitted (#5628). **Still open there:** the post-import re-check of discovered URLs was never recorded, and IndexNow (code shipped, #5692) has no `Seo__IndexNow__Key` in any tracked deploy configuration, so it is off. |
+
+## GA4 / GTM Topology
+
+What exists in the Google admin consoles, as configured on 2026-10-03 (#6935). None of these ids is a
+secret — each is served to every visitor in the page source or in `gtm.js`.
+
+| Stand | GTM container | GA4 property | Measurement ID |
+|---|---|---|---|
+| prod (`flowos.in.ua`) | `GTM-TG6KJGSG` | `flowos` | `G-K3JNS2C7KC` |
+| staging | `GTM-PD358J4X` | `flowos-staging` | `G-SC3HPLQF37` |
+
+- **Staging has its own property.** Until 2026-10-03 both stands were streams of the one `flowos`
+  property, so staging clicks sat in the same reports as real visitors. The staging container (version
+  4) now points every tag at `flowos-staging`. The old staging stream (`G-ZF8QT6F7GN`) is still present
+  in the prod property and receives nothing; deleting a stream is permanent and is the owner's call.
+- **Key events** on the prod property: `complete_booking`, `signup_complete`, `generate_lead`. They
+  were registered by name, ahead of data — on that date prod had not yet received a single one of the
+  taxonomy's custom events, so there was no row to star.
+- **Unwanted referrals** on every stream: `pay.monobank.ua`, `liqpay.ua`. Without them a visitor
+  returning from the bank's page opens a new session attributed to the bank, and the conversion is
+  credited to the payment provider instead of the channel that brought the visitor.
+- **Internal traffic:** one rule on the prod stream (`traffic_type=internal`, a single address — the
+  value lives in the GA admin, not here) and the property's `Internal Traffic` exclude filter left in
+  **Testing**. Testing labels the traffic without dropping it; switching the filter to Active is
+  irreversible for the data it then excludes, so it waits until the label has been seen to match.
+- **Consent settings:** both stands report all four consent signals active.
+- **No Google Ads link** exists.
+- A third container (`GTM-MNPX794C`, in a duplicate GTM account) was never referenced by either stand
+  and was moved to the trash on 2026-10-03.
+
+**The Google tag diagnostic reads "Urgent — your website's security settings are blocking
+measurement", and that is an accepted state, not a defect.** It names one directive: the image
+directive lacks `https://www.googletagmanager.com`. What is blocked is GTM's own telemetry pixel
+(`gtm.js` issues one `new Image` request to its `/a?` endpoint) — not GA4 collection, which goes over
+fetch/beacon and is allowed by the fetch directive; prod recorded 4442 `page_view` events in the 28
+days before 2026-10-03 with the pixel blocked throughout. The image directive is closed on purpose
+(ADR-0011 — media non-extractability) and `MediaCspImgSrcGuardTests` holds it there, so widening it for
+a diagnostic would be an ADR amendment, not a tagging fix.
+
+**Open, with what blocks each:**
+
+- *Explore funnel* (`view_storefront` → `begin_booking` → `complete_booking`): the step editor only
+  offers events the property has received, and prod has received none of the three.
+- *Measurement Protocol API secret*: not created — it is a secret that must go straight into the
+  stand's secret store, and it is useless before the `client_id` carrier described under *Payment
+  conversion* above exists.
+- *IndexNow key on prod* and the *old staging stream* — see the rows and bullets above.
 
 See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-data implementation details.
 
