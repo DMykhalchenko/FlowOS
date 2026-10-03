@@ -73,7 +73,7 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
         b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
 
         b.Property(x => x.Slug)
-         .HasConversion(slug => slug.Value, raw => PractitionerSlug.From(raw))
+         .HasConversion(slug => slug.Value, raw => PractitionerSlug.FromStored(raw))
          .HasColumnName("slug")
          .HasMaxLength(60);
 

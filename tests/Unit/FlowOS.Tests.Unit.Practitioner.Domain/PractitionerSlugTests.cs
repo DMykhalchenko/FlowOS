@@ -184,4 +184,21 @@ public sealed class PractitionerSlugTests
         Assert.False(PractitionerSlug.LooksLikePhone(profile.Slug.Value));
         Assert.StartsWith("profile-", profile.Slug.Value);
     }
+
+    [Fact]
+    public void FromStored_ReadsAnExistingPhoneShapedSlugWithoutThrowing()
+    {
+        var slug = PractitionerSlug.FromStored("380501234567");
+
+        Assert.Equal("380501234567", slug.Value);
+    }
+
+    [Theory]
+    [InlineData("ab", "practitioner.slug_length_invalid")]
+    [InlineData("has_underscore", "practitioner.slug_format_invalid")]
+    public void FromStored_KeepsTheFormatRules(string raw, string code)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => PractitionerSlug.FromStored(raw));
+        Assert.Equal(code, ex.Message);
+    }
 }

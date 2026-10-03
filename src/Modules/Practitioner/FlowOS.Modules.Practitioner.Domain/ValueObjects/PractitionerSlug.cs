@@ -77,6 +77,20 @@ public readonly record struct PractitionerSlug
 
     public static PractitionerSlug From(string raw)
     {
+        var slug = FromStored(raw);
+
+        if (LooksLikePhone(slug.Value))
+            throw new InvalidOperationException("practitioner.slug_looks_like_phone");
+
+        return slug;
+    }
+
+    // #6939 — reads a slug that already exists (the EF converter, an admin lookup of a stored profile).
+    // Same format rules as From, WITHOUT the phone rule: that rule refuses NEW slugs (#6937), and
+    // applying it to a row written before it existed made every query that loaded that row throw
+    // (/sitemap.xml answered 422 on prod).
+    public static PractitionerSlug FromStored(string raw)
+    {
         if (string.IsNullOrWhiteSpace(raw))
             throw new InvalidOperationException("practitioner.slug_required");
 
@@ -87,9 +101,6 @@ public readonly record struct PractitionerSlug
 
         if (!ValidPattern.IsMatch(slug))
             throw new InvalidOperationException("practitioner.slug_format_invalid");
-
-        if (LooksLikePhone(slug))
-            throw new InvalidOperationException("practitioner.slug_looks_like_phone");
 
         return new PractitionerSlug(slug);
     }

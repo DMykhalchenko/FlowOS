@@ -219,6 +219,16 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         Assert.DoesNotContain($"{BaseUrl}/p/kateryna-suspended", _locations);
     }
 
+    // #6939 — SeedAndFetchAsync already asserts the 200: before the fix this document did not exist at
+    // all, because reading the stored phone-shaped slug threw inside the converter. This asserts the
+    // other half — a document that reads fine must still not advertise the number (#6937).
+    [Fact]
+    public void Reads_a_stored_phone_shaped_slug_without_failing_and_does_not_advertise_it()
+    {
+        Assert.DoesNotContain("380501234567", _document);
+        Assert.Contains($"{BaseUrl}/p/anna-yoga", _locations);
+    }
+
     // #5423 — the two halves of this pair must be read together; either alone passes for the wrong reason.
     [Fact]
     public void Does_not_advertise_a_practitioner_profile_belonging_to_an_internal_account()
@@ -278,7 +288,13 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
             practitioner.PractitionerProfiles.Add(SuspendedProfile("Kateryna Suspended", "kateryna-suspended"));
             practitioner.PractitionerProfiles.Add(ActiveProfile(harnessActor, "FlowOS Harness", "flowos-harness"));
             practitioner.PractitionerProfiles.Add(ActiveProfile(hostActor, "Oksana Host", "oksana-host"));
+            practitioner.PractitionerProfiles.Add(ActiveProfile(PlatformActorId.New(), "Legacy Phone Slug", "legacy-phone-slug"));
             await practitioner.SaveChangesAsync();
+
+            // #6939 — a row written before the phone rule existed (#6937) cannot be built through
+            // SetSlug any more, so it is planted at the column, the way production holds it.
+            await practitioner.Database.ExecuteSqlRawAsync(
+                "update practitioner.practitioner_profiles set slug = '380501234567' where slug = 'legacy-phone-slug'");
         }
 
         await using (var contentHub = new ContentHubDbContext(world.OptionsFor<ContentHubDbContext>()))
