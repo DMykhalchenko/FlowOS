@@ -125,3 +125,5 @@ table, no Inspector — every row here is a count, nothing is tapped into.
 - "Issued" over-counts billed SMS traffic by however many sends the provider itself rejected (above) — an
   exact billed count would need TurboSMS's own delivery-report webhook, which does not exist in this
   codebase today.
+- Reached from `/platform`'s «Розділи» list («Сповіщення та SMS», #6930); until then it had no inbound link and
+  this spec did not say so.

@@ -1926,6 +1926,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Nav.Platform.Metrics" xml:space="preserve">
     <value>Metrics</value>
   </data>
+  <data name="Nav.Platform.Notifications" xml:space="preserve">
+    <value>Notifications &amp; SMS</value>
+  </data>
+  <data name="Nav.Platform.Integrations" xml:space="preserve">
+    <value>Integrations &amp; workers</value>
+  </data>
   <data name="EventMode.Aria" xml:space="preserve">
     <value>Where does the event take place?</value>
   </data>
