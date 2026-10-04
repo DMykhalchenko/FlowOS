@@ -80,3 +80,8 @@ Orthogonal to domain — an issue may carry these alongside any other family.
 - `tenant` — touches tenancy.
 - `audit` — audit-trail / traceability work.
 - `tech-debt` — deliberate debt being repaid.
+
+## See also
+
+- `release-windows.md` — the hotfix-lane criteria and the bug-vs-feature prioritization read these
+  families (`type:*`, `priority:*`, `severity:*`, `risk:security`, `risk:tenant-isolation`).
