@@ -11,6 +11,7 @@
 - [ ] Tenant boundaries reviewed
 - [ ] Security/privacy impact reviewed
 - [ ] Audit impact reviewed
+- [ ] Unfinished user-visible behaviour is gated behind a default-off release flag — or N/A (see `docs/process/feature-flags.md`)
 
 ## Validation
 
