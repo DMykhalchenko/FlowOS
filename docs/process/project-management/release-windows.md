@@ -64,6 +64,27 @@ A half-built feature must never block the week's promotion. Unfinished work ship
 can be present and promoted while the behaviour stays dark until it is complete and verified. An incomplete
 feature is therefore never a reason to delay, skip, or scramble a window.
 
+### The promotion path — one path, per window
+
+When the window opens, promotion to production follows **one documented path, end to end**, in this order.
+The steps are policy; the exact commands, preconditions and rollback live in the flowos-ops runbook
+`docs/runbooks/production-promotion.md` (flowos-ops#2250), and **none of its guarantees changes** for the
+window — the window decides only *which day* the path runs.
+
+1. **Staging soak** — the candidate has run on staging long enough to trust, and its behaviour was
+   verified there (above). Work that misses the Thursday 12:00 cut-off waits for next Thursday.
+2. **Owner go** — the owner decides this staging image is good enough for real tenants. Promotion is and
+   stays **the owner's call** (AGENTS.md → *Production*, *Forbidden Without Explicit Approval*); the window
+   is a cadence for that decision, not a replacement for it.
+3. **`pg_dump` first** — a fresh production backup is taken before anything is touched. Mandatory for prod.
+4. **Promote by digest** — by the pinned content digest, **never a moving tag**, so the artifact promoted
+   is exactly the one verified on staging.
+5. **Post-deploy check** — confirm production is serving the promoted digest and is healthy.
+6. **Rollback if needed** — to the previously recorded digest, per the runbook.
+
+The two load-bearing guarantees — **promote by digest, not tag** and **`pg_dump` first** — are not window
+conveniences that may be skipped to make a cut-off; they hold on every promotion, window or hotfix.
+
 ## The hotfix lane
 
 A fix that cannot wait for Thursday ships **outside** the window, on its own.
