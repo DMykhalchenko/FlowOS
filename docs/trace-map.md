@@ -183,6 +183,7 @@ defeat provenance.
 | `process/constitution-governance.md` | TRC-CONSTITUTION-GOV-001 | Constitution governance |
 | `process/context-routing.md` | TRC-KNOWLEDGE-ROUTING | Context routing and knowledge ownership |
 | `process/definition-of-done.md` | TRC-PROC-DOD-001 | Definition of Done |
+| `process/feature-flags.md` | TRC-PROC-FEATURE-FLAGS-001 | Feature-flag policy (release flags: what/when/lifecycle) |
 | `process/governance-transfer-trigger-blueprint.md` | TRC-GOV-TRANSFER-001 | Governance-transfer trigger (replaces void Щаблі trigger; quorum-gated) |
 | `process/documentation-review-normalization-plan.md` | TRC-DOCS-NORM-001 | Documentation normalization plan (S1–S5 complete; T6 executed) |
 | `process/governance-proposal-щаблі-removal.md` | TRC-DOCS-NORM-CLEANUP-001 | Governance draft — Щаблі removal from constitutional layer (T6-5) |
