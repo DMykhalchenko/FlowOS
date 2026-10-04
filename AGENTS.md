@@ -131,6 +131,7 @@ Layering: Domain → Application → Infrastructure → UI.
 - Never add business logic to infrastructure, application, or UI layers that belongs in the domain.
 - Keep platform billing separate from studio client payments.
 - Make small, vertical, bounded changes. Do not add features, abstractions, or error handling beyond what the task requires.
+- Unfinished user-visible behaviour merged before it is complete is gated behind a **default-off** release flag, so the weekly window can promote `main` without shipping it. Policy — what must be flagged, default-off, the introduce/enable/remove lifecycle: `docs/process/feature-flags.md` (the mechanism itself is tracked as #6980, not built yet).
 - Never commit commented-out code. Delete it.
 - Update documentation in the same change when behaviour, contracts, policies, or architecture change.
 - Prefer constants over repeated literals; enums for bounded state sets. Prefer centralized dependency/build config via `.props` / `.targets`. Prefer PowerShell for automation scripts.
@@ -280,7 +281,9 @@ about the wrong environment, and a rule that was never written down.
   to serve real tenants. Promote by **content digest, never by a moving tag**, and only after a
   **`pg_dump` taken first** — mandatory for prod in a way it is not for staging or demo. The exact
   commands, preconditions and rollback live in flowos-ops `docs/runbooks/production-promotion.md`;
-  the stand's own differences in `deploy/flowos/prod/README.md`.
+  the stand's own differences in `deploy/flowos/prod/README.md`. *When* a promotion happens — the
+  weekly release window, hotfix lane and freeze rules, and the one per-window promotion path — is
+  `docs/process/project-management/release-windows.md` (TRC-PROC-RELEASE-WINDOW-001).
 - **One `web` container, no load balancer, on purpose.** Blazor Server pins every open tab to the
   process that opened it, so a second replica behind a naive balancer drops live circuits. Adding one
   is its own piece of work with a SignalR backplane, not a compose-file tweak.
