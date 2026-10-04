@@ -60,7 +60,7 @@ staging-verified state **are** the decision.
 ### A change that is not ready does not hold the window
 
 A half-built feature must never block the week's promotion. Unfinished work ships to `main` and to staging
-**behind a feature flag, turned off** (`docs/architecture/feature-flags.md`; policy in #6966) — so the code
+**behind a feature flag, turned off** (policy: `../feature-flags.md`; mechanism: `docs/architecture/feature-flags.md`) — so the code
 can be present and promoted while the behaviour stays dark until it is complete and verified. An incomplete
 feature is therefore never a reason to delay, skip, or scramble a window.
 
@@ -171,6 +171,7 @@ no reader mistakes the policy for an automation that is already in place — and
 - `label-taxonomy.md` — `type:*`, `priority:*`, `severity:*`, `risk:*` used by the hotfix criteria and
   prioritization
 - `milestone-closure-runbook.md` — how a milestone's accumulated windows are closed and tagged
-- `docs/architecture/feature-flags.md` — flag-gating unfinished work (policy: #6966)
+- `../feature-flags.md` — feature-flag **policy**: what must be flag-gated and the flag lifecycle
+- `docs/architecture/feature-flags.md` — feature-flag **mechanism** (scopes, provider conventions)
 - AGENTS.md → *Production* — manual, by-digest, dump-first promotion; the owner's-call rule
 - flowos-ops `docs/runbooks/production-promotion.md` — the promotion commands themselves

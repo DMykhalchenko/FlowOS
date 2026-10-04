@@ -2,6 +2,10 @@
 
 Trace ID: TRC-FEATURE-FLAGS-001
 
+> This is the **mechanism** (scopes, provider conventions, plan gating). For the **policy** — what must
+> be flagged, default-off, and the introduce/enable/remove lifecycle — see
+> `docs/process/feature-flags.md` (TRC-PROC-FEATURE-FLAGS-001). The **release flag** that policy relies
+> on is not built yet: `Microsoft.FeatureManagement` below is named but unwired — tracked as #6980.
 
 Use `Microsoft.FeatureManagement`.
 
