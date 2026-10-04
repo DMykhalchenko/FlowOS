@@ -38,6 +38,23 @@ literal, not a Slack team/channel/user id or bot/app token — is filed as #6466
 designed ad hoc here (same "file the real gap, don't act on it inline" discipline #5633 used for
 #5646/#5647/#5648).
 
+**#6968 (2026-10-04) — release-window instruction-layer pointers, no banner.** The short-cycle
+delivery epic (#6964) added two policy docs — `docs/process/project-management/release-windows.md`
+(#6965, merged) and `docs/process/feature-flags.md` (#6966) — plus a per-window promotion path
+(#6967). This task wired **pointers** into the instruction layer, deliberately **no duplicated
+rules**: `AGENTS.md` → *Production* points to release-windows.md for *when* a promotion happens;
+`AGENTS.md` → *Development Rules* points to feature-flags.md for the release-flag policy; `CLAUDE.md`
+→ *Session Memory and Bootstrap* carries one pointer bullet for both. **A SessionStart/hook
+window-or-freeze banner was evaluated and NOT added** — justified, not silent: (1) there is no
+freeze-state source of truth for a banner to read (freeze is declared by the owner in chat, not a
+stored flag), so the freeze half would show nothing real; (2) "the window announces itself" is a
+*cadence* signal, and this project's rule is that a cadence belongs to a **scheduler, not a
+per-session ritual** (`planning-cadence.md`) — the scheduler is the daemon, which already surfaces
+it to Slack via the release topic (flowos-ops#2251) and the changelog (flowos-ops#2248). A FlowOS
+client banner would duplicate that and fire per session rather than per window. No `.claude/rules/hooks.md`
+change, because no banner was added. Revisit only if a stored freeze flag appears that a banner could
+honestly read.
+
 **Checked and found current (no drift):**
 - `.claude/agents/*.md` ↔ CLAUDE.md's Subagents table: 9/9 match, no orphans either side.
 - `.claude/skills/*/SKILL.md`: all 5 (`critic-lenses`, `flowos-build`, `flowos-tooling`,
