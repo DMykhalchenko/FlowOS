@@ -1041,6 +1041,18 @@
   <data name="Booking.Error.PaymentTermsChanged" xml:space="preserve">
     <value>Поки сторінка була відкрита, умови оплати змінилися. Оберіть спосіб оплати й підтвердьте ще раз.</value>
   </data>
+  <data name="Booking.Error.SlotNotOpen" xml:space="preserve">
+    <value>Запис на це заняття зараз закритий.</value>
+  </data>
+  <data name="Booking.Error.ClassAlreadyStarted" xml:space="preserve">
+    <value>Це заняття вже почалося.</value>
+  </data>
+  <data name="Booking.Error.EmailNotConfirmed" xml:space="preserve">
+    <value>Підтвердьте свою електронну пошту, перш ніж записуватися.</value>
+  </data>
+  <data name="Booking.Error.PhoneNotConfirmed" xml:space="preserve">
+    <value>Підтвердьте свій номер телефону, перш ніж записуватися.</value>
+  </data>
   <data name="Booking.Guest.Phone" xml:space="preserve">
     <value>Номер телефону</value>
   </data>

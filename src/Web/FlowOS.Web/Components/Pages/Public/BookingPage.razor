@@ -811,6 +811,15 @@ else
         // (not the page-load snapshot); when that now requires a choice this student was never shown,
         // this says so instead of guessing one for them.
         "booking.payment_terms_changed" => Localizer["Booking.Error.PaymentTermsChanged"],
+        // #6987 — thrown directly on the visitor create/submit path (Booking.cs): a slot that closed or a
+        // class that started between page-load and submit, or an unconfirmed email/phone. These were
+        // unmapped, so the visitor got the generic system-fault copy and RefusalIsUnexplained tripped the
+        // FlowOSProdBookingRefusalUnexplained prod alert. Each now gets copy they can act on; the guest
+        // surface inherits these through GuestErrorMessageFor's fall-through to this switch.
+        "booking.slot_not_open_for_booking" => Localizer["Booking.Error.SlotNotOpen"],
+        "booking.class_already_started" => Localizer["Booking.Error.ClassAlreadyStarted"],
+        "booking.email_not_confirmed" => Localizer["Booking.Error.EmailNotConfirmed"],
+        "booking.phone_not_confirmed" => Localizer["Booking.Error.PhoneNotConfirmed"],
         _ => Localizer["Booking.Error.Generic"]
     };
 
