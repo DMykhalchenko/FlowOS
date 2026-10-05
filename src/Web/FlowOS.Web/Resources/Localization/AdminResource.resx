@@ -6004,6 +6004,9 @@
   <data name="Audit.Action.platform.users.merge" xml:space="preserve">
     <value>Merged two accounts</value>
   </data>
+  <data name="Audit.Action.platform.users.release_keys" xml:space="preserve">
+    <value>Released the phone key of an empty duplicate account</value>
+  </data>
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Searched for a studio</value>
   </data>
