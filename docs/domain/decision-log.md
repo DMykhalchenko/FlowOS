@@ -8157,11 +8157,17 @@ broken one (#4788).
 ## DEC-161
 - Title: App events reach the team chat through an observability-side alert rule over a structured log line
   (option d), not an app→daemon integration or an outbox read API — first signal: feedback captured → #ops-attention
-- Status: **Ratified 2026-10-05 (#6990)** — the owner, in the #6990 comment, required that "at minimum a notification
-  must arrive when feedback comes in", narrowed scope to the minimum "feedback captured" signal first, added option
-  (d) and **recommended (d)**, and raised the priority P3→P2. Recorded by QA from the verified code state.
-- Priority: P2
-- Owner: Danylo (instruction 2026-10-05 on #6990). Redirect by PR comment on #6990 if a different option is wanted.
+- Status: **Accepted by the team 2026-10-05 (#6990) — PENDING OWNER CONFIRMATION of route (d).** The owner's own
+  instruction (given in chat) was ONLY the requirement: "at minimum a notification must arrive when feedback comes in".
+  Everything downstream of it — narrowing to the "feedback captured" signal first, option **(d)**, the **#ops-attention**
+  channel, and the Grafana/Loki route — was proposed by the team (drafted by Tesseract in the #6990 comment, which was
+  posted through the shared owner GitHub account: that author field is every agent's, not the owner's own words — see
+  `AGENTS.md` → *Picking up work*) and recorded by QA from the verified code state. The owner has **not** confirmed route
+  (d). The Open conditions below must clear before this is a ratified owner ruling; recording a team proposal as an owner
+  ruling is exactly the attribution error the DEC-115 discipline forbids.
+- Priority: P2 (raised from P3 in the same #6990 comment).
+- Owner: Danylo — gave the requirement 2026-10-05 on #6990; route (d) is the team's proposal, not yet owner-confirmed.
+  Redirect by PR comment on #6990 if a different option is wanted.
 - Related: #6964 (epic — short-cycle delivery), #6970 (the finding that the app has no Slack/daemon path today; its
   v1 ships the release topic only), #6977/DEC-160 (the submitter-facing opt-in notification — a DIFFERENT recipient,
   the submitter, on a different channel, in-app; this decision is the TEAM signal and must not be conflated with it),
@@ -8186,23 +8192,32 @@ broken one (#4788).
      on the committed `FeedbackSubmissionCaptured` event (the outbox-handler seam, post-commit), not in the pre-commit
      command path — carrying a stable, Loki-queryable event property and the submission id. A Grafana/Loki alert rule
      matches that line and routes it to an **#ops-attention** Slack contact point (attention-class, not an incident).
-  2. This is the only option consistent with the ALREADY-RATIFIED architecture: `domain-event-outbox.md` line 85
+  2. This is the only option consistent with the ALREADY-RATIFIED architecture: `domain-event-outbox.md` line 84
      states "The application itself does not post to the team chat; routing the log line or the counter … is an alert
      rule on the observability side." Option (d) adds no new coupling and reuses the working Grafana→Slack mechanism
      (flowos-ops#2114, ADR-0002).
   3. Reject (a): no outbox read-API exists and none is warranted — the outbox is an INTERNAL in-process delivery
      mechanism (ADR-0015); exposing it to an external reader (the daemon) builds new coupling to react to one signal.
      Reject (b): a new app→daemon outbound integration adds a secret and an attack surface for a one-line signal.
-     Reject (c): email-only does not satisfy the owner's "a notification must arrive in team chat" requirement.
+     Reject (c): email-only keeps the signal off the team chat, which is the whole subject of #6990; it does not meet
+     the owner's "a notification must arrive" requirement read in that context.
   4. Channel: **#ops-attention**. The existing Slack contact point targets #ops-incidents only, so the ops side adds
      an #ops-attention contact point (its own channel-id secret) OR routes through the daemon-webhook contact point so
      the daemon's topic map places it (preferred — keeps channel ids out of Grafana config).
-  5. Scope: MINIMUM signal first ("feedback captured"), per owner; richer lines (triaged / resolved) are later
-     increments. The submitter-facing notification is owned by #6977/DEC-160 — a different recipient and channel; this
-     decision does not touch it.
+  5. Scope: MINIMUM signal first ("feedback captured"), per the owner's "at minimum" framing; richer lines (triaged /
+     resolved) are later increments proposed by the team. The submitter-facing notification is owned by #6977/DEC-160 —
+     a different recipient and channel; this decision does not touch it.
   6. Environment: the Loki/Grafana path runs in PROD (OTLP collector → Loki). Staging points at the Aspire dashboard,
-     so the chat signal is a prod capability. The owner's verification items are ops-side (the line is queryable in
-     Loki; the rule + #ops-attention contact point exist) and are folded into flowos-ops#2255.
+     so the chat signal is a prod capability. The verification items are ops-side (the line is queryable in Loki; the
+     rule + #ops-attention contact point exist) and are folded into flowos-ops#2255 — see Open conditions.
+- Open conditions (must all clear for this to become a ratified OWNER ruling, not just a team-accepted proposal):
+  1. **Owner confirms route (d)** and the **#ops-attention** channel. The owner required a notification; the mechanism
+     (a structured log line + observability-side alert rule) and the channel are the team's proposal, not yet confirmed.
+  2. **Prod — the observability path exists and is queryable** (flowos-ops#2255): the capture log line is queryable in
+     Loki, the Grafana/Loki alert rule is provisioned, and the **#ops-attention** contact point exists. Unverified from
+     a read-only host.
+  3. **Prod — the platform-admin roster is non-empty** so the existing Email/InApp admin path reaches someone at all
+     (the pre-existing gap in *Risks*, below). Unverified from a read-only host; raised for the owner, not fixed here.
 - Impacted Docs: `docs/domain/decision-log.md` (this entry).
 - Next Action: two implementation tasks filed — **FlowOS#6995** (structured capture log line, child of #6964) and
   **flowos-ops#2255** (Grafana/Loki rule → #ops-attention). #6995 lands first; #2255 is blocked on it (no stable
