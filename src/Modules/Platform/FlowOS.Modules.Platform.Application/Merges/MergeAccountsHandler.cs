@@ -54,7 +54,7 @@ public sealed class MergeAccountsHandler
         // and raise a second PlatformAccountsMerged for the same pair. retired.IsRetiredByMerge is the
         // same idempotency flag RetireForMerge itself checks — reusing it here refuses the retry before
         // any new state is created, rather than relying on RetireForMerge's own no-op to mask it.
-        if (retired.IsRetiredByMerge)
+        if (retired.IsRetiredByMerge || retired.IsKeysReleased)
             throw new InvalidOperationException("identity_repair.already_merged");
 
         var now = DateTimeOffset.UtcNow;

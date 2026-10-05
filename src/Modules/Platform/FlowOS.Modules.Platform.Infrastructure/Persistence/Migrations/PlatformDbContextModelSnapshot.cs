@@ -533,6 +533,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("internal_account_reason");
 
+                    b.Property<Guid?>("KeysReleasedByActionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("keys_released_by_action_id");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 

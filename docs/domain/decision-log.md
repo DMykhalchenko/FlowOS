@@ -6942,8 +6942,9 @@ broken one (#4788).
      (`role_conflict`). If the phone-keyed duplicate is proven empty («Порожній», same re-proof as a merge)
      and holds no platform role and no Host facet, the operator may retire it **without a survivor**: its
      `UserName`/`NormalizedUserName` become a per-row tombstone (`released-<id>`), `PhoneNumber` is cleared,
-     the row is disabled like any retired account, and the real account takes the number through
-     change-phone. Audited as `platform.users.release_keys`; irreversible like a merge (§2). This is the
+     the row is disabled like any retired account and marked in its own column (`keys_released_by_action_id`,
+     the audit entry's id — not `retired_by_merge_id`: a release is not a merge), and the real account takes
+     the number through change-phone. Audited as `platform.users.release_keys`; irreversible like a merge (§2). This is the
      only retire-without-merge case; an account with data still merges, and an emptiness of «Невідомо»
      still refuses. A merge's retired row now frees its keys the same way — the table row «the retired
      account row itself … keys freed» was true of the text and false of the code until #7005.

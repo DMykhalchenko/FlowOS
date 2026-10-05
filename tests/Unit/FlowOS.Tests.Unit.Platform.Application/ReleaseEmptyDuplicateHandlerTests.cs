@@ -32,7 +32,7 @@ public sealed class ReleaseEmptyDuplicateHandlerTests
 
         await handler.HandleAsync(Release(duplicate.Id), CancellationToken.None);
 
-        Assert.True(duplicate.IsRetiredByMerge);
+        Assert.True(duplicate.IsKeysReleased);
         Assert.Null(duplicate.PhoneNumber);
         Assert.NotEqual("+380501234567", duplicate.UserName);
         Assert.Equal(1, store.SaveCount);
@@ -51,7 +51,7 @@ public sealed class ReleaseEmptyDuplicateHandlerTests
             () => handler.HandleAsync(Release(duplicate.Id), CancellationToken.None));
 
         Assert.Equal("identity_repair.role_conflict", ex.Message);
-        Assert.False(duplicate.IsRetiredByMerge);
+        Assert.False(duplicate.IsKeysReleased);
         Assert.Equal("+380501234567", duplicate.PhoneNumber);
         Assert.Empty(audit.Entries);
         Assert.Equal(0, store.SaveCount);
@@ -66,7 +66,7 @@ public sealed class ReleaseEmptyDuplicateHandlerTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => handler.HandleAsync(Release(duplicate.Id), CancellationToken.None));
 
-        Assert.Equal("identity_repair.already_merged", ex.Message);
+        Assert.Equal("identity_repair.already_released", ex.Message);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class ReleaseEmptyDuplicateHandlerTests
             CancellationToken.None));
 
         Assert.Equal("identity_repair.emptiness_not_proven", ex.Message);
-        Assert.False(duplicate.IsRetiredByMerge);
+        Assert.False(duplicate.IsKeysReleased);
         Assert.Equal(0, store.SaveCount);
     }
 }

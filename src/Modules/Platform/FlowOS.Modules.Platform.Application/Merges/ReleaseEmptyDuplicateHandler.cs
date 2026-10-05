@@ -46,6 +46,9 @@ public sealed class ReleaseEmptyDuplicateHandler
         var duplicate = await _store.FindAsync(command.DuplicateAccountId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("identity_repair.not_a_pair");
 
+        if (duplicate.IsKeysReleased)
+            throw new InvalidOperationException("identity_repair.already_released");
+
         if (duplicate.IsRetiredByMerge)
             throw new InvalidOperationException("identity_repair.already_merged");
 
@@ -53,7 +56,7 @@ public sealed class ReleaseEmptyDuplicateHandler
             throw new InvalidOperationException("identity_repair.role_conflict");
 
         var releaseId = Guid.NewGuid();
-        duplicate.RetireAsEmptyDuplicate(releaseId);
+        duplicate.ReleaseKeys(releaseId);
 
         _audit.StageChange(
             command.Operator, OperatorAuditActions.UsersReleaseKeys, OperatorAuditSubjectKind.User,

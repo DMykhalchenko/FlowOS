@@ -266,7 +266,8 @@ public sealed class AccountMergeStorePersistenceTests(SharedPostgresContainer po
         await using var verify = Db();
         Assert.Equal(real.Id, (await verify.Set<FlowOSUser>().SingleAsync(u => u.NormalizedUserName == phone.ToUpperInvariant())).Id);
         var released = await verify.Set<FlowOSUser>().SingleAsync(u => u.Id == duplicate.Id);
-        Assert.True(released.IsRetiredByMerge);
+        Assert.True(released.IsKeysReleased);
+        Assert.False(released.IsRetiredByMerge);
         Assert.Null(released.PhoneNumber);
         Assert.Equal(OperatorAuditActions.UsersReleaseKeys, (await verify.Set<OperatorAuditEntry>().SingleAsync()).Action);
     }

@@ -191,6 +191,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // #5975, action A / DEC-137 §4 — presence means this row was the RETIRED side of a merge.
             b.Property(u => u.RetiredByMergeId)
              .HasColumnName("retired_by_merge_id");
+            // #7005 / DEC-137 §9 — an empty duplicate that released its keys without a merge.
+            b.Property(u => u.KeysReleasedByActionId)
+             .HasColumnName("keys_released_by_action_id");
         });
 
         builder.Entity<Tenant>(b =>

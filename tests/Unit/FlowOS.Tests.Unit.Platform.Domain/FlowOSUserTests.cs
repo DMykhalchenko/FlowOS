@@ -531,15 +531,16 @@ public sealed class FlowOSUserTests
     }
 
     [Fact]
-    public void RetireAsEmptyDuplicate_FreesTheKeys_AndTombstonesAreUniquePerRow()
+    public void ReleaseKeys_FreesTheKeys_AndTombstonesAreUniquePerRow()
     {
         var first = FlowOSUser.CreatePlatformUser(Key);
         var second = FlowOSUser.CreatePlatformUser(Key);
 
-        first.RetireAsEmptyDuplicate(Guid.NewGuid());
-        second.RetireAsEmptyDuplicate(Guid.NewGuid());
+        first.ReleaseKeys(Guid.NewGuid());
+        second.ReleaseKeys(Guid.NewGuid());
 
-        Assert.True(first.IsRetiredByMerge);
+        Assert.True(first.IsKeysReleased);
+        Assert.False(first.IsRetiredByMerge);
         Assert.Null(first.PhoneNumber);
         Assert.NotEqual(first.NormalizedUserName, second.NormalizedUserName);
     }
