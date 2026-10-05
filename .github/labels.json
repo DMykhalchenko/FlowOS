@@ -54,6 +54,10 @@
 
     { "name": "source:community", "color": "1d76db", "description": "Reported by a real user, not by the team" },
 
+    { "name": "audience:practitioner", "color": "5e7a3f", "description": "Release note is for teachers and practitioners" },
+    { "name": "audience:studio",       "color": "5e7a3f", "description": "Release note is for studio owners and administrators" },
+    { "name": "audience:client",       "color": "5e7a3f", "description": "Release note is for students and clients" },
+
     { "name": "domain:analytics",          "color": "ededed", "description": "Owner Role: analytics" },
     { "name": "domain:architecture",       "color": "ededed", "description": "Owner Role: architecture" },
     { "name": "domain:attendance",         "color": "ededed", "description": "Owner Role: attendance" },

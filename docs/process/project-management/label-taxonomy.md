@@ -77,6 +77,8 @@ Orthogonal to domain — an issue may carry these alongside any other family.
 - `source:community` — reported by a real user, not by the team.
 - `human-only` — needs a human: taste, product judgement, or an account no agent holds. Agent
   work-selection skips it (flowos-ops#566).
+- `audience:practitioner` · `audience:studio` · `audience:client` — who a release note is for (`changelog.md`). An
+  issue may carry several; **no audience label means internal and the issue is left out of the changelog**.
 - `tenant` — touches tenancy.
 - `audit` — audit-trail / traceability work.
 - `tech-debt` — deliberate debt being repaid.
