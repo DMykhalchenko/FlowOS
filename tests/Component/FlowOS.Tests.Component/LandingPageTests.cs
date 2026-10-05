@@ -37,20 +37,21 @@ public sealed class LandingPageTests : FlowOSTestContext
         Assert.All(
             hrefs.Where(h => h!.Contains("mode=register", StringComparison.Ordinal)),
             h => Assert.Contains("intent=", h, StringComparison.Ordinal));
-        Assert.Contains("/account/sign-in", hrefs);
+        // #6975 — the bare `/account/sign-in` CTA was the footer's; the footer is layout chrome now
+        // (LandingLayoutTests.Footer_* cover it). Home's own register CTAs (intent-carrying) stay here.
         Assert.DoesNotContain("/account/register", hrefs);
         Assert.DoesNotContain(hrefs, h => string.IsNullOrWhiteSpace(h) || h == "#");
     }
 
+    // #1042 — no kanji seal on the landing body. The FlowWordmark itself is layout chrome now
+    // (header + footer brand); its presence + aria-label are asserted in LandingLayoutTests (#6975
+    // moved the footer's wordmark out of Home, leaving the body with none to find).
     [Fact]
-    public void Renders_FlowWordmark_Logo_NotKanjiSeal()
+    public void DoesNotRenderAKanjiSeal()
     {
         var cut = Render<Home>();
 
-        Assert.DoesNotContain("忍", cut.Markup);                 // #1042: kanji seal removed
-        var marks = cut.FindAll("svg.flow-wordmark");
-        Assert.NotEmpty(marks);
-        Assert.All(marks, m => Assert.Equal("FlowOS", m.GetAttribute("aria-label")));
+        Assert.DoesNotContain("忍", cut.Markup);
     }
 
     // #4384 — twitter:card=summary_large_image REQUIRES an og:image/twitter:image pair; declaring it

@@ -1,8 +1,10 @@
 using System.Security.Claims;
+using FlowOS.Modules.Platform.Infrastructure.Billing;
 using FlowOS.Web.Components.Layout;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -235,6 +237,139 @@ public sealed class LandingLayoutTests : FlowOSTestContext
 
         Assert.DoesNotContain("HeadContent", layoutSource);
     }
+
+    // #6975 — the footer moved from Home.razor into this layout (page-canon §8), so its grouping
+    // guarantees are the LAYOUT's now, asserted here with an arbitrary body — a page-level render
+    // (Render<Home>()) no longer includes the footer at all. Mirrors how #3612 moved the banner tests.
+    [Fact]
+    public void Footer_LinksAreGroupedIntoLabelledClusters()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        var groups = cut.FindAll(".lp-footer-links .lp-footer-group");
+        Assert.Equal(4, groups.Count);
+
+        // Each cluster carries BOTH a visible title and an accessible name. A cluster labelled only
+        // visually is not grouped for a screen reader, which is most of the point of grouping.
+        Assert.All(groups, g =>
+        {
+            Assert.Equal("NAV", g.NodeName);
+            Assert.False(string.IsNullOrWhiteSpace(g.GetAttribute("aria-label")));
+            Assert.False(string.IsNullOrWhiteSpace(g.QuerySelector(".lp-label--nav")?.TextContent));
+        });
+    }
+
+    [Fact]
+    public void Footer_HasNoNonDestinationClusterMember()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        var footer = cut.Find("footer.lp-footer");
+        Assert.Empty(footer.QuerySelectorAll("[data-coming-soon]"));
+
+        foreach (var member in footer.QuerySelectorAll(".lp-footer-group .lp-link"))
+        {
+            // The cookie manager is the one deliberate non-<a>: it opens the consent manager in place
+            // (component-canon §12), so it is a real control, not a dead link.
+            if (member.NodeName == "BUTTON")
+            {
+                Assert.True(member.HasAttribute("data-cc-open"));
+                continue;
+            }
+
+            var href = member.GetAttribute("href");
+            // #6975 — also reject a BARE same-page fragment (`#lp-faq-title`): on the shared layout the
+            // footer renders on every public page, where a `/`-only anchor scrolls nowhere. An absolute
+            // `/#…` is a real destination and passes.
+            Assert.False(string.IsNullOrWhiteSpace(href) || href == "#" || href!.StartsWith("#"),
+                $"Footer cluster member '{member.TextContent.Trim()}' is a dead anchor (bare fragment or no href).");
+        }
+    }
+
+    // #6975 / page-canon §8 — the footer now reaches authenticated visitors on public pages, so (like
+    // the header key) it offers them neither sign-in nor register, while keeping everything else.
+    [Fact]
+    public void Footer_HidesSignInAndRegister_WhenAuthenticated()
+    {
+        var cut = RenderLayout(authenticated: true);
+
+        var footer = cut.Find("footer.lp-footer");
+        Assert.Empty(footer.QuerySelectorAll("a[href='/account/sign-in']"));
+        Assert.Empty(footer.QuerySelectorAll("a[href*='mode=register']"));
+        // the rest of the footer — including the feedback entry — is unchanged.
+        Assert.Single(footer.QuerySelectorAll("a[href='/feedback']"));
+        Assert.Single(footer.QuerySelectorAll("a[href='/pricing']"));
+    }
+
+    [Fact]
+    public void Footer_ReachesEveryDestinationExactlyOnce()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        var hrefs = cut.FindAll("footer.lp-footer .lp-footer-group a[href]")
+            .Select(a => a.GetAttribute("href")!)
+            .ToArray();
+
+        Assert.Equal(12, hrefs.Length);
+        Assert.Equal(hrefs.Length, hrefs.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    // #6975 — the point of the move: the feedback entry must be reachable from the footer on EVERY
+    // public page, not only `/`. Asserted on the layout with an arbitrary (non-Home) body.
+    [Fact]
+    public void Footer_CarriesTheFeedbackEntry_OnEveryPublicPage()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/practitioners");
+
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.Single(cut.FindAll("footer.lp-footer a[href='/feedback']"));
+    }
+
+    // #5194 — the footer's acquirer trust mark reads PlatformBilling:Provider (ADR-0020): it shows the
+    // LiqPay mark only when LiqPay is the configured acquirer, and nothing (never a stale/false mark)
+    // otherwise. Moved here from HomeFooterPaymentMarkTests with the footer (#6975).
+    [Fact]
+    public void Footer_LiqPayConfigured_ShowsTheLiqPayMark()
+    {
+        WireUpAcquirer(PlatformBillingProviders.LiqPay);
+
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.Single(cut.FindAll(".lp-footer-marks"));
+        Assert.Contains("https://www.liqpay.ua", cut.Markup);
+    }
+
+    [Fact]
+    public void Footer_MonobankConfigured_ShowsNoMark_RatherThanTheStaleLiqPayOne()
+    {
+        WireUpAcquirer(PlatformBillingProviders.Monobank);
+
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.Empty(cut.FindAll(".lp-footer-marks"));
+        Assert.DoesNotContain("liqpay", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // #1042 — the landing identity is the FlowWordmark SVG (aria-label "FlowOS"), never a kanji seal.
+    // The wordmark is layout chrome — the header brand and (since #6975) the footer brand — so it is
+    // asserted here; Home's own body renders none.
+    [Fact]
+    public void RendersTheFlowWordmark_NotAKanjiSeal()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.DoesNotContain("忍", cut.Markup);
+        var marks = cut.FindAll("svg.flow-wordmark");
+        Assert.NotEmpty(marks);
+        Assert.All(marks, m => Assert.Equal("FlowOS", m.GetAttribute("aria-label")));
+    }
+
+    // last registration wins (FlowOSTestContext's default is an empty Configure) — set the acquirer
+    // before rendering so the footer's mark reads it.
+    private void WireUpAcquirer(string provider) =>
+        Services.AddSingleton<IOptions<PlatformBillingOptions>>(
+            Options.Create(new PlatformBillingOptions { Provider = provider }));
 
     private static string FindLandingLayoutSourcePath() =>
         RepoFile("src/Web/FlowOS.Web/Components/Layout/LandingLayout.razor");
