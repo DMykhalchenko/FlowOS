@@ -67,8 +67,8 @@ public sealed class FeedGroupPolicyProGatedIdsGuardTests
         var source = File.ReadAllText(StorePath);
         var count = ProGatedCase.Matches(source).Count;
 
-        Assert.True(count >= 3,
-            $"Expected at least the 3 known Pro-gated cases (Products/Orders/Achievements) in "
+        Assert.True(count >= 2,
+            $"Expected at least the 2 known Pro-gated cases (Products/Orders; Achievements is hidden until #6274, #6945) in "
             + $"DefaultActiveFeedStore.GetGroupsAsync, found {count}. Either the store's switch changed "
             + "shape (update the pattern) or this guard has gone blind.");
     }
