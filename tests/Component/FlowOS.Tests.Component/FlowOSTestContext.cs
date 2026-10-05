@@ -193,6 +193,11 @@ public abstract class FlowOSTestContext : BunitContext
         // sentence; a test about the contact itself registers its own options (last registration wins).
         Services.AddOptions();
         Services.Configure<FlowOS.Web.Pricing.PricingCatalogueOptions>(_ => { });
+        // #6975 — LandingLayout now renders the public footer, which reads these two: the acquirer
+        // trust-mark (BillingOptions) and the social word-marks (SocialLinks). Default/empty is fine —
+        // the LiqPay mark renders nothing off a null provider and the social cluster renders no links.
+        Services.Configure<FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>(_ => { });
+        Services.Configure<FlowOS.Web.Platform.PublicSocialLinksOptions>(_ => { });
         Services.AddSingleton<FlowOS.Web.Platform.SupportContactResolver>();
 
         // #4518 — StudioClassesPage also injects the probe that catches a configured-but-refused key.

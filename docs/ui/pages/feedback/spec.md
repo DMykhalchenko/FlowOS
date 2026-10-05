@@ -31,7 +31,7 @@ Same adaptation as `ConversionForm`: `component-canon.md` §4a's flat line-field
 
 Public page (`[AllowAnonymous]`, mobile-first) · header (eyebrow · serif title · subtitle) · three flat line-fields — **Ім'я** (optional) · **Email** (**required** — #5604: an anonymous visitor has no other way to be reached, so the report is otherwise unanswerable) · **Повідомлення** (required, multi-line) · a standalone foot action «Надіслати» (take confirm). On success the form is replaced **in place** by a submitted state.
 
-`FlowIcon` for the submit key's check glyph and the confirmation mark. The banner, skip link and `#lp-main` landmark come from `LandingLayout` — this page renders no brand mark of its own (same rule as `/bring-flowos`, page-canon §8).
+`FlowIcon` for the submit key's check glyph and the confirmation mark. The banner, skip link, `#lp-main` landmark and the public footer come from `LandingLayout` — this page renders no brand mark of its own (same rule as `/bring-flowos`, page-canon §8). The footer moved from `Home.razor` into the layout in #6975, so the `/feedback` entry it carries is now present on every public page (not just `/`) — the change that makes the feedback entry *findable in every shell*.
 
 ## Behaviour
 

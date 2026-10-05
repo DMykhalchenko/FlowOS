@@ -13,7 +13,7 @@ public sealed class LandingFooterLinksWrapCssGuardTests
     [Fact]
     public void FooterLinks_Wrap_SoTheyNeverForceHorizontalScroll()
     {
-        var body = Rule(ReadHomeCss(), @"\.lp-footer-links\s*\{");
+        var body = Rule(ReadLandingLayoutCss(), @"\.lp-footer-links\s*\{");
         Assert.Contains("flex-wrap: wrap", body);
     }
 
@@ -24,13 +24,14 @@ public sealed class LandingFooterLinksWrapCssGuardTests
         return m.Groups["body"].Value;
     }
 
-    private static string ReadHomeCss()
+    // #6975 — the footer (and its .lp-footer-links wrap rule) moved to LandingLayout.razor.css.
+    private static string ReadLandingLayoutCss()
     {
         var dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
             dir = Directory.GetParent(dir)?.FullName;
         Assert.NotNull(dir);
-        var css = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "Components", "Pages", "Home.razor.css"));
+        var css = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "Components", "Layout", "LandingLayout.razor.css"));
         return Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
     }
 }
