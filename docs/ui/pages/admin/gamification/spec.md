@@ -8,7 +8,7 @@
 | **Auth** | auth (gate) |
 | **Archetype** | none — the surface is a **feed cell**, not a page |
 | **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Досягнення» · page-canon §6 (*route → flow collapse*) |
-| **Status** | **retired as a screen (#2506, epic #2473)** — the second surface folded after the `/admin/*` exception was abolished. |
+| **Status** | **⏸ cell hidden — waiting on #6274 (epic #6941, #6945):** the «Досягнення» cell is no longer resolved for any facet, so the redirect below lands on the ring's default (a stale `?group=achievements` never fails). Accrual for Pro tenants is untouched. Retired as a screen (#2506, epic #2473)** — the second surface folded after the `/admin/*` exception was abolished. |
 
 ## What this route is
 

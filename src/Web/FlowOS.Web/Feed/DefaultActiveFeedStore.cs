@@ -26,7 +26,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly SpacesFeedSource _spaces;
     private readonly PaymentsFeedSource _payments;
     private readonly TeacherPaymentsFeedSource _teacherPayments;
-    private readonly AchievementsFeedSource _achievements;
     private readonly ContentPagesFeedSource _contentPages;
     private readonly PlatformContentPagesFeedSource _platformContentPages;
     private readonly LearningPathsFeedSource _learningPaths;
@@ -77,7 +76,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         SpacesFeedSource spaces,
         PaymentsFeedSource payments,
         TeacherPaymentsFeedSource teacherPayments,
-        AchievementsFeedSource achievements,
         ContentPagesFeedSource contentPages,
         PlatformContentPagesFeedSource platformContentPages,
         LearningPathsFeedSource learningPaths,
@@ -119,7 +117,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _spaces = spaces;
         _payments = payments;
         _teacherPayments = teacherPayments;
-        _achievements = achievements;
         _contentPages = contentPages;
         _platformContentPages = platformContentPages;
         _learningPaths = learningPaths;
@@ -307,15 +304,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Payments when actualFacet == FeedRole.Teacher:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("payments", () => _teacherPayments.GetAsync(actorId.Value, from, to, CancellationToken.None))));
                     break;
-                // Tenant-scoped, same guard as Payments above: no tenant → the descriptor gets no bound
-                // group and the cell simply doesn't appear (#2506).
-                // #3182 — Gamification is a Pro capability, exactly like Shop (#3181): the «Досягнення»
-                // cell (and its nav tab) is absent for a non-Pro studio, so this matches only when
-                // isProSubject. The Gamification endpoints' ProEntitlementEndpointFilter (403) is the real
-                // security boundary; this removes the surface. (Same nav-absence pattern as Products/Orders.)
-                case FeedRole.Achievements when tenantId.HasValue && isProSubject:
-                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("achievements", () => _achievements.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
-                    break;
+                // «Досягнення» has no case: FeedGroupPolicy.Resolve emits no descriptor for it until the
+                // gamification model of #6274 lands (#6945); AchievementsFeedSource stays registered for then.
                 // Window params unused — a content page is a document, not an event, so this cell is bound
                 // by the (small) page set rather than by a date range (#2510, page-canon §6).
                 //

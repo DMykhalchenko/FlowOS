@@ -162,7 +162,7 @@ public sealed class FeedGroupPolicyTests
         string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
         string[] bound =
         [
-            .. FeedGroupPolicy.Resolve(roles).Select(g => g.Id).Where(id => id != FeedGroupPolicy.AchievementsId),
+            .. FeedGroupPolicy.Resolve(roles).Select(g => g.Id),
         ];
 
         var rows = FeedGroupPolicy.GridRowsFor(bound, roles);
@@ -180,21 +180,6 @@ public sealed class FeedGroupPolicyTests
             rows[1]);
     }
 
-    [Fact]
-    public void GridRowsFor_Teacher_ProStudioOwner_AchievementsTrailsTheBusinessFlow_NotDropped()
-    {
-        string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
-        string[] bound = [.. FeedGroupPolicy.Resolve(roles).Select(g => g.Id)];
-
-        var rows = FeedGroupPolicy.GridRowsFor(bound, roles);
-
-        Assert.Equal(10, bound.Length);
-        Assert.Equal(2, rows.Count);
-        Assert.Equal(5, rows[0].Count);
-        Assert.Equal(FeedGroupPolicy.AchievementsId, rows[0][^1]);
-        Assert.Equal(4, rows[1].Count);
-    }
-
     // The ring's answer for the same two shapes: Resolve arranges the DESCRIPTORS, so tenant-gated
     // binding cannot move the outcome — 9 or 10 cells are both past GroupingThreshold (7) and sectioned.
     [Fact]
@@ -203,9 +188,8 @@ public sealed class FeedGroupPolicyTests
         string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
         var groups = FeedGroupPolicy.Resolve(roles);
 
-        Assert.Equal(10, groups.Count);
-        Assert.Equal(9, groups.Count(g => g.Id != FeedGroupPolicy.AchievementsId));
-        Assert.All(new[] { 9, 10 }, count => Assert.True(count > FeedGroupPolicy.GroupingThreshold));
+        Assert.Equal(9, groups.Count);
+        Assert.True(groups.Count > FeedGroupPolicy.GroupingThreshold);
         Assert.Contains(groups, g => g.SectionId is not null);
     }
 
@@ -254,20 +238,18 @@ public sealed class FeedGroupPolicyTests
         // unaffected (still best-ranked by «Учні» at 2); «Графік» loses «Оренда приміщень» entirely, since
         // the merged cell now files under «Люди» rather than «Графік» (component-canon §6a-subview note
         // on this fold — both sub-views ask "who might I work with").
-        Assert.Equal(8, groups.Count);
+        // #6945 −1 «Досягнення» (hidden until #6274), 8 → 7: that is no longer past GroupingThreshold, so
+        // the Teacher ring is the flat fan (no sections) about «Розклад» — «Розклад» still sits dead centre.
+        Assert.Equal(7, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.PaymentsId,
-                FeedGroupPolicy.ScheduleId,
-                FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
-                FeedGroupPolicy.NewStudentsId,
-                FeedGroupPolicy.StudioRelationsId,
-                FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
+                FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.ContentId,
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.ScheduleId,
+                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
             ],
             ids);
-
-        // The law that replaced the flat centre: on the TOP ring, the anchor section is centred.
-        Assert.Equal(FeedGroupPolicy.SectionClasses, TopRingCentre(groups));
+        Assert.All(groups, g => Assert.Null(g.SectionId));
+        Assert.Equal(FeedGroupPolicy.ScheduleId, TopRingCentre(groups));
 
         // Create affordances: «Розклад» allows create (the CreateMenu's event types).
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ScheduleId).AllowsCreate);
@@ -328,7 +310,8 @@ public sealed class FeedGroupPolicyTests
         // #6269 −1 «Заняття» (folded into «Розклад» as «Чернетки»/«Усі», §6a-subview), 16 → 15.
         // #6268 −1 «Черга» (folded into «Бронювання» as a sub-view, §6a-subview), 15 → 14.
         // #6490 −1 «pro-upgrade» (retired as a ring cell, moved to FlowAccountMenu), 14 → 13.
-        Assert.Equal(13, groups.Count);
+        // #6945 −1 «Досягнення» (hidden until #6274), 13 → 12.
+        Assert.Equal(12, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
@@ -337,7 +320,7 @@ public sealed class FeedGroupPolicyTests
                 FeedGroupPolicy.MembershipsId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.NotificationsId,
                 FeedGroupPolicy.PractitionersId,
-                FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
+                FeedGroupPolicy.ContentId,
             ],
             ids);
 
@@ -386,8 +369,8 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.PaymentsId);
-        // «Досягнення» is resolved through the same single OR conditional, for the same reason (#2506).
-        Assert.Single(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
+        // «Досягнення» is hidden until #6274 (#6945) — no facet resolves it.
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.ContentId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.ProductsId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.OrdersId);
@@ -442,8 +425,9 @@ public sealed class FeedGroupPolicyTests
         // #6296 merges «Запити» and «Оренда приміщень» (both Teacher descriptors, added separately at 23/24
         // above) into one «Студії» descriptor, 20 → 19.
         // #6490 retires «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu), 19 → 18.
-        Assert.Equal(18, ids.Count);
-        Assert.Equal(18, ids.Distinct().Count());
+        // #6945 hides «Досягнення» until #6274, 18 → 17.
+        Assert.Equal(17, ids.Count);
+        Assert.Equal(17, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, ids);
