@@ -77,6 +77,96 @@ public class FeedbackQueueHandlerTests
     }
 
     [Fact]
+    public async Task LinkIssue_StoresTheNumber_AuditsIt_AndSaves()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = await AddAsync(repository, "It is broken", Now);
+        var audit = new RecordingOperatorAuditRepository();
+        var handler = new LinkFeedbackSubmissionIssueHandler(repository, new OperatorAuditTrail(audit));
+
+        await handler.HandleAsync(
+            new LinkFeedbackSubmissionIssueCommand(submission.Id, 6931, TestOperator.Context), CancellationToken.None);
+
+        Assert.Equal(6931, submission.LinkedIssueNumber);
+        Assert.Equal(FeedbackSubmissionStatus.New, submission.Status);
+        Assert.Equal(1, repository.SaveCount);
+    }
+
+    [Fact]
+    public async Task LinkIssue_NullClearsTheLink()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = await AddAsync(repository, "It is broken", Now);
+        var handler = new LinkFeedbackSubmissionIssueHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
+        await handler.HandleAsync(
+            new LinkFeedbackSubmissionIssueCommand(submission.Id, 7, TestOperator.Context), CancellationToken.None);
+
+        await handler.HandleAsync(
+            new LinkFeedbackSubmissionIssueCommand(submission.Id, null, TestOperator.Context), CancellationToken.None);
+
+        Assert.Null(submission.LinkedIssueNumber);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task LinkIssue_RefusesANonPositiveNumber_AndDoesNotSave(int number)
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = await AddAsync(repository, "It is broken", Now);
+        var handler = new LinkFeedbackSubmissionIssueHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new LinkFeedbackSubmissionIssueCommand(submission.Id, number, TestOperator.Context), CancellationToken.None));
+
+        Assert.Equal("feedback.issue_number_invalid", ex.Message);
+        Assert.Null(submission.LinkedIssueNumber);
+        Assert.Equal(0, repository.SaveCount);
+    }
+
+    [Fact]
+    public async Task LinkIssue_OnAResolvedMessage_IsRefused_SoTheLinkAReleaseReadsCannotChange()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = await AddAsync(repository, "It is broken", Now);
+        submission.LinkIssue(42);
+        submission.Resolve(Operator, Now);
+        var handler = new LinkFeedbackSubmissionIssueHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new LinkFeedbackSubmissionIssueCommand(submission.Id, 43, TestOperator.Context), CancellationToken.None));
+
+        Assert.Equal("feedback.invalid_transition", ex.Message);
+        Assert.Equal(42, submission.LinkedIssueNumber);
+    }
+
+    [Fact]
+    public async Task LinkIssue_Throws_WhenSubmissionNotFound()
+    {
+        var handler = new LinkFeedbackSubmissionIssueHandler(
+            new FakeFeedbackSubmissionRepository(), new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new LinkFeedbackSubmissionIssueCommand(FeedbackSubmissionId.New(), 1, TestOperator.Context),
+            CancellationToken.None));
+
+        Assert.Equal("feedback.not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task Queue_CarriesTheLinkedIssueNumber()
+    {
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = await AddAsync(repository, "It is broken", Now);
+        submission.LinkIssue(6931);
+
+        var queue = await new GetOpenFeedbackSubmissionsQueryHandler(repository)
+            .HandleAsync(new GetOpenFeedbackSubmissionsQuery(), CancellationToken.None);
+
+        Assert.Equal(6931, Assert.Single(queue).LinkedIssueNumber);
+    }
+
+    [Fact]
     public async Task Resolve_Throws_WhenSubmissionNotFound()
     {
         var handler = new ResolveFeedbackSubmissionHandler(

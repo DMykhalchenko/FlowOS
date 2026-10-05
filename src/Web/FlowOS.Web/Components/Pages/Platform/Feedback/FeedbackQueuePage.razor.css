@@ -132,6 +132,52 @@
     border-radius: 4px;
 }
 
+/* ── issue link — one line under the message; editing swaps it for one flat line-field (spec → Issue link) ── */
+.fb-issue {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 6px;
+}
+
+.fb-issue-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--num);
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--sumi);
+    text-underline-offset: 3px;
+}
+
+.fb-issue-link:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* 16px so iOS Safari does not zoom the page on focus. */
+.fb-field {
+    flex: 1;
+    min-width: 96px;
+    max-width: 160px;
+    min-height: 44px;
+    font-family: var(--num);
+    font-size: 16px;
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    padding: 0 2px;
+}
+
+.fb-field:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
 /* ── row actions — plain keys below the message, no inline form (spec → row anatomy) ── */
 .fb-acts {
     display: flex;

@@ -68,8 +68,9 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
         var rows = cut.FindAll(".fb-row-item");
-        Assert.Equal(2, rows[0].QuerySelectorAll(".fb-act").Length);
-        Assert.Single(rows[1].QuerySelectorAll(".fb-act"));
+        // The trailing key on each row is the issue link (#6969), not a status action.
+        Assert.Equal(3, rows[0].QuerySelectorAll(".fb-act").Length);
+        Assert.Equal(2, rows[1].QuerySelectorAll(".fb-act").Length);
         Assert.Contains("fb-act-primary", rows[1].QuerySelector(".fb-act")!.ClassName);
     }
 
@@ -85,7 +86,8 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains(item.Id, _client.Started));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
-        Assert.Single(cut.Find(".fb-row-item").QuerySelectorAll(".fb-act"));
+        // Resolve, plus the issue-link key (#6969) — Start is gone.
+        Assert.Equal(2, cut.Find(".fb-row-item").QuerySelectorAll(".fb-act").Count);
     }
 
     [Fact]
@@ -198,9 +200,102 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         Assert.Equal("false", cut.Find(".fb-more").GetAttribute("aria-expanded"));
     }
 
+    [Fact]
+    public void UnlinkedRow_OffersTheLinkKey_AndLinkedRowShowsTheIssueAndChange()
+    {
+        _client.Items.Add(Item("unlinked", FeedbackSubmissionStatus.New));
+        _client.Items.Add(Item("linked", FeedbackSubmissionStatus.InProgress, linkedIssue: 6931));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fb-row-item").Count));
+        var rows = cut.FindAll(".fb-row-item");
+        Assert.Empty(rows[0].QuerySelectorAll(".fb-issue"));
+        Assert.Equal(3, rows[0].QuerySelectorAll(".fb-act").Count);
+        var link = Assert.Single(rows[1].QuerySelectorAll(".fb-issue-link"));
+        Assert.Equal("https://github.com/DMykhalchenko/FlowOS/issues/6931", link.GetAttribute("href"));
+        Assert.Contains("6931", link.TextContent);
+        Assert.Single(rows[1].QuerySelectorAll(".fb-issue .fb-more"));
+        Assert.Single(rows[1].QuerySelectorAll(".fb-act"));
+    }
+
+    [Fact]
+    public void SavingAnIssueNumber_CarriesTheNumberAndTheOperator_AndShowsTheLink()
+    {
+        var item = Item("needs a fix", FeedbackSubmissionStatus.InProgress);
+        _client.Items.Add(item);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+
+        cut.FindAll(".fb-act")[1].Click();
+        cut.Find(".fb-field").Input("#6931");
+        cut.FindAll(".fb-issue .fb-act")[0].Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var linked = Assert.Single(_client.Linked);
+            Assert.Equal((item.Id, (int?)6931), (linked.Id, linked.Number));
+            Assert.Equal(_actorId, linked.Operator.Actor.Value);
+        });
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-issue-link")));
+        Assert.Empty(cut.FindAll(".fb-field"));
+    }
+
+    [Fact]
+    public void AnEmptySave_ClearsTheLink()
+    {
+        _client.Items.Add(Item("was linked", FeedbackSubmissionStatus.New, linkedIssue: 12));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-issue-link")));
+
+        cut.Find(".fb-issue .fb-more").Click();
+        Assert.Equal("12", cut.Find(".fb-field").GetAttribute("value"));
+        cut.Find(".fb-field").Input(string.Empty);
+        cut.FindAll(".fb-issue .fb-act")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Null(Assert.Single(_client.Linked).Number));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fb-issue-link")));
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("0")]
+    [InlineData("-5")]
+    [InlineData("12.5")]
+    public void ANonNumber_IsRefusedOnThePage_AndNothingIsSent(string draft)
+    {
+        _client.Items.Add(Item("fresh", FeedbackSubmissionStatus.New));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+
+        cut.FindAll(".fb-act")[2].Click();
+        cut.Find(".fb-field").Input(draft);
+        cut.FindAll(".fb-issue .fb-act")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
+        Assert.Empty(_client.Linked);
+        Assert.NotEmpty(cut.FindAll(".fb-field"));
+    }
+
+    [Fact]
+    public void Cancel_LeavesTheRowAsItWas()
+    {
+        _client.Items.Add(Item("fresh", FeedbackSubmissionStatus.New));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+
+        cut.FindAll(".fb-act")[2].Click();
+        cut.FindAll(".fb-issue .fb-act")[1].Click();
+
+        Assert.Empty(cut.FindAll(".fb-field"));
+        Assert.Empty(_client.Linked);
+        Assert.Equal(3, cut.FindAll(".fb-act").Count);
+    }
+
     private static FeedbackQueueItem Item(
-        string message, FeedbackSubmissionStatus status, string? name = "Margaret", string? email = "you@example.com") =>
-        new(Guid.NewGuid(), name, email, message, status, Now.AddDays(-3));
+        string message, FeedbackSubmissionStatus status, string? name = "Margaret", string? email = "you@example.com",
+        int? linkedIssue = null) =>
+        new(Guid.NewGuid(), name, email, message, status, Now.AddDays(-3), linkedIssue);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage() =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
@@ -223,6 +318,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         public List<FeedbackQueueItem> Items { get; } = [];
         public List<Guid> Started { get; } = [];
         public List<(Guid Id, OperatorContext Operator)> Resolved { get; } = [];
+        public List<(Guid Id, int? Number, OperatorContext Operator)> Linked { get; } = [];
         public FeedbackResult StartResult { get; set; } = FeedbackResult.Ok();
         public int GetCalls { get; private set; }
 
@@ -242,6 +338,15 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
             }
 
             return Task.FromResult(StartResult);
+        }
+
+        public Task<FeedbackResult> LinkIssueAsync(
+            Guid submissionId, int? issueNumber, OperatorContext @operator, CancellationToken cancellationToken)
+        {
+            Linked.Add((submissionId, issueNumber, @operator));
+            var i = Items.FindIndex(x => x.Id == submissionId);
+            Items[i] = Items[i] with { LinkedIssueNumber = issueNumber };
+            return Task.FromResult(FeedbackResult.Ok());
         }
 
         public Task<FeedbackResult> ResolveAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
