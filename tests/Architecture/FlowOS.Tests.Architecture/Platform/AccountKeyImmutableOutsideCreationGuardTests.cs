@@ -48,6 +48,12 @@ public sealed class AccountKeyImmutableOutsideCreationGuardTests
         ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
             "UserName = phone.Value,", 2),
 
+        // FlowOSUser.DisableAndFreeKeys — #7005/DEC-137 §4a. The key is RELEASED, never re-pointed: the retired side
+        // of a merge or of an empty-duplicate release swaps its number for a per-row tombstone so the
+        // number can be taken by change-phone. It gives a key up; it cannot assign anyone a new one.
+        ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
+            "UserName = $\"released-{Id:N}\";", 1),
+
         // AccountKeyPhoneChangeService.ChangeAsync — #5408/DEC-126. The one deliberate path that may
         // move UserName after account creation: proving a NEW number by SMS OTP (DEC-117's reserve
         // channel) for the CURRENTLY AUTHENTICATED account, gated by CurrentPassword

@@ -42,7 +42,7 @@ internal sealed class IdentityReleaseAudienceRecipientResolver : IReleaseAudienc
         // merged-away (#5975/DEC-137) account is never a release-note recipient.
         var rows = await _db.Users
             .AsNoTracking()
-            .Where(u => u.OperatorLockKind == null && u.InternalAccountReason == null && u.RetiredByMergeId == null)
+            .Where(u => u.OperatorLockKind == null && u.InternalAccountReason == null && u.RetiredByMergeId == null && u.KeysReleasedByActionId == null)
             .Select(u => new
             {
                 u.Id,

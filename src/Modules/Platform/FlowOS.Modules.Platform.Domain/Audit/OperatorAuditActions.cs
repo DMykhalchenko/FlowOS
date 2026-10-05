@@ -16,6 +16,8 @@ public static class OperatorAuditActions
     public const string UsersTelegramRevoke = "platform.users.telegram_revoke";
     // #5975, action A / DEC-137 — the account merge itself (the Platform-local step of it).
     public const string UsersMerge = "platform.users.merge";
+    // #7005 / DEC-137 §4a — releasing the phone key of a proven-empty, role-less duplicate.
+    public const string UsersReleaseKeys = "platform.users.release_keys";
     public const string StudiosSearch = "platform.studios.search";
     public const string StudiosOpen = "platform.studios.open";
 

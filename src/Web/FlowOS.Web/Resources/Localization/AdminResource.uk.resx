@@ -6004,6 +6004,9 @@
   <data name="Audit.Action.platform.users.merge" xml:space="preserve">
     <value>Об'єднано два акаунти</value>
   </data>
+  <data name="Audit.Action.platform.users.release_keys" xml:space="preserve">
+    <value>Звільнено номер порожнього дубліката акаунта</value>
+  </data>
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Пошук студії</value>
   </data>

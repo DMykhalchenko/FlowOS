@@ -48,13 +48,13 @@ public sealed class MergeAccountsHandler
         var retired = await FindAsync(command.RetiredAccountId, cancellationToken).ConfigureAwait(false);
 
         // #6113 — HasMergeInProgressAsync above only excludes a pair with a running merge, not a
-        // COMPLETED one: RetireForMerge (FlowOSUser.cs) never clears PhoneNumber, so a retired account
-        // can still surface in the duplicate-phone report and a re-submit (accidental double-click, or
-        // an operator retrying after an unrelated failure) would otherwise create a SECOND AccountMerge
+        // COMPLETED one: a retired account can still surface in the duplicate-phone report, and a
+        // re-submit (accidental double-click, or an operator retrying after an unrelated failure) would
+        // otherwise create a SECOND AccountMerge
         // and raise a second PlatformAccountsMerged for the same pair. retired.IsRetiredByMerge is the
         // same idempotency flag RetireForMerge itself checks — reusing it here refuses the retry before
         // any new state is created, rather than relying on RetireForMerge's own no-op to mask it.
-        if (retired.IsRetiredByMerge)
+        if (retired.IsRetiredByMerge || retired.IsKeysReleased)
             throw new InvalidOperationException("identity_repair.already_merged");
 
         var now = DateTimeOffset.UtcNow;
@@ -63,7 +63,7 @@ public sealed class MergeAccountsHandler
         _store.Add(merge);
 
         // Platform-local moves (DEC-137 §4): external logins unconditionally, email only if the survivor
-        // has none, then the retired row is disabled and its keys freed.
+        // has none, then the retired row is disabled and its keys (UserName, PhoneNumber) freed — #7005.
         await _store.MoveExternalLoginsAsync(command.SurvivorAccountId, command.RetiredAccountId, cancellationToken)
             .ConfigureAwait(false);
         survivor.ReceiveMergedEmail(retired.Email, retired.NormalizedEmail);

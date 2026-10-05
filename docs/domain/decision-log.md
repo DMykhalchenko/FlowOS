@@ -6936,8 +6936,21 @@ broken one (#4788).
   8. **The DEC-132 invariant is unchanged and now enforced at the end**: after a merge, no phone key has two
      accounts and no Telegram user has two active platform bindings; #5991's unique indexes are the
      backstop.
+  9. **[owner, 2026-10-05, #7005] Exception to §1/§3 — an EMPTY phone-keyed duplicate may RELEASE its keys
+     instead of merging (§4a).** When the email-keyed account holds the Host role and the data, a merge
+     cannot run: §1 makes the phone-keyed account the survivor and §5 refuses a Host role on either side
+     (`role_conflict`). If the phone-keyed duplicate is proven empty («Порожній», same re-proof as a merge)
+     and holds no platform role and no Host facet, the operator may retire it **without a survivor**: its
+     `UserName`/`NormalizedUserName` become a per-row tombstone (`released-<id>`), `PhoneNumber` is cleared,
+     the row is disabled like any retired account and marked in its own column (`keys_released_by_action_id`,
+     the audit entry's id — not `retired_by_merge_id`: a release is not a merge), and the real account takes
+     the number through change-phone. Audited as `platform.users.release_keys`; irreversible like a merge (§2). This is the
+     only retire-without-merge case; an account with data still merges, and an emptiness of «Невідомо»
+     still refuses. A merge's retired row now frees its keys the same way — the table row «the retired
+     account row itself … keys freed» was true of the text and false of the code until #7005.
 - Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Repair actions*: retire becomes merge, confirmation
-  states irreversibility; #6011 is the current spec PR); `docs/domain/decision-log.md`.
+  states irreversibility; #6011 is the current spec PR; the release-keys action of §9 needs its own spec
+  section before any UI — not written, tracked on #7005); `docs/domain/decision-log.md`.
 - Next Action: #5975 is re-specced from «retire» to «merge» and the
   per-module re-pointing steps are decomposed as tasks under #5964.
 

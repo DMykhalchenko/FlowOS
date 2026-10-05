@@ -229,4 +229,46 @@ public sealed class AccountMergeStorePersistenceTests(SharedPostgresContainer po
         Assert.Single(merges);
         Assert.Equal(AccountMergeStatus.Completed, merges[0].Status);
     }
+
+    // #7005 / DEC-137 §4a — the regression the issue asks for, against the REAL unique index on
+    // NormalizedUserName: once the empty duplicate is released, the real account can be keyed to the number.
+    // The unit tests cannot show this — the in-memory provider enforces no unique index.
+    [Fact]
+    public async Task ReleaseEmptyDuplicate_FreesTheNumber_SoAnotherAccountCanTakeIt()
+    {
+        const string phone = "+380501234580";
+        var duplicate = NewUser(phone);
+        duplicate.PhoneNumber = phone;
+        var real = NewUser("real-owner@example.com", "real-owner@example.com");
+
+        await using (var db = Db())
+        {
+            db.Set<FlowOSUser>().AddRange(duplicate, real);
+            await db.SaveChangesAsync(default);
+        }
+
+        await using (var db = Db())
+        {
+            await new ReleaseEmptyDuplicateHandler(
+                    new AccountMergeStore(db), new OperatorAuditTrail(new OperatorAuditRepository(db)))
+                .HandleAsync(new ReleaseEmptyDuplicateCommand(Operator, duplicate.Id, "empty duplicate, real-database check", EmptinessProven: true), default);
+        }
+
+        await using (var db = Db())
+        {
+            var tracked = await db.Set<FlowOSUser>().SingleAsync(u => u.Id == real.Id);
+            tracked.UserName = phone;
+            tracked.NormalizedUserName = phone.ToUpperInvariant();
+            tracked.PhoneNumber = phone;
+            await db.SaveChangesAsync(default);
+        }
+
+        await using var verify = Db();
+        Assert.Equal(real.Id, (await verify.Set<FlowOSUser>().SingleAsync(u => u.NormalizedUserName == phone.ToUpperInvariant())).Id);
+        var released = await verify.Set<FlowOSUser>().SingleAsync(u => u.Id == duplicate.Id);
+        Assert.True(released.IsKeysReleased);
+        Assert.False(released.IsRetiredByMerge);
+        Assert.Null(released.PhoneNumber);
+        Assert.Equal(OperatorAuditActions.UsersReleaseKeys, (await verify.Set<OperatorAuditEntry>().SingleAsync()).Action);
+    }
 }

@@ -124,6 +124,13 @@ public sealed class FlowOSUser : IdentityUser<Guid>
 
     public bool IsRetiredByMerge => RetiredByMergeId is not null;
 
+    // #7005 / DEC-137 §9 — presence means this row was an EMPTY phone-keyed duplicate that gave up its keys
+    // WITHOUT a merge (no survivor, no AccountMerge row). Its own field, not RetiredByMergeId: a release is
+    // a different fact from a merge-retire, and the id here is the operator action's (the audit entry's).
+    public Guid? KeysReleasedByActionId { get; private set; }
+
+    public bool IsKeysReleased => KeysReleasedByActionId is not null;
+
     // Identity's lockout is an END instant, and «indefinite» has no representation of its own. A fixed
     // far-future date rather than DateTimeOffset.MaxValue: MaxValue rounds up past the year 9999 when the
     // provider truncates to its own precision, which is a write that fails only against a real database.
@@ -314,8 +321,31 @@ public sealed class FlowOSUser : IdentityUser<Guid>
             return;
 
         RetiredByMergeId = mergeId;
+        DisableAndFreeKeys();
+    }
+
+    // #7005 / DEC-137 §9 — the EMPTY phone-keyed duplicate the operator proved empty (no data, no roles)
+    // gives up the number so the real, email-keyed account can take it through change-phone. Disabled and
+    // key-freed exactly like a merge's retired row, minus a survivor. Idempotent for the same reason.
+    public void ReleaseKeys(Guid actionId)
+    {
+        if (IsKeysReleased || IsRetiredByMerge)
+            return;
+
+        KeysReleasedByActionId = actionId;
+        DisableAndFreeKeys();
+    }
+
+    private void DisableAndFreeKeys()
+    {
         Email = null;
         NormalizedEmail = null;
+        // The key is a unique index on NormalizedUserName and UserName is non-null, so "free" means a
+        // tombstone nobody can type or sign in with, not null. The id keeps it unique per row.
+        UserName = $"released-{Id:N}";
+        NormalizedUserName = UserName.ToUpperInvariant();
+        PhoneNumber = null;
+        PhoneNumberConfirmed = false;
         PasswordHash = null;
         LockoutEnabled = true;
         LockoutEnd = LockedIndefinitely;

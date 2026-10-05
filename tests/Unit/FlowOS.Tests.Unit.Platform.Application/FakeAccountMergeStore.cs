@@ -31,6 +31,9 @@ internal sealed class FakeAccountMergeStore : IAccountMergeStore
         Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken) =>
         Task.FromResult(PrivilegedRoleHolders.Contains(survivorAccountId) || PrivilegedRoleHolders.Contains(retiredAccountId));
 
+    public Task<bool> HasPrivilegedRoleAsync(Guid accountId, CancellationToken cancellationToken) =>
+        Task.FromResult(PrivilegedRoleHolders.Contains(accountId));
+
     public Task MoveExternalLoginsAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken)
     {
         MovedLogins.Add((survivorAccountId, retiredAccountId));
