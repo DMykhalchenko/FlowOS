@@ -760,6 +760,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackRece
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackStartedSubmitterNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackIssueLinkedSubmitterNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackResolvedSubmitterNotificationHandler>();
+// #6995 / DEC-161 — a SECOND, independent subscriber on the same event: a structured Information line the
+// Grafana/Loki rule (flowos-ops#2255) routes to #ops-attention. Separate from the admin alerter above so
+// the capture signal fires whether or not any admin was reached; the drainer runs both independently.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackCapturedObservabilityLogHandler>();
 // #4008 — the per-discipline mastery counter behind the avatar aura. OccurrenceSealed is the FIRST
 // Attendance event to have any subscriber at all; every occurrence event before this was drained and
 // marked handled-with-no-subscriber.
