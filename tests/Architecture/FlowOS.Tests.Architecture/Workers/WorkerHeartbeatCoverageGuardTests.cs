@@ -31,6 +31,10 @@ public sealed class WorkerHeartbeatCoverageGuardTests : IDisposable
     {
         // Logs the resolved JWT configuration at start and returns. No loop, nothing to go stale.
         "JwtConfigurationAnnouncer",
+        // #6976 — publishes the changelog windows found in the deployed image shortly after start (bounded
+        // retries, at most five, five minutes apart) and then returns. No loop and no cadence: a window is
+        // published once per deploy, so there is nothing to go stale between ticks.
+        "ReleasePublicationWorker",
     };
 
     /// <summary>

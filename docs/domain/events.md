@@ -86,6 +86,15 @@ Event rules:
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: the use count is held by an `xmin` optimistic-concurrency token, so two simultaneous downloads cannot both write the same successor
 
+### ReleaseNotePublished
+- Classification: Platform Event
+- Description: A release window's changelog was published — the app found `docs/changelog/<YYYY>-W<WW>.md` in the deployed image that it had not published before and persisted a `ReleasePublication` (#6976, `docs/process/project-management/changelog.md`). A baseline run records existing windows silently and raises nothing.
+- Producer Context: Platform / Releases (`ReleasePublication`)
+- Consumer Contexts: Notifications (role-scoped in-app release note, #6976 next slice); Platform / Feedback (the submitter "released" note, #6977 follow-up)
+- Required Data: ReleasePublicationId, WindowId (`YYYY-Www`), Audiences (lower-case names: practitioner, studio, client), IssueNumbers (FlowOS issue numbers of the window), PublishedAtUtc
+- Tenant Requirements: none — platform-global (`IPlatformGlobal`)
+- Idempotency Considerations: `WindowId` is unique, so a window is published once however many times or on however many instances the app starts; consumers dedupe on WindowId
+
 ### AccountDeletionRequested
 - Classification: Platform Event
 - Description: An authenticated user requested deletion of their own account (#2144). No fulfillment happens on this event in this pass — recorded for audit/ops follow-up only.

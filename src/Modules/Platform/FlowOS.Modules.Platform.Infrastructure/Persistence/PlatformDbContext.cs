@@ -93,6 +93,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
     public DbSet<DataExportPackage> DataExportPackages => Set<DataExportPackage>();
     public DbSet<ConversionLead> ConversionLeads => Set<ConversionLead>();
     public DbSet<FeedbackSubmission> FeedbackSubmissions => Set<FeedbackSubmission>();
+    public DbSet<FlowOS.Modules.Platform.Domain.Releases.ReleasePublication> ReleasePublications => Set<FlowOS.Modules.Platform.Domain.Releases.ReleasePublication>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<BillingPaymentMethod> BillingPaymentMethods => Set<BillingPaymentMethod>();
     public DbSet<DocumentSigningRequest> DocumentSigningRequests => Set<DocumentSigningRequest>();
@@ -576,6 +577,22 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // EF fluent API. It is deliberately absent from the model here so the model/snapshot stay
             // consistent with what EF can represent; the migration owns it. Case-insensitive so it matches the
             // handler's case-insensitive dedupe check (a concurrent "Kyiv"/"kyiv" race is caught here too).
+        });
+
+        builder.Entity<FlowOS.Modules.Platform.Domain.Releases.ReleasePublication>(b =>
+        {
+            b.ToTable("release_publications", "platform");
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Id)
+             .HasConversion(id => id.Value, raw => new FlowOS.Modules.Platform.Domain.Releases.ReleasePublicationId(raw))
+             .HasColumnName("id");
+            b.Property(p => p.WindowId).HasColumnName("window_id").HasMaxLength(16).IsRequired();
+            b.Property(p => p.Announced).HasColumnName("announced");
+            b.Property(p => p.PublishedAtUtc).HasColumnName("published_at_utc");
+            // One publication per window: a restart or a second instance cannot publish a window twice, and
+            // the loser of a race fails here rather than announcing it again.
+            b.HasIndex(p => p.WindowId).IsUnique();
+            b.Ignore(p => p.DomainEvents);
         });
 
         builder.Entity<FeedbackSubmission>(b =>

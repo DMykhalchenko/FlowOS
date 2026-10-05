@@ -869,6 +869,34 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("privacy_requests", "platform");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Releases.ReleasePublication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Announced")
+                        .HasColumnType("boolean")
+                        .HasColumnName("announced");
+
+                    b.Property<DateTimeOffset>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at_utc");
+
+                    b.Property<string>("WindowId")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("window_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WindowId")
+                        .IsUnique();
+
+                    b.ToTable("release_publications", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Subscriptions.BillingPaymentMethod", b =>
                 {
                     b.Property<Guid>("Id")
