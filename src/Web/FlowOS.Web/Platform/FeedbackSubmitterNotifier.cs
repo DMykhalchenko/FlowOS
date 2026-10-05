@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Collections.Immutable;
 using FlowOS.BuildingBlocks.Application.Errors;
-using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Feedback;
+using FlowOS.Modules.Platform.Domain.Feedback;
 
 namespace FlowOS.Web.Platform;
 
@@ -15,24 +16,45 @@ namespace FlowOS.Web.Platform;
 /// roster — so the fan-out, roster and email concerns PlatformAdminAlerter carries are absent here.
 /// </summary>
 /// <remarks>
-/// One place so the four status handlers (received, in-progress, issue-created, reviewed) decide the channel,
-/// the recipient ref and the duplicate/domain-error handling once rather than four times. In-app only: an
-/// anonymous submitter has no actor and their email channel is a separate open question (#6977 scope), so a
-/// handler only reaches this far once it already holds a <see cref="PlatformActorId"/>.
+/// One place so the four status handlers (received, in-progress, issue-created, reviewed) resolve the
+/// recipient, decide the channel, the recipient ref and the duplicate/domain-error handling once rather than
+/// four times. In-app only: an anonymous submitter has no actor and their email channel is a separate open
+/// question (#6977 scope).
+/// <para>
+/// #6977 / DEC-160 — the reach-back actor is resolved HERE from the aggregate (never carried in the event),
+/// so the id lives only in the column <see cref="FeedbackSubmission.MarkSubmitterNotified"/> clears and never
+/// in a never-purged outbox payload. This makes the NON-terminal status notes best-effort by design: a note
+/// fires only while the submission still holds an opt-in actor at drain time. In the normal lifecycle the
+/// earlier notes drain and deliver well before Resolve. The one race is an earlier note failing transiently
+/// (OutboxDrainer retries the whole row) while the terminal ResolvedWithoutIssue succeeds in the same batch
+/// and clears the id — the retried earlier note then resolves no actor and self-suppresses. That is accepted:
+/// the terminal "reviewed" note (the one that matters, and the one that CAUSES the clear) is never the lost
+/// one, a dropped "in progress" for an item resolved moments later is moot, and the only alternative is
+/// re-persisting a clearable id in the never-purged outbox — the exact DEC-160 defect this change removes.
+/// </para>
 /// </remarks>
 internal sealed class FeedbackSubmitterNotifier(
+    GetFeedbackSubmitterActorQueryHandler submitterActor,
     RequestNotificationHandler requestNotification,
     ILogger<FeedbackSubmitterNotifier> logger)
 {
     /// <summary>
-    /// Requests <paramref name="templateKey"/> in-app for the opted-in submitter. Correlated on the
-    /// submission id, so the in-app channel's status-ignoring duplicate guard collapses an at-least-once
-    /// replay into one copy. Returns <c>true</c> when the notification is a real row the submitter has (a
-    /// fresh send or a collision with an existing one), which is what a caller keys its post-send clear on.
+    /// Resolves the submission's opt-in reach-back actor and, when there is one, requests
+    /// <paramref name="templateKey"/> in-app for them. Correlated on the submission id, so the in-app
+    /// channel's status-ignoring duplicate guard collapses an at-least-once replay into one copy. Returns
+    /// <c>true</c> when the notification is a real row the submitter has (a fresh send or a collision with an
+    /// existing one), which is what a caller keys its post-send clear on; <c>false</c> when there is no actor
+    /// to tell (anonymous, did-not-opt-in, or already notified-and-cleared) or a domain rejection dropped it.
     /// </summary>
     public async Task<bool> NotifyAsync(
-        string templateKey, PlatformActorId submittedBy, Guid submissionId, bool isRequeue, CancellationToken cancellationToken)
+        string templateKey, Guid submissionId, bool isRequeue, CancellationToken cancellationToken)
     {
+        var actor = await submitterActor.HandleAsync(
+            new GetFeedbackSubmitterActorQuery(new FeedbackSubmissionId(submissionId)),
+            cancellationToken).ConfigureAwait(false);
+        if (actor is not { } submittedBy)
+            return false;
+
         try
         {
             await requestNotification.HandleAsync(

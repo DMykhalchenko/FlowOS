@@ -269,6 +269,9 @@ public static class PlatformInfrastructureExtensions
         // #6977 — the delivery-confirmed clear of SubmittedBy, called by the resolved-without-issue submitter
         // notification handler after the terminal note is accepted.
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.MarkFeedbackSubmitterNotifiedHandler>();
+        // #6977 / DEC-160 — resolves the reach-back actor from the aggregate at handle time, so the id never
+        // rides (and is never stranded in) a never-purged outbox event payload.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.GetFeedbackSubmitterActorQueryHandler>();
 
         // #3178 — Pro subscription/entitlement persistence.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ISubscriptionRepository,

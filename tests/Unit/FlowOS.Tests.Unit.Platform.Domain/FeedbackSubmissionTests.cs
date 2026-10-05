@@ -220,8 +220,10 @@ public class FeedbackSubmissionTests
         Assert.Equal(FeedbackSubmissionStatus.Resolved, submission.Status);
     }
 
-    // #6977 — status notifications to an opted-in submitter. SubmittedBy rides every status event so the
-    // outbox handler resolves "who to tell" without re-fetching the row.
+    // #6977 / DEC-160 — status notifications to an opted-in submitter. The status events carry ONLY the
+    // submission id, never SubmittedBy: the reach-back id lives solely in the aggregate column that
+    // MarkSubmitterNotified clears, and copying it into a never-purged outbox payload would outlive that
+    // clear. The outbox handler resolves "who to tell" from the aggregate at handle time instead.
 
     private static FeedbackSubmission OptedInSubmission(PlatformActorId submitter)
     {
@@ -232,50 +234,27 @@ public class FeedbackSubmissionTests
     }
 
     [Fact]
-    public void Capture_CarriesSubmittedBy_OnTheCapturedEvent()
+    public void Start_RaisesStarted_WithOnlyTheSubmissionId()
     {
-        var submitter = PlatformActorId.New();
-
-        var submission = FeedbackSubmission.Capture(
-            "Margaret", "you@example.com", "A message", null, Now, submittedBy: submitter);
-
-        var evt = Assert.IsType<FeedbackSubmissionCaptured>(Assert.Single(submission.DomainEvents));
-        Assert.Equal(submitter, evt.SubmittedBy);
-    }
-
-    [Fact]
-    public void Capture_LeavesCapturedEventSubmittedByNull_ForAnonymous()
-    {
-        var submission = FeedbackSubmission.Capture("Margaret", null, "A message", null, Now);
-
-        var evt = Assert.IsType<FeedbackSubmissionCaptured>(Assert.Single(submission.DomainEvents));
-        Assert.Null(evt.SubmittedBy);
-    }
-
-    [Fact]
-    public void Start_RaisesStarted_CarryingSubmittedBy()
-    {
-        var submitter = PlatformActorId.New();
-        var submission = OptedInSubmission(submitter);
+        var submission = OptedInSubmission(PlatformActorId.New());
 
         submission.Start();
 
+        // DEC-160: the status event carries only the submission id — the reach-back actor is resolved from
+        // the aggregate at handle time, never copied into the (never-purged) outbox payload.
         var evt = Assert.IsType<FeedbackSubmissionStarted>(Assert.Single(submission.DomainEvents));
         Assert.Equal(submission.Id, evt.SubmissionId);
-        Assert.Equal(submitter, evt.SubmittedBy);
     }
 
     [Fact]
-    public void LinkIssue_RaisesIssueLinked_WithSubmittedBy_WhenNumberGiven()
+    public void LinkIssue_RaisesIssueLinked_WithOnlyTheSubmissionId_WhenNumberGiven()
     {
-        var submitter = PlatformActorId.New();
-        var submission = OptedInSubmission(submitter);
+        var submission = OptedInSubmission(PlatformActorId.New());
 
         submission.LinkIssue(4242);
 
         var evt = Assert.IsType<FeedbackIssueLinked>(Assert.Single(submission.DomainEvents));
         Assert.Equal(submission.Id, evt.SubmissionId);
-        Assert.Equal(submitter, evt.SubmittedBy);
     }
 
     [Fact]
@@ -293,16 +272,17 @@ public class FeedbackSubmissionTests
     }
 
     [Fact]
-    public void Resolve_RaisesResolvedWithoutIssue_WhenNoLinkedIssue()
+    public void Resolve_RaisesResolvedWithoutIssue_WithOnlyTheSubmissionId_WhenNoLinkedIssue()
     {
-        var submitter = PlatformActorId.New();
-        var submission = OptedInSubmission(submitter);
+        var submission = OptedInSubmission(PlatformActorId.New());
 
         submission.Resolve(Operator, Now.AddHours(2));
 
         var evt = Assert.IsType<FeedbackSubmissionResolvedWithoutIssue>(Assert.Single(submission.DomainEvents));
         Assert.Equal(submission.Id, evt.SubmissionId);
-        Assert.Equal(submitter, evt.SubmittedBy);
+        // The id to notify is still held on the aggregate until the terminal handler's delivery-confirmed
+        // clear; it is read from there, not carried on this event.
+        Assert.NotNull(submission.SubmittedBy);
     }
 
     [Fact]

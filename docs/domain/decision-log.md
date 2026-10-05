@@ -8148,8 +8148,28 @@ broken one (#4788).
      never an application/handler field-poke (domain decides). Clearing before confirmed delivery, or on a
      retryable failure, permanently loses the sole record of who to tell, so the clear is delivery-confirmed, not
      fire-and-forget.
+  5. The id lives in exactly ONE place — the aggregate column — and is NEVER copied into a domain event payload
+     (#6977 review, Tesseract/flowos-engineering on #6997). The feedback status events (`FeedbackSubmissionCaptured`,
+     `…Started`, `FeedbackIssueLinked`, `…ResolvedWithoutIssue`) carry only the submission id; the submitter-facing
+     outbox handlers resolve the actor from the aggregate at handle time (`GetFeedbackSubmitterActorQuery`). The
+     outbox is never purged (ADR-0015 — it IS the event log; the only deleter under `BuildingBlocks` is
+     `PersonalDataEraser`, which does not touch it), so a copy in a payload would outlive `MarkSubmitterNotified()`'s
+     clear forever and make minimisation true of one table and false of the other. A re-fetch per notification is the
+     accepted cost; it also makes the aggregate state (not the event) the idempotency source — a late redelivery of a
+     status event after the id is cleared resolves no actor and self-suppresses. Consequence, accepted: the NON-terminal
+     status notes (received / in-progress / issue-created) are best-effort — if one fails transiently (the outbox
+     retries the whole row) while the terminal `…ResolvedWithoutIssue` succeeds in the same batch and clears the id,
+     the retried earlier note self-suppresses. The terminal "reviewed" note is never the lost one (it is what causes
+     the clear), these notes are `Operational`/`Normal` with no deadline, and a dropped "in progress" for an item
+     resolved moments later is moot — strictly preferable to persisting a clearable id in the never-purged log.
+  6. Known, pre-existing, not addressed here: the public feedback POST has `DisableAntiforgery`, so a cross-site POST
+     from a signed-in browser could attach that person's actor to attacker-written feedback (they would then receive
+     in-app notes about it). Negligible impact and the same posture the form had before the opt-in; recorded for
+     visibility, out of scope for #6977.
 - Impacted Docs: `tests/Architecture/FlowOS.Tests.Architecture/Platform/PlatformGlobalScopeTests.cs` (new allowlist
   row), `src/Modules/Platform/FlowOS.Modules.Platform.Domain/Feedback/FeedbackSubmission.cs`,
-  `docs/domain/decision-log.md`.
-- Next Action: #6977 implements the opt-in set path (authenticated submitter → `PlatformActorId`), the delivery, and
-  the delivery-confirmed `MarkSubmitterNotified()` clear.
+  `src/Modules/Platform/FlowOS.Modules.Platform.Domain/Feedback/FeedbackSubmissionEvents.cs`,
+  `src/Modules/Platform/FlowOS.Modules.Platform.Application/Feedback/GetFeedbackSubmitterActorQuery.cs`,
+  `docs/ui/pages/me/feedback/spec.md`, `docs/domain/decision-log.md`.
+- Next Action: #6977 implemented the opt-in set path, the delivery, and the delivery-confirmed
+  `MarkSubmitterNotified()` clear, with the reach-back id resolved from the aggregate (point 5), never the event.

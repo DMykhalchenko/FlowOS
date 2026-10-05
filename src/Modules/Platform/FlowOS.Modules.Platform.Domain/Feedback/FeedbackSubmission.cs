@@ -47,6 +47,11 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
     // triage data the submitter cannot read back, edit or delete. Held as a PlatformActorId, never a raw
     // phone/email (DEC-137 §7); #6977 resolves the channel from the id at send time and nulls this out
     // once the submitter has been notified — see the class comment for why this stays IPlatformGlobal.
+    //
+    // #6977 / DEC-160 — this column is the SOLE copy of the id, on purpose. The feedback status events carry
+    // only the submission id, not SubmittedBy; the submitter-facing handlers resolve it from here at handle
+    // time (GetFeedbackSubmitterActorQuery). Copying it into an event would strand it in the never-purged
+    // outbox (ADR-0015), where MarkSubmitterNotified's clear below could never reach it.
     public PlatformActorId? SubmittedBy { get; private set; }
 
     // #5981 — the operator's end of the message. Resolved is terminal: there is no reopen, so a message that
@@ -123,7 +128,7 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
             FeedbackSubmissionId.New(), trimmedName, parsedEmail, trimmedMessage, attribution, now, submittedBy);
 
         submission._domainEvents.Add(new FeedbackSubmissionCaptured(
-            submission.Id, trimmedName, parsedEmail, trimmedMessage, now, submittedBy));
+            submission.Id, trimmedName, parsedEmail, trimmedMessage, now));
         return submission;
     }
 
@@ -133,7 +138,7 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
             throw new InvalidOperationException("feedback.invalid_transition");
 
         Status = FeedbackSubmissionStatus.InProgress;
-        _domainEvents.Add(new FeedbackSubmissionStarted(Id, SubmittedBy));
+        _domainEvents.Add(new FeedbackSubmissionStarted(Id));
     }
 
     public void Resolve(PlatformActorId resolvedBy, DateTimeOffset now)
@@ -152,7 +157,7 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         // WITH a linked issue keeps SubmittedBy through Resolve — #6976's derived "released" notification is
         // what reaches that submitter and clears the id — so it raises nothing here.
         if (LinkedIssueNumber is null)
-            _domainEvents.Add(new FeedbackSubmissionResolvedWithoutIssue(Id, SubmittedBy));
+            _domainEvents.Add(new FeedbackSubmissionResolvedWithoutIssue(Id));
     }
 
     // Open messages only: a Resolved message has left the queue, and its link is what a later release
@@ -170,7 +175,7 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         // number) tells nobody. Re-linking raises the event again, but the notification is correlated on the
         // submission id, so a second in-app copy is deduplicated away rather than re-sent.
         if (issueNumber is not null)
-            _domainEvents.Add(new FeedbackIssueLinked(Id, SubmittedBy));
+            _domainEvents.Add(new FeedbackIssueLinked(Id));
     }
 
     // #6977 — the delivery-confirmed clear of the reach-back id (DEC-160, AC4). Called by the submitter

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
-using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Feedback;
@@ -25,12 +24,11 @@ internal sealed class FeedbackResolvedSubmitterNotificationHandler(
         var payload = JsonSerializer.Deserialize<Payload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.feedback_resolved_submitter_unreadable");
 
-        if (payload.SubmittedBy is not { } actor)
-            return;
-
+        // The notifier resolves the opt-in reach-back actor from the aggregate (DEC-160 — not off the event);
+        // reached is false when there is no actor to tell (anonymous / did-not-opt-in / already cleared) or a
+        // domain rejection dropped it.
         var reached = await notifier.NotifyAsync(
             FeedbackNotificationTemplateKeys.Reviewed,
-            new PlatformActorId(actor.Value),
             payload.SubmissionId.Value,
             message.WasRequeued,
             cancellationToken).ConfigureAwait(false);
@@ -45,6 +43,6 @@ internal sealed class FeedbackResolvedSubmitterNotificationHandler(
         }
     }
 
-    private sealed record Payload(GuidValue SubmissionId, GuidValue? SubmittedBy);
+    private sealed record Payload(GuidValue SubmissionId);
     private sealed record GuidValue(Guid Value);
 }
