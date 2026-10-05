@@ -74,6 +74,10 @@ Rules: dense spacing, FlowDataGrid for lists, right rail for metrics + grant/act
 
 FlowOS's own landing. Dark-first washi (sumi night), Mincho hero headlines, generous rhythm, build-in-public honesty section. Separate from tenant surfaces.
 
+### Personal list page (authenticated, inside the shell)
+
+A dated, read-only list addressed to the signed-in person that is **not** a projection of their own domain events, so it has no Стрічка cell to live in (`page-canon.md` §6 keeps domain-data lists in the feed). One column, `MainLayout`, content max-width 560px, flat divided rows grouped under a date heading, at most one filter control, no dock. Instances: [`/me/notifications`](pages/me/notifications/spec.md) (the bell inbox) and [`/me/whats-new`](pages/me/whats-new/spec.md) (the release changelog, #6974). A page declares this archetype in its spec and justifies, in one paragraph, why it is not a feed cell.
+
 ---
 
 ## Responsive rules

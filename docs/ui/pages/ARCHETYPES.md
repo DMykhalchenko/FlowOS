@@ -8,6 +8,7 @@ Every page is an instance of one archetype. The archetype fixes which canon comp
 | **Tenant-Desktop** | same surfaces on web | two-column (sticky profile left + content right), bounded CTA, same components |
 | **Admin** | schedule, CRM, content hub, payments, gamification | Header/top-bar · sidebar nav (Plate) · Editor/Form · DataGrid lists · right rail (metrics) · no modal as primary workflow |
 | **Public-Marketing** | platform landing, auth surfaces | custom public sections (hero, feature, pricing, FAQ), no admin chrome |
+| **Personal list page** | `/me/notifications`, `/me/whats-new` | Header · optional single filter (`FlowSegmented`) · date-grouped flat divided rows · inline empty/error states · no dock, no cards |
 
 Rules:
 - A page declares its archetype in `<route>/spec.md`; its **component inventory** must be a subset of that archetype's canonical set.
