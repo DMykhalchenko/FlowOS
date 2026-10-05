@@ -24,6 +24,9 @@
     background: transparent;
     border: none;
     padding: 6px 14px;
+    /* Touch target (§1, #7000): every variant is 44px high, not only Filled. The default item had no
+       min-height and rendered ~30px — under the floor — on every use of the control. */
+    min-height: 44px;
     font-family: var(--sans);
     font-size: var(--text-sm, 13px);
     font-weight: 500;
