@@ -27,13 +27,9 @@ A **release flag** answers a fourth question none of those does: *is this user-v
 and verified enough to be seen?* It exists so that incomplete work can be **merged and promoted while
 staying dark**, and it is removed once the work is done. This is the kind this policy is about.
 
-> **Mechanism status (as surveyed for #6966, 2026-10-04): the release flag does not exist yet.**
-> `Microsoft.FeatureManagement` is named in the architecture doc but is **not wired** — no package
-> reference, no `IFeatureManager`, no config section. Building it is **#6980** (blocks the policy being
-> fully enforceable). Until #6980 lands, "flag it default-off" is satisfied the only way currently
-> available: **do not merge the unfinished user-visible path at all** — keep it on its branch, or split
-> the change so only finished, verified behaviour reaches `main`. This note is deleted when #6980 makes
-> it false.
+The mechanism is built (#6980): declare a flag in `ReleaseFlags` and read it through `IReleaseFlagGate`
+(`FlowOS.BuildingBlocks.Application.Releases`), the single injected read path usable from Web and
+Application. How to declare one and its config convention are in `docs/architecture/feature-flags.md`.
 
 ## What must be flagged
 
@@ -75,8 +71,8 @@ Release.<Area>.<Behaviour>        e.g. Release.Scheduling.RecurringSlots
 
 `Release.` marks it as a temporary release gate — distinct from `ExternalCapability.<Provider>` (the
 architecture doc's provider convention) — so a reader and a cleanup sweep can tell a flag that is *meant
-to be removed* from one that is permanent. Exact mechanism-level naming is settled by #6980; this is the
-policy-level convention it must honour.
+to be removed* from one that is permanent. The `ReleaseFlag` constructor enforces this `Release.<Area>.<Behaviour>`
+shape; the configuration key is the same name with `:` separators (`docs/architecture/feature-flags.md`).
 
 ## Both states are tested
 
@@ -98,4 +94,4 @@ likely to be wrong at 3 a.m.
 - `docs/architecture/feature-flags.md` — the mechanism (scopes, `ExternalCapability`, `IsProAsync`), TRC-FEATURE-FLAGS-001
 - `project-management/release-windows.md` — why unfinished work must be flag-gated so the window never slips
 - `definition-of-done.md` — the flag DoD item and the live-verification requirement enabling relies on
-- `#6980` — build the release-flag mechanism this policy depends on
+- `#6980` — the release-flag mechanism this policy depends on (`IReleaseFlagGate`, `ReleaseFlags`)
