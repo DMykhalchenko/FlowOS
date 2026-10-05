@@ -21,15 +21,17 @@ public sealed class EmailLetterComposerTests
     // ── The map holds against the catalogue ────────────────────────────────────────────────────────────
 
     // In-app-only keys carry no `Email.*` resx and must have no email mood: the six nudges (#2876) and the
-    // four feedback submitter status notes (#6977 — anonymous→email is deferred, so these reach only opted-in
-    // authenticated submitters in-app). Resolving one for email throws `notification.email_template_missing`,
-    // which is correct, not a gap. Every OTHER registered key is email-deliverable and must carry a mood.
+    // five feedback submitter status notes (#6977 — anonymous→email is deferred, so these reach only opted-in
+    // authenticated submitters in-app; Released is the released-leg terminal note). Resolving one for email
+    // throws `notification.email_template_missing`, which is correct, not a gap. Every OTHER registered key is
+    // email-deliverable and must carry a mood.
     private static bool IsInAppOnly(string key) =>
         key.StartsWith("nudge.", StringComparison.Ordinal)
         || key is FeedbackNotificationTemplateKeys.Received
                or FeedbackNotificationTemplateKeys.InProgress
                or FeedbackNotificationTemplateKeys.IssueCreated
                or FeedbackNotificationTemplateKeys.Reviewed
+               or FeedbackNotificationTemplateKeys.Released
                // #6976 — the role-scoped release note is in-app only: a "what's new" nudge carries no
                // Email.* resx and must never resolve an email mood (an emailed changelog ping is out of scope).
                or ReleaseNotificationTemplateKeys.ReleasePublished;

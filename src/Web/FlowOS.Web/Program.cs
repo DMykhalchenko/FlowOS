@@ -769,6 +769,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackRece
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackStartedSubmitterNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackIssueLinkedSubmitterNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackResolvedSubmitterNotificationHandler>();
+// #6977 released leg — consumes the Releases event ReleaseNotePublished (not a FeedbackSubmission event).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackReleasedSubmitterNotificationHandler>();
 // #6995 / DEC-161 — a SECOND, independent subscriber on the same event: a structured Information line the
 // Grafana/Loki rule (flowos-ops#2255) routes to #ops-attention. Separate from the admin alerter above so
 // the capture signal fires whether or not any admin was reached; the drainer runs both independently.

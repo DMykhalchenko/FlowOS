@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
@@ -171,6 +172,107 @@ public sealed class FeedbackSubmitterNotificationHandlerTests
 
         Assert.Empty(attempted);
         // No actor resolved → nothing delivered → no delivery-confirmed clear.
+        await repo.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // #6977 released leg — the terminal note for a LINKED-ISSUE submission, driven by the Releases event
+    // ReleaseNotePublished (issue numbers, not a submission id). The event payload carries only IssueNumbers.
+    private static OutboxMessage ReleaseMessage(params int[] issueNumbers) =>
+        OutboxMessage.For(
+            null,
+            "FlowOS.Modules.Platform.Domain.Releases.ReleaseNotePublished",
+            JsonSerializer.Serialize(new { IssueNumbers = issueNumbers }),
+            DateTimeOffset.UtcNow);
+
+    private static FeedbackReleasedSubmitterNotificationHandler ReleasedHandler(
+        IFeedbackSubmissionRepository repo, out List<Attempt> attempted, bool flagOn = true)
+    {
+        (attempted, var notifier) = BuildNotifier(repo);
+        var flags = Substitute.For<IReleaseFlagGate>();
+        flags.IsEnabled(Arg.Any<ReleaseFlag>()).Returns(flagOn);
+        return new FeedbackReleasedSubmitterNotificationHandler(
+            flags,
+            new GetOptedInSubmittersForReleasedIssuesQueryHandler(repo),
+            notifier,
+            new MarkFeedbackSubmitterNotifiedHandler(repo));
+    }
+
+    [Fact]
+    public async Task Released_OptInSubmitterOfAReleasedIssue_NotifiesWithReleasedKey_AndClearsSubmittedBy()
+    {
+        var (submission, repo) = OptedIn();
+        repo.GetOptedInByLinkedIssueNumbersAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns([submission.Id]);
+        var handler = ReleasedHandler(repo, out var attempted);
+
+        await handler.HandleAsync(ReleaseMessage(7001), CancellationToken.None);
+
+        Assert.Equal("platform.feedback_released", Assert.Single(attempted).TemplateKey);
+        // Terminal note for a linked-issue submission: delivery-confirmed clear, same path as resolved-without-issue.
+        Assert.Null(submission.SubmittedBy);
+        await repo.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Released_NoSubmissionLinkedToAReleasedIssue_NotifiesNobody_AndNeverClears()
+    {
+        var repo = Substitute.For<IFeedbackSubmissionRepository>();
+        repo.GetOptedInByLinkedIssueNumbersAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+        var handler = ReleasedHandler(repo, out var attempted);
+
+        await handler.HandleAsync(ReleaseMessage(9999), CancellationToken.None);
+
+        Assert.Empty(attempted);
+        await repo.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Released_EmptyIssueNumbers_SkipsTheQueryEntirely()
+    {
+        var repo = Substitute.For<IFeedbackSubmissionRepository>();
+        var handler = ReleasedHandler(repo, out var attempted);
+
+        await handler.HandleAsync(ReleaseMessage(), CancellationToken.None);
+
+        Assert.Empty(attempted);
+        await repo.DidNotReceive().GetOptedInByLinkedIssueNumbersAsync(
+            Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Released_SubmissionClearedBetweenQueryAndDrain_NotifiesNobody_AndNeverClears()
+    {
+        // The opt-in gate is single-sourced in the notifier (DEC-160): even though the query returned this id,
+        // the actor was cleared before the drain, so the notifier resolves nobody and the clear never runs.
+        var (submission, repo) = OptedIn();
+        submission.MarkSubmitterNotified();
+        repo.GetOptedInByLinkedIssueNumbersAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns([submission.Id]);
+        var handler = ReleasedHandler(repo, out var attempted);
+
+        await handler.HandleAsync(ReleaseMessage(7001), CancellationToken.None);
+
+        Assert.Empty(attempted);
+        await repo.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Released_FlagOff_NotifiesNobody_AndDoesNotEvenQuery()
+    {
+        // Gated behind ReleaseFlags.ReleaseNotifications: dark until the owner flips it. The event is still
+        // marked handled (returns normally), the window is never retro-announced when the flag flips on.
+        var (submission, repo) = OptedIn();
+        repo.GetOptedInByLinkedIssueNumbersAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns([submission.Id]);
+        var handler = ReleasedHandler(repo, out var attempted, flagOn: false);
+
+        await handler.HandleAsync(ReleaseMessage(7001), CancellationToken.None);
+
+        Assert.Empty(attempted);
+        Assert.NotNull(submission.SubmittedBy);
+        await repo.DidNotReceive().GetOptedInByLinkedIssueNumbersAsync(
+            Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>());
         await repo.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }

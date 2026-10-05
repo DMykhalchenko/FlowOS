@@ -92,13 +92,15 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // it, same reason as the conversion lead directly above.
             [FeedbackNotificationTemplateKeys.SubmissionCaptured] = "Notifications.Type.FeedbackSubmissionCaptured",
 
-            // #6977 — the four submitter-facing status notes. Static labels (no parameters), so they appear
+            // #6977 — the five submitter-facing status notes. Static labels (no parameters), so they appear
             // here but not in RequiredParameters below; registered with the handlers that dispatch them for
             // the same reason as every entry here — an unmapped key degrades silently to the generic title.
             [FeedbackNotificationTemplateKeys.Received] = "Notifications.Type.FeedbackReceived",
             [FeedbackNotificationTemplateKeys.InProgress] = "Notifications.Type.FeedbackInProgress",
             [FeedbackNotificationTemplateKeys.IssueCreated] = "Notifications.Type.FeedbackIssueCreated",
             [FeedbackNotificationTemplateKeys.Reviewed] = "Notifications.Type.FeedbackReviewed",
+            // #6977 released leg — the terminal note for a linked-issue submission whose issue shipped.
+            [FeedbackNotificationTemplateKeys.Released] = "Notifications.Type.FeedbackReleased",
 
             // #6976 — the role-scoped "what's new" release note. Static label (the window and audience live
             // in the deep-link TargetRoute, not the title), so it is absent from RequiredParameters below;

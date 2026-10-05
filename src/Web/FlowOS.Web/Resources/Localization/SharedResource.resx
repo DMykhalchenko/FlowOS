@@ -1030,6 +1030,9 @@
   <data name="Notifications.Type.FeedbackReviewed" xml:space="preserve">
     <value>Your feedback has been reviewed</value>
   </data>
+  <data name="Notifications.Type.FeedbackReleased" xml:space="preserve">
+    <value>An update for your feedback has shipped</value>
+  </data>
   <data name="Notifications.Type.ReleasePublished" xml:space="preserve">
     <value>See what's new in FlowOS</value>
   </data>

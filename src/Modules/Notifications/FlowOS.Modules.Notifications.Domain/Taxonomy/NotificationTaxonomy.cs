@@ -180,6 +180,7 @@ public static class NotificationTaxonomy
         [FeedbackNotificationTemplateKeys.InProgress] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         [FeedbackNotificationTemplateKeys.IssueCreated] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         [FeedbackNotificationTemplateKeys.Reviewed] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [FeedbackNotificationTemplateKeys.Released] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #6976 — a release window's changelog was published for an audience you belong to. Operational/Low:
         // helpful news about the product, never a receipt and carrying no deadline, so it must be opt-out-able
