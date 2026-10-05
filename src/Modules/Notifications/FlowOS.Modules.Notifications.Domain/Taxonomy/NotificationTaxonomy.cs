@@ -181,6 +181,13 @@ public static class NotificationTaxonomy
         [FeedbackNotificationTemplateKeys.IssueCreated] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         [FeedbackNotificationTemplateKeys.Reviewed] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #6976 — a release window's changelog was published for an audience you belong to. Operational/Low:
+        // helpful news about the product, never a receipt and carrying no deadline, so it must be opt-out-able
+        // (Operational) and the lowest urgency (Low) — quiet hours may defer it and a digest may batch it, the
+        // same classification as the first-run nudges below. In-app only (no Email.* template — see
+        // EmailLetterComposerTests.IsInAppOnly).
+        [ReleaseNotificationTemplateKeys.ReleasePublished] = new(NotificationCategory.Operational, NotificationPriority.Low),
+
         // #2876 — first-run "next step" nudges. Operational/Low, uniformly: onboarding guidance is helpful
         // but never a receipt, so it must be opt-outable (Operational) and the lowest-urgency class (Low),
         // so quiet hours defer it and a digest may batch it. NudgeTemplateKeys is the shared key source.
