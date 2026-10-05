@@ -135,7 +135,7 @@ public sealed class GamificationProGatingEndpointTests(GamificationGatingWebFact
     }
 
     [Fact]
-    public async Task ProStudio_HasTheAchievementsCell_TheSameRingTheNonProOneLacks()
+    public async Task ProStudio_HasNoAchievementsCell_HiddenUntilTheGamificationModelOf6274()
     {
         _factory.Entitlement.IsPro = true;
         using var scope = _factory.Services.CreateScope();
@@ -144,7 +144,7 @@ public sealed class GamificationProGatingEndpointTests(GamificationGatingWebFact
         var groups = await store.GetGroupsAsync(
             new PlatformActorId(Guid.NewGuid()), new TenantId(Tenant), [FlowOSRoles.Host]);
 
-        Assert.Contains(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
     }
 
     private HttpClient Client() =>

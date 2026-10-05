@@ -26,6 +26,9 @@ public static class FeedGroupPolicy
     public const string PaymentsId = "payments";
     public const string NewStudentsId = "new-students";
     public const string FavoritesId = "favorites";
+    // Hidden as a cell (#6945, epic #6941) until the gamification model of #6274 lands: Resolve no longer
+    // emits it and it is in no rank list, but the id stays as an alias key so a stale `?group=achievements`
+    // deep link falls back to the ring's default instead of failing. Accrual for Pro tenants is untouched.
     public const string AchievementsId = "achievements";
     public const string ContentId = "content";
     public const string ProductsId = "products";
@@ -59,7 +62,7 @@ public static class FeedGroupPolicy
     // here, once, so a `?group=` deep link that names one of THESE (rather than an arbitrary unknown id)
     // can tell "gated" from "garbage" and fall back to the #3183 «Розблокувати Pro» cell instead of the
     // ring's default (#4325) — the next fold of a Pro-gated cell inherits the fallback by adding its id here.
-    public static readonly IReadOnlySet<string> ProGatedIds = new HashSet<string> { ProductsId, OrdersId, AchievementsId };
+    public static readonly IReadOnlySet<string> ProGatedIds = new HashSet<string> { ProductsId, OrdersId };
 
     // ---- §6a-subview (#6263 Principle B) -------------------------------------------------------
 
@@ -196,7 +199,6 @@ public static class FeedGroupPolicy
         [DiscoverId] = SectionCommunity,
         [FavoritesId] = SectionCommunity,
         [ContentId] = SectionCommunity,
-        [AchievementsId] = SectionCommunity,
     };
 
     // The section's own label key, resolved by the ring adapter through the same localizer the cells use.
@@ -335,12 +337,7 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments));
 
-        // «Досягнення» — the studio's achievement unlocks (#2506), replacing the retired /admin/gamification
-        // screen. Tenant-scoped like «Оплати», and resolved through the same single OR conditional for the
-        // same reason (a per-facet Add would emit two descriptors when both facets are resolved at once).
-        // Read-only: no create, and no per-item next-move — an unlock is a fact, not a task.
-        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(AchievementsId, "Feed.GroupAchievements", AllowsCreate: false, FeedRole.Achievements));
+        // «Досягнення» is hidden until the gamification model of #6274 (#6945): no descriptor is emitted.
 
         // «Сторінки» — Content-Hub pages (#2510), replacing the retired /admin/content index. WHOSE pages
         // is the worn facet's question since #5013: Host → the studio's tenant pages, Teacher → the
@@ -532,7 +529,7 @@ public static class FeedGroupPolicy
         // #5246 ranked «Навчання» here; #6136 reverses #5246 and Resolve no longer emits EnrollmentsId (or
         // DiscoverId, below) for a Host facet at all, so both ids are removed from this rank list rather
         // than left as dead entries — see FeedGroupPolicy.Resolve's #6136 comment for the rationale.
-        NotificationsId, AchievementsId,
+        NotificationsId,
         PractitionersId, FavoritesId,
         // #4646 — at the back edge: a lease is proposed occasionally, one of the lowest-frequency cells.
         // «pro-upgrade» used to close the list past this one (#3183); #6490 retired it as a ring cell
@@ -557,7 +554,7 @@ public static class FeedGroupPolicy
         LearningPathsId,
         // #5246 ranked «Навчання» here too; #6136 removes EnrollmentsId/DiscoverId from this list for the
         // same reason as HostRankOrder above — see FeedGroupPolicy.Resolve's #6136 comment.
-        AchievementsId, FavoritesId,
+        FavoritesId,
         // #5655/#5953, merged by #6296 into one «Студії» entry — APPENDED, not inserted, exactly as
         // «pro-upgrade» is on the host list: an append leaves every existing cell at its current position
         // relative to «Актуальне», and what is in flight between me and the studios is the

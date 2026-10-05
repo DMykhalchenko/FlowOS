@@ -230,7 +230,7 @@ public sealed class FeedGroupOrderTests
                 // it is the lowest-frequency cell of the section it belongs to. «pro-upgrade» used to
                 // close «Фінанси» for the same reason (#3183); #6490 retired it as a ring cell entirely
                 // (moved to FlowAccountMenu), so «Фінанси» simply ends at «Абонементи» now.
-                FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.FavoritesId,
+                FeedGroupPolicy.ContentId, FeedGroupPolicy.FavoritesId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.PractitionersId,
                 FeedGroupPolicy.ActualId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
@@ -265,7 +265,8 @@ public sealed class FeedGroupOrderTests
         // «Навчання»/«Досліджуй» (21 → 19); #6267 folded «membership-plans» into «Абонементи» (19 → 18);
         // #6269 folded «slots» into «Розклад» (18 → 17); #6268 folded «waitlist» into «Бронювання» (17 → 16);
         // #6490 retired «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu), 16 → 15.
-        Assert.Equal(15, host.Count);
+        // #6945 hid «Досягнення» until #6274, 15 → 14.
+        Assert.Equal(14, host.Count);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, host);
         Assert.Contains(FeedGroupPolicy.HostLeasesId, host);
         Assert.Contains(FeedGroupPolicy.LearningPathsId, host);
