@@ -33,6 +33,7 @@ using FlowOS.Modules.Notifications.Infrastructure;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.BuildingBlocks.Infrastructure.Analytics;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.BuildingBlocks.Infrastructure.Releases;
 using FlowOS.BuildingBlocks.Infrastructure.Signing;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Platform.Infrastructure;
@@ -553,6 +554,9 @@ builder.Services.AddSingleton<IIconRegistry, IconRegistry>();
 // are written in the aggregate's own transaction and can no longer be silently discarded.
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<DomainEventOutboxInterceptor>();
+
+// #6980 — release-flag read path: default-off toggles that keep unfinished user-visible behaviour dark.
+builder.Services.AddReleaseFlags();
 
 // #4361 (DEC-089) — platform export-signing infrastructure (keypair custody/rotation/verify).
 builder.Services.AddPlatformSigning(builder.Configuration);

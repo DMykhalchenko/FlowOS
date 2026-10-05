@@ -2,12 +2,73 @@
 
 Trace ID: TRC-FEATURE-FLAGS-001
 
-> This is the **mechanism** (scopes, provider conventions, plan gating). For the **policy** — what must
-> be flagged, default-off, and the introduce/enable/remove lifecycle — see
-> `docs/process/feature-flags.md` (TRC-PROC-FEATURE-FLAGS-001). The **release flag** that policy relies
-> on is not built yet: `Microsoft.FeatureManagement` below is named but unwired — tracked as #6980.
+> This is the **mechanism** (release flags, scopes, provider conventions, plan gating). For the
+> **policy** — what must be flagged, default-off, and the introduce/enable/remove lifecycle — see
+> `docs/process/feature-flags.md` (TRC-PROC-FEATURE-FLAGS-001).
 
-Use `Microsoft.FeatureManagement`.
+## Release Flags (`IReleaseFlagGate`)
+
+A **release flag** is a default-off toggle that lets unfinished **user-visible** behaviour be merged to
+`main` and promoted while staying dark, until its owner flips it on. It is the mechanism the weekly
+release window depends on, built in #6980. It is deliberately **distinct** from the other gates below and
+answers a question none of them does — *is this behaviour finished and verified enough to be seen?* — so
+do not reach for `ExternalCapability`, `IPaymentFeatureFlags` or `IsProAsync` to hide incomplete work.
+
+| Piece | Where | What it is |
+|---|---|---|
+| `IReleaseFlagGate.IsEnabled(ReleaseFlag)` | `FlowOS.BuildingBlocks.Application.Releases` | the single injected read path, usable from Web and Application (BuildingBlocks is referenced by every module) |
+| `ReleaseFlag` | same | a declared flag carrying its `Name`, `Owner`, `RemovalDeadline` and `Purpose` |
+| `ReleaseFlags.All` | same | the catalogue of declared flags the lifecycle guards run over |
+| `ReleaseFlagGate` | `FlowOS.BuildingBlocks.Infrastructure.Releases` | config-backed implementation, registered singleton via `AddReleaseFlags()` |
+
+**Shape, and why.** The read is **synchronous and global** — a release flag is in-memory configuration,
+not a tenant- or subject-scoped store query — which is itself how a reader tells it apart from
+`IsProAsync` (async, actor-scoped) and the provider capability registry (async, per-tenant). A flag is
+read by its typed `ReleaseFlag`, never by a bare string, so every flag has a declaration that records an
+owner and a removal deadline.
+
+**Config convention — default-off.** A flag is named `Release.<Area>.<Behaviour>` and read from
+configuration at `Release:<Area>:<Behaviour>`:
+
+```jsonc
+// appsettings.*.json on the stand where the behaviour is ready to be seen
+"Release": { "Scheduling": { "RecurringSlots": true } }
+```
+
+A key that is absent — or set to anything that does not parse as boolean `true` (`true`/`True` count;
+`1`, `yes`, `on` do not) — resolves to `false`. Unfinished code is therefore dark on every stand until a
+stand's configuration explicitly turns it on; a flag defaults off with no configuration at all. Reading the live `IConfiguration` means a config reload flips a flag
+without redeploying the binary.
+
+**Declaring one.** Add a `static readonly ReleaseFlag` to `ReleaseFlags` and include it in `All`:
+
+```csharp
+public static readonly ReleaseFlag SchedulingRecurringSlots = new(
+    name: "Release.Scheduling.RecurringSlots",
+    owner: "platform-scheduling",          // who flips it on and removes it
+    removalDeadline: new DateOnly(2026, 11, 30),
+    purpose: "recurring-slot editing until the flow is complete and staging-verified");
+```
+
+The constructor rejects a name that is not `Release.<Area>.<Behaviour>`, an empty owner, or an empty
+purpose — so a malformed flag cannot be declared. The registry guards
+(`ReleaseFlagRegistryTests`) then enforce unique names and, crucially, **fail the build once any flag is
+past its `RemovalDeadline`** — the "remove" lifecycle stage is not optional, and a flag left in after its
+deadline cannot decay silently into a dead mechanism (the `IsAtLeastAsync` case below is exactly that
+failure mode).
+
+**Both states are tested.** `ReleaseFlagGateTests` exercises the off (default and explicit) and on
+states; any real flag's on/off paths get the same treatment, because users meet the off state in
+production until the flip. A hotfix never depends on a flag's position (`docs/process/feature-flags.md`).
+
+**Why `IConfiguration`, not `Microsoft.FeatureManagement`.** The architecture formerly named
+`Microsoft.FeatureManagement` but never wired it. A release flag needs an owner and a removal deadline
+recorded *where it is declared* — which `Microsoft.FeatureManagement`'s bare config strings have no place
+for, so a typed `ReleaseFlags` registry is required regardless — and it needs a focused, synchronous,
+distinct read path rather than a general `IFeatureManager.IsEnabledAsync(string)` that would blur into
+the other gates. A one-line config read over the typed registry is the smaller, more testable mechanism
+and adds no package, so it is what #6980 built. The decision is recorded as
+[ADR-0023](../adr/0023-release-flags-on-configuration-not-microsoft-featuremanagement.md).
 
 ## Flag Scopes
 

@@ -56,3 +56,4 @@ Each ADR must include:
 | [0020](0020-platform-billing-selects-its-acquirer-by-configuration.md) | Platform Billing Selects Its Acquirer by Configuration | Accepted |
 | [0021](0021-third-party-apps-via-public-api-and-webhooks.md) | Third-Party Apps Run Outside the Process — Public API + Webhooks (Model A) | Accepted |
 | [0022](0022-operator-audit-trail-and-the-audited-cross-tenant-read-path.md) | Operator Audit Trail and the Audited Cross-Tenant Read Path | Accepted |
+| [0023](0023-release-flags-on-configuration-not-microsoft-featuremanagement.md) | Release Flags Built on `IConfiguration` and a Typed Registry, Not `Microsoft.FeatureManagement` | Accepted |
