@@ -64,6 +64,8 @@
     flex: none;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 44px;
     min-height: 44px;
     padding: 0 4px;
     font-family: var(--num);
@@ -120,4 +122,10 @@
     margin: 8px 0 0;
     font-size: 13px;
     color: var(--sumi-2);
+}
+
+/* The default FlowSegmented item has no min-height (30px measured), under the 44px touch target; this filter is
+   the page's main control on a phone, so the hit area is raised here without changing how the control looks. */
+.wn-shell ::deep .seg-item {
+    min-height: 44px;
 }
