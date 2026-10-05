@@ -113,9 +113,12 @@ WORKDIR /app
 # Npgsql negotiates auth via System.Net.Security, which P/Invokes libgssapi_krb5.so.2. The .NET
 # Debian runtime image deliberately omits Kerberos/GSSAPI, so startup migrations crash with
 # "libgssapi_krb5.so.2: cannot open shared object file". Install the GSSAPI runtime library.
-# curl (#6972) is the HEALTHCHECK probe below — the aspnet runtime image ships no HTTP client, and
-# the shell is dash, so there is no /dev/tcp fallback; curl is the smallest thing that can probe
-# /health/ready from inside the container.
+# curl (#6972) is the container readiness probe, invoked by the `healthcheck:` block in the compose
+# files (local compose.yaml + deploy/flowos/*/compose.yaml in flowos-ops) — the aspnet runtime image
+# ships no HTTP client and the dash shell has no /dev/tcp fallback, so curl is the smallest thing that
+# can probe /health/ready from inside the container. The healthcheck is NOT a Containerfile HEALTHCHECK
+# on purpose: these images build in OCI format (ADR-0008), which silently drops a HEALTHCHECK
+# instruction — so it is declared in compose, where podman honours it regardless of image format.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libgssapi-krb5-2 curl \
     && rm -rf /var/lib/apt/lists/*
@@ -140,15 +143,5 @@ ENV ASPNETCORE_URLS=http://+:8080
 ARG VERSION
 ENV FLOWOS_VERSION=${VERSION}
 EXPOSE 8080
-
-# #6972 — container readiness probe. /health/ready is anonymous and cheap (~35ms; the app is up and
-# its DbContexts are reachable). Baked into the image so every environment reports the same readiness
-# without each compose file repeating it — and so it ships atomically with the curl above, never a
-# healthcheck pointing at a tool the running image lacks. It is the signal a recreate-only-web deploy
-# and the deferred blue/green (#6973) gate on, in place of the deploy's external URL poll. start-period
-# covers cold .NET+EF startup and any apply-at-boot migrations without those early 503s counting as
-# unhealthy; an unhealthy status is observed, not acted on (nothing auto-restarts on it).
-HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=3 \
-    CMD curl -fsS http://localhost:8080/health/ready || exit 1
 
 ENTRYPOINT ["dotnet", "FlowOS.Web.dll"]
