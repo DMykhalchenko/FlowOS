@@ -820,6 +820,12 @@ else
         "booking.class_already_started" => Localizer["Booking.Error.ClassAlreadyStarted"],
         "booking.email_not_confirmed" => Localizer["Booking.Error.EmailNotConfirmed"],
         "booking.phone_not_confirmed" => Localizer["Booking.Error.PhoneNotConfirmed"],
+        // #7012 — the fifth sibling of the #6987 set, and the recurrence the page spec predicted (docs/ui
+        // .../book/[SlotId]/spec.md): the tenant launch gate, now re-checked at submit (ConfirmAsync and
+        // the guest confirm), refuses a host who re-closed booking mid-checkout. Unmapped it read as the
+        // generic system fault and tripped RefusalIsUnexplained; its own copy says the studio is not yet
+        // taking bookings — distinct from SlotNotOpen, which is this one class rather than the whole studio.
+        DomainErrorCodes.Tenant.BookingNotOpen => Localizer["Booking.Error.BookingNotOpen"],
         _ => Localizer["Booking.Error.Generic"]
     };
 
@@ -1242,6 +1248,16 @@ else
         {
             var tenantStatus = await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None);
             var suspended = tenantStatus == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;
+            // #7012 — the tenant's launch gate (Tenant.IsBookingOpen), re-checked HERE at submit, not only
+            // at page-load. The load gate (PublicScheduleClient.GetSlotDetailAsync) already sends a visitor
+            // of a still-closed studio to NotFound before this page is interactive, so a gate closed AT LOAD
+            // never reaches this click. What that does not cover is a host re-closing booking
+            // (SetBookingOpensAt into the future) in the seconds between page-load and this click — the same
+            // page-load-vs-submit race #6987 closed for the slot-status key, and the action-time check
+            // Tenant.IsBookingOpen's own comment says every booking path must make. Resolved beside
+            // `suspended` above because Booking.Create refuses on either.
+            var bookingClosed = !await TenantStatus.IsBookingOpenAsync(
+                Slot.TenantId, DateTimeOffset.UtcNow, CancellationToken.None);
             var attribution = await ReadAttributionAsync();
 
             // DEC-032 / #2965: a booking is stored under the tenant's CRM client id linked to this actor
@@ -1287,6 +1303,7 @@ else
                 // between page-load and this click is a real, distinct race, out of #4343's reported scope
                 // (that bug is the in-app EventDetail path, which asked nothing at all).
                 SlotStatusIsBookingOpen: true,
+                TenantBookingClosed: bookingClosed,
                 MembershipId: membershipId, Attribution: attribution,
                 TrialRequested: trial.TrialApplies,
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
@@ -1575,6 +1592,10 @@ else
 
             var suspended = (await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None))
                 == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;
+            // #7012 — same launch-gate re-check as ConfirmAsync (see its note); on this guest surface the
+            // refusal shows the same copy through GuestErrorMessageFor's fall-through to ErrorMessageFor.
+            var bookingClosed = !await TenantStatus.IsBookingOpenAsync(
+                Slot.TenantId, DateTimeOffset.UtcNow, CancellationToken.None);
             var bookerIsSlotInstructor = await IsSlotInstructor.HandleAsync(
                 new FlowOS.Modules.Scheduling.Application.Queries.IsActorSlotInstructorQuery(
                     new FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId(SlotId),
@@ -1593,6 +1614,7 @@ else
                 Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
                 Slot.Capacity, suspended, bookerIsSlotInstructor, Slot.StartUtc,
                 SlotStatusIsBookingOpen: true,
+                TenantBookingClosed: bookingClosed,
                 MembershipId: membershipId,
                 Attribution: await ReadAttributionAsync(),
                 TrialRequested: trial.TrialApplies,
