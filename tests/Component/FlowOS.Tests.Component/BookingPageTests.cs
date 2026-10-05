@@ -852,6 +852,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     [InlineData("booking.class_already_started")]
     [InlineData("booking.email_not_confirmed")]
     [InlineData("booking.phone_not_confirmed")]
+    // #7012 — the fifth sibling: the tenant launch gate, reachable at submit since this issue.
+    [InlineData("tenant.booking_not_open")]
     public void VisitorReachableRefusal_IsExplained_NotUnexplained(string key)
     {
         JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
@@ -872,12 +874,57 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.DoesNotContain("Booking.Error.", cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal);
     }
 
+    // #7012 — the ENFORCEMENT half, end to end: a tenant whose launch gate is closed (IsBookingOpenAsync
+    // false) makes ConfirmAsync pass TenantBookingClosed:true, the real Booking.Create (run through
+    // PassThroughBookingRepository) throws tenant.booking_not_open, and the page shows the specific copy and
+    // logs the refusal as explained. The sibling theory above drives the mapping from a simulated throw;
+    // this one proves the wiring that makes the key reachable — the server-side load gate blocks a gate
+    // closed at page-load, so the race this closes is a host re-closing booking mid-checkout.
+    [Fact]
+    public void ClosedTenantLaunchGate_RefusesWithSpecificCopy_NotUnexplained()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
+
+        var cut = RenderReady(trialPolicy: null, bookingOpen: false);
+        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Booking refused", StringComparison.Ordinal));
+        Assert.Contains("tenant.booking_not_open", record.Message, StringComparison.Ordinal);
+        Assert.Contains("unexplained=False", record.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Booking.Error.", cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal);
+    }
+
+    // #7012 — the GUEST surface's own routing for the launch-gate key, the second place the fix was
+    // applied: _guestErrorKey flows through GuestErrorMessageFor, which falls through to ErrorMessageFor
+    // for a tenant.* key, so a guest sees the same specific copy the signed-in error box does rather than
+    // the generic system-fault line. Seeded via the guestError query param — the same door-redirect
+    // convention the #6230/#6911 guest tests use — which reaches the rendered error box with no OTP
+    // round-trip. Guards the review's concern: were the fall-through to ErrorMessageFor ever dropped, the
+    // guest would silently get the generic copy and this goes red.
+    [Fact]
+    public void GuestSurface_LaunchGateRefusal_ShowsSpecificCopyNotGeneric()
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=Ada&guestError=tenant.booking_not_open");
+
+        var box = cut.WaitForElement(".bk-error-box");
+        Assert.Contains("Booking is not open yet.", box.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Something went wrong", box.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Booking.Error.", box.TextContent, StringComparison.Ordinal);
+    }
+
     private IRenderedComponent<BookingPage> RenderReady(
         TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null,
         bool hasMembership = false, PaymentProvider connectedProvider = PaymentProvider.LiqPay,
         bool providerConnected = true, Exception? tenantStatusThrows = null,
         IPaymentProviderConnectionsClient? paymentsClient = null,
-        bool individualSession = false, bool membershipCoversIndividual = false)
+        bool individualSession = false, bool membershipCoversIndividual = false,
+        bool bookingOpen = true)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
         Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
@@ -900,6 +947,11 @@ public sealed class BookingPageTests : FlowOSTestContext
             if (tenantStatusThrows is not null)
                 status.GetStatusAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
                     .Returns<Task<FlowOS.Modules.Platform.Domain.Tenants.TenantStatus?>>(_ => throw tenantStatusThrows);
+            // #7012 — the confirm path now also asks IsBookingOpenAsync; default it open so every existing
+            // confirm-path test keeps booking, and let a closed gate be driven explicitly (bookingOpen:false).
+            // An unconfigured bool substitute returns false, which would silently close the gate on all of them.
+            status.IsBookingOpenAsync(Arg.Any<TenantId>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                .Returns(bookingOpen);
             return status;
         });
 

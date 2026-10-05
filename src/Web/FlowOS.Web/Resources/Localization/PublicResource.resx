@@ -1044,6 +1044,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Error.SlotNotOpen" xml:space="preserve">
     <value>Booking for this class is closed right now.</value>
   </data>
+  <data name="Booking.Error.BookingNotOpen" xml:space="preserve">
+    <value>Booking is not open yet.</value>
+  </data>
   <data name="Booking.Error.ClassAlreadyStarted" xml:space="preserve">
     <value>This class has already started.</value>
   </data>
