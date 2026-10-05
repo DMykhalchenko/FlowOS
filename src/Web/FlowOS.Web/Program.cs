@@ -520,6 +520,7 @@ builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccount
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountControlHandler>();
 // #5975, action A / DEC-137 — the account merge.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Merges.MergeAccountsHandler>();
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Merges.ReleaseEmptyDuplicateHandler>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Hiding.CatalogueHideHandler>();
 builder.Services.AddSingleton<FlowOS.Web.Platform.SupportContactResolver>();
 builder.Services.AddScoped<FlowOS.Web.Platform.AccountLockMessageComposer>();

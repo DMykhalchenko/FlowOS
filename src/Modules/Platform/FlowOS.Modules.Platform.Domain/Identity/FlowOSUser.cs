@@ -316,9 +316,27 @@ public sealed class FlowOSUser : IdentityUser<Guid>
         RetiredByMergeId = mergeId;
         Email = null;
         NormalizedEmail = null;
+        FreeKeys();
         PasswordHash = null;
         LockoutEnabled = true;
         LockoutEnd = LockedIndefinitely;
         RotateSecurityStamp();
+    }
+
+    // #7005 / DEC-137 §4a — the RETIRED side of an empty-duplicate release: the phone-keyed account the
+    // operator proved empty (no data, no roles) gives up the number so the real, email-keyed account can
+    // take it through change-phone. The same retirement as a merge's, minus a survivor — releaseId is the
+    // operator action's own id (the audit entry's), stored in the same marker a merge uses so
+    // IsRetiredByMerge keeps excluding the row everywhere it already does. Idempotent for the same reason.
+    public void RetireAsEmptyDuplicate(Guid releaseId) => RetireForMerge(releaseId);
+
+    // The key is a unique index on NormalizedUserName and UserName is non-null, so "free" means a
+    // tombstone nobody can type or sign in with, not null. The id keeps it unique per row.
+    private void FreeKeys()
+    {
+        UserName = $"released-{Id:N}";
+        NormalizedUserName = UserName.ToUpperInvariant();
+        PhoneNumber = null;
+        PhoneNumberConfirmed = false;
     }
 }

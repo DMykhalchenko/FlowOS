@@ -54,6 +54,17 @@ internal sealed class AccountMergeStore : IAccountMergeStore
             .ConfigureAwait(false);
     }
 
+    public async Task<bool> HasPrivilegedRoleAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var normalized = ConflictRoles.Select(r => r.ToUpperInvariant()).ToList();
+        return await _db.UserRoles
+            .AnyAsync(
+                ur => ur.UserId == accountId
+                      && _db.Roles.Any(r => r.Id == ur.RoleId && normalized.Contains(r.NormalizedName!)),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public async Task MoveExternalLoginsAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken)
     {
         var logins = await _db.UserLogins

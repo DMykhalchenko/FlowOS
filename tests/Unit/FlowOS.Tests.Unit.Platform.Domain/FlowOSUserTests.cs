@@ -515,4 +515,32 @@ public sealed class FlowOSUserTests
 
         Assert.Equal(firstMergeId, user.RetiredByMergeId);
     }
+
+    // #7005 / DEC-137 §4a — a retired row gives up the number, so change-phone can hand it to someone else.
+    [Fact]
+    public void RetireForMerge_FreesTheAccountKeys()
+    {
+        var user = FlowOSUser.CreatePlatformUser(Key, "retired@example.com");
+
+        user.RetireForMerge(Guid.NewGuid());
+
+        Assert.NotEqual(Key.Value, user.UserName);
+        Assert.Equal(user.UserName!.ToUpperInvariant(), user.NormalizedUserName);
+        Assert.Null(user.PhoneNumber);
+        Assert.False(user.PhoneNumberConfirmed);
+    }
+
+    [Fact]
+    public void RetireAsEmptyDuplicate_FreesTheKeys_AndTombstonesAreUniquePerRow()
+    {
+        var first = FlowOSUser.CreatePlatformUser(Key);
+        var second = FlowOSUser.CreatePlatformUser(Key);
+
+        first.RetireAsEmptyDuplicate(Guid.NewGuid());
+        second.RetireAsEmptyDuplicate(Guid.NewGuid());
+
+        Assert.True(first.IsRetiredByMerge);
+        Assert.Null(first.PhoneNumber);
+        Assert.NotEqual(first.NormalizedUserName, second.NormalizedUserName);
+    }
 }

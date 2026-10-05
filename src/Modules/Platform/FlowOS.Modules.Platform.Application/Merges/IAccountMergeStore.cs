@@ -25,6 +25,10 @@ public interface IAccountMergeStore
     /// tenant-owner membership, not every facet a person may wear.</summary>
     Task<bool> HasPrivilegedRoleConflictAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken);
 
+    /// <summary>The single account holds a platform-privileged role or the <see cref="FlowOSRoles.Host"/>
+    /// facet — the same set as <see cref="HasPrivilegedRoleConflictAsync"/>, asked of one account.</summary>
+    Task<bool> HasPrivilegedRoleAsync(Guid accountId, CancellationToken cancellationToken);
+
     /// <summary>Reassigns every external-login row (<c>AspNetUserLogins</c>) from the retired account to
     /// the survivor — DEC-137 §4, unconditional move.</summary>
     Task MoveExternalLoginsAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken);
