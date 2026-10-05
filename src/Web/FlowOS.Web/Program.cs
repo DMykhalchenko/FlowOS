@@ -540,6 +540,8 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformRolesAdminClient, FlowOS
 // above: no self-service client exists on the other side because a lead has no account to view it from.
 builder.Services.AddScoped<FlowOS.Web.Platform.IConversionLeadAdminClient, FlowOS.Web.Platform.ConversionLeadAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IFeedbackAdminClient, FlowOS.Web.Platform.FeedbackAdminClient>();
+builder.Services.AddSingleton<FlowOS.Web.WhatsNew.IChangelogSource>(
+    new FlowOS.Web.WhatsNew.EmbeddedChangelogSource(typeof(Program).Assembly));
 // #5972 — the platform home's per-queue counts; read-only, each count in its own child scope.
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformWorkQueueClient, FlowOS.Web.Platform.PlatformWorkQueueClient>();
 // #4571 — the PlatformAdmin subscription ledger + comp surface. Same split again: the subject's own

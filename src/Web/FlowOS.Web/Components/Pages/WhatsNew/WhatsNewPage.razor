@@ -1,0 +1,162 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/whats-new"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.Web.WhatsNew
+@inject IChangelogSource Changelog
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Localizer
+
+@* The release changelog (spec: docs/ui/pages/me/whats-new/spec.md). A personal list page — the same family as
+   /me/notifications — not a Стрічка cell: a release note is platform-authored content, not a projection of the
+   signed-in person's own domain events. Reads the changelog files embedded in the image; no runtime GitHub call. *@
+
+<PageTitle>@Localizer["WhatsNew.PageTitle"] — FlowOS</PageTitle>
+
+<section class="wn-shell" aria-labelledby="wn-title">
+    <header class="wn-head">
+        <h1 id="wn-title" class="wn-title">@Localizer["WhatsNew.Heading"]</h1>
+        <p class="wn-sub">@Localizer["WhatsNew.Subtitle"]</p>
+    </header>
+
+    @if (_releases.Count == 0 && _failed.Count == 0)
+    {
+        <div class="wn-state" role="status">
+            <b>@Localizer["WhatsNew.EmptyNoneHeading"]</b>
+            <p>@Localizer["WhatsNew.EmptyNoneBody"]</p>
+        </div>
+    }
+    else
+    {
+        <FlowSegmented Items="@_items" ActiveIndex="@ActiveIndex" ActiveIndexChanged="OnFilterChanged"
+                       AriaLabel="@Localizer["WhatsNew.FilterLabel"]" />
+
+        @foreach (var failed in _failed)
+        {
+            <p class="wn-err" role="alert">
+                @string.Format(CultureInfo.CurrentCulture, Localizer["WhatsNew.WeekFailed"], failed)
+                <button type="button" class="wn-link" @onclick="Reload">@Localizer["WhatsNew.Retry"]</button>
+            </p>
+        }
+
+        @if (Visible().Count == 0 && _failed.Count == 0)
+        {
+            <div class="wn-state" role="status">
+                <b>@Localizer["WhatsNew.EmptyAudienceHeading"]</b>
+                <button type="button" class="wn-link" @onclick="@(() => Select(null))">@Localizer["WhatsNew.ShowAll"]</button>
+            </div>
+        }
+
+        @foreach (var release in Visible())
+        {
+            <h2 class="wn-win">@Range(release)</h2>
+            <ul class="wn-list" role="list">
+                @foreach (var entry in release.Entries.Where(e => _audience is null || e.Audience == _audience))
+                {
+                    <li class="wn-row">
+                        <span class="wn-text">
+                            @if (_audience is null)
+                            {
+                                <span class="wn-tag">@AudienceLabel(entry.Audience)</span>
+                            }
+                            @entry.Text
+                        </span>
+                        <a class="wn-ref" href="@IssueUrl(entry.IssueNumber)" target="_blank" rel="noopener noreferrer">#@entry.IssueNumber</a>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (!_showAll && _releases.Count > MaxWindows)
+        {
+            <button type="button" class="wn-link wn-more" @onclick="@(() => _showAll = true)">@Localizer["WhatsNew.ShowOlder"]</button>
+        }
+    }
+</section>
+
+@code {
+    private const int MaxWindows = 12;
+    private const string IssueUrlBase = "https://github.com/DMykhalchenko/FlowOS/issues/";
+
+    // The segment order is the filter order: «Усі» first, then the three audiences.
+    private static readonly ChangelogAudience?[] Order =
+        [null, ChangelogAudience.Practitioner, ChangelogAudience.Studio, ChangelogAudience.Client];
+
+    [SupplyParameterFromQuery(Name = "for")]
+    public string? For { get; set; }
+
+    private IReadOnlyList<ChangelogRelease> _releases = [];
+    private IReadOnlyList<string> _failed = [];
+    private string[] _items = [];
+    private ChangelogAudience? _audience;
+    private bool _showAll;
+
+    private int ActiveIndex => Array.IndexOf(Order, _audience);
+
+    protected override void OnInitialized()
+    {
+        _items =
+        [
+            Localizer["WhatsNew.FilterAll"],
+            Localizer["WhatsNew.FilterPractitioner"],
+            Localizer["WhatsNew.FilterStudio"],
+            Localizer["WhatsNew.FilterClient"],
+        ];
+        Reload();
+    }
+
+    protected override void OnParametersSet() => _audience = ParseAudience(For);
+
+    // An unknown ?for= falls back to «Усі» rather than an empty page.
+    private static ChangelogAudience? ParseAudience(string? value) => value switch
+    {
+        "practitioner" => ChangelogAudience.Practitioner,
+        "studio" => ChangelogAudience.Studio,
+        "client" => ChangelogAudience.Client,
+        _ => null,
+    };
+
+    private static string? ToQuery(ChangelogAudience? audience) => audience switch
+    {
+        ChangelogAudience.Practitioner => "practitioner",
+        ChangelogAudience.Studio => "studio",
+        ChangelogAudience.Client => "client",
+        _ => null,
+    };
+
+    private void Reload()
+    {
+        var result = Changelog.Load();
+        _releases = result.Releases;
+        _failed = result.FailedWindows;
+    }
+
+    private Task OnFilterChanged(int index)
+    {
+        Select(Order[index]);
+        return Task.CompletedTask;
+    }
+
+    // The choice lives in the URL, so a reload keeps it and the release notification (#6976) can pre-select it.
+    private void Select(ChangelogAudience? audience)
+    {
+        _audience = audience;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("for", ToQuery(audience)), replace: true);
+    }
+
+    private IReadOnlyList<ChangelogRelease> Visible() => [.. _releases
+        .Where(r => _audience is null || r.Entries.Any(e => e.Audience == _audience))
+        .Take(_showAll ? int.MaxValue : MaxWindows)];
+
+    private string AudienceLabel(ChangelogAudience audience) => Localizer[audience switch
+    {
+        ChangelogAudience.Practitioner => "WhatsNew.FilterPractitioner",
+        ChangelogAudience.Studio => "WhatsNew.FilterStudio",
+        _ => "WhatsNew.FilterClient",
+    }];
+
+    private static string Range(ChangelogRelease release) =>
+        string.Create(CultureInfo.CurrentCulture, $"{release.From:d MMM} – {release.To:d MMM yyyy}");
+
+    private static string IssueUrl(int number) => IssueUrlBase + number.ToString(CultureInfo.InvariantCulture);
+}

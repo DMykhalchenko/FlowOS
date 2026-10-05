@@ -1989,4 +1989,49 @@ Email: {Email}
   <data name="TimeField.Done" xml:space="preserve">
     <value>Готово</value>
   </data>
+  <data name="WhatsNew.PageTitle" xml:space="preserve">
+    <value>Що нового</value>
+  </data>
+  <data name="WhatsNew.Heading" xml:space="preserve">
+    <value>Що нового</value>
+  </data>
+  <data name="WhatsNew.Subtitle" xml:space="preserve">
+    <value>Зміни, які ви можете помітити</value>
+  </data>
+  <data name="WhatsNew.FilterLabel" xml:space="preserve">
+    <value>Для кого</value>
+  </data>
+  <data name="WhatsNew.FilterAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="WhatsNew.FilterPractitioner" xml:space="preserve">
+    <value>Практикам</value>
+  </data>
+  <data name="WhatsNew.FilterStudio" xml:space="preserve">
+    <value>Студіям</value>
+  </data>
+  <data name="WhatsNew.FilterClient" xml:space="preserve">
+    <value>Клієнтам</value>
+  </data>
+  <data name="WhatsNew.EmptyNoneHeading" xml:space="preserve">
+    <value>Поки що немає оновлень</value>
+  </data>
+  <data name="WhatsNew.EmptyNoneBody" xml:space="preserve">
+    <value>Тут зʼявляться зміни після першого релізного вікна.</value>
+  </data>
+  <data name="WhatsNew.EmptyAudienceHeading" xml:space="preserve">
+    <value>Для цієї групи нових змін немає</value>
+  </data>
+  <data name="WhatsNew.ShowAll" xml:space="preserve">
+    <value>Показати все</value>
+  </data>
+  <data name="WhatsNew.WeekFailed" xml:space="preserve">
+    <value>Не вдалося прочитати тиждень {0}.</value>
+  </data>
+  <data name="WhatsNew.Retry" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
+  <data name="WhatsNew.ShowOlder" xml:space="preserve">
+    <value>Показати давніші</value>
+  </data>
 </root>

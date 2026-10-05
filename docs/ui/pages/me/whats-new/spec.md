@@ -3,13 +3,13 @@
 | field | value |
 |---|---|
 | **Route** | `/me/whats-new` (query `?for=practitioner\|studio\|client` pre-selects the filter) |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/WhatsNew/WhatsNewPage.razor` — **not yet created** (#6974) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/WhatsNew/WhatsNewPage.razor` |
 | **Layout** | `MainLayout` — not a `StudentMeLayout` page: no `.me-tabs` strip, no facet chrome. Lives under `/me/` in the URL, as `/me/notifications` and `/me/feedback` do |
 | **Auth** | auth (base `[Authorize]`, no policy) — every role reads it |
 | **Archetype** | Personal list page — a dated, read-only list, same family as [`/me/notifications`](../notifications/spec.md) (the nearest precedent). Not a Feed cell, not a Form, not Settings |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | N/A — [`../notifications/mockup.html`](../notifications/mockup.html) is the nearest in-repo precedent for the list shape |
-| **Status** | new (#6974) |
+| **Status** | built (#6974) |
 | **Trace ID** | `TRC-PROC-RELEASE-WINDOW-001` |
 
 ## Purpose
@@ -47,9 +47,10 @@ no `flow-panel`, no dock, no Plate, no table.
 
 - **Data** — the changelog files embedded in the web image (`docs/changelog/<YYYY>-W<WW>.md`). No GitHub call at
   runtime: the page shows exactly what shipped in the running image.
-- **Default filter** — the signed-in person's active facet when it maps to an audience (Teacher/Practitioner →
-  «Практикам», Host → «Студіям», Student → «Клієнтам»); otherwise «Усі». `?for=` overrides the default, so the
-  notification in #6976 can pre-select the right audience. An unknown `for` value falls back to «Усі».
+- **Default filter** — «Усі». The person picks a role with the filter (owner, 2026-10-05); `?for=` pre-selects it, so
+  the notification in #6976 can open the right audience. An unknown `for` value falls back to «Усі». Defaulting to
+  the active facet was specified first and dropped from v1: with several roles per person the guess is wrong as
+  often as right, and the filter is one tap.
 - **Selection** is a query parameter, so the choice survives a reload and is shareable; it is not stored per user.
 - **Pagination** — none. The newest N windows are shown (N = 12) with a «Показати давніші» row at the end if more
   exist. No infinite scroll.
