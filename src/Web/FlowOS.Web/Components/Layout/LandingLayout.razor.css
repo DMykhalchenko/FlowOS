@@ -115,9 +115,19 @@
    row and the «below 360px Викладачі yields when signed in» rule are retired: they existed because «У застосунок»
    was a third longer than «Увійти». Measured figures: docs/ui/pages/index/spec.md → *Header: icon keys (#6836)*. */
 @media (max-width: 480px) {
-    .lp-nav-inner { padding: 0 8px; gap: 6px; }
+    /* #6961 — 8px put the rightmost icon key's box flush at 8px from the screen edge, which read as
+       crowding on a phone. 12px gives it ~12px box / ~23px glyph of breathing room, symmetric so the
+       wordmark matches; #6836's fit headroom absorbs it down to 360px. Narrower than that, the two
+       groups run together (the ≤359px rule below restores #6836's 8px for fit). */
+    .lp-nav-inner { padding: 0 12px; gap: 6px; }
     .lp-nav-start { gap: 6px; }
     .lp-nav-start .lp-nav-browse { font-size: var(--text-sm); padding: 6px; }
+}
+
+@media (max-width: 359px) {
+    /* #6961 — below 360px, 12px leaves «Викладачі» ~3px from the language switcher (measured at 340px).
+       Restore #6836's 8px there: fit wins over the extra breathing room on the narrowest phones. */
+    .lp-nav-inner { padding: 0 8px; }
 }
 
 @media (max-width: 339px) {
