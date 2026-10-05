@@ -81,15 +81,15 @@ feedback call to action (`/me/feedback` exists) · cards, tabs or a dock · mult
 
 ## Entry point
 
-Until #6976 lands there is **no** permanent entry: the page is reachable by URL. Whether the launcher («Меню»)
-gets a permanent tile is an open question below, not decided here.
+There is **no** permanent entry and none is wanted (owner, 2026-10-05): until #6976 lands the page is reachable
+by URL; afterwards by the release notification.
 
-## Discrepancies / open questions
+## Decisions (owner, 2026-10-05) and follow-ups
 
-1. **Public or authenticated?** Specified as authenticated because the audience default needs the person's facet.
-   A public copy for prospects would be a separate surface decision.
-2. **Several facets.** A person can be a practitioner and a studio owner. The default follows the *active* facet
-   only; whether multi-select is wanted is a follow-up if people ask for it.
-3. **Launcher tile.** Permanent entry in «Меню» — owner call.
-4. `docs/ui/archetypes.md` and `docs/ui/pages/ARCHETYPES.md` do not list a "personal list page" archetype; this page
-   and `/me/notifications` are both instances of it. Reconciling that index is a follow-up, not blocking.
+1. **Authenticated only.** The page stays `/me/whats-new` behind `[Authorize]`; no public copy.
+2. **A person with several roles chooses one.** The page does not guess across roles and has no multi-select:
+   the filter is the role picker. The default is the active facet when the person has a single audience
+   mapping, otherwise «Усі»; the person then picks, and `?for=` makes the pick shareable.
+3. **No permanent launcher tile.** The page is reached through the release notification (#6976) and by URL.
+4. **Archetype indexes updated.** "Personal list page" is now listed in `docs/ui/archetypes.md` and
+   `docs/ui/pages/ARCHETYPES.md`, with `/me/notifications` and this page as its instances.
