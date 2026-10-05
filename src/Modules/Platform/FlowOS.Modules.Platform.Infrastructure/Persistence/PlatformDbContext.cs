@@ -613,6 +613,8 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value))
              .HasColumnName("resolved_by");
             b.Property(f => f.ResolvedAtUtc).HasColumnName("resolved_at_utc");
+            // #6969 — the FlowOS issue number the operator linked; null on every pre-existing row.
+            b.Property(f => f.LinkedIssueNumber).HasColumnName("linked_issue_number");
             // Start and Resolve are read-modify-write on Status: without a row version, an operator who loaded
             // a message as New could Start it AFTER another operator resolved it, silently putting a resolved
             // message back into the open queue with ResolvedBy still set. A shadow uint row-version is Npgsql's

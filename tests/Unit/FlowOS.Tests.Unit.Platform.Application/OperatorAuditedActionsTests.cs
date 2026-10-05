@@ -292,6 +292,20 @@ public sealed class OperatorAuditedActionsTests
         Assert.Equal(TestOperator.Context.Actor, submission.ResolvedBy);
     }
 
+    [Fact]
+    public async Task LinkFeedbackSubmissionIssue_WritesOneEntry()
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var repository = new FakeFeedbackSubmissionRepository();
+        var submission = FeedbackSubmission.Capture("Margaret", "you@example.com", "Something looks broken", null, Now);
+        await repository.AddAsync(submission, CancellationToken.None);
+
+        await new LinkFeedbackSubmissionIssueHandler(repository, audit.Trail())
+            .HandleAsync(new LinkFeedbackSubmissionIssueCommand(submission.Id, 6931, TestOperator.Context), CancellationToken.None);
+
+        AssertOneEntry(audit, OperatorAuditActions.FeedbackLinkIssue, OperatorAuditSubjectKind.FeedbackSubmission, submission.Id.Value, studioId: null);
+    }
+
     // ---- privacy request
 
     [Theory]

@@ -48,6 +48,15 @@
   /* --take-dark, not --take: --ink-on-take on plain --take is 3.7:1 (#3393). */
   .act.primary { background:var(--take-dark); color:var(--ink-on-take); border-color:transparent; }
 
+  /* Issue link (#6969): one line under the message. Linked -> text link + «Змінити»; editing -> ONE flat
+     line-field (numeric, 16px so iOS does not zoom) with Зберегти/Скасувати beside it. */
+  .fb-issue { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:6px; font-size:14px; }
+  .fb-issue-link { font:600 14px var(--num); color:var(--sumi); text-underline-offset:3px; min-height:44px;
+                   display:inline-flex; align-items:center; }
+  .fb-field { flex:1; min-width:96px; max-width:160px; min-height:44px; font:16px var(--num); color:var(--sumi);
+              background:transparent; border:none; border-bottom:1px solid var(--line-1); padding:0 2px; }
+  .fb-field:focus-visible { outline:2px solid var(--sumi-2); outline-offset:2px; }
+
   .state { font-size:14px; line-height:1.55; color:var(--sumi-2); }
   .state b { display:block; font:600 16px var(--serif); color:var(--sumi); margin-bottom:6px; }
   .dock { display:flex; justify-content:flex-start; align-items:center; gap:10px; margin-top:16px; }
@@ -91,6 +100,7 @@
         <p class="fb-msg">Було б чудово бачити розклад на тиждень одним екраном.</p>
         <div class="fb-acts">
           <button class="act primary">Взяти в роботу</button>
+          <button class="act">Прив'язати задачу</button>
           <button class="act">Вирішено</button>
         </div>
       </div>
@@ -101,6 +111,7 @@
           <span class="fb-meta">9 днів<span class="fb-sep">·</span><span class="fb-status-wip">В роботі</span></span>
         </span></div>
         <p class="fb-msg">Не приходить лист із підтвердженням після реєстрації.</p>
+        <div class="fb-issue"><a class="fb-issue-link" href="#">Задача #6931</a><button class="fb-more" type="button">Змінити</button></div>
         <div class="fb-acts">
           <button class="act primary">Вирішено</button>
         </div>
@@ -137,6 +148,7 @@
           <span class="fb-meta">9 днів<span class="fb-sep">·</span><span class="fb-status-wip">В роботі</span></span>
         </span></div>
         <p class="fb-msg">Не приходить лист із підтвердженням після реєстрації.</p>
+        <div class="fb-issue"><input class="fb-field" inputmode="numeric" value="6931" aria-label="Номер задачі"><button class="act primary">Зберегти</button><button class="act">Скасувати</button></div>
         <div class="fb-acts">
           <button class="act primary">Вирішено</button>
         </div>

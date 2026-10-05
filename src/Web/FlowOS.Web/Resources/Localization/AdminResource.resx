@@ -4120,6 +4120,30 @@
   <data name="FeedbackQueue.Start" xml:space="preserve">
     <value>Take on</value>
   </data>
+  <data name="FeedbackQueue.IssueLink" xml:space="preserve">
+    <value>Link issue</value>
+  </data>
+  <data name="FeedbackQueue.IssueChange" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="FeedbackQueue.IssueLinked" xml:space="preserve">
+    <value>Issue #{0}</value>
+  </data>
+  <data name="FeedbackQueue.IssueField" xml:space="preserve">
+    <value>Issue number</value>
+  </data>
+  <data name="FeedbackQueue.IssuePlaceholder" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="FeedbackQueue.IssueSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="FeedbackQueue.IssueCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="FeedbackQueue.ErrIssueNumber" xml:space="preserve">
+    <value>Enter the issue number as a whole number, or leave it empty to clear the link.</value>
+  </data>
   <data name="FeedbackQueue.Resolve" xml:space="preserve">
     <value>Resolved</value>
   </data>
@@ -6015,6 +6039,9 @@
   </data>
   <data name="Audit.Action.platform.feedback.start" xml:space="preserve">
     <value>Took a feedback message into work</value>
+  </data>
+  <data name="Audit.Action.platform.feedback.link_issue" xml:space="preserve">
+    <value>Linked a feedback message to an issue</value>
   </data>
   <data name="Audit.Action.platform.feedback.resolve" xml:space="preserve">
     <value>Resolved a feedback message</value>

@@ -44,6 +44,7 @@ public sealed class OperatorAuditCompositionTests
             typeof(ResolveConversionLeadHandler),
             typeof(StartFeedbackSubmissionHandler),
             typeof(ResolveFeedbackSubmissionHandler),
+            typeof(LinkFeedbackSubmissionIssueHandler),
             typeof(GrantSubscriptionDiscountHandler),
             typeof(RemoveSubscriptionDiscountHandler),
             typeof(IssueSubscriptionInvoiceHandler),

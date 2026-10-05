@@ -384,6 +384,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("email");
 
+                    b.Property<int?>("LinkedIssueNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("linked_issue_number");
+
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasMaxLength(4000)

@@ -89,6 +89,34 @@
                                     @Localizer[expanded ? "FeedbackQueue.ShowLess" : "FeedbackQueue.ShowMore"]
                                 </button>
                             }
+                            @if (_editingId == row.Id)
+                            {
+                                <div class="fb-issue">
+                                    <input type="text" class="fb-field" inputmode="numeric" maxlength="9"
+                                           aria-label="@Localizer["FeedbackQueue.IssueField"]"
+                                           placeholder="@Localizer["FeedbackQueue.IssuePlaceholder"]"
+                                           @bind="_draft" @bind:event="oninput" />
+                                    <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
+                                            @onclick="@(() => SaveLinkAsync(row.Id))">
+                                        @Localizer["FeedbackQueue.IssueSave"]
+                                    </button>
+                                    <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
+                                            @onclick="CancelEdit">
+                                        @Localizer["FeedbackQueue.IssueCancel"]
+                                    </button>
+                                </div>
+                            }
+                            else if (row.LinkedIssueNumber is { } issue)
+                            {
+                                <div class="fb-issue">
+                                    <a class="fb-issue-link" href="@IssueUrl(issue)" target="_blank" rel="noopener noreferrer">
+                                        @string.Format(CultureInfo.CurrentCulture, Localizer["FeedbackQueue.IssueLinked"], issue)
+                                    </a>
+                                    <button type="button" class="fb-more" @onclick="@(() => BeginEdit(row))">
+                                        @Localizer["FeedbackQueue.IssueChange"]
+                                    </button>
+                                </div>
+                            }
                             <div class="fb-acts">
                                 @if (row.Status == FeedbackSubmissionStatus.New)
                                 {
@@ -106,6 +134,13 @@
                                     <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
                                             @onclick="@(() => ResolveAsync(row.Id))">
                                         @Localizer["FeedbackQueue.Resolve"]
+                                    </button>
+                                }
+                                @if (row.LinkedIssueNumber is null && _editingId != row.Id)
+                                {
+                                    <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
+                                            @onclick="@(() => BeginEdit(row))">
+                                        @Localizer["FeedbackQueue.IssueLink"]
                                     </button>
                                 }
                             </div>
@@ -133,6 +168,8 @@
     private ListState _state = ListState.Loading;
     private string? _message;
     private Guid? _mutatingId;
+    private Guid? _editingId;
+    private string? _draft;
     private OperatorContext _operatorContext = null!;
 
     protected override async Task OnInitializedAsync()
@@ -216,6 +253,46 @@
 
     private bool IsMutating(Guid id) => _mutatingId == id;
 
+    // The issue is always in the product repo; only its number is entered (spec → Issue link).
+    private const string IssueUrlBase = "https://github.com/DMykhalchenko/FlowOS/issues/";
+
+    private static string IssueUrl(int number) => IssueUrlBase + number.ToString(CultureInfo.InvariantCulture);
+
+    private void BeginEdit(FeedbackQueueItem row)
+    {
+        _message = null;
+        _editingId = row.Id;
+        _draft = row.LinkedIssueNumber?.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void CancelEdit()
+    {
+        _editingId = null;
+        _draft = null;
+    }
+
+    private async Task SaveLinkAsync(Guid id)
+    {
+        var text = _draft?.Trim().TrimStart('#');
+
+        // An empty save clears the link; anything else must be a positive whole number.
+        int? number = null;
+        if (!string.IsNullOrEmpty(text))
+        {
+            if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) || parsed <= 0)
+            {
+                _message = Localizer["FeedbackQueue.ErrIssueNumber"];
+                return;
+            }
+
+            number = parsed;
+        }
+
+        await ActAsync(id, () => FeedbackAdmin.LinkIssueAsync(id, number, _operatorContext, CancellationToken.None));
+        if (string.IsNullOrWhiteSpace(_message))
+            CancelEdit();
+    }
+
     private void ToggleExpanded(Guid id)
     {
         if (!_expanded.Remove(id))
@@ -226,6 +303,7 @@
     {
         "feedback.invalid_transition" => Localizer["FeedbackQueue.ErrInvalidTransition"],
         "feedback.not_found" => Localizer["FeedbackQueue.ErrNotFound"],
+        "feedback.issue_number_invalid" => Localizer["FeedbackQueue.ErrIssueNumber"],
         _ => Shared["Common.UnexpectedError"],
     };
 

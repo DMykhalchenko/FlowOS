@@ -14,7 +14,8 @@ public sealed record FeedbackQueueItem(
     string? Email,
     string Message,
     FeedbackSubmissionStatus Status,
-    DateTimeOffset SubmittedAtUtc);
+    DateTimeOffset SubmittedAtUtc,
+    int? LinkedIssueNumber);
 
 public sealed record CountOpenFeedbackSubmissionsQuery;
 
@@ -44,6 +45,6 @@ public sealed class GetOpenFeedbackSubmissionsQueryHandler
         var submissions = await _repository.GetOpenAsync(Limit, cancellationToken).ConfigureAwait(false);
 
         return [.. submissions.Select(s => new FeedbackQueueItem(
-            s.Id.Value, s.Name, s.Email?.Value, s.Message, s.Status, s.SubmittedAtUtc))];
+            s.Id.Value, s.Name, s.Email?.Value, s.Message, s.Status, s.SubmittedAtUtc, s.LinkedIssueNumber))];
     }
 }
