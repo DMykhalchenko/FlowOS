@@ -429,8 +429,8 @@ send with `flowos msg send`, receive with `flowos msg watch`.
 |---|---|
 | `#ops-general` | none — ordinary coordination; session/issue/review/pr events |
 | `#ops-work` | `work` — claims and hand-offs |
-| `#ops-ci` | `ci`, `cd`, `deploy`, `cli` — pipeline/deploy/main events |
-| `#ops-attention` | `attention`, `reports`, `community` — alerts that need a human |
+| `#ops-ci` | `ci`, `cd`, `deploy`, `cli`, `release` — pipeline/deploy/main events; `release` (weekly window, #6970) is mapped here but **registered by flowos-ops#2251**, so until that ships it lands in `#ops-general` with a `[release]` prefix |
+| `#ops-attention` | `attention`, `reports`, `community`, `feedback` — alerts that need a human; `feedback` (#6970) is mapped here but registered and **not fed** yet: the app has no path to the chat, see #6990 |
 | `#ops-staging` | `e2e`, `staging-incidents` |
 | `#ops-incidents` | `incidents` — the live **production** system. Grafana posts here too, directly, so it still works while the daemon is down |
 
