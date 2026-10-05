@@ -180,6 +180,7 @@ public static class NotificationTaxonomy
         [FeedbackNotificationTemplateKeys.InProgress] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         [FeedbackNotificationTemplateKeys.IssueCreated] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         [FeedbackNotificationTemplateKeys.Reviewed] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [FeedbackNotificationTemplateKeys.Released] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #2876 — first-run "next step" nudges. Operational/Low, uniformly: onboarding guidance is helpful
         // but never a receipt, so it must be opt-outable (Operational) and the lowest-urgency class (Low),

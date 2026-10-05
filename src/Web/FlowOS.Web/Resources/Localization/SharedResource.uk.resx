@@ -1030,6 +1030,9 @@
   <data name="Notifications.Type.FeedbackReviewed" xml:space="preserve">
     <value>Ваш відгук розглянуто</value>
   </data>
+  <data name="Notifications.Type.FeedbackReleased" xml:space="preserve">
+    <value>За вашим відгуком випущено оновлення</value>
+  </data>
   <data name="Notifications.Type.FeedbackSubmissionCaptured.Templated" xml:space="preserve">
     <value>{Name} надіслав(ла) відгук через публічну форму</value>
   </data>

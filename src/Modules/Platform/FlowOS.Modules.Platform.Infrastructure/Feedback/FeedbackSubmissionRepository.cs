@@ -20,6 +20,26 @@ public sealed class FeedbackSubmissionRepository : IFeedbackSubmissionRepository
     public Task<FeedbackSubmission?> FindByIdAsync(FeedbackSubmissionId id, CancellationToken cancellationToken)
         => _db.FeedbackSubmissions.FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
 
+    // #6977 released leg. LinkedIssueNumber is a plain int? column — `IN` translates cleanly; SubmittedBy is a
+    // value-converted nullable Guid, so `!= null` becomes `submitted_by IS NOT NULL`. Ids only: the released
+    // handler re-resolves the reach-back actor per submission (DEC-160), so a row cleared between this read and
+    // the drain self-suppresses rather than sending to nobody.
+    public async Task<IReadOnlyList<FeedbackSubmissionId>> GetOptedInByLinkedIssueNumbersAsync(
+        IReadOnlyCollection<int> issueNumbers, CancellationToken cancellationToken)
+    {
+        if (issueNumbers.Count == 0)
+            return [];
+
+        var numbers = issueNumbers as int[] ?? issueNumbers.ToArray();
+        return await _db.FeedbackSubmissions
+            .Where(f => f.LinkedIssueNumber != null
+                && numbers.Contains(f.LinkedIssueNumber.Value)
+                && f.SubmittedBy != null)
+            .Select(f => f.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     // Oldest first — a visitor waiting for someone to read their message is who this queue is worked for.
     public async Task<IReadOnlyList<FeedbackSubmission>> GetOpenAsync(int limit, CancellationToken cancellationToken)
         => await _db.FeedbackSubmissions
