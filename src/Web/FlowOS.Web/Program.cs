@@ -752,6 +752,14 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLe
 // message was collected and read by nobody. Same PlatformAdminAlerter fan-out as the conversion lead
 // directly above.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackSubmissionNotificationHandler>();
+// #6977 — the SUBMITTER-facing side: an opted-in submitter (FeedbackSubmission.SubmittedBy, DEC-160) is told
+// in-app as their feedback is addressed. The received handler shares FeedbackSubmissionCaptured with the
+// admin handler directly above — the drainer dispatches a committed event to every subscriber for its type.
+builder.Services.AddScoped<FlowOS.Web.Platform.FeedbackSubmitterNotifier>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackReceivedSubmitterNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackStartedSubmitterNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackIssueLinkedSubmitterNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackResolvedSubmitterNotificationHandler>();
 // #4008 — the per-discipline mastery counter behind the avatar aura. OccurrenceSealed is the FIRST
 // Attendance event to have any subscriber at all; every occurrence event before this was drained and
 // marked handled-with-no-subscriber.

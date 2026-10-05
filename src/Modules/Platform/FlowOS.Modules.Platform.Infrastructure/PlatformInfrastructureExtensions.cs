@@ -266,6 +266,9 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.StartFeedbackSubmissionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.ResolveFeedbackSubmissionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.LinkFeedbackSubmissionIssueHandler>();
+        // #6977 — the delivery-confirmed clear of SubmittedBy, called by the resolved-without-issue submitter
+        // notification handler after the terminal note is accepted.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.MarkFeedbackSubmitterNotifiedHandler>();
 
         // #3178 — Pro subscription/entitlement persistence.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ISubscriptionRepository,

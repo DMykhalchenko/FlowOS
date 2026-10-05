@@ -42,6 +42,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .mf-field input::placeholder, .mf-field textarea::placeholder { color:var(--sumi-4); }
 .mf-field input:focus, .mf-field textarea:focus { outline:none; border-bottom-color:var(--take); }
 .mf-hint { font-size:12px; color:var(--sumi-3); margin:-14px 0 22px; line-height:1.45; }
+.mf-optin { display:flex; align-items:center; gap:10px; min-height:44px; margin-top:4px; font-size:16px; color:var(--sumi-2); cursor:pointer; line-height:1.4; }
+.mf-optin input[type="checkbox"] { width:18px; height:18px; flex:0 0 auto; accent-color:var(--take); cursor:pointer; }
 
 /* The CONTEXTUAL ShellDock (component-canon §4a/§contextual dock) — Close · Save, the same
    mechanism NewAccountProfilePage and the ContentHub editors use. Unlike the public page's
@@ -85,6 +87,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
        from the account's own claims/profile. Only this hint and the message field are visible. -->
   <p class="mf-hint">Ми відповімо, використовуючи ім'я та email вашого акаунту — вводити їх ще раз не потрібно.</p>
   <div class="mf-field"><label>Повідомлення</label><textarea placeholder="Розкажіть, що сталося або що можна покращити"></textarea></div>
+
+  <!-- #6977 — opt-in: tick to be told in-app as the feedback is addressed (sets FeedbackSubmission.SubmittedBy). -->
+  <label class="mf-optin"><input type="checkbox" /><span>Сповістити мене тут, коли ми це розглянемо</span></label>
 </div>
 
 <!-- SUBMITTED STATE (shown after a successful submit — replaces the form in place; dock exits) -->

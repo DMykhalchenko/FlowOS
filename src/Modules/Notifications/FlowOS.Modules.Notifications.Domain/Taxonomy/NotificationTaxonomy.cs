@@ -172,6 +172,15 @@ public static class NotificationTaxonomy
         // mute this one too.
         [FeedbackNotificationTemplateKeys.SubmissionCaptured] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #6977 — the four SUBMITTER-facing status notes (received, in-progress, issue-created, reviewed).
+        // Operational/Normal, same family as collaboration.invited: addressed to the submitter and useful,
+        // but carrying no legal deadline, so an opted-in person who mutes platform pings is entitled to mute
+        // these too. Deliberately NOT Transactional — none is a receipt the person cannot be allowed to miss.
+        [FeedbackNotificationTemplateKeys.Received] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [FeedbackNotificationTemplateKeys.InProgress] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [FeedbackNotificationTemplateKeys.IssueCreated] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [FeedbackNotificationTemplateKeys.Reviewed] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #2876 — first-run "next step" nudges. Operational/Low, uniformly: onboarding guidance is helpful
         // but never a receipt, so it must be opt-outable (Operational) and the lowest-urgency class (Low),
         // so quiet hours defer it and a digest may batch it. NudgeTemplateKeys is the shared key source.

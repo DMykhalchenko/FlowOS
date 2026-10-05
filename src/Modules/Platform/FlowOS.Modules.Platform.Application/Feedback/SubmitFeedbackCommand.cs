@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Feedback;
 
 namespace FlowOS.Modules.Platform.Application.Feedback;
 
+// #6977 — SubmittedBy is the opt-in reach-back id (DEC-160), resolved by the endpoint from the signed-in
+// caller's platform_actor_id claim ONLY when they ticked "notify me". Null for every anonymous submission
+// and every authenticated one that did not opt in, which is most — so the field is absent by default and the
+// submission stays actor-less exactly as before.
 public sealed record SubmitFeedbackCommand(
     string? Name,
     string? Email,
     string? Message,
-    AttributionInfo? Attribution);
+    AttributionInfo? Attribution,
+    PlatformActorId? SubmittedBy = null);
 
 public sealed class SubmitFeedbackHandler
 {
@@ -21,7 +27,8 @@ public sealed class SubmitFeedbackHandler
         // No dedupe: unlike ConversionLead, feedback has no natural key (email is optional and not
         // unique-worthy) — two genuine messages are two rows, not a collision.
         var submission = FeedbackSubmission.Capture(
-            command.Name, command.Email, command.Message, command.Attribution, DateTimeOffset.UtcNow);
+            command.Name, command.Email, command.Message, command.Attribution, DateTimeOffset.UtcNow,
+            command.SubmittedBy);
 
         await _repository.AddAsync(submission, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

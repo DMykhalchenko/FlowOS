@@ -20,13 +20,24 @@ public sealed class EmailLetterComposerTests
 
     // ── The map holds against the catalogue ────────────────────────────────────────────────────────────
 
+    // In-app-only keys carry no `Email.*` resx and must have no email mood: the six nudges (#2876) and the
+    // four feedback submitter status notes (#6977 — anonymous→email is deferred, so these reach only opted-in
+    // authenticated submitters in-app). Resolving one for email throws `notification.email_template_missing`,
+    // which is correct, not a gap. Every OTHER registered key is email-deliverable and must carry a mood.
+    private static bool IsInAppOnly(string key) =>
+        key.StartsWith("nudge.", StringComparison.Ordinal)
+        || key is FeedbackNotificationTemplateKeys.Received
+               or FeedbackNotificationTemplateKeys.InProgress
+               or FeedbackNotificationTemplateKeys.IssueCreated
+               or FeedbackNotificationTemplateKeys.Reviewed;
+
     // The one that fails when someone adds a notification and not a mood. A letter with no mood does not
     // break — it silently falls back to plain text, which is exactly the shape of failure nobody notices.
     [Fact]
-    public void EveryRegisteredNotificationKey_ExceptNudges_HasAMood()
+    public void EveryRegisteredNotificationKey_ExceptInAppOnly_HasAMood()
     {
         var unmapped = NotificationTaxonomy.RegisteredKeys
-            .Where(key => !key.StartsWith("nudge.", StringComparison.Ordinal))
+            .Where(key => !IsInAppOnly(key))
             .Where(key => !EmailLetterMoodMap.TryResolveMood(key, out _))
             .ToArray();
 
@@ -34,17 +45,17 @@ public sealed class EmailLetterComposerTests
     }
 
     // The control for the assertion above: it would also pass if the map answered a mood for EVERYTHING.
-    // The six nudges carry no `Email.*` resx entry at all and are in-app only by design; resolving one for
-    // email throws `notification.email_template_missing`, which is correct and not a gap to fill.
+    // The in-app-only keys carry no `Email.*` resx entry at all; resolving one for email throws
+    // `notification.email_template_missing`, which is correct and not a gap to fill.
     [Fact]
-    public void NudgeKeys_HaveNoMood()
+    public void InAppOnlyKeys_HaveNoMood()
     {
-        var nudges = NotificationTaxonomy.RegisteredKeys
-            .Where(key => key.StartsWith("nudge.", StringComparison.Ordinal))
+        var inAppOnly = NotificationTaxonomy.RegisteredKeys
+            .Where(IsInAppOnly)
             .ToArray();
 
-        Assert.NotEmpty(nudges);
-        Assert.All(nudges, key => Assert.False(EmailLetterMoodMap.TryResolveMood(key, out _)));
+        Assert.NotEmpty(inAppOnly);
+        Assert.All(inAppOnly, key => Assert.False(EmailLetterMoodMap.TryResolveMood(key, out _)));
     }
 
     // The other direction: a mood for a key the product does not send is a letter nobody receives, and it

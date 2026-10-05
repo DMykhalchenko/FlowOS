@@ -66,6 +66,15 @@
                     <p id="mf-message-err" class="mf-err">@Localizer["MeFeedback.ErrorMessage"]</p>
                 }
             </div>
+
+            @* #6977 — the opt-in reach-back. Unchecked by default; when ticked, the endpoint records the
+               account's PlatformActorId in FeedbackSubmission.SubmittedBy so the submitter is told in-app as
+               the feedback progresses (docs/ui/pages/me/feedback/spec.md → Status notifications). A native
+               checkbox posts "notifyMe=true" only when ticked, so no hidden field is needed for the off case. *@
+            <label class="mf-optin">
+                <input type="checkbox" name="notifyMe" value="true" checked="@NotifyMe" />
+                <span>@Localizer["MeFeedback.NotifyLabel"]</span>
+            </label>
         </form>
 
         @* The confirm key is NOT drawn here — it is entered into ShellDockState below, the same
@@ -81,11 +90,16 @@
     [SupplyParameterFromQuery(Name = "name")] private string? Name { get; set; }
     [SupplyParameterFromQuery(Name = "email")] private string? Email { get; set; }
     [SupplyParameterFromQuery(Name = "message")] private string? Message { get; set; }
+    // #6977 — the opt-in survives a validation-error round-trip (FeedbackEndpoints re-emits notifyMe), so
+    // the box stays ticked when the message is corrected rather than silently losing the person's choice.
+    [SupplyParameterFromQuery(Name = "notifyMe")] private string? NotifyMeFlag { get; set; }
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool Done => DoneFlag == "1";
+
+    private bool NotifyMe => NotifyMeFlag == "true";
 
     private HashSet<string>? _failedFields;
 
