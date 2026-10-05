@@ -69,6 +69,17 @@ services:
       Email__Host: "mailpit"
       Email__Port: "1025"
       Email__UseSsl: "false"
+    # #6972 — container readiness probe on the anonymous /health/ready endpoint (curl is installed in
+    # the runtime image for this). Declared here, not as a Containerfile HEALTHCHECK, because these
+    # images build in OCI format (ADR-0008), which silently drops an image HEALTHCHECK — compose honours
+    # it regardless. start_period covers cold .NET+EF startup and apply-at-boot migrations without those
+    # early 503s counting as unhealthy. The deploy composes get the same block in flowos-ops#2256.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     depends_on:
       db:
         condition: service_healthy
