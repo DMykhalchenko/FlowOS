@@ -6040,6 +6040,9 @@
   <data name="Audit.Action.platform.feedback.start" xml:space="preserve">
     <value>Взяв відгук у роботу</value>
   </data>
+  <data name="Audit.Action.platform.feedback.link_issue" xml:space="preserve">
+    <value>Прив'язав відгук до задачі</value>
+  </data>
   <data name="Audit.Action.platform.feedback.resolve" xml:space="preserve">
     <value>Опрацював відгук</value>
   </data>

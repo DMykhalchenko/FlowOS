@@ -6040,6 +6040,9 @@
   <data name="Audit.Action.platform.feedback.start" xml:space="preserve">
     <value>Took a feedback message into work</value>
   </data>
+  <data name="Audit.Action.platform.feedback.link_issue" xml:space="preserve">
+    <value>Linked a feedback message to an issue</value>
+  </data>
   <data name="Audit.Action.platform.feedback.resolve" xml:space="preserve">
     <value>Resolved a feedback message</value>
   </data>
