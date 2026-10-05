@@ -1287,7 +1287,7 @@ right edge) and the header order and text keys of #6704; the header is `LandingL
 
 **Fit, re-measured.** The text keys were the whole reason the bar needed compact modes (#6704/#6718/#6730). The right
 group is now language · theme · a 44px square in every state, so one compact row replaces the two: from 480px down the
-row sheds padding to 8px and gaps to 4–6px and «Викладачі» drops to `--text-sm`; below 340px padding is 6px and the
+row sheds padding to 8px (**→ 12px since #6961**, *Header: right-edge breathing room* below) and gaps to 4–6px and «Викладачі» drops to `--text-sm`; below 340px padding is 6px and the
 gaps 2–4px. Nothing is hidden at any width. Verified by the last child's right edge against `innerWidth` (the #6718
 lesson: `scrollWidth` reads the viewport width when the excess is clipped), at 390/375/360/340/320px, both themes, uk and
 en, signed in and signed out.
@@ -1308,3 +1308,26 @@ Owner request, 2026-10-02: the controls on the right of the bar looked unequal i
 The three now share one grid — **44px-tall boxes, 22px glyphs, 8px radius, `--take-ink` glyphs, a uniform 4px gap** (2px below 340px). The theme toggle takes the key's look (hover/press `--take-lo`); the language pair stays text (active `--sumi`, other `--sumi-2`) with each option stretched to 44px tall and 6px of side padding (4px below 340px). The `::after` overlay that carried the toggle's hit area is dropped in this variant — the box is the hit area. `.lp-nav-key` no longer shrinks (`flex-shrink: 0`): at 320px it was squeezed to 40.8px. Component detail: `components/AuthLangTheme/spec.md`.
 
 Measured after: last child's right edge 382 / 352 / 332 / 314 / 1235px at 390 / 360 / 340 / 320 / 1440px; every box 44px tall.
+
+### Header: right-edge breathing room (#6961)
+
+Owner report, 2026-10-04: on a phone the rightmost icon key «almost bumps into the right edge and looks
+raised relative to the language and theme controls». Re-measured first (dev server, headless Chrome,
+anonymous `/`, 390px, both themes, `getBoundingClientRect`): the three right-group controls are already
+vertically centred on one line — EN/UA, the theme toggle and the key all report `cy = 32` in the 64px bar,
+and the `log-in` / `moon` glyphs are each centred at y12 in their 24 viewBox — so **«raised» is not a layout
+or artwork offset and nothing moves vertically for it.** The edge, though, was real: under #6836/#6883 the
+bar's padding shed to **8px** at ≤480px, so the key's 44px box sat only 8px from the screen edge — tight for
+a tap target at the very edge of a phone.
+
+The bar padding therefore goes **8px → 12px from 360px up** (supersedes the `0 8px` figure in #6836's
+*Fit, re-measured* and #6883 above for 360–480px). Symmetric, so the wordmark gains the same 12px on the
+left and the bar stays balanced. **Below 360px it stays 8px** (a new `@media (max-width: 359px)` rule): at
+340px the 12px padding squeezed «Викладачі» to ~3px from the language switcher, so fit wins over the extra
+breathing room on the narrowest phones; the ≤339px `6px` compact rule is unchanged.
+
+Measured after (headless Chrome, both themes, anonymous, `getBoundingClientRect`): last child's right edge
+**378 / 363 / 348 / 332px** at 390 / 375 / 360 / 340px — a **12px** edge gap at 390/375/360 (glyph ~23px),
+and #6836's **8px** retained at 340px (where the two groups now clear each other by 7.5px, up from 2.7px at
+12px). Every box is still 44px tall and every right-group control reports `cy = 32` (EN/UA, theme, key on one
+line) — so «raised» was already false and nothing moved vertically.
