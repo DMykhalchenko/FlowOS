@@ -601,6 +601,12 @@ public sealed class PlatformDbContext : IdentityDbContext<
                  v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                  v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
             b.Property(f => f.SubmittedAtUtc).HasColumnName("submitted_at_utc");
+            // #6975 / DEC-160 — the opt-in submitter reach-back id (see FeedbackSubmission.SubmittedBy). Same
+            // PlatformActorId<->Guid? conversion as ResolvedBy below; a plain nullable column, no FK to any
+            // identity table — this names who to notify (#6977), it does not own the row.
+            b.Property(f => f.SubmittedBy)
+             .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value))
+             .HasColumnName("submitted_by");
             // #5981 — the operator's state. Default 'New' matches every pre-existing row: nobody had taken a
             // message into work before this column existed, which is exactly what an untouched old row means.
             b.Property(f => f.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32)

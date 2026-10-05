@@ -66,7 +66,7 @@ Same bar as the public page: ≤ ~560px column; body/input ≥ 16px (no iOS zoom
 
 ## What this page is NOT adding
 
-- No new domain aggregate, invariant, or event — reuses `FeedbackSubmission`/`FeedbackSubmissionCaptured` unchanged.
-- No account-attribution of the submission (no `PlatformActorId` link) — deliberately actor-less, matching the public form.
+- No new domain aggregate, invariant, or event — reuses `FeedbackSubmission`/`FeedbackSubmissionCaptured` unchanged. **(#6975 AC2 / DEC-160 later added a nullable `SubmittedBy` reach-back id to `FeedbackSubmission` at the DOMAIN level; this page does not populate it — the opt-in control that would set it arrives with #6977.)**
+- No account-attribution of the submission by *this page* — it stays actor-less, matching the public form. The domain now *permits* an opt-in reach-back id (`SubmittedBy`, DEC-160), but it is set only when a submitter explicitly opts in to be notified, which is #6977's opt-in control, not this page.
 - No admin queue/inbox UI — out of scope here, same as the public page's own "not adding" list.
 - No daemon-side Telegram alert or CLI read command — that is separate work, tracked as `flowos-ops#1944`, not part of this task.
