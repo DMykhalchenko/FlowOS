@@ -127,3 +127,48 @@
     .lp-nav-actions ::deep .auth-lang-theme--inline { gap: 2px; }
     .lp-nav-actions ::deep .auth-lang-theme--inline .flow-lang-opt { padding: 0 4px; }
 }
+
+/* ── Footer (#6975) ──
+   Moved verbatim from Home.razor.css: the public footer is layout chrome now (page-canon §8), so its
+   styles must be scoped to THIS component or CSS isolation leaves the footer (rendered here) unstyled.
+   `.lp-link` / `.lp-brand` base rules stay global (wwwroot/css/app.css); `.lp-label` base + `--nav` are
+   duplicated here because Home keeps its own copy (+ --section/--card) for its body — two scopes, one
+   look. Wrap behaviour on .lp-footer-links is load-bearing (#4013/#5096), guarded by
+   LandingFooterLinksWrapCssGuardTests. */
+.lp-footer { border-top: 1px solid var(--line-1); padding: 28px 0 40px; }
+.lp-footer-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+    justify-content: space-between;
+}
+.lp-footer-links { display: flex; flex-wrap: wrap; gap: 24px 40px; }
+.lp-footer-group { display: flex; flex-direction: column; gap: 8px; min-width: 8rem; }
+.lp-footer-group .lp-link { align-self: flex-start; min-height: 44px; display: flex; align-items: center; }
+.lp-footer-marks { display: flex; align-items: center; gap: 12px; width: 100%; }
+.lp-mark { display: inline-flex; align-items: center; opacity: 0.9; }
+.lp-mark:focus-visible { opacity: 1; }
+.lp-copy { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); width: 100%; }
+
+.lp-label {
+    font-family: var(--num);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--take-ink);
+}
+/* The footer group heading names a destination rather than introducing a section, so it stays muted
+   (--sumi-3) rather than the take-coloured label treatment (same ruling as Home's, #5858). */
+.lp-label--nav { font-size: 12px; letter-spacing: 0.10em; color: var(--sumi-3); }
+
+@media (hover: hover) {
+    .lp-mark:hover { opacity: 1; }
+}
+
+@media (min-width: 880px) {
+    .lp-footer-group .lp-link { min-height: 0; display: inline-flex; }
+}
