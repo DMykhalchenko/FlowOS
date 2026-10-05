@@ -754,6 +754,14 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLe
 // message was collected and read by nobody. Same PlatformAdminAlerter fan-out as the conversion lead
 // directly above.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackSubmissionNotificationHandler>();
+// #6977 — the SUBMITTER-facing side: an opted-in submitter (FeedbackSubmission.SubmittedBy, DEC-160) is told
+// in-app as their feedback is addressed. The received handler shares FeedbackSubmissionCaptured with the
+// admin handler directly above — the drainer dispatches a committed event to every subscriber for its type.
+builder.Services.AddScoped<FlowOS.Web.Platform.FeedbackSubmitterNotifier>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackReceivedSubmitterNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackStartedSubmitterNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackIssueLinkedSubmitterNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.FeedbackResolvedSubmitterNotificationHandler>();
 // #6995 / DEC-161 — a SECOND, independent subscriber on the same event: a structured Information line the
 // Grafana/Loki rule (flowos-ops#2255) routes to #ops-attention. Separate from the admin alerter above so
 // the capture signal fires whether or not any admin was reached; the drainer runs both independently.

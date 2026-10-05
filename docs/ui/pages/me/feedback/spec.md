@@ -18,9 +18,11 @@
 
 This page is the authenticated counterpart, reached from the new **«Зворотній зв'язок»** row in `FlowAccountMenu` (`../../components/FlowAccountMenu/spec.md`, #5404) — available to every signed-in user regardless of active facet. It is a **separate page**, not a redesign of the public one: the public `/feedback` form stays exactly as it is, for visitors with no account.
 
-## Reuse — no backend or domain change
+## Reuse — shared backend, plus one opt-in reach-back (#6977)
 
-Submits through the same backend as the public form: `SubmitFeedbackCommand`/`SubmitFeedbackHandler` (`FlowOS.Modules.Platform.Application.Feedback`) via the same `/public/feedback` POST endpoint (`FeedbackEndpoints`). `FeedbackSubmission` stays exactly as designed — platform-global (`IPlatformGlobal`), actor-less, no `TenantId`, no link to the submitting account. **Prefilling the email field from the signed-in user's claims is a convenience only; the submission itself is not attributed to the account.** No new aggregate, no new invariant, no new domain event — this task is Web-layer only.
+Submits through the same backend as the public form: `SubmitFeedbackCommand`/`SubmitFeedbackHandler` (`FlowOS.Modules.Platform.Application.Feedback`) via the same `/public/feedback` POST endpoint (`FeedbackEndpoints`). `FeedbackSubmission` stays platform-global (`IPlatformGlobal`), with no `TenantId` and no ownership link to the submitting account — the submission is still platform triage data the submitter cannot read back, edit or delete.
+
+**The one thing #6977 adds for a *signed-in* submitter: an explicit "notify me" opt-in.** When the box is ticked, the submission records the account's `PlatformActorId` in `FeedbackSubmission.SubmittedBy` (the nullable reach-back id, DEC-160/#6975) so the submitter can be told in-app as their feedback is addressed. This is a *forward reach-back reference* ("who to tell"), never ownership; left unticked, and for every anonymous visitor, `SubmittedBy` stays null exactly as before. Resolving name/email from the account for the admin-facing record is still convenience only (see *Identity resolution*).
 
 `FeedbackEndpoints.HandleFeedback`'s PRG redirect previously hardcoded `/feedback` as the return page. It now reads a `ReturnTo` hidden field, validated against a fixed two-entry allowlist (`/feedback`, `/me/feedback`) — never an open redirect, since this is a public, anonymous-callable POST endpoint. See `FeedbackEndpoints.cs`.
 
@@ -30,7 +32,7 @@ Submits through the same backend as the public form: `SubmitFeedbackCommand`/`Su
 
 ## Component inventory
 
-Authenticated page (`[Authorize]`, mobile-first, rendered inside `MainLayout`) · page header (eyebrow · serif title · subtitle, same voice as the public page) · **one** visible flat line-field — **Повідомлення** (required, multi-line) — plus a short informational line that a reply uses the account's own name/email; **Ім'я** and **Email** are never shown or asked for (#5604 — owner walkthrough finding: the form asked a signed-in person for data the account already has), only carried as hidden form fields resolved once from the account. The confirm action is the `FlowDock` Save key (label «Надіслати»), entered via `ShellDockState.Enter` on page load and exited on dispose — same idiom as `NewAccountProfilePage`'s dock-driven native-form submit (`Js.InvokeVoidAsync("flowosSubmitForm", <id>)`). On success the form is replaced **in place** by a submitted state, same as the public page.
+Authenticated page (`[Authorize]`, mobile-first, rendered inside `MainLayout`) · page header (eyebrow · serif title · subtitle, same voice as the public page) · **one** visible flat line-field — **Повідомлення** (required, multi-line) — plus a short informational line that a reply uses the account's own name/email; **Ім'я** and **Email** are never shown or asked for (#5604 — owner walkthrough finding: the form asked a signed-in person for data the account already has), only carried as hidden form fields resolved once from the account. **One visible checkbox — «Сповістити мене, коли ми розглянемо» (#6977)** — unchecked by default, posted as a `notifyMe` hidden-value toggle; when checked, the endpoint records the account's `PlatformActorId` in `FeedbackSubmission.SubmittedBy` so the submitter is told in-app as the feedback progresses (see *Status notifications* below). The confirm action is the `FlowDock` Save key (label «Надіслати»), entered via `ShellDockState.Enter` on page load and exited on dispose — same idiom as `NewAccountProfilePage`'s dock-driven native-form submit (`Js.InvokeVoidAsync("flowosSubmitForm", <id>)`). On success the form is replaced **in place** by a submitted state, same as the public page.
 
 `FlowIcon Name="feedback"` for the new menu row's icon (`FlowIcon.razor` registry — a new generic line-icon, not a role icon); `FlowIcon Name="check"` for the confirmation mark, matching the public page.
 
@@ -43,12 +45,30 @@ Authenticated page (`[Authorize]`, mobile-first, rendered inside `MainLayout`) �
 - **Confirmation** (#5748) states the message was received and that a reply goes to the account's own email — unlike the public page's conditional wording ("if you left an email"), a signed-in person's email is never optional here (see *Identity resolution* above), so the confirmation states the reply channel outright rather than hedging on whether one exists.
 - **Progressive enhancement:** the underlying `<form>` is a real native `POST` with a PRG round-trip (`?done=1` / `?error=<fields>`, submitted values preserved on error) — identical mechanism to the public page. The Save key in the dock is additive convenience (it triggers the same native submit via `flowosSubmitForm`), not a replacement mechanism; the form still works if that interop call is unavailable, exactly as the underlying POST has always worked with no JS at all.
 - **Facet-neutral route.** `/me/feedback` is a shared, account-level surface reachable from any facet — added to `MainLayout.ResolveFacetFromRoute`'s shared-surface exceptions (`/me/settings`, `/me/feed`, `/me/event`, `/me/notifications`) so opening it from the account menu never silently reconciles a Teacher/Host to Student (same class of bug as #2771/#2222).
+- **Opt-in resolution (#6977).** The `notifyMe` toggle only has an effect for a signed-in caller: the endpoint reads the `platform_actor_id` claim and sets `SubmittedBy` to that actor. An anonymous visitor on the public `/feedback` page has no actor, so ticking has no effect there (and the public page does not render the control) — their channel would be email, which is a separate open question, not part of #6977.
+
+## Status notifications (#6977)
+
+An opt-in submitter (one who ticked «Сповістити мене») is notified **in-app only** as their feedback is addressed, driven by `FeedbackSubmission` domain events through the outbox — never a direct call from the operator surfaces:
+
+| Moment | Event | In-app notification |
+|---|---|---|
+| received | `FeedbackSubmissionCaptured` | «Ми отримали ваш відгук» |
+| taken into work | `FeedbackSubmissionStarted` | «Ваш відгук у роботі» |
+| linked to an issue | `FeedbackIssueLinked` | «За вашим відгуком створено задачу» |
+| resolved **without** a linked issue (answered / no change / declined — terminal today) | `FeedbackSubmissionResolvedWithoutIssue` | «Ваш відгук розглянуто» — then `MarkSubmitterNotified()` clears `SubmittedBy` |
+
+- **No contact → nothing happens, silently.** A submission with `SubmittedBy == null` (anonymous, or authenticated-but-did-not-opt-in) produces no notification and no error — the handler resolves no actor and returns.
+- **The reach-back id is never in the event (DEC-160 minimisation).** The events above carry only the submission id. The outbox is never purged (ADR-0015), so an actor id copied into a payload would outlive `MarkSubmitterNotified()`'s clear forever; instead each handler resolves the actor from the aggregate at handle time (`GetFeedbackSubmitterActorQuery`). This also makes the aggregate the idempotency source — a late redelivery after the clear resolves no actor and self-suppresses.
+- **The clear is delivery-confirmed and a domain method.** `MarkSubmitterNotified()` nulls `SubmittedBy` and is called by the resolved-without-issue handler *after* the notification is accepted — never an application field-poke (DEC-160, AC4). Because the clear is also the retry guard, a redelivered outbox row finds `SubmittedBy` already null and sends nothing twice.
+- **Released, and the clear for linked-issue submissions, ride #6976.** A submission *with* a linked issue keeps `SubmittedBy` through Resolve: the derived «released» notification (#6976, `ReleaseNotePublished`) is what tells the submitter and clears the id. #6977 touches neither — it stays silent for linked-issue submissions at Resolve.
+- **Classification.** The four keys are `Operational`/`Normal` in `NotificationTaxonomy` — addressed to the submitter and useful, but carrying no legal deadline, so an opted-in person may still mute platform pings (same family as `collaboration.invited`).
 
 ## Required states
 
 | State | Handling |
 |---|---|
-| `ready` | the form (header + message field + reply-context hint + dock Save key) |
+| `ready` | the form (header + message field + reply-context hint + «Сповістити мене» opt-in checkbox + dock Save key) |
 | `error` | server-side validation returns via the `error` query parameter; form re-renders with the hidden `name`/`email` and the submitted `message` preserved, dock stays entered |
 | `done` *(page-specific)* | `?done=1` → confirmation panel in place of the form; dock exits (nothing left to save) |
 
@@ -66,7 +86,8 @@ Same bar as the public page: ≤ ~560px column; body/input ≥ 16px (no iOS zoom
 
 ## What this page is NOT adding
 
-- No new domain aggregate, invariant, or event — reuses `FeedbackSubmission`/`FeedbackSubmissionCaptured` unchanged. **(#6975 AC2 / DEC-160 later added a nullable `SubmittedBy` reach-back id to `FeedbackSubmission` at the DOMAIN level; this page does not populate it — the opt-in control that would set it arrives with #6977.)**
-- No account-attribution of the submission by *this page* — it stays actor-less, matching the public form. The domain now *permits* an opt-in reach-back id (`SubmittedBy`, DEC-160), but it is set only when a submitter explicitly opts in to be notified, which is #6977's opt-in control, not this page.
+- No new aggregate. #6977 adds domain **events** (`FeedbackSubmissionStarted`, `FeedbackIssueLinked`, `FeedbackSubmissionResolvedWithoutIssue`) and one domain method (`MarkSubmitterNotified()`) on the existing `FeedbackSubmission`, plus the `SubmittedBy` reach-back id already added at the domain level by #6975 AC2 / DEC-160. No new aggregate, no new invariant.
+- No *ownership* attribution of the submission. `SubmittedBy` is a forward reach-back id ("who to tell"), set only on explicit opt-in and cleared once the submitter has been told; the submission stays platform-global triage data the submitter cannot read back, edit or delete.
+- **No email channel and no anonymous-submitter notification.** #6977 delivers in-app only, to opted-in authenticated submitters. Anonymous submitters (email channel) are an open question, deferred; the «released» notification for linked-issue submissions rides #6976.
 - No admin queue/inbox UI — out of scope here, same as the public page's own "not adding" list.
 - No daemon-side Telegram alert or CLI read command — that is separate work, tracked as `flowos-ops#1944`, not part of this task.

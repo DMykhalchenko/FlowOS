@@ -103,6 +103,34 @@
     line-height: 1.45;
 }
 
+/* #6977 — the "notify me" opt-in row: a native checkbox + label, aligned as one tappable row. 16px text
+   so iOS does not zoom on focus; min-height keeps the tap target ≥44px even though a native checkbox box is
+   smaller. Tokens only, AA in both themes. */
+.mf-optin {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-top: 4px;
+    font-size: 16px;
+    color: var(--sumi-2);
+    cursor: pointer;
+    line-height: 1.4;
+}
+
+.mf-optin input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    accent-color: var(--take);
+    cursor: pointer;
+}
+
+.mf-optin input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
 /* Submitted state — a plain acknowledgement (no locale-density promise, matching the public page). */
 .mf-done {
     text-align: center;

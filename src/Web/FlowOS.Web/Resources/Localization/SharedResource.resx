@@ -1018,6 +1018,18 @@
   <data name="Notifications.Type.FeedbackSubmissionCaptured" xml:space="preserve">
     <value>Someone sent feedback through the public form</value>
   </data>
+  <data name="Notifications.Type.FeedbackReceived" xml:space="preserve">
+    <value>We've received your feedback</value>
+  </data>
+  <data name="Notifications.Type.FeedbackInProgress" xml:space="preserve">
+    <value>Your feedback is being looked at</value>
+  </data>
+  <data name="Notifications.Type.FeedbackIssueCreated" xml:space="preserve">
+    <value>A task was created for your feedback</value>
+  </data>
+  <data name="Notifications.Type.FeedbackReviewed" xml:space="preserve">
+    <value>Your feedback has been reviewed</value>
+  </data>
   <data name="Notifications.Type.FeedbackSubmissionCaptured.Templated" xml:space="preserve">
     <value>{Name} sent feedback through the public form</value>
   </data>
@@ -1886,6 +1898,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="MeFeedback.Subtitle" xml:space="preserve">
     <value>Noticed something wrong, or have an idea? Write to us — we read every message.</value>
+  </data>
+  <data name="MeFeedback.NotifyLabel" xml:space="preserve">
+    <value>Notify me here when we've looked at this</value>
   </data>
   <data name="MeFeedback.EmailHint" xml:space="preserve">
     <value>We'll reply using your account's name and email — no need to enter them again.</value>

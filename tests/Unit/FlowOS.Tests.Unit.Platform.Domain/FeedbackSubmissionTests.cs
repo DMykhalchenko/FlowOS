@@ -219,4 +219,107 @@ public class FeedbackSubmissionTests
         Assert.Equal("feedback.invalid_transition", ex.Message);
         Assert.Equal(FeedbackSubmissionStatus.Resolved, submission.Status);
     }
+
+    // #6977 / DEC-160 — status notifications to an opted-in submitter. The status events carry ONLY the
+    // submission id, never SubmittedBy: the reach-back id lives solely in the aggregate column that
+    // MarkSubmitterNotified clears, and copying it into a never-purged outbox payload would outlive that
+    // clear. The outbox handler resolves "who to tell" from the aggregate at handle time instead.
+
+    private static FeedbackSubmission OptedInSubmission(PlatformActorId submitter)
+    {
+        var submission = FeedbackSubmission.Capture(
+            "Margaret", "you@example.com", "Something looks broken", null, Now, submittedBy: submitter);
+        submission.ClearDomainEvents();
+        return submission;
+    }
+
+    [Fact]
+    public void Start_RaisesStarted_WithOnlyTheSubmissionId()
+    {
+        var submission = OptedInSubmission(PlatformActorId.New());
+
+        submission.Start();
+
+        // DEC-160: the status event carries only the submission id — the reach-back actor is resolved from
+        // the aggregate at handle time, never copied into the (never-purged) outbox payload.
+        var evt = Assert.IsType<FeedbackSubmissionStarted>(Assert.Single(submission.DomainEvents));
+        Assert.Equal(submission.Id, evt.SubmissionId);
+    }
+
+    [Fact]
+    public void LinkIssue_RaisesIssueLinked_WithOnlyTheSubmissionId_WhenNumberGiven()
+    {
+        var submission = OptedInSubmission(PlatformActorId.New());
+
+        submission.LinkIssue(4242);
+
+        var evt = Assert.IsType<FeedbackIssueLinked>(Assert.Single(submission.DomainEvents));
+        Assert.Equal(submission.Id, evt.SubmissionId);
+    }
+
+    [Fact]
+    public void LinkIssue_RaisesNothing_WhenClearingTheLink()
+    {
+        var submission = OptedInSubmission(PlatformActorId.New());
+        submission.LinkIssue(4242);
+        submission.ClearDomainEvents();
+
+        // Clearing the link (a null number) is not news to the submitter — there is no "un-created".
+        submission.LinkIssue(null);
+
+        Assert.Empty(submission.DomainEvents);
+        Assert.Null(submission.LinkedIssueNumber);
+    }
+
+    [Fact]
+    public void Resolve_RaisesResolvedWithoutIssue_WithOnlyTheSubmissionId_WhenNoLinkedIssue()
+    {
+        var submission = OptedInSubmission(PlatformActorId.New());
+
+        submission.Resolve(Operator, Now.AddHours(2));
+
+        var evt = Assert.IsType<FeedbackSubmissionResolvedWithoutIssue>(Assert.Single(submission.DomainEvents));
+        Assert.Equal(submission.Id, evt.SubmissionId);
+        // The id to notify is still held on the aggregate until the terminal handler's delivery-confirmed
+        // clear; it is read from there, not carried on this event.
+        Assert.NotNull(submission.SubmittedBy);
+    }
+
+    [Fact]
+    public void Resolve_RaisesNothing_WhenALinkedIssueIsPresent()
+    {
+        var submission = OptedInSubmission(PlatformActorId.New());
+        submission.LinkIssue(4242);
+        submission.ClearDomainEvents();
+
+        // A linked-issue submission keeps SubmittedBy through Resolve — #6976's derived "released"
+        // notification is what reaches that submitter and clears the id, so Resolve raises nothing here.
+        submission.Resolve(Operator, Now.AddHours(2));
+
+        Assert.Empty(submission.DomainEvents);
+        // The id survives Resolve for #6976 to act on; #6977 does not clear it on the linked-issue path.
+        Assert.NotNull(submission.SubmittedBy);
+    }
+
+    [Fact]
+    public void MarkSubmitterNotified_ClearsSubmittedBy()
+    {
+        var submission = OptedInSubmission(PlatformActorId.New());
+        Assert.NotNull(submission.SubmittedBy);
+
+        submission.MarkSubmitterNotified();
+
+        Assert.Null(submission.SubmittedBy);
+    }
+
+    [Fact]
+    public void MarkSubmitterNotified_IsIdempotent()
+    {
+        var submission = OptedInSubmission(PlatformActorId.New());
+
+        submission.MarkSubmitterNotified();
+        submission.MarkSubmitterNotified();
+
+        Assert.Null(submission.SubmittedBy);
+    }
 }

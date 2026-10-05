@@ -1018,6 +1018,18 @@
   <data name="Notifications.Type.FeedbackSubmissionCaptured" xml:space="preserve">
     <value>Хтось надіслав відгук через публічну форму</value>
   </data>
+  <data name="Notifications.Type.FeedbackReceived" xml:space="preserve">
+    <value>Ми отримали ваш відгук</value>
+  </data>
+  <data name="Notifications.Type.FeedbackInProgress" xml:space="preserve">
+    <value>Ваш відгук у роботі</value>
+  </data>
+  <data name="Notifications.Type.FeedbackIssueCreated" xml:space="preserve">
+    <value>За вашим відгуком створено задачу</value>
+  </data>
+  <data name="Notifications.Type.FeedbackReviewed" xml:space="preserve">
+    <value>Ваш відгук розглянуто</value>
+  </data>
   <data name="Notifications.Type.FeedbackSubmissionCaptured.Templated" xml:space="preserve">
     <value>{Name} надіслав(ла) відгук через публічну форму</value>
   </data>
@@ -1859,6 +1871,9 @@ Email: {Email}
   </data>
   <data name="MeFeedback.Subtitle" xml:space="preserve">
     <value>Помітили щось не так або маєте ідею? Напишіть нам — ми читаємо кожне повідомлення.</value>
+  </data>
+  <data name="MeFeedback.NotifyLabel" xml:space="preserve">
+    <value>Сповістити мене тут, коли ми це розглянемо</value>
   </data>
   <data name="MeFeedback.EmailHint" xml:space="preserve">
     <value>Ми відповімо, використовуючи ім’я та email вашого акаунта, — вводити їх ще раз не потрібно.</value>

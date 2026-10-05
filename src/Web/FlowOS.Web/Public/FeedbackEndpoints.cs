@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Web.Account;
+using FlowOS.Web.Components;
 
 namespace FlowOS.Web.Public;
 
@@ -47,6 +49,10 @@ public static class FeedbackEndpoints
         // ORIGINAL 3-field callers (which never send ReturnTo) all 400'd the moment it joined that
         // record. A standalone [FromForm] scalar has no such requirement and is simply null when absent.
         [Microsoft.AspNetCore.Mvc.FromForm] string? returnTo,
+        // #6977 — the "notify me" opt-in, a standalone [FromForm] scalar for the same binder reason as
+        // returnTo above: an HTML checkbox posts a value only when ticked, so this is null when the box is
+        // unchecked and when the public (anonymous) form, which does not render it, posts at all.
+        [Microsoft.AspNetCore.Mvc.FromForm] string? notifyMe,
         CancellationToken ct)
     {
         var returnPage = ResolveReturnPage(returnTo);
@@ -76,31 +82,48 @@ public static class FeedbackEndpoints
         }
         if (message.Length is 0 or > FeedbackSubmission.MaxMessageLength) invalid.Add("message");
 
+        // #6977 — the opt-in survived the form post; carry it through a validation-error round-trip too. A
+        // native checkbox posts nothing when unticked, so without this the error redirect would drop it and
+        // the person would re-submit with the opt-in silently lost after fixing their message.
+        var optedIn = !string.IsNullOrEmpty(notifyMe);
+
         if (invalid.Count > 0)
-            return Results.Redirect(BuildErrorRedirect(returnPage, invalid, name, email, message));
+            return Results.Redirect(BuildErrorRedirect(returnPage, invalid, name, email, message, optedIn));
+
+        // #6977 — only a signed-in caller who ticked "notify me" gets a reach-back id; an anonymous visitor
+        // has no actor to resolve (their channel would be email, a separate open question), so SubmittedBy
+        // stays null and the submission is captured actor-less exactly as before.
+        PlatformActorId? submittedBy = null;
+        if (isAuthenticated
+            && optedIn
+            && Guid.TryParse(ctx.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
+        {
+            submittedBy = new PlatformActorId(actorId);
+        }
 
         try
         {
             await handler.HandleAsync(
-                new SubmitFeedbackCommand(name, email, message, AttributionCookie.Resolve(ctx)), ct);
+                new SubmitFeedbackCommand(name, email, message, AttributionCookie.Resolve(ctx), submittedBy), ct);
         }
         catch (InvalidOperationException)
         {
             // The aggregate is the single validation authority; if it rejects something the light checks
             // above let through, fall back to the same retry state rather than a 500.
-            return Results.Redirect(BuildErrorRedirect(returnPage, ["message"], name, email, message));
+            return Results.Redirect(BuildErrorRedirect(returnPage, ["message"], name, email, message, optedIn));
         }
 
         return Results.Redirect($"{returnPage}?done=1");
     }
 
     private static string BuildErrorRedirect(
-        string returnPage, IReadOnlyCollection<string> invalid, string name, string email, string message)
+        string returnPage, IReadOnlyCollection<string> invalid, string name, string email, string message, bool notifyMe)
     {
         var url = $"{returnPage}?error={Uri.EscapeDataString(string.Join(',', invalid))}";
         if (name.Length > 0) url += $"&name={Uri.EscapeDataString(name)}";
         if (email.Length > 0) url += $"&email={Uri.EscapeDataString(email)}";
         if (message.Length > 0) url += $"&message={Uri.EscapeDataString(message)}";
+        if (notifyMe) url += "&notifyMe=true";
         return url;
     }
 }
