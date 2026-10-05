@@ -841,6 +841,33 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains("unexplained=True", record.Message, StringComparison.Ordinal);
     }
 
+    // #6987 — the four refusal keys thrown directly on the visitor create/submit path (Booking.cs) were
+    // unmapped in ErrorMessageFor, so a real visitor got «щось пішло не так» and the refusal logged
+    // unexplained=True, tripping FlowOSProdBookingRefusalUnexplained in prod. Each now has copy, so the
+    // same path logs unexplained=False. The red control for this is its sibling
+    // UnmappedRefusal_IsLoggedAsUnexplained above: it drives the identical path with a still-unmapped key
+    // and asserts unexplained=True — i.e. these four would read True before the ErrorMessageFor mapping.
+    [Theory]
+    [InlineData("booking.slot_not_open_for_booking")]
+    [InlineData("booking.class_already_started")]
+    [InlineData("booking.email_not_confirmed")]
+    [InlineData("booking.phone_not_confirmed")]
+    public void VisitorReachableRefusal_IsExplained_NotUnexplained(string key)
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var log = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(log);
+
+        var cut = RenderReady(trialPolicy: null, tenantStatusThrows: new InvalidOperationException(key));
+        cut.FindAll(".bk-pay-opt")[0].Click();
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
+        var record = Assert.Single(log.Records, r => r.Message.Contains("Booking refused", StringComparison.Ordinal));
+        Assert.Contains(key, record.Message, StringComparison.Ordinal);
+        Assert.Contains("unexplained=False", record.Message, StringComparison.Ordinal);
+    }
+
     private IRenderedComponent<BookingPage> RenderReady(
         TenantTrialPolicy? trialPolicy, IPaymentProviderCredentialResolver? credentialResolver = null,
         bool hasMembership = false, PaymentProvider connectedProvider = PaymentProvider.LiqPay,
