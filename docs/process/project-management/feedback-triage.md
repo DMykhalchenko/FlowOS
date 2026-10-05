@@ -40,8 +40,9 @@ are not in code yet (#5977), so this policy names the role that can act today.
    - **Needs no change** (question, praise, already possible) → reply to the sender where an email exists,
      then `Resolve`.
    - **Will not do** → reply with the reason, then `Resolve`.
-3. **Link.** The operator enters the issue reference (repo + number) on the message. The link is a nullable,
-   operator-entered field on the submission.
+3. **Link.** The operator enters the issue **number** on the message (the repo is always the product repo, so no
+   repo is stored). The link is a nullable, operator-entered field on the submission, set from the queue
+   row while the message is still open.
 
 **No automatic issue creation.** Creating an issue from every message would put spam and noise straight
 onto the board, and would make the application an outbound GitHub client holding a write token. Issue
