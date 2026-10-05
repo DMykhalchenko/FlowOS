@@ -10,10 +10,19 @@ namespace FlowOS.Modules.Platform.Domain.Feedback;
 // suggestion, a reaction. Unlike ConversionLead, it carries no locale key and makes no promise of a
 // reply, so there is no dedupe rule: two genuine messages are two rows, not a collision.
 //
-// Platform-scoped but ACTOR-LESS: deliberately NOT IPlatformOwned (no PlatformActorId — the visitor
-// has no account) and carries no TenantId (the message is not addressed to any studio). Same shape as
-// ConversionLead, and declared the same way since #5104: IPlatformGlobal (#3540/#3554) is the marker for
-// belonging to the platform itself, and PlatformGlobalScopeTests then holds this aggregate to it.
+// Platform-scoped and NOT IPlatformOwned: the message belongs to the platform itself, not to any studio
+// (no TenantId) and not to whoever sent or resolved it. Same shape as ConversionLead, declared the same
+// way since #5104: IPlatformGlobal (#3540/#3554) is the marker for belonging to the platform itself, and
+// PlatformGlobalScopeTests then holds this aggregate to it.
+//
+// Two nullable PlatformActorId fields do appear here — ResolvedBy and SubmittedBy — and neither makes the
+// aggregate owned: both are nullable, absent by default, and name who ACTED, never whose this IS. Each is a
+// named per-member exception on PlatformGlobalScopeTests.DeclaredAuditAttributionExceptions. ResolvedBy is
+// operator audit attribution (which operator closed the message, #6022/DEC-142). SubmittedBy is a different
+// kind the guard's mechanism also covers: a submitter REACH-BACK reference (DEC-160/#6975) — the sole,
+// functional record of an authenticated submitter who opted in to be notified, not an operator-audit
+// denormalization. A submission is still not OWNED by its submitter: they cannot read it back, edit or
+// delete it; the field exists only so #6977 can reach them once.
 public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
 {
     // Column caps, enforced here AND used by the EF mapping so the two never drift — see ConversionLead
@@ -30,6 +39,15 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
     public string Message { get; private set; } = string.Empty;
     public AttributionInfo? Attribution { get; private set; }
     public DateTimeOffset SubmittedAtUtc { get; private set; }
+
+    // #6975 / DEC-160 — an authenticated submitter who explicitly opted in to be notified when this
+    // feedback is addressed (the delivery is #6977). Null for every anonymous submission and every
+    // authenticated one that did not opt in — which is most, so the field is absent by default. It is a
+    // forward REACH-BACK reference ("who to tell"), never ownership: the message stays platform-global
+    // triage data the submitter cannot read back, edit or delete. Held as a PlatformActorId, never a raw
+    // phone/email (DEC-137 §7); #6977 resolves the channel from the id at send time and nulls this out
+    // once the submitter has been notified — see the class comment for why this stays IPlatformGlobal.
+    public PlatformActorId? SubmittedBy { get; private set; }
 
     // #5981 — the operator's end of the message. Resolved is terminal: there is no reopen, so a message that
     // turns out to matter again is a new message. Only Resolve records who acted and when; taking a message
@@ -58,7 +76,8 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         Email? email,
         string message,
         AttributionInfo? attribution,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        PlatformActorId? submittedBy)
     {
         Id = id;
         Name = name;
@@ -66,6 +85,7 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         Message = message;
         Attribution = attribution;
         SubmittedAtUtc = now;
+        SubmittedBy = submittedBy;
         Status = FeedbackSubmissionStatus.New;
     }
 
@@ -74,7 +94,8 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         string? email,
         string? message,
         AttributionInfo? attribution,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        PlatformActorId? submittedBy = null)
     {
         var trimmedName = name?.Trim();
         if (trimmedName is { Length: 0 })
@@ -99,7 +120,7 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
             throw new InvalidOperationException("feedback.message_too_long");
 
         var submission = new FeedbackSubmission(
-            FeedbackSubmissionId.New(), trimmedName, parsedEmail, trimmedMessage, attribution, now);
+            FeedbackSubmissionId.New(), trimmedName, parsedEmail, trimmedMessage, attribution, now, submittedBy);
 
         submission._domainEvents.Add(new FeedbackSubmissionCaptured(
             submission.Id, trimmedName, parsedEmail, trimmedMessage, now));

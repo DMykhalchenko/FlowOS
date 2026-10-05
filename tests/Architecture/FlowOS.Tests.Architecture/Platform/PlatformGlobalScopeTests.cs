@@ -64,6 +64,11 @@ public sealed class PlatformGlobalScopeTests
     {
         ("FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmission", "ResolvedBy"), // #6022, DEC-142
         ("FlowOS.Modules.Platform.Domain.Conversion.ConversionLead", "ResolvedBy"), // #6022, DEC-142
+        // DEC-160: not operator audit like the two above — a submitter REACH-BACK reference (the sole,
+        // functional record of an opt-in submitter to notify, #6975/#6977). Rides this same mechanism
+        // (nullable, non-ownership PlatformActorId on an IPlatformGlobal aggregate) under its own decision,
+        // not under DEC-142, whose "denormalized audit convenience" reasoning does not reach this case.
+        ("FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmission", "SubmittedBy"), // #6975, DEC-160
     };
 
     [Fact]

@@ -108,6 +108,31 @@ public class FeedbackSubmissionTests
         Assert.Equal(name, submission.Name);
         Assert.Equal(message, submission.Message);
     }
+    [Fact]
+    public void Capture_LeavesSubmittedByNull_WhenNoSubmitterGiven()
+    {
+        // The anonymous and the did-not-opt-in cases both call Capture with no submitter — which is
+        // almost every submission, so the reach-back id (DEC-160/#6975) is absent by default.
+        var submission = FeedbackSubmission.Capture("Margaret", null, "A message", null, Now);
+
+        Assert.Null(submission.SubmittedBy);
+    }
+
+    [Fact]
+    public void Capture_RecordsSubmittedBy_WhenSubmitterOptedIn()
+    {
+        var submitter = PlatformActorId.New();
+
+        var submission = FeedbackSubmission.Capture(
+            "Margaret", "you@example.com", "A message", null, Now, submittedBy: submitter);
+
+        Assert.Equal(submitter, submission.SubmittedBy);
+        // SubmittedBy is a reach-back reference, not ownership: it does not touch the operator-resolution
+        // state, and the message still starts New with no resolver.
+        Assert.Equal(FeedbackSubmissionStatus.New, submission.Status);
+        Assert.Null(submission.ResolvedBy);
+    }
+
     private static FeedbackSubmission NewSubmission() =>
         FeedbackSubmission.Capture("Margaret", "you@example.com", "Something looks broken", null, Now);
 

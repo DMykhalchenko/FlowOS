@@ -8103,3 +8103,53 @@ broken one (#4788).
   sign-in / telegram-signin-waiting specs, and the tests that named the screen are updated in the same PR.
 - Risks if Accepted as read: a Telegram-registered account has no password / Google / Meta until the person adds one in
   Security settings; if the Telegram account is lost, the number (SMS) is the way back, as DEC-120 already provides.
+
+## DEC-160
+- Title: A nullable `PlatformActorId` naming WHOM TO NOTIFY about an `IPlatformGlobal` aggregate (a submitter
+  reach-back reference) is non-ownership and rides the same guard exception mechanism as DEC-142, but is a
+  distinct category from operator audit attribution — recorded under its own decision, not under DEC-142
+- Status: Decided
+- Priority: P2
+- Owner: flowos-architecture-reviewer, architecture ruling on #6975 (this is a scope-categorization decision,
+  the same authority and shape as DEC-142's ruling on #6067). Surfaced to Danylo for visibility; redirect by PR
+  comment if the product owner wants a different categorization.
+- Related: DEC-142 (operator audit-attribution exception — the mechanism this reuses), DEC-075 (`IPlatformGlobal`),
+  DEC-115 (named-exception / ratification discipline — why this needs its own decision, not a silent allowlist
+  append), DEC-137 §7 (an attributed field holds a `PlatformActorId`, never a raw phone/email/Telegram id),
+  #6975 (`FeedbackSubmission.SubmittedBy`), #6977 (the notification delivery that reads and clears it)
+- Context: #6975 AC2 adds `SubmittedBy: PlatformActorId?` to `FeedbackSubmission` (`IPlatformGlobal`) to record an
+  authenticated submitter who explicitly opted in to be notified when their feedback is addressed. This collides
+  with `PlatformGlobal_Aggregates_MustNotCarry_AnActorId` exactly as `ResolvedBy` did, and the obvious move is to
+  append it to DEC-142's `DeclaredAuditAttributionExceptions`. But DEC-142 justified its category ("audit
+  attribution, not ownership") on two premises `SubmittedBy` does not satisfy: (1) DEC-142 point 3 — the field is a
+  *denormalized read convenience*, because the durable record lives independently in `OperatorAuditEntry`
+  (ADR-0022); `SubmittedBy` has NO independent system of record, it IS the sole record of the submitter. (2) DEC-142
+  — it answers "who last ACTED on this" (an operator closing a ticket); `SubmittedBy` is a *functional
+  forward-reference* ("who to tell"), semantically a reply-to/contact pointer, not a `LastModifiedBy`. Citing
+  `// DEC-142` on the allowlist row would silently widen a ratified category past the reasoning that ratified it —
+  the "undocumented exception behind a name" failure DEC-115 exists to prevent.
+- Decision: `SubmittedBy` stays on `FeedbackSubmission` as `IPlatformGlobal` and is enforced through the SAME guard
+  mechanism as DEC-142 (a named, per-member, nullable entry in
+  `PlatformGlobalScopeTests.DeclaredAuditAttributionExceptions`, cited to #6975/DEC-160), because the question the
+  guard exists to answer — *does carrying this make the aggregate platform-OWNED?* — is still NO:
+  1. The feedback belongs to the platform as triage data. The submitter gains NO entitlement from `SubmittedBy`:
+     they cannot read the row back, edit it, or delete it. No authorization or ownership check may ever key off this
+     field — if one appears, the scope ruling flips and `IPlatformGlobal` becomes wrong.
+  2. It is a **submitter reach-back reference**, a third legitimate reason an `IPlatformGlobal` aggregate may carry a
+     nullable `PlatformActorId` (alongside operator audit attribution). The allowlist's current name
+     (`DeclaredAuditAttributionExceptions`) now covers both kinds; it is kept as-is because a rename is only worth it
+     once a second reach-back instance exists (e.g. `ConversionLead` growing the same opt-in). Name the category
+     generically at that point, not speculatively now.
+  3. Held as a `PlatformActorId`, never a raw phone/email (DEC-137 §7). #6977 resolves the delivery channel from the
+     id at send time; it must NOT denormalize a raw contact string back onto the row (the aggregate's anonymous
+     `Email?` is a separate, pre-existing field and stays distinct from this id-based opt-in path).
+  4. Lifecycle (built in #6977, constrained here): the field is set only on explicit opt-in at capture, and cleared
+     only AFTER a confirmed notification — via a domain method on the aggregate (e.g. `MarkSubmitterNotified()`),
+     never an application/handler field-poke (domain decides). Clearing before confirmed delivery, or on a
+     retryable failure, permanently loses the sole record of who to tell, so the clear is delivery-confirmed, not
+     fire-and-forget.
+- Impacted Docs: `tests/Architecture/FlowOS.Tests.Architecture/Platform/PlatformGlobalScopeTests.cs` (new allowlist
+  row), `src/Modules/Platform/FlowOS.Modules.Platform.Domain/Feedback/FeedbackSubmission.cs`,
+  `docs/domain/decision-log.md`.
+- Next Action: #6977 implements the opt-in set path (authenticated submitter → `PlatformActorId`), the delivery, and
+  the delivery-confirmed `MarkSubmitterNotified()` clear.
