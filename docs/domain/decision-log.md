@@ -8153,3 +8153,83 @@ broken one (#4788).
   `docs/domain/decision-log.md`.
 - Next Action: #6977 implements the opt-in set path (authenticated submitter → `PlatformActorId`), the delivery, and
   the delivery-confirmed `MarkSubmitterNotified()` clear.
+
+## DEC-161
+- Title: App events reach the team chat through an observability-side alert rule over a structured log line
+  (option d), not an app→daemon integration or an outbox read API — first signal: feedback captured → #ops-attention
+- Status: **Route (d) RATIFIED BY THE OWNER 2026-10-05.** The owner (Danylo) confirmed route (d) in the Slack
+  `#ops-attention` topic, verbatim: **"подтверждаю канал Д"** (≈ "I confirm channel Д", 2026-10-05 14:58 Europe/Kyiv =
+  11:58 UTC), and re-confirmed the reading directly to QA in session. This clears **Open condition 1**. Two things it
+  does NOT do: (i) the owner named the ROUTE ("канал Д" = option Д/d), not the specific Slack channel — **#ops-attention
+  remains the team's proposed channel**, not owner-named; (ii) prod **conditions 2 and 3 below stay OPEN** — the route is
+  decided, its prod delivery path is not yet verified.
+  - History: the owner's original instruction (chat) was ONLY the requirement — "at minimum a notification must arrive
+    when feedback comes in". Option **(d)**, the channel, and the Grafana/Loki route were proposed by the team (drafted
+    by Tesseract in the #6990 comment, posted through the shared owner GitHub account — that author field is every
+    agent's, not the owner's own words, `AGENTS.md` → *Picking up work*) and recorded by QA; the entry was corrected
+    from a mis-stated "owner-ratified" to team-accepted before THIS genuine owner confirmation arrived in Slack (whose
+    author identity, unlike the shared GitHub account, is the owner's own — so it ratifies where the comment could not).
+- Priority: P2 (raised from P3 in the same #6990 comment).
+- Owner: Danylo — gave the requirement 2026-10-05 on #6990 and confirmed route (d) in Slack the same day.
+  Redirect by PR comment on #6990 if a different option is wanted.
+- Related: #6964 (epic — short-cycle delivery), #6970 (the finding that the app has no Slack/daemon path today; its
+  v1 ships the release topic only), #6977/DEC-160 (the submitter-facing opt-in notification — a DIFFERENT recipient,
+  the submitter, on a different channel, in-app; this decision is the TEAM signal and must not be conflated with it),
+  ADR-0015 (domain events / transactional outbox as the event backbone), ADR-0002 (Slack replaced Telegram),
+  `docs/architecture/domain-event-outbox.md`, flowos-ops#2114 (the Grafana→Slack contact point)
+- Context: today a feedback submission's entire path is — capture emits `FeedbackSubmissionCaptured`
+  (`src/Modules/Platform/FlowOS.Modules.Platform.Domain/Feedback/FeedbackSubmission.cs`, `Capture()`), the universal
+  `DomainEventOutboxInterceptor` drains it to the outbox, and `FeedbackSubmissionNotificationHandler`
+  (`src/Web/FlowOS.Web/Platform/FeedbackSubmissionNotificationHandler.cs`, an `IOutboxEventHandler`) hands it to
+  `PlatformAdminAlerter`, which enqueues Email + InApp `NotificationRequest`s to the platform-admin role roster
+  (`IdentityPlatformAdminResolver` — DB role membership, PlatformOwner + PlatformAdmin). Verified against the code:
+  there is NO Slack client, daemon webhook, or outbox read-API anywhere in `src/` (the app's only outbound
+  HttpClients are Meta / Monobank / LiqPay / Google / TurboSMS / IndexNow / geo — none post app events to chat); and
+  there is NO structured log line on capture (the handler only `LogWarning`s when no admin was reached;
+  `SubmitFeedbackHandler` has no logger). The app ships logs to Loki only indirectly, via the OTLP collector, and
+  only in prod (where `Observability:OtlpEndpoint` is set); Grafana→Slack is configured only in flowos-ops and today
+  targets **#ops-incidents** only. Options considered: (a) daemon reads outbox events via a read API; (b) app POSTs
+  to a daemon endpoint (new integration + secret); (c) leave app events in email; (d) app logs a structured line on
+  capture and a Grafana/Loki alert rule posts it to chat.
+- Decision: adopt **(d)** for the capture signal.
+  1. The capture signal is a structured Information log line emitted when a feedback submission is DURABLY captured —
+     on the committed `FeedbackSubmissionCaptured` event (the outbox-handler seam, post-commit), not in the pre-commit
+     command path — carrying a stable, Loki-queryable event property and the submission id. A Grafana/Loki alert rule
+     matches that line and routes it to an **#ops-attention** Slack contact point (attention-class, not an incident).
+  2. This is the only option consistent with the ALREADY-RATIFIED architecture: `domain-event-outbox.md` line 84
+     states "The application itself does not post to the team chat; routing the log line or the counter … is an alert
+     rule on the observability side." Option (d) adds no new coupling and reuses the working Grafana→Slack mechanism
+     (flowos-ops#2114, ADR-0002).
+  3. Reject (a): no outbox read-API exists and none is warranted — the outbox is an INTERNAL in-process delivery
+     mechanism (ADR-0015); exposing it to an external reader (the daemon) builds new coupling to react to one signal.
+     Reject (b): a new app→daemon outbound integration adds a secret and an attack surface for a one-line signal.
+     Reject (c): email-only keeps the signal off the team chat, which is the whole subject of #6990; it does not meet
+     the owner's "a notification must arrive" requirement read in that context.
+  4. Channel: **#ops-attention**. The existing Slack contact point targets #ops-incidents only, so the ops side adds
+     an #ops-attention contact point (its own channel-id secret) OR routes through the daemon-webhook contact point so
+     the daemon's topic map places it (preferred — keeps channel ids out of Grafana config).
+  5. Scope: MINIMUM signal first ("feedback captured"), per the owner's "at minimum" framing; richer lines (triaged /
+     resolved) are later increments proposed by the team. The submitter-facing notification is owned by #6977/DEC-160 —
+     a different recipient and channel; this decision does not touch it.
+  6. Environment: the Loki/Grafana path runs in PROD (OTLP collector → Loki). Staging points at the Aspire dashboard,
+     so the chat signal is a prod capability. The verification items are ops-side (the line is queryable in Loki; the
+     rule + #ops-attention contact point exist) and are folded into flowos-ops#2255 — see Open conditions.
+- Open conditions:
+  1. ~~**Owner confirms route (d)**~~ — **CLEARED 2026-10-05** by the owner's Slack confirmation "подтверждаю канал Д"
+     (see Status). The owner confirmed the ROUTE (option d); the **#ops-attention** channel itself stays a team proposal
+     he did not name, so if the channel is ever questioned it is the team's call to defend, not an owner ruling.
+  2. **OPEN — Prod: the observability path exists and is queryable** (flowos-ops#2255): the capture log line is queryable
+     in Loki, the Grafana/Loki alert rule is provisioned, and the **#ops-attention** contact point exists. Unverified
+     from a read-only host.
+  3. **OPEN — Prod: the platform-admin roster is non-empty** so the existing Email/InApp admin path reaches someone at
+     all (the pre-existing gap in *Risks*, below). Unverified from a read-only host; raised for the owner, not fixed here.
+- Impacted Docs: `docs/domain/decision-log.md` (this entry).
+- Next Action: two implementation tasks filed — **FlowOS#6995** (structured capture log line, child of #6964) and
+  **flowos-ops#2255** (Grafana/Loki rule → #ops-attention). #6995 lands first; #2255 is blocked on it (no stable
+  property, nothing to match).
+- Risks if Accepted as read: a log-driven signal is best-effort — where `Observability:OtlpEndpoint` is unset the
+  export is silently absent (`domain-event-outbox.md`, `deploy-env-reference.md`), so the signal exists only where
+  Loki alerting is provisioned (prod). A separate pre-existing gap surfaced during this decision and flagged to the
+  owner: the existing Email/InApp admin path reaches someone only if the platform-admin role roster is non-empty on
+  prod — unverifiable from a read-only host, so raised for the owner, not fixed here. If a guaranteed,
+  environment-independent delivery is later required, revisit (b).
