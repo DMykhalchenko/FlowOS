@@ -8157,16 +8157,20 @@ broken one (#4788).
 ## DEC-161
 - Title: App events reach the team chat through an observability-side alert rule over a structured log line
   (option d), not an app→daemon integration or an outbox read API — first signal: feedback captured → #ops-attention
-- Status: **Accepted by the team 2026-10-05 (#6990) — PENDING OWNER CONFIRMATION of route (d).** The owner's own
-  instruction (given in chat) was ONLY the requirement: "at minimum a notification must arrive when feedback comes in".
-  Everything downstream of it — narrowing to the "feedback captured" signal first, option **(d)**, the **#ops-attention**
-  channel, and the Grafana/Loki route — was proposed by the team (drafted by Tesseract in the #6990 comment, which was
-  posted through the shared owner GitHub account: that author field is every agent's, not the owner's own words — see
-  `AGENTS.md` → *Picking up work*) and recorded by QA from the verified code state. The owner has **not** confirmed route
-  (d). The Open conditions below must clear before this is a ratified owner ruling; recording a team proposal as an owner
-  ruling is exactly the attribution error the DEC-115 discipline forbids.
+- Status: **Route (d) RATIFIED BY THE OWNER 2026-10-05.** The owner (Danylo) confirmed route (d) in the Slack
+  `#ops-attention` topic, verbatim: **"подтверждаю канал Д"** (≈ "I confirm channel Д", 2026-10-05 14:58 Europe/Kyiv =
+  11:58 UTC), and re-confirmed the reading directly to QA in session. This clears **Open condition 1**. Two things it
+  does NOT do: (i) the owner named the ROUTE ("канал Д" = option Д/d), not the specific Slack channel — **#ops-attention
+  remains the team's proposed channel**, not owner-named; (ii) prod **conditions 2 and 3 below stay OPEN** — the route is
+  decided, its prod delivery path is not yet verified.
+  - History: the owner's original instruction (chat) was ONLY the requirement — "at minimum a notification must arrive
+    when feedback comes in". Option **(d)**, the channel, and the Grafana/Loki route were proposed by the team (drafted
+    by Tesseract in the #6990 comment, posted through the shared owner GitHub account — that author field is every
+    agent's, not the owner's own words, `AGENTS.md` → *Picking up work*) and recorded by QA; the entry was corrected
+    from a mis-stated "owner-ratified" to team-accepted before THIS genuine owner confirmation arrived in Slack (whose
+    author identity, unlike the shared GitHub account, is the owner's own — so it ratifies where the comment could not).
 - Priority: P2 (raised from P3 in the same #6990 comment).
-- Owner: Danylo — gave the requirement 2026-10-05 on #6990; route (d) is the team's proposal, not yet owner-confirmed.
+- Owner: Danylo — gave the requirement 2026-10-05 on #6990 and confirmed route (d) in Slack the same day.
   Redirect by PR comment on #6990 if a different option is wanted.
 - Related: #6964 (epic — short-cycle delivery), #6970 (the finding that the app has no Slack/daemon path today; its
   v1 ships the release topic only), #6977/DEC-160 (the submitter-facing opt-in notification — a DIFFERENT recipient,
@@ -8210,14 +8214,15 @@ broken one (#4788).
   6. Environment: the Loki/Grafana path runs in PROD (OTLP collector → Loki). Staging points at the Aspire dashboard,
      so the chat signal is a prod capability. The verification items are ops-side (the line is queryable in Loki; the
      rule + #ops-attention contact point exist) and are folded into flowos-ops#2255 — see Open conditions.
-- Open conditions (must all clear for this to become a ratified OWNER ruling, not just a team-accepted proposal):
-  1. **Owner confirms route (d)** and the **#ops-attention** channel. The owner required a notification; the mechanism
-     (a structured log line + observability-side alert rule) and the channel are the team's proposal, not yet confirmed.
-  2. **Prod — the observability path exists and is queryable** (flowos-ops#2255): the capture log line is queryable in
-     Loki, the Grafana/Loki alert rule is provisioned, and the **#ops-attention** contact point exists. Unverified from
-     a read-only host.
-  3. **Prod — the platform-admin roster is non-empty** so the existing Email/InApp admin path reaches someone at all
-     (the pre-existing gap in *Risks*, below). Unverified from a read-only host; raised for the owner, not fixed here.
+- Open conditions:
+  1. ~~**Owner confirms route (d)**~~ — **CLEARED 2026-10-05** by the owner's Slack confirmation "подтверждаю канал Д"
+     (see Status). The owner confirmed the ROUTE (option d); the **#ops-attention** channel itself stays a team proposal
+     he did not name, so if the channel is ever questioned it is the team's call to defend, not an owner ruling.
+  2. **OPEN — Prod: the observability path exists and is queryable** (flowos-ops#2255): the capture log line is queryable
+     in Loki, the Grafana/Loki alert rule is provisioned, and the **#ops-attention** contact point exists. Unverified
+     from a read-only host.
+  3. **OPEN — Prod: the platform-admin roster is non-empty** so the existing Email/InApp admin path reaches someone at
+     all (the pre-existing gap in *Risks*, below). Unverified from a read-only host; raised for the owner, not fixed here.
 - Impacted Docs: `docs/domain/decision-log.md` (this entry).
 - Next Action: two implementation tasks filed — **FlowOS#6995** (structured capture log line, child of #6964) and
   **flowos-ops#2255** (Grafana/Loki rule → #ops-attention). #6995 lands first; #2255 is blocked on it (no stable
