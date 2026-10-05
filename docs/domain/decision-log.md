@@ -8153,3 +8153,63 @@ broken one (#4788).
   `docs/domain/decision-log.md`.
 - Next Action: #6977 implements the opt-in set path (authenticated submitter → `PlatformActorId`), the delivery, and
   the delivery-confirmed `MarkSubmitterNotified()` clear.
+
+## DEC-161
+- Title: App events reach the team chat through an observability-side alert rule over a structured log line
+  (option d), not an app→daemon integration or an outbox read API — first signal: feedback captured → #ops-attention
+- Status: **Ratified 2026-10-05 (#6990)** — the owner, in the #6990 comment, required that "at minimum a notification
+  must arrive when feedback comes in", narrowed scope to the minimum "feedback captured" signal first, added option
+  (d) and **recommended (d)**, and raised the priority P3→P2. Recorded by QA from the verified code state.
+- Priority: P2
+- Owner: Danylo (instruction 2026-10-05 on #6990). Redirect by PR comment on #6990 if a different option is wanted.
+- Related: #6964 (epic — short-cycle delivery), #6970 (the finding that the app has no Slack/daemon path today; its
+  v1 ships the release topic only), #6977/DEC-160 (the submitter-facing opt-in notification — a DIFFERENT recipient,
+  the submitter, on a different channel, in-app; this decision is the TEAM signal and must not be conflated with it),
+  ADR-0015 (domain events / transactional outbox as the event backbone), ADR-0002 (Slack replaced Telegram),
+  `docs/architecture/domain-event-outbox.md`, flowos-ops#2114 (the Grafana→Slack contact point)
+- Context: today a feedback submission's entire path is — capture emits `FeedbackSubmissionCaptured`
+  (`src/Modules/Platform/FlowOS.Modules.Platform.Domain/Feedback/FeedbackSubmission.cs`, `Capture()`), the universal
+  `DomainEventOutboxInterceptor` drains it to the outbox, and `FeedbackSubmissionNotificationHandler`
+  (`src/Web/FlowOS.Web/Platform/FeedbackSubmissionNotificationHandler.cs`, an `IOutboxEventHandler`) hands it to
+  `PlatformAdminAlerter`, which enqueues Email + InApp `NotificationRequest`s to the platform-admin role roster
+  (`IdentityPlatformAdminResolver` — DB role membership, PlatformOwner + PlatformAdmin). Verified against the code:
+  there is NO Slack client, daemon webhook, or outbox read-API anywhere in `src/` (the app's only outbound
+  HttpClients are Meta / Monobank / LiqPay / Google / TurboSMS / IndexNow / geo — none post app events to chat); and
+  there is NO structured log line on capture (the handler only `LogWarning`s when no admin was reached;
+  `SubmitFeedbackHandler` has no logger). The app ships logs to Loki only indirectly, via the OTLP collector, and
+  only in prod (where `Observability:OtlpEndpoint` is set); Grafana→Slack is configured only in flowos-ops and today
+  targets **#ops-incidents** only. Options considered: (a) daemon reads outbox events via a read API; (b) app POSTs
+  to a daemon endpoint (new integration + secret); (c) leave app events in email; (d) app logs a structured line on
+  capture and a Grafana/Loki alert rule posts it to chat.
+- Decision: adopt **(d)** for the capture signal.
+  1. The capture signal is a structured Information log line emitted when a feedback submission is DURABLY captured —
+     on the committed `FeedbackSubmissionCaptured` event (the outbox-handler seam, post-commit), not in the pre-commit
+     command path — carrying a stable, Loki-queryable event property and the submission id. A Grafana/Loki alert rule
+     matches that line and routes it to an **#ops-attention** Slack contact point (attention-class, not an incident).
+  2. This is the only option consistent with the ALREADY-RATIFIED architecture: `domain-event-outbox.md` line 85
+     states "The application itself does not post to the team chat; routing the log line or the counter … is an alert
+     rule on the observability side." Option (d) adds no new coupling and reuses the working Grafana→Slack mechanism
+     (flowos-ops#2114, ADR-0002).
+  3. Reject (a): no outbox read-API exists and none is warranted — the outbox is an INTERNAL in-process delivery
+     mechanism (ADR-0015); exposing it to an external reader (the daemon) builds new coupling to react to one signal.
+     Reject (b): a new app→daemon outbound integration adds a secret and an attack surface for a one-line signal.
+     Reject (c): email-only does not satisfy the owner's "a notification must arrive in team chat" requirement.
+  4. Channel: **#ops-attention**. The existing Slack contact point targets #ops-incidents only, so the ops side adds
+     an #ops-attention contact point (its own channel-id secret) OR routes through the daemon-webhook contact point so
+     the daemon's topic map places it (preferred — keeps channel ids out of Grafana config).
+  5. Scope: MINIMUM signal first ("feedback captured"), per owner; richer lines (triaged / resolved) are later
+     increments. The submitter-facing notification is owned by #6977/DEC-160 — a different recipient and channel; this
+     decision does not touch it.
+  6. Environment: the Loki/Grafana path runs in PROD (OTLP collector → Loki). Staging points at the Aspire dashboard,
+     so the chat signal is a prod capability. The owner's verification items are ops-side (the line is queryable in
+     Loki; the rule + #ops-attention contact point exist) and are folded into flowos-ops#2255.
+- Impacted Docs: `docs/domain/decision-log.md` (this entry).
+- Next Action: two implementation tasks filed — **FlowOS#6995** (structured capture log line, child of #6964) and
+  **flowos-ops#2255** (Grafana/Loki rule → #ops-attention). #6995 lands first; #2255 is blocked on it (no stable
+  property, nothing to match).
+- Risks if Accepted as read: a log-driven signal is best-effort — where `Observability:OtlpEndpoint` is unset the
+  export is silently absent (`domain-event-outbox.md`, `deploy-env-reference.md`), so the signal exists only where
+  Loki alerting is provisioned (prod). A separate pre-existing gap surfaced during this decision and flagged to the
+  owner: the existing Email/InApp admin path reaches someone only if the platform-admin role roster is non-empty on
+  prod — unverifiable from a read-only host, so raised for the owner, not fixed here. If a guaranteed,
+  environment-independent delivery is later required, revisit (b).
