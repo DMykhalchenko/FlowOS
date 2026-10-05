@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/me/whats-new` (query `?for=practitioner\|studio\|client` pre-selects the filter) |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/WhatsNew/WhatsNewPage.razor` (to be created, #6974) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/WhatsNew/WhatsNewPage.razor` — **not yet created** (#6974) |
 | **Layout** | `MainLayout` — not a `StudentMeLayout` page: no `.me-tabs` strip, no facet chrome. Lives under `/me/` in the URL, as `/me/notifications` and `/me/feedback` do |
 | **Auth** | auth (base `[Authorize]`, no policy) — every role reads it |
 | **Archetype** | Personal list page — a dated, read-only list, same family as [`/me/notifications`](../notifications/spec.md) (the nearest precedent). Not a Feed cell, not a Form, not Settings |
@@ -91,5 +91,7 @@ by URL; afterwards by the release notification.
    the filter is the role picker. The default is the active facet when the person has a single audience
    mapping, otherwise «Усі»; the person then picks, and `?for=` makes the pick shareable.
 3. **No permanent launcher tile.** The page is reached through the release notification (#6976) and by URL.
-4. **Archetype indexes updated.** "Personal list page" is now listed in `docs/ui/archetypes.md` and
+4. **Sitemap row comes with the page.** `SitemapDocCoverageGuardTests` rejects a row whose route no `@page` serves, so
+   the `/me/whats-new` row is added in the PR that builds the page, not in this spec-first one.
+5. **Archetype indexes updated.** "Personal list page" is now listed in `docs/ui/archetypes.md` and
    `docs/ui/pages/ARCHETYPES.md`, with `/me/notifications` and this page as its instances.
