@@ -866,6 +866,10 @@ public sealed class BookingPageTests : FlowOSTestContext
         var record = Assert.Single(log.Records, r => r.Message.Contains("Booking refused", StringComparison.Ordinal));
         Assert.Contains(key, record.Message, StringComparison.Ordinal);
         Assert.Contains("unexplained=False", record.Message, StringComparison.Ordinal);
+        // nit (QA, #6989) — IStringLocalizer returns the resource KEY on a missing .resx value, which is
+        // ≠ the generic string, so "unexplained=False" alone would stay green with a raw "Booking.Error.*"
+        // key on screen. Assert the shown copy actually resolved to human text, not the key name.
+        Assert.DoesNotContain("Booking.Error.", cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal);
     }
 
     private IRenderedComponent<BookingPage> RenderReady(
