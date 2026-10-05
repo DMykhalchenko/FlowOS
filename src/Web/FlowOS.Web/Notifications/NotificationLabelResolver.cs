@@ -102,6 +102,11 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #6977 released leg — the terminal note for a linked-issue submission whose issue shipped.
             [FeedbackNotificationTemplateKeys.Released] = "Notifications.Type.FeedbackReleased",
 
+            // #6976 — the role-scoped "what's new" release note. Static label (the window and audience live
+            // in the deep-link TargetRoute, not the title), so it is absent from RequiredParameters below;
+            // registered with the handler that dispatches it, same reason as every entry here.
+            [ReleaseNotificationTemplateKeys.ReleasePublished] = "Notifications.Type.ReleasePublished",
+
             // #4631 — the subscription subject's own lifecycle notices, registered with the handlers that
             // dispatch them for the same reason as every entry above: an unmapped key degrades silently to
             // the generic title rather than failing loudly.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Feedback;
@@ -19,7 +20,14 @@ namespace FlowOS.Web.Platform;
 // submission whose issue shipped is a silent no-op whose (already-null) id needs no clear. At-least-once
 // redelivery is handled the same way the other submitter handlers handle it — the in-app uniqueness guard
 // collapses a re-sent note, and a submission already notified-and-cleared resolves no actor on the replay.
+//
+// Gated behind the SAME default-off flag as the role-scoped release note (ReleaseFlags.ReleaseNotifications):
+// both are release-triggered notifications reaching real users off one ReleaseNotePublished event and share one
+// readiness condition (the end-to-end weekly window verified on staging), so they go live together on a single
+// owner flip. Like ReleaseNotePublishedNotificationHandler, the flag gates the HANDLER, not the publication —
+// the window is still recorded; a release published while dark is never retro-announced when it flips on.
 internal sealed class FeedbackReleasedSubmitterNotificationHandler(
+    IReleaseFlagGate flags,
     GetOptedInSubmittersForReleasedIssuesQueryHandler submitters,
     FeedbackSubmitterNotifier notifier,
     MarkFeedbackSubmitterNotifiedHandler markNotified) : IOutboxEventHandler
@@ -28,6 +36,9 @@ internal sealed class FeedbackReleasedSubmitterNotificationHandler(
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
+        if (!flags.IsEnabled(ReleaseFlags.ReleaseNotifications))
+            return;
+
         var payload = JsonSerializer.Deserialize<Payload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.release_note_published_unreadable");
 

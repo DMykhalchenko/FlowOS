@@ -14,7 +14,22 @@ namespace FlowOS.BuildingBlocks.Application.Releases;
 /// </summary>
 public static class ReleaseFlags
 {
+    /// <summary>The in-app notifications raised when a release window's changelog is published
+    /// (<c>ReleaseNotePublished</c>): the role-scoped "what's new" note (#6976 slice 2) AND the feedback
+    /// submitter's "your reported issue shipped" note (#6977 released leg). The publication half (#6976 slice 1)
+    /// is unconditional and observable on the What's New page; this flag gates only the HANDLERS that fan the
+    /// event out to users. Both are release-triggered user-facing notifications off one event sharing one
+    /// readiness condition, so they merge dark together and the weekly window can promote <c>main</c> without a
+    /// half-built notification reaching real tenants, until the end-to-end window is verified on staging and the
+    /// owner flips it on.</summary>
+    public static readonly ReleaseFlag ReleaseNotifications = new(
+        name: "Release.Delivery.ReleaseNotifications",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "In-app notifications on release-window publication: role-scoped what's-new (#6976) and the "
+            + "feedback submitter released note (#6977). Dark until the end-to-end weekly window is verified on staging.");
+
     /// <summary>Every declared release flag. The lifecycle guards (owner/name/deadline/uniqueness) run
     /// over this collection, so a newly declared flag must be added here to be governed.</summary>
-    public static readonly IReadOnlyList<ReleaseFlag> All = [];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications];
 }

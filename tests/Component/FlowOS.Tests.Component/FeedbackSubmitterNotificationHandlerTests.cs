@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
@@ -184,10 +185,13 @@ public sealed class FeedbackSubmitterNotificationHandlerTests
             DateTimeOffset.UtcNow);
 
     private static FeedbackReleasedSubmitterNotificationHandler ReleasedHandler(
-        IFeedbackSubmissionRepository repo, out List<Attempt> attempted)
+        IFeedbackSubmissionRepository repo, out List<Attempt> attempted, bool flagOn = true)
     {
         (attempted, var notifier) = BuildNotifier(repo);
+        var flags = Substitute.For<IReleaseFlagGate>();
+        flags.IsEnabled(Arg.Any<ReleaseFlag>()).Returns(flagOn);
         return new FeedbackReleasedSubmitterNotificationHandler(
+            flags,
             new GetOptedInSubmittersForReleasedIssuesQueryHandler(repo),
             notifier,
             new MarkFeedbackSubmitterNotifiedHandler(repo));
@@ -250,6 +254,25 @@ public sealed class FeedbackSubmitterNotificationHandlerTests
         await handler.HandleAsync(ReleaseMessage(7001), CancellationToken.None);
 
         Assert.Empty(attempted);
+        await repo.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Released_FlagOff_NotifiesNobody_AndDoesNotEvenQuery()
+    {
+        // Gated behind ReleaseFlags.ReleaseNotifications: dark until the owner flips it. The event is still
+        // marked handled (returns normally), the window is never retro-announced when the flag flips on.
+        var (submission, repo) = OptedIn();
+        repo.GetOptedInByLinkedIssueNumbersAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns([submission.Id]);
+        var handler = ReleasedHandler(repo, out var attempted, flagOn: false);
+
+        await handler.HandleAsync(ReleaseMessage(7001), CancellationToken.None);
+
+        Assert.Empty(attempted);
+        Assert.NotNull(submission.SubmittedBy);
+        await repo.DidNotReceive().GetOptedInByLinkedIssueNumbersAsync(
+            Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>());
         await repo.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }
