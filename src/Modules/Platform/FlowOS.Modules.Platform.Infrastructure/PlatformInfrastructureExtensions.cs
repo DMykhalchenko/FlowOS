@@ -265,6 +265,9 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.CountOpenFeedbackSubmissionsQueryHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.StartFeedbackSubmissionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.ResolveFeedbackSubmissionHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Releases.IReleasePublicationRepository,
+            FlowOS.Modules.Platform.Infrastructure.Releases.ReleasePublicationRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Releases.PublishReleaseWindowsHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.LinkFeedbackSubmissionIssueHandler>();
         // #6977 — the delivery-confirmed clear of SubmittedBy, called by the resolved-without-issue submitter
         // notification handler after the terminal note is accepted.
