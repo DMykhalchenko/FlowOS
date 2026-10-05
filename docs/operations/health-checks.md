@@ -13,6 +13,17 @@ Define a standard health-check model for FlowOS services.
 - `/health/deep` - dependency checks for internal diagnostics
 - `/health/migrations` - whether this image has EF migrations its database has not applied
 
+## Container probe (#6972)
+
+The image declares a `HEALTHCHECK` (see `Containerfile`) that probes `/health/ready` with `curl`
+every 10s, with a 60s `start-period` so cold .NET+EF startup and apply-at-boot migrations do not count
+early 503s as unhealthy. It is baked into the image rather than repeated per compose file, so every
+environment reports the same readiness and the probe can never point at a tool the running image lacks.
+An unhealthy status is **observed, not acted on** — nothing auto-restarts the container on it (a restart
+would re-run startup and is the wrong response, same reasoning as *Why `deep` only* below). The signal
+exists so a recreate-only-web deploy and the deferred blue/green (#6973) can gate cut-over on readiness
+instead of the deploy's external URL poll.
+
 ## Status Policy
 
 - `Healthy` - service is operational and dependencies are available
