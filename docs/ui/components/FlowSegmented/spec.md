@@ -32,6 +32,10 @@ Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides 
 - **Locked** (`LockedIndex`): the option renders at reduced opacity with a `not-allowed` cursor and a rounded `LockedHint` badge; clicks are ignored (`disabled`) so selection never moves to it. Used for a deferred option (e.g. CreateClient «Запросити як учня», gated on #2168).
 - `prefers-reduced-motion` → the bar jumps (no slide).
 
+- **Touch target (§1, #7000):** every item is at least **44px high** in every variant. The default variant used to
+  set only `padding: 6px 14px` and rendered ~30px, with the 44px floor on `.seg-filled .seg-item` alone; the floor
+  is now on the base `.seg-item`, so no caller has to override it. `FlowSegmentedTouchTargetGuardTests` asserts it.
+
 ## Composition
 
 - **Composed by:** the **recurrence picker** (Тиждень/Місяць, §4a), the feed's **period scope** «Сьогодні · Тиждень · Усе» (`FlowFeedToolbar`, #6172), a cell's **sub-view axis** (`FlowFeedToolbar`, component-canon §6a-subview, #6267), view toggles, binary mode switches. Distinct from **Tabs** (§2: underline moves between tabs — arguably the same primitive; see below).
