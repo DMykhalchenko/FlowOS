@@ -29,7 +29,10 @@ public sealed class EmailLetterComposerTests
         || key is FeedbackNotificationTemplateKeys.Received
                or FeedbackNotificationTemplateKeys.InProgress
                or FeedbackNotificationTemplateKeys.IssueCreated
-               or FeedbackNotificationTemplateKeys.Reviewed;
+               or FeedbackNotificationTemplateKeys.Reviewed
+               // #6976 — the role-scoped release note is in-app only: a "what's new" nudge carries no
+               // Email.* resx and must never resolve an email mood (an emailed changelog ping is out of scope).
+               or ReleaseNotificationTemplateKeys.ReleasePublished;
 
     // The one that fails when someone adds a notification and not a mood. A letter with no mood does not
     // break — it silently falls back to plain text, which is exactly the shape of failure nobody notices.
