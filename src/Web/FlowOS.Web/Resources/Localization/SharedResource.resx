@@ -2016,4 +2016,49 @@ Submitted: {SubmittedAt}</value>
   <data name="TimeField.Done" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="WhatsNew.PageTitle" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="WhatsNew.Heading" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="WhatsNew.Subtitle" xml:space="preserve">
+    <value>Changes you may notice</value>
+  </data>
+  <data name="WhatsNew.FilterLabel" xml:space="preserve">
+    <value>Who it is for</value>
+  </data>
+  <data name="WhatsNew.FilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="WhatsNew.FilterPractitioner" xml:space="preserve">
+    <value>Practitioners</value>
+  </data>
+  <data name="WhatsNew.FilterStudio" xml:space="preserve">
+    <value>Studios</value>
+  </data>
+  <data name="WhatsNew.FilterClient" xml:space="preserve">
+    <value>Clients</value>
+  </data>
+  <data name="WhatsNew.EmptyNoneHeading" xml:space="preserve">
+    <value>No updates yet</value>
+  </data>
+  <data name="WhatsNew.EmptyNoneBody" xml:space="preserve">
+    <value>Changes will appear here after the first release window.</value>
+  </data>
+  <data name="WhatsNew.EmptyAudienceHeading" xml:space="preserve">
+    <value>No new changes for this group</value>
+  </data>
+  <data name="WhatsNew.ShowAll" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="WhatsNew.WeekFailed" xml:space="preserve">
+    <value>Could not read week {0}.</value>
+  </data>
+  <data name="WhatsNew.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="WhatsNew.ShowOlder" xml:space="preserve">
+    <value>Show older</value>
+  </data>
 </root>
