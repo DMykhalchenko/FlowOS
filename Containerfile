@@ -113,12 +113,13 @@ WORKDIR /app
 # Npgsql negotiates auth via System.Net.Security, which P/Invokes libgssapi_krb5.so.2. The .NET
 # Debian runtime image deliberately omits Kerberos/GSSAPI, so startup migrations crash with
 # "libgssapi_krb5.so.2: cannot open shared object file". Install the GSSAPI runtime library.
-# curl (#6972) is the container readiness probe, invoked by the `healthcheck:` block in the compose
-# files (local compose.yaml + deploy/flowos/*/compose.yaml in flowos-ops) — the aspnet runtime image
-# ships no HTTP client and the dash shell has no /dev/tcp fallback, so curl is the smallest thing that
-# can probe /health/ready from inside the container. The healthcheck is NOT a Containerfile HEALTHCHECK
-# on purpose: these images build in OCI format (ADR-0008), which silently drops a HEALTHCHECK
-# instruction — so it is declared in compose, where podman honours it regardless of image format.
+# curl (#6972) is the container readiness probe, invoked by the `healthcheck:` block in compose — the
+# local compose.yaml declares it here; the deploy composes (deploy/flowos/*/compose.yaml) get the same
+# block in flowos-ops#2256. The aspnet runtime image ships no HTTP client and the dash shell has no
+# /dev/tcp fallback, so curl is the smallest thing that can probe /health/ready from inside the
+# container. The healthcheck is NOT a Containerfile HEALTHCHECK on purpose: these images build in OCI
+# format (ADR-0008), which silently drops a HEALTHCHECK instruction — so it is declared in compose,
+# where podman honours it regardless of image format.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libgssapi-krb5-2 curl \
     && rm -rf /var/lib/apt/lists/*

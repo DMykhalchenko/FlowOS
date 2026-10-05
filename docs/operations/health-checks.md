@@ -19,11 +19,11 @@ Every compose file declares a `web` `healthcheck:` that probes `/health/ready` w
 with a 60s `start_period` so cold .NET+EF startup and apply-at-boot migrations do not count early 503s
 as unhealthy. `curl` is installed in the runtime image for exactly this (`Containerfile`).
 
-It is declared in compose — the local `compose.yaml` and the three `deploy/flowos/*/compose.yaml` in
-flowos-ops — rather than as a Containerfile `HEALTHCHECK`, because these images build in **OCI format**
-(ADR-0008) and `podman build` silently drops a `HEALTHCHECK` instruction from an OCI image (`podman
-image inspect` shows `Healthcheck=<nil>`); a compose `healthcheck:` is honoured regardless of image
-format. An unhealthy status is **observed, not acted on** — nothing auto-restarts the container on it (a
+It is declared in compose rather than as a Containerfile `HEALTHCHECK`, because these images build in
+**OCI format** (ADR-0008) and `podman build` silently drops a `HEALTHCHECK` instruction from an OCI
+image (`podman image inspect` shows `Healthcheck=<nil>`); a compose `healthcheck:` is honoured regardless
+of image format. The local `compose.yaml` declares it here; the three `deploy/flowos/*/compose.yaml` in
+flowos-ops get the same block in flowos-ops#2256 (gated on the curl image shipping first). An unhealthy status is **observed, not acted on** — nothing auto-restarts the container on it (a
 restart would re-run startup and is the wrong response, same reasoning as *Why `deep` only* below). The
 signal exists so a recreate-only-web deploy and the deferred blue/green (#6973) can gate cut-over on
 readiness instead of the deploy's external URL poll.
