@@ -195,6 +195,7 @@ defeat provenance.
 | `process/project-management/milestone-closure-runbook.md` | TRC-PROC-MILESTONE-CLOSURE-001 | Milestone closure runbook |
 | `process/project-management/planning-cadence.md` | TRC-PROC-PLANNING-CADENCE-001 | Planning cadence |
 | `process/project-management/release-windows.md` | TRC-PROC-RELEASE-WINDOW-001 | Weekly release window, hotfix lane, freeze, prioritization |
+| `process/project-management/feedback-triage.md` | TRC-FEEDBACK-001, TRC-PROC-RELEASE-WINDOW-001 | Feedback triage owner, SLA, submission-to-issue link, derived "released" |
 | `process/test-data-and-environments.md` | TRC-PROC-TEST-DATA-001 | Test data and environments |
 | `process/tooling-limitations.md` | TRC-PROC-TOOLING-LIMITS-001 | Tooling limitations |
 
