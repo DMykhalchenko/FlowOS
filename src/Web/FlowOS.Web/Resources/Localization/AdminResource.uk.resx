@@ -4120,6 +4120,30 @@
   <data name="FeedbackQueue.Start" xml:space="preserve">
     <value>Взяти в роботу</value>
   </data>
+  <data name="FeedbackQueue.IssueLink" xml:space="preserve">
+    <value>Прив'язати задачу</value>
+  </data>
+  <data name="FeedbackQueue.IssueChange" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="FeedbackQueue.IssueLinked" xml:space="preserve">
+    <value>Задача #{0}</value>
+  </data>
+  <data name="FeedbackQueue.IssueField" xml:space="preserve">
+    <value>Номер задачі</value>
+  </data>
+  <data name="FeedbackQueue.IssuePlaceholder" xml:space="preserve">
+    <value>Номер</value>
+  </data>
+  <data name="FeedbackQueue.IssueSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="FeedbackQueue.IssueCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="FeedbackQueue.ErrIssueNumber" xml:space="preserve">
+    <value>Вкажіть номер задачі цілим числом або залиште порожнім, щоб прибрати прив'язку.</value>
+  </data>
   <data name="FeedbackQueue.Resolve" xml:space="preserve">
     <value>Вирішено</value>
   </data>

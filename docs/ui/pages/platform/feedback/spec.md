@@ -37,7 +37,7 @@ is authorization, not a facet, so there is no shell in the Стрічка ring t
 ## Component inventory
 
 Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · flat divided
-rows · plain action keys per row. No **Form** (no action takes free text), no **Plate**, no card-fills, no
+rows · plain action keys per row. No **Form** (the one free-text control is the issue-link line-field below — a flat §4a line-field, not a form), no **Plate**, no card-fills, no
 filter pills, no Inspector, no table.
 
 - **Header** — «Відгуки» + a muted count line: «N відкритих» (New + In progress).
@@ -66,6 +66,12 @@ filter pills, no Inspector, no table.
   key. Line breaks in the message are kept.
 - **Status** — a text label (`Нове` / `В роботі`) beside the age, never colour alone. `New` carries the
   stronger weight, `In progress` the muted one.
+- **Issue link** (#6969, `process/project-management/feedback-triage.md`) — under the message, one line.
+  Unlinked: a plain key «Прив'язати задачу» (≥44px). Linked: «Задача #123», a text link to that issue in the
+  FlowOS repo, plus a «Змінити» key. The key swaps the line for **one flat line-field** (numeric, `inputmode`
+  numeric, 16px so iOS does not zoom) with «Зберегти» / «Скасувати» beside it, in the row — no dialog, no
+  dock (this page has none). Only the number is entered: the repo is always the product repo. Empty save
+  clears the link. Offered on `New` and `In progress` rows only; a resolved message has left the queue.
 - **Actions act immediately, no confirmation and no note field**, same reasoning as the lead queue — there
   is nothing to type and nothing owed to the sender:
   - `New` → «Взяти в роботу» (primary) and «Вирішено» (secondary — a message that needs no work can be closed
@@ -88,7 +94,8 @@ filter pills, no Inspector, no table.
 
 - **Data** — `GetOpenFeedbackSubmissionsQuery`, oldest first. One page, bounded at 200 — the form is public
   but low-volume, the same bound as the lead queue.
-- **Commands** — `StartFeedbackSubmissionCommand` (`New → In progress`) and
+- **Commands** — `LinkFeedbackSubmissionIssueCommand` (set or clear the linked issue number; audited as
+  `platform.feedback.link_issue`, no `ResolvedBy`), `StartFeedbackSubmissionCommand` (`New → In progress`) and
   `ResolveFeedbackSubmissionCommand` (`New | In progress → Resolved`). Only `Resolve` records the acting
   operator and the time (`ResolvedBy` — a `PlatformActorId?`, #6022 — / `ResolvedAtUtc`, required); `Start`
   records the status alone — see *Discrepancies / backlog → Who took it*. A transition from a state that does not allow it fails with a typed domain error

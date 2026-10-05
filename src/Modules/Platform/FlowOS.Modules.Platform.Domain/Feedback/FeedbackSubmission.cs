@@ -42,6 +42,12 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
     public PlatformActorId? ResolvedBy { get; private set; }
     public DateTimeOffset? ResolvedAtUtc { get; private set; }
 
+    // #6969 — the FlowOS issue this message became, entered by the operator. A bare number: the repo is always
+    // the product repo, and the app never talks to GitHub to create or verify it (creation stays
+    // `flowos issue create`). Null means no issue — a message that needs no change, or not yet decided.
+    // "Released" is derived from this number appearing in a published changelog entry, never stored.
+    public int? LinkedIssueNumber { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private FeedbackSubmission() { }
@@ -118,6 +124,18 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         Status = FeedbackSubmissionStatus.Resolved;
         ResolvedBy = resolvedBy;
         ResolvedAtUtc = now;
+    }
+
+    // Open messages only: a Resolved message has left the queue, and its link is what a later release
+    // notification reads, so it must not change underneath that.
+    public void LinkIssue(int? issueNumber)
+    {
+        if (Status is FeedbackSubmissionStatus.Resolved)
+            throw new InvalidOperationException("feedback.invalid_transition");
+        if (issueNumber is <= 0)
+            throw new InvalidOperationException("feedback.issue_number_invalid");
+
+        LinkedIssueNumber = issueNumber;
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

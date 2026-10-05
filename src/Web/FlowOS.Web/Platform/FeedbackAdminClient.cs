@@ -16,6 +16,9 @@ public interface IFeedbackAdminClient
     Task<FeedbackResult> StartAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken);
 
     Task<FeedbackResult> ResolveAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken);
+
+    Task<FeedbackResult> LinkIssueAsync(
+        Guid submissionId, int? issueNumber, OperatorContext @operator, CancellationToken cancellationToken);
 }
 
 public sealed record FeedbackResult(bool Success, string? ErrorCode)
@@ -70,6 +73,26 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
             await handler
                 .HandleAsync(
                     new ResolveFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), @operator),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return FeedbackResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return FeedbackResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<FeedbackResult> LinkIssueAsync(
+        Guid submissionId, int? issueNumber, OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<LinkFeedbackSubmissionIssueHandler>();
+        try
+        {
+            await handler
+                .HandleAsync(
+                    new LinkFeedbackSubmissionIssueCommand(new FeedbackSubmissionId(submissionId), issueNumber, @operator),
                     cancellationToken)
                 .ConfigureAwait(false);
             return FeedbackResult.Ok();
