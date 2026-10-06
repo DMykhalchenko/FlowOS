@@ -44,7 +44,12 @@ public readonly record struct MeetingLink
 
         var host = uri.IdnHost.TrimEnd('.').ToLowerInvariant();
 
+        // A trailing dot makes .NET classify "127.0.0.1." as a DNS name, while a browser still reads it as an
+        // IPv4 address — so the IP-literal rule above must be re-applied to the trimmed host, and a host whose
+        // last label is numeric (any dotted-number form a browser would parse as IPv4) is refused outright.
         if (!host.Contains('.')
+            || System.Net.IPAddress.TryParse(host, out _)
+            || host[(host.LastIndexOf('.') + 1)..].All(char.IsAsciiDigit)
             || host == "localhost"
             || PrivateSuffixes.Any(host.EndsWith))
             throw new InvalidOperationException("schedule.meeting_link_invalid");
