@@ -88,7 +88,7 @@ public sealed class CollaborationRequestDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakeCollaborationClient(), Item(tenantName: null));
 
         var title = cut.Find(".crd-hero-title").TextContent.Trim();
-        Assert.Equal("Студія", title);
+        Assert.Equal("Простір", title);
     }
 
     private IRenderedComponent<CollaborationRequestDetail> RenderDetail(

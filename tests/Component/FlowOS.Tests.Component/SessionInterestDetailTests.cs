@@ -53,7 +53,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
     {
         var row = RenderDetail(new FakeClient(), Item(studioName: "Синтез")).FindAll(".sid-row")[2];
 
-        Assert.Equal("Студія", row.QuerySelector(".sid-row-tx")!.TextContent.Trim());
+        Assert.Equal("Простір", row.QuerySelector(".sid-row-tx")!.TextContent.Trim());
         Assert.Equal("Синтез", row.QuerySelector(".sid-row-rt")!.TextContent.Trim());
     }
 
