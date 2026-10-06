@@ -173,7 +173,7 @@ The tree above is the ratified end state. These existing categories are carried 
 
 - `followers`, `teacher-channel` (Учень) — the block/unblock safety valve and «Канал вчителя»; both become «Люди» (#6949/#6950).
 - `clients` (Викладач) — «Клієнти» becomes «Люди» (#6949). «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
-- «Біллінг» (`teacher-billing`, `space-billing`) stacks the subscription body and the payments body in one category; the merge into one body is #6953.
+- «Біллінг» (`teacher-billing`, `space-billing`) — the subscription body and the payments body are merged into ONE body, `BillingSettingsBody`, a `FlowAccordion` stack with a «Підписка» and a «Платіжна система» section plus a persistent tariffs-link row — done #6953 (see `docs/ui/components/BillingSettingsBody/spec.md`). Still interim within it: «час оплати» and «пробне заняття» stay here (via the payments section) until #6957 splits «Заняття» (`space-bookings`) out — H11's end-state home for them does not exist yet.
 - «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
 - «Заняття» (`teacher-bookings` exists; `space-bookings` does not yet) — the studio's cancellation window stays inside «Профіль простору» until #6957 splits it.
 

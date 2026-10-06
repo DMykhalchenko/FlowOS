@@ -1626,6 +1626,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Subscription.Free.UnlockProSub" xml:space="preserve">
     <value>Compare plans and features</value>
   </data>
+  <data name="Billing.Section.Subscription" xml:space="preserve">
+    <value>Subscription</value>
+  </data>
+  <data name="Billing.Section.Payments" xml:space="preserve">
+    <value>Payment system</value>
+  </data>
+  <data name="Billing.Tariffs.Link" xml:space="preserve">
+    <value>Plans and pricing</value>
+  </data>
+  <data name="Billing.Tariffs.LinkDetail" xml:space="preserve">
+    <value>Compare plans and open the pricing page</value>
+  </data>
   <data name="Subscription.Trialing.Meta" xml:space="preserve">
     <value>{0} days left · ends {1}</value>
   </data>
