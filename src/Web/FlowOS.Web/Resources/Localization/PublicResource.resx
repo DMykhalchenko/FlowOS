@@ -1419,12 +1419,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Settings.Section.Trust" xml:space="preserve">
     <value>Trust</value>
   </data>
-  <data name="Settings.Section.Followers" xml:space="preserve">
-    <value>Followers</value>
-  </data>
-  <data name="Settings.Section.TeacherChannel" xml:space="preserve">
-    <value>Teacher access</value>
-  </data>
   <data name="Settings.Section.Payments" xml:space="preserve">
     <value>Payments</value>
   </data>

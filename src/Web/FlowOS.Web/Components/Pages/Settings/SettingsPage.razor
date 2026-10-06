@@ -7,6 +7,7 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.People
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Settings
 @using FlowOS.Web.Student
@@ -90,11 +91,9 @@ else
                 case SettingsTree.PaymentMethods:
                     <StoredPaymentMethodsBody />
                     break;
-                case SettingsTree.Followers:
-                    <FollowersSettingsBody />
-                    break;
-                case SettingsTree.TeacherChannel:
-                    <TeacherChannelSettingsBody />
+                case SettingsTree.StudentPeople:
+                    @* #6950 — «Люди», the student lens: teachers with an open channel · followers, consent above. *@
+                    <PeopleSettingsBody Lens="PeopleLens.Student" />
                     break;
 
                 case SettingsTree.TeachDisciplines:

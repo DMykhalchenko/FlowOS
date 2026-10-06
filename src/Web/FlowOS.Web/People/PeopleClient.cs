@@ -10,16 +10,22 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.People;
 
-// «Люди» (#6950) — the teacher lens. Keyed only by the acting teacher's PlatformActorId (PEOPLE-001); the
-// Space and Student lenses join this interface as they are built.
+// «Люди» (#6950) — the teacher and student lenses. Each is keyed only by the acting person's PlatformActorId
+// (PEOPLE-001); the Space lens joins this interface when it is built.
 public interface IPeopleClient
 {
     Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken);
+
+    // The student lens: teachers with channel-right on the viewer's edge, and the people who follow the viewer.
+    // Keyed only by the acting student's PlatformActorId (PEOPLE-001).
+    Task<PeoplePageDto> GetStudentPeopleAsync(PlatformActorId studentId, PeopleQuery query, CancellationToken cancellationToken);
 
     // PEOPLE-004: every action delegates to the handler of the aggregate that owns the row. Before it does, the
     // action is checked against what the server currently allows for that person; anything else is refused with
     // people.action_not_available.
     Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken);
+
+    Task ExecuteStudentActionAsync(PlatformActorId studentId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken);
 }
 
 // SCOPE ISOLATION (ADR-0014, #2453) — every operation resolves its handlers from a fresh DI child scope, like
@@ -31,18 +37,28 @@ public sealed class PeopleClient : IPeopleClient
 
     public PeopleClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public async Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken)
+    public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken)
+        => GetPageAsync(teacherId, query, LoadComposedAsync, cancellationToken);
+
+    public Task<PeoplePageDto> GetStudentPeopleAsync(PlatformActorId studentId, PeopleQuery query, CancellationToken cancellationToken)
+        => GetPageAsync(studentId, query, LoadStudentComposedAsync, cancellationToken);
+
+    private async Task<PeoplePageDto> GetPageAsync(
+        PlatformActorId actorId, PeopleQuery query,
+        Func<IServiceProvider, PlatformActorId, CancellationToken, Task<IReadOnlyList<PersonRowDto>>> load,
+        CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
-        var people = await LoadComposedAsync(sp, teacherId, cancellationToken).ConfigureAwait(false);
+        var people = await load(sp, actorId, cancellationToken).ConfigureAwait(false);
         var counts = new PeopleCountsDto(
             people.Count(p => p.Relations.HasFlag(PersonRelation.Client)),
             people.Count(p => p.Relations.HasFlag(PersonRelation.Student)),
             people.Count(p => p.Relations.HasFlag(PersonRelation.Follower)),
             people.Count(p => p.IsHidden),
-            people.Count(p => p.IsBlocked));
+            people.Count(p => p.IsBlocked),
+            people.Count(p => p.Relations.HasFlag(PersonRelation.TeacherWithChannel)));
 
         var matching = people
             .Where(p => Matches(p, query))
@@ -55,7 +71,16 @@ public sealed class PeopleClient : IPeopleClient
         return new PeoplePageDto(rows, matching.Count, counts);
     }
 
-    public async Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
+    public Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
+        => ExecuteAsync(teacherId, personId, action, LoadComposedAsync, cancellationToken);
+
+    public Task ExecuteStudentActionAsync(PlatformActorId studentId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
+        => ExecuteAsync(studentId, personId, action, LoadStudentComposedAsync, cancellationToken);
+
+    private async Task ExecuteAsync(
+        PlatformActorId actorId, PlatformActorId personId, PersonAction action,
+        Func<IServiceProvider, PlatformActorId, CancellationToken, Task<IReadOnlyList<PersonRowDto>>> load,
+        CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -64,7 +89,7 @@ public sealed class PeopleClient : IPeopleClient
         // THIS person allows right now and refuse anything outside it, so the only thing standing between a
         // stale or forged call and a handler is not "whatever that handler happens to check" (BlockFollower on a
         // non-follower would otherwise create a FollowBlock for anyone).
-        var current = (await LoadComposedAsync(sp, teacherId, cancellationToken).ConfigureAwait(false))
+        var current = (await load(sp, actorId, cancellationToken).ConfigureAwait(false))
             .FirstOrDefault(p => p.ActorId == personId);
         if (current is null || !current.Actions.Contains(action))
             throw new InvalidOperationException(DomainErrorCodes.People.ActionNotAvailable);
@@ -74,23 +99,71 @@ public sealed class PeopleClient : IPeopleClient
             case PersonAction.Hide:
             case PersonAction.Show:
                 await sp.GetRequiredService<SetTeacherClientVisibilityHandler>()
-                    .HandleAsync(new SetTeacherClientVisibilityCommand(teacherId, personId, action == PersonAction.Hide), cancellationToken).ConfigureAwait(false);
+                    .HandleAsync(new SetTeacherClientVisibilityCommand(actorId, personId, action == PersonAction.Hide), cancellationToken).ConfigureAwait(false);
                 break;
             case PersonAction.BlockFollower:
                 await sp.GetRequiredService<BlockFollowerHandler>()
-                    .HandleAsync(new BlockFollowerCommand(teacherId, personId), cancellationToken).ConfigureAwait(false);
+                    .HandleAsync(new BlockFollowerCommand(actorId, personId), cancellationToken).ConfigureAwait(false);
                 break;
             case PersonAction.UnblockFollower:
                 await sp.GetRequiredService<UnblockFollowerHandler>()
-                    .HandleAsync(new UnblockFollowerCommand(teacherId, personId), cancellationToken).ConfigureAwait(false);
+                    .HandleAsync(new UnblockFollowerCommand(actorId, personId), cancellationToken).ConfigureAwait(false);
                 break;
             case PersonAction.SeverStudent:
                 await sp.GetRequiredService<SeverTeacherEdgeHandler>()
-                    .HandleAsync(new SeverTeacherEdgeCommand(teacherId, personId), cancellationToken).ConfigureAwait(false);
+                    .HandleAsync(new SeverTeacherEdgeCommand(actorId, personId), cancellationToken).ConfigureAwait(false);
+                break;
+            case PersonAction.RevokeChannel:
+                // Student seat: the acting person is the STUDENT, the row is the teacher.
+                await sp.GetRequiredService<RevokeRelationshipChannelHandler>()
+                    .HandleAsync(new RevokeRelationshipChannelCommand(actorId, personId), cancellationToken).ConfigureAwait(false);
                 break;
             default:
                 throw new InvalidOperationException(DomainErrorCodes.People.ActionNotAvailable);
         }
+    }
+
+    // The student lens: teachers who still hold channel-right on the viewer's edge, and whoever follows the
+    // viewer (with the viewer's own blocks). PEOPLE-003: a teacher takes the Practitioner profile's name.
+    private static async Task<IReadOnlyList<PersonRowDto>> LoadStudentComposedAsync(
+        IServiceProvider sp, PlatformActorId studentId, CancellationToken cancellationToken)
+    {
+        var teachers = await sp.GetRequiredService<GetTeachersWithOpenChannelForStudentHandler>()
+            .HandleAsync(new GetTeachersWithOpenChannelForStudentQuery(studentId), cancellationToken).ConfigureAwait(false);
+        var followers = await sp.GetRequiredService<GetFollowersHandler>()
+            .HandleAsync(new GetFollowersQuery(studentId), cancellationToken).ConfigureAwait(false);
+        var blocked = await sp.GetRequiredService<IEdgeRepository>()
+            .GetBlockedByActorAsync(studentId, cancellationToken).ConfigureAwait(false);
+
+        return ComposeStudent(teachers, followers, blocked);
+    }
+
+    internal static IReadOnlyList<PersonRowDto> ComposeStudent(
+        IReadOnlyList<PlatformActorId> teachersWithChannel,
+        IReadOnlyList<PlatformActorId> followers,
+        IReadOnlyList<PlatformActorId> blocked)
+    {
+        var byId = new Dictionary<Guid, Accumulator>();
+        Accumulator For(PlatformActorId id)
+        {
+            if (!byId.TryGetValue(id.Value, out var acc)) byId[id.Value] = acc = new Accumulator(id);
+            return acc;
+        }
+
+        foreach (var t in teachersWithChannel)
+        {
+            var a = For(t);
+            a.Relations |= PersonRelation.TeacherWithChannel;
+            a.ChannelOpen = true;
+        }
+
+        foreach (var f in followers)
+            For(f).Relations |= PersonRelation.Follower;
+
+        foreach (var b in blocked)
+            For(b).IsBlocked = true;
+
+        return [.. byId.Values.Select(a => a.ToRow())];
     }
 
     private static async Task<IReadOnlyList<PersonRowDto>> LoadComposedAsync(
@@ -163,6 +236,7 @@ public sealed class PeopleClient : IPeopleClient
         {
             PeopleRelationFilter.Clients => p.Relations.HasFlag(PersonRelation.Client),
             PeopleRelationFilter.Students => p.Relations.HasFlag(PersonRelation.Student),
+            PeopleRelationFilter.Teachers => p.Relations.HasFlag(PersonRelation.TeacherWithChannel),
             _ => p.Relations.HasFlag(PersonRelation.Follower),
         },
     };
@@ -189,9 +263,10 @@ public sealed class PeopleClient : IPeopleClient
         {
             // A blocked actor with no relation left (they unfollowed) is named like a follower: the teacher has to
             // be able to tell whom they are unblocking.
-            var needsProfile = p.Relations.HasFlag(PersonRelation.Student)
+            var isTeacher = p.Relations.HasFlag(PersonRelation.TeacherWithChannel);
+            var needsProfile = !isTeacher && (p.Relations.HasFlag(PersonRelation.Student)
                 || (string.IsNullOrWhiteSpace(p.DisplayName)
-                    && (p.Relations.HasFlag(PersonRelation.Follower) || p.Relations == PersonRelation.None));
+                    && (p.Relations.HasFlag(PersonRelation.Follower) || p.Relations == PersonRelation.None)));
             var studentName = needsProfile
                 ? (await students.GetOwnProfileAsync(p.ActorId, cancellationToken).ConfigureAwait(false))?.DisplayName
                 : null;
@@ -199,7 +274,9 @@ public sealed class PeopleClient : IPeopleClient
             var name = p.Relations.HasFlag(PersonRelation.Student) && !string.IsNullOrWhiteSpace(studentName)
                 ? studentName
                 : p.DisplayName;
-            if (string.IsNullOrWhiteSpace(name) && needsProfile)
+            if (string.IsNullOrWhiteSpace(name) && isTeacher)
+                name = (await practitioners.GetOwnProfileAsync(p.ActorId, cancellationToken).ConfigureAwait(false))?.DisplayName ?? string.Empty;
+            else if (string.IsNullOrWhiteSpace(name) && needsProfile)
             {
                 name = !string.IsNullOrWhiteSpace(studentName)
                     ? studentName
@@ -234,6 +311,8 @@ public sealed class PeopleClient : IPeopleClient
                 actions.Add(PersonAction.BlockFollower);
             if (Relations.HasFlag(PersonRelation.Student))
                 actions.Add(PersonAction.SeverStudent);
+            if (Relations.HasFlag(PersonRelation.TeacherWithChannel))
+                actions.Add(PersonAction.RevokeChannel);
 
             return new PersonRowDto(
                 id, Label ?? string.Empty, AvatarUrl: null, Relations, IsHidden, IsBlocked, ChannelOpen,

@@ -4837,39 +4837,6 @@
   <data name="SubscriptionDetail.Sheet.ErrGeneric" xml:space="preserve">
     <value>Не вдалося виконати дію.</value>
   </data>
-  <data name="Followers.Loading" xml:space="preserve">
-    <value>Завантажуємо ваших підписників…</value>
-  </data>
-  <data name="Followers.EmptyTitle" xml:space="preserve">
-    <value>Поки що на вас ніхто не підписаний</value>
-  </data>
-  <data name="Followers.EmptyHint" xml:space="preserve">
-    <value>Підписники з’являться тут, щойно хтось підпишеться на вас.</value>
-  </data>
-  <data name="Followers.Block" xml:space="preserve">
-    <value>Заблокувати</value>
-  </data>
-  <data name="Followers.Unblock" xml:space="preserve">
-    <value>Розблокувати</value>
-  </data>
-  <data name="Followers.UnknownActor" xml:space="preserve">
-    <value>Невідомо</value>
-  </data>
-  <data name="TeacherChannel.Loading" xml:space="preserve">
-    <value>Завантаження вчителів, які можуть з вами зв’язатися…</value>
-  </data>
-  <data name="TeacherChannel.EmptyTitle" xml:space="preserve">
-    <value>Жоден учитель зараз не має права писати вам</value>
-  </data>
-  <data name="TeacherChannel.EmptyHint" xml:space="preserve">
-    <value>Тут з’являться вчителі, щойно право на зв’язок буде встановлено.</value>
-  </data>
-  <data name="TeacherChannel.Revoke" xml:space="preserve">
-    <value>Відкликати</value>
-  </data>
-  <data name="TeacherChannel.UnknownActor" xml:space="preserve">
-    <value>Невідомо</value>
-  </data>
   <data name="TeacherChannel.ContactAria" xml:space="preserve">
     <value>Контакт для вчителів</value>
   </data>
@@ -7506,5 +7473,32 @@
   </data>
   <data name="People.Link.Collaborations" xml:space="preserve">
     <value>Співпраці</value>
+  </data>
+  <data name="People.Filter.Teachers" xml:space="preserve">
+    <value>Вчителі</value>
+  </data>
+  <data name="People.Relation.Teacher" xml:space="preserve">
+    <value>Вчитель</value>
+  </data>
+  <data name="People.Empty.Teachers.Title" xml:space="preserve">
+    <value>Жоден вчитель не має доступу до каналу</value>
+  </data>
+  <data name="People.Empty.Teachers.Hint" xml:space="preserve">
+    <value>Вчитель з’являється тут, поки має з вами відкритий канал. Закрити його можна з меню вчителя.</value>
+  </data>
+  <data name="People.Action.RevokeChannel" xml:space="preserve">
+    <value>Закрити канал</value>
+  </data>
+  <data name="People.Action.RevokeChannel.Hint" xml:space="preserve">
+    <value>Вчитель більше не зможе писати вам через канал. Повернути не можна.</value>
+  </data>
+  <data name="People.Confirm.RevokeChannel.Title" xml:space="preserve">
+    <value>Закрити канал?</value>
+  </data>
+  <data name="People.Confirm.RevokeChannel.Body" xml:space="preserve">
+    <value>{0} назавжди втратить доступ до каналу з вами — відкрити його знову звідси не можна.</value>
+  </data>
+  <data name="People.Error.Action" xml:space="preserve">
+    <value>Не вдалося виконати дію. Спробуйте ще раз.</value>
   </data>
 </root>
