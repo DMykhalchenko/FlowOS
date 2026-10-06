@@ -101,9 +101,6 @@ else
                     <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)"
                                                     OnSelectedCountChanged="OnTeacherCount" />
                     break;
-                case SettingsTree.Practice:
-                    <PracticeSettingsBody />
-                    break;
                 case SettingsTree.Clients:
                     <ClientRelationshipsSettingsBody />
                     break;
@@ -133,6 +130,9 @@ else
                     break;
                 case SettingsTree.Facilitators:
                     <InstructorsSettingsBody />
+                    break;
+                case SettingsTree.MembershipPlans:
+                    <MembershipPlansSettingsBody Tenant="_tenantId" />
                     break;
                 case SettingsTree.Telegram:
                     <TelegramSettingsBody />

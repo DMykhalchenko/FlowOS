@@ -50,8 +50,7 @@ public static class SettingsTree
     public const string GoogleCalendar = "google-calendar";
     public const string PublicFeed = "public-feed";
     public const string TeacherBilling = "teacher-billing";
-    // Interim, until #6946 / #6949 remove or move them. «Довіра» left the tree in #6948 — see SettingsDeepLinks.
-    public const string Practice = "practice";
+    // Interim, until #6949 moves it. «Довіра» left the tree in #6948 and «Практика» in #6946 — see SettingsDeepLinks.
     public const string Clients = "clients";
 
     public const string SpaceProfile = "space-profile";
@@ -64,6 +63,7 @@ public static class SettingsTree
     // «Магазин» — the product catalogue (#6956, §6 rule C). Visible for any Host+Space; the Pro-gate is
     // rendered in the body as a locked state, so the capability stays discoverable off-plan.
     public const string Shop = "shop";
+    public const string MembershipPlans = "membership-plans";
     public const string SpaceBilling = "space-billing";
     public const string SpaceNotificationDefaults = "space-notification-defaults";
 
@@ -82,7 +82,6 @@ public static class SettingsTree
         new(TeacherChannel, SettingsSection.Student, "Settings.Section.TeacherChannel"),
 
         new(TeachDisciplines, SettingsSection.Teacher, "Disciplines.SectionDisciplines.Teach"),
-        new(Practice, SettingsSection.Teacher, "Disciplines.SectionPractice"),
         new(Clients, SettingsSection.Teacher, "Settings.Section.Clients"),
         new(GoogleCalendar, SettingsSection.Teacher, "Settings.Section.GoogleCalendar"),
         new(TeacherBookings, SettingsSection.Teacher, "Settings.Section.Bookings"),
@@ -97,6 +96,7 @@ public static class SettingsTree
         new(Telegram, SettingsSection.Space, "Settings.TelegramLabel", SettingsLabelSource.Admin),
         new(Messenger, SettingsSection.Space, "Settings.MessengerLabel", SettingsLabelSource.Admin),
         new(Integrations, SettingsSection.Space, "Settings.IntegrationsLabel", SettingsLabelSource.Admin),
+        new(MembershipPlans, SettingsSection.Space, "Settings.Section.MembershipPlans"),
         new(SpaceBilling, SettingsSection.Space, "Settings.Section.Billing"),
         new(SpaceNotificationDefaults, SettingsSection.Space, "Settings.Section.StudioNotificationDefaults"),
     ];

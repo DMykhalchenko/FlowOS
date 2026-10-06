@@ -359,16 +359,13 @@ public sealed class FeedGroupPolicyTests
             clients.SubViews!.Select(v => (v.ViewId, v.Role)));
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.PaymentsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.NotificationsId).AllowsCreate);
-        // #6267 — «Види абонементів» is no longer a cell: it is the «Види» sub-view of «Абонементи»
-        // (§6a-subview). Neither sub-view carries the CreateMenu trigger (#3731): each one's own affordance
-        // routes to its FORM, not to the event-creation sheet.
+        // #6955 — the plan catalogue is no longer a cell, nor the «Види» sub-view of «Абонементи»: what the studio
+        // OFFERS lives in settings («Простір → Абонементи»), what it ISSUED stays here as one view with no axis.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.MembershipPlansId);
         var memberships = groups.Single(g => g.Id == FeedGroupPolicy.MembershipsId);
-        Assert.Equal(
-            [(FeedGroupPolicy.ViewIssued, FeedRole.Memberships), (FeedGroupPolicy.ViewPlans, FeedRole.MembershipPlans)],
-            memberships.SubViews!.Select(v => (v.ViewId, v.Role)));
-        Assert.All(memberships.SubViews!, v => Assert.Equal(FeedGroupPolicy.MembershipsId, v.Id));
-        Assert.All(memberships.SubViews!, v => Assert.False(v.AllowsCreate));
+        Assert.Equal(FeedRole.Memberships, memberships.Role);
+        Assert.Null(memberships.SubViews);
+        Assert.False(memberships.AllowsCreate);
         // «Оренда» likewise (#4646): its create trigger routes to the propose FORM — a proposal takes
         // four arguments, which the event-creation sheet cannot express.
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.HostLeasesId).AllowsCreate);

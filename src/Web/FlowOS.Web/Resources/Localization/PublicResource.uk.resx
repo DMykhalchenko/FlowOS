@@ -1383,6 +1383,12 @@
   <data name="Settings.Section.Profile" xml:space="preserve">
     <value>Профіль</value>
   </data>
+  <data name="Settings.Section.MembershipPlans" xml:space="preserve">
+    <value>Абонементи</value>
+  </data>
+  <data name="Settings.MembershipPlans.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити види абонементів.</value>
+  </data>
   <data name="Settings.Section.Billing" xml:space="preserve">
     <value>Біллінг</value>
   </data>
@@ -1730,9 +1736,6 @@
   </data>
   <data name="Shop.Settings.NoSpace" xml:space="preserve">
     <value>Магазин доступний лише у просторі</value>
-  </data>
-  <data name="Feed.GroupMembershipPlans" xml:space="preserve">
-    <value>Види абонементів</value>
   </data>
   <data name="Feed.MembershipPlansEmpty" xml:space="preserve">
     <value>Видів абонементів ще немає.</value>
@@ -2622,9 +2625,6 @@
   </data>
   <data name="Disciplines.SectionAppearance" xml:space="preserve">
     <value>Вигляд</value>
-  </data>
-  <data name="Disciplines.SectionPractice" xml:space="preserve">
-    <value>Практика</value>
   </data>
   <data name="Disciplines.GateHint" xml:space="preserve">
     <value>Доки ви не збережете вибір, інші розділи заблоковані.</value>
@@ -4605,9 +4605,6 @@
   </data>
   <data name="Feed.ViewClassesSpaces" xml:space="preserve">
     <value>Вільні</value>
-  </data>
-  <data name="Feed.ViewMembershipPlans" xml:space="preserve">
-    <value>Види</value>
   </data>
   <data name="Feed.ViewStudioRelationsLeases" xml:space="preserve">
     <value>Оренда приміщень</value>

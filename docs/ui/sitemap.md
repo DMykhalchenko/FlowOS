@@ -154,7 +154,6 @@ with no generator is a second source of truth that only ever gets less true.
 | `/practitioner/profile/edit` | `Practitioner/EditProfilePage.razor` | `edit-target` | auth — own-mode only, the Profile §4a edit-form drum (#2324 ships its Галерея category; Фото/Основне/Дисципліни remain unbuilt — avatar already has inline hero editing, Дисципліни already lives in `/practitioner/settings`). Reached from Profile's own-mode gallery section, not a nav-dock addition |
 | `/practitioner/settings` | `Settings/LegacySettingsRoutes.razor` | `redirect` | auth — redirect into the unified `/settings` tree (#6951); T-rows of `pages/settings/spec.md`. A first-load deep link here still opens on the Teacher facet (`MainLayout.ResolveFacetFromRoute`). |
 | `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | `redirect` | auth (overrides to `MainLayout`) — a deep-link fallback redirecting into `/settings?active=teach-disciplines` (#6951). |
-| `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | `redirect` | auth — a deep-link fallback redirecting into `/settings?active=practice` (#6951; the category itself goes with #6946). |
 | `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | `page` | auth — reached from the **«Сторінки» feed cell while the Teacher facet is worn** (FlowOS#5013); the editor route follows the same facet. This cell used to read "canon-documented (page-canon.md §5a: «Контент-хаб» reached via gear → settings), not a nav-dock addition" — but §5a says the opposite (it removed Контент-хаб from settings), so the row cited as its authority the very line that refutes it, and certified a genuine orphan as intentional. That certification is why the #2311/#2315 orphan audit passed over this route: **an orphan row must name the surface that reaches it, never a rule that forbids one** |
 | `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | `drill-in` | auth |
 | `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | `drill-in` | auth |
@@ -218,7 +217,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/crm/new` | `Admin/Crm/CreateClientPage.razor` | `drill-in` | gate / auth |
 | `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | `redirect` | gate / auth — **resolved (#2424)**: was a near-total duplicate of `/admin/crm`'s `?id=` inspector (FlowOS#1864's flagged alt-nav pair, confirmed still live in the 2026-07-11 audit, #2421). Had zero inbound links anywhere in the app. Now a thin redirect to `/admin/crm?id={ClientId}`, preserving any bookmark/deep-link |
 | `/admin/memberships` | `Admin/Memberships/MembershipListPage.razor` | redirect | → `/me/feed?group=memberships` — **folded into the «Абонементи» cell (#2529, epic #2473)** |
-| `/admin/memberships/plans` | `Admin/Memberships/MembershipPlansListPage.razor` | `redirect` | → `/me/feed?group=memberships&view=plans` — the «Види» sub-view of «Абонементи» (#6267). `?group=membership-plans` still resolves through the permanent alias. **Re-homed to settings by §6 rule C (#6941): this catalogue moves to «Простір → Абонементи» → `/settings?active=membership-plans`; reverses #6267. Issued memberships stay a feed cell. Redirect flips once #6955 ships** |
+| `/admin/memberships/plans` | `Admin/Memberships/MembershipPlansListPage.razor` | `redirect` | → `/settings?active=membership-plans` — «Простір → Абонементи», the plan catalogue (#6955, §6 rule C of epic #6941; reverses #6267, which had made it the «Види» sub-view of the «Абонементи» feed cell). `?group=membership-plans` and `?group=memberships&view=plans` land there too (the feed turns them into the same redirect). Issued memberships stay a feed cell. |
 | `/admin/memberships/plans/new` | `Admin/Memberships/CreateMembershipPlanPage.razor` | `drill-in` | gate / auth |
 | `/admin/memberships/plans/{PlanId:guid}/edit` | `Admin/Memberships/CreateMembershipPlanPage.razor` | `drill-in` | gate / auth |
 | `/admin/memberships/new` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
@@ -313,7 +312,7 @@ A cell's rank is not its presence: `Resolve` decides per actor which cells are e
 their own conditions), so read a rank list as an order, never as an entitlement.
 
 **Retired cell ids are permanent aliases**, resolved by `FeedGroupPolicy.ResolveAlias` before the facet
-switch — an old link, bookmark or redirect page must keep landing: `membership-plans` → `memberships`/`plans`;
+switch — an old link, bookmark or redirect page must keep landing: `membership-plans` → `memberships`/`plans` (and, since #6955, the feed sends that pair on to `/settings?active=membership-plans`);
 `slots` → `studio` or `schedule` / `all`; `waitlist` → `bookings`/`queue`; `spaces` → `schedule`/`spaces`;
 `collaboration-requests` → `studio-relations`/`sent`; `leased-halls` → `studio-relations`/`leases`.
 `pro-upgrade` was retired as a ring cell by #6490 (now in `FlowAccountMenu`).

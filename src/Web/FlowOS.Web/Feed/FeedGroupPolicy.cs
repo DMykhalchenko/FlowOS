@@ -41,7 +41,8 @@ public static class FeedGroupPolicy
     public const string WaitlistId = "waitlist";
     public const string OrdersId = "orders";
     public const string MembershipsId = "memberships";
-    // Retired as a cell by #6267 — now the «Види» sub-view of «Абонементи». Kept only as an alias key.
+    // Retired as a cell by #6267, and as the «Види» sub-view by #6955 (the catalogue is «Простір → Абонементи» in
+    // settings). Kept as an alias key: FeedPage turns it into a redirect to SettingsDeepLinks.MembershipPlansRoute.
     public const string MembershipPlansId = "membership-plans";
     public const string PractitionersId = "practitioners";
     // Retired as a cell by #6269 — now the «Чернетки»/«Усі» sub-views of «Розклад». Kept only as an alias key.
@@ -432,18 +433,11 @@ public static class FeedGroupPolicy
             groups.Add(new FeedGroupDescriptor(OrdersId, "Feed.GroupOrders", AllowsCreate: false, FeedRole.Orders));
 
         // «Абонементи» — the studio's memberships (#2529), replacing the retired /admin/memberships screen.
-        // #6267 — the sellable MembershipPlan catalog (#3731, the former «Види абонементів» cell) is its
-        // second SUB-VIEW, not a sibling cell: a plan is the offer, a membership one purchase of it, so they
-        // are one subject (#6263 Principle B, component-canon §6a-subview). AllowsCreate stays FALSE on both
-        // for the same reason as «Товари»: each sub-view's own create trigger routes to its FORM, not to the
-        // CreateMenu's event-creation sheet. HOST ONLY since #6299.
+        // The sellable MembershipPlan catalogue was the second SUB-VIEW here (#6267) until #6955 moved it to settings
+        // («Простір → Абонементи»): what the studio OFFERS is a catalogue and lives in settings, what it ISSUED is a
+        // record and stays here. HOST ONLY since #6299.
         if (roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(MembershipsId, "Feed.GroupMemberships", AllowsCreate: false, FeedRole.Memberships,
-                SubViews:
-                [
-                    new(MembershipsId, "Feed.ViewMembershipsIssued", AllowsCreate: false, FeedRole.Memberships, ViewId: ViewIssued),
-                    new(MembershipsId, "Feed.ViewMembershipPlans", AllowsCreate: false, FeedRole.MembershipPlans, ViewId: ViewPlans),
-                ]));
+            groups.Add(new FeedGroupDescriptor(MembershipsId, "Feed.GroupMemberships", AllowsCreate: false, FeedRole.Memberships));
 
         // «Практики» — the practitioners whose disciplines the studio welcomes (#2543), replacing the
         // retired /admin/practitioners browse. HOST ONLY, like «Повідомлення» and like the page it replaces:
