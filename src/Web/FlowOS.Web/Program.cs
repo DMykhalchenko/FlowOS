@@ -1020,13 +1020,8 @@ builder.Services.AddScoped<FlowOS.Web.Feed.SpacesFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.PaymentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.TeacherPaymentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.AchievementsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.ContentPagesFeedSource>();
-// #5013 — the same cell wearing the Teacher facet: the actor's own Content Hub pages.
-builder.Services.AddScoped<FlowOS.Web.Feed.PlatformContentPagesFeedSource>();
-// #5243 — «Шляхи», the studio-owned (Host) half.
-builder.Services.AddScoped<FlowOS.Web.Feed.LearningPathsFeedSource>();
-// #6270/DEC-146 — the same cell wearing the Teacher facet: the actor's own learning plans.
-builder.Services.AddScoped<FlowOS.Web.Feed.PlatformLearningPathsFeedSource>();
+// «Сторінки»/«Шляхи» feed sources removed with their cells (#6954): the catalogues read their clients
+// directly from ContentPagesSettingsBody / LearningPathsSettingsBody in the settings tree now.
 builder.Services.AddScoped<FlowOS.Web.Feed.EnrollmentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.NotificationsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.WaitlistFeedSource>();

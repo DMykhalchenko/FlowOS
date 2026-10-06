@@ -3,16 +3,16 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/content` — **a redirect, not a screen**. The editor routes (`/admin/content/new`, `/admin/content/{Id:guid}`) are **unchanged** — a create/edit surface is a form, and a form is not folded (page-canon §6). |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Content/ContentHubPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=content`) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Content/ContentHubPage.razor` (a redirect: `OnInitialized` → `/settings?active=space-pages`) |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
-| **Archetype** | none — the surface is a **feed cell**, not a page |
-| **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Сторінки» · page-canon §6 (*route → flow collapse*) |
-| **Status** | **retired as a screen (#2510, epic #2473)** — the third surface folded after the `/admin/*` exception was abolished. |
+| **Archetype** | none — the surface is a **settings catalogue** now, not a page |
+| **Canon** | [`../../settings/spec.md`](../../settings/spec.md) → Простір → Сторінки студії · page-canon §6 |
+| **Status** | **retired as a screen** — folded into the «Сторінки» feed cell by #2510/#2473, then moved into the settings tree by #6954 (epic #6941). |
 
 ## What this route is
 
-**Nothing renders here.** `/admin/content` redirects to the **«Сторінки» cell** of the Стрічка ring, so existing links and bookmarks land on the surface that replaced it.
+**Nothing renders here.** `/admin/content` redirects to **Простір → Сторінки студії** (`/settings?active=space-pages`, `ContentPagesSettingsBody`), so existing links and bookmarks land on the catalogue that replaced it. (It redirected to the «Сторінки» feed cell between #2510 and #6954; that cell is gone — the catalogue is a settings category now.)
 
 The **editor is untouched**. It was always the real destination of this list — the whole page lifecycle (Чернетка → Опубліковано → Архів, slug change, edit-live notice) already lived inside the editor's dock, which is exactly why this list had no per-row actions to map. The fold moves the index; it does not touch the thing the index points at.
 

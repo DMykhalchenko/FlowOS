@@ -1383,6 +1383,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Settings.Section.Profile" xml:space="preserve">
     <value>Profile</value>
   </data>
+  <data name="Settings.Status.ProfileSaved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
   <data name="Settings.Section.MembershipPlans" xml:space="preserve">
     <value>Memberships</value>
   </data>
@@ -1427,6 +1430,15 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Settings.Section.PublicFeed" xml:space="preserve">
     <value>Public calendar feed</value>
+  </data>
+  <data name="Settings.Section.SpacePages" xml:space="preserve">
+    <value>Studio pages</value>
+  </data>
+  <data name="Settings.Pages.LoadError" xml:space="preserve">
+    <value>Couldn't load pages.</value>
+  </data>
+  <data name="Settings.LearningPaths.LoadError" xml:space="preserve">
+    <value>Couldn't load learning paths.</value>
   </data>
   <data name="Settings.Section.GoogleCalendar" xml:space="preserve">
     <value>Google Calendar</value>

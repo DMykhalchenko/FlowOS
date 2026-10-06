@@ -1383,6 +1383,9 @@
   <data name="Settings.Section.Profile" xml:space="preserve">
     <value>Профіль</value>
   </data>
+  <data name="Settings.Status.ProfileSaved" xml:space="preserve">
+    <value>Збережено</value>
+  </data>
   <data name="Settings.Section.MembershipPlans" xml:space="preserve">
     <value>Абонементи</value>
   </data>
@@ -1427,6 +1430,15 @@
   </data>
   <data name="Settings.Section.PublicFeed" xml:space="preserve">
     <value>Публічний календар</value>
+  </data>
+  <data name="Settings.Section.SpacePages" xml:space="preserve">
+    <value>Сторінки студії</value>
+  </data>
+  <data name="Settings.Pages.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити сторінки.</value>
+  </data>
+  <data name="Settings.LearningPaths.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити плани навчання.</value>
   </data>
   <data name="Settings.Section.GoogleCalendar" xml:space="preserve">
     <value>Google Календар</value>

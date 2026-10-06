@@ -47,6 +47,10 @@ public static class SettingsTree
 
     public const string TeachDisciplines = "teach-disciplines";
     public const string TeacherBookings = "teacher-bookings";
+    // Catalogues moved out of the feed (epic principle: an offering lives in settings, an event stays in the feed).
+    // «Плани навчання» (#6954): teacher's own plans. «Сторінки» (#6954): teacher's own Content-Hub pages.
+    public const string LearningPaths = "learning-paths";
+    public const string Pages = "pages";
     public const string GoogleCalendar = "google-calendar";
     public const string PublicFeed = "public-feed";
     public const string TeacherBilling = "teacher-billing";
@@ -69,6 +73,8 @@ public static class SettingsTree
     public const string MembershipPlans = "membership-plans";
     public const string SpaceBilling = "space-billing";
     public const string SpaceNotificationDefaults = "space-notification-defaults";
+    // Studio Content-Hub pages catalogue, moved out of the «Сторінки» feed cell (#6954).
+    public const string SpacePages = "space-pages";
 
     private const string AdminSecurity = "Disciplines.SectionSecurity";
 
@@ -87,6 +93,8 @@ public static class SettingsTree
         new(TeacherPeople, SettingsSection.Teacher, "Settings.Section.People"),
         new(GoogleCalendar, SettingsSection.Teacher, "Settings.Section.GoogleCalendar"),
         new(TeacherBookings, SettingsSection.Teacher, "Settings.Section.Bookings"),
+        new(LearningPaths, SettingsSection.Teacher, "Feed.GroupLearningPaths"),
+        new(Pages, SettingsSection.Teacher, "Feed.GroupContent"),
         new(PublicFeed, SettingsSection.Teacher, "Settings.Section.PublicFeed"),
         new(TeacherBilling, SettingsSection.Teacher, "Settings.Section.Billing"),
 
@@ -96,6 +104,7 @@ public static class SettingsTree
         new(Facilitators, SettingsSection.Space, "Settings.InstructorsLabel", SettingsLabelSource.Admin),
         new(SpaceBookings, SettingsSection.Space, "Settings.Section.Bookings"),
         new(Shop, SettingsSection.Space, "Settings.Section.Shop"),
+        new(SpacePages, SettingsSection.Space, "Settings.Section.SpacePages"),
         new(Telegram, SettingsSection.Space, "Settings.TelegramLabel", SettingsLabelSource.Admin),
         new(Messenger, SettingsSection.Space, "Settings.MessengerLabel", SettingsLabelSource.Admin),
         new(Integrations, SettingsSection.Space, "Settings.IntegrationsLabel", SettingsLabelSource.Admin),

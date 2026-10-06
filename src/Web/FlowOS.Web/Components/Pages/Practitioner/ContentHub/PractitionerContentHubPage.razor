@@ -1,197 +1,20 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/content"
 @attribute [Authorize]
-@using FlowOS.BuildingBlocks.Application.Errors
-@using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.Modules.ContentHub.Application.Queries
-@using FlowOS.Web.ContentHub
-@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Authorization
-@inject IPlatformContentAdminClient ContentClient
-@inject IPractitionerClient PractitionerClient
-@inject NavigationManager Navigation
-@inject IStringLocalizer<SharedResource> Shared
-@inject IStringLocalizer<AdminResource> Localizer
-@inject ILogger<PractitionerContentHubPage> Logger
+@inject NavigationManager Nav
 
-<PageTitle>@Localizer["ContentHub.HubHeading"] — FlowOS</PageTitle>
+@* /practitioner/content is no longer a screen. Since #6954 (epic #6941) the teacher's own page catalogue
+   lives in the settings tree — Викладач → Сторінки (ContentPagesSettingsBody) — so this route survives
+   only as a redirect carrying existing links and bookmarks there. It was a standalone list page before;
+   the list logic moved into the settings body, which reads the same IPlatformContentAdminClient.
 
-@* Practitioner Content Hub — flat-canon list (spec: docs/ui/pages/practitioner/content/spec.md).
-   A thin divided index of portable pages: a whole-row link straight into the block editor.
-   No toolbar / status-filter pills, no FlowCard boxes, no Inspector with lifecycle buttons —
-   the page lifecycle lives inside the editor's dock. Lifecycle data-loading is unchanged. *@
-
-<section class="ch-list" aria-labelledby="content-region-title">
-    <header class="ch-head">
-        <h1 id="content-region-title" class="ch-title">@Localizer["ContentHub.HubHeading"]</h1>
-        <p class="ch-sub">@SubLine</p>
-    </header>
-
-    @if (_state == ContentListState.ProfileIncomplete)
-    {
-        <div class="ch-soft" role="status">
-            <p>@Localizer["ContentHub.ProfileIncompleteBody"]</p>
-            <a class="ch-add" href="/practitioner/profile">@Localizer["ContentHub.CompleteProfile"]</a>
-        </div>
-    }
-    else
-    {
-        @if (!string.IsNullOrWhiteSpace(_listMessage))
-        {
-            <p class="flow-inline-message flow-inline-message-error" role="status">@_listMessage</p>
-        }
-
-        @if (_state == ContentListState.Loading)
-        {
-            <div class="ch-rows" aria-busy="true">
-                @for (var i = 0; i < 4; i++)
-                {
-                    <div class="ch-sk"><i class="ch-sk-a"></i><i class="ch-sk-b"></i></div>
-                }
-            </div>
-        }
-        else if (_pages.Count == 0)
-        {
-            <div class="ch-empty">
-                <p>@Localizer["ContentHub.EmptyBody"]</p>
-                <a class="ch-add" href="/practitioner/content/new">
-                    <span class="ch-add-plus" aria-hidden="true">+</span>@Localizer["ContentHub.CreatePage"]
-                </a>
-            </div>
-        }
-        else
-        {
-            <ul class="ch-rows" role="list" aria-label="@Localizer["ContentHub.ListAria"]">
-                @foreach (var page in _pages)
-                {
-                    var p = page;
-                    var status = StatusOf(p.Status);
-                    <li class="ch-row-item">
-                        <a class="ch-row" href="/practitioner/content/@p.Id">
-                            <span class="ch-row-main">
-                                <span class="ch-row-title">@p.Title</span>
-                                <span class="ch-row-url">@RowUrl(p)</span>
-                            </span>
-                            <span class="ch-st ch-st-@status.Key">
-                                <span class="ch-st-dot" aria-hidden="true"></span>@status.Label
-                            </span>
-                            <span class="ch-row-chev" aria-hidden="true">›</span>
-                        </a>
-                    </li>
-                }
-            </ul>
-
-            @if (_hasMore)
-            {
-                <div class="ch-more">
-                    <button type="button" class="ch-more-link" disabled="@_isLoadingMore" @onclick="LoadMoreAsync">
-                        @Localizer["ContentHub.ShowMore"]
-                    </button>
-                </div>
-            }
-            else
-            {
-                <p class="ch-end">@Localizer["ContentHub.ListEnd"]</p>
-            }
-
-            <a class="ch-add" href="/practitioner/content/new">
-                <span class="ch-add-plus" aria-hidden="true">+</span>@Localizer["ContentHub.CreatePage"]
-            </a>
-        }
-    }
-</section>
+   The EDITOR is untouched (/practitioner/content/new, /practitioner/content/{id}) — a create/edit surface
+   is a form, not folded (page-canon §6). Those editors' «Назад» targets this route, which now forwards to
+   the catalogue in settings. *@
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-    private readonly List<ContentPageListItemDto> _pages = [];
-    private string? _listMessage;
-    private bool _isLoadingMore;
-    private int _page = 1;
-    private int _totalPages;
-    private const int PageSize = 20;
-    private PlatformActorId? _actorId;
-    private string? _actorSlug;
-    private ContentListState _state = ContentListState.Loading;
-
-    private bool _hasMore => _state == ContentListState.Ready && _page < _totalPages;
-
-    private string SubLine => string.IsNullOrWhiteSpace(_actorSlug)
-        ? Localizer["ContentHub.SubLine"]
-        : $"{Localizer["ContentHub.SubLine"]} · /p/{_actorSlug}";
-
-    protected override async Task OnInitializedAsync()
-    {
-        _actorId = await ResolveActorIdAsync();
-        if (_actorId is null)
-        {
-            _state = ContentListState.ProfileIncomplete;
-            return;
-        }
-
-        var profile = await PractitionerClient.GetOwnProfileAsync(_actorId.Value, CancellationToken.None);
-        _actorSlug = profile?.Slug;
-
-        await LoadPageAsync();
-    }
-
-    private string RowUrl(ContentPageListItemDto page) => string.IsNullOrWhiteSpace(_actorSlug)
-        ? page.Slug
-        : $"/p/{_actorSlug}/pages/{page.Slug}";
-
-    private (string Key, string Label) StatusOf(string status) => status switch
-    {
-        "Published" => ("pub", Localizer["ContentHub.FilterPublished"]),
-        "Archived"  => ("arch", Localizer["ContentHub.FilterArchived"]),
-        _           => ("draft", Localizer["ContentHub.FilterDraft"]),
-    };
-
-    private async Task LoadPageAsync()
-    {
-        _isLoadingMore = true;
-        _listMessage = null;
-
-        try
-        {
-            var result = await ContentClient.GetPagesAsync(
-                _actorId!.Value, null, _page, PageSize, CancellationToken.None);
-
-            _pages.AddRange(result.Items);
-            _totalPages = result.TotalPages;
-            _state = ContentListState.Ready;
-        }
-        catch (InvalidOperationException ex)
-        {
-            _listMessage = DomainErrorLocalizer.Localize(ex.Message);
-            _state = ContentListState.Ready;
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Loading content pages failed for actor {ActorId}", _actorId);
-            _listMessage = Shared["Common.UnexpectedError"];
-            _state = ContentListState.Ready;
-        }
-        finally
-        {
-            _isLoadingMore = false;
-        }
-    }
-
-    private async Task LoadMoreAsync()
-    {
-        if (!_hasMore || _isLoadingMore) return;
-        _page++;
-        await LoadPageAsync();
-    }
-
-    private async Task<PlatformActorId?> ResolveActorIdAsync()
-    {
-        if (AuthenticationStateTask is null) return null;
-        var state = await AuthenticationStateTask;
-        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
-    }
-
-    private enum ContentListState { Loading, Ready, ProfileIncomplete }
+    protected override void OnInitialized() =>
+        Nav.NavigateTo($"/settings?active={SettingsTree.Pages}", replace: true);
 }
