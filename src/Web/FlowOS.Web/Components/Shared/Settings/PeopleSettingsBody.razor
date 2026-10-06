@@ -165,6 +165,7 @@
     private int _loadTicket;
     private PersonRowDto? _menuFor;
     private PersonAction? _confirm;
+    private TenantId? _loadedTenant;
 
     // The order the segments are drawn in, per lens — the index a segment reports maps through these, so the two
     // lenses can offer different filters without sharing enum ordinals. A student has nothing to hide (hiding is a
@@ -200,14 +201,28 @@
         _relation = RelationOrder[0];
         if (Lens == PeopleLens.Space)
         {
-            if (Tenant is null) { _loading = false; return; }
-        }
-        else
-        {
-            _teacherId = await GetActorIdAsync();
-            if (_teacherId is null) { _loading = false; return; }
+            _loading = Tenant is not null;
+            return;
         }
 
+        _teacherId = await GetActorIdAsync();
+        if (_teacherId is null) { _loading = false; return; }
+
+        await LoadAsync(take: PageSize, append: false);
+    }
+
+    // The Space lens is keyed by a parameter the page may supply a render late or change (a tenant switch), so it
+    // reloads whenever the tenant changes — never showing one tenant's clients under another.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Lens != PeopleLens.Space || Tenant == _loadedTenant) return;
+
+        _loadedTenant = Tenant;
+        _rows = [];
+        _actionError = null;
+        if (Tenant is null) { _loading = false; return; }
+
+        _loading = true;
         await LoadAsync(take: PageSize, append: false);
     }
 
@@ -374,7 +389,7 @@
         if (!string.IsNullOrWhiteSpace(p.DisplayName)) return p.DisplayName;
         // A chain client the teacher never labelled: «N контактів від <дата>» (#4577). Anyone else with no
         // name from their own source is simply unknown.
-        return p.Relations.HasFlag(PersonRelation.Client) && p.Since is { } since
+        return Lens != PeopleLens.Space && p.Relations.HasFlag(PersonRelation.Client) && p.Since is { } since
             ? ProfileMetaFormatter.Plural(Localizer, "ClientRelationships.ContactsSinceFallback", p.ActCount, Format(since))
             : Localizer["People.Unknown"];
     }
@@ -415,7 +430,7 @@
 
     private string EmptyHint() => Localizer[EmptyKey() + ".Hint"];
 
-    private string EmptyKey() => _state switch
+    private string EmptyKey() => (Lens == PeopleLens.Space ? PeopleStateFilter.All : _state) switch
     {
         PeopleStateFilter.Hidden => "People.Empty.Hidden",
         PeopleStateFilter.Blocked => "People.Empty.Blocked",

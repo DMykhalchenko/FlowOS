@@ -395,6 +395,20 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         Assert.Empty(_client.Actions);
     }
 
+    [Fact]
+    public void SpaceLens_ErasedClient_IsUnknown_NotContactsSince()
+    {
+        _client.Rows = [SpaceRow(string.Empty, default)];
+
+        var cut = RenderBody(PeopleLens.Space);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Unknown", Text(cut));
+            Assert.DoesNotContain("contact", Text(cut), StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
     private static PersonRowDto SpaceRow(
         string name, PlatformActorId actor, Guid? clientId = null, bool inactive = false, bool unlinked = false,
         IReadOnlyList<PersonAction>? actions = null) =>
