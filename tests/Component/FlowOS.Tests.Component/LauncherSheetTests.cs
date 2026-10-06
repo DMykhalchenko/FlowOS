@@ -60,7 +60,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6295 folded «Простори» into «Розклад» as a sub-view (§6a-subview): 12 → 11.
         // #6296 merged «Запити»/«Оренда приміщень» into one «Студії» tile (§6a-subview): 11 → 10.
         // «Обране» left the Teacher grid (owner, 2026-09-30): 10 → 9.
-        Assert.Equal(7, hrefs.Count);
+        // #6954 moved the «Сторінки» and «Навчальні плани» catalogues out of the feed into settings: 7 → 5.
+        Assert.Equal(5, hrefs.Count);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ContentId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.LearningPathsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ClientsId}", hrefs);
@@ -94,7 +97,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6490 retired «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu): 16 → 15.
         // «Обране» left the Host grid (owner, 2026-09-30): 15 → 14.
         // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 12 → 11 rendered tiles.
-        Assert.Equal(11, hrefs.Count);
+        // #6954 moved «Сторінки» and «Навчальні плани» into settings: 11 → 9.
+        Assert.Equal(9, hrefs.Count);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ContentId}", hrefs);
+        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.LearningPathsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
@@ -149,10 +155,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
              FeedGroupPolicy.BookingsId,
              FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId,
              FeedGroupPolicy.OrdersId, FeedGroupPolicy.NotificationsId],
-            row[..9]);
-        Assert.Equal(
-            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
-            row[9..]);
+            row);
+        // #6954 moved «Сторінки» and «Навчальні плани» into settings: they close the flow no longer.
+        Assert.DoesNotContain(FeedGroupPolicy.ContentId, row);
+        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, row);
     }
 
     // A cell the row order does not name (one still waiting for its fold) is appended to the END of the
@@ -170,14 +176,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // 17 → 16. #6490 retired «pro-upgrade» as a ring cell entirely: 16 → 15.
         // Then «Обране» left the Host launcher grid (owner, 2026-09-30): 15 → 14.
         // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 12 → 11.
-        Assert.Equal(11, rows.Sum(r => r.Length));
+        // #6954 moved «Сторінки» and «Навчальні плани» into settings: 11 → 9.
+        Assert.Equal(9, rows.Sum(r => r.Length));
         Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
-        // #6616 — «Навч. плани» closes the flow, after «Сторінки», not among the business cells.
         var row = Assert.Single(rows);
-        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, row[..^2]);
-        Assert.Equal(
-            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
-            row[^2..]);
+        Assert.DoesNotContain(FeedGroupPolicy.ContentId, row);
+        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, row);
     }
 
     [Fact]
@@ -190,16 +194,16 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         var row = Assert.Single(rows);
         Assert.Equal(FeedGroupPolicy.ScheduleId, row[0]);
-        // #6616 — «Навч. плани» closes the lenses, after «Сторінки».
-        Assert.Equal(
-            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
-            row[^3..]);
+        // #6954 moved «Сторінки» and «Навчальні плани» (#6616) into settings: «Платежі» closes the row now.
+        Assert.Equal(FeedGroupPolicy.PaymentsId, row[^1]);
+        Assert.DoesNotContain(FeedGroupPolicy.ContentId, row);
+        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, row);
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6299 made the four studio-business cells Host-only: 16 → 12.
         // #6295 folded «Простори» into «Розклад» as a sub-view: 12 → 11.
         // #6296 merged «Запити»/«Оренда приміщень» into one «Студії» tile: 11 → 10.
         // «Обране» left the grid (owner, 2026-09-30): 10 → 9.
-        Assert.Equal(7, rows.Sum(r => r.Length));
+        Assert.Equal(5, rows.Sum(r => r.Length));
         Assert.Equal(
             [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId,
              FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId],
@@ -270,10 +274,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("3", bookingsTile.QuerySelector(".ws-badge")!.TextContent);
 
         // #6295 folded «Простори» into «Розклад» as a sub-view, so it is no longer a launcher tile of its
-        // own — «Навч. шляхи» (never in FeedNotificationCells.CountedTemplateKeys) is the uncounted control now.
-        var learningPathsTile = cut.FindAll("a.ws-tile")
-            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.LearningPathsId}");
-        Assert.Null(learningPathsTile.QuerySelector(".ws-badge"));
+        // own, and #6954 moved «Навч. плани» into settings — «Нові учні» (absent from the counts map above) is the
+        // uncounted control now.
+        var newStudentsTile = cut.FindAll("a.ws-tile")
+            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.NewStudentsId}");
+        Assert.Null(newStudentsTile.QuerySelector(".ws-badge"));
     }
 
     // #6275 — epic #6263's before/after GA4 baseline: every tile carries the active facet and its
@@ -352,14 +357,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only, then #6295 folded «Простори»
         // into «Розклад» as a sub-view, then #6296 merged «Запити»/«Оренда приміщень» into «Студії»:
-        // Teacher has 9 (10 before «Обране» left the grid, 2026-09-30).
-        cut.WaitForAssertion(() => Assert.Equal(7, TileHrefs(cut).Count), Liveness);
+        // Teacher has 9 (10 before «Обране» left the grid, 2026-09-30), then 5 once #6954 moved the
+        // «Сторінки» and «Навчальні плани» catalogues into settings.
+        cut.WaitForAssertion(() => Assert.Equal(5, TileHrefs(cut).Count), Liveness);
         Assert.Equal(2, gated.CallCount);
 
         // The stale first run's read finally resolves with the Student cells — discarded.
         await cut.InvokeAsync(gated.ReleaseFirst);
 
-        Assert.Equal(7, TileHrefs(cut).Count);
+        Assert.Equal(5, TileHrefs(cut).Count);
         Assert.DoesNotContain("/practitioners", TileHrefs(cut));
     }
 
