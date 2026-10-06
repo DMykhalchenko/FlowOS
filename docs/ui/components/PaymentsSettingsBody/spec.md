@@ -15,8 +15,8 @@
 ## Purpose
 
 The **acquiring** surface — where a subject configures how it *receives* money: the payment providers it
-connects, payout destinations, and (studio-only) the fiscal receipt email and the booking payment-timing
-/ trial policies. This is page-canon §76's acquiring context, distinct from the platform **subscription**
+connects, payout destinations, and (studio-only) the fiscal receipt email. The booking payment-timing and
+trial policies left for «Заняття» in #6957 (`SpaceBookingSettingsBody`). This is page-canon §76's acquiring context, distinct from the platform **subscription**
 ([`../SubscriptionSettingsBody/spec.md`](../SubscriptionSettingsBody/spec.md)) it now shares the «Білінг»
 category with as a sibling accordion section (#6953).
 
@@ -26,17 +26,15 @@ The single discriminator. **null = independent teacher / practitioner subject; s
 subject.** `Subject` resolves Studio(tenant) vs Practitioner(actor); `_isPro` is read per-subject and
 defaults FALSE (safe = locked). `UpgradeHref`: null → `/pricing`, set → `/admin/settings/billing/plans`.
 
-**Three groups are studio-only** (`@if (Tenant is not null)`) and are entirely absent for an independent
+**One group is studio-only** (`@if (Tenant is not null)`) and is entirely absent for an independent
 teacher:
 
 1. **Billing receipt email (фіскал)** — intro, `FlowLineField` (`billing-contact-email`), **Save**. For a
    practitioner the receipt address is the account's own email (`BillingReceiptEmailResolver`), so no
    separate field.
-2. **«Час оплати» (payment-timing policy)** — `OptionPicker` (Off · Optional · Required),
-   **auto-saves on change** (no explicit Save). *(Interim location — see below.)*
-3. **«Пробне заняття» (trial policy)** — `OptionPicker` (Off · Free · Discounted); Discounted reveals a
-   price `FlowLineField` (UAH); **Save**, disabled while busy or price invalid. *(Interim location — see
-   below.)*
+
+The **payment-timing** («Час оплати») and **trial** («Пробне заняття») groups were studio-only too, and left
+this body in #6957 — see below.
 
 The provider rails below render for **both** personas; only the subject differs.
 
@@ -76,16 +74,15 @@ They are deliberately different and the merged «Білінг» category must ke
 verification_unavailable, none_registered, multiple_registered}` · `payout_destination_invalid` ·
 `provider_disconnect_blocked_pending_payments` · generic fallback.
 
-## «час оплати» / «пробне» are here only in the interim (#6953 → #6957)
+## «час оплати» / «пробне» moved to «Заняття» (#6957)
 
-The ratified end-state (`docs/ui/pages/settings/spec.md` row H11) moves the **payment-timing** and
-**trial** groups into a «Заняття» (`space-bookings`) category — which does not exist yet (#6957). Per the
-spec's interim discipline they stay in this body until #6957 splits them out, so the #6953 merge loses
-nothing. See [`../BillingSettingsBody/spec.md`](../BillingSettingsBody/spec.md) → «час оплати / пробне
-(interim)» for the handoff. The fiscal receipt-email group stays in «Білінг» permanently.
+The payment-timing and trial groups are class policy, not a payment rail, so the ratified tree
+(`docs/ui/pages/settings/spec.md` row H11) puts them in «Простір → Заняття» (`space-bookings`). They render
+there now — [`../SpaceBookingSettingsBody/spec.md`](../SpaceBookingSettingsBody/spec.md) — with the same
+controls, the same clients and the same studio-only gate (no tenant → not rendered). This body keeps the
+fiscal receipt-email group, the in-person terminals and the online rails.
 
 ## Discrepancies / backlog
 
-- **#6957 / #6978** — the час оплати / пробне move; see above.
 - **No mockup** — documented as-built; a mockup for the acquiring surface remains open work, decoupled
   from this spec's creation (the same posture `SecuritySettingsBody` records for its own missing mockup).

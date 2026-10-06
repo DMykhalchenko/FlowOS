@@ -1,18 +1,28 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Простір → Заняття» category body (docs/ui/pages/settings/spec.md → Host block; epic #6941, #6957) — the
-   studio's own booking-cancellation window, which until now was a row inside «Профіль простору»
-   (StudioSettingsBody, #5621). It is the Host-side twin of the teacher's «Заняття» row (BookingSettingsBody,
-   #6311): a class held in a studio answers to the studio's window, a venue-less class to its teacher's.
-   One instant-apply line-row, no dock, no Save button (page-canon §5a).
+@* «Простір → Заняття» category body (docs/ui/pages/settings/spec.md → Host block; epic #6941, #6957) — the studio's
+   own rules for the classes held in it: the booking-cancellation window, when a booking is paid for, and the
+   trial class for newcomers. The Host-side twin of the teacher's «Заняття» row (BookingSettingsBody, #6311): a
+   class held in a studio answers to the studio's window, a venue-less class to its teacher's.
 
-   Booking-payment time and the trial class belong here by the spec too, but they are written by
-   PaymentsSettingsBody, which «Біллінг» (#6953) is reshaping — they move in the change that finishes that merge. *@
+   The window used to be a row inside «Профіль простору» (StudioSettingsBody, #5621); the payment-timing and trial
+   groups used to render inside «Біллінг» (PaymentsSettingsBody, #2949/#3262). All three are class policy rather
+   than a payment rail or a business profile, so the tree puts them here (row H11).
 
+   Every control saves itself (page-canon §5a) — no dock. The two policy groups write studio-keyed rows through
+   UPSERTing handlers, so they render only for a set Tenant: offered to a viewer with no tenant, one touch would
+   mint a policy row owned by TenantId(Guid.Empty) (#4545). *@
+
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Errors
+@using FlowOS.Web.Payments
 @inject IStudioSettingsClient SettingsClient
+@inject IPaymentProviderConnectionsClient PaymentsClient
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 
 <div class="sbk-rows">
     @if (!string.IsNullOrWhiteSpace(_message))
@@ -29,6 +39,61 @@
                    OnValueChange="OnHoursChangedAsync" />
 </div>
 
+@if (Tenant is not null && !_loading)
+{
+    @* #2949 — studio-wide booking payment-timing policy (required/optional/off). *@
+    <section class="sbk-grp" aria-label="@Shared["PaymentsSettings.TimingHeading"]">
+        <div class="sbk-grp-head"><span class="lbl">@Shared["PaymentsSettings.TimingHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <p class="sbk-intro">@Shared["PaymentsSettings.TimingIntro"]</p>
+        @if (!string.IsNullOrWhiteSpace(_timingMessage))
+        {
+            <p class="flow-inline-message flow-inline-message-success" role="status">@_timingMessage</p>
+        }
+        <OptionPicker TValue="string"
+                      Label="@Shared["PaymentsSettings.TimingLabel"].Value"
+                      Name="payment-timing"
+                      Options="TimingOptions"
+                      Required="true"
+                      @bind-Value="_timingValue"
+                      @bind-Value:after="OnTimingChangedAsync" />
+    </section>
+
+    @* #3262/#3643 — provider trial toggle for newcomers. Off/Free/Discounted; Discounted reveals a
+       price field (Feature B). *@
+    <section class="sbk-grp" aria-label="@Shared["PaymentsSettings.TrialHeading"]">
+        <div class="sbk-grp-head"><span class="lbl">@Shared["PaymentsSettings.TrialHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <p class="sbk-intro">@Shared["PaymentsSettings.TrialIntro"]</p>
+        @if (!string.IsNullOrWhiteSpace(_trialMessage))
+        {
+            <p class="flow-inline-message flow-inline-message-success" role="status">@_trialMessage</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(_trialError))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="status">@_trialError</p>
+        }
+        <OptionPicker TValue="string"
+                      Label="@Shared["PaymentsSettings.TrialLabel"].Value"
+                      Name="trial-class"
+                      Options="TrialOptions"
+                      Required="true"
+                      @bind-Value="_trialValue" />
+        @if (_trialValue == TrialDiscounted)
+        {
+            <FlowLineField Label="@Shared["PaymentsSettings.TrialPriceUah"].Value"
+                           Name="trial-price"
+                           Type="text"
+                           inputmode="decimal"
+                           Value="@_trialPriceText"
+                           OnValueChange="@(e => _trialPriceText = e.Value?.ToString() ?? string.Empty)" />
+        }
+        <div class="sbk-actions">
+            <FlowButton Text="@(_trialBusy ? Shared["PaymentsSettings.TrialSaving"] : Shared["PaymentsSettings.TrialSave"])"
+                        Disabled="@(_trialBusy || (_trialValue == TrialDiscounted && !TrialPriceValid))"
+                        Click="OnTrialChangedAsync" />
+        </div>
+    </section>
+}
+
 @code {
     [Parameter]
     public TenantId? Tenant { get; set; }
@@ -41,6 +106,41 @@
     // Bumped when a refused write must make the box visibly revert to the stored value (the #5793 shape).
     private int _revision;
 
+    // #2949 — booking payment-timing policy control (studio-wide).
+    private string _timingValue = ((int)PaymentTimingPolicy.Off).ToString();
+    private bool _timingBusy;
+    private string? _timingMessage;
+
+    private IReadOnlyList<PickerOption<string>> TimingOptions =>
+    [
+        new(((int)PaymentTimingPolicy.Off).ToString(), Shared["PaymentsSettings.TimingOff"]),
+        new(((int)PaymentTimingPolicy.Optional).ToString(), Shared["PaymentsSettings.TimingOptional"]),
+        new(((int)PaymentTimingPolicy.Required).ToString(), Shared["PaymentsSettings.TimingRequired"]),
+    ];
+
+    // #3262/#3643 — provider trial mode (Off/Free/Discounted). The option VALUES are consts, not string
+    // literals, so the PickerOption construction does not trip the dock-key hardcoded-label guard,
+    // which flags a string-literal first argument to a constructor in a .razor (DockKeyLocalizationGuardTests).
+    // The LABELS here come from the localizer.
+    private const string TrialOff = "0";
+    private const string TrialFree = "1";
+    private const string TrialDiscounted = "2";
+    private string _trialValue = TrialOff;
+    private string _trialPriceText = string.Empty;
+    private bool _trialBusy;
+    private string? _trialMessage;
+    private string? _trialError;
+
+    private IReadOnlyList<PickerOption<string>> TrialOptions =>
+    [
+        new(TrialOff, Shared["PaymentsSettings.TrialDisabled"]),
+        new(TrialFree, Shared["PaymentsSettings.TrialEnabled"]),
+        new(TrialDiscounted, Shared["PaymentsSettings.TrialDiscounted"]),
+    ];
+
+    private bool TrialPriceValid =>
+        decimal.TryParse(_trialPriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var uah) && uah > 0;
+
     private TenantId? _loadedFor;
 
     protected override async Task OnParametersSetAsync()
@@ -51,7 +151,7 @@
             return;
         }
 
-        // The parent re-renders for unrelated reasons; the stored value is re-read only when the tenant changes.
+        // The parent re-renders for unrelated reasons; the stored values are re-read only when the tenant changes.
         if (_loadedFor == tenant)
             return;
         _loadedFor = tenant;
@@ -59,6 +159,15 @@
         var settings = await SettingsClient.GetAsync(tenant, CancellationToken.None);
         if (settings is not null)
             _hours = settings.CancellationWindowHours.ToString();
+
+        var timing = await PaymentsClient.GetPaymentTimingPolicyAsync(tenant.Value, CancellationToken.None);
+        _timingValue = ((int)timing).ToString();
+
+        var trial = await PaymentsClient.GetTrialClassPolicyAsync(tenant.Value, CancellationToken.None);
+        _trialValue = !trial.Enabled ? TrialOff : trial.Mode == TrialPricingMode.Discounted ? TrialDiscounted : TrialFree;
+        if (trial.Mode == TrialPricingMode.Discounted && trial.DiscountedPriceKopecks is { } priceKopecks)
+            _trialPriceText = Money.FromKopecks(priceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
+
         _loading = false;
     }
 
@@ -95,5 +204,59 @@
         _revision++;
         _isError = true;
         _message = message;
+    }
+
+    private async Task OnTimingChangedAsync()
+    {
+        if (Tenant is not { } tenant) return;
+        if (_timingBusy || !int.TryParse(_timingValue, out var raw) || !Enum.IsDefined(typeof(PaymentTimingPolicy), raw)) return;
+        _timingBusy = true;
+        _timingMessage = null;
+        StateHasChanged();
+        try
+        {
+            var result = await PaymentsClient.SetPaymentTimingPolicyAsync(tenant.Value, (PaymentTimingPolicy)raw, CancellationToken.None);
+            _timingMessage = result.Success ? Shared["PaymentsSettings.TimingSaved"].Value : null;
+        }
+        finally
+        {
+            _timingBusy = false;
+        }
+    }
+
+    private async Task OnTrialChangedAsync()
+    {
+        if (Tenant is not { } tenant) return;
+        if (_trialBusy) return;
+        if (_trialValue == TrialDiscounted && !TrialPriceValid) return;
+
+        _trialBusy = true;
+        _trialMessage = null;
+        _trialError = null;
+        StateHasChanged();
+        try
+        {
+            var enabled = _trialValue != TrialOff;
+            var mode = _trialValue == TrialDiscounted ? TrialPricingMode.Discounted : TrialPricingMode.Free;
+            // #3643 (Feature B) — a Discounted policy carries the price the studio just entered (UAH → kopecks,
+            // same conversion CreateProductPage uses); a Free or disabled policy carries none, matching
+            // TenantTrialPolicy.Validate's invariant that Free must not carry a stored price.
+            long? discountedPriceKopecks = mode == TrialPricingMode.Discounted
+                ? Money.FromUah(decimal.Parse(_trialPriceText, NumberStyles.Number, CultureInfo.InvariantCulture)).Kopecks
+                : null;
+
+            var result = await PaymentsClient.SetTrialClassPolicyAsync(
+                tenant.Value, enabled, mode, discountedPriceKopecks, CancellationToken.None);
+            if (result.Success)
+                _trialMessage = Shared["PaymentsSettings.TrialSaved"].Value;
+            else
+                _trialError = result.ErrorCode == "platform.pro_required"
+                    ? Shared["PaymentsSettings.ErrProRequired"]
+                    : Shared["PaymentsSettings.ErrGeneric"];
+        }
+        finally
+        {
+            _trialBusy = false;
+        }
     }
 }

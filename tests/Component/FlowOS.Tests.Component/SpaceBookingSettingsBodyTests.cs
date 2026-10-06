@@ -2,8 +2,11 @@
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Components.Shared.Settings;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -19,8 +22,19 @@ public sealed class SpaceBookingSettingsBodyTests : FlowOSTestContext
 
     private readonly TenantId _tenant = TenantId.New();
     private readonly IStudioSettingsClient _client = Substitute.For<IStudioSettingsClient>();
+    private readonly IPaymentProviderConnectionsClient _payments = Substitute.For<IPaymentProviderConnectionsClient>();
 
-    public SpaceBookingSettingsBodyTests() => Services.AddSingleton(_client);
+    public SpaceBookingSettingsBodyTests()
+    {
+        Services.AddSingleton(_client);
+        Services.AddSingleton(_payments);
+        _payments.GetPaymentTimingPolicyAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(PaymentTimingPolicy.Off);
+        _payments.GetTrialClassPolicyAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(TrialClassPolicyResult.Disabled);
+        _payments.SetPaymentTimingPolicyAsync(Arg.Any<Guid>(), Arg.Any<PaymentTimingPolicy>(), Arg.Any<CancellationToken>())
+            .Returns(PaymentsAdminResult.Ok());
+        _payments.SetTrialClassPolicyAsync(Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<TrialPricingMode>(), Arg.Any<long?>(), Arg.Any<CancellationToken>())
+            .Returns(PaymentsAdminResult.Ok());
+    }
 
     private void Stored(int hours) =>
         _client.GetAsync(_tenant, Arg.Any<CancellationToken>()).Returns(
@@ -118,5 +132,124 @@ public sealed class SpaceBookingSettingsBodyTests : FlowOSTestContext
         cut.Render(p => p.Add(c => c.Tenant, _tenant));
 
         _client.Received(1).GetAsync(_tenant, Arg.Any<CancellationToken>());
+    }
+
+    // #6957 — «Час оплати» and «Пробне заняття» moved here from «Біллінг» (PaymentsSettingsBody). The tests below are
+    // the ones that used to drive them there, re-pointed at this body.
+    private static AngleSharp.Dom.IElement PickerField(IRenderedComponent<SpaceBookingSettingsBody> cut, string label) =>
+        cut.FindAll(".op-label").First(l => l.TextContent.Contains(label)).ParentElement!;
+
+    private static void PickChip(AngleSharp.Dom.IElement field, string optionText) =>
+        field.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains(optionText)).Click();
+
+    private static AngleSharp.Dom.IElement TrialSaveButton(IRenderedComponent<SpaceBookingSettingsBody> cut) =>
+        PickerField(cut, "Trial for newcomers").Closest("section.sbk-grp")!.QuerySelectorAll("button")
+            .First(b => b.TextContent.Contains("Save", StringComparison.Ordinal));
+
+    [Fact]
+    public void ShowsTheStoredPolicies_AndTheGroupsInOrder()
+    {
+        Stored(4);
+        _payments.GetPaymentTimingPolicyAsync(_tenant.Value, Arg.Any<CancellationToken>()).Returns(PaymentTimingPolicy.Required);
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(
+            ["Booking payment", "Trial class for newcomers"],
+            cut.FindAll("section.sbk-grp").Select(s => s.GetAttribute("aria-label") ?? string.Empty).ToArray()));
+        Assert.Contains("opt-chip--sel", PickerField(cut, "Payment timing").QuerySelectorAll(".opt-chip")
+            .First(c => c.TextContent.Contains("Online prepay required")).ClassName);
+    }
+
+    [Fact]
+    public void PickingAPaymentTiming_CommitsItForThisTenant()
+    {
+        Stored(4);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
+
+        PickChip(PickerField(cut, "Payment timing"), "Student chooses");
+
+        cut.WaitForAssertion(() => _payments.Received(1)
+            .SetPaymentTimingPolicyAsync(_tenant.Value, PaymentTimingPolicy.Optional, Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task TrialToggle_Enable_PersistsAFreePolicy()
+    {
+        Stored(4);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
+
+        PickChip(PickerField(cut, "Trial for newcomers"), "On (free)");
+        await cut.InvokeAsync(() => TrialSaveButton(cut).Click());
+
+        cut.WaitForAssertion(() => _payments.Received(1)
+            .SetTrialClassPolicyAsync(_tenant.Value, true, TrialPricingMode.Free, null, Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task TrialToggle_Disable_TurnsTheOfferOff()
+    {
+        Stored(4);
+        _payments.GetTrialClassPolicyAsync(_tenant.Value, Arg.Any<CancellationToken>())
+            .Returns(new TrialClassPolicyResult(true, TrialPricingMode.Free, null));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
+
+        PickChip(PickerField(cut, "Trial for newcomers"), "Off");
+        await cut.InvokeAsync(() => TrialSaveButton(cut).Click());
+
+        cut.WaitForAssertion(() => _payments.Received(1)
+            .SetTrialClassPolicyAsync(_tenant.Value, false, Arg.Any<TrialPricingMode>(), null, Arg.Any<CancellationToken>()));
+    }
+
+    // #3643 (Feature B) — Discounted reveals a price field; Save stays disabled until it holds a positive number,
+    // and the committed policy carries the price in kopecks.
+    [Fact]
+    public async Task TrialToggle_Discounted_RevealsPriceField_AndPersistsThePriceInKopecks()
+    {
+        Stored(4);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
+
+        PickChip(PickerField(cut, "Trial for newcomers"), "On (discounted price)");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='trial-price']")));
+        Assert.True(TrialSaveButton(cut).HasAttribute("disabled"));
+
+        await cut.InvokeAsync(() => cut.Find("input[name='trial-price']").Change("150"));
+        cut.WaitForAssertion(() => Assert.False(TrialSaveButton(cut).HasAttribute("disabled")));
+        await cut.InvokeAsync(() => TrialSaveButton(cut).Click());
+
+        cut.WaitForAssertion(() => _payments.Received(1)
+            .SetTrialClassPolicyAsync(_tenant.Value, true, TrialPricingMode.Discounted, 15000, Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task ARefusedTrialSave_ShowsAnInlineError()
+    {
+        Stored(4);
+        _payments.SetTrialClassPolicyAsync(Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<TrialPricingMode>(), Arg.Any<long?>(), Arg.Any<CancellationToken>())
+            .Returns(PaymentsAdminResult.Fail("something.unexpected"));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
+
+        PickChip(PickerField(cut, "Trial for newcomers"), "On (free)");
+        await cut.InvokeAsync(() => TrialSaveButton(cut).Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+    }
+
+    // #4545 — both policy handlers UPSERT keyed by tenant, so with no tenant the groups must not render at all.
+    // The control is the cancellation field, which is on the page in the same render.
+    [Fact]
+    public void WithNoTenant_NeitherPolicyGroupRenders_AndNothingIsRead()
+    {
+        var cut = Render<SpaceBookingSettingsBody>();
+
+        Assert.NotEmpty(cut.FindAll(Field));
+        Assert.Empty(cut.FindAll("section.sbk-grp"));
+        _payments.DidNotReceiveWithAnyArgs().GetPaymentTimingPolicyAsync(default, default);
+        _payments.DidNotReceiveWithAnyArgs().GetTrialClassPolicyAsync(default, default);
     }
 }
