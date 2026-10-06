@@ -390,7 +390,7 @@ builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherPaymentClient, FlowOS
 builder.Services.AddScoped<FlowOS.Web.Practitioner.IHostCalendarClient, FlowOS.Web.Practitioner.HostCalendarClient>();
 builder.Services.AddScoped<IDiscoverClient, DiscoverClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
-builder.Services.AddScoped<FlowOS.Web.Relationships.IClientRelationshipsClient, FlowOS.Web.Relationships.ClientRelationshipsClient>();
+builder.Services.AddScoped<FlowOS.Web.People.IPeopleClient, FlowOS.Web.People.PeopleClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentEdgeClient, FlowOS.Web.Relationships.TeacherStudentEdgeClient>();
 builder.Services.AddSingleton<FlowOS.Web.Relationships.TeacherInvitationRateLimiter>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentInvitationClient, FlowOS.Web.Relationships.TeacherStudentInvitationClient>();

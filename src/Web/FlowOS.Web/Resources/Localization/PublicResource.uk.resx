@@ -1419,9 +1419,6 @@
   <data name="Settings.Section.Trust" xml:space="preserve">
     <value>Довіра</value>
   </data>
-  <data name="Settings.Section.Clients" xml:space="preserve">
-    <value>Клієнти</value>
-  </data>
   <data name="Settings.Section.Followers" xml:space="preserve">
     <value>Підписники</value>
   </data>
@@ -4992,5 +4989,8 @@
   </data>
   <data name="Feed.TrustBelowFloorHint" xml:space="preserve">
     <value>Ваша довіра лежить на нулі. Останні акти послабили її сильніше, ніж це видно, — наступні ваші акти спершу покриють цю різницю, і лише тоді напрям зміниться.</value>
+  </data>
+  <data name="Settings.Section.People" xml:space="preserve">
+    <value>Люди</value>
   </data>
 </root>

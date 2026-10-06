@@ -138,8 +138,8 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 | `/practitioner/settings` | `security` | `security` |
 | `/practitioner/settings` | `personalInfo` | `profile` |
 | `/practitioner/settings` | `disciplines` | `teach-disciplines` |
-| `/practitioner/settings` | `clients` | `clients` |
-| `/practitioner/settings` | `followers` | `followers` |
+| `/practitioner/settings` | `clients` | `teacher-people` |
+| `/practitioner/settings` | `followers` | `teacher-people` |
 | `/practitioner/settings` | `bookings` | `teacher-bookings` |
 | `/practitioner/settings` | `googleCalendar` | `google-calendar` |
 | `/practitioner/settings` | `payments` | `teacher-billing` |
@@ -171,8 +171,8 @@ Retired ids have no row: `practice` (removed, #6946) has no entry, so `/practiti
 
 The tree above is the ratified end state. These existing categories are carried into it **as they are** — each one's removal or move belongs to another child of the epic, and dropping them here would have made the feature they serve unreachable in between:
 
-- `followers`, `teacher-channel` (Учень) — the block/unblock safety valve and «Канал вчителя»; both become «Люди» (#6949/#6950).
-- `clients` (Викладач) — «Клієнти» becomes «Люди» (#6949). «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
+- `followers`, `teacher-channel` (Учень) — the block/unblock safety valve and «Канал вчителя»; both become «Люди» (#6949/#6950). The target body is specced in [`../../components/PeopleSettingsBody/spec.md`](../../components/PeopleSettingsBody/spec.md) (spec + mockup landed first; lenses ship in the order stated there, each removing the category it replaces).
+- `teacher-people` (Викладач, **done #6950**) — «Клієнти» and the teacher's «Підписники» are ONE «Люди» category ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), teacher lens); the practitioner `clients` and `followers` ids both land on it. «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
 - «Біллінг» (`teacher-billing`, `space-billing`) — the subscription body and the payments body are merged into ONE body, `BillingSettingsBody`, a `FlowAccordion` stack with a «Підписка» and a «Платіжна система» section plus a persistent tariffs-link row — done #6953 (see `docs/ui/components/BillingSettingsBody/spec.md`). Still interim within it: «час оплати» and «пробне заняття» stay here (via the payments section) until #6957 splits «Заняття» (`space-bookings`) out — H11's end-state home for them does not exist yet.
 - «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
 - «Заняття» (`teacher-bookings`, `space-bookings`) — both exist since #6957. The teacher's holds its cancellation window; the space's holds the studio's window, час оплати бронювання and пробне заняття. The online format/link waits for #6978.
@@ -222,9 +222,9 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | T3 | disciplines (teach) | Викладач → Дисципліни (gate) | moved |
 | T4 | practice (read-only) | **ВИДАЛЕНО** — category removed (#6946); PracticeQualities calc stays and feeds the aura (#6947) | deleted |
 | T5 | trust | **ВИДАЛЕНО з налаштувань** → private feed cell «Довіра» in the Teacher ring (#6948 — `pages/me/feed/spec.md`); `?active=trust` redirects to `/me/feed?group=trust` | deleted-as-category |
-| T6 | clients | «Люди» (#6949) | people |
+| T6 | clients | «Люди» → `teacher-people` (done #6950) | people |
 | T7 | googleCalendar | Викладач → Google Календар | moved |
-| T8 | followers | «Люди» (#6949) | people |
+| T8 | followers | «Люди» → `teacher-people` (done #6950) | people |
 | T9 | bookings (строк скасування) | Викладач → Заняття (venue-less window) | moved |
 | T10 | payments (independent) | Викладач → Біллінг | moved |
 | T11 | subscription (independent) | Викладач → Біллінг | moved |

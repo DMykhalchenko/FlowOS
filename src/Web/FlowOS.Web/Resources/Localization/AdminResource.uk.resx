@@ -4837,9 +4837,6 @@
   <data name="SubscriptionDetail.Sheet.ErrGeneric" xml:space="preserve">
     <value>Не вдалося виконати дію.</value>
   </data>
-  <data name="ClientRelationships.Loading" xml:space="preserve">
-    <value>Завантажуємо ваших клієнтів…</value>
-  </data>
   <data name="Followers.Loading" xml:space="preserve">
     <value>Завантажуємо ваших підписників…</value>
   </data>
@@ -4894,15 +4891,6 @@
   <data name="TeacherChannel.ContactHint" xml:space="preserve">
     <value>Показується лише вчителям з відкритим доступом до вас.</value>
   </data>
-  <data name="ClientRelationships.EmptyTitle" xml:space="preserve">
-    <value>Поки що немає жодних стосунків із клієнтами</value>
-  </data>
-  <data name="ClientRelationships.EmptyHint" xml:space="preserve">
-    <value>Стосунки з’являться тут після першого спільного заняття, де б воно не відбулося.</value>
-  </data>
-  <data name="ClientRelationships.VisibleToggleTitle" xml:space="preserve">
-    <value>Показувати у вашому списку клієнтів</value>
-  </data>
   <data name="ClientRelationships.ContactsSinceFallback.One" xml:space="preserve">
     <value>{0} контакт з {1}</value>
   </data>
@@ -4911,15 +4899,6 @@
   </data>
   <data name="ClientRelationships.ContactsSinceFallback.Many" xml:space="preserve">
     <value>{0} контактів з {1}</value>
-  </data>
-  <data name="ClientRelationships.Detail.One" xml:space="preserve">
-    <value>З {1} · востаннє {2} · {0} дія</value>
-  </data>
-  <data name="ClientRelationships.Detail.Few" xml:space="preserve">
-    <value>З {1} · востаннє {2} · {0} дії</value>
-  </data>
-  <data name="ClientRelationships.Detail.Many" xml:space="preserve">
-    <value>З {1} · востаннє {2} · {0} дій</value>
   </data>
   <data name="HostLease.RateLabel" xml:space="preserve">
     <value>Ціна</value>
@@ -7380,5 +7359,152 @@
   </data>
   <data name="InviteStudent.QrCaption" xml:space="preserve">
     <value>Або нехай людина наведе камеру — код відкриває те саме запрошення.</value>
+  </data>
+  <data name="People.Loading" xml:space="preserve">
+    <value>Завантажуємо людей…</value>
+  </data>
+  <data name="People.Aria.Relation" xml:space="preserve">
+    <value>Хто</value>
+  </data>
+  <data name="People.Aria.State" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="People.Filter.Clients" xml:space="preserve">
+    <value>Клієнти</value>
+  </data>
+  <data name="People.Filter.Students" xml:space="preserve">
+    <value>Учні</value>
+  </data>
+  <data name="People.Filter.Followers" xml:space="preserve">
+    <value>Підписники</value>
+  </data>
+  <data name="People.State.All" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="People.State.Hidden" xml:space="preserve">
+    <value>Приховані</value>
+  </data>
+  <data name="People.State.Blocked" xml:space="preserve">
+    <value>Заблоковані</value>
+  </data>
+  <data name="People.Empty.Clients.Title" xml:space="preserve">
+    <value>Поки що немає клієнтів</value>
+  </data>
+  <data name="People.Empty.Clients.Hint" xml:space="preserve">
+    <value>Клієнт з’являється після першого спільного заняття.</value>
+  </data>
+  <data name="People.Empty.Students.Title" xml:space="preserve">
+    <value>Поки що немає учнів</value>
+  </data>
+  <data name="People.Empty.Students.Hint" xml:space="preserve">
+    <value>Учень з’являється, коли ви його запросили і він прийняв запрошення.</value>
+  </data>
+  <data name="People.Empty.Followers.Title" xml:space="preserve">
+    <value>Поки що на вас ніхто не підписаний</value>
+  </data>
+  <data name="People.Empty.Followers.Hint" xml:space="preserve">
+    <value>Підписники з’являться тут, щойно хтось підпишеться на вас.</value>
+  </data>
+  <data name="People.Empty.Hidden.Title" xml:space="preserve">
+    <value>Немає прихованих клієнтів</value>
+  </data>
+  <data name="People.Empty.Hidden.Hint" xml:space="preserve">
+    <value>Приховайте клієнта з його меню, щоб список лишався охайним.</value>
+  </data>
+  <data name="People.Empty.Blocked.Title" xml:space="preserve">
+    <value>Немає заблокованих підписників</value>
+  </data>
+  <data name="People.Empty.Blocked.Hint" xml:space="preserve">
+    <value>Заблокований підписник перестає бачити ваші події і з’являється тут.</value>
+  </data>
+  <data name="People.Error.Title" xml:space="preserve">
+    <value>Не вдалося завантажити людей</value>
+  </data>
+  <data name="People.Error.Retry" xml:space="preserve">
+    <value>Спробувати ще</value>
+  </data>
+  <data name="People.ShowMore" xml:space="preserve">
+    <value>Показати ще</value>
+  </data>
+  <data name="People.MenuAria" xml:space="preserve">
+    <value>Дії для {0}</value>
+  </data>
+  <data name="People.Unknown" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
+  <data name="People.Relation.Client" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="People.Relation.Student" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="People.Relation.Follower" xml:space="preserve">
+    <value>Підписник</value>
+  </data>
+  <data name="People.Detail.Since" xml:space="preserve">
+    <value>{0} · від {1}</value>
+  </data>
+  <data name="People.Detail.SinceLast" xml:space="preserve">
+    <value>{0} · від {1} · востаннє {2}</value>
+  </data>
+  <data name="People.Ind.ChannelOpen" xml:space="preserve">
+    <value>Канал відкрито</value>
+  </data>
+  <data name="People.Ind.Hidden" xml:space="preserve">
+    <value>Приховано</value>
+  </data>
+  <data name="People.Ind.Blocked" xml:space="preserve">
+    <value>Заблоковано</value>
+  </data>
+  <data name="People.Action.Hide" xml:space="preserve">
+    <value>Приховати</value>
+  </data>
+  <data name="People.Action.Hide.Hint" xml:space="preserve">
+    <value>Прибрати зі списку клієнтів. Повернути можна у фільтрі «Приховані».</value>
+  </data>
+  <data name="People.Action.Show" xml:space="preserve">
+    <value>Показати</value>
+  </data>
+  <data name="People.Action.Show.Hint" xml:space="preserve">
+    <value>Знову показувати у списку клієнтів.</value>
+  </data>
+  <data name="People.Action.BlockFollower" xml:space="preserve">
+    <value>Заблокувати підписника</value>
+  </data>
+  <data name="People.Action.BlockFollower.Hint" xml:space="preserve">
+    <value>Підписник перестає бачити ваші події. Це не закриває канал і не торкається клієнтів.</value>
+  </data>
+  <data name="People.Action.UnblockFollower" xml:space="preserve">
+    <value>Розблокувати</value>
+  </data>
+  <data name="People.Action.UnblockFollower.Hint" xml:space="preserve">
+    <value>Підписник знову бачитиме ваші події.</value>
+  </data>
+  <data name="People.Action.SeverStudent" xml:space="preserve">
+    <value>Видалити з учнів</value>
+  </data>
+  <data name="People.Action.SeverStudent.Hint" xml:space="preserve">
+    <value>Прибирає зв’язок з учнем. Історія занять лишається.</value>
+  </data>
+  <data name="People.Confirm.BlockFollower.Title" xml:space="preserve">
+    <value>Заблокувати підписника?</value>
+  </data>
+  <data name="People.Confirm.BlockFollower.Body" xml:space="preserve">
+    <value>{0} більше не бачитиме ваших подій. Розблокувати можна у фільтрі «Заблоковані».</value>
+  </data>
+  <data name="People.Confirm.SeverStudent.Title" xml:space="preserve">
+    <value>Видалити з учнів?</value>
+  </data>
+  <data name="People.Confirm.SeverStudent.Body" xml:space="preserve">
+    <value>{0} більше не буде вашим учнем. Повернути звідси не можна.</value>
+  </data>
+  <data name="People.Confirm.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="People.Link.InviteStudent" xml:space="preserve">
+    <value>Запросити учня</value>
+  </data>
+  <data name="People.Link.Collaborations" xml:space="preserve">
+    <value>Співпраці</value>
   </data>
 </root>
