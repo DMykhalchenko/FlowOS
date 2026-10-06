@@ -2150,13 +2150,22 @@
     <value>Приміщень ще немає.</value>
   </data>
   <data name="Settings.InstructorsLabel" xml:space="preserve">
-    <value>Ведучі</value>
+    <value>Викладачі</value>
   </data>
-  <data name="Settings.InstructorsLinkDetail" xml:space="preserve">
-    <value>Додавайте та прибирайте ведучих простору — їх обирають, коли створюють заняття</value>
+  <data name="Settings.Instructors.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити викладачів</value>
   </data>
-  <data name="Settings.InstructorsEntryNote" xml:space="preserve">
-    <value>Наявні ведучі — на сторінці керування ведучими. Натисніть рядок вище, щоб її відкрити.</value>
+  <data name="Settings.Instructors.Empty" xml:space="preserve">
+    <value>Викладачів ще немає.</value>
+  </data>
+  <data name="Settings.Instructors.Linked" xml:space="preserve">
+    <value>Колаборація</value>
+  </data>
+  <data name="Settings.Instructors.Unlinked" xml:space="preserve">
+    <value>Без профілю</value>
+  </data>
+  <data name="Settings.Instructors.Manage" xml:space="preserve">
+    <value>Керувати викладачами</value>
   </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram-бот</value>
@@ -3572,10 +3581,10 @@
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
   </data>
   <data name="Venues.AddInstructor" xml:space="preserve">
-    <value>Додати ведучого</value>
+    <value>Додати викладача</value>
   </data>
   <data name="Instructors.Title" xml:space="preserve">
-    <value>Ведучі</value>
+    <value>Викладачі</value>
   </data>
   <data name="Instructors.Subtitle" xml:space="preserve">
     <value>Викладачі вашого простору</value>
@@ -3584,13 +3593,13 @@
     <value>Додати</value>
   </data>
   <data name="Instructors.AddCta" xml:space="preserve">
-    <value>Додати ведучого</value>
+    <value>Додати викладача</value>
   </data>
   <data name="Instructors.Empty" xml:space="preserve">
-    <value>Ще немає ведучих. Додайте викладача, щоб призначати його на заняття.</value>
+    <value>Ще немає викладачів. Додайте викладача, щоб призначати його на заняття.</value>
   </data>
   <data name="Instructors.LoadError" xml:space="preserve">
-    <value>Не вдалося завантажити ведучих. Спробуйте ще раз.</value>
+    <value>Не вдалося завантажити викладачів. Спробуйте ще раз.</value>
   </data>
   <data name="Instructors.Retry" xml:space="preserve">
     <value>Повторити</value>
@@ -3602,7 +3611,7 @@
     <value>Видалити {0}?</value>
   </data>
   <data name="Instructors.DeleteConfirmBody" xml:space="preserve">
-    <value>Цей запис ведучого буде видалено назавжди. Призначити його на заняття вже не вдасться.</value>
+    <value>Цей запис викладача буде видалено назавжди. Призначити його на заняття вже не вдасться.</value>
   </data>
   <data name="Instructors.DeleteConfirmCancel" xml:space="preserve">
     <value>Скасувати</value>
@@ -3614,7 +3623,7 @@
     <value>Видалення…</value>
   </data>
   <data name="Instructors.DeleteError" xml:space="preserve">
-    <value>Не вдалося видалити цього ведучого — можливо, він уже призначений на заняття.</value>
+    <value>Не вдалося видалити цього викладача — можливо, він уже призначений на заняття.</value>
   </data>
   <data name="Instructors.UnlinkedNote" xml:space="preserve">
     <value>Не підключено — не з’явиться в стрічці учнів і на публічних сторінках, поки ця людина не приєднається до FlowOS і не прийме вашого запрошення.</value>
@@ -3674,10 +3683,10 @@
     <value>Місткість має бути додатним числом.</value>
   </data>
   <data name="CreateInstructor.PageTitle" xml:space="preserve">
-    <value>Новий ведучий</value>
+    <value>Новий викладач</value>
   </data>
   <data name="CreateInstructor.Title" xml:space="preserve">
-    <value>Новий ведучий</value>
+    <value>Новий викладач</value>
   </data>
   <data name="CreateInstructor.Subtitle" xml:space="preserve">
     <value>Викладач без акаунта</value>
@@ -3686,10 +3695,10 @@
     <value>Створити</value>
   </data>
   <data name="CreateInstructor.FormAria" xml:space="preserve">
-    <value>Форма нового ведучого</value>
+    <value>Форма нового викладача</value>
   </data>
   <data name="CreateInstructor.ForbiddenBody" xml:space="preserve">
-    <value>Для керування ведучими потрібен простір.</value>
+    <value>Для керування викладачами потрібен простір.</value>
   </data>
   <data name="CreateInstructor.Name" xml:space="preserve">
     <value>Ім’я</value>
@@ -3701,7 +3710,7 @@
     <value>Додати фото</value>
   </data>
   <data name="CreateInstructor.AvatarAlt" xml:space="preserve">
-    <value>Фото ведучого</value>
+    <value>Фото викладача</value>
   </data>
   <data name="CreateInstructor.FileTooLarge" xml:space="preserve">
     <value>Файл надто великий (макс. 5 МБ).</value>

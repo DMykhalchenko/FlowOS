@@ -117,7 +117,7 @@ than master-detail; each row already carries its full record and there is no det
   `CreateSlotPage`'s `.cs-mismatch` (an icon + a quiet remark, `--sumi-3`, never a colored badge): it states
   what the row does not reach and that inviting the person to collaborate is what changes it. A **linked**
   row carries no note — the mechanism is working as intended and needs no caption.
-- **Empty state** — message + an «Додати ведучого» CTA.
+- **Empty state** — message + an «Додати викладача» CTA.
 - **Loading** — two skeleton rows matching final row height (zero layout shift).
 
 ## Create form (`/practitioner/instructors/new`)
@@ -151,9 +151,11 @@ and useful thing to create (assignable to a slot today) even before anyone is li
   missing affordance the studio never saw.
 - «Додати» → `/practitioner/instructors/new`. On successful create, the create page navigates **back here** (not to
   `/practitioner/venues`), so the new instructor is the first thing seen — closing the #3335 loop.
-- **Entry point (#4764).** The roster is reached from the Settings ring's **«Інструктори»** category
-  (`docs/ui/pages/admin/settings/spec.md`), not from the spaces page. The create form's parent link
-  (`FlowCreatePanel` `ParentLabel`/`ParentHref`) is «Інструктори» → `/practitioner/instructors`; it named
+- **Entry point (#4764, #7061).** The roster is reached from the Settings ring's **«Викладачі»** category
+  (`docs/ui/pages/admin/settings/spec.md`; a card grid since #7061 —
+  [`InstructorsSettingsBody`](../../../components/InstructorsSettingsBody/spec.md), whose «Керувати» row links here),
+  not from the spaces page. The create form's parent link
+  (`FlowCreatePanel` `ParentLabel`/`ParentHref`) is «Викладачі» → `/practitioner/instructors`; it named
   «Простори» → `/practitioner/venues` before, which told the user that adding a teacher was a step of
   editing a room.
 
@@ -162,7 +164,7 @@ and useful thing to create (assignable to a slot today) even before anyone is li
 | State | Rendering |
 |-------|-----------|
 | Loading | two `.ins-skel` pulse rows |
-| Empty | centred message + «Додати ведучого» CTA |
+| Empty | centred message + «Додати викладача» CTA |
 | Populated | `.ins-list` of `.ins-card` name rows |
 | No tenant | empty state (no crash, no raw GUID) |
 | Ending (#5505) | confirm `<dialog>`; destructive key disabled while no reason is chosen and while the call is in flight (label → «Завершення…»); refusal renders inline in the dialog, success closes it and leaves the `role="status"` notice on the roster |
