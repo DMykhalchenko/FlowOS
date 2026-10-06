@@ -308,6 +308,15 @@ guess** (`Expanded`/`ExpandedChanged` are plain two-way parameters): a page deci
 default for create mode and open-by-default for edit mode when the section already holds data (e.g.
 Оформлення opens when a cover already exists) — the component itself carries no create/edit awareness.
 
+**Also used on one §5a SETTINGS category now (#6952), a named extension of the primitive, not a retraction
+of §5a.** «Безпека» (`SecuritySettingsBody`) groups its six concerns — ключі · телефон · email · пароль ·
+привʼязки · Приватність — into `FlowAccordion` sections per the settings-reorg registry
+(`docs/ui/pages/settings/spec.md`, owner 2026-10-04). The category keeps §5a's inline-save row-law
+inside each section (no dock; rows self-save or native-POST); the accordion only collapses a long flat
+body. Default-open stays caller-computed (`SecuritySettingsBody` opens exactly the section an arriving
+redirect or the account-key gate concerns — see its spec). The primitive's own law is unchanged; this
+only records that its consumers are no longer §4a-only.
+
 Canonical render: [`components/FlowCreatePanel/mockup.html`](components/FlowCreatePanel/mockup.html) (event create + edit and the client / membership / product family, plus the two context-prefill variants).
 
 ## 4b. In-product help — two tiers, no hover (#4799)

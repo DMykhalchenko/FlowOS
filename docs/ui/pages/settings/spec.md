@@ -174,7 +174,7 @@ The tree above is the ratified end state. These existing categories are carried 
 - `followers`, `teacher-channel` (Учень) — the block/unblock safety valve and «Канал вчителя»; both become «Люди» (#6949/#6950).
 - `practice`, `trust`, `clients` (Викладач) — «Практика» is removed (#6946), «Довіра» becomes a private feed cell (#6948), «Клієнти» becomes «Люди» (#6949).
 - «Біллінг» (`teacher-billing`, `space-billing`) stacks the subscription body and the payments body in one category; the merge into one body is #6953.
-- «Безпека» stacks the privacy body under the security body; the accordion is #6952.
+- «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
 - «Заняття» (`teacher-bookings` exists; `space-bookings` does not yet) — the studio's cancellation window stays inside «Профіль простору» until #6957 splits it.
 
 ## Hard gates inside the tree

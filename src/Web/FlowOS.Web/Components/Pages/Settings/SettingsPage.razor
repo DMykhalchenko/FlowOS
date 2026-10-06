@@ -72,10 +72,9 @@ else
                     }
                     break;
                 case SettingsTree.Security:
-                    @* Interim: «Приватність» is folded into Безпека as its own accordion section by #6952; until
-                       then it follows the security body in the same category. *@
+                    @* #6952 — «Приватність» is now folded INTO SecuritySettingsBody as its own accordion
+                       section; the body renders it itself, so it is no longer stacked here. *@
                     <SecuritySettingsBody />
-                    <PrivacySettingsBody />
                     break;
                 case SettingsTree.Notifications:
                     <NotificationsSettingsBody />

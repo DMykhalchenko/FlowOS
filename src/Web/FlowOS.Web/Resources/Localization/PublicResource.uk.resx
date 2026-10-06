@@ -399,6 +399,9 @@
   <data name="SecuritySettings.LinkedAccounts" xml:space="preserve">
     <value>Прив’язані облікові записи</value>
   </data>
+  <data name="SecuritySettings.SectionPrivacy" xml:space="preserve">
+    <value>Приватність</value>
+  </data>
   <data name="SecuritySettings.Linked" xml:space="preserve">
     <value>Прив’язано</value>
   </data>
