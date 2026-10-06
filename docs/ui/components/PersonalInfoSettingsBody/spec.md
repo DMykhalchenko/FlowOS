@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor` |
 | **Canon** | page-canon §5a (settings row-law) |
 | **Category** | id `personalInfo`, label `Settings.Section.PersonalInfo` («Особисті дані» / "Personal info" — the same value `SecuritySettingsBody`'s own section header used to render, reused under a new key) |
-| **Status** | live — split out of `SecuritySettingsBody` (#5323) |
+| **Status** | live — split out of `SecuritySettingsBody` (#5323); extended with the **practitioner profile block** (handle · practice-since · «про себе» · соцмережі), absorbed from `/practitioner/profile/edit` «Основне»+«Соцмережі» (#6958) |
 
 Instant-apply line-rows, same law as `StudioSettingsBody`/`SecuritySettingsBody`'s Personal info section
 before it — no dock, no Save button, each row commits on the change that leaves it.
@@ -71,6 +71,50 @@ authenticator. The split line is the owner's own: **authenticators, password, se
   Correct per the owner's one-place rule above (there is no longer a UI surface where the two could
   independently diverge again going forward), just worth stating rather than leaving as a silent side
   effect of the write-to-every-facet behaviour.
+## The practitioner profile block (#6958)
+
+Epic #6941's principle is one `/settings` tree: `/practitioner/profile/edit`'s **«Основне»** (handle +
+practice-since + «про себе») and **«Соцмережі»** categories move here (the «було→стало» rows E1/E2 in
+[`../../pages/settings/spec.md`](../../pages/settings/spec.md)), so the person's profile fields edit in
+the same place as name and city rather than on a separate drum. **Gallery and avatar stay a Profile-page
+concern** (E3, #2324) — they are not here. The block renders **only when the actor has a practitioner
+profile** (`_hasPractitionerProfile`, already known from `OnInitializedAsync`'s own fetch — facet-
+independent, like the display-name/city rows above it, because the profile is the human's regardless of
+which facet is active). A pure student never sees it.
+
+Same §5a instant-apply row-law as every other row here — each saves itself, no dock. This is the one
+behavioural change from the batch-dock drum the fields came from, and it matters most for the handle:
+
+- **Handle (public URL, #5129)** — a `FlowLineField` «Посилання на профіль», value = the bare slug, the
+  read-only `<host>/p/` prefix in its hint. On commit (blur/Enter — never per keystroke, the canon
+  line-field binding) the shape is validated and, if it changed, availability is checked
+  (`IsSlugAvailableAsync`, advisory) — four `aria-live` states **checking · free · taken · invalid**,
+  taken and invalid kept distinct (they ask for different corrections). **Because §5a has no batch Save
+  to precede, a valid changed handle is written on the same commit** (`SetSlugAsync`, keyed by
+  `PractitionerProfileId`), and the **change-warning naming the now-dead old `/p/{slug}`** renders as the
+  commit's result rather than as a pre-Save field state — the external consequence is still *stated, not
+  implied* (there is no redirect from the old slug), just stated at the moment it takes effect. An
+  emptied handle is a change the domain refuses (`slug_required`), surfaced in place; the write is the
+  domain's authority, the field states are advisory, so a handle taken between check and write still
+  fails loudly. *(Open question flagged in the PR: whether a destructive-on-commit handle wants an
+  explicit confirm affordance §5a does not currently have — the batch drum's Save used to be that
+  confirm. Left as instant-apply to stay within the row-law; a confirm is a follow-up if the owner wants
+  one.)*
+- **Practice-since (#2818)** — `FlowLineField Type="number"`; commit writes `SetPracticeSinceAsync`
+  (blank clears). Range guards are the domain's, surfaced inline.
+- **«Про себе» (#2773)** — a `FlowTextarea`; commit writes `SetBioAsync` (blank clears). `MaxLength` from
+  `PractitionerBio.MaxLength`.
+- **Соцмережі (#5514)** — one `FlowLineField` per `SocialNetwork` in the enum's canon order; each commits
+  on its own, sending the full merged set through `SetSocialLinksAsync` with that one row changed (the
+  command clears a network absent-or-blank). An unparsable value shows a per-row `psl-row-error` and is
+  not written; a blank clears that network. This is the person-level student `SocialMediaLink` row's
+  richer sibling — the two are different storage (a practitioner's seven networks on the profile vs the
+  student's single person-level link, #4789) and both may render for a dual-facet actor.
+
+Row order is deliberate hierarchy: the always-fields (name · student-link · city) first, then the
+practitioner block (handle · practice-since · «про себе» · соцмережі) — the handle leads its block as
+the profile's *address*, same reasoning the drum used.
+
 - **No claim-refresh redirect duplicated here.** `SecuritySettingsBody.OnInitializedAsync` redirects
   through `/account/refresh-claims` when the phone-confirmed claim is stale (#5137) — that mechanism stays
   solely there, keyed to phone state this component never reads. The account-key hard gate forces the
@@ -87,12 +131,14 @@ and provider links are literally the sign-in surface. None of it moved. See
 ## Composition
 
 - **Composes:** [`PlaceSuggestField`](../PlaceSuggestField/spec.md) (the city row, #5602).
-- **Composed by:** `Practitioner/SettingsPage.razor`, `Student/SettingsPage.razor` (with
-  `ShowSocialMediaLink="true"`), `Admin/Settings/SettingsPage.razor` — the same three hosts
-  `SecuritySettingsBody` serves, immediately after the `security` category in each page's ring.
+- **Composed by:** the unified [`SettingsPage.razor`](../../pages/settings/spec.md) as the `profile`
+  category (#6951 collapsed the three legacy `/me|/practitioner|/admin/settings` rings into it;
+  `ShowSocialMediaLink` is passed `true` only in the Student active facet, #4789).
 - **Supersedes:** the "Personal info" section of `SecuritySettingsBody` (#3887/#4718/#4789); the city
   row supersedes `Profile`'s retired inline hero editor and `ProfileBioEditBody`'s «Основне» city field
-  (#5602).
+  (#5602); the practitioner block (#6958) supersedes `ProfileBioEditBody` and `ProfileSocialLinksEditBody`
+  outright — both deleted, their «Основне»/«Соцмережі» editing folded into this body's instant-apply
+  rows; `ProfileGalleryEditBody` (gallery) stays on `/practitioner/profile/edit`.
 
 ## Discrepancies / backlog
 
