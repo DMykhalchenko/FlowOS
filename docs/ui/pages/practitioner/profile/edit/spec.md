@@ -9,14 +9,14 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface** (`SettingsShell` reused): a ring over the active category's inline body; no page-level primary action, each category saves itself. |
 | **Mockup** | *(none authored — a single-category page reusing `SettingsShell`'s existing shell, not a new visual surface; per AGENTS.md "never invent a parallel mockup/artifact")* |
 | **Эталон** | `docs/ui/components/Profile/spec.md` §4a, page-canon §5a |
-| **Status** | live — **gallery-only** since **#6958**. «Основне» (handle/slug #5129 + «про себе» #2773 + practice-since #2818) and «Соцмережі» (#5514) moved to settings' «Профіль» ([`PersonalInfoSettingsBody`](../../../components/PersonalInfoSettingsBody/spec.md)); this page now hosts **Галерея** (#2324) only, and every other `?active=` redirects to `/settings?active=profile`. (city/location #2823 had already moved out by #5602.) |
+| **Status** | live — **gallery-only** since **#6958**. «Основне» (handle/slug #5129 + «про себе» #2773 + practice-since #2818) and «Соцмережі» (#5514) moved to settings' «Профіль» ([`PersonalInfoSettingsBody`](../../../../components/PersonalInfoSettingsBody/spec.md)); this page now hosts **Галерея** (#2324) only, and every other `?active=` redirects to `/settings?active=profile`. (city/location #2823 had already moved out by #5602.) |
 
 ## Purpose
 
 `/practitioner/profile`'s own-mode **§4a gallery editor** — the one profile-scoped editable surface that
 stays off the settings tree. Per `docs/ui/components/Profile/spec.md`, the full ratified drum was **Фото ·
 Основне · Дисципліни · Галерея**; **#6958** retired this page's **Основне** and **Соцмережі** categories
-to settings' «Профіль» ([`PersonalInfoSettingsBody`](../../../components/PersonalInfoSettingsBody/spec.md),
+to settings' «Профіль» ([`PersonalInfoSettingsBody`](../../../../components/PersonalInfoSettingsBody/spec.md),
 the «було→стало» E1/E2 of [`../../settings/spec.md`](../../settings/spec.md)), so a person edits their
 handle, «про себе», practice-since and соцмережі in the same place as their name and city. What **stays
 here** is **Галерея** (#2324) — the own-mode photo gallery with «зробити головним» (E3: gallery is a
@@ -55,7 +55,7 @@ instant-apply rows in `PersonalInfoSettingsBody`.
 These fields left this page for settings' «Профіль» category — their full behaviour (handle
 availability states + the changed-handle warning, now written **on commit** rather than on a batch Save
 since §5a has no dock; practice-since; «про себе»; the seven per-network social rows and per-row refusal)
-is specified in [`../../../components/PersonalInfoSettingsBody/spec.md`](../../../components/PersonalInfoSettingsBody/spec.md)
+is specified in [`../../../../components/PersonalInfoSettingsBody/spec.md`](../../../../components/PersonalInfoSettingsBody/spec.md)
 → *The practitioner profile block (#6958)*, and the public region the handle/socials feed is unchanged
 ([`../../p/[slug]/spec.md`](../../p/%5Bslug%5D/spec.md)). The domain write paths (`SetSlugAsync`,
 `SetBioAsync`, `SetPracticeSinceAsync`, `SetSocialLinksAsync`, `IsSlugAvailableAsync`) are the same; only
