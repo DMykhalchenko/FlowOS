@@ -43,19 +43,19 @@ public sealed class FeedSubViewTests
         List<FeedGroup> bound =
         [
             Group(FeedGroupPolicy.PaymentsId, "Feed.GroupPayments", FeedRole.Payments),
-            Group(FeedGroupPolicy.MembershipsId, "Feed.ViewMembershipsIssued", FeedRole.Memberships, FeedGroupPolicy.ViewIssued),
-            Group(FeedGroupPolicy.MembershipsId, "Feed.ViewMembershipPlans", FeedRole.MembershipPlans, FeedGroupPolicy.ViewPlans),
+            Group(FeedGroupPolicy.BookingsId, "Feed.ViewBookingsAll", FeedRole.Bookings, FeedGroupPolicy.ViewAll),
+            Group(FeedGroupPolicy.BookingsId, "Feed.ViewBookingsQueue", FeedRole.Waitlist, FeedGroupPolicy.ViewQueue),
         ];
 
         var folded = DefaultActiveFeedStore.FoldSubViews(bound, resolved);
 
-        Assert.Equal([FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId], folded.Select(g => g.Id));
+        Assert.Equal([FeedGroupPolicy.PaymentsId, FeedGroupPolicy.BookingsId], folded.Select(g => g.Id));
         var cell = folded[1];
-        Assert.Equal("Feed.GroupMemberships", cell.LabelKey);
-        Assert.Equal(FeedRole.Memberships, cell.Role);
+        Assert.Equal("Feed.GroupBookings", cell.LabelKey);
+        Assert.Equal(FeedRole.Bookings, cell.Role);
         Assert.Null(cell.ViewId);
         Assert.True(cell.HasSubViews);
-        Assert.Equal([FeedGroupPolicy.ViewIssued, FeedGroupPolicy.ViewPlans], cell.SubViews!.Select(v => v.ViewId));
+        Assert.Equal([FeedGroupPolicy.ViewAll, FeedGroupPolicy.ViewQueue], cell.SubViews!.Select(v => v.ViewId));
     }
 
     // A sub-view whose guard failed is simply absent; one view left is no axis at all.
@@ -65,25 +65,25 @@ public sealed class FeedSubViewTests
         var resolved = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]);
         List<FeedGroup> bound =
         [
-            Group(FeedGroupPolicy.MembershipsId, "Feed.ViewMembershipsIssued", FeedRole.Memberships, FeedGroupPolicy.ViewIssued),
+            Group(FeedGroupPolicy.BookingsId, "Feed.ViewBookingsAll", FeedRole.Bookings, FeedGroupPolicy.ViewAll),
         ];
 
         var cell = Assert.Single(DefaultActiveFeedStore.FoldSubViews(bound, resolved));
 
         Assert.False(cell.HasSubViews);
-        Assert.Same(cell, cell.ResolveView(FeedGroupPolicy.ViewPlans));
+        Assert.Same(cell, cell.ResolveView(FeedGroupPolicy.ViewQueue));
     }
 
     [Fact]
     public void ResolveView_KnownId_PicksIt_UnknownOrAbsent_FallsBackToTheDefault()
     {
-        var issued = Group(FeedGroupPolicy.MembershipsId, "Feed.ViewMembershipsIssued", FeedRole.Memberships, FeedGroupPolicy.ViewIssued);
-        var plans = Group(FeedGroupPolicy.MembershipsId, "Feed.ViewMembershipPlans", FeedRole.MembershipPlans, FeedGroupPolicy.ViewPlans);
-        var cell = issued with { LabelKey = "Feed.GroupMemberships", ViewId = null, SubViews = [issued, plans] };
+        var all = Group(FeedGroupPolicy.BookingsId, "Feed.ViewBookingsAll", FeedRole.Bookings, FeedGroupPolicy.ViewAll);
+        var queue = Group(FeedGroupPolicy.BookingsId, "Feed.ViewBookingsQueue", FeedRole.Waitlist, FeedGroupPolicy.ViewQueue);
+        var cell = all with { LabelKey = "Feed.GroupBookings", ViewId = null, SubViews = [all, queue] };
 
-        Assert.Same(plans, cell.ResolveView(FeedGroupPolicy.ViewPlans));
-        Assert.Same(issued, cell.ResolveView("no-such-view"));
-        Assert.Same(issued, cell.ResolveView(null));
+        Assert.Same(queue, cell.ResolveView(FeedGroupPolicy.ViewQueue));
+        Assert.Same(all, cell.ResolveView("no-such-view"));
+        Assert.Same(all, cell.ResolveView(null));
     }
 
     private static FeedGroup Group(string id, string labelKey, FeedRole role, string? viewId = null) =>

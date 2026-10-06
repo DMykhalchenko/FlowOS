@@ -1,0 +1,142 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Магазин» category body (#6956, epic #6941) — the product catalogue, moved out of the «Товари» feed cell
+   (#2512) per §6 rule C (a catalogue of what a role OFFERS lives in settings; an occurrence stays a feed
+   cell — orders keep their «Замовлення» cell). Inline flat line-rows (owner 2026-10-06, Option A): a
+   «+ Новий товар» action-row and one AssistRow per product linking to the edit FORM, whose route is
+   unchanged (a form is not folded, page-canon §6). The Pro-gate that was the feed's ProGatedIds is
+   rendered here as a locked-but-visible state, so the capability stays discoverable off-plan.
+   docs/ui/components/ShopSettingsBody/spec.md · component-canon §6a · page-canon §5a. *@
+
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Shop
+@inject IShopAdminClient Shop
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (_loading)
+{
+    <div class="shop-settings-body" aria-busy="true">
+        <div class="shop-skeleton"></div>
+        <div class="shop-skeleton"></div>
+        <div class="shop-skeleton"></div>
+    </div>
+}
+else if (Tenant is null)
+{
+    <p class="shop-empty">@Localizer["Shop.Settings.NoSpace"]</p>
+}
+else if (_error is not null)
+{
+    @* A load FAILURE is its own state, never the locked one — rendering the Pro-gate here would tell a
+       studio it is not Pro when the read merely threw. An error line with retry, never a raw status
+       (spec «Error» row, #6956). The retry re-runs the body's own load. *@
+    <div class="shop-settings-body">
+        @* `?? ""` only to satisfy FlowOsStrictWarnings' flow analysis — this branch is `_error is not null`. *@
+        <FlowErrorState Title="@(_error ?? string.Empty)" OnRetry="RetryAsync" />
+    </div>
+}
+else if (!_isPro)
+{
+    <div class="shop-settings-body shop-locked">
+        <AssistRow Icon="lock"
+                   Title="@Localizer["Shop.Settings.LockedTitle"]"
+                   Detail="@Localizer["Shop.Settings.LockedDetail"]"
+                   Href="/admin/settings/billing/plans" />
+    </div>
+}
+else
+{
+    <div class="shop-settings-body">
+        <AssistRow Icon="plus"
+                   Title="@Localizer["Shop.Settings.NewProduct"]"
+                   Href="/admin/shop/products/new" />
+
+        @if (_products.Count == 0)
+        {
+            <p class="shop-empty">@Localizer["Shop.Settings.Empty"]</p>
+        }
+        else
+        {
+            <div class="shop-list">
+                @foreach (var p in _products)
+                {
+                    <AssistRow Icon="shop"
+                               Title="@p.Name"
+                               Detail="@DetailOf(p)"
+                               Href="@($"/admin/shop/products/{p.Id}/edit")" />
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
+    private IReadOnlyList<ProductDto> _products = [];
+    private bool _isPro;
+    private bool _loading = true;
+    private string? _error;
+    private bool _loaded;
+    private TenantId? _loadedFor;
+
+    // Load once per tenant, in OnParametersSet so a Tenant arriving after first render is not missed and a
+    // bare re-render never re-fetches (blazor-hydration: an OnInitialized-only load can read a stale param).
+    // The `_loaded` flag is distinct from `_loadedFor == Tenant` so a first render with a null Tenant still
+    // runs (null == null would otherwise match and leave the skeleton up forever).
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded && _loadedFor == Tenant) return;
+        _loaded = true;
+        _loadedFor = Tenant;
+
+        if (Tenant is null) { _loading = false; return; }
+
+        _loading = true;
+        _error = null;
+        try
+        {
+            _isPro = await Shop.IsProAsync(Tenant.Value, CancellationToken.None);
+            _products = _isPro
+                ? Order(await Shop.GetAllProductsAsync(Tenant.Value, CancellationToken.None))
+                : [];
+        }
+        catch
+        {
+            _error = Localizer["Shop.Settings.LoadError"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // Re-run the load after a failure (the «Error» state's retry). Clearing `_loaded` makes
+    // OnParametersSetAsync fetch again for the same Tenant instead of short-circuiting.
+    private async Task RetryAsync()
+    {
+        _loaded = false;
+        await OnParametersSetAsync();
+    }
+
+    // Attention first — withdrawn / out-of-stock is what the operator must deal with, so it sorts above
+    // healthy stock — then alphabetical within each half. The ordering the retired «Товари» cell used (#2512).
+    private static IReadOnlyList<ProductDto> Order(IReadOnlyList<ProductDto> products) =>
+        [.. products
+            .OrderBy(p => p.IsAvailable && p.StockCount > 0)
+            .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+
+    // «price ₴ · availability». Out-of-stock and withdrawn read differently because an operator acts
+    // differently on each (carried from the «Товари» row, #2512).
+    private string DetailOf(ProductDto p)
+    {
+        var availability = !p.IsAvailable
+            ? Localizer["Product.Unavailable"]
+            : p.StockCount <= 0
+                ? Localizer["Product.OutOfStock"]
+                : Localizer["Product.InStock", p.StockCount];
+        return $"{Money.FromKopecks(p.PriceKopecks).ToDisplay()} · {availability}";
+    }
+}

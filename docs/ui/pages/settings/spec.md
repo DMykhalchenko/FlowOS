@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface**: full-width ring (component-canon §6a) over the active category's inline body; wide breakpoint (≥880px) is a master-detail (`FlowMasterDetail`, §6b). No Save/Guide/Close dock — each row saves itself inline. |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5), TRC-SHELL-001 |
-| **Status** | shell built (#6951) — one `/settings` route, four sections, the three hard gates inside it; ratifies the owner design registry of **2026-10-04**. The rest of the tree lands with the other epic #6941 children (security accordion #6952, billing #6953, catalogs #6954/#6955/#6956, classes #6957, teacher profile #6958, people #6949/#6950); until they do, **interim categories** carry what exists today so nothing is lost in the move (see «Interim categories»). |
+| **Status** | shell built (#6951) — one `/settings` route, four sections, the three hard gates inside it; ratifies the owner design registry of **2026-10-04**. The rest of the tree lands with the other epic #6941 children (security accordion #6952, billing #6953, catalogs #6954/#6956 (**#6955 «Абонементи» done**), classes #6957, teacher profile #6958, people #6949/#6950); until they do, **interim categories** carry what exists today so nothing is lost in the move (see «Interim categories»). |
 
 ## Purpose
 
@@ -88,8 +88,8 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Кімнати** (was «Простори»/venues) | `rooms` | link-out → `/practitioner/venues` (+`/new`) | — | Host |
 | **Ведучі** (was «Інструктори») | `facilitators` | link-out → `/practitioner/instructors` (+`/new`) | — | Host |
 | **Заняття** — studio cancellation window · час оплати бронювання · пробне заняття · online format/link (Pro) | `space-bookings` | split from `StudioSettingsBody`/`PaymentsSettingsBody` | — | Host |
-| **Абонементи** (Види catalog) | `membership-plans` | catalog; editor stays `/admin/memberships/plans/new\|{id}` | — | Host |
-| **Магазин** (каталог товарів) | `shop` | catalog (Pro-gate kept); editor stays `/admin/shop/products/*` | — | Host + Pro |
+| **Абонементи** (Види catalog) | `membership-plans` | `MembershipPlansSettingsBody` — add-row («Новий вид абонемента» → `/admin/memberships/plans/new`) + one drill-in row per plan (`visits · validity · price`, → `/{id}/edit`; withdrawn plans list after the active ones under a «Знято з продажу» eyebrow); editor stays `/admin/memberships/plans/new\|{id}`. Not Pro-gated. Issued memberships («Видані») stay the «Абонементи» feed cell. | — | Host |
+| **Магазин** (каталог товарів) | `shop` | `ShopSettingsBody` — catalog of inline line-rows (#6956); Pro-gate rendered in the body as a locked-but-visible state; editor stays `/admin/shop/products/*` | — | Host + Pro |
 | **Сторінки студії** | `space-pages` | catalog; editor stays `/admin/content/*` | — | Host |
 | **Telegram** | `telegram` | `TelegramSettingsBody` | — | Host |
 | **Messenger** | `messenger` | `MessengerSettingsBody` | — | Host |
@@ -173,7 +173,7 @@ The tree above is the ratified end state. These existing categories are carried 
 
 - `followers`, `teacher-channel` (Учень) — the block/unblock safety valve and «Канал вчителя»; both become «Люди» (#6949/#6950).
 - `clients` (Викладач) — «Клієнти» becomes «Люди» (#6949). «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
-- «Біллінг» (`teacher-billing`, `space-billing`) stacks the subscription body and the payments body in one category; the merge into one body is #6953.
+- «Біллінг» (`teacher-billing`, `space-billing`) — the subscription body and the payments body are merged into ONE body, `BillingSettingsBody`, a `FlowAccordion` stack with a «Підписка» and a «Платіжна система» section plus a persistent tariffs-link row — done #6953 (see `docs/ui/components/BillingSettingsBody/spec.md`). Still interim within it: «час оплати» and «пробне заняття» stay here (via the payments section) until #6957 splits «Заняття» (`space-bookings`) out — H11's end-state home for them does not exist yet.
 - «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
 - «Заняття» (`teacher-bookings` exists; `space-bookings` does not yet) — the studio's cancellation window stays inside «Профіль простору» until #6957 splits it.
 
@@ -261,7 +261,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | L3 | `LearningPathDetail` | **Stays** — drill-in detail of a plan | detail |
 | L4 | `enrollments` | **Stays in feed** (records of enrollment are events) | feed |
 | M1 | «Видані» (issued memberships) | **Stays in feed** (`/me/feed?group=memberships`) | feed |
-| M1′ | «Види» (membership-plan catalog, #6267) | Простір → Абонементи (catalog) | catalog (reverses #6267) |
+| M1′ | «Види» (membership-plan catalog, #6267) | Простір → Абонементи (catalog) | catalog (reverses #6267) — done #6955; the feed cell keeps «Видані» only and `?group=membership-plans` / `?group=memberships&view=plans` / `/admin/memberships/plans` all redirect to `/settings?active=membership-plans` |
 | M2 | forms `/admin/memberships/new\|{id}/edit` | **Stays forms** | form |
 | C1 | «Контент» студії (`/admin/content*`, public `/pages/{TenantSlug}/{Slug}`) | Простір → Сторінки студії (catalog); public render + editor stay | catalog (reverses #2510) |
 | C2 | «Сторінки» вчителя (`/practitioner/content*`, `/p/{ActorSlug}/pages/{PageSlug}`) | Викладач → Сторінки (catalog); public render + editor stay | catalog |

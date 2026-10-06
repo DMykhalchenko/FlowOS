@@ -22,6 +22,12 @@ public static class SettingsDeepLinks
     public const string RetiredTrustId = "trust";
     public const string TrustCellRoute = "/me/feed?group=trust";
 
+    // «Види» (the membership-plan catalogue) left the «Абонементи» feed cell for «Простір → Абонементи» (#6955): a
+    // catalogue of what the studio OFFERS is settings, the memberships it ISSUED stay a feed cell. The retired
+    // `/admin/memberships/plans` route and the `?group=membership-plans` / `?group=memberships&view=plans` feed links
+    // all land here, permanently.
+    public const string MembershipPlansRoute = Route + "?active=" + SettingsTree.MembershipPlans;
+
     // «Практика» is no longer a settings category either (#6946): the practice qualities are a derived figure that
     // feeds the aura, not something you change. `?active=practice` has no entry on purpose — it resolves to null,
     // so the old link opens `/settings` on its first visible category instead of 404ing.

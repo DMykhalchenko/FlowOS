@@ -1383,8 +1383,17 @@
   <data name="Settings.Section.Profile" xml:space="preserve">
     <value>Профіль</value>
   </data>
+  <data name="Settings.Section.MembershipPlans" xml:space="preserve">
+    <value>Абонементи</value>
+  </data>
+  <data name="Settings.MembershipPlans.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити види абонементів.</value>
+  </data>
   <data name="Settings.Section.Billing" xml:space="preserve">
     <value>Біллінг</value>
+  </data>
+  <data name="Settings.Section.Shop" xml:space="preserve">
+    <value>Магазин</value>
   </data>
   <data name="Settings.Section.StudioNotificationDefaults" xml:space="preserve">
     <value>Сповіщення студії</value>
@@ -1698,9 +1707,6 @@
   <data name="ContentPage.ActionShareCopied" xml:space="preserve">
     <value>Скопійовано</value>
   </data>
-  <data name="Feed.GroupProducts" xml:space="preserve">
-    <value>Товари</value>
-  </data>
   <data name="Feed.GroupProUpgrade" xml:space="preserve">
     <value>Pro</value>
   </data>
@@ -1713,12 +1719,6 @@
   <data name="FeedAssist.ProUpgrade.Detail" xml:space="preserve">
     <value>Магазин, досягнення та інші можливості — порівняйте плани</value>
   </data>
-  <data name="Feed.ProductsEmpty" xml:space="preserve">
-    <value>Товарів ще немає.</value>
-  </data>
-  <data name="Feed.ProductsCreate" xml:space="preserve">
-    <value>Новий товар</value>
-  </data>
   <data name="Product.Unavailable" xml:space="preserve">
     <value>Знято з продажу</value>
   </data>
@@ -1728,8 +1728,23 @@
   <data name="Product.InStock" xml:space="preserve">
     <value>{0} в наявності</value>
   </data>
-  <data name="Feed.GroupMembershipPlans" xml:space="preserve">
-    <value>Види абонементів</value>
+  <data name="Shop.Settings.NewProduct" xml:space="preserve">
+    <value>Новий товар</value>
+  </data>
+  <data name="Shop.Settings.Empty" xml:space="preserve">
+    <value>Ще немає товарів</value>
+  </data>
+  <data name="Shop.Settings.LockedTitle" xml:space="preserve">
+    <value>Магазин доступний у тарифі Pro</value>
+  </data>
+  <data name="Shop.Settings.LockedDetail" xml:space="preserve">
+    <value>Порівняти плани</value>
+  </data>
+  <data name="Shop.Settings.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити товари</value>
+  </data>
+  <data name="Shop.Settings.NoSpace" xml:space="preserve">
+    <value>Магазин доступний лише у просторі</value>
   </data>
   <data name="Feed.MembershipPlansEmpty" xml:space="preserve">
     <value>Видів абонементів ще немає.</value>
@@ -4599,9 +4614,6 @@
   </data>
   <data name="Feed.ViewClassesSpaces" xml:space="preserve">
     <value>Вільні</value>
-  </data>
-  <data name="Feed.ViewMembershipPlans" xml:space="preserve">
-    <value>Види</value>
   </data>
   <data name="Feed.ViewStudioRelationsLeases" xml:space="preserve">
     <value>Оренда приміщень</value>

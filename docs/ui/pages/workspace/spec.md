@@ -373,7 +373,7 @@ most-used-leftmost pick) is untouched. Source of truth: `FeedGroupPolicy.GridRow
 **A cell the grid order does not name** — «Досягнення» on Host and
 Teacher (#6270/#6274) — is appended to the end of the second-to-last row, never dropped, so an
 unfolded cell stays reachable. «Види абонементів» is no longer a cell: #6267 made it the «Види»
-sub-view of «Абонементи» (component-canon §6a-subview), reached from that tile. «Заняття» likewise:
+sub-view of «Абонементи», and #6955 then moved the catalogue to settings («Простір → Абонементи»). «Заняття» likewise:
 #6269 made it the «Чернетки»/«Усі» sub-views of «Розклад». «Черга» likewise: #6268 made it the
 «Черга» sub-view of «Бронювання», reached from that tile — the grid carries no waitlist tile at all
 now, on Host or Teacher.

@@ -19,9 +19,6 @@ public enum FeedRole
     Orders,
     Memberships,
 
-    // «Види абонементів» (#3731) — the sellable MembershipPlan catalog, distinct from Memberships above (the
-    // memberships already issued from a plan).
-    MembershipPlans,
     // #2543 — the studio's view of practitioners it might work with. A relationship feed of PEOPLE,
     // the host's own Discover: same law as the student's (§6c A), not a second one.
     Practitioners,

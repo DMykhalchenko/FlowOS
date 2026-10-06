@@ -27,12 +27,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly PaymentsFeedSource _payments;
     private readonly TeacherPaymentsFeedSource _teacherPayments;
     private readonly EnrollmentsFeedSource _enrollments;
-    private readonly ProductsFeedSource _products;
     private readonly NotificationsFeedSource _notifications;
     private readonly WaitlistFeedSource _waitlist;
     private readonly OrdersFeedSource _orders;
     private readonly MembershipsFeedSource _memberships;
-    private readonly MembershipPlansFeedSource _membershipPlans;
     private readonly SlotsFeedSource _slots;
     private readonly BookingsFeedSource _bookings;
     private readonly ClientsFeedSource _clients;
@@ -74,12 +72,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         PaymentsFeedSource payments,
         TeacherPaymentsFeedSource teacherPayments,
         EnrollmentsFeedSource enrollments,
-        ProductsFeedSource products,
         NotificationsFeedSource notifications,
         WaitlistFeedSource waitlist,
         OrdersFeedSource orders,
         MembershipsFeedSource memberships,
-        MembershipPlansFeedSource membershipPlans,
         SlotsFeedSource slots,
         BookingsFeedSource bookings,
         ClientsFeedSource clients,
@@ -112,12 +108,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _payments = payments;
         _teacherPayments = teacherPayments;
         _enrollments = enrollments;
-        _products = products;
         _notifications = notifications;
         _waitlist = waitlist;
         _orders = orders;
         _memberships = memberships;
-        _membershipPlans = membershipPlans;
         _slots = slots;
         _bookings = bookings;
         _clients = clients;
@@ -311,14 +305,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Enrollments:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("enrollments", () => _enrollments.GetAsync(actorId, CancellationToken.None))));
                     break;
-                // Window params unused — a product has no time at all, so the catalogue itself bounds this
-                // cell rather than a date range (#2512, page-canon §6).
-                // #3181 — Shop is a Pro capability: the «Товари» cell (and its nav tab) is absent for a
-                // non-Pro studio, so the case only matches when isProSubject. The endpoint 403 is the real
-                // security; this removes the surface.
-                case FeedRole.Products when tenantId.HasValue && isProSubject:
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("products", () => _products.GetAsync(tenantId.Value, CancellationToken.None))));
-                    break;
+                // «Товари» (FeedRole.Products) RETIRED as a feed cell by #6956 — no descriptor is emitted and the
+                // catalogue lives in the `shop` settings category now (FeedGroupPolicy.TryResolveCatalogSettingsRedirect).
+                // «Замовлення» below STAYS a Pro-gated feed cell.
                 // A real window here (#2514): a notification IS an event — it was requested at an instant —
                 // so unlike products this cell has a clock to bound it by.
                 case FeedRole.Notifications when tenantId.HasValue:
@@ -341,11 +330,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     break;
                 case FeedRole.Memberships when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("memberships", () => _memberships.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
-                    break;
-                // Window params unused — a plan has no time at all, same reason as Products (#3731,
-                // page-canon §6). Not Pro-gated: selling memberships is core M5 commerce, unlike Shop.
-                case FeedRole.MembershipPlans when tenantId.HasValue:
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("membership-plans", () => _membershipPlans.GetAsync(tenantId.Value, CancellationToken.None))));
                     break;
                 // #6269 — the «Чернетки»/«Усі» sub-views of «Розклад» (the retired «Заняття» cell). One source;
                 // «Чернетки» is the same read narrowed to Draft, the status visible nowhere else.

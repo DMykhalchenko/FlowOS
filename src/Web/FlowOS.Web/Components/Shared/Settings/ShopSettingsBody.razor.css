@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Магазин» settings body (#6956). Product rows are the shared AssistRow (component-canon §6a, its own
+   .asr* styling) — only the loading/empty/error/locked wrapper needs styling here, same shape as
+   ClientRelationshipsSettingsBody's .crs-* wrappers. */
+
+    .shop-settings-body {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .shop-list {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .shop-empty {
+        margin: 0;
+        padding: 20px 4px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    /* Skeleton rows reserve the AssistRow height so there is zero layout shift when the list arrives. */
+    .shop-skeleton {
+        height: 56px;
+        margin: 2px 0;
+        border-radius: 8px;
+        background: linear-gradient(90deg,
+            var(--line) 25%,
+            var(--line-1) 37%,
+            var(--line) 63%);
+        background-size: 400% 100%;
+        animation: shop-shimmer 1.4s ease infinite;
+    }
+
+    @keyframes shop-shimmer {
+        from { background-position: 100% 0; }
+        to { background-position: 0 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .shop-skeleton { animation: none; }
+    }

@@ -146,21 +146,21 @@ public sealed class FeedHeaderSearchTests : FlowOSTestContext
     [Fact]
     public async Task Search_ACellWithSubViews_AnswersPerSubView_AndNamesTheView()
     {
-        var issued = Group("memberships", FeedRole.Memberships, _ => [Row("Olena — 8 visits", Now)], "Feed.ViewMembershipsIssued")
+        var all = Group("bookings", FeedRole.Bookings, _ => [Row("Olena — 8 visits", Now)], "Feed.ViewBookingsAll")
             with
-        { ViewId = "issued" };
-        var plans = Group("memberships", FeedRole.MembershipPlans, _ => [Row("Olena's plan", Now)], "Feed.ViewMembershipPlans")
+        { ViewId = "all" };
+        var queue = Group("bookings", FeedRole.Waitlist, _ => [Row("Olena in the queue", Now)], "Feed.ViewBookingsQueue")
             with
-        { ViewId = "plans" };
-        var cell = issued with { LabelKey = "Feed.GroupMemberships", ViewId = null, SubViews = [issued, plans] };
+        { ViewId = "queue" };
+        var cell = all with { LabelKey = "Feed.GroupBookings", ViewId = null, SubViews = [all, queue] };
 
         var hits = await NewSearch(new StubStore(cell)).SearchAsync(new PlatformActorId(Guid.NewGuid()), null, ["Host"], "olena", CancellationToken.None);
 
         Assert.Equal(2, hits.Count);
-        Assert.All(hits, h => Assert.Equal("memberships", h.GroupId));
-        Assert.All(hits, h => Assert.Equal("Feed.GroupMemberships", h.LabelKey));
-        Assert.Equal([null, "plans"], hits.Select(h => h.ViewId));
-        Assert.Equal(["Feed.ViewMembershipsIssued", "Feed.ViewMembershipPlans"], hits.Select(h => h.ViewLabelKey));
+        Assert.All(hits, h => Assert.Equal("bookings", h.GroupId));
+        Assert.All(hits, h => Assert.Equal("Feed.GroupBookings", h.LabelKey));
+        Assert.Equal([null, "queue"], hits.Select(h => h.ViewId));
+        Assert.Equal(["Feed.ViewBookingsAll", "Feed.ViewBookingsQueue"], hits.Select(h => h.ViewLabelKey));
     }
 
     [Fact]

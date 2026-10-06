@@ -217,7 +217,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/crm/new` | `Admin/Crm/CreateClientPage.razor` | `drill-in` | gate / auth |
 | `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | `redirect` | gate / auth — **resolved (#2424)**: was a near-total duplicate of `/admin/crm`'s `?id=` inspector (FlowOS#1864's flagged alt-nav pair, confirmed still live in the 2026-07-11 audit, #2421). Had zero inbound links anywhere in the app. Now a thin redirect to `/admin/crm?id={ClientId}`, preserving any bookmark/deep-link |
 | `/admin/memberships` | `Admin/Memberships/MembershipListPage.razor` | redirect | → `/me/feed?group=memberships` — **folded into the «Абонементи» cell (#2529, epic #2473)** |
-| `/admin/memberships/plans` | `Admin/Memberships/MembershipPlansListPage.razor` | `redirect` | → `/me/feed?group=memberships&view=plans` — the «Види» sub-view of «Абонементи» (#6267). `?group=membership-plans` still resolves through the permanent alias. **Re-homed to settings by §6 rule C (#6941): this catalogue moves to «Простір → Абонементи» → `/settings?active=membership-plans`; reverses #6267. Issued memberships stay a feed cell. Redirect flips once #6955 ships** |
+| `/admin/memberships/plans` | `Admin/Memberships/MembershipPlansListPage.razor` | `redirect` | → `/settings?active=membership-plans` — «Простір → Абонементи», the plan catalogue (#6955, §6 rule C of epic #6941; reverses #6267, which had made it the «Види» sub-view of the «Абонементи» feed cell). `?group=membership-plans` and `?group=memberships&view=plans` land there too (the feed turns them into the same redirect). Issued memberships stay a feed cell. |
 | `/admin/memberships/plans/new` | `Admin/Memberships/CreateMembershipPlanPage.razor` | `drill-in` | gate / auth |
 | `/admin/memberships/plans/{PlanId:guid}/edit` | `Admin/Memberships/CreateMembershipPlanPage.razor` | `drill-in` | gate / auth |
 | `/admin/memberships/new` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
@@ -226,7 +226,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/payments/checkout` | `Admin/Payments/CheckoutPage.razor` | `drill-in` | gate / auth |
 | `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | redirect | → `/me/feed?group=notifications` — **folded into the «Повідомлення» cell (#2514, epic #2473; renamed from «Сповіщення» #6266)** |
 | `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | redirect | → `/me/feed?group=achievements` — **⏸ the cell is hidden, waiting on #6274 (#6945): the redirect falls back to the default cell**; folded into the «Досягнення» cell (#2506, epic #2473)**. The ⚠ this row used to carry ("verify vs deprecated Щаблі/numeric-leaderboard decisions") is **resolved**: RES-007 removed the *trust* tiers, not client achievements, and this screen never rendered a leaderboard — see `pages/admin/gamification/spec.md`. |
-| `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | redirect | → `/me/feed?group=products` — **folded into the «Товари» cell (#2512, epic #2473)**. **Re-homed to settings by §6 rule C (#6941): this catalogue moves to «Простір → Магазин» → `/settings?active=shop` (Pro-gate kept); orders stay a feed cell. Redirect flips once #6956 ships** |
+| `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | redirect | → `/settings?active=shop` — **the product catalogue is the «Простір → Магазин» settings category (`ShopSettingsBody`, #6956, epic #6941)**, reversing the #2512 «Товари» feed-cell fold per §6 rule C (Pro-gate kept; orders stay a feed cell) |
 | `/admin/shop/products/new` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
 | `/admin/shop/products/{ProductId:guid}/edit` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
 | `/admin/shop/orders` | `Admin/Shop/OrderListPage.razor` | redirect | → `/me/feed?group=orders` — **folded into the «Замовлення» cell (#2520, epic #2473)** |
@@ -303,16 +303,16 @@ with «Актуальне» (`actual`) at the centre in all three:
 
 | Facet | Cells, in rank order |
 |---|---|
-| Host (studio) | `actual` · `payments` · `clients` · `studio` · `bookings` · `orders` · `products` · `memberships` · `notifications` · `practitioners` · `favorites` · `host-leases` |
+| Host (studio) | `actual` · `payments` · `clients` · `studio` · `bookings` · `orders` · `memberships` · `notifications` · `practitioners` · `favorites` · `host-leases` |
 | Teacher | `actual` · `schedule` · `new-students` · `payments` · `bookings` · `favorites` · `studio-relations` |
 | Student | `actual` · `enrollments` · `favorites` · `discover` |
 
-A cell's rank is not its presence: `Resolve` decides per actor which cells are emitted (Pro-gated ids
-`products`, `orders` are absent on a non-Pro studio; `achievements` is hidden for everyone until #6274 (#6945); `host-leases` and `discover` carry
+A cell's rank is not its presence: `Resolve` decides per actor which cells are emitted (Pro-gated id
+`orders` is absent on a non-Pro studio (the `products` catalogue left the feed for «Магазин» settings, #6956); `achievements` is hidden for everyone until #6274 (#6945); `host-leases` and `discover` carry
 their own conditions), so read a rank list as an order, never as an entitlement.
 
 **Retired cell ids are permanent aliases**, resolved by `FeedGroupPolicy.ResolveAlias` before the facet
-switch — an old link, bookmark or redirect page must keep landing: `membership-plans` → `memberships`/`plans`;
+switch — an old link, bookmark or redirect page must keep landing: `membership-plans` → `memberships`/`plans` (and, since #6955, the feed sends that pair on to `/settings?active=membership-plans`);
 `slots` → `studio` or `schedule` / `all`; `waitlist` → `bookings`/`queue`; `spaces` → `schedule`/`spaces`;
 `collaboration-requests` → `studio-relations`/`sent`; `leased-halls` → `studio-relations`/`leases`.
 `pro-upgrade` was retired as a ring cell by #6490 (now in `FlowAccountMenu`).

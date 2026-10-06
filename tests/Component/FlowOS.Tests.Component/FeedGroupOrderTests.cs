@@ -233,7 +233,9 @@ public sealed class FeedGroupOrderTests
                 FeedGroupPolicy.FavoritesId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.PractitionersId,
                 FeedGroupPolicy.ActualId,
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
+                // #6956 — «Товари» retired as a feed cell (shop catalogue → the `shop` settings category),
+                // so «Фінанси» is «Оплати» → «Замовлення» → «Абонементи».
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId,
                 FeedGroupPolicy.MembershipsId,
                 // «Сторінки»/«Шляхи» left the ring with their feed cells (#6954 — settings catalogues now),
                 // so «Спільнота» ends at «Обране» and «Заняття» ends at «Оренда».
@@ -260,8 +262,10 @@ public sealed class FeedGroupOrderTests
         // «Навчання»/«Досліджуй» (21 → 19); #6267 folded «membership-plans» into «Абонементи» (19 → 18);
         // #6269 folded «slots» into «Розклад» (18 → 17); #6268 folded «waitlist» into «Бронювання» (17 → 16);
         // #6490 retired «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu), 16 → 15.
-        // #6945 hid «Досягнення» until #6274, 15 → 14. #6954 moved «Сторінки»/«Шляхи» to settings, 14 → 12.
-        Assert.Equal(12, host.Count);
+        // #6945 hid «Досягнення» until #6274, 15 → 14.
+        // #6956 retired «Товари» as a feed cell (shop catalogue → the `shop` settings category), 14 → 13.
+        // #6954 moved «Сторінки»/«Шляхи» to settings, 13 → 11.
+        Assert.Equal(11, host.Count);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, host);
         Assert.Contains(FeedGroupPolicy.HostLeasesId, host);
         Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, host); // #6954 — settings catalogue now

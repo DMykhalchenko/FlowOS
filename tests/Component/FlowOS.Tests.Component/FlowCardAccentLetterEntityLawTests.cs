@@ -18,24 +18,13 @@ namespace FlowOS.Tests.Component;
 // #4046 / DEC-081 — the accent letter must always name the row's ENTITY, never a STATUS. Seven
 // projections carry no instructor and put a status word in StudioName, so the letter rung meant for "the
 // eyebrow is a name" drew from "the eyebrow is a state" instead — every WITHDRAWN membership plan
-// rendered the same letter «З», from «Знято з продажу», not from the plan. Each test below constructs
+// rendered the same letter «З», from «Знято з продажу», not from the plan (the plan row left the feed in
+// #6955, so its own case is gone; the law is still pinned on the projections below). Each test below constructs
 // the real projection record (not a test double) so a regression that re-enables the eyebrow as a letter
 // source is caught at the type that actually ships it. ClientFeedItem was the seventh, found in review
 // the same change (not in the issue's original six) — same shape, same fix.
 public sealed class FlowCardAccentLetterEntityLawTests : FlowOSTestContext
 {
-    [Fact]
-    public void WithdrawnMembershipPlan_LetterNamesThePlan_NotTheWithdrawnStatus()
-    {
-        var item = new MembershipPlanFeedItem(
-            new MembershipPlanDto(Guid.NewGuid(), "Абонемент на 8 занять", 8, false, 30, 120000, IsActive: false),
-            "Знято з продажу");
-
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
-
-        Assert.Equal("А", cut.Find(".fc-avatar text").TextContent);
-    }
-
     [Fact]
     public void Payment_LetterNamesTheDescription_NotThePaymentStatus()
     {
