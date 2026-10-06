@@ -24,6 +24,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -57,6 +58,10 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
         Services.AddSingleton<IStudioSettingsClient>(new FakeStudioSettingsClient());
         Services.AddSingleton<IMessengerAdminClient>(new FakeMessengerAdminClient());
+        // #7063 — the «Приміщення» category now lists halls, so its body reads them (an empty list is enough here).
+        var halls = Substitute.For<IHostCalendarClient>();
+        halls.GetHallsAsync(default, default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<HallView>>([]));
+        Services.AddSingleton(halls);
         Services.AddSingleton<IOptions<MetaAppOptions>>(
             Options.Create(new MetaAppOptions { AppId = "test-app-id", AppSecret = "test-app-secret" }));
         Services.AddSingleton<ITelegramAdminClient>(new FakeTelegramAdminClient());
@@ -95,14 +100,14 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Business", cut.Markup), Liveness);
     }
 
-    // #2564 — space authoring moved out of the calendar into settings + the host wizard. This category
-    // is a documented AssistRow link to /practitioner/venues (not an inline list — component-canon §6a).
+    // #2564 — space authoring moved out of the calendar into settings + the host wizard. Since #7063 the category is
+    // the «Приміщення» card grid (RoomsSettingsBody); what it must still carry is the way to create a hall.
     [Fact]
-    public void DeepLink_ActiveSpaces_RendersLinkToVenues()
+    public void DeepLink_ActiveRooms_RendersTheAddRowToTheNewHallForm()
     {
         var cut = RenderPage(activeQuery: "rooms");
         cut.WaitForAssertion(
-            () => Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/venues"),
+            () => Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/venues/new"),
             Liveness);
     }
 

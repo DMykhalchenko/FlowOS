@@ -240,10 +240,17 @@
 
     protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
 
+    // #7063 — the «Приміщення» settings cards link here as ?edit={hallId}. An id that matches no hall (deleted in
+    // another tab, a stale link) opens the page with no sheet rather than failing.
+    [SupplyParameterFromQuery(Name = "edit")]
+    public Guid? EditId { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         await ResolveIdentityAsync();
         await LoadAsync();
+        if (EditId is { } editId && _halls.FirstOrDefault(h => h.Id == editId) is { } hall)
+            OpenEdit(hall);
     }
 
     private async Task ResolveIdentityAsync()

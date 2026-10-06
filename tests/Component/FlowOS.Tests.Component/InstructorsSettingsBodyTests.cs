@@ -27,7 +27,7 @@ public sealed class InstructorsSettingsBodyTests : FlowOSTestContext
         Assert.False(string.IsNullOrWhiteSpace(cut.Find("p.in-note").TextContent));
     }
 
-    // Same coupling as SpacesSettingsBodyTests: a `::deep` override targets a class AssistRow emits, and
+    // A `::deep` override targets a class AssistRow emits, and
     // nothing at compile time notices when the two files stop agreeing.
     [Fact]
     public void DeepOverride_StillTargetsAClassAssistRowActuallyEmits()
