@@ -1254,6 +1254,85 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(20, _scheduleClient.LastCapacity);
     }
 
+
+    // #6978 / DEC-163 — an online class has a link instead of a room. The segment swaps Простір for the
+    // link field, the host-typed capacity is not capped by any hall, and the create reaches the client
+    // with Online + the trimmed link and NO hall.
+    [Fact]
+    public void OnlineClass_CreatesWithLinkAndNoHall_AndTheHostTypesCapacity()
+    {
+        var cut = RenderPage();
+
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+        ChooseOnline(cut);
+
+        Assert.Empty(cut.FindAll("[name='slot-hall']"));
+        cut.Find("[name='slot-meeting-link']").Change("  https://meet.example.com/room-1  ");
+        cut.Find("[name='slot-capacity-online']").Change("40");
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
+        Assert.Equal("https://meet.example.com/room-1", _scheduleClient.LastMeetingLink);
+        Assert.Null(_scheduleClient.LastHallId);
+        Assert.Equal(40, _scheduleClient.LastCapacity);
+    }
+
+    [Fact]
+    public void OnlineClass_WithoutALink_IsRefusedBeforeTheClientIsCalled()
+    {
+        var cut = RenderPage();
+
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+        ChooseOnline(cut);
+        cut.Find("form").Submit();
+
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Contains("room link", cut.Find("p[role='status']").TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The default stays what it was: no segment touched, still a room — Online is opt-in.
+    [Fact]
+    public void InPersonClass_StillCreatesWithItsHall_AndNoLink()
+    {
+        var cut = RenderPage();
+
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.Equal(ClassFormat.InPerson, _scheduleClient.LastFormat);
+        Assert.Null(_scheduleClient.LastMeetingLink);
+        Assert.NotNull(_scheduleClient.LastHallId);
+    }
+
+    // DEC-163 rule 5 — without Pro the refusal is a sentence AND a way out, never a bare error.
+    [Fact]
+    public void OnlineClass_WithoutPro_ShowsTheRefusalWithAnUpgradePath()
+    {
+        _scheduleClient.CreateErrorKey = "platform.pro_required";
+        var cut = RenderPage();
+
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+        ChooseOnline(cut);
+        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/room-1");
+        cut.Find("form").Submit();
+
+        var status = cut.Find("p[role='status']");
+        Assert.Contains("Pro", status.TextContent);
+        Assert.Equal("/admin/settings/billing/plans", status.QuerySelector("a")!.GetAttribute("href"));
+    }
+
+    private static void ChooseOnline(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        var format = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Items.Contains("Online"));
+        cut.InvokeAsync(() => format.Instance.ActiveIndexChanged.InvokeAsync(1)).GetAwaiter().GetResult();
+    }
+
     [Fact]
     public void Edit_PreFills_PriceUah_FromKopecks()
     {
@@ -2366,16 +2445,26 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public PlatformActorId? LastSeriesCreatedByActorId { get; private set; }
 
         public bool LastByInvitation { get; private set; }
+        public ClassFormat LastFormat { get; private set; }
+        public string? LastMeetingLink { get; private set; }
+        public string? CreateErrorKey { get; set; }
+        public Guid? LastHallId { get; private set; }
 
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
             int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,
-            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false)
+            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null)
         {
+            if (CreateErrorKey is not null)
+                throw new InvalidOperationException(CreateErrorKey);
+
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");
 
             CreateCalled = true;
+            LastFormat = format;
+            LastMeetingLink = meetingLink;
+            LastHallId = hallId;
             LastCapacity = capacity;
             LastDiscipline = discipline;
             LastInstructorId = instructorId;
