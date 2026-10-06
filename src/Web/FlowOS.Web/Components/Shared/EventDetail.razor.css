@@ -807,7 +807,8 @@ a.ev-hero-studio:focus-visible,
    button any more: the dock «Оплатити» is the one pay action and activates THIS element (ActivatePayControlAsync), a real
    gesture on a real form, so the third-party hand-off is unchanged. Visually hidden, not display:none, so the click
    still lands on a rendered element. */
-.ev-pay-btn {
+.ev-pay-btn,
+.ev-join-link {
     position: absolute;
     width: 1px;
     height: 1px;

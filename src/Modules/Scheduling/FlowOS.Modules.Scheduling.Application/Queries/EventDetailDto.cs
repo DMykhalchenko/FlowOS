@@ -41,4 +41,7 @@ public sealed record EventDetailDto(
     string? Location = null,
     // #6767 — ScheduleEventType name; the detail sheet shows one participant (no fill dots, no waitlist)
     // for "Individual".
-    string EventType = "Class");
+    string EventType = "Class",
+    // #6978 / DEC-163 — "InPerson" | "Online". The FORMAT only: the meeting link is never on this shared DTO
+    // (public pages read it too); it leaves only through the guarded OnlineJoinClient.
+    string Format = "InPerson");
