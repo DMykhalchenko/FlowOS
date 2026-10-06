@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.LearningPaths;

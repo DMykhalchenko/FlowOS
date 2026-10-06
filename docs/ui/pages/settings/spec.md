@@ -73,8 +73,8 @@ These gaps were not covered by the registry; the epic delegates them to the team
 |---|---|---|---|---|
 | **Дисципліни** (які викладаю) | `teach-disciplines` | `DisciplineMultiSelect` (teach) | **disciplines gate** on Teacher activation | active-Teacher |
 | **Заняття** — cancellation window for venue-less classes + **online format/link (Pro)** | `teacher-bookings` | `BookingSettingsBody` + online block (#6957) | — | active-Teacher (online Pro-gated) |
-| **Плани навчання** (catalog) | `learning-paths` | catalog of the teacher's plans; editor stays `/practitioner/learning-paths/new\|{id}` | — | active-Teacher |
-| **Сторінки** (content catalog) | `pages` | list of the teacher's platform pages; editor stays `/practitioner/content/*` | — | active-Teacher |
+| **Плани навчання** (catalog) | `learning-paths` | `LearningPathsSettingsBody` (#6954) — the teacher's plans; a row opens `LearningPathDetail`, «Редагувати» → editor `/practitioner/learning-paths/new\|{id}` | — | active-Teacher |
+| **Сторінки** (content catalog) | `pages` | `ContentPagesSettingsBody Studio=false` (#6954) — the teacher's platform pages; rows drill into the editor `/practitioner/content/*` | — | active-Teacher |
 | **Google Календар** | `google-calendar` | `GoogleCalendarSettingsBody` | — | active-Teacher |
 | **Публічний фід** | `public-feed` | `PublicCalendarFeedSettingsBody` | — | independent-teacher |
 | **Біллінг** — підписка + платежі | `teacher-billing` | `SubscriptionSettingsBody` + `PaymentsSettingsBody` (practitioner subject); link to `/pricing` | — | independent-teacher |
@@ -90,7 +90,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Заняття** — studio cancellation window · час оплати бронювання · пробне заняття · online format/link (Pro) | `space-bookings` | split from `StudioSettingsBody`/`PaymentsSettingsBody` | — | Host |
 | **Абонементи** (Види catalog) | `membership-plans` | `MembershipPlansSettingsBody` — add-row («Новий вид абонемента» → `/admin/memberships/plans/new`) + one drill-in row per plan (`visits · validity · price`, → `/{id}/edit`; withdrawn plans list after the active ones under a «Знято з продажу» eyebrow); editor stays `/admin/memberships/plans/new\|{id}`. Not Pro-gated. Issued memberships («Видані») stay the «Абонементи» feed cell. | — | Host |
 | **Магазин** (каталог товарів) | `shop` | `ShopSettingsBody` — catalog of inline line-rows (#6956); Pro-gate rendered in the body as a locked-but-visible state; editor stays `/admin/shop/products/*` | — | Host + Pro |
-| **Сторінки студії** | `space-pages` | catalog; editor stays `/admin/content/*` | — | Host |
+| **Сторінки студії** | `space-pages` | `ContentPagesSettingsBody Studio=true` (#6954) — the studio's pages; rows drill into the editor `/admin/content/*` | — | Host |
 | **Telegram** | `telegram` | `TelegramSettingsBody` | — | Host |
 | **Messenger** | `messenger` | `MessengerSettingsBody` | — | Host |
 | **Інтеграції** | `integrations` | `IntegrationsSettingsBody` | — | Host |
