@@ -9,8 +9,10 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -39,7 +41,7 @@ namespace FlowOS.Web.Notifications;
 // All window comparisons are plain UTC-to-UTC (TimeRange.StartUtc is true UTC per the #3058 fix) — no
 // timezone math decides WHEN to fire. StudioTime is only used for the message's own "When" text, exactly as
 // BookingConfirmedNotificationHandler already does for booking.confirmed.
-public sealed class ParticipantReminderSweeper
+internal sealed class ParticipantReminderSweeper
 {
     public const string TemplateKey = "booking.reminder.upcoming";
 
@@ -66,6 +68,7 @@ public sealed class ParticipantReminderSweeper
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly StudioTime _studioTime;
+    private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<ParticipantReminderSweeper> _logger;
 
     public ParticipantReminderSweeper(
@@ -75,6 +78,7 @@ public sealed class ParticipantReminderSweeper
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         StudioTime studioTime,
+        IStringLocalizer<SharedResource> localizer,
         ILogger<ParticipantReminderSweeper> logger)
     {
         _slots = slots;
@@ -83,6 +87,7 @@ public sealed class ParticipantReminderSweeper
         _reachability = reachability;
         _requestNotification = requestNotification;
         _studioTime = studioTime;
+        _localizer = localizer;
         _logger = logger;
     }
 
@@ -153,7 +158,7 @@ public sealed class ParticipantReminderSweeper
         {
             [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(slot.Id.Value),
             ["ClassName"] = slot.Title,
-            ["When"] = _studioTime.ToDisplay(slot.TimeRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
+            ["When"] = WhenText(slot),
             ["HoursBefore"] = stage == Stage24h ? "24" : "2",
         };
 
@@ -168,6 +173,20 @@ public sealed class ParticipantReminderSweeper
         }
 
         return sent;
+    }
+
+    // #6978 / DEC-163 rule 4 — a reminder for an online class says so, and says nothing else about the room: the
+    // link never travels in a reminder, the deep link into the event page is how a confirmed participant reaches
+    // it. The word rides on «When» ("7 жовтня, 18:00 · онлайн") because the letter template names no place and
+    // an in-person reminder must stay exactly as it was.
+    private string WhenText(ScheduleSlot slot)
+    {
+        var when = _studioTime.ToDisplay(slot.TimeRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
+        if (slot.Format != ClassFormat.Online)
+            return when;
+
+        using var culture = NotificationCulture.Render();
+        return $"{when} · {_localizer["Notifications.Where.Online"].Value}";
     }
 
     private async Task<int> RemindOneAsync(
