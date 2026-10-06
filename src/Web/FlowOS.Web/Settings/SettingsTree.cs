@@ -69,7 +69,7 @@ public static class SettingsTree
 
     private static readonly SettingsNode[] All =
     [
-        new(Profile, SettingsSection.Account, "Settings.Section.PersonalInfo"),
+        new(Profile, SettingsSection.Account, "Settings.Section.Profile"),
         new(Security, SettingsSection.Account, AdminSecurity),
         new(Notifications, SettingsSection.Account, "Settings.Section.Notifications"),
         new(Appearance, SettingsSection.Account, "Settings.Row.Appearance"),

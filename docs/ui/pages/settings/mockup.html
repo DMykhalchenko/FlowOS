@@ -92,6 +92,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 /* Nav-dock — Актуальне · Меню · Календар (Профіль moved off, #6368) */
 .dock { position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:30; display:flex; gap:4px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:5px; box-shadow:0 6px 20px rgba(0,0,0,.12); }
 .dock button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:8px 16px; border-radius:var(--r-pill); cursor:pointer; }
+.dock.locked { opacity:.55; }
+.dock.locked button { pointer-events:none; cursor:default; }
+.dock-lock { align-self:center; padding:0 8px; font-size:12px; }
 .dock button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
 .hint { max-width:460px; margin:8px auto 0; padding:0 20px; font-size:11px; color:var(--sumi-4); }
 </style>
@@ -195,6 +198,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <div class="row"><div class="row-body"><div class="row-title">Номер телефону</div><div class="row-sub">+380 __ ___ __ __</div></div><button class="row-action">Надіслати код</button></div>
     <div class="hint">Key hard-gate (page-canon §5): примусова категорія Безпека, усі інші в кільці та док замкнені. Deep-link /settings?active=security.</div>
   </div>
+  <!-- #6951 — the dock is LOCKED while a hard gate holds (FlowDock `Locked`, spec → Modes 4): dimmed, a lock glyph, no key navigates. -->
+  <nav class="dock locked" aria-disabled="true"><span class="dock-lock" role="img" aria-label="Спочатку завершіть налаштування">🔒</span><button disabled>Актуальне</button><button disabled>Меню</button><button disabled>Календар</button></nav>
 </div>
 
 <!-- d · Catalog — Простір → Абонементи (line-row list + add-row + drill) -->

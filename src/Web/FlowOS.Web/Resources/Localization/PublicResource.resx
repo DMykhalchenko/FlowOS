@@ -1377,6 +1377,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Settings.SectionStudioNamed" xml:space="preserve">
     <value>Studio: {0}</value>
   </data>
+  <data name="Settings.Section.Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
   <data name="Settings.Section.Billing" xml:space="preserve">
     <value>Billing</value>
   </data>

@@ -1377,6 +1377,9 @@
   <data name="Settings.SectionStudioNamed" xml:space="preserve">
     <value>Студія: {0}</value>
   </data>
+  <data name="Settings.Section.Profile" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
   <data name="Settings.Section.Billing" xml:space="preserve">
     <value>Біллінг</value>
   </data>

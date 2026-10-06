@@ -39,10 +39,9 @@
         <AuthDock AriaLabel="@Localizer["HostOnboarding.DockLabel"]">
             @* #6499 — step 1 had no way out of the wizard other than an undocumented browser/OS back
                gesture. Same shape as SignOutPage's own cancel key: a plain link, not a submit, so
-               leaving costs nothing server-side. Lands on /me/settings — the ring this wizard is
-               always reached from, since a user who can see this page is never yet Host-active
-               (FacetRoutes.Settings' non-Host default). *@
-            <a href="/me/settings" class="adk">
+               leaving costs nothing server-side. Lands on /settings — the tree this wizard is always
+               reached from (#6951 unified the per-facet rings). *@
+            <a href="/settings" class="adk">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
                 <span>@Shared["Common.Cancel"]</span>
             </a>
