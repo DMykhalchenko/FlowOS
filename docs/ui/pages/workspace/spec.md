@@ -41,9 +41,16 @@ arrive at it changes.
 
 ## The launcher sheet (#6368)
 
-**Owner answers, 2026-09-26 (quoted from #6368):**
-- How is «Актуальне» reached after the landing? — «Да, так как сейчас»: as a tile in the sheet, as in the workspace grid; not a dock key.
-- Dock order — «Порядок такой»: **Календар · Меню · Профіль**.
+**#6944 (epic #6941, owner 2026-10-04) supersedes two of the answers below: «Актуальне» is a dock key again and is NOT a tile; the dock order is Актуальне · Меню · Календар.** Everything in this spec that says «Актуальне» is a tile, sits bottom-left, or is the sheet's thumb-row anchor is **historical** from here on. What the sheet carries now:
+
+- **No «Актуальне» tile, for any facet.** `FeedGroupPolicy.GridOmits` drops it with «Обране» (it stays the ring's centre cell — only the tile is gone), and `LauncherSheet` never builds it. Tile counts move accordingly: Student 4 → 3 (Досліджуй · Викладачі · Навчання), Teacher 8 → 7, Host 13 → 12.
+- **«Меню» opens the sheet over the page, and «Актуальне» is one tap away on the dock beside it** ([`../../components/FlowDock/spec.md`](../../components/FlowDock/spec.md)).
+- **The last row is shorter, not rebalanced.** The fixed last row loses its first cell (Teacher/Host: Сторінки · Навч. плани [· Оплати]; Student: the three lenses), so the "two full lines of four" and "bottom-left for every facet" promises in *Rows* below no longer hold. **Open design question (not decided here, flagged in the #6944 PR):** whether the grid should be re-balanced now that its anchor is gone — nothing in this change invents a new arrangement.
+- **Current tile** is unchanged in rule but loses its most common case: over the bare feed (`/me/feed`) no tile is current, because that page is the dock's lit «Актуальне» key; over `/me/feed?group=<id>` that cell's tile is.
+
+**Owner answers, 2026-09-26 (quoted from #6368; the first two lines are superseded by #6944 above):**
+- How is «Актуальне» reached after the landing? — «Да, так как сейчас»: as a tile in the sheet, as in the workspace grid; not a dock key. *(Superseded: a dock key, not a tile — #6944.)*
+- Dock order — «Порядок такой»: **Календар · Меню · Профіль**. *(Superseded: Актуальне · Меню · Календар — #6944.)*
 - Label/icon pair — «Да, меню»: «Меню» with a grid glyph at rest, «Закрити» with ✕ while the sheet is up.
 - Contextual dock (§4a) — «Да, меню из обычного»: the sheet is reachable only from the nav-mode dock; a morphed dock (Закрити · Довідка · Зберегти) has no «Меню».
 - #6107 current tile — «Да, при повторном открытии шторки»: when the sheet is reopened, the tile of the page underneath is marked as current.

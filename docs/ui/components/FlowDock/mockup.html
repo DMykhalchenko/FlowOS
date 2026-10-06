@@ -63,17 +63,17 @@
 
 <h2>1 · Default nav</h2>
 <div class="stage"><div class="dockwrap"><div class="dock">
-  <a class="key on"><span class="kc"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>Календар</span></a>
+  <a class="key on"><span class="kc"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h8"/></svg>Актуальне</span></a>
   <button class="key"><span class="kc"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.3"/><rect x="13" y="4" width="7" height="7" rx="1.3"/><rect x="4" y="13" width="7" height="7" rx="1.3"/><rect x="13" y="13" width="7" height="7" rx="1.3"/></svg>Меню</span></button>
-  <a class="key"><span class="kc"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 12-4 14 0"/></svg>Профіль</span></a>
-</div></div><p class="cap">Календар · Меню · Профіль (#6368) — Календар is the current page (lit). «Меню» is a button, not a link: it is never lit as a page.</p></div>
+  <a class="key"><span class="kc"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>Календар</span></a>
+</div></div><p class="cap">Актуальне · Меню · Календар (#6944, reverses #6368's Календар · Меню · Профіль; «Профіль» is in the header account menu) — Актуальне is the current page (lit). «Меню» is a button, not a link: it is never lit as a page.</p></div>
 
 <h2>1a · Default nav — launcher sheet up (#6368)</h2>
 <div class="stage"><div class="dockwrap"><div class="dock">
-  <a class="key"><span class="kc"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>Календар</span></a>
+  <a class="key"><span class="kc"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h8"/></svg>Актуальне</span></a>
   <button class="key on"><span class="kc"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Закрити</span></button>
-  <a class="key"><span class="kc"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 12-4 14 0"/></svg>Профіль</span></a>
-</div></div><p class="cap">While the launcher sheet is up, the centre key is lit and reads «Закрити» with ✕; it closes the sheet. The page key under the sheet is no longer lit — only one key is lit at a time. Sheet: <code>docs/ui/pages/workspace/mockup.html</code>.</p></div>
+  <a class="key"><span class="kc"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>Календар</span></a>
+</div></div><p class="cap">While the launcher sheet is up, the centre key is lit and reads «Закрити» with ✕; it closes the sheet. The page key under the sheet (Актуальне or Календар) is no longer lit — only one key is lit at a time. Sheet: <code>docs/ui/pages/workspace/mockup.html</code>.</p></div>
 
 <h2>2 · Contextual — editing surface (§4a)</h2>
 <div class="stage"><div class="dockwrap"><div class="dock">
@@ -85,9 +85,9 @@
 <h2>3 · Locked — hard gate</h2>
 <div class="stage"><div class="dockwrap"><div class="dock locked">
   <span class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span>
-  <a class="key dis"><span class="kc"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>Календар</span></a>
+  <a class="key dis"><span class="kc"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h8"/></svg>Актуальне</span></a>
   <button class="key dis"><span class="kc"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.3"/><rect x="13" y="4" width="7" height="7" rx="1.3"/><rect x="4" y="13" width="7" height="7" rx="1.3"/><rect x="13" y="13" width="7" height="7" rx="1.3"/></svg>Меню</span></button>
-  <a class="key dis"><span class="kc"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 12-4 14 0"/></svg>Профіль</span></a>
+  <a class="key dis"><span class="kc"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>Календар</span></a>
 </div></div><p class="cap">Dimmed + lock glyph, non-navigable until the gate is satisfied (onboarding / discipline gate).</p></div>
 </body>
 </html>

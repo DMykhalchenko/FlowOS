@@ -253,6 +253,9 @@
   <data name="Nav.Feed" xml:space="preserve">
     <value>Стрічка</value>
   </data>
+  <data name="Nav.Actual" xml:space="preserve">
+    <value>Актуальне</value>
+  </data>
   <data name="Nav.Menu" xml:space="preserve">
     <value>Меню</value>
   </data>

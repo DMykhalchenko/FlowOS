@@ -46,8 +46,25 @@ public sealed class FeedGroupPolicyTests
 
         Assert.Contains(FeedGroupPolicy.FavoritesId, ringIds);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.PublicPractitionersTileId, FeedGroupPolicy.EnrollmentsId],
+            [FeedGroupPolicy.DiscoverId, FeedGroupPolicy.PublicPractitionersTileId, FeedGroupPolicy.EnrollmentsId],
             Assert.Single(rows));
+    }
+
+    // #6944 — «Актуальне» is a dock key, so no facet's launcher grid carries it as a tile, while the ring
+    // keeps it as the centre cell and the grid does not append it back through the unnamed-cell rule.
+    [Theory]
+    [InlineData(FlowOSRoles.Student)]
+    [InlineData(FlowOSRoles.Teacher)]
+    [InlineData(FlowOSRoles.Host)]
+    public void GridRowsFor_EveryFacet_OmitsActual_WhileTheRingKeepsIt(string role)
+    {
+        string[] roles = role == FlowOSRoles.Student ? [FlowOSRoles.Student] : [FlowOSRoles.Student, role];
+        var ids = FeedGroupPolicy.Resolve(roles).Select(g => g.Id).ToList();
+
+        var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
+
+        Assert.Contains(FeedGroupPolicy.ActualId, ids);
+        Assert.DoesNotContain(FeedGroupPolicy.ActualId, rows.SelectMany(r => r));
     }
 
     [Theory]
@@ -93,7 +110,7 @@ public sealed class FeedGroupPolicyTests
         // The fixed last row (the consumer lenses) never moves and is never part of the business flow;
         // #6616 — «Навч. плани» closes it, after «Сторінки».
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
             rows[^1]);
     }
 
@@ -121,7 +138,7 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal(8, rows[0].Count);
         Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, rows[0]);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
             rows[1]);
     }
 
@@ -148,7 +165,7 @@ public sealed class FeedGroupPolicyTests
         // in the flow moves or gets reordered.
         Assert.Equal([FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId], partialRows[0]);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
             partialRows[^1]);
     }
 
@@ -157,7 +174,7 @@ public sealed class FeedGroupPolicyTests
     // the one that needs a tenant is «Досягнення» (a Pro-tenant cell, DefaultActiveFeedStore) — so a
     // teacher with no tenant and a non-Pro studio owner wearing the Teacher hat see the same nine tiles.
     [Fact]
-    public void GridRowsFor_Teacher_NoTenantAndNonProStudioOwner_SameEightGridTilesInTwoRows()
+    public void GridRowsFor_Teacher_NoTenantAndNonProStudioOwner_SameSevenGridTilesInTwoRows()
     {
         string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
         string[] bound =
@@ -176,7 +193,7 @@ public sealed class FeedGroupPolicyTests
             ],
             rows[0]);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
             rows[1]);
     }
 

@@ -637,7 +637,7 @@ public static class FeedGroupPolicy
             StudioId, PractitionersId, ClientsId, BookingsId,
             PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId,
         ],
-        Last: [ActualId, ContentId, LearningPathsId]);
+        Last: [ContentId, LearningPathsId]);
 
     // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); #6295 folded
     // «Простори» into «Розклад» as its «Вільні» sub-view, and #6296 merged «Запити»/«Оренда приміщень» into
@@ -647,24 +647,28 @@ public static class FeedGroupPolicy
     //
     // The owner asked for TWO rows on a phone once «Обране» left the grid: with five business tiles and
     // three lenses that is 4+1 then 3, three lines. «Оплати» therefore closes the last row, after the
-    // lenses, so the eight tiles are two full lines of four and «Актуальне» stays bottom-left.
+    // lenses, so the eight tiles were two full lines of four with «Актуальне» bottom-left. #6944 took
+    // «Актуальне» out of the grid (a dock key now), so the last row is three tiles and nothing re-balances it.
     private static readonly GridOrder TeacherGridOrder = new(
         Business: [ScheduleId, BookingsId, NewStudentsId, StudioRelationsId],
-        Last: [ActualId, ContentId, LearningPathsId, PaymentsId]);
+        Last: [ContentId, LearningPathsId, PaymentsId]);
 
-    // #6351 — one sequence in the owner's order. #6368 took «Обране» out of it (below), so the four
-    // tiles are one line at every width, «Актуальне» next to the dock. No business cluster: Student was
+    // #6351 — one sequence in the owner's order. #6368 took «Обране» out of it (below), and #6944 took
+    // «Актуальне» out too (a dock key), so the three tiles are one line at every width. No business cluster: Student was
     // already the one-flat-row shape #6490 generalises to Host/Teacher.
     private static readonly GridOrder StudentGridOrder = new(
         Business: [],
-        Last: [ActualId, DiscoverId, PublicPractitionersTileId, EnrollmentsId]);
+        Last: [DiscoverId, PublicPractitionersTileId, EnrollmentsId]);
 
     // Cells a facet's launcher grid leaves out on purpose — they stay ring cells, one swipe from
     // «Актуальне», and GridRowsFor does not append them back as unnamed. #6368 (owner, 2026-09-27): a
     // Student's «Обране» сат alone on a second line on a phone («одинокая кнопка "избранное" никуда не
     // годится, можно ее просто убрать, у студента не так много фидов»).
     // Teacher and Host follow (owner, 2026-09-30: «убираем избранное» from the mobile launcher).
-    private static readonly HashSet<string> GridOmits = [FavoritesId];
+    //
+    // #6944 (epic #6941, owner 2026-10-04): «Актуальне» leaves the grid too — it is a dock key now (FlowDock
+    // spec), so the sheet no longer carries it as a tile. It stays the ring's centre cell; only the tile is gone.
+    private static readonly HashSet<string> GridOmits = [FavoritesId, ActualId];
 
     private static IReadOnlySet<string> GridOmitsFor(IReadOnlyCollection<string> roles) => GridOmits;
 

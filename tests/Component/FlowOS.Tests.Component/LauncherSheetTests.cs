@@ -26,10 +26,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(Student());
 
         // StudentRankOrder: Актуальне · Навчання · Обране · Досліджуйте (4, #5246 adds «Навчання») +
-        // «Викладачі» → /practitioners (1, #6696), less «Обране», which #6368 keeps as a ring cell only = 4.
+        // «Викладачі» → /practitioners (1, #6696), less «Обране», which #6368 keeps as a ring cell only, and
+        // less «Актуальне», which #6944 made a dock key = 3.
         var hrefs = TileHrefs(cut);
-        Assert.Equal(4, hrefs.Count);
-        Assert.Contains("/me/feed", hrefs);
+        Assert.Equal(3, hrefs.Count);
+        Assert.DoesNotContain("/me/feed", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
@@ -59,7 +60,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6295 folded «Простори» into «Розклад» as a sub-view (§6a-subview): 12 → 11.
         // #6296 merged «Запити»/«Оренда приміщень» into one «Студії» tile (§6a-subview): 11 → 10.
         // «Обране» left the Teacher grid (owner, 2026-09-30): 10 → 9.
-        Assert.Equal(8, hrefs.Count);
+        Assert.Equal(7, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ClientsId}", hrefs);
@@ -92,7 +93,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6490 retired «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu): 16 → 15.
         // «Обране» left the Host grid (owner, 2026-09-30): 15 → 14.
-        Assert.Equal(13, hrefs.Count);
+        Assert.Equal(12, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
@@ -101,18 +102,27 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
     }
 
-    [Fact]
-    public void ActualTile_LinksPlainFeedRoute_OtherTiles_CarryGroupQuery()
+    // #6944 — «Актуальне» is a dock key, not a tile: no sheet carries the bare feed route or `?group=actual`
+    // for any facet, and every remaining feed cell carries the fold-navigation query.
+    [Theory]
+    [InlineData(AppFacet.Student)]
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Host)]
+    public void ActualTile_IsNotInTheSheet_ForAnyFacet(AppFacet facet)
     {
-        var cut = Render(Student());
+        var parameters = facet == AppFacet.Student
+            ? Student()
+            : TeacherOrHost(facet == AppFacet.Host
+                ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
+                : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        if (facet != AppFacet.Student)
+            Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
 
-        var hrefs = TileHrefs(cut);
+        var hrefs = TileHrefs(Render(parameters));
 
-        // Актуальне's own tile is the one exception: it links the bare feed route (the ring's own
-        // default), never `?group=actual` — every other cell carries the fold-navigation query.
-        Assert.Contains("/me/feed", hrefs);
+        Assert.NotEmpty(hrefs);
+        Assert.DoesNotContain("/me/feed", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ActualId}", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
     }
 
     // #6490 / #6518 — the business cells are one flat, packed row, not one row per owner-sketch cluster
@@ -138,7 +148,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
              FeedGroupPolicy.OrdersId, FeedGroupPolicy.NotificationsId],
             rows[0][..10]);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
             rows[1]);
     }
 
@@ -156,12 +166,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // now. #6269 folded «Заняття» into «Розклад»: 18 → 17. #6268 folded «Черга» into «Бронювання»:
         // 17 → 16. #6490 retired «pro-upgrade» as a ring cell entirely: 16 → 15.
         // Then «Обране» left the Host launcher grid (owner, 2026-09-30): 15 → 14.
-        Assert.Equal(13, rows.Sum(r => r.Length));
+        Assert.Equal(12, rows.Sum(r => r.Length));
         Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
         // #6616 — «Навч. плани» closes the last row, after «Сторінки», not the business flow.
         Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, rows[0]);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
+            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
             rows[^1]);
     }
 
@@ -177,14 +187,14 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal(FeedGroupPolicy.ScheduleId, rows[0][0]);
         // #6616 — «Навч. плани» closes it, after «Сторінки».
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
             rows[^1]);
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6299 made the four studio-business cells Host-only: 16 → 12.
         // #6295 folded «Простори» into «Розклад» as a sub-view: 12 → 11.
         // #6296 merged «Запити»/«Оренда приміщень» into one «Студії» tile: 11 → 10.
         // «Обране» left the grid (owner, 2026-09-30): 10 → 9.
-        Assert.Equal(8, rows.Sum(r => r.Length));
+        Assert.Equal(7, rows.Sum(r => r.Length));
         // «Оплати» closes the last row so the phone shows two full lines of four.
         Assert.Equal(
             [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId,
@@ -202,7 +212,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // phone's second line), so the four tiles are one line at every width.
         var row = Assert.Single(rows);
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.PublicPractitionersTileId,
+            [FeedGroupPolicy.DiscoverId, FeedGroupPolicy.PublicPractitionersTileId,
              FeedGroupPolicy.EnrollmentsId],
             row);
     }
@@ -299,7 +309,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         var cut = Render(Student());
 
-        Assert.Equal(4, TileHrefs(cut).Count);
+        Assert.Equal(3, TileHrefs(cut).Count);
         Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Empty(cut.FindAll(".fc-card"));
     }
@@ -339,29 +349,42 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only, then #6295 folded «Простори»
         // into «Розклад» as a sub-view, then #6296 merged «Запити»/«Оренда приміщень» into «Студії»:
         // Teacher has 9 (10 before «Обране» left the grid, 2026-09-30).
-        cut.WaitForAssertion(() => Assert.Equal(8, TileHrefs(cut).Count), Liveness);
+        cut.WaitForAssertion(() => Assert.Equal(7, TileHrefs(cut).Count), Liveness);
         Assert.Equal(2, gated.CallCount);
 
         // The stale first run's read finally resolves with the Student cells — discarded.
         await cut.InvokeAsync(gated.ReleaseFirst);
 
-        Assert.Equal(8, TileHrefs(cut).Count);
+        Assert.Equal(7, TileHrefs(cut).Count);
         Assert.DoesNotContain("/practitioners", TileHrefs(cut));
     }
 
     // #6368 / #6107 — reopening the sheet marks the tile of the page underneath as current (owner: «Да,
-    // при повторном открытии шторки»). Nothing else is marked.
+    // при повторном открытии шторки»). Nothing else is marked. #6944: «Актуальне» is a dock key now, so
+    // over the bare feed no tile is current; over another feed cell, that cell's tile is.
     [Fact]
-    public void OverTheFeed_TheActualTile_IsCurrent_AndNoOther()
+    public void OverAFeedCell_ThatCellsTile_IsCurrent_AndNoOther()
+    {
+        var parameters = Student();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"me/feed?group={FeedGroupPolicy.DiscoverId}");
+
+        var cut = Render(parameters);
+
+        var current = cut.FindAll("a.ws-tile[aria-current=page]");
+        Assert.Equal($"/me/feed?group={FeedGroupPolicy.DiscoverId}", Assert.Single(current).GetAttribute("href"));
+        Assert.Contains("is-current", current[0].GetAttribute("class") ?? string.Empty);
+    }
+
+    [Fact]
+    public void OverTheBareFeed_NoTileIsCurrent_BecauseActualIsADockKey()
     {
         var parameters = Student();
         Services.GetRequiredService<NavigationManager>().NavigateTo("me/feed");
 
         var cut = Render(parameters);
 
-        var current = cut.FindAll("a.ws-tile[aria-current=page]");
-        Assert.Equal("/me/feed", Assert.Single(current).GetAttribute("href"));
-        Assert.Contains("is-current", current[0].GetAttribute("class") ?? string.Empty);
+        Assert.NotEmpty(TileHrefs(cut));
+        Assert.Empty(cut.FindAll("a.ws-tile[aria-current]"));
     }
 
     [Fact]
@@ -391,13 +414,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     public void IsCurrent_MatchesPathAndTheDestinationPickingKeysOnly(string tileHref, string page, bool expected)
         => Assert.Equal(expected, LauncherSheet.IsCurrent(tileHref, page));
 
-    // Each row's tile ids, read back from the rendered hrefs («Актуальне» links the bare feed route,
-    // «Викладачі» the public directory, every other cell `?group=<id>`).
+    // Each row's tile ids, read back from the rendered hrefs («Викладачі» is the public directory, every
+    // other cell `?group=<id>`).
     private static List<string[]> RowIds(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         [.. cut.FindAll("div.ws-row").Select(row => row.QuerySelectorAll("a.ws-tile")
             .Select(a => a.GetAttribute("href") switch
             {
-                "/me/feed" => FeedGroupPolicy.ActualId,
                 "/practitioners" => FeedGroupPolicy.PublicPractitionersTileId,
                 var href => href!["/me/feed?group=".Length..],
             })
