@@ -1,0 +1,105 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Приміщення» category body (docs/ui/components/RoomsSettingsBody/spec.md; epic #6941, #7063) — the space's halls as a card
+   grid with one «Додати» action. It replaces SpacesSettingsBody, a single link-out row (#2564), and it is a card grid and
+   not the line-rows the other catalogues use because a hall is recognised by its photo, which the row law has no slot
+   for (page-canon §8, #4970 names VenuesPage in this very family).
+
+   The editor stays its own route (/practitioner/venues — photo upload, capacity slider, equipment tags and the delete
+   confirmation do not fit the flat line-row law, component-canon §6a) and so does the create form; this body only reads
+   and links, so nothing here saves. Each card is ONE link to the editor with ?edit={id}.
+
+   Reads through IHostCalendarClient, which resolves its handler from an IServiceScopeFactory child scope (ADR-0014), so
+   this body never races a sibling body on the circuit's DbContext (#2453). *@
+
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Practitioner
+@inject IHostCalendarClient Halls
+@inject IStringLocalizer<AdminResource> Admin
+
+<div class="rooms-settings-body">
+    <AssistRow Icon="plus"
+               Title="@Admin["Venues.Add"]"
+               Href="/practitioner/venues/new" />
+
+    @if (_loading)
+    {
+        <div aria-busy="true">
+            <FlowSkeleton Lines="3" />
+        </div>
+    }
+    else if (_failed)
+    {
+        <FlowErrorState Title="@Admin["Settings.Rooms.LoadError"]" OnRetry="LoadAsync" />
+    }
+    else if (_halls.Count == 0)
+    {
+        <p class="rm-empty">@Admin["Settings.Rooms.Empty"]</p>
+    }
+    else
+    {
+        <div class="rm-grid" role="list" aria-label="@Admin["Venues.Title"]">
+            @foreach (var hall in _halls)
+            {
+                <a class="rm-card" role="listitem" href="@($"/practitioner/venues?edit={hall.Id}")">
+                    @if (hall.PhotoUrl is not null)
+                    {
+                        <img class="rm-photo" src="@hall.PhotoUrl" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="rm-photo rm-photo--placeholder" aria-hidden="true">
+                            <FlowIcon Name="image" Size="22" />
+                        </span>
+                    }
+                    <span class="rm-body">
+                        <span class="rm-name">@hall.Name</span>
+                        <span class="rm-detail">@Describe(hall)</span>
+                    </span>
+                </a>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    // Null only for a person with no studio — the section is invisible to them (SettingsTree.IsVisible), so the
+    // body is never mounted without one; the guard keeps a stray mount from querying with no tenant.
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
+    private IReadOnlyList<HallView> _halls = [];
+    private bool _loading = true;
+    private bool _failed;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (Tenant is not { } tenant)
+        {
+            _loading = false;
+            return;
+        }
+
+        _loading = true;
+        _failed = false;
+        try
+        {
+            var halls = await Halls.GetHallsAsync(tenant.Value, CancellationToken.None);
+            _halls = [.. halls.OrderBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase)];
+        }
+        catch (Exception)
+        {
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string Describe(HallView hall) =>
+        string.IsNullOrWhiteSpace(hall.Equipment)
+            ? $"{hall.Capacity} {Admin["Venues.PeopleUnit"]}"
+            : $"{hall.Capacity} {Admin["Venues.PeopleUnit"]} · {hall.Equipment}";
+}

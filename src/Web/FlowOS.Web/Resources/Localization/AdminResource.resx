@@ -2141,13 +2141,13 @@
     <value>Studio profile, contact details, and public presence</value>
   </data>
   <data name="Settings.SpacesLabel" xml:space="preserve">
-    <value>Spaces</value>
+    <value>Rooms</value>
   </data>
-  <data name="Settings.SpacesLinkDetail" xml:space="preserve">
-    <value>Add, rename, and set capacity, equipment, and welcomed disciplines</value>
+  <data name="Settings.Rooms.LoadError" xml:space="preserve">
+    <value>Could not load rooms</value>
   </data>
-  <data name="Settings.SpacesEntryNote" xml:space="preserve">
-    <value>Existing halls, their capacity and equipment live on the spaces management page. Open the row above to see them.</value>
+  <data name="Settings.Rooms.Empty" xml:space="preserve">
+    <value>No rooms yet.</value>
   </data>
   <data name="Settings.InstructorsLabel" xml:space="preserve">
     <value>Instructors</value>

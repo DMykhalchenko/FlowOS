@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Instructors settings body (#4764) — an entry-point category, not a list; same treatment as
-   SpacesSettingsBody.razor.css (#2944): the detail IS the explanation of the category, so the row law's
-   nowrap/ellipsis is overridden for THIS body only. ::deep because the rule targets a child component. */
+/* Instructors settings body (#4764) — an entry-point category, not a list (#2944): the detail IS the
+   explanation of the category, so the row law's nowrap/ellipsis is overridden for THIS body only. ::deep because the rule targets a child component. */
 .instructors-settings-body ::deep .asr-detail {
     white-space: normal;
     overflow: visible;
