@@ -36,7 +36,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly WaitlistFeedSource _waitlist;
     private readonly OrdersFeedSource _orders;
     private readonly MembershipsFeedSource _memberships;
-    private readonly MembershipPlansFeedSource _membershipPlans;
     private readonly SlotsFeedSource _slots;
     private readonly BookingsFeedSource _bookings;
     private readonly ClientsFeedSource _clients;
@@ -87,7 +86,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         WaitlistFeedSource waitlist,
         OrdersFeedSource orders,
         MembershipsFeedSource memberships,
-        MembershipPlansFeedSource membershipPlans,
         SlotsFeedSource slots,
         BookingsFeedSource bookings,
         ClientsFeedSource clients,
@@ -129,7 +127,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _waitlist = waitlist;
         _orders = orders;
         _memberships = memberships;
-        _membershipPlans = membershipPlans;
         _slots = slots;
         _bookings = bookings;
         _clients = clients;
@@ -392,11 +389,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     break;
                 case FeedRole.Memberships when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("memberships", () => _memberships.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
-                    break;
-                // Window params unused — a plan has no time at all, same reason as Products (#3731,
-                // page-canon §6). Not Pro-gated: selling memberships is core M5 commerce, unlike Shop.
-                case FeedRole.MembershipPlans when tenantId.HasValue:
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("membership-plans", () => _membershipPlans.GetAsync(tenantId.Value, CancellationToken.None))));
                     break;
                 // #6269 — the «Чернетки»/«Усі» sub-views of «Розклад» (the retired «Заняття» cell). One source;
                 // «Чернетки» is the same read narrowed to Draft, the status visible nowhere else.

@@ -13,11 +13,11 @@
 
 ## Purpose
 
-Give studio staff a surface to sell a membership: name, plan type (visit-count vs unlimited), visit count or validity span, price, and sale status — reached from `/admin/memberships/plans`'s «Новий вид абонемента» trigger (create) or a «Види абонементів» row (edit).
+Give studio staff a surface to sell a membership: name, plan type (visit-count vs unlimited), visit count or validity span, price, and sale status — reached from «Простір → Абонементи» (`/settings?active=membership-plans`)'s «Новий вид абонемента» trigger (create) or a «Види абонементів» row (edit).
 
 ## Component inventory
 
-`FlowCreatePanel` (title + parent back-link to `/admin/memberships/plans`; Save on its bottom action-dock, #2065, mirroring `CreateProductPage`) · `EditForm`+`DataAnnotationsValidator` · `FlowLineField` (Назва) · `FlowSegmented` (Тип: «За кількістю» / «Безліміт») · `FlowFieldRow` with two `FlowLineField`s (Занять — hidden when Безліміт — and Строк, днів) · `FlowLineField` (Ціна, грн) · `FlowSegmented` (Індивідуальні сесії: «Не покриває» / «Покриває», #6770) · `FlowSegmented` (Статус: «У продажу» / «Знято з продажу»). No inline submit button — Save lives on the dock. No danger/delete dock key — a plan is withdrawn via the Status field, never deleted (there is no `DeleteMembershipPlanCommand`; `Deactivate` doesn't revoke issued memberships either, so nothing here is destructive enough to need a two-step confirm).
+`FlowCreatePanel` (title + parent back-link to `/settings?active=membership-plans`; Save on its bottom action-dock, #2065, mirroring `CreateProductPage`) · `EditForm`+`DataAnnotationsValidator` · `FlowLineField` (Назва) · `FlowSegmented` (Тип: «За кількістю» / «Безліміт») · `FlowFieldRow` with two `FlowLineField`s (Занять — hidden when Безліміт — and Строк, днів) · `FlowLineField` (Ціна, грн) · `FlowSegmented` (Індивідуальні сесії: «Не покриває» / «Покриває», #6770) · `FlowSegmented` (Статус: «У продажу» / «Знято з продажу»). No inline submit button — Save lives on the dock. No danger/delete dock key — a plan is withdrawn via the Status field, never deleted (there is no `DeleteMembershipPlanCommand`; `Deactivate` doesn't revoke issued memberships either, so nothing here is destructive enough to need a two-step confirm).
 
 ## Behaviour
 
@@ -40,7 +40,7 @@ Proper client-side validation throughout: `[Required]` data annotations drive in
 | forbidden | Dedicated `flow-state-panel` (no tenant resolved) |
 | edit, not found | Not-found inline message; form stays empty |
 | validation failure | Per-field inline errors via `DataAnnotationsValidator`/`ValidationMessage` |
-| mutation success | Full navigation back to `/admin/memberships/plans` — no toast/inline confirmation on this page itself |
+| mutation success | Navigation back to `/settings?active=membership-plans` — no toast/inline confirmation on this page itself |
 | mutation failure | Inline `flow-inline-message-error` (domain error localized via `DomainErrorLocalizer`, or generic) |
 
 ## Discrepancies / backlog

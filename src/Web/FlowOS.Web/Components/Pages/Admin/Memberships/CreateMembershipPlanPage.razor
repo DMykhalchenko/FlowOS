@@ -8,6 +8,7 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Memberships
+@using FlowOS.Web.Settings
 @inject IMembershipAdminClient MembershipClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
@@ -24,7 +25,7 @@
 <FlowCreatePanel Title="@PanelTitle"
                  Subtitle="@PanelSubtitle"
                  ParentLabel="@Shared["Nav.Memberships"]"
-                 ParentHref="/admin/memberships/plans"
+                 ParentHref="@SettingsDeepLinks.MembershipPlansRoute"
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
                  CanSave="@(!_isLoading)">
@@ -230,7 +231,7 @@
             if (_isActive != _loadedIsActive)
                 await MembershipClient.SetPlanActiveAsync(_tenantId.Value, planId, _isActive, CancellationToken.None);
 
-            Navigation.NavigateTo("/admin/memberships/plans");
+            Navigation.NavigateTo(SettingsDeepLinks.MembershipPlansRoute);
         }
         catch (InvalidOperationException ex)
         {

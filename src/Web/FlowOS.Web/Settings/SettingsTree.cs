@@ -60,6 +60,7 @@ public static class SettingsTree
     public const string Telegram = "telegram";
     public const string Messenger = "messenger";
     public const string Integrations = "integrations";
+    public const string MembershipPlans = "membership-plans";
     public const string SpaceBilling = "space-billing";
     public const string SpaceNotificationDefaults = "space-notification-defaults";
 
@@ -91,6 +92,7 @@ public static class SettingsTree
         new(Telegram, SettingsSection.Space, "Settings.TelegramLabel", SettingsLabelSource.Admin),
         new(Messenger, SettingsSection.Space, "Settings.MessengerLabel", SettingsLabelSource.Admin),
         new(Integrations, SettingsSection.Space, "Settings.IntegrationsLabel", SettingsLabelSource.Admin),
+        new(MembershipPlans, SettingsSection.Space, "Settings.Section.MembershipPlans"),
         new(SpaceBilling, SettingsSection.Space, "Settings.Section.Billing"),
         new(SpaceNotificationDefaults, SettingsSection.Space, "Settings.Section.StudioNotificationDefaults"),
     ];
