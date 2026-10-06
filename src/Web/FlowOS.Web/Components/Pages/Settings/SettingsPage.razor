@@ -114,9 +114,8 @@ else
                     <PublicCalendarFeedSettingsBody />
                     break;
                 case SettingsTree.TeacherBilling:
-                    @* Interim: підписка + платежі are one category by the tree, merged properly by #6953. *@
-                    <SubscriptionSettingsBody />
-                    <PaymentsSettingsBody />
+                    @* #6953 — підписка + платежі merged into one body (independent-teacher subject). *@
+                    <BillingSettingsBody />
                     break;
 
                 case SettingsTree.SpaceProfile:
@@ -141,8 +140,8 @@ else
                     <IntegrationsSettingsBody />
                     break;
                 case SettingsTree.SpaceBilling:
-                    <SubscriptionSettingsBody Tenant="_tenantId" />
-                    <PaymentsSettingsBody Tenant="_tenantId" />
+                    @* #6953 — підписка + платежі merged into one body (studio subject + fiscal group). *@
+                    <BillingSettingsBody Tenant="_tenantId" />
                     break;
                 case SettingsTree.SpaceNotificationDefaults:
                     @* #2863 — the studio's tenant-level defaults. Space-section by placement, so a student or
