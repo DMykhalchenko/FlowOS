@@ -204,6 +204,9 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandlerTests
         public Task<bool> IsFollowingAsync(PlatformActorId follower, FlowOS.Modules.Relationships.Domain.ValueObjects.FollowedRef followed, CancellationToken cancellationToken) =>
             Task.FromResult(false);
 
+        public Task<int> CountStudioFollowersAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studio, CancellationToken cancellationToken) =>
+            Task.FromResult(0);
+
         public Task<IReadOnlyList<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>> GetFollowedStudiosAsync(PlatformActorId followerId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>>([]);
 

@@ -48,6 +48,9 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
     public Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, FollowedRef followed, CancellationToken ct)
         => Task.FromResult(_followEdges.FirstOrDefault(e => e.FollowerId == follower && e.Followed == followed));
 
+    public Task<int> CountStudioFollowersAsync(TenantId studio, CancellationToken ct)
+        => Task.FromResult(_followEdges.Count(e => e.FollowedKind == FollowedKind.Studio && e.FollowedId == studio.Value));
+
     // #2650 — the studio leg comes from the SAME list now. There is no second collection to keep in step.
     public Task<IReadOnlyList<TenantId>> GetFollowedStudiosAsync(PlatformActorId followerId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<TenantId>>(_followEdges
