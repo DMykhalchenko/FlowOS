@@ -138,6 +138,90 @@ public sealed class UsersPageTests : FlowOSTestContext
         Assert.True(cut.Find(".us-act .us-key").HasAttribute("disabled"));
     }
 
+    // ===== #7008, action C — "Звільнити ключі" (release an empty phone-keyed duplicate) =====
+
+    private static UserAccountView PhoneView(Guid id, EmptinessState emptiness, bool role = false) =>
+        new(new PersonAccount(id, AccountKeyShape.Phone, null, "+380 •• ••• 45 21", true, false),
+            0, null, emptiness, false, role);
+
+    private static UserAccountView EmailView(string email, bool role = false) =>
+        new(new PersonAccount(Guid.NewGuid(), AccountKeyShape.Email, email, "+380 •• ••• 45 21", true, true),
+            0, null, EmptinessState.HasData, false, role);
+
+    [Fact]
+    public void ReleaseKeys_IsOffered_WhenMergeIsRoleBlocked_AndThePhoneKeyedSideIsEmpty()
+    {
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView(
+            [new UserDuplicateGroup("+380 •• ••• 45 21", [EmailView("olena@example.com", role: true), PhoneView(Guid.NewGuid(), EmptinessState.Empty)])],
+            [], DateTimeOffset.UtcNow));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".us-ac").Count));
+        // The merge is disabled with the role-conflict reason in words (never hidden, never enabled-then-refused)...
+        var merge = cut.FindAll("button").Single(b => b.TextContent.Trim() == "Merge accounts");
+        Assert.True(merge.HasAttribute("disabled"));
+        Assert.Contains("role conflict", string.Join(" ", cut.FindAll(".us-act-why").Select(e => e.TextContent)), StringComparison.OrdinalIgnoreCase);
+        // ...and «Release keys» is offered, enabled, as the available repair.
+        var release = cut.FindAll("button").Single(b => b.TextContent.Trim() == "Release keys");
+        Assert.False(release.HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void ReleaseKeys_IsNotOffered_WithoutARoleConflict()
+    {
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView(
+            [new UserDuplicateGroup("+380 •• ••• 45 21", [EmailView("olena@example.com"), PhoneView(Guid.NewGuid(), EmptinessState.Empty)])],
+            [], DateTimeOffset.UtcNow));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".us-ac").Count));
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Trim() == "Release keys");
+    }
+
+    // «Невідомо» is never a guess to release on: the key is shown DISABLED with its reason, not hidden.
+    [Fact]
+    public void ReleaseKeys_IsDisabledWithItsReason_WhenThePhoneKeyedSideIsUnknown()
+    {
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView(
+            [new UserDuplicateGroup("+380 •• ••• 45 21", [EmailView("olena@example.com", role: true), PhoneView(Guid.NewGuid(), EmptinessState.Unknown)])],
+            [], DateTimeOffset.UtcNow));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".us-ac").Count));
+        Assert.True(cut.FindAll("button").Single(b => b.TextContent.Trim() == "Release keys").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void ConfirmingRelease_CallsTheClientWithTheTrimmedReason_ThenClosesAndReReadsDuplicates()
+    {
+        var phoneId = Guid.NewGuid();
+        _client.Duplicates = UsersResult<UserDuplicatesView>.Success(new UserDuplicatesView(
+            [new UserDuplicateGroup("+380 •• ••• 45 21", [EmailView("olena@example.com", role: true), PhoneView(phoneId, EmptinessState.Empty)])],
+            [], DateTimeOffset.UtcNow));
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Trim() == "Release keys"));
+        cut.FindAll("button").Single(b => b.TextContent.Trim() == "Release keys").Click();
+
+        // Destructive primary: disabled until a long-enough reason is typed, never the Enter default.
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".reds-primary").HasAttribute("disabled")));
+        cut.Find(".reds-fld-in").Input("  empty phone-keyed duplicate, flowos-ops#1984  ");
+        cut.WaitForAssertion(() => Assert.False(cut.Find(".reds-primary").HasAttribute("disabled")));
+        cut.Find(".reds-primary").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var release = Assert.Single(_client.Releases);
+            Assert.Equal(phoneId, release.AccountId);
+            Assert.Equal("empty phone-keyed duplicate, flowos-ops#1984", release.Reason);
+        });
+        // The report re-reads (load + after-release): the freed account must drop out of the pair, not linger.
+        Assert.Equal(2, _client.DuplicateCalls);
+    }
+
     // ===== #5975, action B — "Відкликати Telegram-привʼязку" =====
 
     private static UserAccountView TelegramView(string email, Guid? id = null) =>
@@ -577,6 +661,18 @@ public sealed class UsersPageTests : FlowOSTestContext
         {
             Merges.Add((accountIdA, accountIdB, reason));
             return Task.FromResult(MergeResult);
+        }
+
+        // #7008, action C / DEC-137 §9.
+        public UsersResult<ReleaseKeysOutcomeView> ReleaseResult { get; set; } =
+            UsersResult<ReleaseKeysOutcomeView>.Success(new ReleaseKeysOutcomeView(Guid.NewGuid()));
+        public List<(Guid AccountId, string Reason)> Releases { get; } = [];
+
+        public Task<UsersResult<ReleaseKeysOutcomeView>> ReleaseEmptyDuplicateAsync(
+            OperatorContext @operator, Guid phoneKeyedAccountId, string reason, CancellationToken cancellationToken)
+        {
+            Releases.Add((phoneKeyedAccountId, reason));
+            return Task.FromResult(ReleaseResult);
         }
 
         private Task<UsersResult<AccountControlResult>> Record(string action, Guid accountId, AccountLockKind? kind, string reason)

@@ -1,0 +1,65 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The confirmation sheet for action C — "Звільнити ключі" (spec: docs/ui/pages/platform/users →
+   Repair actions → C, #7008, DEC-137 §9). Like MergeAccountsSheet it shows BOTH accounts and states
+   irreversibility in words (§9 → §2), but it is a RELEASE, not a merge: it names the empty phone-keyed
+   account being cleared FIRST and the role-holding account that keeps everything second, and its effect
+   text has no "will move to" clause — nothing moves. Same shape otherwise: a bottom sheet on a phone, a
+   centred dialog ≤ 640px from tablet up; the primary is disabled until the reason is long enough and is
+   never pre-focused or the Enter default of the reason field. CSS isolation means the classes cannot be
+   shared with MergeAccountsSheet, so they are cloned here under the reds- prefix. *@
+@inject IStringLocalizer<AdminResource> Localizer
+
+<FlowSheet CssClass="reds" LabelledBy="reds-title" OnClose="CancelAsync">
+    <h2 id="reds-title" class="reds-title">@Localizer["Users.Repair.Title.Release"]</h2>
+    <p class="reds-lead">@Localizer["Users.Repair.Lead.Release"]</p>
+
+    <div class="reds-row">
+        <p class="reds-row-label">@Localizer["Users.Repair.Release.Cleared"]</p>
+        @ReleasedRowContent
+    </div>
+    <div class="reds-row">
+        <p class="reds-row-label">@Localizer["Users.Repair.Release.Kept"]</p>
+        @KeptRowContent
+    </div>
+
+    <p class="reds-moves">@Localizer["Users.Repair.Release.Effect"]</p>
+    <p class="reds-warn" role="alert">@Localizer["Users.Repair.Release.Irreversible"]</p>
+
+    <label class="reds-fld">
+        <span class="reds-fld-label">@Localizer["Users.Ctl.Reason"]</span>
+        <input class="reds-fld-in" type="text" maxlength="512" autocomplete="off" disabled="@Busy"
+               value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)"
+               aria-describedby="reds-reason-hint" />
+    </label>
+    <p id="reds-reason-hint" class="reds-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Users.Ctl.ReasonMin"].Value, MinReasonLength)</p>
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+
+    <div class="reds-keys">
+        @* Never autofocus, never a submit: the primary is destructive and an Enter in the reason field must not fire it. *@
+        <button type="button" class="reds-key reds-primary" disabled="@(!CanConfirm)" @onclick="ConfirmAsync">@Localizer["Users.Repair.Confirm.Release"]</button>
+    </div>
+</FlowSheet>
+
+@code {
+    // Kept in step with AccountControlRules.MinReasonLength — what ReleaseEmptyDuplicateHandler enforces.
+    private const int MinReasonLength = FlowOS.Modules.Platform.Application.Identity.AccountControlRules.MinReasonLength;
+
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public RenderFragment? ReleasedRowContent { get; set; }
+    [Parameter] public RenderFragment? KeptRowContent { get; set; }
+    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string _reason = string.Empty;
+
+    private bool CanConfirm => !Busy && _reason.Trim().Length >= MinReasonLength;
+
+    private Task ConfirmAsync() => CanConfirm ? OnConfirm.InvokeAsync(_reason.Trim()) : Task.CompletedTask;
+
+    private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+}

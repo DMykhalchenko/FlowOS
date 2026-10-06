@@ -6790,6 +6790,48 @@
   <data name="Users.Repair.Err.identity_repair.already_merged" xml:space="preserve">
     <value>Цю пару вже об'єднано. Скасуйте та оновіть, щоб побачити поточний стан.</value>
   </data>
+  <data name="Users.Repair.ReleaseKeys" xml:space="preserve">
+    <value>Звільнити ключі</value>
+  </data>
+  <data name="Users.Repair.ReleaseKeys.Why" xml:space="preserve">
+    <value>Акаунт порожній і без ролі. Звільнити номер, щоб акаунт із даними міг його забрати.</value>
+  </data>
+  <data name="Users.Repair.ReleaseKeys.Unknown" xml:space="preserve">
+    <value>Порожність не підтверджено. Без цього ключі не звільняємо.</value>
+  </data>
+  <data name="Users.Repair.ReleaseKeys.RoleOnEmpty" xml:space="preserve">
+    <value>Цей акаунт має роль або фасет — звільнення ключів недоступне, розберіть вручну.</value>
+  </data>
+  <data name="Users.Repair.Title.Release" xml:space="preserve">
+    <value>Звільнити ключі</value>
+  </data>
+  <data name="Users.Repair.Lead.Release" xml:space="preserve">
+    <value>Порожній акаунт з ключем-телефоном віддає свій номер і ключі входу, щоб акаунт із даними міг забрати номер. Дію не можна скасувати.</value>
+  </data>
+  <data name="Users.Repair.Release.Cleared" xml:space="preserve">
+    <value>Звільняємо (ключ — телефон, порожній)</value>
+  </data>
+  <data name="Users.Repair.Release.Kept" xml:space="preserve">
+    <value>Без змін — зберігає роль і дані</value>
+  </data>
+  <data name="Users.Repair.Release.Effect" xml:space="preserve">
+    <value>Номер звільниться, зовнішні входи порожнього акаунта буде видалено, сам акаунт вимкнено. Нічого не переноситься; акаунт із даними збереже роль і дані та зможе забрати номер.</value>
+  </data>
+  <data name="Users.Repair.Release.Irreversible" xml:space="preserve">
+    <value>Дію не можна скасувати. Зворотного шляху немає — на продакшні спершу зробіть резервну копію.</value>
+  </data>
+  <data name="Users.Repair.Confirm.Release" xml:space="preserve">
+    <value>Звільнити ключі</value>
+  </data>
+  <data name="Users.Repair.Done.Release" xml:space="preserve">
+    <value>Ключі звільнено. Номер вільний — акаунт із даними може його забрати.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.emptiness_not_proven" xml:space="preserve">
+    <value>Порожність не підтверджено. Без цього ключі не звільняємо.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.already_released" xml:space="preserve">
+    <value>Ключі цього акаунта вже звільнено. Скасуйте та оновіть, щоб побачити поточний стан.</value>
+  </data>
   <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
     <value>Пакети експорту</value>
   </data>

@@ -6790,6 +6790,48 @@
   <data name="Users.Repair.Err.identity_repair.already_merged" xml:space="preserve">
     <value>This pair has already been merged. Cancel and refresh to see the current state.</value>
   </data>
+  <data name="Users.Repair.ReleaseKeys" xml:space="preserve">
+    <value>Release keys</value>
+  </data>
+  <data name="Users.Repair.ReleaseKeys.Why" xml:space="preserve">
+    <value>This account is empty and holds no role. Free its number so the account with the data can take it.</value>
+  </data>
+  <data name="Users.Repair.ReleaseKeys.Unknown" xml:space="preserve">
+    <value>Emptiness could not be confirmed. Keys are not released without it.</value>
+  </data>
+  <data name="Users.Repair.ReleaseKeys.RoleOnEmpty" xml:space="preserve">
+    <value>This account holds a role or facet — keys cannot be released; resolve by hand.</value>
+  </data>
+  <data name="Users.Repair.Title.Release" xml:space="preserve">
+    <value>Release keys</value>
+  </data>
+  <data name="Users.Repair.Lead.Release" xml:space="preserve">
+    <value>The empty phone-keyed account gives up its number and sign-in keys so the account that holds the data can take the number. This cannot be undone.</value>
+  </data>
+  <data name="Users.Repair.Release.Cleared" xml:space="preserve">
+    <value>Cleared (phone-keyed, empty)</value>
+  </data>
+  <data name="Users.Repair.Release.Kept" xml:space="preserve">
+    <value>Unchanged — keeps its role and data</value>
+  </data>
+  <data name="Users.Repair.Release.Effect" xml:space="preserve">
+    <value>The number is freed, the empty account's external sign-ins are removed, and the account is disabled. Nothing moves; the account with the data keeps its role and data and can then take the number.</value>
+  </data>
+  <data name="Users.Repair.Release.Irreversible" xml:space="preserve">
+    <value>This cannot be undone. There is no reverse path — take a backup first on production.</value>
+  </data>
+  <data name="Users.Repair.Confirm.Release" xml:space="preserve">
+    <value>Release keys</value>
+  </data>
+  <data name="Users.Repair.Done.Release" xml:space="preserve">
+    <value>Keys released. The number is free — the account with the data can take it.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.emptiness_not_proven" xml:space="preserve">
+    <value>Emptiness could not be confirmed. Keys are not released without it.</value>
+  </data>
+  <data name="Users.Repair.Err.identity_repair.already_released" xml:space="preserve">
+    <value>This account's keys have already been released. Cancel and refresh to see the current state.</value>
+  </data>
   <data name="PrivacyQueue.PackagesHeading" xml:space="preserve">
     <value>Export packages</value>
   </data>

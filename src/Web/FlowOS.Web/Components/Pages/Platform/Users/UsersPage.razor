@@ -143,6 +143,15 @@
                              RetiredRowContent="@AccountRow(retired, withControls: false)"
                              OnConfirm="ConfirmMergeAsync" OnCancel="CancelMerge" />
     }
+
+    @if (_releaseTarget is { } releaseGroup && ReleaseCandidate(releaseGroup) is { } releasedAccount
+         && MergeRetired(releaseGroup) is { } keptAccount)
+    {
+        <ReleaseEmptyDuplicateSheet Busy="_releaseBusy" Error="@_releaseError"
+                                     ReleasedRowContent="@AccountRow(releasedAccount, withControls: false)"
+                                     KeptRowContent="@AccountRow(keptAccount, withControls: false)"
+                                     OnConfirm="ConfirmReleaseAsync" OnCancel="CancelRelease" />
+    }
 </section>
 
 @code {
@@ -176,6 +185,12 @@
     private UserDuplicateGroup? _mergeTarget;
     private bool _mergeBusy;
     private string? _mergeError;
+
+    // #7008, action C / DEC-137 §9 — release the keys of an empty phone-keyed duplicate, without a survivor.
+    // Offered only where a merge is role-conflict-refused and the phone-keyed side is empty.
+    private UserDuplicateGroup? _releaseTarget;
+    private bool _releaseBusy;
+    private string? _releaseError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -411,18 +426,104 @@
             ? group.Accounts.Single(a => a.Account.AccountId != survivor.Account.AccountId)
             : null;
 
-    // The two CHEAP refusals a row can already know from data it has already loaded (spec → Repair actions
-    // → Eligibility): the rest (practitioner-profile and role conflicts) need reads this page does not
-    // otherwise make for every duplicate row, so those are re-proved server-side and surface as the
-    // sheet's own error instead of a disabled hint here — consistent with the spec's own "server-side
-    // re-proof" rule, just drawing the client/server split at a different, cheaper line.
+    // The refusals a row can know from data it has already loaded (spec → Repair actions → Eligibility):
+    // the phone-keyed-survivor and emptiness checks, plus — since #7008 — the role conflict, now that the
+    // duplicates report carries HoldsPrivilegedRole per account (it must, for action C's visibility). A
+    // practitioner-profile conflict still needs a read this page does not make per row, so that one alone
+    // is re-proved server-side and surfaces as the sheet's error. All are hints; the handler re-proves.
     private string? MergeRefusalReason(UserDuplicateGroup group)
     {
         if (MergeSurvivor(group) is null || MergeRetired(group) is not { } retired)
             return "Users.Repair.Err.identity_repair.no_phone_keyed_survivor";
         if (retired.Emptiness == EmptinessState.Unknown)
             return "Users.Repair.Err.identity_repair.emptiness_unknown";
+        if (RoleConflict(group))
+            return "Users.Repair.Err.identity_repair.role_conflict";
         return null;
+    }
+
+    // DEC-137 §5 — a merge is role-conflict-refused when EITHER account holds a platform role or the Host
+    // tenant-owner facet. The per-account hint is HoldsPrivilegedRole (UsersAdminClient computes it only for
+    // phone-duplicate rows); the handler re-proves it.
+    private static bool RoleConflict(UserDuplicateGroup group) =>
+        group.Accounts.Count == 2 && group.Accounts.Any(a => a.HoldsPrivilegedRole);
+
+    // Action C is offered ONLY where a merge is role-conflict-refused AND the phone-keyed side is a release
+    // candidate — empty (or «Невідомо», shown disabled with its reason) rather than holding data. A
+    // phone-keyed account with data is a merge, not a release, so no release key appears there at all.
+    private static UserAccountView? ReleaseCandidate(UserDuplicateGroup group)
+    {
+        if (!RoleConflict(group) || MergeSurvivor(group) is not { } phoneKeyed)
+            return null;
+        return phoneKeyed.Emptiness == EmptinessState.HasData ? null : phoneKeyed;
+    }
+
+    // Disabled-with-reason text for the release key (null → enabled): the empty account itself holding a role
+    // is §9's own refusal, «Невідомо» is the emptiness one. An enabled key shows Users.Repair.ReleaseKeys.Why.
+    private static string? ReleaseRefusalReason(UserAccountView phoneKeyed)
+    {
+        if (phoneKeyed.HoldsPrivilegedRole)
+            return "Users.Repair.ReleaseKeys.RoleOnEmpty";
+        if (phoneKeyed.Emptiness == EmptinessState.Unknown)
+            return "Users.Repair.ReleaseKeys.Unknown";
+        return null;
+    }
+
+    private void OpenRelease(UserDuplicateGroup group)
+    {
+        _releaseTarget = group;
+        _releaseError = null;
+        _controlNotice = null;
+    }
+
+    private void CancelRelease()
+    {
+        _releaseTarget = null;
+        _releaseError = null;
+    }
+
+    private async Task ConfirmReleaseAsync(string reason)
+    {
+        if (_releaseTarget is not { } group || _releaseBusy)
+            return;
+        if (ReleaseCandidate(group) is not { } phoneKeyed)
+            return;
+
+        _releaseBusy = true;
+        _releaseError = null;
+        try
+        {
+            if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+            {
+                _state = PageState.Denied;
+                return;
+            }
+
+            var state = await AuthenticationStateTask!;
+            var operatorContext = OperatorContextFactory.From(state.User);
+            var result = await UsersAdmin.ReleaseEmptyDuplicateAsync(
+                operatorContext, phoneKeyed.Account.AccountId, reason, CancellationToken.None);
+
+            if (!result.Ok)
+            {
+                _releaseError = RepairErrorText(result.Error);
+                return;
+            }
+
+            _releaseTarget = null;
+            // Re-reads the duplicates report, same as the merge: the freed account no longer holds the number,
+            // so the pair drops out — the row must show that, not the click's intent.
+            await ReloadDuplicatesAsync();
+            _controlNotice = Localizer["Users.Repair.Done.Release"].Value;
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _releaseError = RepairErrorText(ex.Message);
+        }
+        finally
+        {
+            _releaseBusy = false;
+        }
     }
 
     private void OpenMerge(UserDuplicateGroup group)
@@ -630,6 +731,17 @@
                                 {
                                     <div class="us-act">
                                         <button type="button" class="us-key" disabled="@_telegramRevokeBusy" @onclick="() => OpenTelegramRevoke(view)">@Localizer["Users.Repair.RevokeTelegram"]</button>
+                                    </div>
+                                }
+                                @* Action C (#7008, DEC-137 §9) — on the phone-keyed row of a role-conflict-blocked pair
+                                   whose phone-keyed side is empty. Disabled-with-reason for the «Невідомо» / role-on-empty
+                                   cases; the handler re-proves emptiness and the role check on the account it acts on. *@
+                                else if (ReleaseCandidate(group) is { } releaseView && releaseView.Account.AccountId == view.Account.AccountId)
+                                {
+                                    var releaseRefusal = ReleaseRefusalReason(releaseView);
+                                    <div class="us-act">
+                                        <button type="button" class="us-key" disabled="@(_releaseBusy || releaseRefusal is not null)" @onclick="() => OpenRelease(group)">@Localizer["Users.Repair.ReleaseKeys"]</button>
+                                        <span class="us-act-why">@Localizer[releaseRefusal ?? "Users.Repair.ReleaseKeys.Why"]</span>
                                     </div>
                                 }
                             </li>
