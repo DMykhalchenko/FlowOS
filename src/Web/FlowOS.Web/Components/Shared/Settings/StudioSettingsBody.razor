@@ -265,29 +265,6 @@
             </div>
         </section>
 
-        @* #5621 — the studio's own booking-cancellation deadline, replacing the 24h literal every
-           booking-cancellation call site used to repeat. One row, own commit (same shape as the GBP
-           field above): the field is a plain hours count, not part of the NAP business-info bundle. *@
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.CancellationWindowHeading"]">
-            <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.CancellationWindowHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
-            </div>
-            <p class="ssb-grp-sub">@Localizer["StudioSettings.CancellationWindowIntro"]</p>
-            <div class="ssb-field @(_cancellationWindowError is not null ? "ssb-field--err" : "")">
-                <FlowLineField Label="@Localizer["StudioSettings.CancellationWindowLabel"]"
-                               Name="cancellation-window-hours"
-                               Type="text"
-                               inputmode="numeric"
-                               Value="@_cancellationWindowHours"
-                               OnValueChange="OnCancellationWindowFieldAsync" />
-                @if (_cancellationWindowError is not null)
-                {
-                    <p class="ssb-msg" role="alert">@_cancellationWindowError</p>
-                }
-            </div>
-        </section>
-
         @* #5447 — what the studio is, in its own words, for the public front door. A textarea and not a
            line-field because it is a paragraph a person writes, the same shape and the same bound the
            practitioner's «Про себе» uses (ProfileBioEditBody) — the two public pages are one design. *@
@@ -447,7 +424,6 @@
     private string _addressLocality = string.Empty;
     private string _telephone = string.Empty;
     private string _gbpUrl = string.Empty;
-    private string _cancellationWindowHours = Tenant.DefaultCancellationWindowHours.ToString();
     private string _about = string.Empty;
     // #5499 — the canon render order is SocialNetwork's own declaration order, the same source
     // ProfileSocialLinksEditBody reads for the practitioner side, so neither editor defines an order of
@@ -460,7 +436,6 @@
     private IReadOnlyList<DisciplineTaxonomyEntry> _disciplines = [];
 
     private string? _gbpError;
-    private string? _cancellationWindowError;
     private string? _tzError;
     private string? _phoneError;
     private string? _saveError;
@@ -666,7 +641,6 @@
             _addressLocality = _settings.AddressLocality ?? string.Empty;
             _telephone = _settings.Telephone ?? string.Empty;
             _gbpUrl = _settings.GoogleBusinessProfileUrl ?? string.Empty;
-            _cancellationWindowHours = _settings.CancellationWindowHours.ToString();
             _about = _settings.About ?? string.Empty;
             _timeZone = _settings.TimeZoneId;
             _latitude = _settings.Latitude;
@@ -719,36 +693,6 @@
         else
         {
             _socialLinkErrors.Add(network);
-        }
-    }
-
-    // #5621 — one row, one commit, same shape as OnSocialLinkFieldAsync above: this field needs no other
-    // field's value to be valid, so it saves itself directly rather than joining SaveInfoAsync's bundle.
-    // A non-numeric entry is refused client-side (nothing to send the domain); a negative one reaches
-    // SetCancellationWindowHoursAsync and comes back as tenant.invalid_cancellation_window.
-    private async Task OnCancellationWindowFieldAsync(ChangeEventArgs e)
-    {
-        var text = e.Value?.ToString() ?? string.Empty;
-        _cancellationWindowHours = text;
-        _savedMessage = null;
-
-        if (!int.TryParse(text, out var hours))
-        {
-            _cancellationWindowError = Localizer["StudioSettings.CancellationWindowInvalidNumber"].Value;
-            return;
-        }
-
-        var rejection = await DomainAction.TryAsync(
-            () => SettingsClient.SetCancellationWindowHoursAsync(_tenantId!.Value, hours, CancellationToken.None));
-
-        if (rejection is null)
-        {
-            _cancellationWindowError = null;
-            _savedMessage = Localizer["StudioSettings.Saved"].Value;
-        }
-        else
-        {
-            _cancellationWindowError = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
         }
     }
 

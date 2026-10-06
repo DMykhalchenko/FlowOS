@@ -87,7 +87,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Дисципліни** | `space-disciplines` | `AdminDisciplinesSettingsBody` | **disciplines gate** (`AdminDisciplineGateState`) | Host |
 | **Кімнати** (was «Простори»/venues) | `rooms` | link-out → `/practitioner/venues` (+`/new`) | — | Host |
 | **Ведучі** (was «Інструктори») | `facilitators` | link-out → `/practitioner/instructors` (+`/new`) | — | Host |
-| **Заняття** — studio cancellation window · час оплати бронювання · пробне заняття · online format/link (Pro) | `space-bookings` | split from `StudioSettingsBody`/`PaymentsSettingsBody` | — | Host |
+| **Заняття** — studio cancellation window · час оплати бронювання · пробне заняття · online format/link (Pro) | `space-bookings` | `SpaceBookingSettingsBody` — cancellation window moved out of `StudioSettingsBody` (#6957); час оплати + пробне still render in «Біллінг» via `PaymentsSettingsBody` until their own split; online waits for #6978 | — | Host |
 | **Абонементи** (Види catalog) | `membership-plans` | `MembershipPlansSettingsBody` — add-row («Новий вид абонемента» → `/admin/memberships/plans/new`) + one drill-in row per plan (`visits · validity · price`, → `/{id}/edit`; withdrawn plans list after the active ones under a «Знято з продажу» eyebrow); editor stays `/admin/memberships/plans/new\|{id}`. Not Pro-gated. Issued memberships («Видані») stay the «Абонементи» feed cell. | — | Host |
 | **Магазин** (каталог товарів) | `shop` | `ShopSettingsBody` — catalog of inline line-rows (#6956); Pro-gate rendered in the body as a locked-but-visible state; editor stays `/admin/shop/products/*` | — | Host + Pro |
 | **Сторінки студії** | `space-pages` | `ContentPagesSettingsBody Studio=true` (#6954) — the studio's pages; rows drill into the editor `/admin/content/*` | — | Host |
@@ -175,7 +175,18 @@ The tree above is the ratified end state. These existing categories are carried 
 - `clients` (Викладач) — «Клієнти» becomes «Люди» (#6949). «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
 - «Біллінг» (`teacher-billing`, `space-billing`) — the subscription body and the payments body are merged into ONE body, `BillingSettingsBody`, a `FlowAccordion` stack with a «Підписка» and a «Платіжна система» section plus a persistent tariffs-link row — done #6953 (see `docs/ui/components/BillingSettingsBody/spec.md`). Still interim within it: «час оплати» and «пробне заняття» stay here (via the payments section) until #6957 splits «Заняття» (`space-bookings`) out — H11's end-state home for them does not exist yet.
 - «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
-- «Заняття» (`teacher-bookings` exists; `space-bookings` does not yet) — the studio's cancellation window stays inside «Профіль простору» until #6957 splits it.
+- «Заняття» (`teacher-bookings`, `space-bookings`) — both exist since #6957, each holding its owner's cancellation window. The space category carries only that row so far: час оплати бронювання and пробне заняття still render inside «Біллінг» (`PaymentsSettingsBody`), and the online format/link waits for #6978.
+
+## Which cancellation window applies
+
+A booking is cancellable until `class start − window`, and there are two windows because a class has one of two owners. **A class held in a studio answers to the studio's window; a class with no studio answers to its teacher's.** The shape of the class decides — never which of the two numbers is larger, and never who is looking:
+
+| The class | Window | Set in | Resolved by |
+|---|---|---|---|
+| in a studio (slot has a `TenantId`) | the studio's (`Tenant.CancellationWindowHours`, default 4h) | Простір → Заняття (`space-bookings`) | `BookingAdminClient.GetCancellationWindowAsync` |
+| venue-less (slot has no `TenantId`, owned by a practitioner) | the owning teacher's (`PractitionerProfile.CancellationWindowHours`, default 4h) | Викладач → Заняття (`teacher-bookings`) | `BookingAdminClient.GetVenuelessCancelEligibilityAsync` |
+
+A teacher who also leads a class inside a studio is held to the studio's window for that class; their own window never loosens or tightens it. Pinned by `BookingDetailTests.WhichWindowApplies_FollowsWhetherTheClassHasAStudio`, which gives the two windows different values for one class start and varies only whether the class has a studio.
 
 ## Hard gates inside the tree
 
@@ -241,7 +252,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 
 | # | Було | Стало | Principle |
 |---|---|---|---|
-| H5 | studio (logo, checklist, address, GBP, cancel window, про, social, gallery, disciplines, social login, public feed) | Простір → Профіль простору (GBP = field); cancel-window → Простір → Заняття; disciplines → Простір → Дисципліни | moved + GBP field |
+| H5 | studio (logo, checklist, address, GBP, cancel window, про, social, gallery, disciplines, social login, public feed) | Простір → Профіль простору (GBP = field); cancel-window → Простір → Заняття (done #6957); disciplines → Простір → Дисципліни | moved + GBP field |
 | H6 | spaces (link venues) | Простір → Кімнати (Зал→Кімната) | moved + vocab |
 | H7 | instructors (link) | Простір → Ведучі (Інструктор→Ведучий) | moved + vocab |
 | H8 | disciplines (studio gate) | Простір → Дисципліни (gate) | moved |

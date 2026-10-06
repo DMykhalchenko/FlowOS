@@ -5,7 +5,7 @@
 | **Type** | `BookingSettingsBody` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/BookingSettingsBody.razor` |
 | **Canon** | page-canon §5a (settings row-law) |
-| **Category** | id `bookings`, label `Settings.Section.Bookings` («Бронювання» / "Bookings") on `/practitioner/settings` |
+| **Category** | id `teacher-bookings` (legacy `bookings`), label `Settings.Section.Bookings` («Заняття» / "Classes", renamed from «Бронювання» by #6957) in the «Викладач» section of `/settings` |
 | **Status** | live (#6311) |
 
 Instant-apply line-row, same law as `StudioSettingsBody`/`PersonalInfoSettingsBody` — no dock, no Save
@@ -15,7 +15,7 @@ button, the row commits on the change that leaves it.
 
 The **teacher's own cancellation window**: how many hours before a class starts a participant's booking can
 still be cancelled, for the classes the teacher runs **without a venue** (DEC-119). It is the
-practitioner-side counterpart of the studio's window (`StudioSettingsBody`, #5621) — a venue-less class has
+practitioner-side counterpart of the studio's window (`SpaceBookingSettingsBody`, #5621 — moved out of `StudioSettingsBody` by #6957) — a venue-less class has
 no studio to hold the setting, so the teacher who owns the class does.
 
 **Owner ruling on #6311 (2026-09-26):** the window is a setting of the teacher — not zero, not a platform
@@ -45,4 +45,4 @@ independence, so the setting has nothing to be gated on.
 ## What is NOT here
 
 The window is **read** by the venue-less cancel path (`BookingDetail` «Скасувати» on a venue-less row, the
-follow-up half of #6311); this body only sets it. Nothing here changes a studio's own window.
+follow-up half of #6311); this body only sets it. Nothing here changes a studio's own window. Which of the two windows applies to a class is stated once, in `docs/ui/pages/settings/spec.md` → *Which cancellation window applies*.

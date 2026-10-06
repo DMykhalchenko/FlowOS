@@ -4829,7 +4829,7 @@
     <value>Безкоштовно</value>
   </data>
   <data name="Settings.Section.Bookings" xml:space="preserve">
-    <value>Бронювання</value>
+    <value>Заняття</value>
   </data>
   <data name="BookingSettings.CancellationWindowLabel" xml:space="preserve">
     <value>Строк скасування, годин</value>

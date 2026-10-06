@@ -61,6 +61,7 @@ public static class SettingsTree
     public const string SpaceDisciplines = "space-disciplines";
     public const string Rooms = "rooms";
     public const string Facilitators = "facilitators";
+    public const string SpaceBookings = "space-bookings";
     public const string Telegram = "telegram";
     public const string Messenger = "messenger";
     public const string Integrations = "integrations";
@@ -100,6 +101,7 @@ public static class SettingsTree
         new(SpaceDisciplines, SettingsSection.Space, "Disciplines.SectionDisciplines"),
         new(Rooms, SettingsSection.Space, "Settings.SpacesLabel", SettingsLabelSource.Admin),
         new(Facilitators, SettingsSection.Space, "Settings.InstructorsLabel", SettingsLabelSource.Admin),
+        new(SpaceBookings, SettingsSection.Space, "Settings.Section.Bookings"),
         new(Shop, SettingsSection.Space, "Settings.Section.Shop"),
         new(SpacePages, SettingsSection.Space, "Settings.Section.SpacePages"),
         new(Telegram, SettingsSection.Space, "Settings.TelegramLabel", SettingsLabelSource.Admin),
