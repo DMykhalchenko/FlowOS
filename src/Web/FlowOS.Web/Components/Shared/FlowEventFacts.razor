@@ -20,6 +20,14 @@
         <span class="fef-label">@Localizer["Detail.FactDuration"]</span>
         <div class="fef-dur">@DurationText</div>
     </div>
+    @if (Online)
+    {
+    @* #6978 — an online class has no hall: «Місце» reads «Онлайн», never a hall name or an address. *@
+    <div class="fef-row">
+        <span class="fef-label">@Localizer["Detail.FactPlace"]</span>
+        <div class="fef-dur">@Localizer["Detail.FactOnline"]</div>
+    </div>
+    }
     @if (ShowFill)
     {
     <div class="fef-row fef-row--fill">
@@ -64,6 +72,9 @@
     [Parameter, EditorRequired] public DateTimeOffset EndUtc { get; set; }
     [Parameter] public int Booked { get; set; }
     [Parameter] public int Capacity { get; set; }
+
+    /// #6978 — an online class: draws the «Місце» · «Онлайн» row.
+    [Parameter] public bool Online { get; set; }
 
     /// «Записані»; «Присутні» once a class is sealed.
     [Parameter] public string? FillLabel { get; set; }

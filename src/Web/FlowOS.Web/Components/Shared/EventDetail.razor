@@ -203,7 +203,7 @@
                 <FlowEventFacts StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                                 Booked="@(_past?.PresentCount ?? _model.Booked)" Capacity="@_model.Capacity"
                                 FillLabel="@(_past is not null ? Localizer["Detail.FactPresent"].Value : null)"
-                                Individual="@_model.IsIndividual" IndividualText="@IndividualSeatText" />
+                                Individual="@_model.IsIndividual" IndividualText="@IndividualSeatText" Online="@_model.IsOnline" />
                 @* #6692 — the time-state badge (#3081) lives in the price-head badge column under the discount badge;
                    only a class with NO price row keeps it here, right-aligned. *@
                 @if (TimeStateShown && _model.PriceKopecks is null)
@@ -228,7 +228,7 @@
         var payOptions = _step == Step.None && CanBookNow ? PayTimings : [];
         var selectedTiming = SelectedPayTiming;
         var showStatus = _myBookingId is not null && _step != Step.Pay;
-        @if (_model.PriceKopecks is { } || showStatus || payOptions.Length > 0 || ShowCancelTerms)
+        @if (_model.PriceKopecks is { } || showStatus || payOptions.Length > 0 || ShowCancelTerms || JoinOpensLineShown || JoinLinkRevealed)
         {
             <hr class="ev-sdiv" />
         <div class="@(TimeStateEnded ? "ev-group ev-group--past" : "ev-group")">
@@ -340,6 +340,17 @@
            «Скасування вже недоступне» once it has closed, from the same CancellationWindow that gates the
            «Скасувати» key. It replaces the older «window closed» banner: one line, both before and after
            booking. Silent once the class has begun — the time-state badge already says why. *@
+        @* #6978 / DEC-163 — before the join window there is no «Приєднатись» key, and this line says why (an
+           unexplained missing key reads as a bug, #3353). The link itself is never printed: once revealed it is the
+           href of a visually hidden anchor the dock key activates, exactly like the pay step's provider control. *@
+        @if (JoinOpensLineShown)
+        {
+            <p class="ev-terms" role="status">@Localizer["Detail.JoinOpensAt", StudioTime.ToDisplay(_join.OpensAtUtc!.Value).ToString("HH:mm")]</p>
+        }
+        @if (JoinLinkRevealed)
+        {
+            <a class="ev-join-link" href="@_join.Link!.Value.Value" target="_blank" rel="noopener noreferrer" @ref="_joinLinkRef" tabindex="-1" aria-hidden="true">@Localizer["Detail.Join"]</a>
+        }
         @if (ShowCancelTerms)
         {
             <p class="ev-terms">@CancelTermsText</p>
@@ -1299,6 +1310,25 @@
     private string? _notice;
 
     private Guid? _myBookingId;
+
+    // #6978 / DEC-163 — the guarded join-link read for an online class; NotAvailable for everything else.
+    private FlowOS.Web.Booking.OnlineJoinResult _join = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
+    private ElementReference _joinLinkRef;
+    private bool JoinOpensLineShown => _join is { State: FlowOS.Web.Booking.OnlineJoinState.NotYetOpen, OpensAtUtc: not null };
+    private bool JoinLinkRevealed => _join is { State: FlowOS.Web.Booking.OnlineJoinState.Revealed, Link: not null };
+
+    private async Task ActivateJoinLinkAsync()
+    {
+        try
+        {
+            var module = await StepModuleAsync();
+            await module.InvokeVoidAsync("activate", _joinLinkRef);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Circuit tearing down — nothing left to open.
+        }
+    }
     private string _cancelReason = string.Empty;
 
     // #2847 — reschedule step state: the tenant's candidate slots to move to, and the one picked.
@@ -1480,6 +1510,13 @@
             var bookingId = model?.TenantId is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
+            // #6978 / DEC-163 — asked only for an ONLINE class, and only of a viewer who holds a booking or runs it;
+            // the client is the authority and answers one undifferentiated NotAvailable to anyone else. Read on
+            // every load (cancel and reschedule reload), never cached, so a cancelled booking loses the key.
+            var join = model is { IsOnline: true } onlineModel && _actor is { } joinViewer
+                && (bookingId is not null || _isHost || onlineModel.TenantId is null || onlineModel.InstructorActorId == joinViewer.Value || onlineModel.OwnerActorId == joinViewer.Value)
+                ? await Client.GetOnlineJoinAsync(SlotId, joinViewer, CancellationToken.None)
+                : FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
             // #3402 — whether this booking still needs an online payment. Only asked when a booking
             // actually exists; a mere viewer has nothing to pay for.
             var paymentState = bookingId is { } bid
@@ -1524,6 +1561,7 @@
 
             _model = model;
             _myBookingId = bookingId;
+            _join = join;
             _paymentState = paymentState;
             _trialEligible = trial.TrialApplies;
             _myBookingIsTrial = myBookingTrial.IsTrial;
@@ -1708,6 +1746,11 @@
             // own page, not this component (#6523 Part 2).
             if (_model.TenantId is null)
             {
+                // #6978 — an online class by an independent practitioner is venue-less too: its attendee's booking
+                // is keyed by the actor (GetMyBookingId is tenant-only), so the guarded read decides, not a booking id.
+                if (JoinLinkRevealed)
+                    keys.Add(new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy));
+
                 if (_ownsVenuelessSlot && _model.StartUtc > DateTimeOffset.UtcNow)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenVenuelessEditAsync), Enabled: !_busy));
@@ -1777,6 +1820,11 @@
             // #2491 — «Скасувати» is destructive (revokes a commitment, warned in its own step body) and
             // must never share a glyph with the dismissal key above it: "cancel" (circled X) reads as
             // void/undo, distinct from "back-arrow"'s plain navigation.
+            // #6978 / DEC-163 — «Приєднатись»: only while the guarded read says Revealed (a confirmed participant
+            // inside the join window, or the class's host staff). Before the window the body's line says when.
+            if (JoinLinkRevealed)
+                keys.Add(new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy));
+
             if (_myBookingId is not null)
             {
                 // #4344 — «Скасувати» is offered only while Booking.Cancel would still ACCEPT it. It used to

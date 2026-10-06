@@ -846,6 +846,15 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - `UpdateScheduleSlot` also takes `Format` (checked only — `schedule.format_locked` when it differs, INV-SCH-011) and
   `MeetingLink` (null = keep; equal to the current link = no-op, so a finished class's typo fix still saves).
 
+### GetOnlineJoinLink
+- Owning Context: Web composition (`OnlineJoinClient`, `FlowOS.Web.Booking`) over Scheduling and Booking/CRM — #6978, DEC-163, slice 4.
+- Purpose: the ONE guarded read through which an online class's meeting link leaves the system.
+- Why in Web: "is this person enrolled" is Booking's fact and the class is Scheduling's; neither may reference the other, so the host composes them per operation in a fresh scope (ADR-0014).
+- Answers (`OnlineJoinResult`): `Revealed` (+ link) · `NotYetOpen` (+ when it opens) · `Closed` · `NotAvailable`. `NotAvailable` is ONE answer for no such class, not online, not your class and not enrolled — a distinct answer per reason would tell a stranger which ids are online and who is enrolled.
+- Who sees the link: a CONFIRMED participant (a CRM client linked to the actor, across tenants, or a venue-less booking keyed by the actor) from 30 minutes before the start until 2 hours after the end; the practitioner owner and the slot's instructor with no window. Never on a cancelled class. A cancelled booking revokes access on the next read (state is read, not cached).
+- Not Pro-gated: a host whose Pro lapsed still serves classes that exist (DEC-163).
+- Guard: `MeetingLinkLeakGuardTests` allowlists `OnlineJoinResult` as the only reader shape that carries the link.
+
 ### SetSlotMeetingLink
 - Owning Context: Scheduling
 - Aggregate: ScheduleSlot

@@ -503,6 +503,19 @@ An `Individual` slot has **one seat** (INV-SCH-006), so everything in this sheet
 
 **Mockup:** [`./mockup.html`](./mockup.html) → *Individual — free · taken · host*.
 
+## An online class (#6978, DEC-163)
+
+A slot with `Format = Online` (`EventDetailViewModel.Format`, from `EventDetailDto.Format`) is held in an external video room, not in a hall. The owner chose this UX in session on 2026-10-06 (dock key + a line before the window); everything not named here is untouched.
+
+- **The place block says «Онлайн».** The «Місце» row reads **«Онлайн»** and no hall name, hall photo or address is drawn (an online class has none, INV-SCH-010). The capacity row is unchanged — an online class has its own seat limit.
+- **«Приєднатись» is a dock key**, `Primary`, verb only, glyph `↗`, beside «Назад» and the viewer's «Перенести»/«Скасувати». It is offered **only while `OnlineJoinResult.State == Revealed`** — the guarded read (`IEventDetailClient.GetOnlineJoinAsync` → `OnlineJoinClient`, DEC-163): a confirmed participant from 30 minutes before the start until 2 hours after the end, or the class's host/instructor with no window; never on a cancelled class. Tapping it opens the room in a **new tab** (`target=_blank`, `rel="noopener noreferrer"`); the link is **never printed** as text in the body, the status line or a tooltip; it is the `href` of a visually hidden anchor (`.ev-join-link`, `aria-hidden`, clipped like the pay step's provider control) that the dock key activates, so the hand-off is a real click on a real link.
+- **Before the window there is no key — and a line says why.** `NotYetOpen` draws one muted 12px `--sumi-3` line in the price-and-payment group, **«Посилання відкриється о {HH:mm}»** (studio time, same formatter as the cancellation-terms line), because an unexplained missing key reads as a bug (#3353). `Closed`, `NotAvailable` and a class that has ended draw neither the line nor the key.
+- **Who asks.** The read runs only for an online class, and for a viewer who holds a booking (`GetMyBookingIdAsync` is non-null), who is the host/instructor of the class, or — on a venue-less class (#6523), whose attendee's booking is keyed by the actor and which `GetMyBookingIdAsync` cannot see — any signed-in viewer (the client is the authority) — an in-person class never calls it. A stranger is told nothing: `NotAvailable` is one answer for no such class, not online, not yours and not enrolled.
+- **Cancelling revokes it.** The state is read on load and again after a booking change (cancel, reschedule), never cached across them, so a cancelled booking loses the key on the next read.
+- **Not added:** no link text, no «Скопіювати посилання», no embedded player, no «Приєднався» attendance mark — opening the room creates no presence evidence (DEC-163); presence is marked by the host or self-attested as for an in-person class.
+
+**Mockup:** [`./mockup.html`](./mockup.html) → *5c · inside the join window*, *5d · before the join window*.
+
 ## Accessibility
 
 Hero is an `<h1>`; capacity meter is `role="progressbar"` with `aria-valuenow/max`; sheets are `role="dialog"` with `aria-label`; the booked banner and notices are `role="status"`, errors `role="alert"`. Follow toggles expose `aria-pressed`.

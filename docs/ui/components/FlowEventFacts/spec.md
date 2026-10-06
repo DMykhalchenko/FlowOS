@@ -22,13 +22,14 @@ Every row is **label at the left** (11px, uppercase, `--sumi-3`) and **value at 
 |---|---|---|
 | Start | «Початок» | the calendar date as a muted companion (`2 жовт.`, no weekday), the TIME as the value (`StudioTime.ToDisplay`) |
 | Duration | «Тривалість» | «1 год (60 хв)», «1,5 год (90 хв)», under an hour just «45 хв»; «год», never «г» |
+| Place | «Місце» (rendered only when `Online`, #6978) | the word **«Онлайн»**, in the same value style as the duration — never a hall name or an address; sits between Duration and Fill |
 | Fill | «Записані» («Присутні» once a class is sealed) | `FlowFillDots` — six dots and «N з M», «Заповнено» in place of the dots once full — **on the same line as the label** |
 | Address | «Адреса» (rendered only when `Address` is given) | the address as a **link with the `location-pin` `FlowIcon`** (14px) before the text, right-aligned; a long address wraps inside the value column (`min-width: 0`), the row never overflows at 390px |
 | Price | «Ціна» (rendered only when `Price` is given) | the amount, 20px/600; «Безкоштовно» in `--take-ink` |
 
 The fill is **one row**, never the label above its value (owner, 2026-10-02: «Записані» + dots and «N з M» on one line directly
 under «Тривалість»). **The price is a row of its own (#6888, owner 2026-10-02)** — it used to share the «Записані» row
-(«0 з 10  111 ₴»), which made the fill value read as two things. The order is fixed: **Початок, Тривалість, Записані, Адреса
+(«0 з 10  111 ₴»), which made the fill value read as two things. The order is fixed: **Початок, Тривалість, Місце (online only), Записані, Адреса
 (where the surface has one), Ціна** — the price is always last, so the eye ends the group on what it costs. `EventDetail`
 passes no price (its price stays in its own section).
 
@@ -43,6 +44,7 @@ sees the sign-up list, the participant's name) — no dots, no «N з M».
 | `Booked`, `Capacity` | `int` | 0 | the fill; a sealed class passes its present count as `Booked` |
 | `FillLabel` | `string?` | «Записані» | «Присутні» once sealed; also the indicator's `aria-label` lead |
 | `Individual`, `IndividualText` | `bool`, `string?` | false | the single-seat reading above |
+| `Online` | `bool` | false | #6978 — an online class: draws the «Місце» · «Онлайн» row (no hall, no address, DEC-163) |
 | `ShowFill` | `bool` | true | a confirmed booking card states the booking, not the seats left: start + duration only |
 | `Address`, `AddressUrl` | `string?` | null | the «Адреса» row — text and the link target (the maps deep link, `StudioDirections.BuildAddressUrl`); both null → no row |
 | `Price`, `PriceFree` | `RenderFragment?`, `bool` | null | the «Ціна» row; `PriceFree` takes the text-safe green |

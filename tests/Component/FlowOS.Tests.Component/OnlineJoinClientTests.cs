@@ -1,0 +1,183 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+
+namespace FlowOS.Tests.Component;
+
+// #6978 / DEC-163 — the facts OnlineJoinClient gathers (host? enrolled?) and that cancelling a booking revokes access.
+public sealed class OnlineJoinClientTests
+{
+    private const string Room = "https://zoom.us/j/123456789?room=main";
+    private static readonly TenantId Studio = TenantId.New();
+    private static readonly DateTimeOffset Start = DateTimeOffset.UtcNow.AddHours(5);
+    private static readonly DateTimeOffset InWindow = Start.AddMinutes(-5);
+
+    private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
+    private readonly IStudioInstructorRepository _instructors = Substitute.For<IStudioInstructorRepository>();
+    private readonly IBookingRepository _bookings = Substitute.For<IBookingRepository>();
+    private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
+
+    private ScheduleSlot StoredOnlineSlot(TenantId? tenant = null, SlotOwner? owner = null)
+    {
+        var slot = tenant is null && owner is not null
+            ? ScheduleSlot.Create(null, "1:1 online", new(Start, Start.AddHours(1)), 1, "Hatha", null,
+                eventType: ScheduleEventType.Individual, ownedBy: owner, format: ClassFormat.Online, meetingLink: Room)
+            : ScheduleSlot.Create(tenant ?? Studio, "Yoga online", new(Start, Start.AddHours(1)), 12, "Hatha", null,
+                format: ClassFormat.Online, meetingLink: Room);
+        _slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);
+        return slot;
+    }
+
+    private OnlineJoinClient ClientAt(DateTimeOffset now)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(_slots);
+        services.AddSingleton(_instructors);
+        services.AddSingleton(_bookings);
+        services.AddSingleton(_clients);
+        services.AddScoped<IsActorSlotInstructorHandler>();
+        return new OnlineJoinClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FixedClock(now));
+    }
+
+    private static BookingAggregate ConfirmedClientBooking(ScheduleSlot slot, Client client)
+    {
+        var booking = BookingAggregate.Create(Studio, new BookingClientId(client.Id.Value), new BookingSlotId(slot.Id.Value),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: Start, nowUtc: DateTimeOffset.UtcNow);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        return booking;
+    }
+
+    private void LinkedClient(PlatformActorId actor, out Client client)
+    {
+        client = Client.CreateLinked(Studio, actor, "a@example.com", "Олена");
+        _clients.GetByLinkedActorAcrossTenantsAsync(actor, Arg.Any<CancellationToken>()).Returns([client]);
+    }
+
+    [Fact]
+    public async Task EnrolledClient_InsideTheWindow_GetsTheLink()
+    {
+        var slot = StoredOnlineSlot();
+        var actor = PlatformActorId.New();
+        LinkedClient(actor, out var client);
+        _bookings.FindByActorSubjectAsync(actor, Arg.Any<CancellationToken>()).Returns([]);
+        _bookings.GetByClientAcrossTenantsAsync(Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>())
+            .Returns([ConfirmedClientBooking(slot, client)]);
+
+        var result = await ClientAt(InWindow).GetAsync(slot.Id.Value, actor, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinState.Revealed, result.State);
+        Assert.Equal(Room, result.Link!.Value.Value);
+    }
+
+    [Fact]
+    public async Task ClientWhoCancelled_IsNoLongerAParticipant()
+    {
+        var slot = StoredOnlineSlot();
+        var actor = PlatformActorId.New();
+        LinkedClient(actor, out var client);
+        var booking = ConfirmedClientBooking(slot, client);
+        booking.CancelBecauseClassCancelled(DateTimeOffset.UtcNow);
+        _bookings.FindByActorSubjectAsync(actor, Arg.Any<CancellationToken>()).Returns([]);
+        _bookings.GetByClientAcrossTenantsAsync(Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([booking]);
+
+        var result = await ClientAt(InWindow).GetAsync(slot.Id.Value, actor, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinResult.NotAvailable, result);
+    }
+
+    [Fact]
+    public async Task ClientBookedOnADifferentClass_GetsNothing()
+    {
+        var slot = StoredOnlineSlot();
+        var other = StoredOnlineSlot();
+        var actor = PlatformActorId.New();
+        LinkedClient(actor, out var client);
+        _bookings.FindByActorSubjectAsync(actor, Arg.Any<CancellationToken>()).Returns([]);
+        _bookings.GetByClientAcrossTenantsAsync(Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>())
+            .Returns([ConfirmedClientBooking(other, client)]);
+
+        var result = await ClientAt(InWindow).GetAsync(slot.Id.Value, actor, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinResult.NotAvailable, result);
+    }
+
+    [Fact]
+    public async Task ActorWithNoClientAndNoBooking_GetsNothing()
+    {
+        var slot = StoredOnlineSlot();
+        var actor = PlatformActorId.New();
+        _clients.GetByLinkedActorAcrossTenantsAsync(actor, Arg.Any<CancellationToken>()).Returns([]);
+        _bookings.FindByActorSubjectAsync(actor, Arg.Any<CancellationToken>()).Returns([]);
+
+        var result = await ClientAt(InWindow).GetAsync(slot.Id.Value, actor, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinResult.NotAvailable, result);
+    }
+
+    [Fact]
+    public async Task UnknownSlot_IsIndistinguishableFromAStranger()
+    {
+        var result = await ClientAt(InWindow).GetAsync(Guid.NewGuid(), PlatformActorId.New(), CancellationToken.None);
+
+        Assert.Equal(OnlineJoinResult.NotAvailable, result);
+    }
+
+    [Fact]
+    public async Task VenuelessEnrolledActor_GetsTheLink()
+    {
+        var owner = PlatformActorId.New();
+        var slot = StoredOnlineSlot(tenant: null, owner: SlotOwner.Practitioner(owner));
+        var attendee = PlatformActorId.New();
+        var booking = BookingAggregate.CreateForVenuelessEvent(attendee, new BookingSlotId(slot.Id.Value),
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: DateTimeOffset.UtcNow);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        _bookings.FindByActorSubjectAsync(attendee, Arg.Any<CancellationToken>()).Returns([booking]);
+
+        var result = await ClientAt(InWindow).GetAsync(slot.Id.Value, attendee, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinState.Revealed, result.State);
+    }
+
+    [Fact]
+    public async Task PractitionerOwner_SeesTheLinkEarly_WithNoBooking()
+    {
+        var owner = PlatformActorId.New();
+        var slot = StoredOnlineSlot(tenant: null, owner: SlotOwner.Practitioner(owner));
+
+        var result = await ClientAt(Start.AddDays(-2)).GetAsync(slot.Id.Value, owner, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinState.Revealed, result.State);
+    }
+
+    [Fact]
+    public async Task SlotInstructor_IsHostStaff_AndSeesTheLinkEarly()
+    {
+        var instructorActor = PlatformActorId.New();
+        var instructor = StudioInstructor.Create(Studio, "Марія");
+        instructor.LinkActor(instructorActor);
+        var slot = StoredOnlineSlot();
+        slot.AssignInstructor(instructor.Id);
+        _instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>()).Returns([instructor]);
+
+        var result = await ClientAt(Start.AddDays(-2)).GetAsync(slot.Id.Value, instructorActor, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinState.Revealed, result.State);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+}

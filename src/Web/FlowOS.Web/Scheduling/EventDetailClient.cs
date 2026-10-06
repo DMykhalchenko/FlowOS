@@ -89,8 +89,13 @@ public sealed record EventDetailViewModel(
     string? TeacherAvatarRef = null,
     // #6767 — the slot's ScheduleEventType name (EventDetailDto.EventType). "Individual" has one seat, so the
     // sheet shows the one participant instead of a fill indicator and offers no waitlist.
-    string EventType = "Class")
+    string EventType = "Class",
+    // #6978 / DEC-163 — "InPerson" | "Online" (EventDetailDto.Format). Online: no hall, «Місце» reads «Онлайн», and
+    // «Приєднатись» appears for a confirmed participant inside the join window. Never carries the link.
+    string Format = "InPerson")
 {
+    public bool IsOnline => Format == nameof(FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online);
+
     public bool IsIndividual => EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
 
     public int Remaining => Math.Max(0, Capacity - Booked);
@@ -200,6 +205,11 @@ public interface IEventDetailClient
     Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken);
     // The actor's active booking for this slot (read-only — does not create a CRM client), or null.
     Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
+
+    // #6978 / DEC-163 — the guarded join-link read for an ONLINE class. A default (NotAvailable) so a client that
+    // knows nothing about online classes — and every existing test double — still draws no key and no line.
+    Task<FlowOS.Web.Booking.OnlineJoinResult> GetOnlineJoinAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult(FlowOS.Web.Booking.OnlineJoinResult.NotAvailable);
 
     // #6709 — the viewer's OWN face and name, for the one row a booked student sees in the sign-up area. The
     // viewer's own profile, never the sign-up list: this discloses nobody else and no contact data. Null
@@ -403,7 +413,16 @@ public sealed class EventDetailClient : IEventDetailClient
             TimeSpan.FromHours(tenant?.CancellationWindowHours ?? Tenant.DefaultCancellationWindowHours),
             StudioLogoRef: tenant?.LogoRef,
             TeacherAvatarRef: await TeacherAvatarAsync(sp, detail.InstructorActorId, cancellationToken).ConfigureAwait(false),
-            EventType: detail.EventType);
+            EventType: detail.EventType,
+            Format: detail.Format);
+    }
+
+    public async Task<FlowOS.Web.Booking.OnlineJoinResult> GetOnlineJoinAsync(
+        Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Booking.IOnlineJoinClient>()
+            .GetAsync(slotId, actor, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<string?> TeacherAvatarAsync(IServiceProvider sp, Guid? actorId, CancellationToken cancellationToken)
