@@ -22,10 +22,9 @@
    an old link used to land on directly. The accordion gives the merged category labelled, collapsible
    structure without hiding anything on arrival.
 
-   NOTE (#6953 → #6957): «час оплати» and «пробне заняття» render here via PaymentsSettingsBody.
-   The ratified end-state moves them to «Заняття» (space-bookings), but that category does not exist
-   yet (#6957). Per the spec's interim discipline they stay in Білінг until #6957 splits them — see
-   docs/ui/components/BillingSettingsBody/spec.md → «час оплати / пробне (interim)». *@
+   NOTE (#6957): «час оплати» and «пробне заняття» used to render here via PaymentsSettingsBody; they moved to
+   «Заняття» (SpaceBookingSettingsBody) with the category that owns them — see
+   docs/ui/components/BillingSettingsBody/spec.md → «час оплати» / «пробне». *@
 
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @inject IStringLocalizer<SharedResource> Shared
