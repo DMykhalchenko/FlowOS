@@ -709,6 +709,24 @@
   <data name="CreateSlot.InvalidCapacity" xml:space="preserve">
     <value>Місткість має бути додатним цілим числом.</value>
   </data>
+  <data name="CreateSlot.Format" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="CreateSlot.FormatInPerson" xml:space="preserve">
+    <value>Очно</value>
+  </data>
+  <data name="CreateSlot.FormatOnline" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="CreateSlot.MeetingLink" xml:space="preserve">
+    <value>Посилання на кімнату</value>
+  </data>
+  <data name="CreateSlot.MeetingLinkRequired" xml:space="preserve">
+    <value>Додайте посилання на кімнату — онлайн-заняття відбувається за цією адресою.</value>
+  </data>
+  <data name="CreateSlot.UpgradeToPro" xml:space="preserve">
+    <value>Перейти на Pro</value>
+  </data>
   <data name="CreateSlot.SpaceRequired" xml:space="preserve">
     <value>Оберіть кімнату — заняття, до якого ніхто не дійде, — це не заняття.</value>
   </data>
