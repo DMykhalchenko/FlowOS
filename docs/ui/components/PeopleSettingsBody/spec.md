@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `PeopleSettingsBody` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/PeopleSettingsBody.razor` *(not built yet — spec-first, #6950)* |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/PeopleSettingsBody.razor` · client `src/Web/FlowOS.Web/People/PeopleClient.cs` (`IPeopleClient`, ADR-0014 scope-isolated) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a (`AssistRow` — the shared row law) · §4a (settings: no page-level primary action, no dock) · §2 (`FlowSegmented`) · §6b (a row action that needs a step lives in a sheet body, never a nested sheet) |
 | **Page canon** | [`../../pages/settings/spec.md`](../../pages/settings/spec.md) — the `people` category of the Викладач / Простір / Учень sections; page-canon §5a |
 | **Domain design** | [`docs/architecture/domain/people-read-model-blueprint.md`](../../../architecture/domain/people-read-model-blueprint.md) · DEC-162 (placement + rulings) · DEC-097 (chain vs edge) · DEC-153 (contact disclosure) |
@@ -11,14 +11,14 @@
 | **Primitives** | `AssistRow` · `FlowSegmented` · `FlowIcon` · `FlowAvatar` · `FlowEmptyState` / `FlowErrorState` · `FlowSkeleton` |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #6950 · parent epic #6941 · domain design #6949 · spec table #6942 |
-| **Status** | spec + mockup (this PR). Built per lens in follow-up commits of #6950 — see *Delivery order*. |
+| **Status** | **teacher lens built (#6950)**; the Student and Space lenses follow — see *Delivery order*. |
 
 ## Purpose
 
 **One list of the people who stand in a relationship to me, seen from my own seat** (blueprint, *Organising principle*), with filters, indicators and a per-row actions menu. It replaces three
 categories that each showed one slice of it: «Клієнти» (teacher), «Підписники» (teacher and student) and «Канал вчителя» (student).
 
-Reached at `/settings?active=people` — a separate category **inside each role section** (owner ruling 1, DEC-162): Викладач → Люди, Простір → Люди, Учень → Люди. Never in «Акаунт».
+Reached at `/settings?active=<id>` — a separate category **inside each role section** (owner ruling 1, DEC-162): Викладач → Люди, Простір → Люди, Учень → Люди. Never in «Акаунт». The tree's ids are unique across sections, so the three carry the facet prefix: **`teacher-people`** (built), `space-people`, `student-people` (not yet). The old `?active=people` shorthand never existed in code.
 «Мої вчителі» / «Мої студії» (outbound follows) stay where they are; they are *who I follow*, this is *who relates to me*.
 
 ## Archetype call — Settings category, not a feed cell
@@ -42,7 +42,7 @@ No response mixes tenant and platform sides (PEOPLE-001): the Teacher/Student le
 ## Layout (390 px first)
 
 1. **Header block (Student lens only)** — the student's contact-disclosure consent control (the `FlowSegmented` + conditional field that lived at the top of `TeacherChannelSettingsBody`, DEC-153 piece 1, owner ruling 5). Per-STUDENT, not per-row, so it sits above the list.
-2. **Filter row** — `FlowSegmented` of the relation filters with a count in each label («Клієнти 14»). Teacher lens adds a second `FlowSegmented` for state («Усі · Приховані · Заблоковані»). Never a filled pill (§2). *Open question 1.*
+2. **Filter row** — `FlowSegmented` of the relation filters with a count in each label («Клієнти 14»). Teacher lens adds a second `FlowSegmented` for state («Усі · Приховані · Заблоковані»). Never a filled pill (§2). *Open question 1.* **The two controls are one filter, not two:** «Приховані» and «Заблоковані» each name a set of their own (a blocked actor who severed their follow has no relation left), so while one is chosen the relation segment shows **nothing selected**, and tapping it returns the state to «Усі». Intersecting them would make «Учні + Приховані» a permanently empty combination.
 3. **List** — one `AssistRow` per person. Server-side paged; a trailing «Показати ще» row, not infinite scroll, so the list stays a finite, countable object.
 4. **Links** — below the list, one `AssistRow` each: «Запросити учня» → `/practitioner/students/invite`, «Співпраці» → `/practitioner/collaborations*` (Teacher lens only; blueprint, *Kept UI*).
 
@@ -93,7 +93,7 @@ Space · Підписники is **read-only** — a studio has no will and cann
 
 ## Delivery order (inside #6950)
 
-1. **Teacher lens** — Клієнти · Учні · Підписники · Приховані · Заблоковані; retires `ClientRelationshipsSettingsBody` and the teacher `followers` category. Needs the new edge-facts query for «Учні».
+1. **Teacher lens — built.** Клієнти · Учні · Підписники · Приховані · Заблоковані; retired `ClientRelationshipsSettingsBody` (and `IClientRelationshipsClient`). The practitioner `followers` id now lands here; the *student's* `followers` category stays until step 2. «Учні» needed no new query: `GetNewStudentsForTeacherHandler` already returns edge facts (`EstablishedAt`, `IsChannelOpen`), called with an unbounded take because this is a management list, not a feed window. Names are resolved for the visible page only, never the whole list.
 2. **Student lens** — channel list + consent header; retires `FollowersSettingsBody` (student ring) and `TeacherChannelSettingsBody`.
 3. **Space lens** — CRM clients + membership indicator + follower count. Blocked on verifying a paged unwindowed CRM client list exists (blueprint, *Not verified*) — if it does not, that is its own issue, not a silent N+1.
 
@@ -116,6 +116,12 @@ Nothing is dropped; the deleted ones are the three category ids, with redirects.
 1. **Filter control for five filters.** `FlowSegmented` does not fit five labels at 390 px. The mockup splits them: relation (3 segments) + state (3 segments, Teacher only). The alternative is a horizontally scrolling chip row, which has no precedent in canon. Recommendation: the split.
 2. **No row-actions-menu primitive exists.** The mockup uses a bottom sheet of `AssistRow` actions, reusing the detail-sheet body law. If a ⋯ menu component is wanted it should be specced as its own component first.
 3. **Space · Підписники identities** — carried by #7024; count only until then.
+
+## Known limits (accepted, stated)
+
+- **Whole-set composition.** The teacher lens reads the four relation sets in full on every load, composes and counts them in memory, then pages — names and avatars are resolved for the visible page only. Counts need the whole set anyway; the sets are ids and edge facts, not rows with joins. If a teacher's list ever makes this slow, the answer is the persisted projection the blueprint reserved (own DEC), not a cap.
+- **Action allow-list is re-derived at execute time.** The menu is drawn from a snapshot; `ExecuteTeacherActionAsync` recomputes what the person allows now and refuses anything outside it with `people.action_not_available` (a stale menu, or a call no menu offered).
+- **A legacy `?active=followers` link opens on «Клієнти».** Both practitioner ids (`clients`, `followers`) land on the one category, and the category carries no sub-filter in the URL. Nothing in the repo emits a practitioner `followers` link today; if one appears, the filter belongs in a query parameter, not a second category.
 
 ## Not built here
 

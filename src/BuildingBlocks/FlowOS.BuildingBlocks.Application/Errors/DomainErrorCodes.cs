@@ -422,6 +422,19 @@ public static class DomainErrorCodes
         public const string AlreadyCollaborating = "relationships.already_collaborating";
         // Missing, or not addressed to the acting actor — one code for both, so an id guess reveals nothing.
         public const string RecommendationNotFound = "relationships.recommendation_not_found";
+
+        // «Люди» (#6950) — the codes its row actions can raise from the owning handlers, registered so the list
+        // can say them in words instead of showing the key.
+        public const string NoClientRelationship = "relationships.no_client_relationship";
+        public const string EdgeNotFound = "relationships.edge_not_found";
+        public const string CannotBlockSelf = "follow.cannot_block_self";
+    }
+
+    public static class People
+    {
+        // «Люди» (#6950) — the action is not one this row offers (a stale menu, or a request the server did
+        // not itself list as allowed). Web-layer key: the list composes aggregates, it owns no domain rule.
+        public const string ActionNotAvailable = "people.action_not_available";
     }
 
     public static class Media

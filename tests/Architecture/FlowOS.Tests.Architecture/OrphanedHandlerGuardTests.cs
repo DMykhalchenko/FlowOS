@@ -188,8 +188,8 @@ public sealed class OrphanedHandlerGuardTests
         // surfaces that call it. Each entry names the issue that builds its caller; remove it when that lands.
         ["RecordPlatformContactDisclosureHandler"] = "#6562 — StudentDetail's gated, audited contact read is its only caller (DEC-153 piece 3), blocked by #6560; remove this entry when #6562 wires it",
 
-        // #4577 shipped the teacher-facing READ/toggle surface (ClientRelationshipsSettingsBody, via
-        // IClientRelationshipsClient) — GetClientRelationshipsForTeacherHandler and
+        // #4577 shipped the teacher-facing READ/toggle surface (now PeopleSettingsBody, via
+        // IPeopleClient, #6950) — GetClientRelationshipsForTeacherHandler and
         // SetTeacherClientVisibilityHandler have real callers now and are removed from this list. The
         // OTHER flow — GetStudentsForTeacherHandler/EstablishTeacherEdgeHandler/SeverTeacherEdgeHandler
         // above — is a genuinely separate surface (DEC-097 owner ruling Q5: TeacherStudentEdge carries the
