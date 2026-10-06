@@ -29,4 +29,7 @@ public sealed record FeedSlotDto(
     string? Discipline = null,
     // #6767 — the slot's ScheduleEventType name, so a feed row can mark an individual session. A string
     // (as ScheduleSlotDto.EventType is) so no consumer needs Scheduling.Domain for the comparison.
-    string EventType = "Class");
+    string EventType = "Class",
+    // #6978 — ClassFormat name (a string, like EventType, so no consumer needs Scheduling.Domain). An online
+    // class has no place: a feed row must not fall back to the studio's city for it.
+    string Format = "InPerson");
