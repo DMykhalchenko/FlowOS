@@ -263,6 +263,73 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // ---- the student lens ------------------------------------------------------------------------------------
+
+    [Fact]
+    public void StudentLens_OffersTeachersAndFollowers_NotClientsStudentsOrHidden()
+    {
+        _client.Counts = new PeopleCountsDto(0, 0, 3, 0, 1, Teachers: 2);
+
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() =>
+        {
+            var text = Text(cut);
+            Assert.Contains("Teachers 2", text);
+            Assert.Contains("Followers 3", text);
+            Assert.Contains("Blocked 1", text);
+            Assert.DoesNotContain("Clients", text);
+            Assert.DoesNotContain("Students", text);
+            Assert.DoesNotContain("Hidden", text);
+            Assert.DoesNotContain("Invite a student", text);
+        });
+    }
+
+    [Fact]
+    public void StudentLens_StartsOnTeachers_AndQueriesWithThatRelation()
+    {
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() => Assert.Equal(PeopleRelationFilter.Teachers, Assert.Single(_client.Queries).Relation));
+    }
+
+    [Fact]
+    public void StudentLens_HasTheContactConsentAboveTheList()
+    {
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tcc-consent")));
+    }
+
+    [Fact]
+    public void TeacherLens_HasNoContactConsent()
+    {
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Contains("No clients yet", Text(cut)));
+        Assert.Empty(cut.FindAll(".tcc-consent"));
+    }
+
+    [Fact]
+    public void StudentLens_CloseChannel_ConfirmsInsideTheSheet_ThenRunsTheStudentAction()
+    {
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, id: teacher, actions: [PersonAction.RevokeChannel])];
+
+        var cut = RenderBody(PeopleLens.Student);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
+        cut.Find(".ppl-more").Click();
+        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("Close this channel?", Text(cut)));
+        Assert.Empty(_client.StudentActions);
+
+        cut.FindAll(".ppl-confirm-row button").Last().Click();
+
+        cut.WaitForAssertion(() => Assert.Equal((teacher, PersonAction.RevokeChannel), Assert.Single(_client.StudentActions)));
+        Assert.Empty(_client.Actions);
+    }
+
     private static string Text(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         string.Concat(cut.Nodes.Select(n => n.TextContent));
 
@@ -272,7 +339,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         new(id ?? new PlatformActorId(Guid.NewGuid()), name, AvatarUrl: null, relations, hidden, blocked, channelOpen,
             Since, Last, actCount, actions ?? []);
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody()
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(PeopleLens lens = PeopleLens.Teacher)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -283,7 +350,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<PeopleSettingsBody>());
+            .AddChildContent<PeopleSettingsBody>(c => c.Add(b => b.Lens, lens)));
     }
 
     private sealed class FakePeopleClient : IPeopleClient
@@ -293,6 +360,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         public PeopleCountsDto Counts { get; set; } = new(0, 0, 0, 0, 0);
         public List<PeopleQuery> Queries { get; } = [];
         public List<(PlatformActorId Person, PersonAction Action)> Actions { get; } = [];
+        public List<(PlatformActorId Person, PersonAction Action)> StudentActions { get; } = [];
         public Exception? FailWith { get; set; }
 
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken)
@@ -301,10 +369,19 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
             return Task.FromResult(new PeoplePageDto(Rows, Total ?? Rows.Count, Counts));
         }
 
+        public Task<PeoplePageDto> GetStudentPeopleAsync(PlatformActorId studentId, PeopleQuery query, CancellationToken cancellationToken)
+            => GetTeacherPeopleAsync(studentId, query, cancellationToken);
+
         public Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
         {
             if (FailWith is not null) throw FailWith;
             Actions.Add((personId, action));
+            return Task.CompletedTask;
+        }
+
+        public Task ExecuteStudentActionAsync(PlatformActorId studentId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
+        {
+            StudentActions.Add((personId, action));
             return Task.CompletedTask;
         }
     }

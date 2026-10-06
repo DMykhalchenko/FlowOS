@@ -12,6 +12,8 @@ public enum PeopleRelationFilter
     Clients,
     Students,
     Followers,
+    // Student lens: teachers who hold channel-right on the viewer's edge. Appended — nothing persists this enum.
+    Teachers,
 }
 
 // The state filter. «Приховані» and «Заблоковані» each name a set of their own, so while one is chosen
@@ -30,6 +32,8 @@ public enum PersonRelation
     Client = 1,
     Student = 2,
     Follower = 4,
+    // Student lens only: a teacher whose edge to the viewer still has channel-right.
+    TeacherWithChannel = 8,
 }
 
 // What a row's menu can offer. The server decides which of these a row has (PersonRowDto.Actions); the
@@ -41,11 +45,21 @@ public enum PersonAction
     BlockFollower,
     UnblockFollower,
     SeverStudent,
+    // Student lens: the one-way close of a teacher's channel-right. No restore exists.
+    RevokeChannel,
+}
+
+// Which seat the list is read from: a teacher sees their clients, students and followers; a student sees the
+// teachers who hold channel-right on their edge and their own followers. Never mixed (PEOPLE-001).
+public enum PeopleLens
+{
+    Teacher,
+    Student,
 }
 
 public sealed record PeopleQuery(PeopleRelationFilter Relation, PeopleStateFilter State, int Skip, int Take);
 
-public sealed record PeopleCountsDto(int Clients, int Students, int Followers, int Hidden, int Blocked);
+public sealed record PeopleCountsDto(int Clients, int Students, int Followers, int Hidden, int Blocked, int Teachers = 0);
 
 // PEOPLE-002: no contact data here. DisplayName is empty when the person has no name from their own source
 // (the body then falls back to «N контактів від …» for a chain client, or «Невідомо»).

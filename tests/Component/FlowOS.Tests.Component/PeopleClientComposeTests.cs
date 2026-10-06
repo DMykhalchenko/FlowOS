@@ -75,6 +75,41 @@ public sealed class PeopleClientComposeTests
         Assert.Equal([PersonAction.UnblockFollower], row.Actions);
     }
 
+    // ---- student lens ----------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Student_TeacherWithChannel_OffersCloseChannel_AndNothingTeacherSided()
+    {
+        var row = Assert.Single(PeopleClient.ComposeStudent([NewId()], [], []));
+
+        Assert.Equal(PersonRelation.TeacherWithChannel, row.Relations);
+        Assert.Equal([PersonAction.RevokeChannel], row.Actions);
+        Assert.DoesNotContain(PersonAction.Hide, row.Actions);
+        Assert.DoesNotContain(PersonAction.SeverStudent, row.Actions);
+    }
+
+    [Fact]
+    public void Student_TeacherWhoAlsoFollows_IsOneRowWithBothActions()
+    {
+        var t = NewId();
+
+        var row = Assert.Single(PeopleClient.ComposeStudent([t], [t], []));
+
+        Assert.Equal(PersonRelation.TeacherWithChannel | PersonRelation.Follower, row.Relations);
+        Assert.Equal([PersonAction.BlockFollower, PersonAction.RevokeChannel], row.Actions);
+    }
+
+    [Fact]
+    public void Student_BlockedFollowerWhoLeft_StillYieldsAnUnblockableRow()
+    {
+        var gone = NewId();
+
+        var row = Assert.Single(PeopleClient.ComposeStudent([], [], [gone]));
+
+        Assert.True(row.IsBlocked);
+        Assert.Equal([PersonAction.UnblockFollower], row.Actions);
+    }
+
     [Fact]
     public void DistinctPeople_AreDistinctRows()
     {

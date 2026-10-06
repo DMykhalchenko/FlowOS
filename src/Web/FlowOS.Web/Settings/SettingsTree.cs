@@ -41,9 +41,9 @@ public static class SettingsTree
 
     public const string Disciplines = "disciplines";
     public const string PaymentMethods = "payment-methods";
-    // Interim, until «Люди» (#6949/#6950) absorbs them — carried over so no category is lost in the move.
-    public const string Followers = "followers";
-    public const string TeacherChannel = "teacher-channel";
+    // «Люди» (#6950) — the student lens: teachers with an open channel · followers, with the contact-disclosure
+    // consent above them. It absorbed the student's «Підписники» and «Доступ вчителів».
+    public const string StudentPeople = "student-people";
 
     public const string TeachDisciplines = "teach-disciplines";
     public const string TeacherBookings = "teacher-bookings";
@@ -81,8 +81,7 @@ public static class SettingsTree
 
         new(Disciplines, SettingsSection.Student, "Disciplines.SectionDisciplines.Learn"),
         new(PaymentMethods, SettingsSection.Student, "Settings.Section.PaymentMethods"),
-        new(Followers, SettingsSection.Student, "Settings.Section.Followers"),
-        new(TeacherChannel, SettingsSection.Student, "Settings.Section.TeacherChannel"),
+        new(StudentPeople, SettingsSection.Student, "Settings.Section.People"),
 
         new(TeachDisciplines, SettingsSection.Teacher, "Disciplines.SectionDisciplines.Teach"),
         new(TeacherPeople, SettingsSection.Teacher, "Settings.Section.People"),

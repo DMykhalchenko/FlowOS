@@ -1416,12 +1416,6 @@
   <data name="Settings.Section.Trust" xml:space="preserve">
     <value>Довіра</value>
   </data>
-  <data name="Settings.Section.Followers" xml:space="preserve">
-    <value>Підписники</value>
-  </data>
-  <data name="Settings.Section.TeacherChannel" xml:space="preserve">
-    <value>Доступ вчителів</value>
-  </data>
   <data name="Settings.Section.Payments" xml:space="preserve">
     <value>Платіжна система</value>
   </data>
