@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a (`AssistRow` — the shared row law) · §4a (settings: no page-level primary action, no dock) · §2 (`FlowSegmented`) · §6b (a row action that needs a step lives in a sheet body, never a nested sheet) |
 | **Page canon** | [`../../pages/settings/spec.md`](../../pages/settings/spec.md) — the `people` category of the Викладач / Простір / Учень sections; page-canon §5a |
 | **Domain design** | [`docs/architecture/domain/people-read-model-blueprint.md`](../../../architecture/domain/people-read-model-blueprint.md) · DEC-162 (placement + rulings) · DEC-097 (chain vs edge) · DEC-153 (contact disclosure) |
-| **Retires** | [`ClientRelationshipsSettingsBody`](../ClientRelationshipsSettingsBody/spec.md) · `FollowersSettingsBody` · `TeacherChannelSettingsBody` (apart from the consent control, which moves in) |
+| **Retires** | `ClientRelationshipsSettingsBody` (deleted with its spec) · `FollowersSettingsBody` · `TeacherChannelSettingsBody` (apart from the consent control, which moves in) |
 | **Primitives** | `AssistRow` · `FlowSegmented` · `FlowIcon` · `FlowAvatar` · `FlowEmptyState` / `FlowErrorState` · `FlowSkeleton` |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #6950 · parent epic #6941 · domain design #6949 · spec table #6942 |
