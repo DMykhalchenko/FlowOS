@@ -17,10 +17,13 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using Xunit;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -248,6 +251,46 @@ public sealed class ParticipantReminderSweeperTests
         Assert.Contains("20:00", only.Parameters["When"]);
     }
 
+    // #6978 / DEC-163 rule 4 — a reminder for an online class says so; one for an in-person class stays as it
+    // was. Neither names the room or carries a link: the deep link into the event page is the way in.
+    [Fact]
+    public async Task ReminderForAnOnlineClass_SaysOnline_AndCarriesNoLink()
+    {
+        var tenantId = TenantId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(
+            tenantId, "Yoga online", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", hallId: null,
+            format: ClassFormat.Online, meetingLink: "https://zoom.us/j/123456789");
+        slot.OpenBooking();
+        var client = Client.CreateLinked(tenantId, PlatformActorId.New(), "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        var only = Assert.Single(h.Attempted);
+        // The product default culture renders the word («онлайн»); the neutral one «Online» — either way it is
+        // appended to the time after a separator, and nothing else about the room is.
+        Assert.Matches(@"· (online|онлайн)$", only.Parameters["When"].ToLowerInvariant());
+        Assert.DoesNotContain(only.Parameters.Values, v => v.Contains("zoom.us", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task ReminderForAnInPersonClass_DoesNotMentionOnline()
+    {
+        var tenantId = TenantId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, PlatformActorId.New(), "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        var only = Assert.Single(h.Attempted);
+        Assert.DoesNotMatch("online|онлайн", only.Parameters["When"].ToLowerInvariant());
+    }
+
     private static string ExtractStage(string correlationKey) => correlationKey.Split(':')[^1];
 
     private static BookingAggregate ConfirmedBooking(
@@ -377,6 +420,9 @@ public sealed class ParticipantReminderSweeperTests
 
             Sweeper = new ParticipantReminderSweeper(
                 slotRepo, bookingRepo, clientRepo, reachability, request, studioTime,
+                new StringLocalizer<SharedResource>(new ResourceManagerStringLocalizerFactory(
+                    Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+                    NullLoggerFactory.Instance)),
                 NullLogger<ParticipantReminderSweeper>.Instance);
         }
 
