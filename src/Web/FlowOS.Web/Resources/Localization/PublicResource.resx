@@ -1392,6 +1392,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Settings.Section.Billing" xml:space="preserve">
     <value>Billing</value>
   </data>
+  <data name="Settings.Section.Shop" xml:space="preserve">
+    <value>Shop</value>
+  </data>
   <data name="Settings.Section.StudioNotificationDefaults" xml:space="preserve">
     <value>Studio notifications</value>
   </data>
@@ -1692,9 +1695,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ContentPage.ActionShareCopied" xml:space="preserve">
     <value>Copied</value>
   </data>
-  <data name="Feed.GroupProducts" xml:space="preserve">
-    <value>Products</value>
-  </data>
   <data name="Feed.GroupProUpgrade" xml:space="preserve">
     <value>Pro</value>
   </data>
@@ -1707,12 +1707,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="FeedAssist.ProUpgrade.Detail" xml:space="preserve">
     <value>Shop, achievements and more — compare plans</value>
   </data>
-  <data name="Feed.ProductsEmpty" xml:space="preserve">
-    <value>No products yet.</value>
-  </data>
-  <data name="Feed.ProductsCreate" xml:space="preserve">
-    <value>New product</value>
-  </data>
   <data name="Product.Unavailable" xml:space="preserve">
     <value>Withdrawn</value>
   </data>
@@ -1721,6 +1715,24 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Product.InStock" xml:space="preserve">
     <value>{0} in stock</value>
+  </data>
+  <data name="Shop.Settings.NewProduct" xml:space="preserve">
+    <value>New product</value>
+  </data>
+  <data name="Shop.Settings.Empty" xml:space="preserve">
+    <value>No products yet</value>
+  </data>
+  <data name="Shop.Settings.LockedTitle" xml:space="preserve">
+    <value>The shop is a Pro feature</value>
+  </data>
+  <data name="Shop.Settings.LockedDetail" xml:space="preserve">
+    <value>Compare plans</value>
+  </data>
+  <data name="Shop.Settings.LoadError" xml:space="preserve">
+    <value>Could not load products</value>
+  </data>
+  <data name="Shop.Settings.NoSpace" xml:space="preserve">
+    <value>The shop is available in a space only</value>
   </data>
   <data name="Feed.MembershipPlansEmpty" xml:space="preserve">
     <value>No plans yet.</value>

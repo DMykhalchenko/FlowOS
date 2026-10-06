@@ -9,8 +9,8 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.CRM
 @using FlowOS.Web.Feed
-@using FlowOS.Web.Leasing
 @using FlowOS.Web.Settings
+@using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Practitioner
@@ -114,7 +114,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.LearningPaths or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.LearningPaths or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -777,43 +777,6 @@
                         }
                     </div>
                 }
-            }
-            else if (_active?.Role == FeedRole.Products)
-            {
-                @* «Товари» (#2512, epic #2473) — the folded /admin/shop/products screen. Rows carry NO TIME:
-                   a product has no timestamp anywhere in it, so FlowCard renders no clock (IFeedItem.HasTime
-                   = false). What orders the cell is ATTENTION — out of stock or withdrawn sits above «зараз»,
-                   healthy stock below.
-                   The row's next-move is EDIT — the retired Inspector's only action, now carried by the row
-                   itself. It navigates to the edit FORM (page-canon §6 keeps forms as forms), so no sheet. *@
-                <div class="fd-ct">
-                    <AssistRow Icon="plus"
-                               Title="@Localizer["Feed.ProductsCreate"]"
-                               Href="/admin/shop/products/new" />
-                    @if (_items.Count == 0)
-                    {
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.ProductsEmpty"]</p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupProducts"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<ProductFeedItem>().Cast<IEventFeedItem>().ToList(); }
-                            @for (var i = 0; i < rows.Count; i++)
-                            {
-                                var item = (ProductFeedItem)rows[i];
-                                @if (DayLabel(rows, i) is { } day)
-                                {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
-                                }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Product.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenProduct(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
             }
             else if (_active?.Role == FeedRole.Notifications)
             {
@@ -2107,6 +2070,16 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        // #6956 (epic #6941, page-canon §6 rule C) — a retired CATALOGUE cell id is no longer a feed cell: its
+        // old `?group=<id>` deep link resolves to a `/settings?active=<id>` redirect. Intercept BEFORE any ring
+        // resolution so `/me/feed?group=products` lands on `/settings?active=shop` rather than falling through to
+        // «Актуальне». (An occurrence cell like «Замовлення» is not in the map and renders as normal.)
+        if (FeedGroupPolicy.TryResolveCatalogSettingsRedirect(RequestedGroup, out var settingsActive))
+        {
+            Nav.NavigateTo($"{SettingsDeepLinks.Route}?active={settingsActive}", replace: true);
+            return;
+        }
+
         // «Види» left the feed for «Простір → Абонементи» (#6955). Every old way in — `?group=membership-plans` (the
         // retired cell id, which aliases to the sub-view) and `?group=memberships&view=plans` — ends in settings.
         if (Requested == (FeedGroupPolicy.MembershipsId, FeedGroupPolicy.ViewPlans))
@@ -2463,11 +2436,6 @@
                     // docs/ui/pages/me/feed/spec.md → «Навчання»).
                     : _active.Role == FeedRole.Enrollments
                         ? [.. items.OrderByDescending(i => i is EnrollmentFeedItem { IsActive: true }).ThenByDescending(i => i.FeedTime)]
-                    // Products (#2512) have NO time, so nothing can be ordered by it. ATTENTION orders them:
-                    // out-of-stock/withdrawn first (what the operator has yet to deal with), then by name —
-                    // a catalogue you scan alphabetically, not a stream you scroll chronologically.
-                    : _active.Role == FeedRole.Products
-                        ? [.. items.OrderByDescending(i => i is ProductFeedItem { NeedsAttention: true }).ThenBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase)]
                     // Host leases (#4646): no time either (a lease has a window, not an instant), so
                     // ATTENTION orders them — an unanswered proposal first, then live grants, then the
                     // terminal ones; newest window first inside each band. The studio's question here is
@@ -2595,8 +2563,6 @@
                 FeedRole.LearningPaths => _items.FirstOrDefault(i => i is not LearningPathFeedItem { IsDraft: true })?.Id,
                 // The boundary row: the first non-Active enrollment — the top of the settled half (#5246).
                 FeedRole.Enrollments => _items.FirstOrDefault(i => i is not EnrollmentFeedItem { IsActive: true })?.Id,
-                // The boundary row: the first HEALTHY product — the top of the "nothing to do here" half.
-                FeedRole.Products => _items.FirstOrDefault(i => i is not ProductFeedItem { NeedsAttention: true })?.Id,
                 // The boundary row: the first lease nobody is waiting on — the top of the settled half.
                 FeedRole.HostLeases => _items.FirstOrDefault(i => i is not HostLeaseFeedItem { NeedsAttention: true })?.Id,
                 // The boundary row: the first lease this practitioner owes nothing on — the top of the
@@ -3188,11 +3154,6 @@
 
     private void OpenContentPage(ContentPageFeedItem item) =>
         Nav.NavigateTo($"{ContentEditorBase}/{item.Page.Id}");
-
-    // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
-    private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
-
-    // #3731 — «Види абонементів» rows navigate to the plan EDIT form, same shape as Товари: no detail sheet.
 
     // #2536 — Бронювання rows open BookingDetail; «Скасувати» is a danger dock key that asks for the reason
     // ONLY (the class start and the window are resolved, never typed).
