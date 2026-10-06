@@ -160,6 +160,30 @@ public sealed class StudioAnnouncementHandlersTests
         await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
     }
 
+    // #6978 / DEC-163 rule 4 — an announcement for an ONLINE class carries the Online flag the resolver turns
+    // into the localized word, and nothing that is, or could be mistaken for, the meeting link.
+    [Fact]
+    public async Task AnnouncementForAnOnlineClass_CarriesTheOnlineFlag_AndNoLink()
+    {
+        var tenantId = TenantId.New();
+        var slot = ScheduleSlot.Create(
+            tenantId, "Ранкова Віньяса", AFutureRange, capacity: 10, discipline: "yoga", hallId: null,
+            format: FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online,
+            meetingLink: "https://zoom.us/j/123456789");
+        slot.OpenBooking();
+
+        var channel = AnActiveChannel(tenantId, -100_1);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var fanOut = FanOut(tenantId, slot, [channel], sender);
+        var handler = new BookingOpenedStudioAnnouncementHandler(fanOut, NullLogger<BookingOpenedStudioAnnouncementHandler>.Instance);
+
+        await handler.HandleAsync(AnOutboxRowFor(new BookingOpened(tenantId, slot.Id, Now, 10)), CancellationToken.None);
+
+        var parameters = (IReadOnlyDictionary<string, string>)sender.ReceivedCalls().Single().GetArguments()[3]!;
+        Assert.Equal(["ClassName", "Online", "When"], parameters.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.DoesNotContain(parameters.Values, v => v.Contains("zoom.us", StringComparison.OrdinalIgnoreCase));
+    }
+
     // The privacy invariant of #4504, asserted where it can actually fail: the dictionary this consumer
     // builds. Keys are pinned exactly — an added key is a change someone has to come here and justify —
     // and every person-shaped id in scope is checked against the values, so a future edit that resolves
