@@ -2152,11 +2152,20 @@
   <data name="Settings.InstructorsLabel" xml:space="preserve">
     <value>Instructors</value>
   </data>
-  <data name="Settings.InstructorsLinkDetail" xml:space="preserve">
-    <value>Add and remove your studio's instructors — they are picked when a class is created</value>
+  <data name="Settings.Instructors.LoadError" xml:space="preserve">
+    <value>Could not load instructors</value>
   </data>
-  <data name="Settings.InstructorsEntryNote" xml:space="preserve">
-    <value>Your instructors live on the instructors management page. Open the row above to see them.</value>
+  <data name="Settings.Instructors.Empty" xml:space="preserve">
+    <value>No instructors yet.</value>
+  </data>
+  <data name="Settings.Instructors.Linked" xml:space="preserve">
+    <value>Collaboration</value>
+  </data>
+  <data name="Settings.Instructors.Unlinked" xml:space="preserve">
+    <value>No profile</value>
+  </data>
+  <data name="Settings.Instructors.Manage" xml:space="preserve">
+    <value>Manage instructors</value>
   </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram Bot</value>

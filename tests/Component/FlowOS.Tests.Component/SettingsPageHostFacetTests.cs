@@ -15,7 +15,9 @@ using FlowOS.Web.Components.Pages.Admin.Settings;
 using FlowOS.Web.Components.Pages.Settings;
 using FlowOS.Web.Components.Pages.Admin.Settings.Telegram;
 using FlowOS.Web.Messenger;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Student;
 using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Authentication;
@@ -62,6 +64,11 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         var halls = Substitute.For<IHostCalendarClient>();
         halls.GetHallsAsync(default, default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<HallView>>([]));
         Services.AddSingleton(halls);
+        // #7061 — likewise «Викладачі»; one row so the «Керувати» link to the roster is rendered.
+        var instructors = Substitute.For<IStudioInstructorClient>();
+        instructors.GetInstructorsAsync(default, default).ReturnsForAnyArgs(
+            Task.FromResult<IReadOnlyList<StudioInstructorDto>>([new(Guid.NewGuid(), "Olena", null)]));
+        Services.AddSingleton(instructors);
         Services.AddSingleton<IOptions<MetaAppOptions>>(
             Options.Create(new MetaAppOptions { AppId = "test-app-id", AppSecret = "test-app-secret" }));
         Services.AddSingleton<ITelegramAdminClient>(new FakeTelegramAdminClient());
@@ -111,13 +118,19 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
             Liveness);
     }
 
-    // #4764 — instructors get their own category, a documented link to the roster.
+    // #4764 — instructors get their own category; since #7061 it is a card grid with the way to add one and a link to
+    // the roster, where the delete / end / vouch actions stay.
     [Fact]
-    public void DeepLink_ActiveInstructors_RendersLinkToTheRoster()
+    public void DeepLink_ActiveInstructors_RendersTheAddRowAndTheLinkToTheRoster()
     {
         var cut = RenderPage(activeQuery: "facilitators");
         cut.WaitForAssertion(
-            () => Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/instructors"),
+            () =>
+            {
+                var hrefs = cut.FindAll("a").Select(a => a.GetAttribute("href")).ToList();
+                Assert.Contains("/practitioner/instructors/new", hrefs);
+                Assert.Contains("/practitioner/instructors", hrefs);
+            },
             Liveness);
     }
 
