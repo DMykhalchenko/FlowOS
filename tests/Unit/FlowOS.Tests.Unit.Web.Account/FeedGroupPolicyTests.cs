@@ -102,16 +102,14 @@ public sealed class FeedGroupPolicyTests
 
         var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
 
-        Assert.Equal(2, rows.Count);
-        // Both owner-sketch clusters concatenate into one row, in the owner's own order — «Оплати» (the
-        // second cluster's own member) trails «Розклад»/«Бронювання» (the first cluster), it does
-        // not float above them the way #6472's old resequencing would have placed a shorter cluster.
-        Assert.Equal([FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId], rows[0]);
-        // The fixed last row (the consumer lenses) never moves and is never part of the business flow;
-        // #6616 — «Навч. плани» closes it, after «Сторінки».
+        // #6944 — one flat flow: the business cells, then the consumer lenses trailing them in the same row.
+        // «Оплати» (the second cluster's own member) trails «Розклад»/«Бронювання» (the first cluster), it
+        // does not float above them the way #6472's old resequencing would have placed a shorter cluster;
+        // #6616 — «Навч. плани» closes the lenses, after «Сторінки».
         Assert.Equal(
-            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
-            rows[^1]);
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.ContentId,
+             FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            Assert.Single(rows));
     }
 
     // DoD (#6490/#6518): an account missing some named business ids (feature-gated, or nothing to show
@@ -121,7 +119,7 @@ public sealed class FeedGroupPolicyTests
     // plus «Навч. плани» alone) and three lines in all. With the tile in the last row the business flow is
     // eight, so the launcher is two rows.
     [Fact]
-    public void GridRowsFor_Host_LearningPathsClosesTheLastRow_NotTheBusinessFlow()
+    public void GridRowsFor_Host_LearningPathsClosesTheFlow_AfterTheBusinessCells()
     {
         string[] roles = [FlowOSRoles.Host];
         string[] ids =
@@ -134,12 +132,13 @@ public sealed class FeedGroupPolicyTests
 
         var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
 
-        Assert.Equal(2, rows.Count);
-        Assert.Equal(8, rows[0].Count);
-        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, rows[0]);
+        // #6944 — one flat row: eight business cells, then «Сторінки» and «Навч. плани» trailing them.
+        var row = Assert.Single(rows);
+        Assert.Equal(10, row.Count);
+        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, row.Take(8));
         Assert.Equal(
             [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
-            rows[1]);
+            row.Skip(8));
     }
 
     [Fact]
@@ -158,15 +157,15 @@ public sealed class FeedGroupPolicyTests
         var fullRows = FeedGroupPolicy.GridRowsFor(full, roles);
         var partialRows = FeedGroupPolicy.GridRowsFor(partial, roles);
 
-        Assert.Equal(2, fullRows.Count);
-        Assert.Equal(2, partialRows.Count);
+        Assert.Single(fullRows);
+        Assert.Single(partialRows);
         Assert.True(partialRows[0].Count < fullRows[0].Count);
         // Rank order is respected across what remains — the two absent ids simply drop out, nothing else
         // in the flow moves or gets reordered.
-        Assert.Equal([FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId], partialRows[0]);
         Assert.Equal(
-            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
-            partialRows[^1]);
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.ContentId,
+             FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            partialRows[0]);
     }
 
     // #6298 — the Teacher grid measured for the two account shapes the audit (#6273) named. Resolve
@@ -174,7 +173,7 @@ public sealed class FeedGroupPolicyTests
     // the one that needs a tenant is «Досягнення» (a Pro-tenant cell, DefaultActiveFeedStore) — so a
     // teacher with no tenant and a non-Pro studio owner wearing the Teacher hat see the same nine tiles.
     [Fact]
-    public void GridRowsFor_Teacher_NoTenantAndNonProStudioOwner_SameSevenGridTilesInTwoRows()
+    public void GridRowsFor_Teacher_NoTenantAndNonProStudioOwner_SameSevenGridTilesInOneRow()
     {
         string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
         string[] bound =
@@ -185,16 +184,13 @@ public sealed class FeedGroupPolicyTests
         var rows = FeedGroupPolicy.GridRowsFor(bound, roles);
 
         Assert.Equal(9, bound.Length);
-        Assert.Equal(2, rows.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.NewStudentsId,
-                FeedGroupPolicy.StudioRelationsId,
+                FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId,
+                FeedGroupPolicy.PaymentsId,
             ],
-            rows[0]);
-        Assert.Equal(
-            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
-            rows[1]);
+            Assert.Single(rows));
     }
 
     // The ring's answer for the same two shapes: Resolve arranges the DESCRIPTORS, so tenant-gated
