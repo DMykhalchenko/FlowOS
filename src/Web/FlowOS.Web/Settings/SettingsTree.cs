@@ -56,8 +56,11 @@ public static class SettingsTree
     public const string TeacherBilling = "teacher-billing";
     // «Люди» (#6950) — the teacher lens: clients · students · followers in one list. «Довіра» left the tree in
     // #6948 and «Практика» in #6946 — see SettingsDeepLinks. The prefix is the tree's own rule (ids are unique
-    // across sections); the Space and Student lenses get `space-people` / `student-people` as they land.
+    // across sections); the Space and Student lenses carry `space-people` / `student-people`.
     public const string TeacherPeople = "teacher-people";
+
+    // «Люди» (#6950) — the space lens: the studio's CRM clients · a follower count.
+    public const string SpacePeople = "space-people";
 
     public const string SpaceProfile = "space-profile";
     public const string SpaceDisciplines = "space-disciplines";
@@ -102,6 +105,7 @@ public static class SettingsTree
         new(SpaceDisciplines, SettingsSection.Space, "Disciplines.SectionDisciplines"),
         new(Rooms, SettingsSection.Space, "Settings.SpacesLabel", SettingsLabelSource.Admin),
         new(Facilitators, SettingsSection.Space, "Settings.InstructorsLabel", SettingsLabelSource.Admin),
+        new(SpacePeople, SettingsSection.Space, "Settings.Section.People"),
         new(SpaceBookings, SettingsSection.Space, "Settings.Section.Bookings"),
         new(Shop, SettingsSection.Space, "Settings.Section.Shop"),
         new(SpacePages, SettingsSection.Space, "Settings.Section.SpacePages"),

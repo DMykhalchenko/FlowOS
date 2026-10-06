@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.People;
@@ -330,6 +331,76 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         Assert.Empty(_client.Actions);
     }
 
+    [Fact]
+    public void SpaceLens_ListsClients_WithIndicatorsAndNoStateFilter()
+    {
+        var linked = new PlatformActorId(Guid.NewGuid());
+        _client.Rows =
+        [
+            SpaceRow("Тетяна Б.", linked, actions: [PersonAction.Deactivate]),
+            SpaceRow("Сергій Р.", default, unlinked: true, actions: [PersonAction.Deactivate]),
+            SpaceRow("Ліна К.", new PlatformActorId(Guid.NewGuid()), inactive: true, actions: [PersonAction.Activate]),
+        ];
+        _client.Counts = new PeopleCountsDto(Clients: 3, Students: 0, Followers: 48, Hidden: 0, Blocked: 0);
+
+        var cut = RenderBody(PeopleLens.Space);
+
+        cut.WaitForAssertion(() =>
+        {
+            var text = Text(cut);
+            Assert.Contains("Тетяна Б.", text);
+            Assert.Contains("Not linked to an account", text);
+            Assert.Contains("Inactive", text);
+            Assert.Contains("Clients 3", text);
+            Assert.Contains("Followers 48", text);
+            Assert.DoesNotContain("Students", text);
+            Assert.Empty(cut.FindAll(".ppl-state"));
+            Assert.Empty(cut.FindAll(".ppl-links"));
+        });
+        Assert.Equal(PeopleLens.Space, _client.SpaceTenantQueries.Single().Lens);
+    }
+
+    [Fact]
+    public void SpaceLens_Followers_IsACountOnly_NoRowsAndNoMenu()
+    {
+        _client.Rows = [SpaceRow("Тетяна Б.", default, actions: [PersonAction.Deactivate])];
+        _client.Counts = new PeopleCountsDto(Clients: 1, Students: 0, Followers: 48, Hidden: 0, Blocked: 0);
+        var cut = RenderBody(PeopleLens.Space);
+        cut.WaitForAssertion(() => Assert.Contains("Тетяна Б.", Text(cut)));
+        _client.Rows = [];
+
+        cut.FindAll(".seg-item, [role=radio]").Last().Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("48", cut.Find(".ppl-count-only").TextContent);
+            Assert.Empty(cut.FindAll(".ppl-more"));
+        });
+        Assert.Equal(PeopleRelationFilter.Followers, _client.SpaceTenantQueries.Last().Query.Relation);
+    }
+
+    [Fact]
+    public void SpaceLens_DeactivateRunsFromTheRowMenu_KeyedByTheClientNotThePerson()
+    {
+        var clientId = Guid.NewGuid();
+        _client.Rows = [SpaceRow("Сергій Р.", default, clientId: clientId, unlinked: true, actions: [PersonAction.Deactivate])];
+        var cut = RenderBody(PeopleLens.Space);
+        cut.WaitForAssertion(() => Assert.Contains("Сергій Р.", Text(cut)));
+
+        cut.Find(".ppl-more").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Deactivate client", Text(cut)));
+        cut.FindAll(".ppl-sheet button, .ppl-sheet a").First(b => b.TextContent.Contains("Deactivate client")).Click();
+
+        cut.WaitForAssertion(() => Assert.Equal((clientId, PersonAction.Deactivate), Assert.Single(_client.SpaceActions)));
+        Assert.Empty(_client.Actions);
+    }
+
+    private static PersonRowDto SpaceRow(
+        string name, PlatformActorId actor, Guid? clientId = null, bool inactive = false, bool unlinked = false,
+        IReadOnlyList<PersonAction>? actions = null) =>
+        new(actor, name, AvatarUrl: null, PersonRelation.Client, false, false, false, Since, null, 0, actions ?? [],
+            clientId ?? Guid.NewGuid(), inactive, unlinked);
+
     private static string Text(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         string.Concat(cut.Nodes.Select(n => n.TextContent));
 
@@ -350,7 +421,9 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<PeopleSettingsBody>(c => c.Add(b => b.Lens, lens)));
+            .AddChildContent<PeopleSettingsBody>(c => c
+                .Add(b => b.Lens, lens)
+                .Add(b => b.Tenant, new TenantId(Guid.NewGuid()))));
     }
 
     private sealed class FakePeopleClient : IPeopleClient
@@ -362,6 +435,20 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         public List<(PlatformActorId Person, PersonAction Action)> Actions { get; } = [];
         public List<(PlatformActorId Person, PersonAction Action)> StudentActions { get; } = [];
         public Exception? FailWith { get; set; }
+        public List<(PeopleLens Lens, PeopleQuery Query)> SpaceTenantQueries { get; } = [];
+        public List<(Guid ClientId, PersonAction Action)> SpaceActions { get; } = [];
+
+        public Task<PeoplePageDto> GetSpacePeopleAsync(TenantId tenantId, PeopleQuery query, CancellationToken cancellationToken)
+        {
+            SpaceTenantQueries.Add((PeopleLens.Space, query));
+            return Task.FromResult(new PeoplePageDto(Rows, Total ?? Rows.Count, Counts));
+        }
+
+        public Task ExecuteSpaceActionAsync(TenantId tenantId, Guid clientId, PersonAction action, CancellationToken cancellationToken)
+        {
+            SpaceActions.Add((clientId, action));
+            return Task.CompletedTask;
+        }
 
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken)
         {

@@ -3,7 +3,8 @@
    seat, with a count per filter, indicators and a per-row actions sheet. Two lenses, chosen by the Lens parameter:
    Teacher (clients · students · followers) replaced ClientRelationshipsSettingsBody and the teacher's «Підписники»;
    Student (teachers with an open channel · followers, above them the contact-disclosure consent) replaced the
-   student's «Підписники» and «Доступ вчителів». Settings archetype
+   student's «Підписники» and «Доступ вчителів»; Space (the studio's CRM clients · a follower COUNT, keyed by the
+   active tenant, never by a person) is the host's own management list. Settings archetype
    (component-canon §4a): no dock, no page-level primary action; every row's menu is self-contained.
    Spec: docs/ui/components/PeopleSettingsBody/spec.md. Domain design: people-read-model-blueprint.md.
 
@@ -14,6 +15,7 @@
 
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.People
 @using FlowOS.Web.Profile
 @inject IPeopleClient PeopleClient
@@ -29,10 +31,13 @@
                    ActiveIndex="@(_state == PeopleStateFilter.All ? Array.IndexOf(RelationOrder, _relation) : -1)"
                    ActiveIndexChanged="OnRelationChangedAsync"
                    AriaLabel="@Localizer["People.Aria.Relation"]" />
-    <FlowSegmented Class="ppl-state" Items="@StateItems"
-                   ActiveIndex="@Array.IndexOf(StateOrder, _state)"
-                   ActiveIndexChanged="OnStateChangedAsync"
-                   AriaLabel="@Localizer["People.Aria.State"]" />
+    @if (Lens != PeopleLens.Space)
+    {
+        <FlowSegmented Class="ppl-state" Items="@StateItems"
+                       ActiveIndex="@Array.IndexOf(StateOrder, _state)"
+                       ActiveIndexChanged="OnStateChangedAsync"
+                       AriaLabel="@Localizer["People.Aria.State"]" />
+    }
 
     @if (!string.IsNullOrWhiteSpace(_actionError))
     {
@@ -48,6 +53,11 @@
         <FlowErrorState Title="@Localizer["People.Error.Title"]"
                         RetryText="@Localizer["People.Error.Retry"]"
                         OnRetry="ReloadAsync" />
+    }
+    else if (Lens == PeopleLens.Space && _relation == PeopleRelationFilter.Followers)
+    {
+        @* A studio has no will and cannot block, and who follows it is #7024 — so a count and nothing else. *@
+        <p class="ppl-count-only"><b>@_counts.Followers</b> @Localizer["People.Space.FollowersCountOnly"]</p>
     }
     else if (_rows.Count == 0)
     {
@@ -67,7 +77,7 @@
                         {
                             <button type="button" class="ppl-more" aria-haspopup="dialog"
                                     aria-label="@Localizer["People.MenuAria", TitleOf(p)]"
-                                    disabled="@_busy.Contains(p.ActorId)"
+                                    disabled="@_busy.Contains(p.Key)"
                                     @onclick="() => OpenMenu(p)">
                                 <FlowIcon Name="more" Size="20" />
                             </button>
@@ -134,12 +144,16 @@
     // Which seat the list is read from. Teacher is the default so an existing mount is unchanged.
     [Parameter] public PeopleLens Lens { get; set; } = PeopleLens.Teacher;
 
+    // The Space lens is keyed by the active tenant (PEOPLE-001), handed in by the settings page like the other
+    // Space bodies; the person lenses read the acting PlatformActorId from the claim instead.
+    [Parameter] public TenantId? Tenant { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private IReadOnlyList<PersonRowDto> _rows = [];
     private PeopleCountsDto _counts = new(0, 0, 0, 0, 0);
-    private readonly HashSet<PlatformActorId> _busy = [];
+    private readonly HashSet<Guid> _busy = [];
     private PeopleRelationFilter _relation;
     private PeopleStateFilter _state = PeopleStateFilter.All;
     private int _total;
@@ -155,9 +169,12 @@
     // The order the segments are drawn in, per lens — the index a segment reports maps through these, so the two
     // lenses can offer different filters without sharing enum ordinals. A student has nothing to hide (hiding is a
     // teacher's private view of a client), so that state is simply not offered to them.
-    private PeopleRelationFilter[] RelationOrder => Lens == PeopleLens.Student
-        ? [PeopleRelationFilter.Teachers, PeopleRelationFilter.Followers]
-        : [PeopleRelationFilter.Clients, PeopleRelationFilter.Students, PeopleRelationFilter.Followers];
+    private PeopleRelationFilter[] RelationOrder => Lens switch
+    {
+        PeopleLens.Student => [PeopleRelationFilter.Teachers, PeopleRelationFilter.Followers],
+        PeopleLens.Space => [PeopleRelationFilter.Clients, PeopleRelationFilter.Followers],
+        _ => [PeopleRelationFilter.Clients, PeopleRelationFilter.Students, PeopleRelationFilter.Followers],
+    };
 
     private PeopleStateFilter[] StateOrder => Lens == PeopleLens.Student
         ? [PeopleStateFilter.All, PeopleStateFilter.Blocked]
@@ -181,8 +198,15 @@
     protected override async Task OnInitializedAsync()
     {
         _relation = RelationOrder[0];
-        _teacherId = await GetActorIdAsync();
-        if (_teacherId is null) { _loading = false; return; }
+        if (Lens == PeopleLens.Space)
+        {
+            if (Tenant is null) { _loading = false; return; }
+        }
+        else
+        {
+            _teacherId = await GetActorIdAsync();
+            if (_teacherId is null) { _loading = false; return; }
+        }
 
         await LoadAsync(take: PageSize, append: false);
     }
@@ -193,14 +217,17 @@
     // not replace the list with an error that reads as if the action had failed.
     private async Task LoadAsync(int take, bool append, bool keepRowsOnFailure = false)
     {
-        if (_teacherId is null) { _loading = false; return; }
+        if (!CanAct) { _loading = false; return; }
         var ticket = ++_loadTicket;
         try
         {
             var query = new PeopleQuery(_relation, _state, append ? _rows.Count : 0, take);
-            var page = Lens == PeopleLens.Student
-                ? await PeopleClient.GetStudentPeopleAsync(_teacherId.Value, query, CancellationToken.None)
-                : await PeopleClient.GetTeacherPeopleAsync(_teacherId.Value, query, CancellationToken.None);
+            var page = Lens switch
+            {
+                PeopleLens.Space => await PeopleClient.GetSpacePeopleAsync(Tenant!.Value, query, CancellationToken.None),
+                PeopleLens.Student => await PeopleClient.GetStudentPeopleAsync(_teacherId!.Value, query, CancellationToken.None),
+                _ => await PeopleClient.GetTeacherPeopleAsync(_teacherId!.Value, query, CancellationToken.None),
+            };
             if (ticket != _loadTicket) return;
             _rows = append ? [.. _rows, .. page.Rows] : page.Rows;
             _total = page.Total;
@@ -280,15 +307,23 @@
 
     private async Task ExecuteAsync(PersonRowDto p, PersonAction action)
     {
-        if (_teacherId is null || !_busy.Add(p.ActorId)) return;
+        if (!CanAct || !_busy.Add(p.Key)) return;
         _actionError = null;
         CloseMenu();
         try
         {
-            if (Lens == PeopleLens.Student)
-                await PeopleClient.ExecuteStudentActionAsync(_teacherId.Value, p.ActorId, action, CancellationToken.None);
-            else
-                await PeopleClient.ExecuteTeacherActionAsync(_teacherId.Value, p.ActorId, action, CancellationToken.None);
+            switch (Lens)
+            {
+                case PeopleLens.Space:
+                    await PeopleClient.ExecuteSpaceActionAsync(Tenant!.Value, p.ClientId!.Value, action, CancellationToken.None);
+                    break;
+                case PeopleLens.Student:
+                    await PeopleClient.ExecuteStudentActionAsync(_teacherId!.Value, p.ActorId, action, CancellationToken.None);
+                    break;
+                default:
+                    await PeopleClient.ExecuteTeacherActionAsync(_teacherId!.Value, p.ActorId, action, CancellationToken.None);
+                    break;
+            }
             // The row changes only after the command succeeded; reload as far as the person has paged so the
             // counts, the filter membership and the allowed actions all come from the server's own answer.
             await LoadAsync(Math.Max(PageSize, _rows.Count), append: false, keepRowsOnFailure: true);
@@ -299,8 +334,10 @@
             // escape a Blazor event handler and take the circuit down with it.
             _actionError = ex is InvalidOperationException ioe ? Localize(ioe) : Localizer["People.Error.Action"];
         }
-        finally { _busy.Remove(p.ActorId); }
+        finally { _busy.Remove(p.Key); }
     }
+
+    private bool CanAct => Lens == PeopleLens.Space ? Tenant is not null : _teacherId is not null;
 
     private static bool RequiresConfirm(PersonAction a) => a is PersonAction.BlockFollower or PersonAction.SeverStudent or PersonAction.RevokeChannel;
 
@@ -321,6 +358,8 @@
         PersonAction.BlockFollower => "forbidden",
         PersonAction.UnblockFollower => "check",
         PersonAction.RevokeChannel => "lock",
+        PersonAction.Deactivate => "clock",
+        PersonAction.Activate => "check",
         _ => "remove",
     };
 
@@ -363,6 +402,8 @@
     {
         var parts = new List<string>();
         if (p.ChannelOpen && Lens == PeopleLens.Teacher) parts.Add(Localizer["People.Ind.ChannelOpen"]);
+        if (p.IsInactive) parts.Add(Localizer["People.Ind.Inactive"]);
+        if (p.IsUnlinked) parts.Add(Localizer["People.Ind.Unlinked"]);
         if (p.IsHidden) parts.Add(Localizer["People.Ind.Hidden"]);
         if (p.IsBlocked) parts.Add(Localizer["People.Ind.Blocked"]);
         return parts.Count == 0 ? null : string.Join(" · ", parts);
@@ -380,6 +421,7 @@
         PeopleStateFilter.Blocked => "People.Empty.Blocked",
         _ => _relation switch
         {
+            PeopleRelationFilter.Clients when Lens == PeopleLens.Space => "People.Empty.SpaceClients",
             PeopleRelationFilter.Students => "People.Empty.Students",
             PeopleRelationFilter.Teachers => "People.Empty.Teachers",
             PeopleRelationFilter.Followers => "People.Empty.Followers",
