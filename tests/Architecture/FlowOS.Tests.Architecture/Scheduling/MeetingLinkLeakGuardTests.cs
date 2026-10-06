@@ -13,7 +13,7 @@ namespace FlowOS.Tests.Architecture.Scheduling;
 /// or event some reader already maps through (INV-SCH-007 shows readers are application-enforced, which is a known
 /// fragility). So the rule is structural: no public member of a Scheduling Application, Scheduling Domain or Web
 /// type may be a <see cref="MeetingLink"/> or be named for one, except the aggregate that owns it and the commands
-/// that carry it IN.
+/// that carry it IN, and the guarded join-link result that carries it OUT to an authorised viewer.
 ///
 /// <para>A later slice that adds a deliberate reader (the guarded join-link query's DTO, the host's edit read) adds
 /// that type to <see cref="Allowed"/> in the same change — which is the review prompt this test exists to cause.</para>
@@ -35,6 +35,9 @@ public sealed class MeetingLinkLeakGuardTests
         typeof(CreateScheduleSlotCommand).FullName!,
         typeof(UpdateScheduleSlotCommand).FullName!,
         typeof(SetSlotMeetingLinkCommand).FullName!,
+        // #6978 slice 4 — the guarded join-link read's result: the one shape a link leaves OnlineJoinClient in, and
+        // only for a confirmed participant inside the join window or for the class's host staff.
+        typeof(FlowOS.Web.Booking.OnlineJoinResult).FullName!,
     ];
 
     private static bool IsLinkBearing(Type type, string name) =>
