@@ -72,7 +72,9 @@ public sealed class ClientRepository : IClientRepository
                 (c.Email != null && c.Email.Contains(term)));
         }
 
-        return await query.OrderBy(c => c.LastName).ThenBy(c => c.FirstName)
+        // Id breaks ties: callers page this list, and without a unique last key two clients with the same name
+        // can swap places between pages — one shown twice, one never.
+        return await query.OrderBy(c => c.LastName).ThenBy(c => c.FirstName).ThenBy(c => c.Id)
             .Skip(skip).Take(take)
             .ToListAsync(cancellationToken);
     }

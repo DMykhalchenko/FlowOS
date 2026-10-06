@@ -134,6 +134,11 @@ public sealed class EfEdgeRepository : IEdgeRepository
         return ids.Select(id => new PlatformActorId(id)).ToList().AsReadOnly();
     }
 
+    public Task<int> CountStudioFollowersAsync(TenantId studio, CancellationToken cancellationToken)
+        => _db.FollowEdges.CountAsync(
+            e => e.FollowedKind == FollowedKind.Studio && e.FollowedId == studio.Value,
+            cancellationToken);
+
     public Task<bool> IsFollowingAsync(PlatformActorId follower, FollowedRef followed, CancellationToken cancellationToken)
         => _db.FollowEdges.AnyAsync(
             e => e.FollowerId == follower && e.FollowedKind == followed.Kind && e.FollowedId == followed.Id,

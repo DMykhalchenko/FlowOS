@@ -2,15 +2,17 @@
      Layout: MainLayout (explicit override). Tokens from radzen-theme.css (provenance) — light/dark via [data-theme].
      Supersedes the three independent rings (/me/settings · /practitioner/settings · /admin/settings → redirects,
      closes #1890). One SettingsShell renders four owner-boundary sections (Акаунт · Учень · Викладач ·
-     Простір: {name}) via the .ss-section heading mechanism (#2908). The ring stays the ratified editing
-     surface (component-canon §6a: flush + side-fade, line-rows below, no Save/Guide/Close dock, inline save;
-     wide ≥880px = master-detail, FlowMasterDetail §6b). Profile + settings moved OFF the nav-dock into the
-     header account menu (reverses #6368); dock is «Актуальне · Меню · Календар».
+     Простір: {name}) via the .ss-section heading mechanism (#2908). Layout discipline = page-canon §5b (five
+     settings-layout rules, owner 2026-10-06): on narrow the ring is the editing surface (component-canon §6a:
+     flush + side-fade, line-rows below, no Save/Guide/Close dock, inline save); on wide ≥880px it is a
+     master-detail (FlowMasterDetail §6b) with the RING SUPPRESSED — the left master list is the only category
+     nav (§5b rule 5, reversing §5a's earlier «full-width ring above»). Profile + settings moved OFF the
+     nav-dock into the header account menu (reverses #6368); dock is «Актуальне · Меню · Календар».
      Illustrates: (0) account menu with Профіль + Налаштування; (a) Акаунт → Безпека accordion with
      Приватність expanded to the two destructive rows; (b) Акаунт → Профіль (імʼя · фото · локація · соцмережі);
      (c) hard-gate hold — key gate on Безпека, every other ring item locked, imperative banner; (d) catalog —
      Простір → Абонементи as a line-row list with an add-row + drill-in; (e) link-out — Простір → Приміщення as a
-     single AssistRow; (w) wide master-detail with the four section headings. -->
+     single AssistRow; (w) wide master-detail with the four section headings and NO ring (§5b rule 5). -->
 <!DOCTYPE html>
 <html lang="uk" data-theme="light">
 <head>
@@ -241,9 +243,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <!-- w · Wide master-detail — four .ss-section headings -->
 <div class="state-panel" data-state="wide">
   <div class="wide-frame is-active">
-    <div class="ring" role="tablist" style="border-radius:0">
-      <div class="rtab">Профіль</div><div class="rtab" aria-selected="true">Безпека</div><div class="rtab">Сповіщення</div><div class="rtab">Дисципліни</div><div class="rtab">Заняття</div><div class="rtab">Абонементи</div><div class="rtab">Біллінг</div>
-    </div>
+    <!-- §5b rule 5: NO ring on wide — the master list is the only category nav -->
     <div class="wide-split">
       <div class="wide-list">
         <div class="ss-section">Акаунт</div>
@@ -277,7 +277,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       </div>
     </div>
   </div>
-  <div class="hint">Ширина ≥880px: кільце пласке (усі видимі категорії), секції — лише в лівому master-списку (.ss-section, #2908). Детальна панель — активне тіло line-rows, без доку збереження.</div>
+  <div class="hint">Ширина ≥880px (§5b rule 5): кільце ПРИХОВАНЕ — ліве master-дерево (.ss-section, #2908) єдина навігація (кільце й master-список — та сама навігація, на широкому лишається тільки список). Детальна панель — активне тіло line-rows, без доку збереження.</div>
 </div>
 
 <script>

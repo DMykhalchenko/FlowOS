@@ -47,6 +47,9 @@ public enum PersonAction
     SeverStudent,
     // Student lens: the one-way close of a teacher's channel-right. No restore exists.
     RevokeChannel,
+    // Space lens: the host stops / resumes working with a CRM client. Appended — nothing persists this enum.
+    Deactivate,
+    Activate,
 }
 
 // Which seat the list is read from: a teacher sees their clients, students and followers; a student sees the
@@ -55,6 +58,8 @@ public enum PeopleLens
 {
     Teacher,
     Student,
+    // Keyed by the active TenantId, never by a person (PEOPLE-001): the studio's CRM clients and a follower count.
+    Space,
 }
 
 public sealed record PeopleQuery(PeopleRelationFilter Relation, PeopleStateFilter State, int Skip, int Take);
@@ -74,6 +79,15 @@ public sealed record PersonRowDto(
     DateTimeOffset? Since,
     DateTimeOffset? LastActAt,
     int ActCount,
-    IReadOnlyList<PersonAction> Actions);
+    IReadOnlyList<PersonAction> Actions,
+    // Space lens only: a CRM client is keyed by its own id, because a walk-in has no platform actor (ActorId is
+    // then default and IsUnlinked is true).
+    Guid? ClientId = null,
+    bool IsInactive = false,
+    bool IsUnlinked = false)
+{
+    // What the list and its busy-set identify a row by.
+    public Guid Key => ClientId ?? ActorId.Value;
+}
 
 public sealed record PeoplePageDto(IReadOnlyList<PersonRowDto> Rows, int Total, PeopleCountsDto Counts);

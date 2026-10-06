@@ -130,3 +130,15 @@
 .ppl-confirm-row ::deep > * {
     flex: 1 1 0;
 }
+
+.ppl-count-only {
+    margin: 0;
+    padding: 16px;
+    font-size: 14px;
+    color: var(--sumi-2, #574f43);
+}
+
+.ppl-count-only b {
+    font-size: 20px;
+    color: var(--sumi, #2a2620);
+}
