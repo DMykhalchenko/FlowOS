@@ -41,17 +41,23 @@ public static class SettingsTree
 
     public const string Disciplines = "disciplines";
     public const string PaymentMethods = "payment-methods";
-    // Interim, until «Люди» (#6949/#6950) absorbs them — carried over so no category is lost in the move.
-    public const string Followers = "followers";
-    public const string TeacherChannel = "teacher-channel";
+    // «Люди» (#6950) — the student lens: teachers with an open channel · followers, with the contact-disclosure
+    // consent above them. It absorbed the student's «Підписники» and «Доступ вчителів».
+    public const string StudentPeople = "student-people";
 
     public const string TeachDisciplines = "teach-disciplines";
     public const string TeacherBookings = "teacher-bookings";
+    // Catalogues moved out of the feed (epic principle: an offering lives in settings, an event stays in the feed).
+    // «Плани навчання» (#6954): teacher's own plans. «Сторінки» (#6954): teacher's own Content-Hub pages.
+    public const string LearningPaths = "learning-paths";
+    public const string Pages = "pages";
     public const string GoogleCalendar = "google-calendar";
     public const string PublicFeed = "public-feed";
     public const string TeacherBilling = "teacher-billing";
-    // Interim, until #6949 moves it. «Довіра» left the tree in #6948 and «Практика» in #6946 — see SettingsDeepLinks.
-    public const string Clients = "clients";
+    // «Люди» (#6950) — the teacher lens: clients · students · followers in one list. «Довіра» left the tree in
+    // #6948 and «Практика» in #6946 — see SettingsDeepLinks. The prefix is the tree's own rule (ids are unique
+    // across sections); the Space and Student lenses get `space-people` / `student-people` as they land.
+    public const string TeacherPeople = "teacher-people";
 
     public const string SpaceProfile = "space-profile";
     public const string SpaceDisciplines = "space-disciplines";
@@ -67,6 +73,8 @@ public static class SettingsTree
     public const string MembershipPlans = "membership-plans";
     public const string SpaceBilling = "space-billing";
     public const string SpaceNotificationDefaults = "space-notification-defaults";
+    // Studio Content-Hub pages catalogue, moved out of the «Сторінки» feed cell (#6954).
+    public const string SpacePages = "space-pages";
 
     private const string AdminSecurity = "Disciplines.SectionSecurity";
 
@@ -79,13 +87,14 @@ public static class SettingsTree
 
         new(Disciplines, SettingsSection.Student, "Disciplines.SectionDisciplines.Learn"),
         new(PaymentMethods, SettingsSection.Student, "Settings.Section.PaymentMethods"),
-        new(Followers, SettingsSection.Student, "Settings.Section.Followers"),
-        new(TeacherChannel, SettingsSection.Student, "Settings.Section.TeacherChannel"),
+        new(StudentPeople, SettingsSection.Student, "Settings.Section.People"),
 
         new(TeachDisciplines, SettingsSection.Teacher, "Disciplines.SectionDisciplines.Teach"),
-        new(Clients, SettingsSection.Teacher, "Settings.Section.Clients"),
+        new(TeacherPeople, SettingsSection.Teacher, "Settings.Section.People"),
         new(GoogleCalendar, SettingsSection.Teacher, "Settings.Section.GoogleCalendar"),
         new(TeacherBookings, SettingsSection.Teacher, "Settings.Section.Bookings"),
+        new(LearningPaths, SettingsSection.Teacher, "Feed.GroupLearningPaths"),
+        new(Pages, SettingsSection.Teacher, "Feed.GroupContent"),
         new(PublicFeed, SettingsSection.Teacher, "Settings.Section.PublicFeed"),
         new(TeacherBilling, SettingsSection.Teacher, "Settings.Section.Billing"),
 
@@ -95,6 +104,7 @@ public static class SettingsTree
         new(Facilitators, SettingsSection.Space, "Settings.InstructorsLabel", SettingsLabelSource.Admin),
         new(SpaceBookings, SettingsSection.Space, "Settings.Section.Bookings"),
         new(Shop, SettingsSection.Space, "Settings.Section.Shop"),
+        new(SpacePages, SettingsSection.Space, "Settings.Section.SpacePages"),
         new(Telegram, SettingsSection.Space, "Settings.TelegramLabel", SettingsLabelSource.Admin),
         new(Messenger, SettingsSection.Space, "Settings.MessengerLabel", SettingsLabelSource.Admin),
         new(Integrations, SettingsSection.Space, "Settings.IntegrationsLabel", SettingsLabelSource.Admin),

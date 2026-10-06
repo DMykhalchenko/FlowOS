@@ -836,6 +836,26 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
   tenant-less slot's owner must be `Practitioner`, never `Studio`),
   `schedule.individual_capacity_must_be_one` (INV-SCH-006 — an `Individual` slot has one seat),
   `schedule.by_invitation_requires_individual` (INV-SCH-007 — `ByInvitation` is only for an `Individual` slot)
+  `schedule.online_link_required` / `schedule.meeting_link_requires_online` / `schedule.online_class_has_no_venue` /
+  `schedule.meeting_link_invalid` / `schedule.meeting_link_too_long` (INV-SCH-008..010 — online classes, #6978, DEC-163),
+  `platform.pro_required` (an online create is gated FIRST, on the slot's OWNER — the studio's Pro when a tenant is
+  named, the practitioner's otherwise, never the caller's; no entitlement query wired fails closed).
+  Online branch (`Format = Online`): no space is resolved, a named `HallId` is refused
+  (`schedule.online_class_has_no_venue`), the owner is the studio (a host lease is hall-scoped), and only a named
+  instructor can still double-book (`schedule.instructor_unavailable`).
+- `UpdateScheduleSlot` also takes `Format` (checked only — `schedule.format_locked` when it differs, INV-SCH-011) and
+  `MeetingLink` (null = keep; equal to the current link = no-op, so a finished class's typo fix still saves).
+
+### SetSlotMeetingLink
+- Owning Context: Scheduling
+- Aggregate: ScheduleSlot
+- Purpose: repair an online class's room link (#6978, DEC-163) until the class ends (INV-SCH-012).
+- Preconditions: slot is online and not cancelled; a tenant-scoped caller is authorised upstream, a venue-less
+  slot's caller must be its practitioner owner (anything else answers `schedule.slot_not_found`).
+- Pro: NOT gated — a host whose Pro lapsed can still repair a class that exists; only creating new ones is gated.
+- Events Produced: `SlotMeetingLinkChanged` (no link in it); silent when the link is unchanged.
+- Error Codes: `schedule.slot_not_found`, `schedule.meeting_link_requires_online`, `schedule.meeting_link_invalid`,
+  `schedule.meeting_link_too_long`, `schedule.slot_already_ended`, `schedule.class_cancelled`
 
 ### RequestBooking
 - Owning Context: Booking

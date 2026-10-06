@@ -7,6 +7,7 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.People
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Settings
 @using FlowOS.Web.Student
@@ -90,25 +91,33 @@ else
                 case SettingsTree.PaymentMethods:
                     <StoredPaymentMethodsBody />
                     break;
-                case SettingsTree.Followers:
-                    <FollowersSettingsBody />
-                    break;
-                case SettingsTree.TeacherChannel:
-                    <TeacherChannelSettingsBody />
+                case SettingsTree.StudentPeople:
+                    @* #6950 — «Люди», the student lens: teachers with an open channel · followers, consent above. *@
+                    <PeopleSettingsBody Lens="PeopleLens.Student" />
                     break;
 
                 case SettingsTree.TeachDisciplines:
                     <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)"
                                                     OnSelectedCountChanged="OnTeacherCount" />
                     break;
-                case SettingsTree.Clients:
-                    <ClientRelationshipsSettingsBody />
+                case SettingsTree.TeacherPeople:
+                    @* #6950 — «Люди», the teacher lens: clients · students · followers in one list. *@
+                    <PeopleSettingsBody />
                     break;
                 case SettingsTree.GoogleCalendar:
                     <GoogleCalendarSettingsBody />
                     break;
                 case SettingsTree.TeacherBookings:
                     <BookingSettingsBody />
+                    break;
+                case SettingsTree.LearningPaths:
+                    @* #6954 — the teacher's own plan catalogue; a row opens the LearningPathDetail sheet,
+                       «Редагувати» → the editor route (settings spec L1/L2/L3). *@
+                    <LearningPathsSettingsBody />
+                    break;
+                case SettingsTree.Pages:
+                    @* #6954 — the teacher's own Content-Hub pages; a row drills straight into the editor. *@
+                    <ContentPagesSettingsBody Studio="false" />
                     break;
                 case SettingsTree.PublicFeed:
                     <PublicCalendarFeedSettingsBody />
@@ -135,6 +144,10 @@ else
                     break;
                 case SettingsTree.MembershipPlans:
                     <MembershipPlansSettingsBody Tenant="_tenantId" />
+                    break;
+                case SettingsTree.SpacePages:
+                    @* #6954 — the studio's Content-Hub pages; a row drills straight into the editor. *@
+                    <ContentPagesSettingsBody Studio="true" Tenant="_tenantId" />
                     break;
                 case SettingsTree.Telegram:
                     <TelegramSettingsBody />

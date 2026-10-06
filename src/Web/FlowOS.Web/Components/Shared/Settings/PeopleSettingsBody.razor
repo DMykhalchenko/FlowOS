@@ -1,0 +1,400 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Люди» (#6950, DEC-162) — one list of the people who stand in a relationship to the viewer, seen from their own
+   seat, with a count per filter, indicators and a per-row actions sheet. Two lenses, chosen by the Lens parameter:
+   Teacher (clients · students · followers) replaced ClientRelationshipsSettingsBody and the teacher's «Підписники»;
+   Student (teachers with an open channel · followers, above them the contact-disclosure consent) replaced the
+   student's «Підписники» and «Доступ вчителів». Settings archetype
+   (component-canon §4a): no dock, no page-level primary action; every row's menu is self-contained.
+   Spec: docs/ui/components/PeopleSettingsBody/spec.md. Domain design: people-read-model-blueprint.md.
+
+   The relation filter and the state filter are two controls over one list. While «Приховані» or «Заблоковані»
+   is chosen they name a set of their own, so the relation segment shows nothing selected; tapping it returns
+   to «Усі». The menu is a FlowSheet (§4d); a destructive action confirms INSIDE that sheet (§6b) — a menu
+   must not open a second sheet. *@
+
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.People
+@using FlowOS.Web.Profile
+@inject IPeopleClient PeopleClient
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="ppl">
+    @if (Lens == PeopleLens.Student)
+    {
+        @* Per-STUDENT, not per-row, so it sits above the list (owner ruling 5, DEC-162). *@
+        <TeacherContactConsent />
+    }
+    <FlowSegmented Items="@RelationItems"
+                   ActiveIndex="@(_state == PeopleStateFilter.All ? Array.IndexOf(RelationOrder, _relation) : -1)"
+                   ActiveIndexChanged="OnRelationChangedAsync"
+                   AriaLabel="@Localizer["People.Aria.Relation"]" />
+    <FlowSegmented Class="ppl-state" Items="@StateItems"
+                   ActiveIndex="@Array.IndexOf(StateOrder, _state)"
+                   ActiveIndexChanged="OnStateChangedAsync"
+                   AriaLabel="@Localizer["People.Aria.State"]" />
+
+    @if (!string.IsNullOrWhiteSpace(_actionError))
+    {
+        <p class="ppl-message ppl-message--error" role="alert">@_actionError</p>
+    }
+
+    @if (_loading)
+    {
+        <p class="ppl-empty" aria-busy="true">@Localizer["People.Loading"]</p>
+    }
+    else if (_loadFailed)
+    {
+        <FlowErrorState Title="@Localizer["People.Error.Title"]"
+                        RetryText="@Localizer["People.Error.Retry"]"
+                        OnRetry="ReloadAsync" />
+    }
+    else if (_rows.Count == 0)
+    {
+        <div class="ppl-empty-state">
+            <p class="ppl-muted">@EmptyTitle()</p>
+            <p class="ppl-muted ppl-empty-hint">@EmptyHint()</p>
+        </div>
+    }
+    else
+    {
+        <div class="ppl-list">
+            @foreach (var p in _rows)
+            {
+                <AssistRow Icon="@IconOf(p)" Context="@IndicatorsOf(p)" Title="@TitleOf(p)" Detail="@DetailOf(p)">
+                    <Trailing>
+                        @if (p.Actions.Count > 0)
+                        {
+                            <button type="button" class="ppl-more" aria-haspopup="dialog"
+                                    aria-label="@Localizer["People.MenuAria", TitleOf(p)]"
+                                    disabled="@_busy.Contains(p.ActorId)"
+                                    @onclick="() => OpenMenu(p)">
+                                <FlowIcon Name="more" Size="20" />
+                            </button>
+                        }
+                    </Trailing>
+                </AssistRow>
+            }
+        </div>
+
+        @if (_rows.Count < _total)
+        {
+            <button type="button" class="ppl-show-more" disabled="@_loadingMore" @onclick="ShowMoreAsync">
+                @Localizer["People.ShowMore"]
+            </button>
+        }
+    }
+
+    @if (Lens == PeopleLens.Teacher)
+    {
+        <div class="ppl-links">
+            <AssistRow Icon="plus" Title="@Localizer["People.Link.InviteStudent"]" Href="/practitioner/students/invite" />
+            <AssistRow Icon="studio-collaboration" Title="@Localizer["People.Link.Collaborations"]" Href="/practitioner/collaborations" />
+        </div>
+    }
+</div>
+
+@if (_menuFor is { } person)
+{
+    <FlowSheet Label="@TitleOf(person)" OnClose="CloseMenu">
+        <div class="ppl-sheet">
+            <h2 class="ppl-sheet-title">@TitleOf(person)</h2>
+            @if (_confirm is { } pending)
+            {
+                <div class="ppl-confirm">
+                    <p class="ppl-confirm-title">@Localizer[ConfirmKey(pending) + ".Title"]</p>
+                    <p class="ppl-muted">@Localizer[ConfirmKey(pending) + ".Body", TitleOf(person)]</p>
+                    <div class="ppl-confirm-row">
+                        <FlowButton Text="@Localizer["People.Confirm.Cancel"]" Style="FlowButtonStyle.Secondary"
+                                    Click="@(_ => CancelConfirm())" />
+                        <FlowButton Text="@Localizer[ActionKey(pending)]" Style="FlowButtonStyle.Destructive"
+                                    Click="@(_ => ExecuteAsync(person, pending))" />
+                    </div>
+                </div>
+            }
+            else
+            {
+                @foreach (var action in person.Actions)
+                {
+                    var a = action;
+                    <div class="@(IsDestructive(a) ? "ppl-danger" : null)">
+                        <AssistRow Icon="@ActionIcon(a)" Title="@Localizer[ActionKey(a)]"
+                                   Detail="@Localizer[ActionKey(a) + ".Hint"]"
+                                   OnClick="@(() => OnActionChosenAsync(person, a))" />
+                    </div>
+                }
+            }
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    private const int PageSize = 20;
+
+    // Which seat the list is read from. Teacher is the default so an existing mount is unchanged.
+    [Parameter] public PeopleLens Lens { get; set; } = PeopleLens.Teacher;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<PersonRowDto> _rows = [];
+    private PeopleCountsDto _counts = new(0, 0, 0, 0, 0);
+    private readonly HashSet<PlatformActorId> _busy = [];
+    private PeopleRelationFilter _relation;
+    private PeopleStateFilter _state = PeopleStateFilter.All;
+    private int _total;
+    private bool _loading = true;
+    private bool _loadingMore;
+    private bool _loadFailed;
+    private string? _actionError;
+    private PlatformActorId? _teacherId;
+    private int _loadTicket;
+    private PersonRowDto? _menuFor;
+    private PersonAction? _confirm;
+
+    // The order the segments are drawn in, per lens — the index a segment reports maps through these, so the two
+    // lenses can offer different filters without sharing enum ordinals. A student has nothing to hide (hiding is a
+    // teacher's private view of a client), so that state is simply not offered to them.
+    private PeopleRelationFilter[] RelationOrder => Lens == PeopleLens.Student
+        ? [PeopleRelationFilter.Teachers, PeopleRelationFilter.Followers]
+        : [PeopleRelationFilter.Clients, PeopleRelationFilter.Students, PeopleRelationFilter.Followers];
+
+    private PeopleStateFilter[] StateOrder => Lens == PeopleLens.Student
+        ? [PeopleStateFilter.All, PeopleStateFilter.Blocked]
+        : [PeopleStateFilter.All, PeopleStateFilter.Hidden, PeopleStateFilter.Blocked];
+
+    private string[] RelationItems => [.. RelationOrder.Select(r => r switch
+    {
+        PeopleRelationFilter.Clients => $"{Localizer["People.Filter.Clients"]} {_counts.Clients}",
+        PeopleRelationFilter.Students => $"{Localizer["People.Filter.Students"]} {_counts.Students}",
+        PeopleRelationFilter.Teachers => $"{Localizer["People.Filter.Teachers"]} {_counts.Teachers}",
+        _ => $"{Localizer["People.Filter.Followers"]} {_counts.Followers}",
+    })];
+
+    private string[] StateItems => [.. StateOrder.Select(st => st switch
+    {
+        PeopleStateFilter.Hidden => $"{Localizer["People.State.Hidden"]} {_counts.Hidden}",
+        PeopleStateFilter.Blocked => $"{Localizer["People.State.Blocked"]} {_counts.Blocked}",
+        _ => Localizer["People.State.All"].Value,
+    })];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _relation = RelationOrder[0];
+        _teacherId = await GetActorIdAsync();
+        if (_teacherId is null) { _loading = false; return; }
+
+        await LoadAsync(take: PageSize, append: false);
+    }
+
+    // A load that fails must say so rather than read as an empty list, and a slow response to an earlier filter
+    // must not overwrite the list of the filter now on screen — each load takes a ticket and only the newest
+    // may write. `keepRowsOnFailure` is for the reload after an action that already succeeded: its failure must
+    // not replace the list with an error that reads as if the action had failed.
+    private async Task LoadAsync(int take, bool append, bool keepRowsOnFailure = false)
+    {
+        if (_teacherId is null) { _loading = false; return; }
+        var ticket = ++_loadTicket;
+        try
+        {
+            var query = new PeopleQuery(_relation, _state, append ? _rows.Count : 0, take);
+            var page = Lens == PeopleLens.Student
+                ? await PeopleClient.GetStudentPeopleAsync(_teacherId.Value, query, CancellationToken.None)
+                : await PeopleClient.GetTeacherPeopleAsync(_teacherId.Value, query, CancellationToken.None);
+            if (ticket != _loadTicket) return;
+            _rows = append ? [.. _rows, .. page.Rows] : page.Rows;
+            _total = page.Total;
+            _counts = page.Counts;
+            _loadFailed = false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (ticket != _loadTicket) return;
+            if (!append && !keepRowsOnFailure) _loadFailed = true;
+            _actionError = ex is InvalidOperationException ioe ? Localize(ioe) : Localizer["People.Error.Title"];
+        }
+        finally
+        {
+            if (ticket == _loadTicket)
+            {
+                _loading = false;
+                _loadingMore = false;
+            }
+        }
+    }
+
+    private async Task OnRelationChangedAsync(int index)
+    {
+        _relation = RelationOrder[index];
+        _state = PeopleStateFilter.All;
+        await ResetAsync();
+    }
+
+    private async Task OnStateChangedAsync(int index)
+    {
+        _state = StateOrder[index];
+        await ResetAsync();
+    }
+
+    private async Task ResetAsync()
+    {
+        _actionError = null;
+        _loading = true;
+        await LoadAsync(PageSize, append: false);
+    }
+
+    private Task ReloadAsync() => ResetAsync();
+
+    private async Task ShowMoreAsync()
+    {
+        if (_loadingMore) return;
+        _loadingMore = true;
+        await LoadAsync(PageSize, append: true);
+    }
+
+    private void OpenMenu(PersonRowDto p)
+    {
+        _actionError = null;
+        _confirm = null;
+        _menuFor = p;
+    }
+
+    private void CloseMenu()
+    {
+        _menuFor = null;
+        _confirm = null;
+    }
+
+    private void CancelConfirm() => _confirm = null;
+
+    private Task OnActionChosenAsync(PersonRowDto p, PersonAction action)
+    {
+        if (RequiresConfirm(action))
+        {
+            _confirm = action;
+            return Task.CompletedTask;
+        }
+
+        return ExecuteAsync(p, action);
+    }
+
+    private async Task ExecuteAsync(PersonRowDto p, PersonAction action)
+    {
+        if (_teacherId is null || !_busy.Add(p.ActorId)) return;
+        _actionError = null;
+        CloseMenu();
+        try
+        {
+            if (Lens == PeopleLens.Student)
+                await PeopleClient.ExecuteStudentActionAsync(_teacherId.Value, p.ActorId, action, CancellationToken.None);
+            else
+                await PeopleClient.ExecuteTeacherActionAsync(_teacherId.Value, p.ActorId, action, CancellationToken.None);
+            // The row changes only after the command succeeded; reload as far as the person has paged so the
+            // counts, the filter membership and the allowed actions all come from the server's own answer.
+            await LoadAsync(Math.Max(PageSize, _rows.Count), append: false, keepRowsOnFailure: true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A typed domain error is said in words; anything else (a timeout, a concurrency failure) must not
+            // escape a Blazor event handler and take the circuit down with it.
+            _actionError = ex is InvalidOperationException ioe ? Localize(ioe) : Localizer["People.Error.Action"];
+        }
+        finally { _busy.Remove(p.ActorId); }
+    }
+
+    private static bool RequiresConfirm(PersonAction a) => a is PersonAction.BlockFollower or PersonAction.SeverStudent or PersonAction.RevokeChannel;
+
+    private static bool IsDestructive(PersonAction a) => RequiresConfirm(a);
+
+    private static string ActionKey(PersonAction a) => $"People.Action.{a}";
+
+    private static string ConfirmKey(PersonAction a) => a switch
+    {
+        PersonAction.SeverStudent => "People.Confirm.SeverStudent",
+        PersonAction.RevokeChannel => "People.Confirm.RevokeChannel",
+        _ => "People.Confirm.BlockFollower",
+    };
+
+    private static string ActionIcon(PersonAction a) => a switch
+    {
+        PersonAction.Hide or PersonAction.Show => "visibility",
+        PersonAction.BlockFollower => "forbidden",
+        PersonAction.UnblockFollower => "check",
+        PersonAction.RevokeChannel => "lock",
+        _ => "remove",
+    };
+
+    private static string IconOf(PersonRowDto p) =>
+        p.Relations.HasFlag(PersonRelation.Client) ? "clients"
+        : p.Relations.HasFlag(PersonRelation.Student) ? "role-student"
+        : p.Relations.HasFlag(PersonRelation.TeacherWithChannel) ? "role-teacher"
+        : "visibility";
+
+    private string TitleOf(PersonRowDto p)
+    {
+        if (!string.IsNullOrWhiteSpace(p.DisplayName)) return p.DisplayName;
+        // A chain client the teacher never labelled: «N контактів від <дата>» (#4577). Anyone else with no
+        // name from their own source is simply unknown.
+        return p.Relations.HasFlag(PersonRelation.Client) && p.Since is { } since
+            ? ProfileMetaFormatter.Plural(Localizer, "ClientRelationships.ContactsSinceFallback", p.ActCount, Format(since))
+            : Localizer["People.Unknown"];
+    }
+
+    // PEOPLE-002: no contact data here, only the relationship's own facts.
+    private string DetailOf(PersonRowDto p)
+    {
+        var relations = string.Join(" · ", RelationLabels(p));
+        if (p.Since is not { } since) return relations;
+        return p.LastActAt is { } last
+            ? Localizer["People.Detail.SinceLast", relations, Format(since), Format(last)]
+            : Localizer["People.Detail.Since", relations, Format(since)];
+    }
+
+    private IEnumerable<string> RelationLabels(PersonRowDto p)
+    {
+        if (p.Relations.HasFlag(PersonRelation.Client)) yield return Localizer["People.Relation.Client"];
+        if (p.Relations.HasFlag(PersonRelation.Student)) yield return Localizer["People.Relation.Student"];
+        if (p.Relations.HasFlag(PersonRelation.TeacherWithChannel)) yield return Localizer["People.Relation.Teacher"];
+        if (p.Relations.HasFlag(PersonRelation.Follower)) yield return Localizer["People.Relation.Follower"];
+    }
+
+    // The eyebrow over the title; icon + words, never colour alone.
+    private string? IndicatorsOf(PersonRowDto p)
+    {
+        var parts = new List<string>();
+        if (p.ChannelOpen && Lens == PeopleLens.Teacher) parts.Add(Localizer["People.Ind.ChannelOpen"]);
+        if (p.IsHidden) parts.Add(Localizer["People.Ind.Hidden"]);
+        if (p.IsBlocked) parts.Add(Localizer["People.Ind.Blocked"]);
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    private static string Format(DateTimeOffset d) => d.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
+
+    private string EmptyTitle() => Localizer[EmptyKey() + ".Title"];
+
+    private string EmptyHint() => Localizer[EmptyKey() + ".Hint"];
+
+    private string EmptyKey() => _state switch
+    {
+        PeopleStateFilter.Hidden => "People.Empty.Hidden",
+        PeopleStateFilter.Blocked => "People.Empty.Blocked",
+        _ => _relation switch
+        {
+            PeopleRelationFilter.Students => "People.Empty.Students",
+            PeopleRelationFilter.Teachers => "People.Empty.Teachers",
+            PeopleRelationFilter.Followers => "People.Empty.Followers",
+            _ => "People.Empty.Clients",
+        },
+    };
+
+    private static string Localize(InvalidOperationException ex) =>
+        DomainErrorLocalizer.TryLocalize(ex.Message, out var msg) ? msg : ex.Message;
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

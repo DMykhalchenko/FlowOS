@@ -1,0 +1,388 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web.Components.Shared.Settings;
+using FlowOS.Web.People;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+// #6950 — «Люди», the teacher lens. These pin the contract the spec states: filters re-query the server with the
+// right shape, a row's menu draws only the actions the server listed, a destructive action confirms inside the
+// same sheet, and a row changes only after the command succeeded.
+public sealed class PeopleSettingsBodyTests : FlowOSTestContext
+{
+    private static readonly DateTimeOffset Since = new(2025, 8, 12, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Last = new(2026, 8, 20, 0, 0, 0, TimeSpan.Zero);
+
+    private readonly FakePeopleClient _client = new();
+
+    public PeopleSettingsBodyTests()
+    {
+        Services.AddSingleton<IPeopleClient>(_client);
+    }
+
+    [Fact]
+    public void NoClients_RendersTheClientsEmptyState()
+    {
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Contains("No clients yet", Text(cut)));
+    }
+
+    [Fact]
+    public void FilterLabels_CarryTheServerCounts()
+    {
+        _client.Counts = new PeopleCountsDto(Clients: 14, Students: 6, Followers: 31, Hidden: 2, Blocked: 1);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var text = Text(cut);
+            Assert.Contains("Clients 14", text);
+            Assert.Contains("Students 6", text);
+            Assert.Contains("Followers 31", text);
+            Assert.Contains("Hidden 2", text);
+            Assert.Contains("Blocked 1", text);
+        });
+    }
+
+    [Fact]
+    public void NamedRow_ShowsItsNameRelationAndDates_AndNoContactData()
+    {
+        _client.Rows = [Row("Оксана К.", PersonRelation.Client, actions: [PersonAction.Hide])];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var text = Text(cut);
+            Assert.Contains("Оксана К.", text);
+            Assert.Contains("Client", text);
+            Assert.Contains("12 Aug 2025", text);
+            Assert.Contains("20 Aug 2026", text);
+        });
+    }
+
+    [Fact]
+    public void UnlabelledChainClient_FallsBackToContactsSince()
+    {
+        _client.Rows = [Row(string.Empty, PersonRelation.Client, actCount: 3, actions: [PersonAction.Hide])];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Contains("3 contacts since", Text(cut)));
+    }
+
+    [Fact]
+    public void NamelessFollower_IsUnknown_NotABlankRow()
+    {
+        _client.Rows = [Row(string.Empty, PersonRelation.Follower, actions: [PersonAction.BlockFollower])];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Contains("Unknown", Text(cut)));
+    }
+
+    [Fact]
+    public void Indicators_AreWords_NotColourAlone()
+    {
+        _client.Rows =
+        [
+            Row("Ігор П.", PersonRelation.Client | PersonRelation.Student, hidden: true, channelOpen: true, actions: [PersonAction.Show]),
+        ];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var text = Text(cut);
+            Assert.Contains("Channel open", text);
+            Assert.Contains("Hidden", text);
+        });
+    }
+
+    [Fact]
+    public void ChoosingStudents_QueriesTheServerWithTheStudentsRelation()
+    {
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(_client.Queries));
+
+        cut.FindAll(".seg-item").First(b => b.TextContent.Contains("Students")).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var q = _client.Queries[^1];
+            Assert.Equal(PeopleRelationFilter.Students, q.Relation);
+            Assert.Equal(PeopleStateFilter.All, q.State);
+            Assert.Equal(0, q.Skip);
+        });
+    }
+
+    [Fact]
+    public void ChoosingAState_LeavesTheRelationSegmentWithNothingSelected_AndTappingItReturnsToAll()
+    {
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(_client.Queries));
+
+        cut.FindAll(".seg-item").First(b => b.TextContent.Contains("Blocked")).Click();
+        cut.WaitForAssertion(() => Assert.Equal(PeopleStateFilter.Blocked, _client.Queries[^1].State));
+
+        var relationGroup = cut.FindAll("[role=radiogroup]")[0];
+        Assert.DoesNotContain(relationGroup.QuerySelectorAll("[role=radio]"), b => b.GetAttribute("aria-checked") == "true");
+
+        cut.FindAll(".seg-item").First(b => b.TextContent.Contains("Followers")).Click();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(PeopleStateFilter.All, _client.Queries[^1].State);
+            Assert.Equal(PeopleRelationFilter.Followers, _client.Queries[^1].Relation);
+        });
+    }
+
+    [Fact]
+    public void ShowMore_AppearsOnlyWhileRowsRemain_AndAsksForTheNextPage()
+    {
+        _client.Rows = [Row("A", PersonRelation.Client, actions: [PersonAction.Hide])];
+        _client.Total = 25;
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Contains("Show more", Text(cut)));
+
+        cut.Find(".ppl-show-more").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _client.Queries[^1].Skip));
+    }
+
+    [Fact]
+    public void RowWithNoActions_HasNoMenuTrigger()
+    {
+        _client.Rows = [Row("Марія С.", PersonRelation.Follower, actions: [])];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Contains("Марія С.", Text(cut)));
+        Assert.Empty(cut.FindAll(".ppl-more"));
+    }
+
+    [Fact]
+    public void Menu_OffersExactlyTheActionsTheServerListed()
+    {
+        _client.Rows = [Row("Оксана К.", PersonRelation.Client | PersonRelation.Follower, actions: [PersonAction.Hide, PersonAction.BlockFollower])];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
+        cut.Find(".ppl-more").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var sheet = Text(cut);
+            Assert.Contains("Block follower", sheet);
+            Assert.DoesNotContain("Remove from students", sheet);
+            Assert.DoesNotContain("Unblock", sheet);
+        });
+    }
+
+    [Fact]
+    public void Hide_RunsImmediately_WithoutAConfirm_ThenReloads()
+    {
+        var person = new PlatformActorId(Guid.NewGuid());
+        _client.Rows = [Row("Оксана К.", PersonRelation.Client, id: person, actions: [PersonAction.Hide])];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
+        cut.Find(".ppl-more").Click();
+        var loadsBefore = _client.Queries.Count;
+
+        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(_client.Actions);
+            Assert.Equal((person, PersonAction.Hide), _client.Actions[0]);
+            Assert.True(_client.Queries.Count > loadsBefore);
+        });
+    }
+
+    [Fact]
+    public void BlockFollower_ConfirmsInsideTheSameSheet_AndNothingRunsUntilConfirmed()
+    {
+        var person = new PlatformActorId(Guid.NewGuid());
+        _client.Rows = [Row("Марія С.", PersonRelation.Follower, id: person, actions: [PersonAction.BlockFollower])];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
+        cut.Find(".ppl-more").Click();
+        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("Block this follower?", Text(cut)));
+        Assert.Empty(_client.Actions);
+        Assert.Single(cut.FindAll(".ppl-sheet"));
+
+        cut.FindAll(".ppl-confirm-row button").Last().Click();
+
+        cut.WaitForAssertion(() => Assert.Equal((person, PersonAction.BlockFollower), Assert.Single(_client.Actions)));
+    }
+
+    [Fact]
+    public void CancellingTheConfirm_RunsNothing()
+    {
+        _client.Rows = [Row("Марія С.", PersonRelation.Follower, actions: [PersonAction.BlockFollower])];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
+        cut.Find(".ppl-more").Click();
+        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+        cut.WaitForAssertion(() => Assert.Contains("Block this follower?", Text(cut)));
+
+        cut.FindAll(".ppl-confirm-row button").First().Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Block this follower?", Text(cut)));
+        Assert.Empty(_client.Actions);
+    }
+
+    [Fact]
+    public void ActionFailure_ShowsTheLocalisedMessage_NotTheKey()
+    {
+        _client.Rows = [Row("Оксана К.", PersonRelation.Student, actions: [PersonAction.SeverStudent])];
+        _client.FailWith = new InvalidOperationException("relationships.edge_not_found");
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
+        cut.Find(".ppl-more").Click();
+        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+        cut.WaitForAssertion(() => cut.FindAll(".ppl-confirm-row button").Last().Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            var text = Text(cut);
+            Assert.Contains("This student is no longer in your list.", text);
+            Assert.DoesNotContain("relationships.edge_not_found", text);
+        });
+    }
+
+    // ---- the student lens ------------------------------------------------------------------------------------
+
+    [Fact]
+    public void StudentLens_OffersTeachersAndFollowers_NotClientsStudentsOrHidden()
+    {
+        _client.Counts = new PeopleCountsDto(0, 0, 3, 0, 1, Teachers: 2);
+
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() =>
+        {
+            var text = Text(cut);
+            Assert.Contains("Teachers 2", text);
+            Assert.Contains("Followers 3", text);
+            Assert.Contains("Blocked 1", text);
+            Assert.DoesNotContain("Clients", text);
+            Assert.DoesNotContain("Students", text);
+            Assert.DoesNotContain("Hidden", text);
+            Assert.DoesNotContain("Invite a student", text);
+        });
+    }
+
+    [Fact]
+    public void StudentLens_StartsOnTeachers_AndQueriesWithThatRelation()
+    {
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() => Assert.Equal(PeopleRelationFilter.Teachers, Assert.Single(_client.Queries).Relation));
+    }
+
+    [Fact]
+    public void StudentLens_HasTheContactConsentAboveTheList()
+    {
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tcc-consent")));
+    }
+
+    [Fact]
+    public void TeacherLens_HasNoContactConsent()
+    {
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Contains("No clients yet", Text(cut)));
+        Assert.Empty(cut.FindAll(".tcc-consent"));
+    }
+
+    [Fact]
+    public void StudentLens_CloseChannel_ConfirmsInsideTheSheet_ThenRunsTheStudentAction()
+    {
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, id: teacher, actions: [PersonAction.RevokeChannel])];
+
+        var cut = RenderBody(PeopleLens.Student);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
+        cut.Find(".ppl-more").Click();
+        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("Close this channel?", Text(cut)));
+        Assert.Empty(_client.StudentActions);
+
+        cut.FindAll(".ppl-confirm-row button").Last().Click();
+
+        cut.WaitForAssertion(() => Assert.Equal((teacher, PersonAction.RevokeChannel), Assert.Single(_client.StudentActions)));
+        Assert.Empty(_client.Actions);
+    }
+
+    private static string Text(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        string.Concat(cut.Nodes.Select(n => n.TextContent));
+
+    private static PersonRowDto Row(
+        string name, PersonRelation relations, PlatformActorId? id = null, bool hidden = false, bool blocked = false,
+        bool channelOpen = false, int actCount = 14, IReadOnlyList<PersonAction>? actions = null) =>
+        new(id ?? new PlatformActorId(Guid.NewGuid()), name, AvatarUrl: null, relations, hidden, blocked, channelOpen,
+            Since, Last, actCount, actions ?? []);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(PeopleLens lens = PeopleLens.Teacher)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Teacher"),
+            new Claim("platform_actor_id", Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<PeopleSettingsBody>(c => c.Add(b => b.Lens, lens)));
+    }
+
+    private sealed class FakePeopleClient : IPeopleClient
+    {
+        public IReadOnlyList<PersonRowDto> Rows { get; set; } = [];
+        public int? Total { get; set; }
+        public PeopleCountsDto Counts { get; set; } = new(0, 0, 0, 0, 0);
+        public List<PeopleQuery> Queries { get; } = [];
+        public List<(PlatformActorId Person, PersonAction Action)> Actions { get; } = [];
+        public List<(PlatformActorId Person, PersonAction Action)> StudentActions { get; } = [];
+        public Exception? FailWith { get; set; }
+
+        public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken)
+        {
+            Queries.Add(query);
+            return Task.FromResult(new PeoplePageDto(Rows, Total ?? Rows.Count, Counts));
+        }
+
+        public Task<PeoplePageDto> GetStudentPeopleAsync(PlatformActorId studentId, PeopleQuery query, CancellationToken cancellationToken)
+            => GetTeacherPeopleAsync(studentId, query, cancellationToken);
+
+        public Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
+        {
+            if (FailWith is not null) throw FailWith;
+            Actions.Add((personId, action));
+            return Task.CompletedTask;
+        }
+
+        public Task ExecuteStudentActionAsync(PlatformActorId studentId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken)
+        {
+            StudentActions.Add((personId, action));
+            return Task.CompletedTask;
+        }
+    }
+}

@@ -240,6 +240,7 @@ Event rules:
 - Producer Context: Scheduling
 - Consumer Contexts: Booking, Analytics; Integrations (Google Calendar sync, #4397 tree — not yet wired); Leasing (rent raiser, #4647)
 - Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Capacity, Title, StartUtc, EndUtc, Location, HallId, Owner
+- Online classes (#6978, DEC-163): also carries `Format` (`ClassFormat`, by ordinal on the outbox wire; absent in rows written before it existed → `InPerson`). It NEVER carries the meeting link — a consumer that needs it re-reads through the guarded join-link query.
 - Tenant Requirements: TenantId nullable (DEC-109) — null for a venue-less (street/outdoor/pop-up,
   DEC-107) slot, alongside a null `HallId`; non-null for every studio-hosted slot as before. A
   consumer must treat a null `TenantId` as this legitimate case, not malformed data.
@@ -274,6 +275,7 @@ Event rules:
 - Consumer Contexts: Booking, Notifications, Analytics; Integrations (calendar sync, #4438); Telegram
   (studio group announcement, #4530)
 - Required Data: TenantId, ScheduleSlotId, OccurredAtUtc, Title, StartUtc, EndUtc, Location, Owner
+- Online classes (#6978): also carries `Format`, never the meeting link.
 - Tenant Requirements: TenantId nullable (DEC-109) — same venue-less case as `ScheduleCreated`.
 - Idempotency Considerations: use monotonic version
 - Individual sessions (#6763, TRC-INDIVIDUAL-001): neither `ScheduleCreated` nor `ScheduleUpdated` carries
@@ -284,6 +286,15 @@ Event rules:
   had ever existed on the record. Corrected here rather than in a separate pass because #4543 edits this
   same contract line, and a list that is wrong about what an event carries cannot be trusted about the
   one field being added to it.
+
+### SlotMeetingLinkChanged
+- Classification: Domain Event
+- Description: #6978 / DEC-163 — the host changed an online class's meeting link (repair of a dead room, until the class ends).
+- Producer Context: Scheduling
+- Consumer Contexts: none yet; a later slice may notify enrolled participants.
+- Required Data: TenantId, ScheduleSlotId, OccurredAtUtc — **deliberately no link**: events are persisted as JSON in the outbox and consumed by calendar sync and announcements; a consumer re-reads through the guarded join-link query.
+- Tenant Requirements: TenantId nullable (DEC-109), as `ScheduleCreated`.
+- Idempotency Considerations: raised only when the link actually changes; resubmitting the same link is silent.
 
 ### RecurringSlotsMaterialised
 - Classification: Domain Event

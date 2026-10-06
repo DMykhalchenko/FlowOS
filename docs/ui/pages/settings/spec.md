@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface**: full-width ring (component-canon §6a) over the active category's inline body; wide breakpoint (≥880px) is a master-detail (`FlowMasterDetail`, §6b). No Save/Guide/Close dock — each row saves itself inline. |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5), TRC-SHELL-001 |
-| **Status** | shell built (#6951) — one `/settings` route, four sections, the three hard gates inside it; ratifies the owner design registry of **2026-10-04**. The rest of the tree lands with the other epic #6941 children (security accordion #6952, billing #6953, catalogs #6954/#6956 (**#6955 «Абонементи» done**), classes #6957, teacher profile #6958, people #6949/#6950); until they do, **interim categories** carry what exists today so nothing is lost in the move (see «Interim categories»). |
+| **Status** | shell built (#6951) — one `/settings` route, four sections, the three hard gates inside it; ratifies the owner design registry of **2026-10-04**. The rest of the tree lands with the other epic #6941 children (security accordion #6952 **done**, billing #6953 **done**, catalogs: #6955 «Абонементи» + #6956 «Магазин» **done**, #6954 «Сторінки/Плани» in progress, classes #6957, teacher profile #6958 **done** — handle/«про себе»/practice-since/соцмережі absorbed into «Профіль», gallery stays on `/practitioner/profile/edit`, people #6949/#6950); until the rest do, **interim categories** carry what exists today so nothing is lost in the move (see «Interim categories»). |
 
 ## Purpose
 
@@ -73,8 +73,8 @@ These gaps were not covered by the registry; the epic delegates them to the team
 |---|---|---|---|---|
 | **Дисципліни** (які викладаю) | `teach-disciplines` | `DisciplineMultiSelect` (teach) | **disciplines gate** on Teacher activation | active-Teacher |
 | **Заняття** — cancellation window for venue-less classes + **online format/link (Pro)** | `teacher-bookings` | `BookingSettingsBody` + online block (#6957) | — | active-Teacher (online Pro-gated) |
-| **Плани навчання** (catalog) | `learning-paths` | catalog of the teacher's plans; editor stays `/practitioner/learning-paths/new\|{id}` | — | active-Teacher |
-| **Сторінки** (content catalog) | `pages` | list of the teacher's platform pages; editor stays `/practitioner/content/*` | — | active-Teacher |
+| **Плани навчання** (catalog) | `learning-paths` | `LearningPathsSettingsBody` (#6954) — the teacher's plans; a row opens `LearningPathDetail`, «Редагувати» → editor `/practitioner/learning-paths/new\|{id}` | — | active-Teacher |
+| **Сторінки** (content catalog) | `pages` | `ContentPagesSettingsBody Studio=false` (#6954) — the teacher's platform pages; rows drill into the editor `/practitioner/content/*` | — | active-Teacher |
 | **Google Календар** | `google-calendar` | `GoogleCalendarSettingsBody` | — | active-Teacher |
 | **Публічний фід** | `public-feed` | `PublicCalendarFeedSettingsBody` | — | independent-teacher |
 | **Біллінг** — підписка + платежі | `teacher-billing` | `SubscriptionSettingsBody` + `PaymentsSettingsBody` (practitioner subject); link to `/pricing` | — | independent-teacher |
@@ -90,7 +90,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Заняття** — studio cancellation window · час оплати бронювання · пробне заняття · online format/link (Pro) | `space-bookings` | `SpaceBookingSettingsBody` — cancellation window (moved out of `StudioSettingsBody`) + час оплати + пробне (moved out of `PaymentsSettingsBody`) since #6957; online waits for #6978 | — | Host |
 | **Абонементи** (Види catalog) | `membership-plans` | `MembershipPlansSettingsBody` — add-row («Новий вид абонемента» → `/admin/memberships/plans/new`) + one drill-in row per plan (`visits · validity · price`, → `/{id}/edit`; withdrawn plans list after the active ones under a «Знято з продажу» eyebrow); editor stays `/admin/memberships/plans/new\|{id}`. Not Pro-gated. Issued memberships («Видані») stay the «Абонементи» feed cell. | — | Host |
 | **Магазин** (каталог товарів) | `shop` | `ShopSettingsBody` — catalog of inline line-rows (#6956); Pro-gate rendered in the body as a locked-but-visible state; editor stays `/admin/shop/products/*` | — | Host + Pro |
-| **Сторінки студії** | `space-pages` | catalog; editor stays `/admin/content/*` | — | Host |
+| **Сторінки студії** | `space-pages` | `ContentPagesSettingsBody Studio=true` (#6954) — the studio's pages; rows drill into the editor `/admin/content/*` | — | Host |
 | **Telegram** | `telegram` | `TelegramSettingsBody` | — | Host |
 | **Messenger** | `messenger` | `MessengerSettingsBody` | — | Host |
 | **Інтеграції** | `integrations` | `IntegrationsSettingsBody` | — | Host |
@@ -130,16 +130,16 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 | `/me/settings` | `personalInfo` | `profile` |
 | `/me/settings` | `disciplines` | `disciplines` |
 | `/me/settings` | `payments` | `payment-methods` |
-| `/me/settings` | `followers` | `followers` |
-| `/me/settings` | `teacherChannel` | `teacher-channel` |
+| `/me/settings` | `followers` | `student-people` |
+| `/me/settings` | `teacherChannel` | `student-people` |
 | `/me/settings` | `notifications` | `notifications` |
 | `/me/settings` | `appearance` | `appearance` |
 | `/me/settings` | `privacy` | `security` |
 | `/practitioner/settings` | `security` | `security` |
 | `/practitioner/settings` | `personalInfo` | `profile` |
 | `/practitioner/settings` | `disciplines` | `teach-disciplines` |
-| `/practitioner/settings` | `clients` | `clients` |
-| `/practitioner/settings` | `followers` | `followers` |
+| `/practitioner/settings` | `clients` | `teacher-people` |
+| `/practitioner/settings` | `followers` | `teacher-people` |
 | `/practitioner/settings` | `bookings` | `teacher-bookings` |
 | `/practitioner/settings` | `googleCalendar` | `google-calendar` |
 | `/practitioner/settings` | `payments` | `teacher-billing` |
@@ -171,8 +171,8 @@ Retired ids have no row: `practice` (removed, #6946) has no entry, so `/practiti
 
 The tree above is the ratified end state. These existing categories are carried into it **as they are** — each one's removal or move belongs to another child of the epic, and dropping them here would have made the feature they serve unreachable in between:
 
-- `followers`, `teacher-channel` (Учень) — the block/unblock safety valve and «Канал вчителя»; both become «Люди» (#6949/#6950).
-- `clients` (Викладач) — «Клієнти» becomes «Люди» (#6949). «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
+- `student-people` (Учень, **done #6950**) — the student's «Підписники» and «Доступ вчителів» are ONE «Люди» category (`PeopleSettingsBody Lens=Student`): teachers with an open channel · followers, with the contact-disclosure consent ([`TeacherContactConsent`](../../components/TeacherContactConsent/spec.md)) above them. The student `followers` and `teacherChannel` ids both land on it.
+- `teacher-people` (Викладач, **done #6950**) — «Клієнти» and the teacher's «Підписники» are ONE «Люди» category ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), teacher lens); the practitioner `clients` and `followers` ids both land on it. «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
 - «Біллінг» (`teacher-billing`, `space-billing`) — the subscription body and the payments body are merged into ONE body, `BillingSettingsBody`, a `FlowAccordion` stack with a «Підписка» and a «Платіжна система» section plus a persistent tariffs-link row — done #6953 (see `docs/ui/components/BillingSettingsBody/spec.md`). Still interim within it: «час оплати» and «пробне заняття» stay here (via the payments section) until #6957 splits «Заняття» (`space-bookings`) out — H11's end-state home for them does not exist yet.
 - «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
 - «Заняття» (`teacher-bookings`, `space-bookings`) — both exist since #6957. The teacher's holds its cancellation window; the space's holds the studio's window, час оплати бронювання and пробне заняття. The online format/link waits for #6978.
@@ -206,8 +206,8 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | S2 | personalInfo (імʼя, соцмережа, місто) | Акаунт → Профіль | dedupe |
 | S3 | disciplines (learn) + `/me/settings/disciplines` | Учень → Дисципліни (disciplines gate) | moved |
 | S4 | payments «Способи оплати» | Учень → Оплата | moved |
-| S5 | followers (block/unblock) | «Люди» (#6949) | people |
-| S6 | teacherChannel | «Люди» («Канал вчителя» → «Люди») | people |
+| S5 | followers (block/unblock) | «Люди» → `student-people` → Підписники (done #6950) | people |
+| S6 | teacherChannel | «Люди» → `student-people` → Вчителі; consent = header block; revoke = «Закрити канал» (done #6950) | people |
 | S7 | notifications | Акаунт → Сповіщення | dedupe |
 | S8 | appearance | Акаунт → Вигляд | dedupe |
 | S9 | privacy (cookie, копія, видалення) | Акаунт → Безпека → Приватність | dedupe |
@@ -222,9 +222,9 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | T3 | disciplines (teach) | Викладач → Дисципліни (gate) | moved |
 | T4 | practice (read-only) | **ВИДАЛЕНО** — category removed (#6946); PracticeQualities calc stays and feeds the aura (#6947) | deleted |
 | T5 | trust | **ВИДАЛЕНО з налаштувань** → private feed cell «Довіра» in the Teacher ring (#6948 — `pages/me/feed/spec.md`); `?active=trust` redirects to `/me/feed?group=trust` | deleted-as-category |
-| T6 | clients | «Люди» (#6949) | people |
+| T6 | clients | «Люди» → `teacher-people` (done #6950) | people |
 | T7 | googleCalendar | Викладач → Google Календар | moved |
-| T8 | followers | «Люди» (#6949) | people |
+| T8 | followers | «Люди» → `teacher-people` (done #6950) | people |
 | T9 | bookings (строк скасування) | Викладач → Заняття (venue-less window) | moved |
 | T10 | payments (independent) | Викладач → Біллінг | moved |
 | T11 | subscription (independent) | Викладач → Біллінг | moved |

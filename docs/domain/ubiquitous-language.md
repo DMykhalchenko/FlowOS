@@ -171,6 +171,29 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
   Session-interest request (a signal — no slot exists yet).
 - Example: "Олена created an individual session for Марія on Thursday 18:00, by invitation."
 
+## Class Format
+- Meaning: whether a class is held `InPerson` or `Online`. Fixed at creation (INV-SCH-011); orthogonal to the event type, so an Individual or Series class can be online.
+- Context: Scheduling.
+- Related terms: Online Class, Meeting Link, Schedule Slot.
+- Must not be confused with: Event Type (Class / Masterclass / Series / Individual — presentation and recurrence, not venue).
+
+## Online Class
+- Meaning: a Schedule Slot with `Format = Online` — it has a Meeting Link and no hall, address or GPS point. A studio's online class keeps its `TenantId`; an independent practitioner's has none.
+- Context: Scheduling, Booking.
+- Related terms: Class Format, Meeting Link, Join Window.
+- Must not be confused with: a **venue-less** slot — in DEC-107/DEC-109 that means a tenant-less street/outdoor/pop-up slot with a physical place and no studio. An online class has no physical place at all. (The word "Online" in the iCal/Google location fallback means "no hall and no address" and predates this term; it does not mark an online class.)
+- Example: "Олена runs a Pro online class on Thursday 18:00; Марія, who booked it, sees the link from 17:30."
+
+## Meeting Link
+- Meaning: the https URL of an online class's external video room (Zoom, Meet, Jitsi…), a value object. Shown only to confirmed participants and the class's host staff; never in a public page, feed, calendar, announcement, event or log.
+- Context: Scheduling.
+- Related terms: Online Class, Join Window.
+
+## Join Window
+- Meaning: the interval in which a confirmed participant may be shown the Meeting Link — from 30 minutes before the start until 2 hours after the end of the class.
+- Context: Scheduling (the rule), Booking (who is confirmed).
+- Related terms: Meeting Link, Online Class.
+
 ## Collaboration Recommendation
 - Meaning: a suggestion from a student (the **Recommender**) that a studio and a practitioner collaborate, in
   either direction (studio → practitioner, practitioner → studio). It reaches the recipient as a notification

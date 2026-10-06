@@ -42,7 +42,12 @@ public sealed record UpdateScheduleSlotCommand(
     // #6523 — consulted ONLY when TenantId is null: the venue-less edit page's own caller, checked
     // against the slot's SlotOwner.Practitioner before anything is written. A tenant-scoped caller is
     // already authorized upstream (tenant-claim membership) and never needs to supply this.
-    PlatformActorId? RequestingActorId = null);
+    PlatformActorId? RequestingActorId = null,
+    // #6978 / DEC-163 — what the edit form carried forward. Format is only CHECKED (it is fixed at creation,
+    // INV-SCH-011): a differing value is refused, null = not stated. MeetingLink null = leave the current one;
+    // a value equal to the current link is a no-op, so resubmitting a finished online class still saves.
+    ClassFormat? Format = null,
+    string? MeetingLink = null);
 
 public sealed class UpdateScheduleSlotHandler
 {
@@ -102,9 +107,12 @@ public sealed class UpdateScheduleSlotHandler
             // move can create the exact double-booking a create call would have been refused for. The instructor
             // is the target one (named, or the class's current) — the same resolution AssignInstructor uses below.
             var targetInstructorId = command.InstructorId ?? slot.InstructorId;
-            await SlotAvailabilityGuard.EnsureAvailableAsync(
-                _repository, tenantId, command.StartUtc, command.EndUtc, hall?.Id, targetInstructorId,
-                excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
+            // #6978 — an online class with no instructor has neither hall nor instructor to clash on; the
+            // repository would otherwise match it against every other hall-less class of the studio.
+            if (slot.Format != ClassFormat.Online || targetInstructorId is not null)
+                await SlotAvailabilityGuard.EnsureAvailableAsync(
+                    _repository, tenantId, command.StartUtc, command.EndUtc, hall?.Id, targetInstructorId,
+                    excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
 
             // #4480 — checked for the TARGET instructor (named, or the slot's current one, same resolution as
             // SlotAvailabilityGuard above) against the TARGET time range, unconditionally on every edit — not
@@ -151,6 +159,10 @@ public sealed class UpdateScheduleSlotHandler
                 throw new InvalidOperationException("schedule.hall_requires_tenant");
         }
 
+        // INV-SCH-011 — refused before anything is written.
+        if (command.Format is { } requestedFormat)
+            slot.EnsureFormatUnchanged(requestedFormat);
+
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.
         slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow(), hall?.Name);
@@ -168,6 +180,9 @@ public sealed class UpdateScheduleSlotHandler
 
         slot.UpdateDetails(command.Title, command.Discipline, hall?.Id, command.Capacity, command.PriceKopecks, hall?.Capacity, command.Description, hall?.Name);
         slot.SetCoverImage(command.CoverImageUrl);
+
+        if (command.MeetingLink is { } link && slot.MeetingLink?.Value != link.Trim())
+            slot.SetMeetingLink(link, _clock.GetUtcNow());
 
         if (retypeTo is not null && !leavingIndividual)
             slot.SetEventType(retypeTo.Value);

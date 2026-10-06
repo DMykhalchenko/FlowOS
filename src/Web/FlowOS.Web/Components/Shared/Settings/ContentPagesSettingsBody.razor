@@ -1,0 +1,137 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Сторінки» / «Сторінки студії» category body (docs/ui/pages/settings/spec.md → rows C1/C2; epic #6941, #6954) —
+   the catalogue of Content-Hub pages a role OFFERS, moved out of the «Сторінки» feed cell (#2510/#5013) into
+   settings per the epic principle: a catalogue of what a role offers lives in settings; an event or record stays
+   in the feed. The page EDITOR stays its own route (a create/edit surface is a form, page-canon §6) — this body
+   only lists and drills in, so nothing here saves anything.
+
+   Two owners, one body (the «Сторінки» facet split, #5013): Studio=true reads the tenant's pages via
+   IContentAdminClient (Простір → Сторінки студії, /admin/content/*); Studio=false reads the teacher's OWN pages
+   via IPlatformContentAdminClient keyed on the actor from claims (Викладач → Сторінки, /practitioner/content/*).
+   Both clients are IServiceScopeFactory-scoped (ADR-0014), so this body never races a sibling on the circuit's
+   DbContext (#2453).
+
+   The catalogue loads whole — a page is a document, not an event, so there is no date window to page by
+   (page-canon §6, the feed cell's own non-time contract). Every status (status: null): a draft is the row the
+   author most needs to reach. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Web.ContentHub
+@inject IContentAdminClient StudioContent
+@inject IPlatformContentAdminClient TeacherContent
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="content-pages-settings-body">
+    <AssistRow Icon="plus"
+               Title="@Localizer["Feed.ContentCreate"]"
+               Href="@($"{EditorBase}/new")" />
+
+    @if (_loading)
+    {
+        <div aria-busy="true">
+            <FlowSkeleton Lines="3" />
+        </div>
+    }
+    else if (_failed)
+    {
+        <FlowErrorState Title="@Localizer["Settings.Pages.LoadError"]" OnRetry="LoadAsync" />
+    }
+    else if (_pages.Count == 0)
+    {
+        <p class="cps-empty">@Localizer["Feed.ContentEmpty"]</p>
+    }
+    else
+    {
+        <div class="cps-list" role="list" aria-label="@Localizer[Studio ? "Settings.Section.SpacePages" : "Feed.GroupContent"]">
+            @foreach (var p in _pages)
+            {
+                <div role="listitem">
+                    <AssistRow Icon="content"
+                               Title="@(p.Title)"
+                               Detail="@LocalizeStatus(p.Status)"
+                               Href="@($"{EditorBase}/{p.Id}")" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    // Простір → Сторінки студії when true (tenant pages); Викладач → Сторінки when false (the actor's own pages).
+    [Parameter]
+    public bool Studio { get; set; }
+
+    // Set only in Studio mode. Null only for a person with no studio — the Space section is invisible to them
+    // (SettingsTree.IsVisible), so the body is never mounted without one; the guard keeps a stray mount from
+    // querying with no tenant.
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<ContentPageListItemDto> _pages = [];
+    private bool _loading = true;
+    private bool _failed;
+
+    private string EditorBase => Studio ? "/admin/content" : "/practitioner/content";
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+        try
+        {
+            if (Studio)
+            {
+                if (Tenant is not { } tenant)
+                {
+                    _pages = [];
+                    return;
+                }
+
+                _pages = await StudioContent.GetAllPagesAsync(tenant, CancellationToken.None);
+            }
+            else
+            {
+                if (await GetActorIdAsync() is not { } actor)
+                {
+                    _pages = [];
+                    return;
+                }
+
+                var result = await TeacherContent.GetPagesAsync(actor, status: null, page: 1, pageSize: 200, CancellationToken.None);
+                _pages = result.Items;
+            }
+        }
+        catch (Exception)
+        {
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // ContentPageListItemDto.Status is ContentPageStatus.ToString() — a raw enum name that must not reach the UI
+    // unlocalized (the #2440 leak). An unmapped status falls back to its own name rather than an empty cell,
+    // the same rule ContentPagesFeedSource.LocalizeStatus followed.
+    private string LocalizeStatus(string status)
+    {
+        var localized = Localizer[$"ContentPage.{status}"];
+        return localized.ResourceNotFound ? status : localized.Value;
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

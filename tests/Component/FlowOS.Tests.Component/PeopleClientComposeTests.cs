@@ -1,0 +1,120 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web.People;
+
+namespace FlowOS.Tests.Component;
+
+// #6950 — the composition rules of «Люди»: one row per person however many relations they hold, and the allowed
+// action set derived from the relations — not from the UI. The aggregates stay untouched (PEOPLE-004).
+public sealed class PeopleClientComposeTests
+{
+    private static readonly DateTimeOffset T1 = new(2025, 1, 4, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset T2 = new(2026, 3, 2, 0, 0, 0, TimeSpan.Zero);
+
+    private static PlatformActorId NewId() => new(Guid.NewGuid());
+
+    private static ClientRelationshipSummary Client(PlatformActorId id, bool hidden = false) =>
+        new(id, "Label", hidden, T2, T2, 3);
+
+    [Fact]
+    public void ClientWhoIsAlsoAStudentAndFollower_IsOneRowWithThreeRelations()
+    {
+        var p = NewId();
+
+        var rows = PeopleClient.Compose([Client(p)], [new RecentStudentEdge(p, T1, true)], [p], []);
+
+        var row = Assert.Single(rows);
+        Assert.Equal(PersonRelation.Client | PersonRelation.Student | PersonRelation.Follower, row.Relations);
+        Assert.True(row.ChannelOpen);
+        // The earliest of the two sources is when the relationship began.
+        Assert.Equal(T1, row.Since);
+    }
+
+    [Fact]
+    public void ClientRow_OffersHideOrShow_FromItsHiddenFlag()
+    {
+        var visible = Assert.Single(PeopleClient.Compose([Client(NewId())], [], [], []));
+        var hidden = Assert.Single(PeopleClient.Compose([Client(NewId(), hidden: true)], [], [], []));
+
+        Assert.Equal([PersonAction.Hide], visible.Actions);
+        Assert.Equal([PersonAction.Show], hidden.Actions);
+        Assert.True(hidden.IsHidden);
+    }
+
+    [Fact]
+    public void EdgeOnlyStudent_CannotBeHidden_OnlySevered()
+    {
+        var row = Assert.Single(PeopleClient.Compose([], [new RecentStudentEdge(NewId(), T1, true)], [], []));
+
+        Assert.Equal([PersonAction.SeverStudent], row.Actions);
+    }
+
+    [Fact]
+    public void Follower_OffersBlock_AndABlockedFollowerOffersUnblock()
+    {
+        var f = NewId();
+        var open = Assert.Single(PeopleClient.Compose([], [], [f], []));
+        var blocked = Assert.Single(PeopleClient.Compose([], [], [f], [f]));
+
+        Assert.Equal([PersonAction.BlockFollower], open.Actions);
+        Assert.Equal([PersonAction.UnblockFollower], blocked.Actions);
+        Assert.True(blocked.IsBlocked);
+    }
+
+    // A blocked actor who later severed their FollowEdge has no follower relation left; the block alone must
+    // still produce a row, or nothing would list it and it could never be unblocked.
+    [Fact]
+    public void BlockWithNoFollowEdge_StillYieldsARow_ThatCanBeUnblocked()
+    {
+        var gone = NewId();
+
+        var row = Assert.Single(PeopleClient.Compose([], [], [], [gone]));
+
+        Assert.Equal(PersonRelation.None, row.Relations);
+        Assert.True(row.IsBlocked);
+        Assert.Equal([PersonAction.UnblockFollower], row.Actions);
+    }
+
+    // ---- student lens ----------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Student_TeacherWithChannel_OffersCloseChannel_AndNothingTeacherSided()
+    {
+        var row = Assert.Single(PeopleClient.ComposeStudent([NewId()], [], []));
+
+        Assert.Equal(PersonRelation.TeacherWithChannel, row.Relations);
+        Assert.Equal([PersonAction.RevokeChannel], row.Actions);
+        Assert.DoesNotContain(PersonAction.Hide, row.Actions);
+        Assert.DoesNotContain(PersonAction.SeverStudent, row.Actions);
+    }
+
+    [Fact]
+    public void Student_TeacherWhoAlsoFollows_IsOneRowWithBothActions()
+    {
+        var t = NewId();
+
+        var row = Assert.Single(PeopleClient.ComposeStudent([t], [t], []));
+
+        Assert.Equal(PersonRelation.TeacherWithChannel | PersonRelation.Follower, row.Relations);
+        Assert.Equal([PersonAction.BlockFollower, PersonAction.RevokeChannel], row.Actions);
+    }
+
+    [Fact]
+    public void Student_BlockedFollowerWhoLeft_StillYieldsAnUnblockableRow()
+    {
+        var gone = NewId();
+
+        var row = Assert.Single(PeopleClient.ComposeStudent([], [], [gone]));
+
+        Assert.True(row.IsBlocked);
+        Assert.Equal([PersonAction.UnblockFollower], row.Actions);
+    }
+
+    [Fact]
+    public void DistinctPeople_AreDistinctRows()
+    {
+        var rows = PeopleClient.Compose([Client(NewId()), Client(NewId())], [new RecentStudentEdge(NewId(), T1, false)], [NewId()], []);
+
+        Assert.Equal(4, rows.Count);
+    }
+}

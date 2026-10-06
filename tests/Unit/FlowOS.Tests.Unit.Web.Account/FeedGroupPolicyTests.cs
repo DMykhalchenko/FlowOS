@@ -96,61 +96,35 @@ public sealed class FeedGroupPolicyTests
         string[] roles = [FlowOSRoles.Teacher];
         string[] ids =
         [
-            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
+            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId,
             FeedGroupPolicy.PaymentsId,
-            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
+            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId,
         ];
 
         var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
 
         // #6944 — one flat flow: the business cells, then the consumer lenses trailing them in the same row.
         // «Оплати» (the second cluster's own member) trails «Розклад»/«Бронювання» (the first cluster), it
-        // does not float above them the way #6472's old resequencing would have placed a shorter cluster;
-        // #6616 — «Навч. плани» closes the lenses, after «Сторінки».
+        // does not float above them the way #6472's old resequencing would have placed a shorter cluster.
+        // «Сторінки»/«Навч. плани» left the launcher with their feed cells (#6954 — settings catalogues).
         Assert.Equal(
-            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.ContentId,
-             FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.PaymentsId],
             Assert.Single(rows));
     }
 
     // DoD (#6490/#6518): an account missing some named business ids (feature-gated, or nothing to show
     // yet) packs into a SHORTER business row than a fully-populated account — never a separate extra row,
     // and never the same length regardless of how much is actually present.
-    // #6616 — at the 8-column tier the owner's Host screenshot had nine business tiles (an eight-tile line
-    // plus «Навч. плани» alone) and three lines in all. With the tile in the last row the business flow is
-    // eight, so the launcher is two rows.
-    [Fact]
-    public void GridRowsFor_Host_LearningPathsClosesTheFlow_AfterTheBusinessCells()
-    {
-        string[] roles = [FlowOSRoles.Host];
-        string[] ids =
-        [
-            FeedGroupPolicy.StudioId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.BookingsId,
-            FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId,
-            FeedGroupPolicy.NotificationsId, FeedGroupPolicy.LearningPathsId,
-            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
-        ];
-
-        var rows = FeedGroupPolicy.GridRowsFor(ids, roles);
-
-        // #6944 — one flat row: eight business cells, then «Сторінки» and «Навч. плани» trailing them.
-        var row = Assert.Single(rows);
-        Assert.Equal(10, row.Count);
-        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, row.Take(8));
-        Assert.Equal(
-            [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
-            row.Skip(8));
-    }
-
+    // («Сторінки»/«Навч. плани» no longer close the Host launcher flow — both left for settings, #6954.)
     [Fact]
     public void GridRowsFor_Teacher_FewerPresentIds_PacksIntoAShorterRow_NotAnExtraRow()
     {
         string[] roles = [FlowOSRoles.Teacher];
         string[] full =
         [
-            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
+            FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId,
             FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId,
-            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ContentId,
+            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId,
         ];
         // Two business ids feature-gated/absent for this account — everything else present.
         string[] partial = [.. full.Where(id => id != FeedGroupPolicy.NewStudentsId && id != FeedGroupPolicy.StudioRelationsId)];
@@ -164,8 +138,7 @@ public sealed class FeedGroupPolicyTests
         // Rank order is respected across what remains — the two absent ids simply drop out, nothing else
         // in the flow moves or gets reordered.
         Assert.Equal(
-            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.ContentId,
-             FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.PaymentsId],
+            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.PaymentsId],
             partialRows[0]);
     }
 
@@ -185,11 +158,12 @@ public sealed class FeedGroupPolicyTests
         var rows = FeedGroupPolicy.GridRowsFor(bound, roles);
 
         // #6948 +1 «Довіра» (Teacher only, ring-only — not a launcher tile), 9 → 10.
-        Assert.Equal(10, bound.Length);
+        // #6954 −2 «Сторінки»/«Навч. плани» (moved to settings), 10 → 8.
+        Assert.Equal(8, bound.Length);
         Assert.Equal(
             [
                 FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.NewStudentsId,
-                FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId,
+                FeedGroupPolicy.StudioRelationsId,
                 FeedGroupPolicy.PaymentsId,
             ],
             Assert.Single(rows));
@@ -203,8 +177,9 @@ public sealed class FeedGroupPolicyTests
         string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
         var groups = FeedGroupPolicy.Resolve(roles);
 
-        // #6948 +1 «Довіра», 9 → 10.
-        Assert.Equal(10, groups.Count);
+        // #6948 +1 «Довіра», 9 → 10. #6954 −2 «Сторінки»/«Навч. плани» (moved to settings), 10 → 8 —
+        // still past GroupingThreshold (7), so the Teacher ring stays two-level.
+        Assert.Equal(8, groups.Count);
         Assert.True(groups.Count > FeedGroupPolicy.GroupingThreshold);
         Assert.Contains(groups, g => g.SectionId is not null);
     }
@@ -258,21 +233,22 @@ public sealed class FeedGroupPolicyTests
         // the Teacher ring is the flat fan (no sections) about «Розклад» — «Розклад» still sits dead centre.
         // #6948 +1 «Довіра», 7 → 8: past GroupingThreshold again, so the Teacher ring is two-level (§6a-group,
         // owner ruling on #7028) and «Довіра» files under «Люди» beside «Студії» and «Учні».
-        Assert.Equal(8, groups.Count);
+        // #6954 −2 «Сторінки»/«Шляхи» (moved to the settings tree), 8 → 6: below GroupingThreshold (7) again,
+        // so the Teacher ring is the flat fan (no sections) about «Розклад».
+        Assert.Equal(6, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
-                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.TrustId,
-                FeedGroupPolicy.ContentId,
+                FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.ScheduleId,
+                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.TrustId,
             ],
             ids);
-        Assert.Equal(FeedGroupPolicy.SectionPeople, groups.Single(g => g.Id == FeedGroupPolicy.TrustId).SectionId);
-        // Two-level now: the top-ring centre is the «Графік» section holding «Розклад», not a cell.
-        Assert.Equal(FeedGroupPolicy.SectionClasses, TopRingCentre(groups));
+        // Flat fan now (6 < GroupingThreshold): no sections, so «Довіра» carries no SectionId.
+        Assert.Null(groups.Single(g => g.Id == FeedGroupPolicy.TrustId).SectionId);
+        // Flat fan → the top-ring centre is the «Розклад» CELL itself, not a section.
+        Assert.Equal(FeedGroupPolicy.ScheduleId, TopRingCentre(groups));
 
         // Create affordances: «Розклад» allows create (the CreateMenu's event types).
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ScheduleId).AllowsCreate);
-        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ContentId).AllowsCreate);
 
         // «Повідомлення»/«Практики» stay HOST-only — a teacher never sees them (#2514/#2543).
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
@@ -331,16 +307,16 @@ public sealed class FeedGroupPolicyTests
         // #6490 −1 «pro-upgrade» (retired as a ring cell, moved to FlowAccountMenu), 14 → 13.
         // #6945 −1 «Досягнення» (hidden until #6274), 13 → 12.
         // #6956 −1 «Товари» (retired as a feed cell — shop catalogue moved to the `shop` settings category), 12 → 11.
-        Assert.Equal(11, groups.Count);
+        // #6954 −2 «Сторінки»/«Шляхи» (moved to the settings tree), 11 → 9.
+        Assert.Equal(9, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
-                FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.HostLeasesId,
+                FeedGroupPolicy.HostLeasesId,
                 FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId,
                 FeedGroupPolicy.MembershipsId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.NotificationsId,
                 FeedGroupPolicy.PractitionersId,
-                FeedGroupPolicy.ContentId,
             ],
             ids);
 
@@ -388,7 +364,8 @@ public sealed class FeedGroupPolicyTests
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.PaymentsId);
         // «Досягнення» is hidden until #6274 (#6945) — no facet resolves it.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
-        Assert.Single(groups, g => g.Id == FeedGroupPolicy.ContentId);
+        // #6954 — «Сторінки» is no longer a feed cell: the page catalogue moved to the settings tree.
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.ContentId);
         // #6956 — «Товари» is no longer a feed cell: the shop catalogue moved to the `shop` settings category.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.ProductsId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.OrdersId);
@@ -446,8 +423,9 @@ public sealed class FeedGroupPolicyTests
         // #6945 hides «Досягнення» until #6274, 18 → 17.
         // #6948 +1 «Довіра» (Teacher only), 17 → 18.
         // #6956 −1 «Товари» (retired as a feed cell — shop catalogue → the `shop` settings category), 18 → 17.
-        Assert.Equal(17, ids.Count);
-        Assert.Equal(17, ids.Distinct().Count());
+        // #6954 −2 «Сторінки»/«Шляхи» (both moved to the settings tree), 17 → 15.
+        Assert.Equal(15, ids.Count);
+        Assert.Equal(15, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, ids);

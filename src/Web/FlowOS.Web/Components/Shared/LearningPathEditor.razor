@@ -41,7 +41,7 @@
 
 <FlowCreatePanel Title="@PanelTitle"
                  ParentLabel="@Localizer["LearningPathEditor.ParentLabel"]"
-                 ParentHref="/me/feed?group=learning-paths">
+                 ParentHref="/settings?active=learning-paths">
 
     @if (_forbidden)
     {
@@ -367,7 +367,7 @@
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
-    private void GoBack() => Navigation.NavigateTo("/me/feed?group=learning-paths");
+    private void GoBack() => Navigation.NavigateTo("/settings?active=learning-paths");
 
     // #6198 — Слаг has no field of its own; it is derived from Назва on every keystroke, create mode
     // only (edit mode's Title is Disabled, so this never fires there). Uniqueness is still the

@@ -13,7 +13,6 @@ public enum FeedRole
     Spaces,
     Payments,
     Achievements,
-    Content,
     Products,
     Notifications,
     Waitlist,
@@ -63,12 +62,10 @@ public enum FeedRole
     // #3183's «Розблокувати Pro» show-but-gate ring cell was retired by #6490 (moved to FlowAccountMenu),
     // so this FeedRole member is gone too — nothing resolves it any more.
 
-    // «Шляхи» (#5241/#5243) — the studio's authored learning paths (curricula). Both practitioner facets,
-    // one tenant-scoped data source (LearningPath is ITenantOwned only, unlike Content Hub's dual source).
-    LearningPaths,
-
-    // «Навчання» (#5241/#5246) — the STUDENT's own enrollments in curricula, the mirror of LearningPaths
-    // above from the other side: one row per Enrollment (the commitment), cross-tenant, student facet only.
+    // «Навчання» (#5241/#5246) — the STUDENT's own enrollments in curricula: one row per Enrollment (the
+    // commitment), cross-tenant, student facet only. The teacher/studio «Плани навчання» and «Сторінки»
+    // catalogues left the feed for the settings tree (#6954, epic #6941) — enrolments, being records of an
+    // event, stay here.
     Enrollments,
 
     // «Довіра» (#6948) — the owner's own trust ledger, «Підсумок» sub-view: the overall direction and the

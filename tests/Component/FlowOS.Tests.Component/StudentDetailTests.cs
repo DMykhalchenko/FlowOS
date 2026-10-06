@@ -425,11 +425,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
         public Task<IReadOnlyList<PlatformActorId>> GetStudentsAsync(PlatformActorId teacherId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PlatformActorId>>([]);
 
-        public Task<IReadOnlyList<TeacherChannelRowDto>> GetOpenChannelTeachersAsync(PlatformActorId studentId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<TeacherChannelRowDto>>([]);
 
-        public Task RevokeChannelAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken)
-            => Task.CompletedTask;
 
         public Task<bool> HasOpenChannelAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
             => Task.FromResult(true);

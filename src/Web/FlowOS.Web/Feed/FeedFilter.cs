@@ -24,8 +24,8 @@ public static class FeedFilter
     // wrong for a Schedule row (PractitionerFeedItemDto) that declines the mark for an unrelated reason.
     private static readonly HashSet<FeedRole> BackwardRoles =
     [
-        FeedRole.Payments, FeedRole.Clients, FeedRole.Orders, FeedRole.Enrollments, FeedRole.Content,
-        FeedRole.Achievements, FeedRole.Notifications, FeedRole.LearningPaths, FeedRole.HostLeases,
+        FeedRole.Payments, FeedRole.Clients, FeedRole.Orders, FeedRole.Enrollments,
+        FeedRole.Achievements, FeedRole.Notifications, FeedRole.HostLeases,
     ];
 
     public static bool LooksForward(FeedRole role) => !BackwardRoles.Contains(role);

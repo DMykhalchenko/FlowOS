@@ -1,0 +1,143 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The student's contact-disclosure consent (DEC-153 piece 1, #6560) — what a teacher holding channel-right may see.
+   Per-STUDENT, not per-edge, so it sits above «Люди»' student list rather than inside a row (owner ruling 5, DEC-162).
+   Extracted unchanged from TeacherChannelSettingsBody when that category became «Люди» (#6950). *@
+
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Student
+@inject IStudentClient StudentClient
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="tcc-consent">
+    @if (!string.IsNullOrWhiteSpace(_consentError))
+    {
+        <p class="tcc-message tcc-message--error" role="alert">@_consentError</p>
+    }
+    <FlowSegmented Items="@ConsentItems"
+                   Filled="true"
+                   ActiveIndex="@((int)_activeKind)"
+                   ActiveIndexChanged="@OnConsentSegmentChangedAsync"
+                   AriaLabel="@Localizer["TeacherChannel.ContactAria"]" />
+    @if (_activeKind == TeacherContactDisclosureKind.Phone)
+    {
+        <div class="tcc-consent-field">
+            <FlowLineField @key="_consentFieldRevision"
+                           Label="@Localizer["TeacherChannel.ContactPhoneLabel"]"
+                           Name="TeacherContactPhone" Type="tel" Autocomplete="tel"
+                           Value="@_phoneValue"
+                           Disabled="@_consentSaving"
+                           OnValueChange="OnConsentValueChangedAsync" />
+        </div>
+    }
+    else if (_activeKind == TeacherContactDisclosureKind.Email)
+    {
+        <div class="tcc-consent-field">
+            <FlowLineField @key="_consentFieldRevision"
+                           Label="@Localizer["TeacherChannel.ContactEmailLabel"]"
+                           Name="TeacherContactEmail" Type="email" Autocomplete="email"
+                           Value="@_emailValue"
+                           Disabled="@_consentSaving"
+                           OnValueChange="OnConsentValueChangedAsync" />
+        </div>
+    }
+    <p class="tcc-muted tcc-consent-hint">@Localizer["TeacherChannel.ContactHint"]</p>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PlatformActorId? _studentId;
+
+    private string[] ConsentItems =>
+    [
+        Localizer["TeacherChannel.ContactNone"],
+        Localizer["TeacherChannel.ContactPhone"],
+        Localizer["TeacherChannel.ContactEmail"],
+    ];
+    private TeacherContactDisclosureKind _activeKind = TeacherContactDisclosureKind.None;
+    // The last kind the SERVER actually holds — distinct from _activeKind, which also tracks an
+    // unsaved segment switch (Phone/Email) waiting on its value field to commit. A refused write
+    // reverts _activeKind to this, never the other way — see SaveConsentAsync.
+    private TeacherContactDisclosureKind _savedKind = TeacherContactDisclosureKind.None;
+    private string? _phoneValue;
+    private string? _emailValue;
+    private bool _consentSaving;
+    private string? _consentError;
+    // #5793-style — bumped on a refused write so FlowLineField re-renders from the reverted value
+    // instead of Blazor's parameter diffing skipping an unchanged-looking box (see PersonalInfoSettingsBody).
+    private int _consentFieldRevision;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _studentId = await GetActorIdAsync();
+        if (_studentId is null) return;
+
+        var profile = await StudentClient.GetOwnProfileAsync(_studentId.Value, CancellationToken.None);
+        if (profile is not null
+            && Enum.TryParse<TeacherContactDisclosureKind>(profile.TeacherContactDisclosureKind, out var kind))
+        {
+            _activeKind = _savedKind = kind;
+            _phoneValue = profile.DisclosedTeacherPhone;
+            _emailValue = profile.DisclosedTeacherEmail;
+        }
+    }
+
+    // Switching segments is a local view change, not a save — None is the one exception, since it
+    // has no value to collect (revoking is complete the moment it is chosen). Phone/Email only commit
+    // when the value field itself commits (OnConsentValueChangedAsync), matching the field's own
+    // instant-apply-on-blur law rather than the segmented control's.
+    private async Task OnConsentSegmentChangedAsync(int idx)
+    {
+        var kind = (TeacherContactDisclosureKind)idx;
+        if (kind == TeacherContactDisclosureKind.None)
+        {
+            await SaveConsentAsync(TeacherContactDisclosureKind.None, null);
+            return;
+        }
+
+        _activeKind = kind;
+    }
+
+    private Task OnConsentValueChangedAsync(ChangeEventArgs e)
+    {
+        var raw = e.Value?.ToString()?.Trim();
+        if (_activeKind == TeacherContactDisclosureKind.Phone) _phoneValue = raw;
+        else if (_activeKind == TeacherContactDisclosureKind.Email) _emailValue = raw;
+
+        return SaveConsentAsync(_activeKind, raw);
+    }
+
+    private async Task SaveConsentAsync(TeacherContactDisclosureKind kind, string? rawValue)
+    {
+        if (_studentId is null || _consentSaving) return;
+        _consentSaving = true;
+        _consentError = null;
+        try
+        {
+            await StudentClient.SetTeacherContactDisclosureAsync(_studentId.Value, kind, rawValue, CancellationToken.None);
+            _activeKind = _savedKind = kind;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _consentError = DomainErrorLocalizer.TryLocalize(ex.Message, out var msg) ? msg : ex.Message;
+            // The write did not take — the segment must not keep showing a choice the server never
+            // accepted (measured live: without this, a rejected Email attempt left "Email" highlighted
+            // while the server still held "Phone").
+            _activeKind = _savedKind;
+            _consentFieldRevision++;
+        }
+        finally { _consentSaving = false; }
+    }
+
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

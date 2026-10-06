@@ -69,6 +69,7 @@ else
              DefaultGalleryRef="@_hero.DefaultGalleryRef"
              GalleryLabel="@Localizer["ProfileSocial.GalleryLabel"].Value"
              GalleryAlt="@Localizer["ProfileSocial.GalleryAlt", _hero.DisplayName].Value"
+             GalleryEditHref="@GalleryEditHref"
              OwnEditable="true"
              Bio="@_hero.Bio"
              AvatarBusy="_avatarBusy"
@@ -160,17 +161,20 @@ else
 
     private string RoleLabel => _isHost ? Shared["Facet.Host"].Value : Shared["Facet.Teacher"].Value;
 
-    // #4735 — «Редагувати» opens /practitioner/profile/edit, which edits a PractitionerProfile and is
-    // Teacher-policy'd. A host who has not also activated Teacher has neither, so offering the key would
-    // hand them an /error/403 — the very defect this issue is about, moved one click along. Null hides it
-    // (Profile.razor). This gate now decides only whether the bio/handle/gallery drum is offered — city
-    // editing moved out of this drum entirely (#5602, to settings' «Особисті дані»), so a host without a
-    // PractitionerProfile is in the same position there as everywhere else this gate already applied:
-    // unaffected by this button, not newly gapped by it either.
+    // #6958 — «Редагувати» now opens settings' «Профіль» (/settings?active=profile), where the handle,
+    // «про себе», practice-since and соцмережі moved from the §4a drum. Settings is base-[Authorize]'d,
+    // not Teacher-policy'd, so the #4735 /error/403 trap the old /practitioner/profile/edit target had is
+    // gone; the practitioner block inside that category presence-gates itself on a PractitionerProfile.
+    // Still null when there is no profile — this is the practitioner's own profile page, so «Редагувати»
+    // only reads sensibly when there is one.
     // #6696 — /p/{slug} resolves only for an Active profile, so a slug alone is not enough (ProfileHeroDto.IsPublic).
     private string? ViewPublicHref => _hero is { IsPublic: true, Slug: { Length: > 0 } slug } ? $"/p/{slug}" : null;
 
-    private string? EditHref => _hero is { HasPractitionerProfile: true } ? "/practitioner/profile/edit" : null;
+    private string? EditHref => _hero is { HasPractitionerProfile: true } ? "/settings?active=profile" : null;
+
+    // #6958 — the gallery stays a Profile-page concern (E3): its own edit entry on the hero, separate from
+    // «Редагувати» (which now goes to settings). Profile.razor further gates the link on ShowGallery.
+    private string? GalleryEditHref => _hero is { HasPractitionerProfile: true } ? "/practitioner/profile/edit?active=gallery" : null;
     private string? DisciplineLine =>
         _hero is { DisciplineNames.Count: > 0 } ? string.Join(" · ", _hero.DisciplineNames) : null;
 

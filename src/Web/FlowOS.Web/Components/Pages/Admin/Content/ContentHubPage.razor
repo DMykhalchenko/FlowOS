@@ -1,33 +1,19 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/content"
-@using FlowOS.Web.Feed
+@using FlowOS.Web.Settings
 @inject NavigationManager Nav
 
-@* /admin/content is no longer a screen (#2510, epic #2473 — the /admin/* exception is retired).
-   The studio's pages are a FEED CELL: «Сторінки» in the Стрічка ring. This route survives only as a
-   redirect so existing links and bookmarks land on the cell.
+@* /admin/content is no longer a screen. Since #6954 (epic #6941) the studio's page catalogue lives in
+   the settings tree — Простір → Сторінки студії (ContentPagesSettingsBody) — not in the feed, so this
+   route survives only as a redirect carrying existing links and bookmarks there. (It redirected to the
+   «Сторінки» feed cell between #2510 and #6954; that cell is gone.)
 
-   The EDITOR is untouched (/admin/content/new, /admin/content/{id}). It was always the real destination
-   of this list — the whole page lifecycle (Чернетка → Опубліковано → Архів, slug change, edit-live
-   notice) already lived in the editor's dock, which is exactly why this list had no per-row actions to
-   map. The fold moves the index; it does not touch what the index points at. A create/edit surface is a
-   form, and a form is not folded (page-canon §6).
-
-   This is the first folded cell whose items are NOT events, and §6 provides for that: a page is a
-   document, so there is no date window — one would hide the studio's own About page for the crime of
-   being old. What bounds the cell is the tenant's page set itself, which is small by nature.
-
-   What the retired screen could do, and where it went:
-     · the list         → the drum, on the «зараз» axis: DRAFTS above (what you have yet to publish),
-                          published/archived below, newest-updated first. Status places the row, the same
-                          way it does in «Оплати».
-     · open the editor  → unchanged — still the row's next-move, so this row keeps its chevron. It
-                          NAVIGATES rather than opening a sheet (see above).
-     · «Show more»      → gone; the cell loads the whole (small) set. No arbitrary page-size cap either:
-                          a cap that silently drops the 21st page is not a bound, it is a lie.
-     · «+ Створити»     → a group-level trigger on the cell → /admin/content/new, the editor form. *@
+   The EDITOR is untouched (/admin/content/new, /admin/content/{id}) — a create/edit surface is a form,
+   and a form is not folded (page-canon §6). The catalogue only lists and links; the editor is where the
+   page lifecycle (Чернетка → Опубліковано → Архів) lives, which is why this index never had per-row
+   actions to carry across the move. *@
 
 @code {
     protected override void OnInitialized() =>
-        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.ContentId}", replace: true);
+        Nav.NavigateTo($"/settings?active={SettingsTree.SpacePages}", replace: true);
 }

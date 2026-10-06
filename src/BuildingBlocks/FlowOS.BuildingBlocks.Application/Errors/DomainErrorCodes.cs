@@ -47,6 +47,14 @@ public static class DomainErrorCodes
         public const string SlotStartInPast = "schedule.slot_start_in_past";
         public const string CapacityInvalid = "schedule.capacity_invalid";
         public const string ClassCancelled = "schedule.class_cancelled";
+        // #6978 / DEC-163 — online classes (a room link instead of a hall).
+        public const string OnlineLinkRequired = "schedule.online_link_required";
+        public const string MeetingLinkRequiresOnline = "schedule.meeting_link_requires_online";
+        public const string OnlineClassHasNoVenue = "schedule.online_class_has_no_venue";
+        public const string FormatLocked = "schedule.format_locked";
+        public const string SlotAlreadyEnded = "schedule.slot_already_ended";
+        public const string MeetingLinkInvalid = "schedule.meeting_link_invalid";
+        public const string MeetingLinkTooLong = "schedule.meeting_link_too_long";
         public const string SlotNotFound = "schedule.slot_not_found";
         public const string SlotNotOpenForClaim = "schedule.slot_not_open_for_claim";
         public const string SlotAlreadyClaimed = "schedule.slot_already_claimed";
@@ -422,6 +430,19 @@ public static class DomainErrorCodes
         public const string AlreadyCollaborating = "relationships.already_collaborating";
         // Missing, or not addressed to the acting actor — one code for both, so an id guess reveals nothing.
         public const string RecommendationNotFound = "relationships.recommendation_not_found";
+
+        // «Люди» (#6950) — the codes its row actions can raise from the owning handlers, registered so the list
+        // can say them in words instead of showing the key.
+        public const string NoClientRelationship = "relationships.no_client_relationship";
+        public const string EdgeNotFound = "relationships.edge_not_found";
+        public const string CannotBlockSelf = "follow.cannot_block_self";
+    }
+
+    public static class People
+    {
+        // «Люди» (#6950) — the action is not one this row offers (a stale menu, or a request the server did
+        // not itself list as allowed). Web-layer key: the list composes aggregates, it owns no domain rule.
+        public const string ActionNotAvailable = "people.action_not_available";
     }
 
     public static class Media

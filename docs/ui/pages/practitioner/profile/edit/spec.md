@@ -9,125 +9,63 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface** (`SettingsShell` reused): a ring over the active category's inline body; no page-level primary action, each category saves itself. |
 | **Mockup** | *(none authored — a single-category page reusing `SettingsShell`'s existing shell, not a new visual surface; per AGENTS.md "never invent a parallel mockup/artifact")* |
 | **Эталон** | `docs/ui/components/Profile/spec.md` §4a, page-canon §5a |
-| **Status** | live — ships **Основне** (handle/slug **#5129** + bio #2773; city/location **#2823** shipped here too, moved out by **#5602**) + **Соцмережі** (**#5514**) + **Галерея** (#2324) categories |
+| **Status** | live — **gallery-only** since **#6958**. «Основне» (handle/slug #5129 + «про себе» #2773 + practice-since #2818) and «Соцмережі» (#5514) moved to settings' «Профіль» ([`PersonalInfoSettingsBody`](../../../../components/PersonalInfoSettingsBody/spec.md)); this page now hosts **Галерея** (#2324) only, and every other `?active=` redirects to `/settings?active=profile`. (city/location #2823 had already moved out by #5602.) |
 
 ## Purpose
 
-`/practitioner/profile`'s own-mode **§4a edit-form drum** — the structured owner surface for editable profile fields beyond the hero's own inline quick-edit (avatar). Per `docs/ui/components/Profile/spec.md`, the full ratified drum is **Фото · Основне · Дисципліни · Галерея**; this page ships **Основне** (handle/slug **#5129** + bio #2773 — one body: a `FlowLineField` for the public handle and a FlowTextarea for the bio, both persisted on the dock's Save; blank bio clears it, the handle is written only when it actually changed) and **Галерея** (#2324). City/location shipped in «Основне» too under #2823, via a suggestion-driven `PlaceSuggestField` (#3886); **#5602 moved it out** to settings' «Особисті дані», for every role — a person's city edits in exactly one place, never on a profile-scoped drum. The rest are unbuilt: avatar already has its own inline hero edit, Дисципліни already lives in `/practitioner/settings`, and the **name** half of Основне's name/handle slice still has no editor here (the display name edits in `/practitioner/settings` identity row, #3887) — none are decided here.
+`/practitioner/profile`'s own-mode **§4a gallery editor** — the one profile-scoped editable surface that
+stays off the settings tree. Per `docs/ui/components/Profile/spec.md`, the full ratified drum was **Фото ·
+Основне · Дисципліни · Галерея**; **#6958** retired this page's **Основне** and **Соцмережі** categories
+to settings' «Профіль» ([`PersonalInfoSettingsBody`](../../../../components/PersonalInfoSettingsBody/spec.md),
+the «було→стало» E1/E2 of [`../../settings/spec.md`](../../settings/spec.md)), so a person edits their
+handle, «про себе», practice-since and соцмережі in the same place as their name and city. What **stays
+here** is **Галерея** (#2324) — the own-mode photo gallery with «зробити головним» (E3: gallery is a
+Profile-page concern, not a settings one); the avatar keeps its own inline hero quick-edit on
+`/practitioner/profile`. Фото/Дисципліни remain unbuilt (avatar is the hero's inline edit, Дисципліни
+lives in settings' `teach-disciplines`).
 
 ## Entry point
 
-Reached from the **single «Редагувати» button** on `/practitioner/profile` (#2823 — `Profile.razor`'s `EditHref`), replacing the old per-field edit links. `/practitioner/media-library` is also a deep-link fallback into this page (`?active=gallery`), mirroring the `#1890` settings-drum redirect pattern.
+Reached from the **gallery-edit affordance** on `/practitioner/profile` (`Profile.razor`'s
+`GalleryEditHref` → `?active=gallery`, #2324). `/practitioner/media-library` is also a deep-link fallback
+into it (`?active=gallery`), mirroring the `#1890` settings-drum redirect pattern. The hero's single
+**«Редагувати»** button (`EditHref`) no longer points here — since #6958 it opens
+`/settings?active=profile`, where «Основне»/«Соцмережі» now live.
 
 ## Component inventory
 
-`SettingsShell` (`FlowRing Variant="Settings"` + `FlowMasterDetail`, the same shared shell `/practitioner/settings`/`/me/settings`/`/admin/settings` already use — §4a is one canonical editing-surface pattern, not settings-specific despite the component's historical naming) · `ProfileBioEditBody` (`main` = «Основне», the default category — a `FlowLineField` for the **public handle** (#5129) + a `FlowTextarea` for bio, dock-Save persists them via `SetSlugAsync` + `SetBioAsync`, blank clears bio; #2823 — the city field this body also carried is gone, moved to settings by #5602) · `ProfileSocialLinksEditBody` (`social` = «Соцмережі», **#5514** — one `FlowLineField` per network in the
-canon order Instagram · Telegram · Facebook · TikTok · YouTube · Viber · Сайт, all batched into the same
-dock Save via `SetSocialLinksAsync`; an emptied field clears that network, an unparsable one is refused on
-its own row and the Save is refused as a whole) · `ProfileGalleryEditBody` (`gallery`).
+`SettingsShell` (`FlowRing Variant="Settings"` + `FlowMasterDetail`, the shared §4a editing-surface shell)
+· `ProfileGalleryEditBody` (`gallery` — `<Gallery Editable>` up to 12 photos, 10 MB cap, inline-save per
+upload/remove/set-default; the dock's «Готово» just closes back to `/practitioner/profile`).
+`ProfileBioEditBody` and `ProfileSocialLinksEditBody` are **deleted** (#6958) — their fields are now
+instant-apply rows in `PersonalInfoSettingsBody`.
 
 ## Behaviour
 
-- `[SupplyParameterFromQuery(Name = "active")]` defaults to `"bio"` (the first, primary category) — the same pre-activation pattern `SettingsPage.razor` uses, so a deep link (from `Profile.razor` or the `/practitioner/media-library` redirect) can pre-select a category.
-- `_categories` is a plain list (`bio`, `social`, `gallery` today) so future categories (Фото/name-handle/Дисципліни, if ever built here) extend it without reshaping the page.
-- No hard gate, no `ShellGateState` interaction — unlike `/practitioner/settings`, this page has no onboarding-blocking category.
+- `[SupplyParameterFromQuery(Name = "active")]`: **`gallery` is the only category that renders here.** Any
+  other value — the retired `main`/`bio`/`social` ids, or a bare `/practitioner/profile/edit` with no
+  `?active=` (the old default was `main`) — **redirects to `/settings?active=profile`** in
+  `OnInitialized`, so every old deep-link, bookmark and the former `EditHref` keep working and nothing
+  404s or renders an empty drum. The redirect is the page's own (`OnInitialized`), not a `SettingsDeepLinks` route-map entry — that map covers the three legacy `/settings` routes, not this one; `EditProfilePageTests` covers the redirect (the gallery render is verified live via CDP + `ProfileGalleryEditBodyTests`).
+- `_categories` is a one-item list (`gallery`) so a future profile-scoped category can extend it without reshaping the page.
+- No hard gate, no `ShellGateState` interaction — this page has no onboarding-blocking category.
 
-## Handle (public URL) — «Основне», #5129
+## Handle, «про себе», practice-since, Соцмережі — moved to settings (#6958)
 
-The practitioner's public profile is routed by slug (`../../p/[slug]/spec.md`), and until #5129 that
-slug was derived once from the display name at `PractitionerProfile.Create` with no owner-facing way
-to change it. It is now the **first field of «Основне»**, above practice-since / bio (city, the
-field it used to sit above too, moved to settings by #5602):
-the handle is the profile's *address*, and the fields under it are what the address points at —
-hierarchy, not habit.
-
-- **Shape.** A `FlowLineField` (component-canon §2 line-field law — no boxed input), label
-  «Посилання на профіль», value = the bare slug. The full URL is not an editable string: the
-  read-only prefix (`<host>/p/`) renders as the field's own **hint line** carrying the resulting
-  address, so the practitioner sees what they are building without being able to break the route
-  around it.
-- **Feedback fires on COMMIT (blur / Enter), not per keystroke.** `FlowLineField` binds on `change`
-  deliberately — per-keystroke round-trips on Blazor Server reset the box to the lagging parent
-  value mid-typing and drop characters (the component's own class comment). So availability is
-  checked when the field commits, and the issue's «live uniqueness feedback while typing» is
-  answered as *live on commit*: a per-keystroke check here would have to bypass the canon binding
-  rule to exist at all. Four states, `aria-live="polite"`: **checking**, **free**, **taken**, and
-  **invalid** — a shape the value object refuses (too short, a space, an edge hyphen) or a field the
-  practitioner emptied. Invalid is deliberately NOT folded into «taken»: the handle is not someone
-  else's, it is not a handle, and the two ask for different corrections.
-- **Changing it breaks every existing link — stated, not implied.** Whenever the committed value
-  differs from the one the page loaded, a warning line appears naming the **old** URL and saying it
-  will stop working: bookmarks, QR codes, and anything already shared point at the old slug and
-  there is **no redirect** from it. The warning is a state of the field, not a modal — the §4a
-  editing surface has one confirm affordance (the dock's Save) and does not stack a dialog on it.
-- **Validation is the domain's, surfaced in place.** `practitioner.slug_required`,
-  `slug_length_invalid`, `slug_format_invalid` (3–60 chars, `a–z 0–9 -`, not edge-hyphenated) and
-  `slug_already_taken` all reach the user as localized text through `DomainErrorLocalizer`, in the
-  body's existing inline message line — the same path bio and practice-since errors already take.
-- **Unchanged handle writes nothing.** Save calls `SetSlugAsync` only when the value actually moved,
-  so re-saving «Основне» for a bio edit cannot fail on a uniqueness race against the profile's own
-  slug. An **emptied** handle is a change, not a no-op, and is refused before any write at all.
-- **The handle is written LAST of the three fields, on purpose.** Bio and practice-since are
-  benign and idempotent; this one has a consequence *outside* the app — every existing link to the
-  old `/p/{slug}` dies the moment it lands. So it happens only after everything that could still
-  fail has succeeded. Written first (the shape this shipped as until review), a later bio rejection
-  left the practitioner reading an error banner while their public address had already changed and
-  the warning had vanished with it — an error message that is true about the save and false about
-  what the save did.
-
-
-## Соцмережі — handle or URL, and why refusal is per-row (#5514)
-
-The public region this feeds, the fixed network list, and why rows render a label rather than a brand
-mark are all decided in [`../../../p/[slug]/spec.md`](../../../p/%5Bslug%5D/spec.md) → *Соцмережі*. Why
-this category exists at all rather than seven more fields in «Основне» is in
-[`../../../../components/Profile/spec.md`](../../../../components/Profile/spec.md) → *«Соцмережі» is a
-FIFTH category*. What is specified here is the editor's behaviour:
-
-- **One `FlowLineField` per network, always all seven, in canon order.** Present-but-empty rather than
-  add-a-row: the set is fixed and small, so a blank field already says «you can put Instagram here» —
-  which an «+ додати мережу» key would have to say in a second step, and would introduce a
-  dynamic-list pattern §4a does not have.
-- **Both input forms are accepted** — the handle (`@maria`, or bare `maria`) and any URL on that
-  network's own host. Viber and Сайт take an absolute URL only. The value is **normalized to the absolute
-  URL at the write**, so what is stored is always linkable and the public page parses nothing.
-- **Refusal is per-row and the Save is refused as a whole.** An unparsable value shows
-  `.flow-inline-message-error` under its own field (which network is wrong is the one thing the
-  practitioner needs to know) and no field is written — a partial Save of a batch form would leave the
-  body showing values that are not what is stored. Same posture as «Основне»'s slug guard: the domain is
-  the authority, the field-level message is how it is said.
-- **Blank clears.** Emptying a row removes that network on Save, and clearing every row leaves the public
-  region absent entirely. There is no confirm step: the value is self-declared, unverified, and
-  re-typeable in seconds.
-- **States**: loading (the profile fetch, one `aria-busy` line), a group-level inline message for the
-  write outcome, and per-field error lines as above. No availability check exists or could — nothing
-  about an off-platform handle is knowable from here, and a tick that implied otherwise would be the
-  verification claim the public spec forbids.
+These fields left this page for settings' «Профіль» category — their full behaviour (handle
+availability states + the changed-handle warning, now written **on commit** rather than on a batch Save
+since §5a has no dock; practice-since; «про себе»; the seven per-network social rows and per-row refusal)
+is specified in [`../../../../components/PersonalInfoSettingsBody/spec.md`](../../../../components/PersonalInfoSettingsBody/spec.md)
+→ *The practitioner profile block (#6958)*, and the public region the handle/socials feed is unchanged
+([`../../p/[slug]/spec.md`](../../p/%5Bslug%5D/spec.md)). The domain write paths (`SetSlugAsync`,
+`SetBioAsync`, `SetPracticeSinceAsync`, `SetSocialLinksAsync`, `IsSlugAvailableAsync`) are the same; only
+their host component changed.
 
 ## Required states (page-canon §8)
 
-Delegated entirely to the active category body — see `../media-library/spec.md`'s Required states section for `ProfileGalleryEditBody`'s own loading/empty/error/max-reached states. This page itself has no loading/error state of its own (no data fetch at this level).
-
-`ProfileSocialLinksEditBody`'s own states are listed in its section above. `ProfileBioEditBody`'s own states: **loading** (the profile fetch, one `aria-busy` line), **error /
-success** (one inline message line, `role="alert"` / `role="status"`), and — added by #5129 — the
-handle's four availability states above (**checking · free · taken · invalid**, `aria-live="polite"`)
-plus the **changed-handle warning**. The availability states are advisory: the authority is the domain
-guard the Save path runs, so a slug taken between the check and the Save still fails loudly rather than
-silently overwriting.
-
-Both the pre-flight and the write **parse the shape before touching the repository**, because
-`FindBySlugAsync`'s EF implementation calls `PractitionerSlug.From` *inside its query predicate* — a
-lookup-first handler surfaces EF's own "exception while evaluating a LINQ query parameter" message,
-which the caller then localizes into `Error: <EF internal string>` rather than into the
-`slug_format_invalid` sentence this page exists to show.
+Delegated entirely to the active category body — see `../media-library/spec.md`'s Required states section for `ProfileGalleryEditBody`'s own loading/empty/error/max-reached states. This page itself has no loading/error state of its own (no data fetch at this level); its only own behaviour is the `OnInitialized` redirect of every non-`gallery` `?active=` to `/settings?active=profile`.
 
 ## Discrepancies / backlog
 
-- Фото, the **name** half of Основне's name/handle slice (the handle half shipped in #5129), and Дисципліни are spec'd in `docs/ui/components/Profile/spec.md` but not built here — whether/how they should join this drum (vs. staying where they already live) is an open question for whoever picks that up next. Про себе (the bio slice) shipped in #2773.
-
-- **A changed handle leaves the old URL dead, and #5129 deliberately did not fix that.** No redirect
-  from the previous slug, and no `PractitionerSlugChanged` domain event — the issue records both as
-  open design questions rather than prerequisites. The warning line is the whole mitigation today;
-  the day a redirect is wanted, it needs the event, a history of prior slugs, and a rule for how long
-  an abandoned handle stays reserved against re-registration by someone else (which is a trust
-  question, not a routing one).
+- Фото and Дисципліни are spec'd in `docs/ui/components/Profile/spec.md` but not built as drum categories — avatar is the hero's own inline edit, Дисципліни lives in settings' `teach-disciplines`. Since #6958 left this page gallery-only, whether anything else ever joins the drum is moot unless a new profile-scoped (non-settings) editable surface appears.
+- **A changed handle still leaves the old URL dead** — no redirect from the previous slug, no `PractitionerSlugChanged` event (#5129's deliberate non-fix, unchanged by the move to settings). The changed-handle warning remains the whole mitigation; the day a redirect is wanted it needs the event, a history of prior slugs, and a reservation rule. Tracked where the field now lives.
