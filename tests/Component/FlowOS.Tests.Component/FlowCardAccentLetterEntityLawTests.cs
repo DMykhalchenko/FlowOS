@@ -76,17 +76,8 @@ public sealed class FlowCardAccentLetterEntityLawTests : FlowOSTestContext
         Assert.Equal("Р", cut.Find(".fc-avatar text").TextContent);
     }
 
-    [Fact]
-    public void ContentPage_LetterNamesTheTitle_NotItsDraftStatus()
-    {
-        var item = new ContentPageFeedItem(
-            new ContentPageListItemDto(Guid.NewGuid(), "pro-yogu", "Про йогу", "Draft", null, DateTimeOffset.UtcNow),
-            "Чернетка", "/p/pro-yogu");
-
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
-
-        Assert.Equal("П", cut.Find(".fc-avatar text").TextContent);
-    }
+    // («Сторінки» no longer renders as a FlowCard — the catalogue moved to settings, #6954 — so the
+    // ContentPageFeedItem accent-letter case is retired; the law is still pinned by the rows above/below.)
 
     [Fact]
     public void Client_LetterNamesTheClient_NotTheRelationshipStatus()

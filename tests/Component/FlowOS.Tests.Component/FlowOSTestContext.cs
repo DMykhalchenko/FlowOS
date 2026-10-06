@@ -284,6 +284,11 @@ public abstract class FlowOSTestContext : BunitContext
         // only calls them once opened, and a test about the step registers its own (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.ILearningPathClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.LearningPaths.IEnrollmentClient>());
+        // #6954 — the settings catalogue bodies (ContentPagesSettingsBody) inject the content clients; inert
+        // doubles so SettingsPage renders either page category without a test configuring them. A test about a
+        // body registers its own (last registration wins).
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.ContentHub.IContentAdminClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.ContentHub.IPlatformContentAdminClient>());
 
         // FeedPage injects IPractitionerClient (#6645: the empty «Учні» offers the teacher's own /p/{slug});
         // an unconfigured substitute returns a null profile, i.e. "no profile → plain empty message". A test

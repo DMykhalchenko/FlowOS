@@ -26,10 +26,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly SpacesFeedSource _spaces;
     private readonly PaymentsFeedSource _payments;
     private readonly TeacherPaymentsFeedSource _teacherPayments;
-    private readonly ContentPagesFeedSource _contentPages;
-    private readonly PlatformContentPagesFeedSource _platformContentPages;
-    private readonly LearningPathsFeedSource _learningPaths;
-    private readonly PlatformLearningPathsFeedSource _platformLearningPaths;
     private readonly EnrollmentsFeedSource _enrollments;
     private readonly NotificationsFeedSource _notifications;
     private readonly WaitlistFeedSource _waitlist;
@@ -75,10 +71,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         SpacesFeedSource spaces,
         PaymentsFeedSource payments,
         TeacherPaymentsFeedSource teacherPayments,
-        ContentPagesFeedSource contentPages,
-        PlatformContentPagesFeedSource platformContentPages,
-        LearningPathsFeedSource learningPaths,
-        PlatformLearningPathsFeedSource platformLearningPaths,
         EnrollmentsFeedSource enrollments,
         NotificationsFeedSource notifications,
         WaitlistFeedSource waitlist,
@@ -115,10 +107,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _spaces = spaces;
         _payments = payments;
         _teacherPayments = teacherPayments;
-        _contentPages = contentPages;
-        _platformContentPages = platformContentPages;
-        _learningPaths = learningPaths;
-        _platformLearningPaths = platformLearningPaths;
         _enrollments = enrollments;
         _notifications = notifications;
         _waitlist = waitlist;
@@ -303,50 +291,11 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     break;
                 // «Досягнення» has no case: FeedGroupPolicy.Resolve emits no descriptor for it until the
                 // gamification model of #6274 lands (#6945); AchievementsFeedSource stays registered for then.
-                // Window params unused — a content page is a document, not an event, so this cell is bound
-                // by the (small) page set rather than by a date range (#2510, page-canon §6).
-                //
-                // #5013 — WHOSE pages is the ACTIVE FACET's question, not the tenant's. Host wears the
-                // studio: the tenant's ContentPages, as before. Teacher wears the person: the actor's own
-                // PlatformContentPages, which is the Practitioner Content Hub — a destination that had NO
-                // entry point at all until this line, because the gear item the canon named was removed by
-                // #2132 and page-canon §5a forbids putting it back (a content destination is not a
-                // setting). A dependent teacher and an independent practitioner used to get no cell here
-                // whatsoever: the guard was `tenantId.HasValue` and they have no tenant.
-                //
-                // `actualFacet` IS the worn facet, not a precedence over everything the person holds:
-                // `ActiveFacetRoles.EffectiveRolesAsync` (injected as `FacetRoles`) yields Student + AT MOST
-                // ONE creator facet — it asks IsActiveAsync, not what the person holds — so a host
-                // who also teaches arrives here as Teacher while wearing Teacher and reaches their own
-                // pages — which is the whole point of keying on the facet rather than on the tenant.
-                //
-                // The tenant guard stays beside it although ResolveActualFacet only returns Host when a
-                // tenant exists: `tenantId.Value` is dereferenced below, and a guard that documents its
-                // own precondition costs nothing next to one that relies on a caller two methods away.
-                case FeedRole.Content when actualFacet == FeedRole.Host && tenantId.HasValue:
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("content", () => _contentPages.GetAsync(tenantId.Value, CancellationToken.None))));
-                    break;
-                // TEACHER, explicitly — not "anything that is not Host". The two differ for any third
-                // facet, and the difference would be a cell showing one person's pages under another's
-                // name. An unmatched facet gets no bound group and the cell simply does not appear, the
-                // same silent drop the tenant-guarded cases above already make (#2506).
-                case FeedRole.Content when actualFacet == FeedRole.Teacher:
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("content", () => _platformContentPages.GetAsync(actorId, CancellationToken.None))));
-                    break;
-                // «Шляхи» — SPLIT by facet since #6270/DEC-146, the same shape as «Сторінки» directly
-                // above: LearningPath gained a PlatformActor-owned counterpart (#6304/#6305's dual
-                // PlanOwner model), so Host reads the studio's own tenant-owned plans and Teacher reads
-                // the teacher's own actor-owned plans — two sources, not the single tenant-gated one this
-                // case used before DEC-146.
-                case FeedRole.LearningPaths when actualFacet == FeedRole.Host && tenantId.HasValue:
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("learning-paths", () => _learningPaths.GetAsync(tenantId.Value, CancellationToken.None))));
-                    break;
-                // TEACHER, explicitly — not "anything that is not Host", the same distinction the Content
-                // case above draws for the same reason: a cell showing one person's plans under another's
-                // name is the failure mode an unmatched-facet silent drop avoids (#2506).
-                case FeedRole.LearningPaths when actualFacet == FeedRole.Teacher:
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("learning-paths", () => _platformLearningPaths.GetAsync(actorId, CancellationToken.None))));
-                    break;
+                // «Сторінки» and «Шляхи» have no case: both catalogues moved OUT of the feed into the
+                // settings tree (#6954, epic #6941 — an offering lives in settings, an event stays in the
+                // feed). Викладач → Сторінки/Плани навчання and Простір → Сторінки студії read their
+                // clients directly now (ContentPagesSettingsBody / LearningPathsSettingsBody). Enrollments
+                // (the student's records of enrolment) stay in the feed, below.
                 // «Навчання» (#5246) — the student's own mirror of «Шляхи» above, read from the other end:
                 // cross-tenant, ACTOR-scoped with no tenant guard, «Запити»/«Оренда приміщень»'s reason — a
                 // dependent teacher with no tenant of their own still wears the student facet and still

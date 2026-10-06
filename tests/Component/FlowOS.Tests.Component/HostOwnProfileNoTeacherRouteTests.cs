@@ -144,13 +144,14 @@ public sealed class HostOwnProfileNoTeacherRouteTests : FlowOSTestContext
     {
         // Second control: «Редагувати» IS rendered when a practitioner profile backs the hero, so the
         // absence asserted in the first test is measuring the condition and not a selector that never
-        // matches.
+        // matches. #6958 repointed it to settings' «Профіль» (where handle/«про себе»/practice-since/
+        // соцмережі now live); the gallery keeps a separate hero entry.
         _heroes.Hero = HostHero(hasPractitionerProfile: true);
 
         var cut = RenderPage(isTeacher: true);
 
         cut.WaitForAssertion(() =>
-            Assert.Contains("href=\"/practitioner/profile/edit\"", cut.Markup, StringComparison.Ordinal));
+            Assert.Contains("href=\"/settings?active=profile\"", cut.Markup, StringComparison.Ordinal));
     }
 
     private static ProfileHeroDto HostHero(bool hasPractitionerProfile) => new(

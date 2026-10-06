@@ -6,10 +6,18 @@
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/PractitionerContentHubPage.razor` |
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | auth (gate) — `[Authorize]`, practitioner-and-above (self-presentation is a role capability, page-canon §7) |
-| **Archetype** | Tenant-Desktop — canon "web master-detail" (list master + editor detail). Not Admin master/inspector, not a feed. See [`../../archetypes.md`](../../../archetypes.md). |
+| **Archetype** | **Redirect** (since #6954) — the catalogue moved into the settings tree; this route is a redirect-only shell. |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §7) |
-| **Status** | spec-done |
+| **Status** | redirect — folded into settings (#6954) |
+
+> **Folded into the settings tree (#6954, epic #6941).** The teacher's own page catalogue is now **Викладач →
+> Сторінки** (`/settings?active=pages`, `ContentPagesSettingsBody`), per the epic principle that a catalogue of
+> what a role offers lives in settings. `/practitioner/content` survives only as a redirect into it
+> (`SettingsTree.Pages`), carrying existing links and bookmarks; it is declared in
+> `FoldedRoutes`. The **editor** routes (`/practitioner/content/new`, `/practitioner/content/{id}`) are
+> unchanged — a create/edit surface is a form, not folded (page-canon §6). The list behaviour below is retained
+> as the specification of what the settings catalogue renders.
 
 ## Purpose
 

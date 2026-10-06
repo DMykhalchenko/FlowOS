@@ -5,58 +5,52 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Components.Shared.Settings
 @using Microsoft.AspNetCore.Authorization
+@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
-@* The practitioner Profile's own §4a edit-form drum (page-canon §5a, component-canon §4a — ratified but
-   only partly built: this ships the Галерея category, #2324; Фото/Основне/Дисципліни are out of this
-   task's scope — avatar already has its own inline hero edit, Дисципліни already lives in
-   /practitioner/settings). Reuses SettingsShell/SettingsCategory as-is: §4a is the one canonical
-   editing-surface pattern, not a settings-only shape despite the shared component's historical naming. *@
+@* The practitioner Profile's own §4a editing surface — GALLERY-ONLY since #6958. «Основне» (handle/«про
+   себе»/practice-since) and «Соцмережі» moved to settings' «Профіль» (PersonalInfoSettingsBody); gallery
+   (#2324) stays a Profile-page concern (E3 of docs/ui/pages/settings/spec.md). Every non-gallery
+   ?active= — the retired main/bio/social ids, or a bare URL (old default was «main») — redirects to
+   /settings?active=profile so old deep-links, bookmarks and the former EditHref keep working. Reuses
+   SettingsShell as-is: §4a is the one canonical editing-surface pattern. *@
 
 <PageTitle>@Localizer["ProfileGalleryEdit.PageTitle"] — FlowOS</PageTitle>
 
-<div class="pge-surface">
-    <SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["ProfileGalleryEdit.PageTitle"]">
-        @switch (_active)
-        {
-            case "main":
-                <ProfileBioEditBody />
-                break;
-            case "social":
-                <ProfileSocialLinksEditBody />
-                break;
-            case "gallery":
-                <ProfileGalleryEditBody />
-                break;
-        }
-    </SettingsShell>
-</div>
+@if (_showGallery)
+{
+    <div class="pge-surface">
+        <SettingsShell Categories="_categories" ActiveId="gallery" OnActivate="SelectCategory" AriaLabel="@Localizer["ProfileGalleryEdit.PageTitle"]">
+            <ProfileGalleryEditBody />
+        </SettingsShell>
+    </div>
+}
 
 @code {
-    private string _active = "bio";
-
-    // «Про себе» (#2773) + Соцмережі (#5514) + Галерея (#2324) — a plain list so Фото/Дисципліни can be added here later
-    // without reshaping this page, the same way SettingsPage's own ring grew over time.
+    // One category now — a plain list so a future profile-scoped (non-settings) category could extend it
+    // without reshaping the page.
     private IReadOnlyList<SettingsCategory> _categories = [];
+    // False while redirecting, so the gallery body is not mounted on the way to /settings.
+    private bool _showGallery;
 
     [SupplyParameterFromQuery(Name = "active")]
     public string? RequestedActive { get; set; }
 
     protected override void OnInitialized()
     {
-        // #2823 — «Основне» (bio + city/location) is the default primary category; «bio» is accepted as a
-        // legacy alias so the old ?active=bio deep-links still land here.
-        _active = RequestedActive is null or "bio" ? "main" : RequestedActive;
-        _categories =
-        [
-            new SettingsCategory("main", Localizer["ProfileMainEdit.CategoryLabel"]),
-            // #5514 — «Соцмережі», between Основне and Галерея. Why it is its own category rather than
-            // seven more fields in Основне: docs/ui/components/Profile/spec.md → «Соцмережі» is a FIFTH
-            // category.
-            new SettingsCategory("social", Localizer["PractitionerPublic.SocialHeading"]),
-            new SettingsCategory("gallery", Localizer["ProfileSocial.GalleryLabel"]),
-        ];
+        // #6958 — only «gallery» renders here. Anything else (the retired main/bio/social ids or a bare
+        // URL) goes to settings' «Профіль», where those fields now live. Nothing 404s or shows an empty
+        // drum.
+        if (!string.Equals(RequestedActive, "gallery", StringComparison.Ordinal))
+        {
+            Nav.NavigateTo("/settings?active=profile", replace: true);
+            return;
+        }
+
+        _showGallery = true;
+        _categories = [new SettingsCategory("gallery", Localizer["ProfileSocial.GalleryLabel"])];
     }
 
-    private void SelectCategory(string id) => _active = id;
+    // Single category — selecting it is a no-op; there is nowhere else to go on this page.
+    private void SelectCategory(string id) { }
 }

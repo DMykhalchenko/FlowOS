@@ -312,6 +312,243 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         Assert.Null(spyPractitioner.LastLocation);
     }
 
+    // #6958 — the practitioner profile block. Presence-gated on a practitioner profile existing, so a
+    // pure student (NullPractitionerClient answers no profile) must not see its first field.
+    [Fact]
+    public void PractitionerBlock_IsAbsent_ForAPureStudent()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"));
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        // The always-field proves the body rendered, so absence of the slug row is the gate, not a blank body.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
+        Assert.Empty(cut.FindAll("input[name='practitioner-slug']"));
+        Assert.Empty(cut.FindAll("textarea[name='practitioner-bio']"));
+    }
+
+    [Fact]
+    public void PractitionerBlock_RendersStoredFields_WhenAProfileExists()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria", bio: "Про мене", practiceSince: 2015, instagram: "https://instagram.com/maria") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("maria", cut.Find("input[name='practitioner-slug']").GetAttribute("value"));
+            Assert.Equal("2015", cut.Find("input[name='practitioner-practice-since']").GetAttribute("value"));
+            Assert.Equal("Про мене", cut.Find("textarea[name='practitioner-bio']").TextContent);
+            Assert.Equal("https://instagram.com/maria", cut.Find($"input[name='{FirstSocialInputName}']").GetAttribute("value"));
+        });
+    }
+
+    [Fact]
+    public void ChangingBio_CommitsInline_ThroughPractitionerClient()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("textarea[name='practitioner-bio']")));
+
+        cut.Find("textarea[name='practitioner-bio']").Change("Нова біографія");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Нова біографія", spy.LastBio);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    // Blank bio clears (null reaches the client), not rejected.
+    [Fact]
+    public void BlankBio_ClearsIt_ThroughPractitionerClient()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria", bio: "Старе") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("textarea[name='practitioner-bio']")));
+
+        cut.Find("textarea[name='practitioner-bio']").Change("   ");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(spy.BioWasSet);
+            Assert.Null(spy.LastBio);
+        });
+    }
+
+    [Fact]
+    public void ChangingPracticeSince_CommitsInline_ThroughPractitionerClient()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-practice-since']")));
+
+        cut.Find("input[name='practitioner-practice-since']").Change("2018");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2018, spy.LastPracticeSince);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    // Non-numeric practice-since is a local input error caught before any write.
+    [Fact]
+    public void NonNumericPracticeSince_ShowsInlineError_NeverWrites()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-practice-since']")));
+
+        cut.Find("input[name='practitioner-practice-since']").Change("not a year");
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.False(spy.PracticeSinceWasSet);
+    }
+
+    [Fact]
+    public void ChangingSocialLink_CommitsTheMergedSet_ThroughPractitionerClient()
+    {
+        var firstNetwork = Enum.GetValues<SocialNetwork>()[0];
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll($"input[name='{FirstSocialInputName}']")));
+
+        cut.Find($"input[name='{FirstSocialInputName}']").Change("maria");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(spy.LastSocialLinks);
+            Assert.Equal("maria", spy.LastSocialLinks![firstNetwork]);
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void MalformedSocialLink_ShowsPerRowError_NeverWrites()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll($"input[name='{FirstSocialInputName}']")));
+
+        cut.Find($"input[name='{FirstSocialInputName}']").Change("not a url");
+
+        cut.WaitForAssertion(() => Assert.Contains("pinf-social-error", cut.Markup));
+        Assert.Null(spy.LastSocialLinks);
+    }
+
+    // Regression (#6958 code-review): a valid edit on one row while ANOTHER row holds an invalid value
+    // must be HELD, not written — the batch write would be refused wholesale and the valid edit lost. It
+    // commits once the invalid row is fixed.
+    [Fact]
+    public void ValidSocialEdit_WhileAnotherRowInvalid_IsHeld_ThenCommitsWhenCleared()
+    {
+        var nets = Enum.GetValues<SocialNetwork>();
+        var first = $"practitioner-social-{nets[0].ToString().ToLowerInvariant()}";
+        var second = $"practitioner-social-{nets[1].ToString().ToLowerInvariant()}";
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll($"input[name='{first}']")));
+
+        // Row 0 invalid.
+        cut.Find($"input[name='{first}']").Change("not a url");
+        cut.WaitForAssertion(() => Assert.Contains("pinf-social-error", cut.Markup));
+
+        // Row 1 valid — must NOT be written while row 0 is invalid, and must not be silently dropped.
+        cut.Find($"input[name='{second}']").Change("maria");
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.Null(spy.LastSocialLinks);
+
+        // Fix row 0 → both valid → the held row 1 value commits with it.
+        cut.Find($"input[name='{first}']").Change("realinsta");
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(spy.LastSocialLinks);
+            Assert.Equal("maria", spy.LastSocialLinks![nets[1]]);
+            Assert.Equal("realinsta", spy.LastSocialLinks![nets[0]]);
+        });
+    }
+
+    // #5129 — a changed, available handle is written on commit (§5a has no Save to precede), and the
+    // old-URL warning lands as the result.
+    [Fact]
+    public void ChangingSlug_WhenAvailable_WritesAndWarnsAboutTheOldUrl()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "oldslug"), SlugAvailable = true };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Equal("oldslug", cut.Find("input[name='practitioner-slug']").GetAttribute("value")));
+
+        cut.Find("input[name='practitioner-slug']").Change("newslug");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("newslug", spy.LastSlug);
+            Assert.Contains("pinf-slug-warning", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void ChangingSlug_WhenTaken_ShowsTaken_NeverWrites()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "oldslug"), SlugAvailable = false };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-slug']")));
+
+        cut.Find("input[name='practitioner-slug']").Change("takenslug");
+
+        cut.WaitForAssertion(() => Assert.Contains("pinf-slug-taken", cut.Markup));
+        Assert.Null(spy.LastSlug);
+    }
+
+    // An emptied handle is refused in place (required), nothing written.
+    [Fact]
+    public void ClearingSlug_ShowsInvalid_NeverWrites()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "oldslug") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-slug']")));
+
+        cut.Find("input[name='practitioner-slug']").Change("   ");
+
+        cut.WaitForAssertion(() => Assert.Contains("pinf-slug-invalid", cut.Markup));
+        Assert.Null(spy.LastSlug);
+    }
+
+    private static string FirstSocialInputName =>
+        $"practitioner-social-{Enum.GetValues<SocialNetwork>()[0].ToString().ToLowerInvariant()}";
+
+    private static PractitionerProfileDto PractitionerWith(
+        string slug, string? bio = null, int? practiceSince = null, string? instagram = null)
+    {
+        IReadOnlyList<SocialLinkDto>? links = instagram is null
+            ? null
+            : [new SocialLinkDto(Enum.GetValues<SocialNetwork>()[0].ToString(), instagram)];
+        return new PractitionerProfileDto(
+            Guid.NewGuid(), Guid.NewGuid(), "Someone", slug, "Active", [], [], null, bio, DateTimeOffset.UtcNow,
+            PracticeSinceYear: practiceSince, SocialLinks: links);
+    }
+
     private void WireUp(
         FlowOSUser? user,
         IPractitionerClient? practitionerClient = null,
@@ -351,6 +588,16 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         // the real aggregate refuses a rejected name, so the refusal path can be exercised.
         public string? RejectDisplayNameWith { get; set; }
 
+        // #6958 — the practitioner profile block's writes, recorded so a test can assert the instant-apply
+        // rows reached the client.
+        public string? LastSlug { get; private set; }
+        public bool SlugAvailable { get; set; } = true;
+        public string? LastBio { get; private set; }
+        public bool BioWasSet { get; private set; }
+        public int? LastPracticeSince { get; private set; }
+        public bool PracticeSinceWasSet { get; private set; }
+        public IReadOnlyDictionary<SocialNetwork, string?>? LastSocialLinks { get; private set; }
+
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(Profile);
         public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
@@ -363,9 +610,12 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
                 Guid.NewGuid(), actorId.Value, displayName, "slug", "Active", [], [], null, null, DateTimeOffset.UtcNow));
         }
         public Task SetSlugAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            LastSlug = slug;
+            return Task.CompletedTask;
+        }
         public Task<bool> IsSlugAvailableAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, string slug, CancellationToken cancellationToken)
-            => Task.FromResult(true);
+            => Task.FromResult(SlugAvailable);
         public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> ActivateProfileAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetDisciplinesAsync(FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -378,9 +628,23 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
             LastLocation = city;
             return Task.FromResult(Profile!);
         }
-        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken)
+        {
+            LastBio = bio;
+            BioWasSet = true;
+            return Task.FromResult(Profile!);
+        }
+        public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken)
+        {
+            LastPracticeSince = year;
+            PracticeSinceWasSet = true;
+            return Task.FromResult(Profile!);
+        }
+        public Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken cancellationToken)
+        {
+            LastSocialLinks = new Dictionary<SocialNetwork, string?>(links);
+            return Task.FromResult(Profile!);
+        }
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken) => throw new NotSupportedException();

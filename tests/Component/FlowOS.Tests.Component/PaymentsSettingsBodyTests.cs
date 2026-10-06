@@ -162,7 +162,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var cut = RenderWith(client, tenant: TenantId.New());
 
         cut.WaitForAssertion(() => Assert.Equal(
-            ["Fiscal receipts", "Booking payment", "Trial class for newcomers", "PrivatBank Terminal", "monobank Terminal", "Online payments"],
+            ["Fiscal receipts", "PrivatBank Terminal", "monobank Terminal", "Online payments"],
             cut.FindAll("section.ps-grp").Select(s => s.GetAttribute("aria-label") ?? string.Empty).ToArray()));
 
         var fields = GroupOf(cut, PaymentProvider.MonobankTerminal).QuerySelectorAll("input.lf-input");
@@ -354,77 +354,6 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             Assert.Contains("in progress", cut.Markup, StringComparison.OrdinalIgnoreCase));
     }
 
-    // #3262/#3643 — the provider trial toggle, alongside the payment-timing control. Off/Free/Discounted;
-    // the Save button commits the choice (Discounted also requires a price before Save is enabled).
-    // #4545 — these three render the STUDIO instance (Tenant set). They used to render the practitioner
-    // instance and still drive the trial control, which only worked because the control was ungated: the
-    // trial policy is a STUDIO policy, written against the tenant claim, and its handler upserts. So the
-    // old shape was asserting the defect — a viewer with no tenant creating a policy row owned by
-    // TenantId(Guid.Empty). Caught in review of #4545; the gate is the fix, and these tests moved to the
-    // instance the feature actually belongs to.
-    [Fact]
-    public async Task TrialToggle_Enable_PersistsAFreePolicy()
-    {
-        var client = new FakePaymentProviderConnectionsClient([]);
-        var cut = RenderWith(client, tenant: TenantId.New());
-
-        PickChip(TrialOpField(cut), "On (free)");
-        await ClickTrialSaveAsync(cut);
-
-        cut.WaitForAssertion(() => Assert.True(client.TrialEnabled));
-        Assert.Equal(TrialPricingMode.Free, client.TrialMode);
-        Assert.Null(client.TrialPrice);
-    }
-
-    // #4545 — these three render the STUDIO instance (Tenant set). They used to render the practitioner
-    // instance and still drive the trial control, which only worked because the control was ungated: the
-    // trial policy is a STUDIO policy, written against the tenant claim, and its handler upserts. So the
-    // old shape was asserting the defect — a viewer with no tenant creating a policy row owned by
-    // TenantId(Guid.Empty). Caught in review of #4545; the gate is the fix, and these tests moved to the
-    // instance the feature actually belongs to.
-    [Fact]
-    public async Task TrialToggle_Disable_TurnsTheOfferOff()
-    {
-        var client = new FakePaymentProviderConnectionsClient([]) { TrialEnabled = true };
-        var cut = RenderWith(client, tenant: TenantId.New());
-
-        PickChip(TrialOpField(cut), "Off");
-        await ClickTrialSaveAsync(cut);
-
-        cut.WaitForAssertion(() => Assert.False(client.TrialEnabled));
-    }
-
-    // #3643 (Feature B) — Discounted mode reveals a price field; Save is disabled until it holds a positive
-    // number, and the committed policy carries the price in kopecks (UAH → kopecks, same conversion
-    // CreateProductPage uses).
-    // #4545 — these three render the STUDIO instance (Tenant set). They used to render the practitioner
-    // instance and still drive the trial control, which only worked because the control was ungated: the
-    // trial policy is a STUDIO policy, written against the tenant claim, and its handler upserts. So the
-    // old shape was asserting the defect — a viewer with no tenant creating a policy row owned by
-    // TenantId(Guid.Empty). Caught in review of #4545; the gate is the fix, and these tests moved to the
-    // instance the feature actually belongs to.
-    [Fact]
-    public async Task TrialToggle_Discounted_RevealsPriceField_AndPersistsThePriceInKopecks()
-    {
-        var client = new FakePaymentProviderConnectionsClient([]);
-        var cut = RenderWith(client, tenant: TenantId.New());
-
-        PickChip(TrialOpField(cut), "On (discounted price)");
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='trial-price']")));
-        // The TRIAL group's Save, not the page's first (#5368 put the billing-email group above it).
-        Assert.True(TrialSaveButton(cut).HasAttribute("disabled"));
-
-        await cut.InvokeAsync(() => cut.Find("input[name='trial-price']").Change("150"));
-        cut.WaitForAssertion(() => Assert.False(TrialSaveButton(cut).HasAttribute("disabled")));
-
-        await ClickTrialSaveAsync(cut);
-
-        cut.WaitForAssertion(() => Assert.True(client.TrialEnabled));
-        Assert.Equal(TrialPricingMode.Discounted, client.TrialMode);
-        Assert.Equal(15000, client.TrialPrice);
-    }
-
     // #4304 — practitioner instance (no Tenant param): the billing-contact-email group does not render.
     [Fact]
     public void NoTenant_DoesNotRenderBillingEmailGroup()
@@ -476,26 +405,6 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup, StringComparison.Ordinal));
         Assert.DoesNotContain("tenant.invalid_billing_contact_email", cut.Markup, StringComparison.Ordinal);
     }
-
-    // Scoped to the trial group's own section (#5368). It used to take the FIRST "Save" on the page, which
-    // was the trial's only because the trial group happened to come before the billing-email one; the
-    // reorder put billing email first and this helper silently started saving an email address instead.
-    private static async Task ClickTrialSaveAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-        => await cut.InvokeAsync(() => TrialSaveButton(cut).Click());
-
-    private static AngleSharp.Dom.IElement TrialSaveButton(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-        => TrialOpField(cut).Closest("section.ps-grp")!.QuerySelectorAll("button")
-            .First(b => b.TextContent.Contains("Save", StringComparison.Ordinal));
-
-    // TS-001 (#5848) — 3 options always resolves OptionPicker's Auto mode to Inline, so the trial
-    // field renders `.opt-chip` buttons up front, never a native select.
-    private static AngleSharp.Dom.IElement TrialOpField(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        cut.FindAll(".op-label").First(l => l.TextContent.Contains("Trial for newcomers")).ParentElement!;
-
-    private static void PickChip(AngleSharp.Dom.IElement opField, string optionText) =>
-        opField.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains(optionText)).Click();
 
     // #5368 — the element holding ONE provider's controls, found by the provider its inputs are named for.
     // The online rails now share a group, so a provider is a `.ps-sub` inside it while the in-person
@@ -588,12 +497,12 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // The groups are still there — locked, not absent. FIVE `ps-grp` sections since #5368, in the
-            // order a studio can act on them: billing email (#4304), payment-timing (#2949), trial (#3262),
-            // the in-person terminal, and ONE online-rails group. It was six while each online provider
-            // carried its own group and its own lock. None of the first four is gated: a Free studio still
-            // runs «Оплата в студії», still offers a trial class, and still gets its own platform receipt.
-            Assert.Equal(5, cut.FindAll("section.ps-grp").Count);
+            // The groups are still there — locked, not absent. THREE `ps-grp` sections since #6957: billing email
+            // (#4304), the in-person terminal, and ONE online-rails group (it was FIVE before the booking-payment
+            // timing and trial groups moved to «Заняття», and six while each online provider carried its own group
+            // and its own lock). None of the first two is gated: a Free studio still runs «Оплата в студії» and
+            // still gets its own platform receipt.
+            Assert.Equal(3, cut.FindAll("section.ps-grp").Count);
             // Only the ONLINE rails' connect fields must be gone. `.lf input.lf-input` alone would also
             // catch the billing-email field of the ungated #4304 group and pass for the wrong reason.
             Assert.Empty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-Monobank']"));
@@ -692,7 +601,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var cut = RenderWith(new FakePaymentProviderConnectionsClient([]) { IsPro = false }, tenant: new TenantId(Guid.NewGuid()));
 
         cut.WaitForAssertion(() => Assert.Equal(
-            ["Fiscal receipts", "Booking payment", "Trial class for newcomers", "PrivatBank Terminal", "Online payments"],
+            ["Fiscal receipts", "PrivatBank Terminal", "Online payments"],
             cut.FindAll("section.ps-grp").Select(s => s.GetAttribute("aria-label") ?? string.Empty).ToArray()));
     }
 
@@ -882,11 +791,9 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         public Task<PaymentsAdminResult> DisconnectAsync(PaymentsSubject subject, PaymentProvider provider, CancellationToken ct)
             => Task.FromResult(DisconnectResult);
     }
-    // #4545 — the practitioner instance must NOT offer the studio-only controls. Both write policies keyed
-    // by tenant through upserting handlers, so offering them to a viewer with no tenant is not a cosmetic
-    // slip: one touch of a dropdown mints a policy row owned by TenantId(Guid.Empty), which nothing later
-    // can attribute to anybody. Asserted on the RENDERED OUTPUT rather than on a flag, because the bug was
-    // that the load path knew about the tenant and the markup did not.
+    // #4545 — the practitioner instance must NOT offer the studio-only controls, and since #6957 neither
+    // instance of THIS body offers the two class policies at all: payment-timing and the trial class moved to
+    // «Заняття» (SpaceBookingSettingsBody). Asserted on the RENDERED OUTPUT rather than on a flag.
     [Fact]
     public void PractitionerInstance_DoesNotOfferTheStudioOnlyPolicyControls()
     {
@@ -898,15 +805,16 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("Payment timing", cut.Markup);
     }
 
-    // The control that keeps the test above honest: the same two controls DO render for a studio, so the
-    // assertion above is measuring the gate and not a selector that never matches anything.
+    // The control that keeps the absence assertions honest: the studio instance DOES render (its billing-email
+    // group is there), and still carries neither class policy — they live in «Заняття» now.
     [Fact]
-    public void StudioInstance_StillOffersTheStudioOnlyPolicyControls()
+    public void StudioInstance_NoLongerOffersTheClassPolicyControls_TheyMovedToClasses()
     {
         var cut = RenderWith(new FakePaymentProviderConnectionsClient([]), tenant: TenantId.New());
 
-        Assert.Single(cut.FindAll(".op-label"), l => l.TextContent.Contains("Trial for newcomers"));
-        Assert.Single(cut.FindAll(".op-label"), l => l.TextContent.Contains("Payment timing"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='billing-contact-email']")));
+        Assert.DoesNotContain("Trial for newcomers", cut.Markup);
+        Assert.DoesNotContain("Payment timing", cut.Markup);
     }
 
 }
