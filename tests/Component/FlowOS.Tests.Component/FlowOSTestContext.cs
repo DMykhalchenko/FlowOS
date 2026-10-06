@@ -342,6 +342,10 @@ public abstract class FlowOSTestContext : BunitContext
         // FeedPage injects IWaitlistClient for the «Черга» join sheet (#2517); same reason.
         Services.AddScoped<FlowOS.Web.Booking.IWaitlistClient, NullWaitlistClient>();
 
+        // FeedPage injects ITrustLedgerClient for the «Довіра» cell's opt-in (#6948); a test that cares
+        // about the ledger registers its own fake after this.
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ITrustLedgerClient>());
+
         // EventDetail injects IRescheduleClient for the «Перенести» step (#2847).
         Services.AddScoped<FlowOS.Web.Booking.IRescheduleClient, NullRescheduleClient>();
 

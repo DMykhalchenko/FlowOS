@@ -41,6 +41,7 @@
 @inject IPaymentProviderConnectionsClient PaymentConnections
 @inject INotificationsAdminClient NotificationsClient
 @inject IWaitlistClient WaitlistClient
+@inject ITrustLedgerClient TrustLedger
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
@@ -112,7 +113,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.LearningPaths or FeedRole.Enrollments))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.LearningPaths or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -556,6 +557,74 @@
                             <div class="fd-item" role="listitem" data-fd-now="@(item.Achievement.AchievementId == _nowItemId ? "true" : null)">
                                 <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" />
                             </div>
+                        }
+                    </div>
+                }
+            }
+            else if (_active?.Role is FeedRole.Trust or FeedRole.TrustHistory)
+            {
+                @* «Довіра» (#6948, epic #6941) — the owner's private trust ledger, a cell of the Teacher ring
+                   (spec `pages/me/feed/spec.md` → «Довіра»; mockup `trust-cell.mockup.html`). Reverses #2323, which
+                   folded it into settings. Two sub-views, two roles: «Підсумок» is timeless, «Історія актів» is dated.
+                   Rows are READ-ONLY facts, like «Досягнення»: no OnOpen, no chevron, no detail sheet, no dock key —
+                   FlowCard renders role="article" when none is supplied. Direction is a WORD in the status slot, never
+                   a number (page-canon §5a).
+                   Its own branch and excluded from the generic assist-barrel path above: the empty state IS the
+                   opt-in, an AssistRow that opens the ledger, and it must read the same in both sub-views. *@
+                <p class="fd-priv"><FlowIcon Name="lock" Size="14" /><span>@Localizer["Feed.TrustPrivate"]</span></p>
+                var rows = Visible.OfType<IEventFeedItem>().ToList();
+                @if (!_trustHasLedger)
+                {
+                    <div class="fd-ct">
+                        @if (_trustOpening)
+                        {
+                            <AssistRow Icon="trust" Title="@Localizer["Feed.TrustOpening"]" Static="true" />
+                        }
+                        else
+                        {
+                            <AssistRow Icon="trust"
+                                       Title="@Localizer["Feed.TrustOpenTitle"]"
+                                       Detail="@Localizer["Feed.TrustOpenDetail"]"
+                                       OnClick="OpenTrustLedgerAsync" />
+                        }
+                        @if (_trustOpenError is not null)
+                        {
+                            <p class="fd-empty-msg" role="alert">@_trustOpenError</p>
+                        }
+                    </div>
+                }
+                else if (rows.Count == 0 && PeriodNarrowed)
+                {
+                    <div class="fd-empty">
+                        <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
+                        <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
+                            @Localizer["Feed.PeriodAll"]
+                        </button>
+                    </div>
+                }
+                else if (rows.Count == 0)
+                {
+                    <div class="fd-empty">
+                        <p class="fd-empty-msg">@Localizer["Feed.TrustEarnedHint"]</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="fd" role="list" aria-label="@Localizer["Feed.GroupTrust"]" @ref="_drum">
+                        @for (var i = 0; i < rows.Count; i++)
+                        {
+                            var item = rows[i];
+                            @if (DayLabel(rows, i) is { } day)
+                            {
+                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            }
+                            <div class="fd-item" role="listitem">
+                                <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                            </div>
+                            @if (item is TrustSummaryFeedItem { IsOverall: true, Direction: TrustDirection.Weakened })
+                            {
+                                <p class="fd-priv fd-priv--hint">@Localizer["Feed.TrustBelowFloorHint"]</p>
+                            }
                         }
                     </div>
                 }
@@ -2323,6 +2392,34 @@
     // (MainLayout resolving the stored facet) lands while the requested group is still resolving.
     private int _loadGeneration;
 
+    // «Довіра» (#6948) — the opt-in. Opening is a real mutation, so the row swaps to a fact row while it runs
+    // (nothing to press twice) and a failure names itself in the interface language rather than leaking the
+    // exception text the settings body used to show.
+    private bool _trustHasLedger;
+    private bool _trustOpening;
+    private string? _trustOpenError;
+
+    private async Task OpenTrustLedgerAsync()
+    {
+        if (_trustOpening || _actorId is not { } actor)
+            return;
+        _trustOpening = true;
+        _trustOpenError = null;
+        try
+        {
+            await TrustLedger.OpenLedgerAsync(actor, CancellationToken.None);
+            await LoadActiveAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            _trustOpenError = Localizer["Feed.TrustOpenFailed"];
+        }
+        finally
+        {
+            _trustOpening = false;
+        }
+    }
+
     private async Task LoadActiveAsync()
     {
         var generation = ++_loadGeneration;
@@ -2436,6 +2533,13 @@
                     // the one honest axis is when it went out: newest sent first.
                     : _active.Role == FeedRole.CollaborationRequests
                         ? [.. items.OrderByDescending(i => i is CollaborationRequestFeedItem r ? r.SentAtUtc : DateTimeOffset.MinValue)]
+                    // «Довіра» (#6948): «Підсумок» keeps the source's order — the overall row, then one row per
+                    // role — because the order IS the meaning and none of these rows has an instant to sort by;
+                    // «Історія актів» is newest first, the Achievements law.
+                    : _active.Role == FeedRole.Trust
+                        ? [.. items]
+                    : _active.Role == FeedRole.TrustHistory
+                        ? [.. items.OrderByDescending(i => i.FeedTime)]
                     // Notifications (#2514): the «Оплати» axis again — a REQUESTED notification is what the
                     // studio still owes its client (above «зараз»); sent and failed are history below.
                     : _active.Role == FeedRole.Notifications
@@ -2487,9 +2591,22 @@
             // Only the role gate lives here; whether the DISPLAYED rows span two days is decided per list in
             // DayLabel, so a period narrowed to one day carries no divider (#6862).
             _dayMarkers = FeedDayMarkerRule.HasTimelineAxis(_active.Role);
+            // «Довіра» (#6948): an empty «Підсумок» means no ledger was opened; an empty «Історія актів» is
+            // ambiguous (no ledger, an opened one with no acts, or a narrowed period), so it asks.
+            if (_active.Role is FeedRole.Trust or FeedRole.TrustHistory)
+            {
+                _trustHasLedger = items.Count > 0
+                    || (_active.Role == FeedRole.TrustHistory && _actorId is { } trustActor
+                        && await TrustLedger.GetOwnLedgerAsync(trustActor, CancellationToken.None) is not null);
+                if (generation != _loadGeneration)
+                    return;
+            }
             _nowItemId = _active.Role switch
             {
                 FeedRole.NewStudents => null,
+                // No boundary row (#6948): «Підсумок» is timeless and «Історія актів» is purely historical, and the
+                // initial-scroll call a non-null id schedules needs a drum the opt-in empty state does not render.
+                FeedRole.Trust or FeedRole.TrustHistory => null,
                 // Discover (#2519): a relationship feed of PEOPLE. There is no «зараз» for a person —
                 // the row is not an event in time — so no row is marked, exactly as for «Учні».
                 FeedRole.Discover => null,

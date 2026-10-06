@@ -105,14 +105,18 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <!-- ── tr-empty — no ledger yet. The opt-in «Відкрити реєстр довіри» is the empty state's own CTA
      (component-canon §6a: an empty cell offers a relevant action — never a bare «порожньо»). It is ONE
      assist row; opening is a real mutation, so the row disables itself and reads «Відкриваємо…» while
-     pending, and a failure renders the localized message under the row, not the raw exception. No plate:
-     with no ledger there is nothing to split into views. -->
+     pending, and a failure renders the localized message under the row, not the raw exception. The plate
+     stays (the shell's pinned stack): both sub-views show this same opt-in until a ledger exists. -->
 <div class="state-panel" data-state="tr-empty">
   <div class="ring" role="tablist">
     <div class="tab" aria-selected="false">Учні</div>
     <div class="tab" aria-selected="false">Студії</div>
     <div class="tab" aria-selected="true">Довіра</div>
   </div>
+  <div class="plate"><div class="seg" role="group" aria-label="Вигляд">
+    <button type="button" aria-pressed="true">Підсумок</button>
+    <button type="button" aria-pressed="false">Історія актів</button>
+  </div></div>
   <div class="priv"><i aria-hidden="true">🔒</i><span>Бачите тільки ви</span></div>
   <div style="padding-top:6px;">
     <button class="asr" type="button"><i class="ic" aria-hidden="true">◎</i><span class="b"><span class="t">Відкрити реєстр довіри</span><span class="d">Тут з’являтимуться акти, що рухають вашу довіру. Нікому більше їх не видно.</span></span><span class="go" aria-hidden="true">›</span></button>

@@ -45,6 +45,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly SessionInterestFeedSource _sessionInterest;
     private readonly StudentSessionInterestFeedSource _studentSessionInterest;
     private readonly LeasedHallsFeedSource _leasedHalls;
+    private readonly TrustLedgerFeedSource _trustLedger;
     private readonly DiscoveryFeedSource _discovery;
     private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
     private readonly FlowOS.Web.Student.IStudentClient _students;
@@ -95,6 +96,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         SessionInterestFeedSource sessionInterest,
         StudentSessionInterestFeedSource studentSessionInterest,
         LeasedHallsFeedSource leasedHalls,
+        TrustLedgerFeedSource trustLedger,
         DiscoveryFeedSource discovery,
         PractitionerDiscoveryFeedSource practitionerDiscovery,
         FlowOS.Web.Student.IStudentClient students,
@@ -136,6 +138,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _sessionInterest = sessionInterest;
         _studentSessionInterest = studentSessionInterest;
         _leasedHalls = leasedHalls;
+        _trustLedger = trustLedger;
         _discovery = discovery;
         _practitionerDiscovery = practitionerDiscovery;
         _students = students;
@@ -447,6 +450,15 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     break;
                 case FeedRole.LeasedHalls:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("studio-relations-leases", () => _leasedHalls.GetAsync(actorId, CancellationToken.None))));
+                    break;
+                // «Довіра» (#6948). ACTOR-scoped with NO tenant guard — the ledger belongs to the person, and a
+                // dependent teacher with no studio is exactly who has one. «Підсумок» takes no window (a
+                // direction per role is not a span); «Історія актів» does, so the period scope applies to it.
+                case FeedRole.Trust:
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("trust-summary", () => _trustLedger.GetSummaryAsync(actorId, CancellationToken.None))));
+                    break;
+                case FeedRole.TrustHistory:
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("trust-history", () => _trustLedger.GetHistoryAsync(actorId, from, to, CancellationToken.None))));
                     break;
                 case FeedRole.NewStudents:
                     // Window params unused — relationship feed is not time-windowed.

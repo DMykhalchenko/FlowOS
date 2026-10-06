@@ -4951,4 +4951,34 @@
   <data name="Detail.SeatTaken" xml:space="preserve">
     <value>Зайнято</value>
   </data>
+  <data name="Feed.GroupTrust" xml:space="preserve">
+    <value>Довіра</value>
+  </data>
+  <data name="Feed.ViewTrustSummary" xml:space="preserve">
+    <value>Підсумок</value>
+  </data>
+  <data name="Feed.ViewTrustHistory" xml:space="preserve">
+    <value>Історія актів</value>
+  </data>
+  <data name="Feed.TrustPrivate" xml:space="preserve">
+    <value>Бачите тільки ви</value>
+  </data>
+  <data name="Feed.TrustOpenTitle" xml:space="preserve">
+    <value>Відкрити реєстр довіри</value>
+  </data>
+  <data name="Feed.TrustOpenDetail" xml:space="preserve">
+    <value>Тут з’являтимуться акти, що рухають вашу довіру. Нікому більше їх не видно.</value>
+  </data>
+  <data name="Feed.TrustOpening" xml:space="preserve">
+    <value>Відкриваємо…</value>
+  </data>
+  <data name="Feed.TrustOpenFailed" xml:space="preserve">
+    <value>Не вдалося відкрити реєстр. Спробуйте ще раз.</value>
+  </data>
+  <data name="Feed.TrustEarnedHint" xml:space="preserve">
+    <value>Довіра здобувається через акти практики — проведені заняття, наданий відгук і спільну відповідальність з іншими практиками та просторами.</value>
+  </data>
+  <data name="Feed.TrustBelowFloorHint" xml:space="preserve">
+    <value>Ваша довіра лежить на нулі. Останні акти послабили її сильніше, ніж це видно, — наступні ваші акти спершу покриють цю різницю, і лише тоді напрям зміниться.</value>
+  </data>
 </root>

@@ -1039,6 +1039,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.CollaborationRequestsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SessionInterestFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.StudentSessionInterestFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.LeasedHallsFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.TrustLedgerFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SlotsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.BookingsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();

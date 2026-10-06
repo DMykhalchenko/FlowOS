@@ -73,4 +73,13 @@ public enum FeedRole
     // «Навчання» (#5241/#5246) — the STUDENT's own enrollments in curricula, the mirror of LearningPaths
     // above from the other side: one row per Enrollment (the commitment), cross-tenant, student facet only.
     Enrollments,
+
+    // «Довіра» (#6948) — the owner's own trust ledger, «Підсумок» sub-view: the overall direction and the
+    // direction per counterpart role. TEACHER only, ACTOR-scoped, private (page-canon §5a: never public,
+    // never a number). TIMELESS — see FeedDayMarkerRule — which is why the two sub-views are two roles:
+    // the period scope and day markers are decided by role, and «Історія актів» below is dated.
+    Trust,
+
+    // «Довіра» → «Історія актів» (#6948) — every act that moved the owner's trust, newest first.
+    TrustHistory,
 }
