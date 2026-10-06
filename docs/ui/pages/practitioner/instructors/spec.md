@@ -29,7 +29,7 @@ than master-detail; each row already carries its full record and there is no det
 
 ## Component inventory
 
-- **Hero** — serif title «Ведучі» + one-line subtitle, with a single primary «Додати» pill (top-right on
+- **Hero** — serif title «Викладачі» (#7052; told apart from the «Викладач» settings section by its own route/context) + one-line subtitle, with a single primary «Додати» pill (top-right on
   desktop, thumb-reachable on mobile) → `/practitioner/instructors/new`.
 - **List** — one hairline-free plate row per instructor: the display name, and a leading avatar image when
   `AvatarUrl` is set (#3336) or the same person glyph as before when it is not. There is still **no rename**

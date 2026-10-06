@@ -7,17 +7,18 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 
 ## Interface Vocabulary (Ukrainian UI layer)
 
-The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, `Instructor`, `Conductor`, routes like `/s/{slug}`). This section fixes the **Ukrainian words the UI shows a user**, so a space that is not a yoga studio — a room, a single facilitator, a rented hall — is not mis-named (epic #6941, owner 2026-10-04, #6943). The split is deliberate: the aggregate stays `Studio`; the label a practitioner reads is «Простір».
+The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, `Instructor`, `Conductor`, routes like `/s/{slug}`). This section fixes the **Ukrainian words the UI shows a user**, so a space that is not a yoga studio — a room, a single facilitator, a rented hall — is not mis-named (epic #6941, owner 2026-10-04, #6943, as amended 2026-10-06/#7052 — see the supersession note below). The split is deliberate: the aggregate stays `Studio`; the label a practitioner reads is «Простір».
 
 | Domain concept (unchanged) | Old UI word | New UI word | Notes |
 |---|---|---|---|
 | `Studio` (a tenant's business/space) | Студія | **Простір** | heading «Студія: {name}» → «Простір: {name}». The tenant/aggregate and `/s/{slug}` are untouched. |
-| `Hall` / venue (a room inside a space) | Зал | **Кімната** | match «зал» only at a **word boundary** — never as a substring, or it corrupts «за**л**ишити», «за**л**ежить», «**зал**ежно». |
-| `Instructor` (person running a class, in UI) | Інструктор | **Ведучий** | a neutral term for whoever leads — not every space has «instructors». Domain `Instructor`/`Conductor` are unchanged. |
-| feed cell «Простори» (available venues) | Простори | **Вільні кімнати** | the cell listing unclaimed rooms/slots; distinct from «Простір» the space-heading above. |
-| settings category «Простори» | Простори | **Кімнати** | the host's room-management category. |
+| `Hall` / venue (a room inside a space) | Зал | **Приміщення** | #7052 (owner 2026-10-06) supersedes #6943's «Кімната». Match the word to replace only at a **word boundary** — never as a substring, or it corrupts «за**л**ишити», «за**л**ежить», «**зал**ежно». |
+| `Instructor` (person running a class, in UI) | Інструктор | **Викладач** | #7052 (owner 2026-10-06) supersedes #6943's «Ведучий». A teacher-first term for whoever leads; domain `Instructor`/`Conductor` are unchanged. |
+| feed cell «Простори» (available venues) | Простори | **«Вільні» sub-view of «Розклад»** | #6943 had named this «Вільні кімнати»; **#6295** (owner 2026-09-26) folded it into the «Вільні» sub-view of «Розкладу», which carries no room word — so «Вільні кімнати» no longer exists as a label (see `docs/ui/pages/me/feed/spec.md`). |
+| settings category «Простори» | Простори | **Приміщення** | #7052 supersedes #6943's «Кімнати». The host's room-management category (`?active=rooms` id unchanged). |
+| settings category «Інструктори» (facilitators) | Інструктори | **Викладачі** | #7052 supersedes #6943's «Ведучі». Told apart from the «Викладач» owner-boundary section by its nesting under «Простір: {name}» (`docs/ui/pages/settings/spec.md` → Vocabulary; `?active=facilitators` id unchanged). |
 
-**Gender of «Ведучий/Ведуча» (decision, #6943).** The **default, generic role term is masculine «Ведучий»** (plural «Ведучі»), matching standard Ukrainian role-noun convention and the masculine default the replaced «Інструктор» already carried. Use the feminine «Ведуча» **only** where the UI refers to one specifically-identified woman in the singular (e.g. a named person's own profile where her gender is known from her account). Generic labels, list headers, filters, counts and role chips stay masculine «Ведучий»/«Ведучі». Where a singular string cannot know the person's gender, keep «Ведучий» rather than inventing a slashed «Ведучий/-а» form.
+**Gender of «Викладач/Викладачка» (decision #7052, superseding #6943's «Ведучий/Ведуча»).** The **default, generic role term is masculine «Викладач»** (plural «Викладачі»), matching standard Ukrainian role-noun convention and the masculine default the replaced «Інструктор» already carried. Use the feminine «Викладачка» **only** where the UI refers to one specifically-identified woman in the singular (e.g. a named person's own profile where her gender is known from her account). Generic labels, list headers, filters, counts and role chips stay masculine «Викладач»/«Викладачі». Where a singular string cannot know the person's gender, keep «Викладач» rather than inventing a slashed «Викладач/-ка» form. (The same rule governed «Ведучий/Ведуча» under #6943; only the stem changes.)
 
 ## Platform
 - Meaning: the FlowOS product as a whole (software, operational policies, billing model).

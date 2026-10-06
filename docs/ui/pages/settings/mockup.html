@@ -11,7 +11,7 @@
      Illustrates: (0) account menu with Профіль + Налаштування; (a) Акаунт → Безпека accordion with
      Приватність expanded to the two destructive rows; (b) Акаунт → Профіль (імʼя · фото · локація · соцмережі);
      (c) hard-gate hold — key gate on Безпека, every other ring item locked, imperative banner; (d) catalog —
-     Простір → Абонементи as a line-row list with an add-row + drill-in; (e) link-out — Простір → Кімнати as a
+     Простір → Абонементи as a line-row list with an add-row + drill-in; (e) link-out — Простір → Приміщення as a
      single AssistRow; (w) wide master-detail with the four section headings and NO ring (§5b rule 5). -->
 <!DOCTYPE html>
 <html lang="uk" data-theme="light">
@@ -112,7 +112,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="profile" aria-pressed="false" onclick="showState('profile')">b · Профіль</button>
   <button data-state="gate" aria-pressed="false" onclick="showState('gate')">c · Hard gate (key→Безпека)</button>
   <button data-state="catalog" aria-pressed="false" onclick="showState('catalog')">d · Catalog (Абонементи)</button>
-  <button data-state="linkout" aria-pressed="false" onclick="showState('linkout')">e · Link-out (Кімнати)</button>
+  <button data-state="linkout" aria-pressed="false" onclick="showState('linkout')">e · Link-out (Приміщення)</button>
   <button data-state="wide" aria-pressed="false" onclick="showState('wide')">w · Wide master-detail</button>
 </div>
 
@@ -224,18 +224,18 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <nav class="dock"><button>Актуальне</button><button>Меню</button><button>Календар</button></nav>
 </div>
 
-<!-- e · Link-out — Простір → Кімнати (single AssistRow) -->
+<!-- e · Link-out — Простір → Приміщення (single AssistRow) -->
 <div class="state-panel" data-state="linkout">
   <div class="shell">
     <div class="ring" role="tablist">
       <div class="rtab">Профіль простору</div>
-      <div class="rtab" aria-selected="true">Кімнати</div>
-      <div class="rtab">Ведучі</div>
+      <div class="rtab" aria-selected="true">Приміщення</div>
+      <div class="rtab">Викладачі</div>
       <div class="rtab">Дисципліни</div>
       <div class="rtab">Telegram</div>
     </div>
-    <div class="assist drill"><div class="row-body"><div class="row-title">Керувати кімнатами</div><div class="row-sub">3 кімнати · відкрити список</div></div></div>
-    <div class="hint">Link-out категорія: один AssistRow → /practitioner/venues. Vocab Зал→Кімната (#6943), лише шар інтерфейсу.</div>
+    <div class="assist drill"><div class="row-body"><div class="row-title">Керувати приміщеннями</div><div class="row-sub">3 приміщення · відкрити список</div></div></div>
+    <div class="hint">Link-out категорія: один AssistRow → /practitioner/venues. Vocab Зал→Приміщення (#6943→#7052), лише шар інтерфейсу.</div>
   </div>
   <nav class="dock"><button>Актуальне</button><button>Меню</button><button>Календар</button></nav>
 </div>
@@ -261,7 +261,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
         <div class="li">Біллінг</div>
         <div class="ss-section">Простір: Сад практик</div>
         <div class="li">Профіль простору</div>
-        <div class="li">Кімнати</div>
+        <div class="li">Приміщення</div>
         <div class="li">Абонементи</div>
         <div class="li">Магазин</div>
         <div class="li">Біллінг</div>
